@@ -1,0 +1,54 @@
+frontend/lib/mobile/pull.test.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-38
+frontend/lib/mobile/tabs.test.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-16
+frontend/lib/mobile/tabs.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-17
+frontend/lib/theme.test.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-70
+frontend/components/Location/Tree/live-tree.ts
+  s_ee195ebedfcb9a::t_41c6712579ccc1 17-19,38,56
+frontend/lib/mobile/refresh.test.ts
+  s_ee195ebedfcb9a::t_41c6712579ccc1 29,31,33-34,36-37
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-28,30,32,35,38-40
+frontend/lib/mobile/refresh.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-23
+frontend/lib/datelib/formatDate.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-22
+frontend/public/mask-icon.svg
+  s_7d5cec1f9d888e::t_f1715ede3ec75d 1-4
+frontend/lib/datelib/dateFormat.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-27
+frontend/lib/mobile/pull.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-33
+frontend/public/set-theme.js
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-51,54-55,57
+frontend/lib/datelib/formatDate.test.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-37
+frontend/lib/theme.ts
+  s_ee195ebedfcb9a::t_76ec91a155f83c 1-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8e6baca973287513a48efd72009d90da6abb9192",
+  "prompts": {},
+  "sessions": {
+    "s_7d5cec1f9d888e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0369bfb-3aa6-45a9-a072-217a49c9c964",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_ee195ebedfcb9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11659699-b161-4682-900b-efbff72a0c5c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
