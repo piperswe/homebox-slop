@@ -1,0 +1,33 @@
+frontend/lib/qr-label.test.ts
+  s_be3df4a0ebfd5d::t_15270cb25263c2 1-19
+frontend/lib/share.ts
+  s_be3df4a0ebfd5d::t_15270cb25263c2 1-49
+frontend/lib/camera/torch.ts
+  s_be3df4a0ebfd5d::t_15270cb25263c2 1-15
+frontend/lib/scan/classify.ts
+  s_be3df4a0ebfd5d::t_15270cb25263c2 1-89
+frontend/lib/qr-label.ts
+  s_be3df4a0ebfd5d::t_15270cb25263c2 1-53
+frontend/lib/camera/torch.test.ts
+  s_be3df4a0ebfd5d::t_15270cb25263c2 1-33
+frontend/lib/scan/classify.test.ts
+  s_be3df4a0ebfd5d::t_15270cb25263c2 1-117
+frontend/lib/share.test.ts
+  s_be3df4a0ebfd5d::t_15270cb25263c2 1-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0637840c8655ece239e0a6db94ef917b629e5452",
+  "prompts": {},
+  "sessions": {
+    "s_be3df4a0ebfd5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2a131d2-4a77-4ed8-af0e-056ff4e33cd9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
