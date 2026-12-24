@@ -1,0 +1,19 @@
+backend/internal/data/repo/repo_entities.go
+  s_f547c4ac68ad7f::t_70cf72910525bd 1001-1002,1004,1011
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f418795ff6eaf6f923cf9669770bba7f6735db80",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
