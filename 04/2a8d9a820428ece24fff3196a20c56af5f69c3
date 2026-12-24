@@ -1,0 +1,84 @@
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  h_cb7f8177e9a94f 667-670
+backend/app/api/mcp.go
+  h_cb7f8177e9a94f 1-165
+backend/app/api/mcp_test.go
+  h_cb7f8177e9a94f 1-214
+backend/app/api/routes.go
+  h_cb7f8177e9a94f 329-330
+backend/go.mod
+  h_cb7f8177e9a94f 29,158,197-198,207
+backend/go.sum
+  h_cb7f8177e9a94f 263-264,351-352,402-405,452-453
+backend/internal/mcp/helpers/charts.go
+  h_cb7f8177e9a94f 1-297
+backend/internal/mcp/helpers/deep_search.go
+  h_cb7f8177e9a94f 1-366
+backend/internal/mcp/helpers/label_emoji.go
+  h_cb7f8177e9a94f 1-5
+backend/internal/mcp/helpers/label_sheet.go
+  h_cb7f8177e9a94f 1-234
+backend/internal/mcp/helpers/search.go
+  h_cb7f8177e9a94f 1-223
+backend/internal/mcp/helpers/similarity.go
+  h_cb7f8177e9a94f 1-60
+backend/internal/mcp/helpers/types.go
+  h_cb7f8177e9a94f 1-9
+backend/internal/mcp/oauth/login.go
+  h_cb7f8177e9a94f 1-133
+backend/internal/mcp/oauth/oauth_test.go
+  h_cb7f8177e9a94f 1-195
+backend/internal/mcp/oauth/provider.go
+  h_cb7f8177e9a94f 1-412
+backend/internal/mcp/oauth/ratelimit.go
+  h_cb7f8177e9a94f 1-64
+backend/internal/mcp/oauth/router.go
+  h_cb7f8177e9a94f 1-441
+backend/internal/mcp/oauth/tokens.go
+  h_cb7f8177e9a94f 1-161
+backend/internal/mcp/server.go
+  h_cb7f8177e9a94f 1-272
+backend/internal/mcp/tools/actions.go
+  h_cb7f8177e9a94f 1-213
+backend/internal/mcp/tools/authz.go
+  h_cb7f8177e9a94f 1-50
+backend/internal/mcp/tools/entity_types.go
+  h_cb7f8177e9a94f 1-97
+backend/internal/mcp/tools/group.go
+  h_cb7f8177e9a94f 1-273
+backend/internal/mcp/tools/index.go
+  h_cb7f8177e9a94f 1-33
+backend/internal/mcp/tools/items.go
+  h_cb7f8177e9a94f 1-416
+backend/internal/mcp/tools/labels.go
+  h_cb7f8177e9a94f 1-123
+backend/internal/mcp/tools/locations.go
+  h_cb7f8177e9a94f 1-133
+backend/internal/mcp/tools/misc.go
+  h_cb7f8177e9a94f 1-80
+backend/internal/mcp/tools/notifiers.go
+  h_cb7f8177e9a94f 1-118
+backend/internal/mcp/tools/reporting.go
+  h_cb7f8177e9a94f 1-186
+backend/internal/mcp/tools/tags.go
+  h_cb7f8177e9a94f 1-133
+backend/internal/mcp/tools/time_parse.go
+  h_cb7f8177e9a94f 1-21
+backend/internal/mcp/tools/types.go
+  h_cb7f8177e9a94f 1-299
+backend/internal/mcp/tools/users.go
+  h_cb7f8177e9a94f 1-118
+backend/internal/sys/config/conf.go
+  h_cb7f8177e9a94f 70-109,445-448
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "042a8d9a820428ece24fff3196a20c56af5f69c3",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
