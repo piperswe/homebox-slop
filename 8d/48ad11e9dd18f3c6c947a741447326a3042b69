@@ -1,0 +1,18 @@
+backend/internal/mcp/tools/bulk.go
+  h_cb7f8177e9a94f 586-600,604-606,609-610
+backend/internal/mcp/tools/custom_fields.go
+  h_cb7f8177e9a94f 6,88-89,91-95
+backend/internal/mcp/tools/items.go
+  h_cb7f8177e9a94f 747-756,915-919,924-925,928-930,932
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d48ad11e9dd18f3c6c947a741447326a3042b69",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
