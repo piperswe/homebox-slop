@@ -1,0 +1,56 @@
+backend/internal/core/services/service_exports_value_test.go
+  s_1d30c43131ceed::t_767d3cedd4b4bb 1-108
+backend/internal/data/migrations/value_page_test.go
+  s_1d30c43131ceed::t_767d3cedd4b4bb 1-56
+backend/internal/data/repo/repo_tags_test.go
+  s_1d30c43131ceed::t_767d3cedd4b4bb 323-339
+backend/internal/core/services/service_exports.go
+  s_1d30c43131ceed::t_3a55d41370ddb7 101-105,210-218,1482-1490,1607
+  s_1d30c43131ceed::t_a119bc0013fd1a 1228-1243
+backend/internal/data/repo/repo_tags.go
+  s_1d30c43131ceed::t_3a55d41370ddb7 47-48,60,88,437-438
+backend/internal/data/migrations/postgres/20261226000000_add_value_page.sql
+  s_1d30c43131ceed::t_a119bc0013fd1a 1-26
+backend/internal/data/migrations/sqlite3/20261226000000_add_value_page.sql
+  s_1d30c43131ceed::t_a119bc0013fd1a 1-26
+backend/internal/data/ent/group/group.go
+  s_1d30c43131ceed::t_a7c54cb2eff76b 44-45,111-117,321-334,411-417
+backend/internal/data/ent/group/where.go
+  s_1d30c43131ceed::t_543635c8363089 496-518
+backend/internal/data/ent/hook/hook.go
+  s_1d30c43131ceed::t_13558643e537e6 264-275
+backend/internal/data/ent/migrate/schema.go
+  s_1d30c43131ceed::t_40fa32f72ee7e2 664,676,682,771-803,852,890
+backend/internal/data/ent/predicate/predicate.go
+  s_1d30c43131ceed::t_ccb0c22f1705b8 71-73
+backend/internal/data/ent/schema/group.go
+  s_1d30c43131ceed::t_7d8883ca90d099 57
+backend/internal/data/ent/schema/tag.go
+  s_1d30c43131ceed::t_be00e49f51a589 32-34
+backend/internal/data/ent/schema/value_snapshot.go
+  s_1d30c43131ceed::t_d8e75a98a098bb 1-45
+backend/internal/data/ent/tag/tag.go
+  s_1d30c43131ceed::t_541bb526f19277 30-31,73,119-120,163-167
+backend/internal/data/ent/tag/where.go
+  s_1d30c43131ceed::t_cfc31df4711893 89-93,464-473
+backend/internal/data/ent/valuesnapshot/valuesnapshot.go
+  s_1d30c43131ceed::t_486a150645272c 1-145
+backend/internal/data/ent/valuesnapshot/where.go
+  s_1d30c43131ceed::t_2669ef838ae901 1-440
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c9729efdf4de9edd34c0924358de31bfbfb45eb3",
+  "prompts": {},
+  "sessions": {
+    "s_1d30c43131ceed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae4babe7-1f46-49d4-82db-8cd300d80ff6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
