@@ -699,7 +699,7 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 			if !ok {
 				panic(vm.NewGoError(fmt.Errorf("arguments for tool %q must be an object", name)))
 			}
-			b, err := json.Marshal(obj)
+			b, err := marshalJSONBounded(obj, limits.maxResultBytes)
 			if err != nil {
 				panic(vm.NewGoError(fmt.Errorf("invalid arguments for tool %q: %w", name, err)))
 			}

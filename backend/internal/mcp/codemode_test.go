@@ -347,6 +347,16 @@ func TestCodemodeGuardrails(t *testing.T) {
 		assert.Contains(t, err.Error(), "exceeds maximum size")
 	})
 
+	t.Run("exponential DAG nested argument stops before full allocation", func(t *testing.T) {
+		env := &tools.Env{Config: tools.Config{CodemodeMaxResultBytes: 1024}}
+		cm := codemodeTools(env, syntheticTools(nil))
+		_, err := cm[0].Handler(context.Background(), map[string]any{
+			"code": `let a = "x"; for (let i = 0; i < 30; i++) a = [a, a]; return tools.fake_list_items({ unused: a });`,
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "JSON size limit exceeded")
+	})
+
 	t.Run("result size cap", func(t *testing.T) {
 		env := &tools.Env{Config: tools.Config{CodemodeMaxResultBytes: 64}}
 		cm := codemodeTools(env, syntheticTools(nil))
