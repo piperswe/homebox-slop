@@ -1,0 +1,33 @@
+frontend/locales/en.json
+  s_f547c4ac68ad7f::t_fccdb4eb5e7d3f 844-847,940,998-1019,1021,1301-1303,1761-1776
+  s_f547c4ac68ad7f::t_2538deb6bdaf2e 932-939,941-952,1020,1280-1285
+frontend/pages/insurance.vue
+  s_f547c4ac68ad7f::t_85740472e936f6 1-129
+frontend/layouts/default.vue
+  s_f547c4ac68ad7f::t_85740472e936f6 286-287,477-490
+frontend/composables/use-coverage.ts
+  s_f547c4ac68ad7f::t_85740472e936f6 1-37
+frontend/components/Overview/ItemList.vue
+  s_f547c4ac68ad7f::t_85740472e936f6 1-33
+frontend/pages/warranties.vue
+  s_f547c4ac68ad7f::t_85740472e936f6 1,48-58,60-74,77-99,101-103,106-107,109-114
+  s_f547c4ac68ad7f::t_448148816c2e3b 2-47,59,75-76,100,104-105,108
+frontend/composables/use-today.ts
+  s_f547c4ac68ad7f::t_85740472e936f6 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a9191dc48e532c3d56825e5de766a4b5e7019b06",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
