@@ -1,0 +1,41 @@
+.github/workflows/binaries-publish.yaml
+  s_a6b118e3f36b12::t_c842914e6140fc 22-24
+.dockerignore
+  s_a6b118e3f36b12::t_c842914e6140fc 1-27
+.gitlab-ci.yml
+  s_a6b118e3f36b12::t_c842914e6140fc 61-75,79-80,190-191
+Dockerfile.rootless
+  s_a6b118e3f36b12::t_c842914e6140fc 1-117,120,122-129
+Dockerfile.hardened
+  s_a6b118e3f36b12::t_c842914e6140fc 14-21,34
+.github/workflows/e2e-partial.yaml
+  s_a6b118e3f36b12::t_c842914e6140fc 55-57
+.github/workflows/partial-frontend.yaml
+  s_a6b118e3f36b12::t_c842914e6140fc 30-36
+Taskfile.yml
+  s_a6b118e3f36b12::t_c842914e6140fc 114-115,187-198,208-209,229-230,296
+.devcontainer/Dockerfile
+  s_a6b118e3f36b12::t_c842914e6140fc 4-9
+Dockerfile
+  s_a6b118e3f36b12::t_c842914e6140fc 1-122
+flake.nix
+  s_a6b118e3f36b12::t_c842914e6140fc 31-33
+.github/workflows/pull-requests.yaml
+  s_a6b118e3f36b12::t_c842914e6140fc 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5463e3c359ea9096d67dcd0ae53af6873beda6a",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
