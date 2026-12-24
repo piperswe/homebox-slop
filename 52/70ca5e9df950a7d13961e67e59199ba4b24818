@@ -1,0 +1,22 @@
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_8928495714cc7e::t_593b02330e446a 1-129,131-168
+  s_8928495714cc7e::t_6ac0b8bb9ea243 130
+docs/src/content/docs/en/user-guide/label-templates.mdx
+  s_8928495714cc7e::t_8837b1727cf159 203-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5270ca5e9df950a7d13961e67e59199ba4b24818",
+  "prompts": {},
+  "sessions": {
+    "s_8928495714cc7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0b538f4-a197-49bb-86c8-b6fefd158d0e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
