@@ -1,0 +1,22 @@
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  h_cb7f8177e9a94f 59
+backend/app/api/main.go
+  h_cb7f8177e9a94f 7,183-189
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 7,844-859,948,950-960,1043-1048
+frontend/locales/en.json
+  h_cb7f8177e9a94f 1016
+frontend/pages/search.vue
+  h_cb7f8177e9a94f 91,538
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "66c07e2ff9bf90324cd6915c9e872dc25d2b6583",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
