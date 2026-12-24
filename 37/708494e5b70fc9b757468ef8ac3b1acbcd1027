@@ -1,0 +1,43 @@
+frontend/lib/overview/insurance.test.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-46
+frontend/lib/overview/warranty.test.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-71
+frontend/lib/overview/ping.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-35
+frontend/lib/overview/server-name.test.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-8
+frontend/lib/overview/dates.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-20
+frontend/lib/overview/server-name.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-10
+frontend/lib/overview/insurance.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-35
+frontend/lib/overview/maintenance.test.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-27
+frontend/lib/overview/recent.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-15
+frontend/lib/overview/recent.test.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-10
+frontend/lib/overview/ping.test.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-40
+frontend/lib/overview/warranty.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-37
+frontend/lib/overview/maintenance.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "37708494e5b70fc9b757468ef8ac3b1acbcd1027",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
