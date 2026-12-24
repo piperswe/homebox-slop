@@ -1,0 +1,530 @@
+package mcp
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"runtime/debug"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/dop251/goja"
+	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/rs/zerolog/log"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/tools"
+)
+
+const (
+	codemodeReadToolName  = "codemode_read"
+	codemodeWriteToolName = "codemode_write"
+
+	defaultCodemodeTimeoutSeconds = 30
+	defaultCodemodeMaxCalls       = 100
+	defaultCodemodeMaxLogBytes    = 64 * 1024
+	defaultCodemodeMaxResultBytes = 1024 * 1024
+)
+
+var (
+	errCodemodeTimeout = errors.New("execution timed out")
+	errCodemodeCancel  = errors.New("execution canceled")
+)
+
+type codemodeLimits struct {
+	timeout        time.Duration
+	maxCalls       int
+	maxLogBytes    int
+	maxResultBytes int
+}
+
+func resolveCodemodeLimits(cfg tools.Config) codemodeLimits {
+	timeoutSec := cfg.CodemodeTimeoutSeconds
+	if timeoutSec <= 0 {
+		timeoutSec = defaultCodemodeTimeoutSeconds
+	}
+	maxCalls := cfg.CodemodeMaxCalls
+	if maxCalls <= 0 {
+		maxCalls = defaultCodemodeMaxCalls
+	}
+	maxLogBytes := cfg.CodemodeMaxLogBytes
+	if maxLogBytes <= 0 {
+		maxLogBytes = defaultCodemodeMaxLogBytes
+	}
+	maxResultBytes := cfg.CodemodeMaxResultBytes
+	if maxResultBytes <= 0 {
+		maxResultBytes = defaultCodemodeMaxResultBytes
+	}
+	return codemodeLimits{
+		timeout:        time.Duration(timeoutSec) * time.Second,
+		maxCalls:       maxCalls,
+		maxLogBytes:    maxLogBytes,
+		maxResultBytes: maxResultBytes,
+	}
+}
+
+func isCodemodeTool(name string) bool {
+	return name == codemodeReadToolName || name == codemodeWriteToolName
+}
+
+type codemodeRegistry struct {
+	ordered []tools.ToolDef
+	byName  map[string]tools.ToolDef
+}
+
+// buildCodemodeRegistry constructs the set of MCP tools exposed inside a
+// codemode sandbox, automatically including any newly registered active tools
+// while excluding codemode tools (no recursion), app-only tools, and (when
+// allowWrite is false) write tools.
+func buildCodemodeRegistry(activeTools []tools.ToolDef, allowWrite bool) codemodeRegistry {
+	reg := codemodeRegistry{
+		byName: make(map[string]tools.ToolDef, len(activeTools)),
+	}
+	for _, t := range activeTools {
+		if isCodemodeTool(t.Name) {
+			continue
+		}
+		if t.UI.IsAppOnly() {
+			continue
+		}
+		if !allowWrite && t.Write {
+			continue
+		}
+		if _, dup := reg.byName[t.Name]; dup {
+			continue
+		}
+		reg.byName[t.Name] = t
+		reg.ordered = append(reg.ordered, t)
+	}
+	sort.Slice(reg.ordered, func(i, j int) bool {
+		return reg.ordered[i].Name < reg.ordered[j].Name
+	})
+	return reg
+}
+
+func (r codemodeRegistry) names() []string {
+	out := make([]string, len(r.ordered))
+	for i, t := range r.ordered {
+		out[i] = t.Name
+	}
+	return out
+}
+
+func (r codemodeRegistry) describe(t tools.ToolDef) map[string]any {
+	return map[string]any{
+		"name":        t.Name,
+		"description": t.Description,
+		"write":       t.Write,
+		"inputSchema": t.InputSchema,
+	}
+}
+
+func codemodeDescription(reg codemodeRegistry, allowWrite bool) string {
+	var b strings.Builder
+	if allowWrite {
+		b.WriteString("Execute a sandboxed JavaScript snippet that composes any active Homebox MCP tool (read and write). ")
+	} else {
+		b.WriteString("Execute a sandboxed JavaScript snippet that composes read-only Homebox MCP tools. Write tools are unavailable. ")
+	}
+	b.WriteString("Use `return <value>` to return structured JSON output. ")
+	b.WriteString("Available globals: `tools.<name>(args?)`, `call(name, args?)`, `listTools(filter?)`, `describeTool(name)`, and `console.log(...)`. ")
+	b.WriteString("No filesystem, network, OS, timer, or module access is available.\n\n")
+	if names := reg.names(); len(names) > 0 {
+		b.WriteString("Accessible tools: ")
+		b.WriteString(strings.Join(names, ", "))
+		b.WriteString(".")
+	} else {
+		b.WriteString("Accessible tools: (none).")
+	}
+	return b.String()
+}
+
+func codemodeInputSchema() map[string]any {
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"code": map[string]any{
+				"type":        "string",
+				"minLength":   1,
+				"description": "JavaScript function body executed in strict mode. Use `return ...` to return a JSON-serializable result.",
+			},
+		},
+		"required": []string{"code"},
+	}
+}
+
+func boolPtr(v bool) *bool { return &v }
+
+func codemodeAnnotations(write bool) *sdkmcp.ToolAnnotations {
+	if write {
+		return &sdkmcp.ToolAnnotations{
+			Title:           codemodeWriteToolName,
+			ReadOnlyHint:    false,
+			DestructiveHint: boolPtr(true),
+			OpenWorldHint:   boolPtr(false),
+		}
+	}
+	return &sdkmcp.ToolAnnotations{
+		Title:           codemodeReadToolName,
+		ReadOnlyHint:    true,
+		DestructiveHint: boolPtr(false),
+		OpenWorldHint:   boolPtr(false),
+	}
+}
+
+func codemodeTools(env *tools.Env, activeTools []tools.ToolDef) []tools.ToolDef {
+	limits := resolveCodemodeLimits(env.Config)
+
+	readReg := buildCodemodeRegistry(activeTools, false)
+	out := []tools.ToolDef{
+		{
+			Name:        codemodeReadToolName,
+			Description: codemodeDescription(readReg, false),
+			Write:       false,
+			InputSchema: codemodeInputSchema(),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				code, _ := args["code"].(string)
+				return runCodemode(ctx, readReg, limits, code, false)
+			},
+		},
+	}
+
+	if !env.Config.Readonly {
+		writeReg := buildCodemodeRegistry(activeTools, true)
+		out = append(out, tools.ToolDef{
+			Name:        codemodeWriteToolName,
+			Description: codemodeDescription(writeReg, true),
+			Write:       true,
+			InputSchema: codemodeInputSchema(),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				code, _ := args["code"].(string)
+				return runCodemode(ctx, writeReg, limits, code, true)
+			},
+		})
+	}
+
+	return out
+}
+
+type codemodeLogger struct {
+	lines     []string
+	usedBytes int
+	maxBytes  int
+	truncated bool
+}
+
+func (l *codemodeLogger) append(level string, args []goja.Value) {
+	if l.truncated {
+		return
+	}
+	parts := make([]string, len(args))
+	for i, arg := range args {
+		parts[i] = formatJSLogValue(arg)
+	}
+	line := strings.Join(parts, " ")
+	if level != "" {
+		line = "[" + level + "] " + line
+	}
+	if l.usedBytes+len(line) > l.maxBytes {
+		l.truncated = true
+		l.lines = append(l.lines, "... [log output truncated]")
+		return
+	}
+	l.usedBytes += len(line)
+	l.lines = append(l.lines, line)
+}
+
+func formatJSLogValue(v goja.Value) string {
+	if v == nil || goja.IsUndefined(v) {
+		return "undefined"
+	}
+	if goja.IsNull(v) {
+		return "null"
+	}
+	exp := v.Export()
+	switch x := exp.(type) {
+	case string:
+		return x
+	case fmt.Stringer:
+		return x.String()
+	default:
+		if b, err := json.Marshal(x); err == nil {
+			return string(b)
+		}
+		return fmt.Sprint(x)
+	}
+}
+
+func invokeToolHandler(ctx context.Context, tool tools.ToolDef, args map[string]any) (res any, err error) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			log.Error().
+				Str("tool", tool.Name).
+				Interface("panic", rec).
+				Bytes("stack", debug.Stack()).
+				Msg("MCP tool panicked inside codemode")
+			err = fmt.Errorf("internal error while running %s", tool.Name)
+		}
+	}()
+	return tool.Handler(ctx, args)
+}
+
+// normalizeToolResult converts a tool handler return value into a plain
+// JSON-compatible Go value (lowercase JSON field names) so scripts see the
+// exact same shapes as MCP responses.
+func normalizeToolResult(result any) (any, error) {
+	if result == nil {
+		return nil, nil
+	}
+	switch v := result.(type) {
+	case tools.ToolContentResult:
+		if v.Value != nil {
+			return normalizeToolResult(v.Value)
+		}
+		if v.TextSummary != "" {
+			return v.TextSummary, nil
+		}
+		return nil, nil
+	case *tools.ToolContentResult:
+		if v == nil {
+			return nil, nil
+		}
+		return normalizeToolResult(*v)
+	case tools.BinaryContent:
+		return map[string]any{
+			"mimeType":  v.MimeType,
+			"uri":       v.URI,
+			"sizeBytes": len(v.Data),
+		}, nil
+	case *tools.BinaryContent:
+		if v == nil {
+			return nil, nil
+		}
+		return map[string]any{
+			"mimeType":  v.MimeType,
+			"uri":       v.URI,
+			"sizeBytes": len(v.Data),
+		}, nil
+	case string, bool, float64, float32, int, int64, int32, uint, uint64, uint32:
+		return v, nil
+	default:
+		b, err := json.Marshal(v)
+		if err != nil {
+			return nil, fmt.Errorf("failed to serialize tool result: %w", err)
+		}
+		var out any
+		if err := json.Unmarshal(b, &out); err != nil {
+			return nil, fmt.Errorf("failed to decode tool result: %w", err)
+		}
+		return out, nil
+	}
+}
+
+func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimits, code string, allowWrite bool) (any, error) {
+	if strings.TrimSpace(code) == "" {
+		return nil, errors.New("code is required")
+	}
+
+	execCtx, cancel := context.WithTimeout(ctx, limits.timeout)
+	defer cancel()
+
+	vm := goja.New()
+	logger := &codemodeLogger{maxBytes: limits.maxLogBytes}
+	callCount := 0
+
+	invoke := func(name string, rawArg goja.Value) any {
+		if err := execCtx.Err(); err != nil {
+			panic(vm.NewGoError(err))
+		}
+		target, ok := reg.byName[name]
+		if !ok {
+			if isCodemodeTool(name) {
+				panic(vm.NewGoError(fmt.Errorf("tool %q cannot be invoked recursively from codemode", name)))
+			}
+			if !allowWrite {
+				panic(vm.NewGoError(fmt.Errorf("tool %q is not available in %s (unknown or requires write access)", name, codemodeReadToolName)))
+			}
+			panic(vm.NewGoError(fmt.Errorf("tool %q is not available", name)))
+		}
+		callCount++
+		if callCount > limits.maxCalls {
+			panic(vm.NewGoError(fmt.Errorf("exceeded maximum nested tool calls (%d)", limits.maxCalls)))
+		}
+
+		rawJSON := json.RawMessage(`{}`)
+		if rawArg != nil && !goja.IsUndefined(rawArg) && !goja.IsNull(rawArg) {
+			exported := rawArg.Export()
+			obj, ok := exported.(map[string]any)
+			if !ok {
+				panic(vm.NewGoError(fmt.Errorf("arguments for tool %q must be an object", name)))
+			}
+			b, err := json.Marshal(obj)
+			if err != nil {
+				panic(vm.NewGoError(fmt.Errorf("invalid arguments for tool %q: %w", name, err)))
+			}
+			rawJSON = b
+		}
+
+		parsedArgs, err := parseArguments(target, rawJSON)
+		if err != nil {
+			panic(vm.NewGoError(fmt.Errorf("invalid arguments for tool %q: %w", name, err)))
+		}
+
+		res, err := invokeToolHandler(execCtx, target, parsedArgs)
+		if err != nil {
+			panic(vm.NewGoError(fmt.Errorf("tool %q failed: %w", name, err)))
+		}
+
+		normalized, err := normalizeToolResult(res)
+		if err != nil {
+			panic(vm.NewGoError(fmt.Errorf("tool %q returned unusable result: %w", name, err)))
+		}
+		return normalized
+	}
+
+	toolsObj := vm.NewObject()
+	for _, t := range reg.ordered {
+		toolName := t.Name
+		if err := toolsObj.Set(toolName, func(c goja.FunctionCall) goja.Value {
+			var arg goja.Value
+			if len(c.Arguments) > 0 {
+				arg = c.Arguments[0]
+			}
+			return vm.ToValue(invoke(toolName, arg))
+		}); err != nil {
+			return nil, fmt.Errorf("failed to bind tool %q: %w", toolName, err)
+		}
+	}
+	if err := vm.Set("tools", toolsObj); err != nil {
+		return nil, err
+	}
+
+	if err := vm.Set("call", func(c goja.FunctionCall) goja.Value {
+		if len(c.Arguments) == 0 {
+			panic(vm.NewGoError(errors.New("call(name, args?) requires a tool name")))
+		}
+		name := c.Arguments[0].String()
+		var arg goja.Value
+		if len(c.Arguments) > 1 {
+			arg = c.Arguments[1]
+		}
+		return vm.ToValue(invoke(name, arg))
+	}); err != nil {
+		return nil, err
+	}
+
+	if err := vm.Set("listTools", func(c goja.FunctionCall) goja.Value {
+		filter := ""
+		if len(c.Arguments) > 0 && !goja.IsUndefined(c.Arguments[0]) && !goja.IsNull(c.Arguments[0]) {
+			filter = strings.ToLower(strings.TrimSpace(c.Arguments[0].String()))
+		}
+		items := make([]map[string]any, 0, len(reg.ordered))
+		for _, t := range reg.ordered {
+			if filter != "" &&
+				!strings.Contains(strings.ToLower(t.Name), filter) &&
+				!strings.Contains(strings.ToLower(t.Description), filter) {
+				continue
+			}
+			items = append(items, reg.describe(t))
+		}
+		return vm.ToValue(items)
+	}); err != nil {
+		return nil, err
+	}
+
+	if err := vm.Set("describeTool", func(c goja.FunctionCall) goja.Value {
+		if len(c.Arguments) == 0 {
+			panic(vm.NewGoError(errors.New("describeTool(name) requires a tool name")))
+		}
+		name := c.Arguments[0].String()
+		t, ok := reg.byName[name]
+		if !ok {
+			panic(vm.NewGoError(fmt.Errorf("tool %q is not available", name)))
+		}
+		return vm.ToValue(reg.describe(t))
+	}); err != nil {
+		return nil, err
+	}
+
+	consoleObj := vm.NewObject()
+	_ = consoleObj.Set("log", func(c goja.FunctionCall) goja.Value {
+		logger.append("", c.Arguments)
+		return goja.Undefined()
+	})
+	_ = consoleObj.Set("warn", func(c goja.FunctionCall) goja.Value {
+		logger.append("warn", c.Arguments)
+		return goja.Undefined()
+	})
+	_ = consoleObj.Set("error", func(c goja.FunctionCall) goja.Value {
+		logger.append("error", c.Arguments)
+		return goja.Undefined()
+	})
+	if err := vm.Set("console", consoleObj); err != nil {
+		return nil, err
+	}
+
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		select {
+		case <-execCtx.Done():
+			if errors.Is(execCtx.Err(), context.DeadlineExceeded) {
+				vm.Interrupt(errCodemodeTimeout)
+			} else {
+				vm.Interrupt(errCodemodeCancel)
+			}
+		case <-done:
+		}
+	}()
+
+	wrapped := "(function() {\n\"use strict\";\n" + code + "\n})();"
+	val, runErr := vm.RunString(wrapped)
+
+	close(done)
+	wg.Wait()
+
+	if runErr != nil {
+		if errors.Is(execCtx.Err(), context.DeadlineExceeded) {
+			return nil, fmt.Errorf("codemode execution timed out after %s", limits.timeout)
+		}
+		if errors.Is(execCtx.Err(), context.Canceled) {
+			return nil, errors.New("codemode execution canceled")
+		}
+		var intrErr *goja.InterruptedError
+		if errors.As(runErr, &intrErr) {
+			return nil, fmt.Errorf("codemode execution interrupted: %v", intrErr.Value())
+		}
+		var exc *goja.Exception
+		if errors.As(runErr, &exc) {
+			return nil, fmt.Errorf("script error: %s", exc.Value().String())
+		}
+		return nil, fmt.Errorf("script error: %w", runErr)
+	}
+
+	var result any
+	if val != nil && !goja.IsUndefined(val) && !goja.IsNull(val) {
+		exported := val.Export()
+		b, err := json.Marshal(exported)
+		if err != nil {
+			return nil, fmt.Errorf("script return value is not JSON-serializable: %w", err)
+		}
+		if len(b) > limits.maxResultBytes {
+			return nil, fmt.Errorf("script return value exceeds maximum size (%d bytes)", limits.maxResultBytes)
+		}
+		if err := json.Unmarshal(b, &result); err != nil {
+			return nil, fmt.Errorf("failed to normalize script return value: %w", err)
+		}
+	}
+
+	out := map[string]any{
+		"result": result,
+		"calls":  callCount,
+	}
+	if len(logger.lines) > 0 {
+		out["logs"] = logger.lines
+	}
+	return out, nil
+}
