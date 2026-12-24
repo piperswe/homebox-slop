@@ -31,8 +31,7 @@ describe("isRefreshableRoute", () => {
     "/tag/1",
   ])("accepts %s", path => expect(isRefreshableRoute(path)).toBe(true));
 
-  it.each(["/profile", "/item/1/edit", "/location/1/edit", "/collection/settings", "/templates"])(
-    "rejects %s",
-    path => expect(isRefreshableRoute(path)).toBe(false)
+  it.each(["/profile", "/item/1/edit", "/location/1/edit", "/collection/settings", "/templates"])("rejects %s", path =>
+    expect(isRefreshableRoute(path)).toBe(false)
   );
 });

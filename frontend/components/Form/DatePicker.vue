@@ -36,7 +36,13 @@
 
   const isDark = useIsThemeInList(darkThemes);
 
-  const formatDate = (date: Date | string | number) => fmtDate(date, "human", "date");
+  const preferences = useViewPreferences();
+  // a new function when the date order changes, so the picker redraws its text
+  const formatDate = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { dateFormat, overrideFormatLocale } = preferences.value;
+    return (date: Date | string | number) => fmtDate(date, "human", "date");
+  });
 
   const selected = computed<Date | null>({
     get() {

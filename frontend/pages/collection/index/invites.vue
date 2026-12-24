@@ -181,7 +181,7 @@
                 </span>
               </TableCell>
               <TableCell>
-                {{ new Date(inv.expiresAt).toLocaleString() }}
+                {{ fmtDate(inv.expiresAt, "human", "datetime") }}
               </TableCell>
               <TableCell>
                 {{ inv.uses }}

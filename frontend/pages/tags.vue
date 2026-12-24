@@ -34,6 +34,8 @@
     return data;
   });
 
+  onDataRefresh(allTags, async () => unwrap(await api.tags.getAll()));
+
   function buildTagTree(tags: TagOut[]): TagTreeItem[] {
     const nodes = new Map<string, TagTreeItem>();
 

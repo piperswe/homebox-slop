@@ -17,6 +17,11 @@ export function itemsTable(api: UserClient) {
     }
   );
 
+  onDataRefresh(items, async () => {
+    const data = unwrap(await api.items.getAll({ page: 1, pageSize: 5, orderBy: "createdAt", orderDirection: "desc" }));
+    return data.items;
+  });
+
   onServerEvent(ServerEvent.EntityMutation, () => {
     console.log("entity mutation");
     refresh();

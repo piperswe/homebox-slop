@@ -21,6 +21,8 @@ export function statCardData(api: UserClient) {
     }
   );
 
+  onDataRefresh(statistics, async () => unwrap(await api.stats.group()));
+
   return computed(() => {
     return [
       {

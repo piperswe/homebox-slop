@@ -51,7 +51,13 @@
 
   const isDark = useIsThemeInList(darkThemes);
 
-  const formatDateTime = (date: Date | string | number) => fmtDate(date, "human", "datetime");
+  const preferences = useViewPreferences();
+  // a new function when the date order changes, so the picker redraws its text
+  const formatDateTime = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { dateFormat, overrideFormatLocale } = preferences.value;
+    return (date: Date | string | number) => fmtDate(date, "human", "datetime");
+  });
 
   function defaultExpiry(): Date {
     return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);

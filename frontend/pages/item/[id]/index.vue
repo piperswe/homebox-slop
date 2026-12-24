@@ -86,6 +86,11 @@
   onMounted(() => {
     refresh();
   });
+  onDataRefresh(
+    item,
+    async () => unwrap(await api.items.get(itemId.value)),
+    () => itemId.value
+  );
 
   const lastRoute = ref(route.fullPath);
   watchEffect(() => {
@@ -596,6 +601,11 @@
     {
       watch: [itemId],
     }
+  );
+  onDataRefresh(
+    items,
+    async () => unwrap(await api.items.getAll({ parentItemIds: [itemId.value] })).items,
+    () => itemId.value
   );
 
   async function duplicateItem(settings?: DuplicateSettings) {

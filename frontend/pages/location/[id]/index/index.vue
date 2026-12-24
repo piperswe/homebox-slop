@@ -61,6 +61,12 @@
     return data;
   });
 
+  onDataRefresh(
+    location,
+    async () => unwrap(await api.items.getLocation(locationId.value)),
+    () => locationId.value
+  );
+
   const confirm = useConfirm();
 
   async function confirmDelete() {
@@ -219,6 +225,11 @@
     {
       watch: [locationId],
     }
+  );
+  onDataRefresh(
+    items,
+    async () => unwrap(await api.items.getAll({ parentIds: [locationId.value] })).items,
+    () => locationId.value
   );
 </script>
 

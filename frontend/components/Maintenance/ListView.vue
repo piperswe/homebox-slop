@@ -53,6 +53,17 @@
     }
   );
 
+  onDataRefresh(
+    maintenanceDataList,
+    async () =>
+      unwrap(
+        props.currentItemId !== undefined
+          ? await api.items.maintenance.getLog(props.currentItemId, { status: maintenanceFilterStatus.value })
+          : await api.maintenance.getAll({ status: maintenanceFilterStatus.value })
+      ),
+    () => `${props.currentItemId} ${maintenanceFilterStatus.value}`
+  );
+
   const stats = computed(() => {
     console.log(maintenanceDataList);
     if (!maintenanceDataList.value) return [];

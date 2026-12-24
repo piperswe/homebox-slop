@@ -24,11 +24,12 @@
     <ItemBarcodeModal />
     <AppQuickMenuModal :actions="quickMenuActions" />
     <AppScannerModal />
+    <AppPullToRefresh />
     <CollectionCreateModal />
     <CollectionJoinModal />
     <CollectionInviteCreateModal />
     <SidebarProvider :default-open="sidebarState">
-      <Sidebar collapsible="icon" :mobile-title="$t('global.main_navigation')">
+      <Sidebar collapsible="icon" class="sidebar-safe-area" :mobile-title="$t('global.main_navigation')">
         <!--
           The whole navigation scrolls as one. Only the menu used to scroll, so on
           short screens (phones in landscape) the header took almost all the
@@ -36,7 +37,7 @@
         -->
         <nav
           :aria-label="$t('global.main_navigation')"
-          class="flex size-full min-h-0 flex-col overflow-y-auto overscroll-contain"
+          class="flex size-full min-h-0 flex-col overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)]"
         >
           <SidebarHeader class="items-center">
             <SidebarGroupLabel class="text-base group-data-[collapsible=icon]:hidden">{{
@@ -73,20 +74,7 @@
                   v-for="btn in dropdown"
                   :key="btn.id"
                   class="group cursor-pointer text-lg"
-                  @click="
-                    () => {
-                      if (btn.dialogId === DialogID.CreateEntity) {
-                        if (btn.id == 0)
-                          // create item
-                          openDialog(btn.dialogId, { params: { baseType: 'item' } });
-                        else if (btn.id == 1)
-                          // create location
-                          openDialog(btn.dialogId, { params: { baseType: 'location' } });
-                      } else {
-                        openDialog(btn.dialogId as NoParamDialogIDs);
-                      }
-                    }
-                  "
+                  @click="openCreate(btn)"
                 >
                   {{ btn.name.value }}
                   <Shortcut
@@ -201,14 +189,14 @@
         <SidebarRail />
       </Sidebar>
       <SidebarInset class="min-h-dvh max-w-full overflow-hidden bg-background-accent">
-        <div class="relative flex h-full flex-col justify-center">
+        <div class="relative flex h-full flex-col justify-center pb-[var(--bottom-nav-height)]">
           <div v-if="preferences.displayLegacyHeader">
             <AppHeaderDecor class="-mt-10 hidden lg:block" aria-hidden="true" />
             <SidebarTrigger class="absolute left-2 top-2 hidden lg:flex" variant="default" />
           </div>
           <!-- IMPORTANT: if you change the height of this div, alter the top value in the item edit page-->
           <header
-            class="sticky top-0 z-20 flex h-[var(--header-height-mobile)] translate-y-[-0.5px] flex-col bg-secondary p-2 shadow-md sm:h-[var(--header-height)] sm:flex-row"
+            class="sticky top-0 z-20 flex h-[var(--header-height-mobile)] translate-y-[-0.5px] flex-col bg-secondary p-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] shadow-md sm:h-[var(--header-height)] sm:flex-row"
             :class="{
               'lg:hidden': preferences.displayLegacyHeader,
             }"
@@ -263,6 +251,7 @@
           </footer>
         </div>
       </SidebarInset>
+      <AppBottomTabBar :create-actions="createActions" />
     </SidebarProvider>
   </div>
 </template>
@@ -327,6 +316,8 @@
   import ItemBarcodeModal from "~/components/Item/BarcodeModal.vue";
   import AppQuickMenuModal from "~/components/App/QuickMenuModal.vue";
   import AppScannerModal from "~/components/App/ScannerModal.vue";
+  import AppBottomTabBar from "~/components/App/BottomTabBar.vue";
+  import AppPullToRefresh from "~/components/App/PullToRefresh.vue";
   import AppLogo from "~/components/App/Logo.vue";
   import AppHeaderDecor from "~/components/App/HeaderDecor.vue";
   import AppHeaderText from "~/components/App/HeaderText.vue";
@@ -406,6 +397,18 @@
       dialogId: DialogID.CreateTag,
     },
   ];
+
+  function openCreate(btn: DropdownItem) {
+    if (btn.dialogId === DialogID.CreateEntity) {
+      openDialog(btn.dialogId, { params: { baseType: btn.id === 0 ? "item" : "location" } });
+    } else {
+      openDialog(btn.dialogId as NoParamDialogIDs);
+    }
+  }
+
+  const createActions = computed(() =>
+    dropdown.map(btn => ({ id: btn.id, label: btn.name.value, run: () => openCreate(btn) }))
+  );
 
   const route = useRoute();
   const router = useRouter();

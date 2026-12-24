@@ -54,6 +54,12 @@
     return data;
   });
 
+  onDataRefresh(
+    tag,
+    async () => unwrap(await api.tags.get(tagId.value)),
+    () => tagId.value
+  );
+
   const confirm = useConfirm();
 
   async function confirmDelete() {
@@ -220,6 +226,11 @@
     {
       watch: [tagId],
     }
+  );
+  onDataRefresh(
+    items,
+    async () => unwrap(await api.items.getAll({ tags: [tagId.value] })),
+    () => tagId.value
   );
 </script>
 

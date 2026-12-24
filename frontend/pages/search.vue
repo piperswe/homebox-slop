@@ -372,10 +372,15 @@
     return data;
   }
 
-  async function search() {
+  // newer searches supersede the response of an older one that is still loading
+  let searchSequence = 0;
+
+  /** `keepOnError` leaves the shown results alone, for pull-to-refresh; returns false on failure. */
+  async function search({ keepOnError = false } = {}) {
     if (searchLocked.value) {
-      return;
+      return true;
     }
+    const sequence = ++searchSequence;
 
     loading.value = true;
 
@@ -424,7 +429,10 @@
       }
     }
 
-    await router.push({ query: push_query as LocationQueryRaw });
+    // a pull-to-refresh repeats the current search; it never navigates
+    if (!keepOnError) {
+      await router.push({ query: push_query as LocationQueryRaw });
+    }
 
     const searchOptions = {
       q: query.value || "",
@@ -442,15 +450,39 @@
       orderDirection: orderDirection.value,
       fields,
     };
-    const { data, error } = queryImage.value
-      ? await api.items.searchImage(
+    const request = queryImage.value
+      ? api.items.searchImage(
           queryImage.value,
           { ...searchOptions, q: undefined },
           queryROI.value
             ? [queryROI.value.x, queryROI.value.y, queryROI.value.width, queryROI.value.height].join(",")
             : undefined
         )
-      : await api.items.getAll(searchOptions);
+      : api.items.getAll(searchOptions);
+
+    let response: Awaited<typeof request>;
+    try {
+      response = await request;
+    } catch (e) {
+      if (sequence === searchSequence) {
+        loading.value = false;
+      }
+      if (keepOnError) {
+        return false;
+      }
+      throw e;
+    }
+    const { data, error } = response;
+    if (keepOnError) {
+      // a newer search owns the results and the spinner now
+      if (sequence !== searchSequence) {
+        return true;
+      }
+      if (error) {
+        loading.value = false;
+        return false;
+      }
+    }
 
     function resetItems() {
       page.value = Math.max(1, page.value - 1);
@@ -462,12 +494,12 @@
     if (error) {
       resetItems();
       toast.error(t("items.toast.failed_search_items"));
-      return;
+      return false;
     }
 
     if (!data.items || data.items.length === 0) {
       resetItems();
-      return;
+      return true;
     }
 
     total.value = data.total;
@@ -475,9 +507,16 @@
 
     loading.value = false;
     initialSearch.value = false;
+    return true;
   }
 
-  watchDebounced([page, pageSize, query, selectedTags, selectedLocations, selectedEntityTypes], search, {
+  onPageRefresh(async () => {
+    if (!(await search({ keepOnError: true }))) {
+      throw new Error("search failed");
+    }
+  });
+
+  watchDebounced([page, pageSize, query, selectedTags, selectedLocations, selectedEntityTypes], () => search(), {
     debounce: 250,
     maxWait: 1000,
   });
