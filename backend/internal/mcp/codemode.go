@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"runtime/debug"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -67,9 +68,122 @@ func (w *limitedWriter) writeByte(b byte) error {
 	return w.buf.WriteByte(b)
 }
 
-// marshalJSONBounded encodes v directly to JSON while checking the byte limit
-// and recursion depth on every element/field, aborting immediately on huge,
-// cyclic, or exponential shared-reference graphs before allocating full output.
+// marshalGojaValueBounded encodes a goja.Value directly to JSON without calling
+// Object.Export(), avoiding huge preallocations on sparse arrays (e.g.
+// new Array(4294967295)), cycles, and exponential shared-reference DAGs.
+func marshalGojaValueBounded(v goja.Value, maxBytes int) ([]byte, error) {
+	if maxBytes <= 0 {
+		return nil, errJSONLimitExceeded
+	}
+	w := &limitedWriter{max: maxBytes}
+	if err := encodeGojaValueBounded(w, v, 0, map[*goja.Object]bool{}); err != nil {
+		return nil, err
+	}
+	return w.buf.Bytes(), nil
+}
+
+func encodeGojaValueBounded(w *limitedWriter, v goja.Value, depth int, active map[*goja.Object]bool) error {
+	if depth > maxCodemodeJSONDepth {
+		return errJSONCycleOrDepth
+	}
+	if v == nil || goja.IsUndefined(v) || goja.IsNull(v) {
+		return w.writeString("null")
+	}
+	if obj, ok := v.(*goja.Object); ok {
+		return encodeGojaObjectBounded(w, obj, depth, active)
+	}
+	return encodeJSONBounded(w, v.Export(), depth)
+}
+
+func encodeGojaObjectBounded(w *limitedWriter, obj *goja.Object, depth int, active map[*goja.Object]bool) error {
+	if active[obj] {
+		return errJSONCycleOrDepth
+	}
+	active[obj] = true
+	defer delete(active, obj)
+
+	if obj.ClassName() == "Array" {
+		return encodeGojaArrayBounded(w, obj, depth, active)
+	}
+	if obj.ClassName() == "Function" {
+		return w.writeString("null")
+	}
+
+	keys := obj.Keys()
+	remaining := w.max - w.buf.Len()
+	if len(keys) > remaining/4+1 {
+		return errJSONLimitExceeded
+	}
+	sort.Strings(keys)
+	if err := w.writeByte('{'); err != nil {
+		return err
+	}
+	wrote := false
+	for _, k := range keys {
+		val := obj.Get(k)
+		if val == nil || goja.IsUndefined(val) {
+			continue
+		}
+		if o, ok := val.(*goja.Object); ok && o.ClassName() == "Function" {
+			continue
+		}
+		if wrote {
+			if err := w.writeByte(','); err != nil {
+				return err
+			}
+		}
+		kb, err := json.Marshal(k)
+		if err != nil {
+			return err
+		}
+		if _, err := w.Write(kb); err != nil {
+			return err
+		}
+		if err := w.writeByte(':'); err != nil {
+			return err
+		}
+		if err := encodeGojaValueBounded(w, val, depth+1, active); err != nil {
+			return err
+		}
+		wrote = true
+	}
+	return w.writeByte('}')
+}
+
+func encodeGojaArrayBounded(w *limitedWriter, obj *goja.Object, depth int, active map[*goja.Object]bool) error {
+	lenVal := obj.Get("length")
+	if lenVal == nil || goja.IsUndefined(lenVal) {
+		return w.writeString("[]")
+	}
+	length := lenVal.ToInteger()
+	if length < 0 {
+		return errJSONLimitExceeded
+	}
+	// Each element takes at least 1 byte plus a comma separator (except the first),
+	// plus 2 bytes for brackets. Reject sparse huge arrays in O(1) before iterating.
+	remaining := int64(w.max - w.buf.Len())
+	if remaining < 2 || length > remaining/2+1 {
+		return errJSONLimitExceeded
+	}
+	if err := w.writeByte('['); err != nil {
+		return err
+	}
+	for i := int64(0); i < length; i++ {
+		if i > 0 {
+			if err := w.writeByte(','); err != nil {
+				return err
+			}
+		}
+		elem := obj.Get(strconv.FormatInt(i, 10))
+		if err := encodeGojaValueBounded(w, elem, depth+1, active); err != nil {
+			return err
+		}
+	}
+	return w.writeByte(']')
+}
+
+// marshalJSONBounded encodes scalar or already-normalized Go values directly
+// to JSON while checking the byte limit and recursion depth.
 func marshalJSONBounded(v any, maxBytes int) ([]byte, error) {
 	if maxBytes <= 0 {
 		return nil, errJSONLimitExceeded
@@ -387,14 +501,24 @@ func (l *codemodeLogger) append(level string, args []goja.Value) {
 	l.lines = append(l.lines, line)
 }
 
-// formatJSLogValue formats a JS value without invoking recursive fmt.Sprint
-// on potentially cyclic Go maps/slices returned by Export().
+// formatJSLogValue formats a JS value directly without calling Object.Export()
+// or recursive fmt.Sprint, so sparse arrays, cycles, and DAGs cannot crash or OOM.
 func formatJSLogValue(v goja.Value, maxBytes int) string {
 	if v == nil || goja.IsUndefined(v) {
 		return "undefined"
 	}
 	if goja.IsNull(v) {
 		return "null"
+	}
+	if _, ok := v.(*goja.Object); ok {
+		b, err := marshalGojaValueBounded(v, maxBytes)
+		if err == nil {
+			return string(b)
+		}
+		if errors.Is(err, errJSONLimitExceeded) {
+			return "[truncated]"
+		}
+		return "[unserializable]"
 	}
 	exp := v.Export()
 	switch x := exp.(type) {
@@ -620,13 +744,14 @@ func formatCodemodeError(ctx context.Context, limits codemodeLimits, runErr erro
 }
 
 // exportCodemodeResult converts a JS return value to a normalized JSON value
-// and enforces maxResultBytes. It must be called while the interrupt watcher
-// is still active so getters cannot loop past the timeout.
+// and enforces maxResultBytes without calling Object.Export(). It must be
+// called while the interrupt watcher is still active so getters cannot loop
+// past the timeout.
 func exportCodemodeResult(ctx context.Context, val goja.Value, limits codemodeLimits) (result any, err error) {
 	if val == nil || goja.IsUndefined(val) || goja.IsNull(val) {
 		return nil, nil
 	}
-	var exported any
+	var b []byte
 	func() {
 		defer func() {
 			if rec := recover(); rec != nil {
@@ -637,23 +762,19 @@ func exportCodemodeResult(ctx context.Context, val goja.Value, limits codemodeLi
 				}
 			}
 		}()
-		exported = val.Export()
+		b, err = marshalGojaValueBounded(val, limits.maxResultBytes)
 	}()
-	if err != nil {
-		return nil, err
-	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return nil, fmt.Errorf("codemode execution timed out after %s", limits.timeout)
 	}
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return nil, errors.New("codemode execution canceled")
 	}
-	b, marshalErr := marshalJSONBounded(exported, limits.maxResultBytes)
-	if errors.Is(marshalErr, errJSONLimitExceeded) {
+	if errors.Is(err, errJSONLimitExceeded) {
 		return nil, fmt.Errorf("script return value exceeds maximum size (%d bytes)", limits.maxResultBytes)
 	}
-	if marshalErr != nil {
-		return nil, fmt.Errorf("script return value is not JSON-serializable: %w", marshalErr)
+	if err != nil {
+		return nil, fmt.Errorf("script return value is not JSON-serializable: %w", err)
 	}
 	if unmarshalErr := json.Unmarshal(b, &result); unmarshalErr != nil {
 		return nil, fmt.Errorf("failed to normalize script return value: %w", unmarshalErr)
@@ -694,12 +815,11 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 
 		rawJSON := json.RawMessage(`{}`)
 		if rawArg != nil && !goja.IsUndefined(rawArg) && !goja.IsNull(rawArg) {
-			exported := rawArg.Export()
-			obj, ok := exported.(map[string]any)
-			if !ok {
+			obj, ok := rawArg.(*goja.Object)
+			if !ok || obj.ClassName() == "Array" || obj.ClassName() == "Function" {
 				panic(vm.NewGoError(fmt.Errorf("arguments for tool %q must be an object", name)))
 			}
-			b, err := marshalJSONBounded(obj, limits.maxResultBytes)
+			b, err := marshalGojaValueBounded(obj, limits.maxResultBytes)
 			if err != nil {
 				panic(vm.NewGoError(fmt.Errorf("invalid arguments for tool %q: %w", name, err)))
 			}
