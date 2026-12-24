@@ -1,0 +1,20 @@
+frontend/components/Maintenance/ListView.vue
+  s_f547c4ac68ad7f::t_bc1d406b063171 26,57-85
+  s_f547c4ac68ad7f::t_fe1bfc9a92edc6 86,133,149,155-170,213,226,228,241,274,299,323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ee3f714312172794af461c4c41cd3eba5e6fd4e",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
