@@ -1,0 +1,16 @@
+backend/internal/mcp/tools/inventory.go
+  h_cb7f8177e9a94f 455,462-467,512-513
+backend/internal/mcp/tools/items.go
+  h_cb7f8177e9a94f 795-798,800,822,845-880,882-885,889-900,929
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "17768d3b39c08c0b4303f5c42d70db2f27382db3",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
