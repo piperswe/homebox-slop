@@ -1,0 +1,23 @@
+frontend/locales/en.json
+  s_a6b118e3f36b12::t_e5e50b304f699a 792-796,810-819
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_a6b118e3f36b12::t_e5e50b304f699a 153,170,191,197,202,208,213,222,238-239,279-290,313-322,393,416-503,549
+frontend/composables/use-label-templates.ts
+  s_a6b118e3f36b12::t_e5e50b304f699a 170-171,193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "72bf9ccd77128aefee9a2d1c8c4c24ed7f036557",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
