@@ -1,0 +1,19 @@
+backend/internal/data/search/embedding_test.go
+  s_1cfa5281cdd114::t_617ba68dc97952 27-28,109,180,254,301,366
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4c4c6e639574c0bca79ea33fc0152971d702151",
+  "prompts": {},
+  "sessions": {
+    "s_1cfa5281cdd114": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14bc7dff-3ac7-456a-b1bc-d3b166ae4183",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
