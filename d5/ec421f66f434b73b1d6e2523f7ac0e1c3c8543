@@ -1,0 +1,54 @@
+ptouch-wasm/tests/session.rs
+  s_a6b118e3f36b12::t_43b15fccdcd8f3 30-34,71,116,124-127,175,182-201,224,252
+  s_a6b118e3f36b12::t_a86ef8ea9bf5f8 134
+frontend/lib/ptouch/driver.ts
+  s_a6b118e3f36b12::t_876a046969edf1 1,73
+docs/superpowers/specs/2026-12-23-ptouch-web-printing-design.md
+  s_a6b118e3f36b12::t_8242ddb2bae035 3-4,15,27-29,42-45,49-57,72,85-87,96,106,111-112,114-115,117,122-123,168,176,199,205
+backend/internal/web/mid/security.go
+  s_a6b118e3f36b12::t_a619aa5e16073d 21-23
+frontend/lib/ptouch/usb.ts
+  s_a6b118e3f36b12::t_876a046969edf1 1-131
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_a6b118e3f36b12::t_876a046969edf1 416,445,448,450,467
+frontend/locales/en.json
+  s_a6b118e3f36b12::t_a619aa5e16073d 794,817
+frontend/lib/ptouch/driver.test.ts
+  s_a6b118e3f36b12::t_876a046969edf1 4
+ptouch-wasm/src/session.rs
+  s_a6b118e3f36b12::t_f547df7b66dad9 5-7,9,74,175,177,194,246-247,254,295,300,317,341,346-348,354-355,357-359,362-363,366-367
+backend/internal/web/mid/security_test.go
+  s_a6b118e3f36b12::t_b86b98c47de5b8 49-50,56
+frontend/composables/use-ptouch.ts
+  s_a6b118e3f36b12::t_876a046969edf1 2,26,30,43,52,54
+ptouch-wasm/src/lib.rs
+  s_a6b118e3f36b12::t_a86ef8ea9bf5f8 7-8
+frontend/lib/ptouch/usb.test.ts
+  s_a6b118e3f36b12::t_a86ef8ea9bf5f8 1-111
+ptouch-wasm/README.md
+  s_a6b118e3f36b12::t_876a046969edf1 9
+docs/src/content/docs/en/contribute/development/label-editor.mdx
+  s_a6b118e3f36b12::t_a0ae04af5521c6 38-40,48
+docs/superpowers/plans/2026-12-23-ptouch-web-printing.md
+  s_a6b118e3f36b12::t_c178b74affeba9 3-5
+ptouch-wasm/vendor/ptouch-core/README.md
+  s_a6b118e3f36b12::t_316911b9be6e59 13
+ptouch-wasm/vendor/ptouch-core/src/lib.rs
+  s_a6b118e3f36b12::t_9b770ec90a6aa7 20-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d5ec421f66f434b73b1d6e2523f7ac0e1c3c8543",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
