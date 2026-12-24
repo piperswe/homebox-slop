@@ -1,0 +1,16 @@
+backend/internal/mcp/tools/custom_fields.go
+  h_cb7f8177e9a94f 318-340,372-373,376
+backend/internal/mcp/tools/identity.go
+  h_cb7f8177e9a94f 192,198-201,240-241,246-249,257,268,270-272,275-276,282-283
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c8913141e76adb5e4ce1c2f4ff7b07a681dc14e8",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
