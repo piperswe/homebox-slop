@@ -305,6 +305,22 @@ func TestCodemodeGuardrails(t *testing.T) {
 		assert.Contains(t, strings.Join(logs, "\n"), "truncated")
 	})
 
+	t.Run("spread console arguments respect aggregate log limit", func(t *testing.T) {
+		env := &tools.Env{Config: tools.Config{CodemodeMaxLogBytes: 128}}
+		cm := codemodeTools(env, syntheticTools(nil))
+		res, err := cm[0].Handler(context.Background(), map[string]any{
+			"code": `
+				const chunk = "a".repeat(64);
+				const arr = new Array(200).fill(chunk);
+				console.log(...arr);
+				return true;
+			`,
+		})
+		require.NoError(t, err)
+		logs := res.(map[string]any)["logs"].([]string)
+		assert.Contains(t, strings.Join(logs, "\n"), "truncated")
+	})
+
 	t.Run("empty log entries count toward log limit", func(t *testing.T) {
 		env := &tools.Env{Config: tools.Config{CodemodeMaxLogBytes: 64}}
 		cm := codemodeTools(env, syntheticTools(nil))

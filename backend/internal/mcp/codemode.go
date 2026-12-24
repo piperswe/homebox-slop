@@ -30,6 +30,10 @@ const (
 
 	// Charged per log line so empty console.log() calls cannot bypass maxLogBytes.
 	codemodeLogEntryOverhead = 16
+	// Bounds JS recursion depth inside each goja runtime.
+	maxCodemodeCallStack = 256
+	// Caps concurrent in-process codemode runtimes to limit peak memory pressure.
+	defaultCodemodeMaxConcurrent = 4
 )
 
 const maxCodemodeJSONDepth = 64
@@ -39,6 +43,8 @@ var (
 	errCodemodeCancel    = errors.New("execution canceled")
 	errJSONLimitExceeded = errors.New("JSON size limit exceeded")
 	errJSONCycleOrDepth  = errors.New("JSON nesting limit exceeded or cyclic value")
+
+	codemodeSlots = make(chan struct{}, defaultCodemodeMaxConcurrent)
 )
 
 type limitedWriter struct {
@@ -482,23 +488,44 @@ func (l *codemodeLogger) append(level string, args []goja.Value) {
 	if l.truncated {
 		return
 	}
-	remaining := l.maxBytes - l.usedBytes
-	parts := make([]string, len(args))
-	for i, arg := range args {
-		parts[i] = formatJSLogValue(arg, remaining)
-	}
-	line := strings.Join(parts, " ")
-	if level != "" {
-		line = "[" + level + "] " + line
-	}
-	entryCost := len(line) + codemodeLogEntryOverhead
-	if l.usedBytes+entryCost > l.maxBytes {
+	remaining := l.maxBytes - l.usedBytes - codemodeLogEntryOverhead
+	if remaining < 0 {
 		l.truncated = true
 		l.lines = append(l.lines, "... [log output truncated]")
 		return
 	}
-	l.usedBytes += entryCost
-	l.lines = append(l.lines, line)
+	var line strings.Builder
+	if level != "" {
+		prefix := "[" + level + "] "
+		if len(prefix) > remaining {
+			l.truncated = true
+			l.lines = append(l.lines, "... [log output truncated]")
+			return
+		}
+		line.WriteString(prefix)
+		remaining -= len(prefix)
+	}
+	for i, arg := range args {
+		if i > 0 {
+			if remaining < 1 {
+				l.truncated = true
+				l.lines = append(l.lines, "... [log output truncated]")
+				return
+			}
+			line.WriteByte(' ')
+			remaining--
+		}
+		s := formatJSLogValue(arg, remaining)
+		if len(s) > remaining {
+			l.truncated = true
+			l.lines = append(l.lines, "... [log output truncated]")
+			return
+		}
+		line.WriteString(s)
+		remaining -= len(s)
+	}
+	l.usedBytes += line.Len() + codemodeLogEntryOverhead
+	l.lines = append(l.lines, line.String())
 }
 
 // formatJSLogValue formats a JS value directly without calling Object.Export()
@@ -790,7 +817,18 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 	execCtx, cancel := context.WithTimeout(ctx, limits.timeout)
 	defer cancel()
 
+	select {
+	case codemodeSlots <- struct{}{}:
+		defer func() { <-codemodeSlots }()
+	case <-execCtx.Done():
+		if errors.Is(execCtx.Err(), context.DeadlineExceeded) {
+			return nil, fmt.Errorf("codemode execution timed out waiting for worker slot after %s", limits.timeout)
+		}
+		return nil, errors.New("codemode execution canceled")
+	}
+
 	vm := goja.New()
+	vm.SetMaxCallStackSize(maxCodemodeCallStack)
 	logger := &codemodeLogger{maxBytes: limits.maxLogBytes}
 	callCount := 0
 
