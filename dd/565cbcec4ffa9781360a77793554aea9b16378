@@ -1,0 +1,18 @@
+.github/workflows/docker-publish-hardened.yaml
+  h_cb7f8177e9a94f 5-7,10-15,18,24,36-37,39-43,49,51,53,60,71-72,75-77,81,95,106-111,122,133,135,137,141,143-144,147-150
+.github/workflows/docker-publish-rootless.yaml
+  h_cb7f8177e9a94f 5-7,10-15,18,24,36-37,39-43,49,51,53,60,71-72,75-77,81,95,106-111,122,133,135,137,141,143-144,147-150
+.github/workflows/docker-publish.yaml
+  h_cb7f8177e9a94f 5-7,10-18,24,36-37,39-43,49,51,53,58,69-70,73-75,79,93,104-109,120,131,133,135,137,139-140,143-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dd565cbcec4ffa9781360a77793554aea9b16378",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
