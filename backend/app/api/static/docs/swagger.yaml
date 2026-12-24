@@ -1577,6 +1577,12 @@ definitions:
         items:
           $ref: '#/definitions/repo.ItemAttachment'
         type: array
+      boxCode:
+        description: BoxCode is the value of the "Box Code" custom field, for list
+          cards.
+        type: string
+        x-nullable: true
+        x-omitempty: true
       children:
         description: Container-specific fields (for entities whose entity_type.is_location
           = true)
@@ -1741,6 +1747,12 @@ definitions:
       assetId:
         example: "0"
         type: string
+      boxCode:
+        description: BoxCode is the value of the "Box Code" custom field, for list
+          cards.
+        type: string
+        x-nullable: true
+        x-omitempty: true
       createdAt:
         type: string
       description:
@@ -2673,6 +2685,13 @@ definitions:
         type: string
       isVehicle:
         type: boolean
+      itemCount:
+        description: |-
+          ItemCount is the number of unarchived items with this tag or a tag
+          under it. Only filled in by the tag list.
+        type: integer
+        x-nullable: true
+        x-omitempty: true
       name:
         type: string
       parent:
@@ -2699,6 +2718,13 @@ definitions:
         type: string
       isVehicle:
         type: boolean
+      itemCount:
+        description: |-
+          ItemCount is the number of unarchived items with this tag or a tag
+          under it. Only filled in by the tag list.
+        type: integer
+        x-nullable: true
+        x-omitempty: true
       name:
         type: string
       parentId:
@@ -3572,6 +3598,15 @@ paths:
           type: string
         name: entityTypeIds
         type: array
+      - description: only insured (true) or only uninsured (false) entities; omit
+          for both
+        in: query
+        name: insured
+        type: boolean
+      - description: only entities whose lower-cased name sorts before this value
+        in: query
+        name: nameBefore
+        type: string
       - description: 'field to order by; valid values: relevance, name, createdAt,
           updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity,
           insured, archived'

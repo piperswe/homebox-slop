@@ -59,6 +59,8 @@ func startEntityCtrlSpan(ctx context.Context, name string, attrs ...attribute.Ke
 //	@Param		parentIds		query		[]string	false	"parent Ids"																	collectionFormat(multi)
 //	@Param		parentItemIds	query		[]string	false	"parent item IDs; matches direct children wherever they are stored"				collectionFormat(multi)
 //	@Param		entityTypeIds	query		[]string	false	"entity type IDs; when provided this filter takes precedence over isLocation"	collectionFormat(multi)
+//	@Param		insured			query		bool		false	"only insured (true) or only uninsured (false) entities; omit for both"
+//	@Param		nameBefore		query		string		false	"only entities whose lower-cased name sorts before this value"
 //	@Param		orderBy			query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived"
 //	@Param		orderDirection	query		string		false	"order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise"
 //	@Success	200				{object}	repo.EntityListResult
@@ -95,6 +97,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 			OnlyWithPhoto:    queryBool(params.Get("onlyWithPhoto")),
 			IncludeArchived:  queryBool(params.Get("includeArchived")),
 			Fields:           filterFieldItems(params["fields"]),
+			NameBefore:       params.Get("nameBefore"),
 			OrderBy:          params.Get("orderBy"),
 			OrderDirection:   params.Get("orderDirection"),
 		}
@@ -106,6 +109,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 		}
 
 		v.FilterChildren = queryBool(params.Get("filterChildren"))
+		v.Insured = queryOptionalBool(params.Get("insured"))
 
 		if strings.HasPrefix(v.Search, "#") {
 			aidStr := strings.TrimPrefix(v.Search, "#")
