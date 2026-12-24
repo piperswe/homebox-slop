@@ -1,0 +1,19 @@
+docs/superpowers/plans/2026-12-24-value-page.md
+  s_1d30c43131ceed::t_5dde363856f5d5 68,88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d8f63119c5d5d50e63d9086f44f3bc38b75eab6",
+  "prompts": {},
+  "sessions": {
+    "s_1d30c43131ceed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae4babe7-1f46-49d4-82db-8cd300d80ff6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
