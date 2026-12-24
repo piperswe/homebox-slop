@@ -33,6 +33,7 @@
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import ItemPdfDialog from "~/components/Item/PdfDialog.vue";
+  import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import LocationCard from "~/components/Location/Card.vue";
   import TagChip from "~/components/Tag/Chip.vue";
 
@@ -226,6 +227,7 @@
   <div>
     <ItemImageDialog />
     <ItemPdfDialog />
+    <ItemVideoDialog />
 
     <div v-if="location">
       <!-- set page title -->

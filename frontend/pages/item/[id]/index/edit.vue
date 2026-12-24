@@ -12,6 +12,9 @@
   import MdiImageOutline from "~icons/mdi/image-outline";
   import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
   import { isPdfAttachment } from "~/lib/pdf/is-pdf";
+  import { isVideoAttachment } from "~/lib/attachments/media";
+  import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
+  import MdiPlayCircleOutline from "~icons/mdi/play-circle-outline";
   import MdiOpenInNew from "~icons/mdi/open-in-new";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import { Button } from "@/components/ui/button";
@@ -56,11 +59,16 @@
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
 
+  const uploader = useInjectedAttachmentUploader();
+  // The last upload finished before each fetch of the item began.
+  const uploadSeqAtFetch = new WeakMap<EntityOut, number>();
+
   const {
     data: nullableItem,
     refresh,
     pending: requestPending,
   } = useAsyncData(async () => {
+    const uploadSeq = uploader.completed.value?.seq ?? 0;
     const { data, error } = await api.items.get(itemId.value);
     if (error) {
       toast.error(t("items.toast.failed_load_item"));
@@ -81,17 +89,44 @@
     // whether to keep sending it back or let the item follow its parent (#1688).
     locationExplicit.value = !!data.locationId;
 
+    uploadSeqAtFetch.set(data, uploadSeq);
     return data;
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
 
-  watchEffect(() => {
-    if (nullableItem.value) {
+  // A watch, not a watchEffect: an upload finishing must not copy the fetched
+  // item over the form again.
+  watch(
+    nullableItem,
+    fetched => {
+      if (!fetched) {
+        return;
+      }
       item.value = {
-        ...nullableItem.value,
-        tagIds: nullableItem.value.tags.map(l => l.id) ?? [],
+        ...fetched,
+        tagIds: fetched.tags.map(l => l.id) ?? [],
       };
+
+      // An upload that finished while this was loading may be missing from it.
+      const upload = uploader.completed.value;
+      if (upload && upload.seq > (uploadSeqAtFetch.get(fetched) ?? 0) && upload.entity.id === fetched.id) {
+        item.value.attachments = upload.entity.attachments;
+      }
+    },
+    { immediate: true }
+  );
+
+  // Only a mounted form reacts, so an upload that outlasts it never writes its
+  // stale fields back.
+  watch(uploader.completed, async upload => {
+    if (!upload || !item.value || upload.entity.id !== item.value.id) {
+      return;
+    }
+    item.value.attachments = upload.entity.attachments;
+    if (upload.persistForm) {
+      await saveItem(false);
+      item.value.attachments = upload.entity.attachments;
     }
   });
 
@@ -372,37 +407,12 @@
   const attDropZone = ref<HTMLDivElement>();
   const { isOverDropZone: attDropZoneActive } = useDropZone(attDropZone);
 
-  const refAttachmentInput = ref<HTMLInputElement>();
-
-  function clickUpload() {
-    if (!refAttachmentInput.value) {
-      return;
-    }
-    refAttachmentInput.value.click();
-  }
-
-  function uploadImage(e: Event) {
-    const files = (e.target as HTMLInputElement).files;
-    if (!files || !files.item(0)) {
-      return;
-    }
-
-    const first = files.item(0);
-    if (!first) {
-      return;
-    }
-
-    uploadAttachment([first], null);
-  }
-
   const dropPhoto = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Photo);
   const dropAttachment = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Attachment);
   const dropWarranty = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Warranty);
 
   async function pastePhotos(files: File[]) {
-    for (const file of files) {
-      await uploadAttachment([file], AttachmentTypes.Photo);
-    }
+    await uploadAttachment(files, AttachmentTypes.Photo);
   }
 
   usePasteImage(pastePhotos);
@@ -481,23 +491,8 @@
     item.value.attachments = data.attachments;
   }
 
-  async function uploadAttachment(files: File[] | null, type: AttachmentTypes | null) {
-    if (!files || files.length === 0 || !files[0]) {
-      return;
-    }
-
-    const { data, error, status } = await api.items.attachments.add(itemId.value, files[0], files[0].name, type);
-
-    if (error) {
-      toast.error(status === 413 ? t("items.toast.attachment_too_large") : t("items.toast.failed_upload_attachment"));
-      return;
-    }
-
-    toast.success(t("items.toast.attachment_uploaded"));
-
-    await saveItem(false);
-
-    item.value.attachments = data.attachments;
+  async function uploadAttachment(files: File[] | null, type: AttachmentTypes) {
+    await uploader.upload(files, type, { persistForm: true });
   }
 
   const confirm = useConfirm();
@@ -907,15 +902,9 @@
               <DropZone data-link-type="attachment" @drop="dropAttachment"> {{ $t("items.attachments") }} </DropZone>
               <DropZone data-link-type="receipt" @drop="dropReceipt"> {{ $t("items.receipts") }} </DropZone>
             </div>
-            <div v-else class="flex flex-col items-center gap-2">
-              <button
-                data-link-type="attachment"
-                class="grid h-24 w-full place-content-center border-2 border-dashed border-primary"
-                @click="clickUpload"
-              >
-                <input ref="refAttachmentInput" hidden type="file" @change="uploadImage" />
-                <p>{{ $t("items.drag_and_drop_or_paste") }}</p>
-              </button>
+            <!-- v-show: dragging over the card must not destroy the chosen category -->
+            <div v-show="!attDropZoneActive" class="flex flex-col items-center gap-2">
+              <ItemAttachmentUploadControls dropzone persist-form />
               <PasteImageButton @paste="pastePhotos" />
             </div>
           </div>
@@ -956,7 +945,31 @@
                     </TooltipTrigger>
                     <TooltipContent>{{ $t("items.edit.view_pdf") }}</TooltipContent>
                   </Tooltip>
-                  <Tooltip v-if="attachment.type === 'photo' && !isPdfAttachment(attachment)">
+                  <Tooltip v-if="isVideoAttachment(attachment)">
+                    <TooltipTrigger as-child>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        :aria-label="$t('items.edit.view_video')"
+                        @click="
+                          openDialog(DialogID.ItemVideo, {
+                            params: { itemId: item.id, attachmentId: attachment.id, title: attachment.title },
+                            onClose: result => {
+                              if (result?.action === 'delete') {
+                                item.attachments = item.attachments.filter(a => a.id !== result.id);
+                              }
+                            },
+                          })
+                        "
+                      >
+                        <MdiPlayCircleOutline aria-hidden="true" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{{ $t("items.edit.view_video") }}</TooltipContent>
+                  </Tooltip>
+                  <Tooltip
+                    v-if="attachment.type === 'photo' && !isPdfAttachment(attachment) && !isVideoAttachment(attachment)"
+                  >
                     <TooltipTrigger as-child>
                       <Button
                         variant="outline"

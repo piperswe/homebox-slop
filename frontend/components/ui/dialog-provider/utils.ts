@@ -8,6 +8,7 @@ import type {
   MaintenanceEntry,
   MaintenanceEntryWithDetails,
 } from "~~/lib/api/types/data-contracts";
+import type { AttachmentTypes } from "~~/lib/api/types/non-generated";
 
 export enum DialogID {
   AttachmentEdit = "attachment-edit",
@@ -30,6 +31,8 @@ export enum DialogID {
   Import = "import",
   ItemImage = "item-image",
   ItemPdf = "item-pdf",
+  ItemVideo = "item-video",
+  ItemVideoUpload = "item-video-upload",
   ItemTableSettings = "item-table-settings",
   PrintLabelTemplate = "print-label-template",
   ProductImport = "product-import",
@@ -69,6 +72,8 @@ export type DialogParamsMap = {
     attachmentId: string;
   };
   [DialogID.ItemPdf]: { itemId: string; attachmentId: string; title: string };
+  [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string };
+  [DialogID.ItemVideoUpload]: { category: AttachmentTypes; persistForm: boolean };
   [DialogID.CreateEntity]: { baseType: "item"; product?: BarcodeProduct; subItem?: true } | { baseType: "location" };
   [DialogID.ProductImport]?: { barcode?: string };
   [DialogID.EditMaintenance]:
@@ -98,6 +103,7 @@ export type DialogParamsMap = {
 export type DialogResultMap = {
   [DialogID.ItemImage]?: { action: "delete"; id: string };
   [DialogID.ItemPdf]?: { action: "delete"; id: string };
+  [DialogID.ItemVideo]?: { action: "delete"; id: string };
   [DialogID.EditMaintenance]?: boolean;
   [DialogID.ItemChangeDetails]?: boolean;
   [DialogID.WipeInventory]?: { wipeTags: boolean; wipeLocations: boolean; wipeMaintenance: boolean };

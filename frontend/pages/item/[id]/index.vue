@@ -36,6 +36,10 @@
   import BaseContainer from "@/components/Base/Container.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import ItemPdfDialog from "~/components/Item/PdfDialog.vue";
+  import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
+  import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
+  import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
+  import { isVideoAttachment } from "~/lib/attachments/media";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import TagChip from "~/components/Tag/Chip.vue";
@@ -85,6 +89,14 @@
   });
   onMounted(() => {
     refresh();
+  });
+
+  // Created here, in the page that stays mounted across the item's tabs.
+  const uploader = useAttachmentUploader(itemId);
+  watch(uploader.completed, upload => {
+    if (upload && upload.entity.id === itemId.value) {
+      item.value = upload.entity;
+    }
   });
 
   const lastRoute = ref(route.fullPath);
@@ -146,7 +158,7 @@
     }
     return (
       item.value.attachments.reduce((acc, cur) => {
-        if (cur.type === "photo") {
+        if (cur.type === "photo" && !isVideoAttachment(cur)) {
           const photo: Photo = {
             originalSrc: api.authURL(`/entities/${item.value!.id}/attachments/${cur.id}`),
             originalType: cur.mimeType,
@@ -176,7 +188,8 @@
 
     return item.value.attachments.reduce(
       (acc, attachment) => {
-        if (attachment.type === "photo") {
+        // A video filed as a photo is listed here, where it can be played.
+        if (attachment.type === "photo" && !isVideoAttachment(attachment)) {
           return acc;
         }
         if (attachment.type === "warranty") {
@@ -496,8 +509,9 @@
     return v;
   });
 
+  // Replaced rather than mutated: useAsyncData's data is only shallowly reactive.
   function removeAttachment(attachmentId: string) {
-    item.value!.attachments = item.value!.attachments.filter(a => a.id !== attachmentId);
+    item.value = { ...item.value!, attachments: item.value!.attachments.filter(a => a.id !== attachmentId) };
   }
 
   function openImageDialog(img: Photo, itemId: string) {
@@ -512,7 +526,7 @@
       },
       onClose: result => {
         if (result?.action === "delete") {
-          item.value!.attachments = item.value!.attachments.filter(a => a.id !== result.id);
+          removeAttachment(result.id);
         }
       },
     });
@@ -717,6 +731,8 @@
 
     <ItemImageDialog />
     <ItemPdfDialog />
+    <ItemVideoDialog />
+    <ItemVideoUploadDialog />
     <Dialog :dialog-id="DialogID.DuplicateTemporarySettings">
       <DialogContent>
         <DialogHeader>
@@ -919,6 +935,13 @@
 
         <!-- anything in this is not rendered if on another page -->
         <template v-if="!hasNested">
+          <BaseCard collapsable>
+            <template #title> {{ $t("components.item.upload_controls.title") }} </template>
+            <div class="border-t p-4">
+              <ItemAttachmentUploadControls />
+            </div>
+          </BaseCard>
+
           <BaseCard v-if="photos && photos.length > 0">
             <template #title> {{ $t("items.photos") }} </template>
             <div class="scroll-bg container mx-auto flex max-h-[500px] flex-wrap gap-2 overflow-y-scroll border-t p-4">
