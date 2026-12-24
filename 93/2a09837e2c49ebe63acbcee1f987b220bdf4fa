@@ -1,0 +1,20 @@
+backend/app/api/mcp.go
+  h_cb7f8177e9a94f 207
+backend/app/api/mcp_inventory_test.go
+  h_cb7f8177e9a94f 1-516
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 1300-1302
+backend/internal/mcp/tools/attachments.go
+  h_cb7f8177e9a94f 115-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "932a09837e2c49ebe63acbcee1f987b220bdf4fa",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
