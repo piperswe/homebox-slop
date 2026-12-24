@@ -1,0 +1,21 @@
+backend/internal/mcp/tools/bulk.go
+  s_a6b118e3f36b12::t_a172fa9170518f 322
+backend/internal/mcp/tools/items.go
+  s_a6b118e3f36b12::t_c929f33342ea36 911-913,967-970,974,996,999-1010
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "52e54168677344fc1a962bc63bd48eff82cfa618",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
