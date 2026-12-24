@@ -1,0 +1,21 @@
+frontend/lib/value/model.test.ts
+  s_1d30c43131ceed::t_230cc2a5e4c959 3,5,14,63-64,85-87,117,151,167
+frontend/lib/value/model.ts
+  s_1d30c43131ceed::t_230cc2a5e4c959 2,36,38,45-47,55,57,60,64,66,69-70,73,94-98,120,135,137,151,158,187,189,192-193,196,203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2cc3457b33f7c207b64a5f4288ccb51f51310bd7",
+  "prompts": {},
+  "sessions": {
+    "s_1d30c43131ceed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae4babe7-1f46-49d4-82db-8cd300d80ff6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
