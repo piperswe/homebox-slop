@@ -1,0 +1,41 @@
+backend/app/api/mcp_tools_test.go
+  s_2a7dd03878b603::t_b01d93945ebba8 385
+  s_2a7dd03878b603::t_b5ff49f7d3ca79 363-384,386-405
+backend/internal/core/services/service_entities.go
+  s_2a7dd03878b603::t_b01d93945ebba8 55-57,59,70-90,579
+backend/internal/mcp/tools/group.go
+  s_2a7dd03878b603::t_b01d93945ebba8 212,223
+backend/internal/data/repo/repo_entities.go
+  s_2a7dd03878b603::t_b01d93945ebba8 2350-2353,3056,3120-3124
+  s_2a7dd03878b603::t_48c2cb61ea3135 1950,2335
+backend/internal/data/repo/repo_entity_location.go
+  s_2a7dd03878b603::t_48c2cb61ea3135 93-109
+  s_2a7dd03878b603::t_b01d93945ebba8 23-26,110-182
+  s_2a7dd03878b603::t_89e55abd003db8 183
+backend/internal/mcp/tools/users.go
+  s_2a7dd03878b603::t_b01d93945ebba8 124-126
+  s_2a7dd03878b603::t_605e6ea26a5404 127
+backend/internal/mcp/tools/locations.go
+  s_2a7dd03878b603::t_b01d93945ebba8 83
+backend/internal/core/services/service_exports_test.go
+  s_2a7dd03878b603::t_10ce7a91bc258f 399-420,422-424
+  s_2a7dd03878b603::t_48c2cb61ea3135 421
+backend/internal/data/repo/repo_entity_location_test.go
+  s_2a7dd03878b603::t_10ce7a91bc258f 614-690
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c5604f0582b6e8a2db7a3c071f6f1eee2aafea80",
+  "prompts": {},
+  "sessions": {
+    "s_2a7dd03878b603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5dad9370-624b-49b6-84e9-5c55abd66bb2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
