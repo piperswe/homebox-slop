@@ -1,0 +1,19 @@
+frontend/test/e2e/value.browser.spec.ts
+  s_1d30c43131ceed::t_6eec9f1b5e6246 4-6,8,16-32,65,70-81,98-100,105,109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1552c472bbc2524819599bd3050c8219e5cf2214",
+  "prompts": {},
+  "sessions": {
+    "s_1d30c43131ceed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae4babe7-1f46-49d4-82db-8cd300d80ff6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
