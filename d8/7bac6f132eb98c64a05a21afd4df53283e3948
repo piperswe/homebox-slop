@@ -1,0 +1,14 @@
+frontend/layouts/default.vue
+  h_cb7f8177e9a94f 253-259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d87bac6f132eb98c64a05a21afd4df53283e3948",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
