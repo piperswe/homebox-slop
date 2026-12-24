@@ -1,0 +1,56 @@
+backend/internal/data/repo/repo_entities.go
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 80,731,1001-1003
+frontend/lib/api/user.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 18,38,69
+backend/app/api/handlers/v1/v1_ctrl_coverage.go
+  s_f547c4ac68ad7f::t_67c556ee1b4526 1-28
+backend/app/api/static/docs/swagger.yaml
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 1473-1496,3537-3552,3615-3618
+backend/app/api/static/docs/openapi-3.json
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 215-240,353-360,6538-6574
+backend/app/api/static/docs/swagger.json
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 211-235,334-339,6234-6270
+docs/public/api/openapi-3.0.json
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 215-240,353-360,6538-6574
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 62,98
+backend/internal/data/repo/repo_coverage.go
+  s_f547c4ac68ad7f::t_67c556ee1b4526 1-80
+backend/app/api/static/docs/openapi-3.yaml
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 127-142,219-223,4165-4188
+docs/public/api/swagger-2.0.json
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 211-235,334-339,6234-6270
+backend/app/api/coverage_test.go
+  s_f547c4ac68ad7f::t_67c556ee1b4526 1-26
+frontend/lib/api/classes/coverage.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 1-8
+backend/internal/data/repo/repo_coverage_test.go
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 81-98
+  s_f547c4ac68ad7f::t_52e6b896f66e67 1-80
+docs/public/api/swagger-2.0.yaml
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 1473-1496,3537-3552,3615-3618
+docs/public/api/openapi-3.0.yaml
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 127-142,219-223,4165-4188
+frontend/lib/api/classes/items.ts
+  s_f547c4ac68ad7f::t_3bc198630ae909 24
+backend/app/api/routes.go
+  s_f547c4ac68ad7f::t_67c556ee1b4526 211-212
+backend/app/api/static/docs/docs.go
+  s_f547c4ac68ad7f::t_c3eb6dc5c6e9f7 214-238,337-342,6237-6273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38412afc3ea565c57c005eef087df50d978c1d88",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
