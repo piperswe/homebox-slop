@@ -60,8 +60,12 @@ type Config struct {
 	AppsEnabled        bool
 	WebURL             string
 	AppBase            string
-	LabelBrandingText  string
-	MaxBulkActionItems int
+	LabelBrandingText      string
+	MaxBulkActionItems     int
+	CodemodeTimeoutSeconds int
+	CodemodeMaxCalls       int
+	CodemodeMaxLogBytes    int
+	CodemodeMaxResultBytes int
 	AllowRegistration  bool
 	AllowLocalLogin    bool
 	Demo               bool
