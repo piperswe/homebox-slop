@@ -1,0 +1,57 @@
+backend/pkgs/labelmaker/presets.go
+  s_a6b118e3f36b12::t_51188f819e4c34 23-25,46-67
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_a6b118e3f36b12::t_e875b9ce71c2e5 510-511,527-529
+backend/app/api/static/docs/openapi-3.json
+  s_a6b118e3f36b12::t_b382d57360313c 328,6124-6126
+  s_a6b118e3f36b12::t_43f4ca9a90401a 6127
+docs/public/api/swagger-2.0.json
+  s_a6b118e3f36b12::t_b382d57360313c 311,5828-5830
+  s_a6b118e3f36b12::t_5205f4b9f681df 5831
+backend/app/api/static/docs/openapi-3.yaml
+  s_a6b118e3f36b12::t_b382d57360313c 203-205,3882-3886
+docs/public/api/swagger-2.0.yaml
+  s_a6b118e3f36b12::t_b382d57360313c 1288-1292,3379-3381
+backend/pkgs/labelmaker/auto_length_test.go
+  s_a6b118e3f36b12::t_b5adbfad2de8d8 1-4,6-50,52-80,82-96,98-102,104-145,147-148
+  s_a6b118e3f36b12::t_51188f819e4c34 5,51,81,97,103,146
+backend/app/api/static/docs/docs.go
+  s_a6b118e3f36b12::t_e72964fb33098e 314,5831-5833
+  s_a6b118e3f36b12::t_1dd321596abc7f 5834
+docs/public/api/openapi-3.0.json
+  s_a6b118e3f36b12::t_b382d57360313c 328,6124-6126
+  s_a6b118e3f36b12::t_1c90e39f988f6b 6127
+docs/public/api/openapi-3.0.yaml
+  s_a6b118e3f36b12::t_b382d57360313c 203-205,3882-3886
+backend/app/api/static/docs/swagger.yaml
+  s_a6b118e3f36b12::t_e72964fb33098e 1288-1292,3379-3381
+backend/pkgs/labelmaker/template_renderer.go
+  s_a6b118e3f36b12::t_51188f819e4c34 108-111,189-194,595-598,642-643,685-688
+  s_a6b118e3f36b12::t_e875b9ce71c2e5 188,303
+backend/app/api/static/docs/swagger.json
+  s_a6b118e3f36b12::t_e72964fb33098e 311,5828-5830
+  s_a6b118e3f36b12::t_2f1ba441097e91 5831
+backend/pkgs/labelmaker/auto_length.go
+  s_a6b118e3f36b12::t_e875b9ce71c2e5 22-23
+  s_a6b118e3f36b12::t_51188f819e4c34 1-9,11-21,24-162
+  s_a6b118e3f36b12::t_d6f6de3eaba54d 10
+backend/pkgs/labelmaker/pdf_renderer.go
+  s_a6b118e3f36b12::t_e875b9ce71c2e5 79
+  s_a6b118e3f36b12::t_51188f819e4c34 80-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "618aef979974ced5ed39beb1509ccdf9795d2d07",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
