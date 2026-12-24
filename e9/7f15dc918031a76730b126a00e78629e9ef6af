@@ -1,0 +1,19 @@
+Taskfile.yml
+  s_2a7dd03878b603::t_902ff474995103 255-256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e97f15dc918031a76730b126a00e78629e9ef6af",
+  "prompts": {},
+  "sessions": {
+    "s_2a7dd03878b603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5dad9370-624b-49b6-84e9-5c55abd66bb2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
