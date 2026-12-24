@@ -1,0 +1,27 @@
+frontend/pages/label-templates/queue.vue
+  s_8928495714cc7e::t_662b37cf1b677f 1-264
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_8928495714cc7e::t_662b37cf1b677f 215
+frontend/pages/label-templates/index.vue
+  s_8928495714cc7e::t_662b37cf1b677f 5,105-106,120-125
+frontend/composables/use-ptouch-message.ts
+  s_8928495714cc7e::t_662b37cf1b677f 1-29
+frontend/locales/en.json
+  s_8928495714cc7e::t_662b37cf1b677f 1305-1328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19c8d320b76b0c74e19c954c9efb15fe7f0a7e5b",
+  "prompts": {},
+  "sessions": {
+    "s_8928495714cc7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0b538f4-a197-49bb-86c8-b6fefd158d0e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
