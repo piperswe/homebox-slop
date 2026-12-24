@@ -337,6 +337,16 @@ func TestCodemodeGuardrails(t *testing.T) {
 		assert.Equal(t, []string{"[unserializable]"}, res.(map[string]any)["logs"])
 	})
 
+	t.Run("exponential DAG result stops before full allocation", func(t *testing.T) {
+		env := &tools.Env{Config: tools.Config{CodemodeMaxResultBytes: 1024}}
+		cm := codemodeTools(env, syntheticTools(nil))
+		_, err := cm[0].Handler(context.Background(), map[string]any{
+			"code": `let a = "x"; for (let i = 0; i < 30; i++) a = [a, a]; return a;`,
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "exceeds maximum size")
+	})
+
 	t.Run("result size cap", func(t *testing.T) {
 		env := &tools.Env{Config: tools.Config{CodemodeMaxResultBytes: 64}}
 		cm := codemodeTools(env, syntheticTools(nil))
@@ -363,7 +373,7 @@ func TestCodemodeSchemasAndReadonlyMode(t *testing.T) {
 	require.Len(t, rwTools, 2)
 	for _, tool := range rwTools {
 		_, err := schemaFor(tool)
-		assert.NoError(t, err, tool.Name)
+		require.NoError(t, err, tool.Name)
 	}
 
 	roTools := codemodeTools(&tools.Env{Config: tools.Config{Readonly: true}}, tools.ActiveTools(&tools.Env{Config: tools.Config{Readonly: true}}))

@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -30,10 +31,139 @@ const (
 	codemodeLogEntryOverhead = 16
 )
 
+const maxCodemodeJSONDepth = 64
+
 var (
-	errCodemodeTimeout = errors.New("execution timed out")
-	errCodemodeCancel  = errors.New("execution canceled")
+	errCodemodeTimeout   = errors.New("execution timed out")
+	errCodemodeCancel    = errors.New("execution canceled")
+	errJSONLimitExceeded = errors.New("JSON size limit exceeded")
+	errJSONCycleOrDepth  = errors.New("JSON nesting limit exceeded or cyclic value")
 )
+
+type limitedWriter struct {
+	buf bytes.Buffer
+	max int
+}
+
+func (w *limitedWriter) Write(p []byte) (int, error) {
+	if w.buf.Len()+len(p) > w.max {
+		return 0, errJSONLimitExceeded
+	}
+	return w.buf.Write(p)
+}
+
+func (w *limitedWriter) writeString(s string) error {
+	if w.buf.Len()+len(s) > w.max {
+		return errJSONLimitExceeded
+	}
+	_, err := w.buf.WriteString(s)
+	return err
+}
+
+func (w *limitedWriter) writeByte(b byte) error {
+	if w.buf.Len()+1 > w.max {
+		return errJSONLimitExceeded
+	}
+	return w.buf.WriteByte(b)
+}
+
+// marshalJSONBounded encodes v directly to JSON while checking the byte limit
+// and recursion depth on every element/field, aborting immediately on huge,
+// cyclic, or exponential shared-reference graphs before allocating full output.
+func marshalJSONBounded(v any, maxBytes int) ([]byte, error) {
+	if maxBytes <= 0 {
+		return nil, errJSONLimitExceeded
+	}
+	w := &limitedWriter{max: maxBytes}
+	if err := encodeJSONBounded(w, v, 0); err != nil {
+		return nil, err
+	}
+	return w.buf.Bytes(), nil
+}
+
+func encodeJSONBounded(w *limitedWriter, v any, depth int) error {
+	if depth > maxCodemodeJSONDepth {
+		return errJSONCycleOrDepth
+	}
+	switch x := v.(type) {
+	case nil:
+		return w.writeString("null")
+	case bool:
+		if x {
+			return w.writeString("true")
+		}
+		return w.writeString("false")
+	case string:
+		if len(x)+2 > w.max-w.buf.Len() {
+			return errJSONLimitExceeded
+		}
+		b, err := json.Marshal(x)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(b)
+		return err
+	case int, int64, int32, uint, uint64, uint32, float64, float32:
+		b, err := json.Marshal(x)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(b)
+		return err
+	case []any:
+		if err := w.writeByte('['); err != nil {
+			return err
+		}
+		for i, elem := range x {
+			if i > 0 {
+				if err := w.writeByte(','); err != nil {
+					return err
+				}
+			}
+			if err := encodeJSONBounded(w, elem, depth+1); err != nil {
+				return err
+			}
+		}
+		return w.writeByte(']')
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		if err := w.writeByte('{'); err != nil {
+			return err
+		}
+		for i, k := range keys {
+			if i > 0 {
+				if err := w.writeByte(','); err != nil {
+					return err
+				}
+			}
+			kb, err := json.Marshal(k)
+			if err != nil {
+				return err
+			}
+			if _, err := w.Write(kb); err != nil {
+				return err
+			}
+			if err := w.writeByte(':'); err != nil {
+				return err
+			}
+			if err := encodeJSONBounded(w, x[k], depth+1); err != nil {
+				return err
+			}
+		}
+		return w.writeByte('}')
+	default:
+		b, err := json.Marshal(x)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(b)
+		return err
+	}
+}
 
 type codemodeLimits struct {
 	timeout        time.Duration
@@ -238,9 +368,10 @@ func (l *codemodeLogger) append(level string, args []goja.Value) {
 	if l.truncated {
 		return
 	}
+	remaining := l.maxBytes - l.usedBytes
 	parts := make([]string, len(args))
 	for i, arg := range args {
-		parts[i] = formatJSLogValue(arg)
+		parts[i] = formatJSLogValue(arg, remaining)
 	}
 	line := strings.Join(parts, " ")
 	if level != "" {
@@ -258,7 +389,7 @@ func (l *codemodeLogger) append(level string, args []goja.Value) {
 
 // formatJSLogValue formats a JS value without invoking recursive fmt.Sprint
 // on potentially cyclic Go maps/slices returned by Export().
-func formatJSLogValue(v goja.Value) string {
+func formatJSLogValue(v goja.Value, maxBytes int) string {
 	if v == nil || goja.IsUndefined(v) {
 		return "undefined"
 	}
@@ -277,8 +408,10 @@ func formatJSLogValue(v goja.Value) string {
 	case int, int64, int32, uint, uint64, uint32, float64, float32:
 		return fmt.Sprint(x)
 	default:
-		if b, err := json.Marshal(x); err == nil {
+		if b, err := marshalJSONBounded(x, maxBytes); err == nil {
 			return string(b)
+		} else if errors.Is(err, errJSONLimitExceeded) {
+			return "[truncated]"
 		}
 		return "[unserializable]"
 	}
@@ -455,11 +588,12 @@ func startInterruptWatcher(ctx context.Context, vm *goja.Runtime) func() {
 func safeExceptionString(ctx context.Context, limits codemodeLimits, exc *goja.Exception) (out string) {
 	defer func() {
 		if rec := recover(); rec != nil {
-			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			switch {
+			case errors.Is(ctx.Err(), context.DeadlineExceeded):
 				out = fmt.Sprintf("codemode execution timed out after %s", limits.timeout)
-			} else if errors.Is(ctx.Err(), context.Canceled) {
+			case errors.Is(ctx.Err(), context.Canceled):
 				out = "codemode execution canceled"
-			} else {
+			default:
 				out = "unprintable script exception"
 			}
 		}
@@ -514,12 +648,12 @@ func exportCodemodeResult(ctx context.Context, val goja.Value, limits codemodeLi
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return nil, errors.New("codemode execution canceled")
 	}
-	b, marshalErr := json.Marshal(exported)
+	b, marshalErr := marshalJSONBounded(exported, limits.maxResultBytes)
+	if errors.Is(marshalErr, errJSONLimitExceeded) {
+		return nil, fmt.Errorf("script return value exceeds maximum size (%d bytes)", limits.maxResultBytes)
+	}
 	if marshalErr != nil {
 		return nil, fmt.Errorf("script return value is not JSON-serializable: %w", marshalErr)
-	}
-	if len(b) > limits.maxResultBytes {
-		return nil, fmt.Errorf("script return value exceeds maximum size (%d bytes)", limits.maxResultBytes)
 	}
 	if unmarshalErr := json.Unmarshal(b, &result); unmarshalErr != nil {
 		return nil, fmt.Errorf("failed to normalize script return value: %w", unmarshalErr)
