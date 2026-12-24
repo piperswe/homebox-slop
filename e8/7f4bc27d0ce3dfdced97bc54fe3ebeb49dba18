@@ -1,0 +1,37 @@
+frontend/lib/box-code/match.test.ts
+  s_44ef9108fea0c3::t_ac3852d7919a73 1-200
+frontend/lib/box-code/bulk.ts
+  s_44ef9108fea0c3::t_56b62d910a7200 1-87
+frontend/lib/box-code/fields.ts
+  s_44ef9108fea0c3::t_56b62d910a7200 1-118
+frontend/lib/box-code/scan.ts
+  s_44ef9108fea0c3::t_56b62d910a7200 1-56
+frontend/lib/box-code/match.ts
+  s_44ef9108fea0c3::t_56b62d910a7200 1-63
+frontend/lib/box-code/rules.test.ts
+  s_44ef9108fea0c3::t_ac3852d7919a73 1-45,47-59,61-126
+  s_44ef9108fea0c3::t_f0ca1cf8aa32b0 46,60
+frontend/lib/box-code/rules.ts
+  s_44ef9108fea0c3::t_f0ca1cf8aa32b0 129-133
+  s_44ef9108fea0c3::t_56b62d910a7200 1-128,134-244
+frontend/lib/api/classes/items.ts
+  s_44ef9108fea0c3::t_56b62d910a7200 36
+frontend/lib/box-code/fields.test.ts
+  s_44ef9108fea0c3::t_ac3852d7919a73 1-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e87f4bc27d0ce3dfdced97bc54fe3ebeb49dba18",
+  "prompts": {},
+  "sessions": {
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
