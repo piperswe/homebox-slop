@@ -1,0 +1,69 @@
+frontend/nuxt.config.ts
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 1-2,5-6,9-12,53-54
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 7-8
+frontend/pages/item/[id]/index/edit.vue
+  s_87431c86ba21c6::t_381362a0ae90e6 945
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 13-14,946,948,957,959
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 937-944,947,949-956,958
+frontend/components/Item/AttachmentsList.vue
+  s_87431c86ba21c6::t_381362a0ae90e6 113
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 45-46,48-53
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 44,47,83-86,92,106-107,109-112,114-120
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_87431c86ba21c6::t_9b8cd3451796bb 1-4,6-19,28-36,38-41,43-65,71,73-74,80-103,105-161,164-199,213-215
+  s_87431c86ba21c6::t_608b616ec529b7 42,66-69,72,75-79,104
+  s_87431c86ba21c6::t_3af3f93e1fe78b 70
+  s_87431c86ba21c6::t_29f285654a7aa8 162-163
+  s_87431c86ba21c6::t_0238ac06bc35d1 5,20-27,37,200-212
+frontend/package.json
+  s_87431c86ba21c6::t_428598168806d1 83
+frontend/components/Item/PdfPage.vue
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 1,29,75-76,95,97,99-111
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 2-28,30-74,77-94,96,98
+frontend/components/Item/PdfViewer.vue
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 1,19,30,67-80,82-91,93-96,98-118
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 2-18,20-29,31-66,81,97
+  s_87431c86ba21c6::t_9a1ef3edf67406 92
+frontend/pages/location/[id]/index/edit.vue
+  s_87431c86ba21c6::t_381362a0ae90e6 15,336,545
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 537-544,547,549-556,558
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 13-14,546,548,557,559
+frontend/components/ui/dialog-provider/utils.ts
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 32,71,100
+frontend/pages/location/[id]/index/index.vue
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 35,124-125,338,344,350,356
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 126-127,228
+frontend/locales/en.json
+  s_87431c86ba21c6::t_9a1ef3edf67406 271
+  s_87431c86ba21c6::t_dcc625a8dea009 268-270,272-275,1010-1011
+frontend/lib/pdf/is-pdf.ts
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 1,3-7
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 2
+frontend/components/Item/PdfDialog.vue
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 2-31,34-35,37-39,41,43-46,48-53,58,60-62,73
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 1,32-33,36,40,42,47,54-57,59,63-72,74-80
+frontend/lib/pdf/load.ts
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 1-26,28-48
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 27
+frontend/pages/item/[id]/index.vue
+  s_87431c86ba21c6::t_42b4ac24eb3cf5 719
+  s_87431c86ba21c6::t_4dabdef6f6d5cc 38,499-502,939,947,955,963
+frontend/pnpm-lock.yaml
+  s_87431c86ba21c6::t_fc57508b932ba4 141-143,1361-1430,5325-5328,8284-8331,12958-12961
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0ea427718797227bec40a5e866272f68af29c32",
+  "prompts": {},
+  "sessions": {
+    "s_87431c86ba21c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae820b14-51f9-452e-9412-1170c985f911",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
