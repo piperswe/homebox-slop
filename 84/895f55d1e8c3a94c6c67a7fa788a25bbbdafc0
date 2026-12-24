@@ -1,0 +1,24 @@
+.gitignore
+  h_cb7f8177e9a94f 65-69
+Dockerfile
+  h_cb7f8177e9a94f 24-32,64
+Taskfile.yml
+  h_cb7f8177e9a94f 216-228
+backend/.gitignore
+  h_cb7f8177e9a94f 2-4
+backend/app/api/mcp_test.go
+  h_cb7f8177e9a94f 38,223-349
+backend/internal/mcp/apps/apps_test.go
+  h_cb7f8177e9a94f 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "84895f55d1e8c3a94c6c67a7fa788a25bbbdafc0",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
