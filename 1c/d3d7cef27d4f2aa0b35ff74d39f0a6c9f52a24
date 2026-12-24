@@ -1,0 +1,18 @@
+backend/internal/core/services/reporting/io_sheet_test.go
+  h_cb7f8177e9a94f 15,294-354
+backend/internal/data/repo/repo_entities_test.go
+  h_cb7f8177e9a94f 364-367,369-388,407-410,419-464
+backend/internal/data/repo/repo_group_test.go
+  h_cb7f8177e9a94f 6,99-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1cd3d7cef27d4f2aa0b35ff74d39f0a6c9f52a24",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
