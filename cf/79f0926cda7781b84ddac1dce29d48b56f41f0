@@ -1,0 +1,32 @@
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 860-875,964-970
+backend/internal/data/search/embed/openai_compat.go
+  h_cb7f8177e9a94f 151-155,157,194-231
+backend/internal/data/search/embed/provider.go
+  h_cb7f8177e9a94f 11,92-113,127-130,138-147,163-164,171,173-174,185-202,204-205
+backend/internal/data/search/embed/provider_test.go
+  h_cb7f8177e9a94f 20,27,68
+backend/internal/data/search/embedding.go
+  h_cb7f8177e9a94f 79-82,225-226,233-250,279-280,282-286,311,317-319,352,413,439-442,459,495,504,679,684-685,687-688,690,696,698,700,760-763,798,806,809-811,826-829,835-837,840
+backend/internal/data/search/embedding_test.go
+  h_cb7f8177e9a94f 288-336
+backend/internal/sys/config/conf.go
+  h_cb7f8177e9a94f 131-134,189,195-203,212-215,224
+backend/internal/sys/config/conf_search_test.go
+  h_cb7f8177e9a94f 81,110-113
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  h_cb7f8177e9a94f 50
+docs/src/content/docs/en/quick-start/configure/search.mdx
+  h_cb7f8177e9a94f 138-147,149-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf79f0926cda7781b84ddac1dce29d48b56f41f0",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
