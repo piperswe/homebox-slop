@@ -1040,6 +1040,7 @@ export interface EntityFieldData {
   name: string;
   numberValue: number;
   textValue: string;
+  timeValue: FieldTime;
   type: string;
 }
 
@@ -1145,6 +1146,12 @@ export interface EntitySummary {
    * it is not resolved, which would cost an ancestor walk per row.
    */
   location?: EntitySummary | null;
+  /**
+   * Identifications, so clients can match a looked-up product against a
+   * whole inventory without fetching every entity.
+   */
+  manufacturer: string;
+  modelNumber: string;
   name: string;
   /** Edges */
   parent?: EntitySummary | null;
@@ -1399,6 +1406,10 @@ export interface FederatedCredentialOut {
   name: string;
   subject: string;
   userId: string;
+}
+
+export interface FieldTime {
+  "time.Time": string;
 }
 
 export interface Group {
