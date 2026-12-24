@@ -1,0 +1,18 @@
+backend/internal/data/search/embedding.go
+  h_cb7f8177e9a94f 1-942
+backend/internal/data/search/embedding_test.go
+  h_cb7f8177e9a94f 1-287
+backend/internal/data/search/search.go
+  h_cb7f8177e9a94f 41,101-112,116-117,129-130,132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c57ce8564937abdbb20e8a5fb164ed1cd941ea4",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
