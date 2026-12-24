@@ -1,0 +1,18 @@
+backend/internal/data/search/embed/openai_compat.go
+  h_cb7f8177e9a94f 1-193
+backend/internal/data/search/embed/provider.go
+  h_cb7f8177e9a94f 1-218
+backend/internal/data/search/embed/provider_test.go
+  h_cb7f8177e9a94f 1-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "724533d222a36f8377e601c3b22d02f02b57f200",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
