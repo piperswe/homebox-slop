@@ -1,0 +1,23 @@
+frontend/lib/label-queue.test.ts
+  s_8928495714cc7e::t_20806f031cf6e1 1-62
+frontend/composables/use-label-queue.ts
+  s_8928495714cc7e::t_3f1dcaf18c5979 1-36
+frontend/lib/label-queue.ts
+  s_8928495714cc7e::t_3f1dcaf18c5979 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f634c34141625224c24fb6a678f45daf2fe12d77",
+  "prompts": {},
+  "sessions": {
+    "s_8928495714cc7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0b538f4-a197-49bb-86c8-b6fefd158d0e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
