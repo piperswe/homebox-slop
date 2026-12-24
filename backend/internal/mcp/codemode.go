@@ -25,6 +25,9 @@ const (
 	defaultCodemodeMaxCalls       = 100
 	defaultCodemodeMaxLogBytes    = 64 * 1024
 	defaultCodemodeMaxResultBytes = 1024 * 1024
+
+	// Charged per log line so empty console.log() calls cannot bypass maxLogBytes.
+	codemodeLogEntryOverhead = 16
 )
 
 var (
@@ -111,12 +114,29 @@ func (r codemodeRegistry) names() []string {
 	return out
 }
 
+// cloneSchema returns a detached deep copy of a tool's InputSchema so scripts
+// cannot mutate the live Go map used by schema validation or global caches.
+func cloneSchema(src map[string]any) map[string]any {
+	if src == nil {
+		return nil
+	}
+	b, err := json.Marshal(src)
+	if err != nil {
+		return nil
+	}
+	var dst map[string]any
+	if err := json.Unmarshal(b, &dst); err != nil {
+		return nil
+	}
+	return dst
+}
+
 func (r codemodeRegistry) describe(t tools.ToolDef) map[string]any {
 	return map[string]any{
 		"name":        t.Name,
 		"description": t.Description,
 		"write":       t.Write,
-		"inputSchema": t.InputSchema,
+		"inputSchema": cloneSchema(t.InputSchema),
 	}
 }
 
@@ -226,15 +246,18 @@ func (l *codemodeLogger) append(level string, args []goja.Value) {
 	if level != "" {
 		line = "[" + level + "] " + line
 	}
-	if l.usedBytes+len(line) > l.maxBytes {
+	entryCost := len(line) + codemodeLogEntryOverhead
+	if l.usedBytes+entryCost > l.maxBytes {
 		l.truncated = true
 		l.lines = append(l.lines, "... [log output truncated]")
 		return
 	}
-	l.usedBytes += len(line)
+	l.usedBytes += entryCost
 	l.lines = append(l.lines, line)
 }
 
+// formatJSLogValue formats a JS value without invoking recursive fmt.Sprint
+// on potentially cyclic Go maps/slices returned by Export().
 func formatJSLogValue(v goja.Value) string {
 	if v == nil || goja.IsUndefined(v) {
 		return "undefined"
@@ -246,13 +269,18 @@ func formatJSLogValue(v goja.Value) string {
 	switch x := exp.(type) {
 	case string:
 		return x
-	case fmt.Stringer:
-		return x.String()
+	case bool:
+		if x {
+			return "true"
+		}
+		return "false"
+	case int, int64, int32, uint, uint64, uint32, float64, float32:
+		return fmt.Sprint(x)
 	default:
 		if b, err := json.Marshal(x); err == nil {
 			return string(b)
 		}
-		return fmt.Sprint(x)
+		return "[unserializable]"
 	}
 }
 
@@ -321,6 +349,184 @@ func normalizeToolResult(result any) (any, error) {
 	}
 }
 
+func bindCodemodeGlobals(vm *goja.Runtime, reg codemodeRegistry, logger *codemodeLogger, invoke func(string, goja.Value) any) error {
+	toolsObj := vm.NewObject()
+	for _, t := range reg.ordered {
+		toolName := t.Name
+		if err := toolsObj.Set(toolName, func(c goja.FunctionCall) goja.Value {
+			var arg goja.Value
+			if len(c.Arguments) > 0 {
+				arg = c.Arguments[0]
+			}
+			return vm.ToValue(invoke(toolName, arg))
+		}); err != nil {
+			return fmt.Errorf("failed to bind tool %q: %w", toolName, err)
+		}
+	}
+	if err := vm.Set("tools", toolsObj); err != nil {
+		return err
+	}
+
+	if err := vm.Set("call", func(c goja.FunctionCall) goja.Value {
+		if len(c.Arguments) == 0 {
+			panic(vm.NewGoError(errors.New("call(name, args?) requires a tool name")))
+		}
+		name := c.Arguments[0].String()
+		var arg goja.Value
+		if len(c.Arguments) > 1 {
+			arg = c.Arguments[1]
+		}
+		return vm.ToValue(invoke(name, arg))
+	}); err != nil {
+		return err
+	}
+
+	if err := vm.Set("listTools", func(c goja.FunctionCall) goja.Value {
+		filter := ""
+		if len(c.Arguments) > 0 && !goja.IsUndefined(c.Arguments[0]) && !goja.IsNull(c.Arguments[0]) {
+			filter = strings.ToLower(strings.TrimSpace(c.Arguments[0].String()))
+		}
+		items := make([]map[string]any, 0, len(reg.ordered))
+		for _, t := range reg.ordered {
+			if filter != "" &&
+				!strings.Contains(strings.ToLower(t.Name), filter) &&
+				!strings.Contains(strings.ToLower(t.Description), filter) {
+				continue
+			}
+			items = append(items, reg.describe(t))
+		}
+		return vm.ToValue(items)
+	}); err != nil {
+		return err
+	}
+
+	if err := vm.Set("describeTool", func(c goja.FunctionCall) goja.Value {
+		if len(c.Arguments) == 0 {
+			panic(vm.NewGoError(errors.New("describeTool(name) requires a tool name")))
+		}
+		name := c.Arguments[0].String()
+		t, ok := reg.byName[name]
+		if !ok {
+			panic(vm.NewGoError(fmt.Errorf("tool %q is not available", name)))
+		}
+		return vm.ToValue(reg.describe(t))
+	}); err != nil {
+		return err
+	}
+
+	consoleObj := vm.NewObject()
+	_ = consoleObj.Set("log", func(c goja.FunctionCall) goja.Value {
+		logger.append("", c.Arguments)
+		return goja.Undefined()
+	})
+	_ = consoleObj.Set("warn", func(c goja.FunctionCall) goja.Value {
+		logger.append("warn", c.Arguments)
+		return goja.Undefined()
+	})
+	_ = consoleObj.Set("error", func(c goja.FunctionCall) goja.Value {
+		logger.append("error", c.Arguments)
+		return goja.Undefined()
+	})
+	return vm.Set("console", consoleObj)
+}
+
+func startInterruptWatcher(ctx context.Context, vm *goja.Runtime) func() {
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		select {
+		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				vm.Interrupt(errCodemodeTimeout)
+			} else {
+				vm.Interrupt(errCodemodeCancel)
+			}
+		case <-done:
+		}
+	}()
+	return func() {
+		close(done)
+		wg.Wait()
+	}
+}
+
+func safeExceptionString(ctx context.Context, limits codemodeLimits, exc *goja.Exception) (out string) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				out = fmt.Sprintf("codemode execution timed out after %s", limits.timeout)
+			} else if errors.Is(ctx.Err(), context.Canceled) {
+				out = "codemode execution canceled"
+			} else {
+				out = "unprintable script exception"
+			}
+		}
+	}()
+	return "script error: " + exc.Value().String()
+}
+
+func formatCodemodeError(ctx context.Context, limits codemodeLimits, runErr error) error {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return fmt.Errorf("codemode execution timed out after %s", limits.timeout)
+	}
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return errors.New("codemode execution canceled")
+	}
+	var intrErr *goja.InterruptedError
+	if errors.As(runErr, &intrErr) {
+		return fmt.Errorf("codemode execution interrupted: %v", intrErr.Value())
+	}
+	var exc *goja.Exception
+	if errors.As(runErr, &exc) {
+		return errors.New(safeExceptionString(ctx, limits, exc))
+	}
+	return fmt.Errorf("script error: %w", runErr)
+}
+
+// exportCodemodeResult converts a JS return value to a normalized JSON value
+// and enforces maxResultBytes. It must be called while the interrupt watcher
+// is still active so getters cannot loop past the timeout.
+func exportCodemodeResult(ctx context.Context, val goja.Value, limits codemodeLimits) (result any, err error) {
+	if val == nil || goja.IsUndefined(val) || goja.IsNull(val) {
+		return nil, nil
+	}
+	var exported any
+	func() {
+		defer func() {
+			if rec := recover(); rec != nil {
+				if e, ok := rec.(error); ok {
+					err = formatCodemodeError(ctx, limits, e)
+				} else {
+					err = formatCodemodeError(ctx, limits, fmt.Errorf("%v", rec))
+				}
+			}
+		}()
+		exported = val.Export()
+	}()
+	if err != nil {
+		return nil, err
+	}
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return nil, fmt.Errorf("codemode execution timed out after %s", limits.timeout)
+	}
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return nil, errors.New("codemode execution canceled")
+	}
+	b, marshalErr := json.Marshal(exported)
+	if marshalErr != nil {
+		return nil, fmt.Errorf("script return value is not JSON-serializable: %w", marshalErr)
+	}
+	if len(b) > limits.maxResultBytes {
+		return nil, fmt.Errorf("script return value exceeds maximum size (%d bytes)", limits.maxResultBytes)
+	}
+	if unmarshalErr := json.Unmarshal(b, &result); unmarshalErr != nil {
+		return nil, fmt.Errorf("failed to normalize script return value: %w", unmarshalErr)
+	}
+	return result, nil
+}
+
 func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimits, code string, allowWrite bool) (any, error) {
 	if strings.TrimSpace(code) == "" {
 		return nil, errors.New("code is required")
@@ -383,140 +589,22 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 		return normalized
 	}
 
-	toolsObj := vm.NewObject()
-	for _, t := range reg.ordered {
-		toolName := t.Name
-		if err := toolsObj.Set(toolName, func(c goja.FunctionCall) goja.Value {
-			var arg goja.Value
-			if len(c.Arguments) > 0 {
-				arg = c.Arguments[0]
-			}
-			return vm.ToValue(invoke(toolName, arg))
-		}); err != nil {
-			return nil, fmt.Errorf("failed to bind tool %q: %w", toolName, err)
-		}
-	}
-	if err := vm.Set("tools", toolsObj); err != nil {
+	if err := bindCodemodeGlobals(vm, reg, logger, invoke); err != nil {
 		return nil, err
 	}
 
-	if err := vm.Set("call", func(c goja.FunctionCall) goja.Value {
-		if len(c.Arguments) == 0 {
-			panic(vm.NewGoError(errors.New("call(name, args?) requires a tool name")))
-		}
-		name := c.Arguments[0].String()
-		var arg goja.Value
-		if len(c.Arguments) > 1 {
-			arg = c.Arguments[1]
-		}
-		return vm.ToValue(invoke(name, arg))
-	}); err != nil {
-		return nil, err
-	}
-
-	if err := vm.Set("listTools", func(c goja.FunctionCall) goja.Value {
-		filter := ""
-		if len(c.Arguments) > 0 && !goja.IsUndefined(c.Arguments[0]) && !goja.IsNull(c.Arguments[0]) {
-			filter = strings.ToLower(strings.TrimSpace(c.Arguments[0].String()))
-		}
-		items := make([]map[string]any, 0, len(reg.ordered))
-		for _, t := range reg.ordered {
-			if filter != "" &&
-				!strings.Contains(strings.ToLower(t.Name), filter) &&
-				!strings.Contains(strings.ToLower(t.Description), filter) {
-				continue
-			}
-			items = append(items, reg.describe(t))
-		}
-		return vm.ToValue(items)
-	}); err != nil {
-		return nil, err
-	}
-
-	if err := vm.Set("describeTool", func(c goja.FunctionCall) goja.Value {
-		if len(c.Arguments) == 0 {
-			panic(vm.NewGoError(errors.New("describeTool(name) requires a tool name")))
-		}
-		name := c.Arguments[0].String()
-		t, ok := reg.byName[name]
-		if !ok {
-			panic(vm.NewGoError(fmt.Errorf("tool %q is not available", name)))
-		}
-		return vm.ToValue(reg.describe(t))
-	}); err != nil {
-		return nil, err
-	}
-
-	consoleObj := vm.NewObject()
-	_ = consoleObj.Set("log", func(c goja.FunctionCall) goja.Value {
-		logger.append("", c.Arguments)
-		return goja.Undefined()
-	})
-	_ = consoleObj.Set("warn", func(c goja.FunctionCall) goja.Value {
-		logger.append("warn", c.Arguments)
-		return goja.Undefined()
-	})
-	_ = consoleObj.Set("error", func(c goja.FunctionCall) goja.Value {
-		logger.append("error", c.Arguments)
-		return goja.Undefined()
-	})
-	if err := vm.Set("console", consoleObj); err != nil {
-		return nil, err
-	}
-
-	done := make(chan struct{})
-	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		select {
-		case <-execCtx.Done():
-			if errors.Is(execCtx.Err(), context.DeadlineExceeded) {
-				vm.Interrupt(errCodemodeTimeout)
-			} else {
-				vm.Interrupt(errCodemodeCancel)
-			}
-		case <-done:
-		}
-	}()
+	stopWatcher := startInterruptWatcher(execCtx, vm)
+	defer stopWatcher()
 
 	wrapped := "(function() {\n\"use strict\";\n" + code + "\n})();"
 	val, runErr := vm.RunString(wrapped)
-
-	close(done)
-	wg.Wait()
-
 	if runErr != nil {
-		if errors.Is(execCtx.Err(), context.DeadlineExceeded) {
-			return nil, fmt.Errorf("codemode execution timed out after %s", limits.timeout)
-		}
-		if errors.Is(execCtx.Err(), context.Canceled) {
-			return nil, errors.New("codemode execution canceled")
-		}
-		var intrErr *goja.InterruptedError
-		if errors.As(runErr, &intrErr) {
-			return nil, fmt.Errorf("codemode execution interrupted: %v", intrErr.Value())
-		}
-		var exc *goja.Exception
-		if errors.As(runErr, &exc) {
-			return nil, fmt.Errorf("script error: %s", exc.Value().String())
-		}
-		return nil, fmt.Errorf("script error: %w", runErr)
+		return nil, formatCodemodeError(execCtx, limits, runErr)
 	}
 
-	var result any
-	if val != nil && !goja.IsUndefined(val) && !goja.IsNull(val) {
-		exported := val.Export()
-		b, err := json.Marshal(exported)
-		if err != nil {
-			return nil, fmt.Errorf("script return value is not JSON-serializable: %w", err)
-		}
-		if len(b) > limits.maxResultBytes {
-			return nil, fmt.Errorf("script return value exceeds maximum size (%d bytes)", limits.maxResultBytes)
-		}
-		if err := json.Unmarshal(b, &result); err != nil {
-			return nil, fmt.Errorf("failed to normalize script return value: %w", err)
-		}
+	result, err := exportCodemodeResult(execCtx, val, limits)
+	if err != nil {
+		return nil, err
 	}
 
 	out := map[string]any{

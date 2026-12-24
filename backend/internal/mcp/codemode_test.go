@@ -15,6 +15,10 @@ import (
 
 type testCtxKey struct{}
 
+func testEmptyObjectSchema() map[string]any {
+	return map[string]any{"type": testSchemaTypeObject}
+}
+
 func syntheticTools(writeCalled *int) []tools.ToolDef {
 	type sampleItem struct {
 		ID           string `json:"id"`
@@ -27,7 +31,7 @@ func syntheticTools(writeCalled *int) []tools.ToolDef {
 			Description: "List synthetic items.",
 			Write:       false,
 			InputSchema: map[string]any{
-				"type": "object",
+				"type": testSchemaTypeObject,
 				"properties": map[string]any{
 					"prefix": map[string]any{"type": "string"},
 				},
@@ -46,7 +50,7 @@ func syntheticTools(writeCalled *int) []tools.ToolDef {
 			Description: "Create a synthetic item.",
 			Write:       true,
 			InputSchema: map[string]any{
-				"type": "object",
+				"type": testSchemaTypeObject,
 				"properties": map[string]any{
 					"name": map[string]any{"type": "string"},
 				},
@@ -64,7 +68,7 @@ func syntheticTools(writeCalled *int) []tools.ToolDef {
 			Description: "Hidden from models.",
 			Write:       false,
 			UI:          &tools.ToolUIMeta{Visibility: []string{"app"}},
-			InputSchema: map[string]any{"type": "object"},
+			InputSchema: testEmptyObjectSchema(),
 			Handler: func(_ context.Context, _ map[string]any) (any, error) {
 				return map[string]any{"secret": true}, nil
 			},
@@ -73,7 +77,7 @@ func syntheticTools(writeCalled *int) []tools.ToolDef {
 			Name:        "fake_binary",
 			Description: "Returns binary content.",
 			Write:       false,
-			InputSchema: map[string]any{"type": "object"},
+			InputSchema: testEmptyObjectSchema(),
 			Handler: func(_ context.Context, _ map[string]any) (any, error) {
 				return tools.BinaryContent{
 					Data:     []byte{1, 2, 3, 4},
@@ -86,7 +90,7 @@ func syntheticTools(writeCalled *int) []tools.ToolDef {
 			Name:        "fake_content_result",
 			Description: "Returns ToolContentResult.",
 			Write:       false,
-			InputSchema: map[string]any{"type": "object"},
+			InputSchema: testEmptyObjectSchema(),
 			Handler: func(_ context.Context, _ map[string]any) (any, error) {
 				return tools.ToolContentResult{
 					TextSummary: "summary",
@@ -98,7 +102,7 @@ func syntheticTools(writeCalled *int) []tools.ToolDef {
 			Name:        "fake_panics",
 			Description: "Panics intentionally.",
 			Write:       false,
-			InputSchema: map[string]any{"type": "object"},
+			InputSchema: testEmptyObjectSchema(),
 			Handler: func(_ context.Context, _ map[string]any) (any, error) {
 				panic("boom secret detail")
 			},
@@ -107,7 +111,7 @@ func syntheticTools(writeCalled *int) []tools.ToolDef {
 			Name:        codemodeReadToolName,
 			Description: "Should be excluded to prevent recursion.",
 			Write:       false,
-			InputSchema: map[string]any{"type": "object"},
+			InputSchema: testEmptyObjectSchema(),
 			Handler:     func(_ context.Context, _ map[string]any) (any, error) { return nil, nil },
 		},
 	}
@@ -161,7 +165,7 @@ func TestCodemodeReadComposesToolsAndPropagatesContext(t *testing.T) {
 	assert.Equal(t, []string{"computed total 35"}, out["logs"])
 
 	payload := out["result"].(map[string]any)
-	assert.Equal(t, float64(35), payload["total"])
+	assert.InDelta(t, float64(35), payload["total"], 0)
 	assert.Equal(t, []any{"A-001", "A-TENANT-X"}, payload["assetIds"])
 	assert.Equal(t, map[string]any{
 		"mimeType":  "image/png",
@@ -225,9 +229,25 @@ func TestCodemodeIntrospectionHelpers(t *testing.T) {
 	})
 	require.NoError(t, err)
 	payload := res.(map[string]any)["result"].(map[string]any)
-	assert.Equal(t, float64(1), payload["count"])
+	assert.InDelta(t, float64(1), payload["count"], 0)
 	assert.Equal(t, "fake_list_items", payload["name"])
 	assert.Equal(t, false, payload["write"])
+}
+
+func TestCodemodeSchemaIntrospectionIsDetached(t *testing.T) {
+	defs := syntheticTools(nil)
+	cm := codemodeTools(&tools.Env{}, defs)
+
+	res, err := cm[0].Handler(context.Background(), map[string]any{
+		"code": `
+			const desc = describeTool("fake_list_items");
+			desc.inputSchema.type = "string";
+			return describeTool("fake_list_items").inputSchema.type;
+		`,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, testSchemaTypeObject, res.(map[string]any)["result"])
+	assert.Equal(t, testSchemaTypeObject, defs[0].InputSchema["type"])
 }
 
 func TestCodemodeGuardrails(t *testing.T) {
@@ -237,6 +257,18 @@ func TestCodemodeGuardrails(t *testing.T) {
 		start := time.Now()
 		_, err := cm[0].Handler(context.Background(), map[string]any{
 			"code": `while (true) {}`,
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "timed out")
+		assert.Less(t, time.Since(start), 5*time.Second)
+	})
+
+	t.Run("timeout interrupts getter during result export", func(t *testing.T) {
+		env := &tools.Env{Config: tools.Config{CodemodeTimeoutSeconds: 1}}
+		cm := codemodeTools(env, syntheticTools(nil))
+		start := time.Now()
+		_, err := cm[0].Handler(context.Background(), map[string]any{
+			"code": `return { get x() { while (true) {} } };`,
 		})
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "timed out")
@@ -271,6 +303,38 @@ func TestCodemodeGuardrails(t *testing.T) {
 		require.NoError(t, err)
 		logs := res.(map[string]any)["logs"].([]string)
 		assert.Contains(t, strings.Join(logs, "\n"), "truncated")
+	})
+
+	t.Run("empty log entries count toward log limit", func(t *testing.T) {
+		env := &tools.Env{Config: tools.Config{CodemodeMaxLogBytes: 64}}
+		cm := codemodeTools(env, syntheticTools(nil))
+		res, err := cm[0].Handler(context.Background(), map[string]any{
+			"code": `
+				for (let i = 0; i < 100; i++) {
+					console.log();
+				}
+				return true;
+			`,
+		})
+		require.NoError(t, err)
+		logs := res.(map[string]any)["logs"].([]string)
+		assert.LessOrEqual(t, len(logs), 5)
+		assert.Contains(t, strings.Join(logs, "\n"), "truncated")
+	})
+
+	t.Run("cyclic console argument does not crash", func(t *testing.T) {
+		cm := codemodeTools(&tools.Env{}, syntheticTools(nil))
+		res, err := cm[0].Handler(context.Background(), map[string]any{
+			"code": `
+				const a = {};
+				a.self = a;
+				console.log(a);
+				return "ok";
+			`,
+		})
+		require.NoError(t, err)
+		assert.Equal(t, "ok", res.(map[string]any)["result"])
+		assert.Equal(t, []string{"[unserializable]"}, res.(map[string]any)["logs"])
 	})
 
 	t.Run("result size cap", func(t *testing.T) {
@@ -348,17 +412,17 @@ func TestMCPConfValidateCodemodeBounds(t *testing.T) {
 
 	bad := valid
 	bad.CodemodeTimeoutSeconds = 0
-	assert.Error(t, bad.Validate())
+	require.Error(t, bad.Validate())
 
 	bad = valid
 	bad.CodemodeMaxCalls = 0
-	assert.Error(t, bad.Validate())
+	require.Error(t, bad.Validate())
 
 	bad = valid
 	bad.CodemodeMaxLogBytes = 0
-	assert.Error(t, bad.Validate())
+	require.Error(t, bad.Validate())
 
 	bad = valid
 	bad.CodemodeMaxResultBytes = 0
-	assert.Error(t, bad.Validate())
+	require.Error(t, bad.Validate())
 }
