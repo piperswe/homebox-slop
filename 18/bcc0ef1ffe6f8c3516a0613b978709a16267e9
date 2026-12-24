@@ -1,0 +1,38 @@
+frontend/components/LabelTemplate/CreateModal.vue
+  s_a6b118e3f36b12::t_361b31d88f9a0f 281
+  s_a6b118e3f36b12::t_80451d6d893198 104
+frontend/lib/ptouch/labels.test.ts
+  s_a6b118e3f36b12::t_967e1ef93ffa5c 1-15
+frontend/lib/label-preset.ts
+  s_a6b118e3f36b12::t_80451d6d893198 1-32
+frontend/pages/label-templates/[id]/edit.vue
+  s_a6b118e3f36b12::t_80451d6d893198 37,127-138
+frontend/lib/ptouch/labels.ts
+  s_a6b118e3f36b12::t_80451d6d893198 1-13
+backend/internal/data/repo/repo_label_templates_test.go
+  s_a6b118e3f36b12::t_967e1ef93ffa5c 1-44
+frontend/lib/label-preset.test.ts
+  s_a6b118e3f36b12::t_967e1ef93ffa5c 1-45
+frontend/components/LabelTemplate/Editor/LabelSettings.vue
+  s_a6b118e3f36b12::t_80451d6d893198 213-217
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_a6b118e3f36b12::t_80451d6d893198 198,335-338,340-342,424,432-433,448-450,460,483
+backend/internal/data/repo/repo_label_templates.go
+  s_a6b118e3f36b12::t_80451d6d893198 198-211,221,271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18bcc0ef1ffe6f8c3516a0613b978709a16267e9",
+  "prompts": {},
+  "sessions": {
+    "s_a6b118e3f36b12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "448ef63c-f556-47b3-9620-4c8a01880ca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
