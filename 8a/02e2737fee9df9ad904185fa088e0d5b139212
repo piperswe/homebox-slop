@@ -1,0 +1,33 @@
+frontend/components/Home/ServerStatus.vue
+  s_f547c4ac68ad7f::t_bc1d406b063171 1-88
+frontend/lib/overview/ping.test.ts
+  s_f547c4ac68ad7f::t_28d173a1696348 3-4
+  s_f547c4ac68ad7f::t_22f4d80b8f998d 12-15,33-36,45-48
+frontend/components/Home/QuickLinks.vue
+  s_f547c4ac68ad7f::t_bc1d406b063171 1-26
+frontend/lib/overview/api-cache.ts
+  s_f547c4ac68ad7f::t_28d173a1696348 1-6
+frontend/nuxt.config.ts
+  s_f547c4ac68ad7f::t_42afe7e24d7995 4
+  s_f547c4ac68ad7f::t_0ffb43c55881f9 84
+frontend/pages/home/index.vue
+  s_f547c4ac68ad7f::t_a97366fc23f522 15-18,38-39,47-48,56-57,59-71
+frontend/pages/home/table.ts
+  s_f547c4ac68ad7f::t_df8ab583efdd1c 2,4,8,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a02e2737fee9df9ad904185fa088e0d5b139212",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
