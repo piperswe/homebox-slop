@@ -80,28 +80,14 @@ export default defineNuxtConfig({
       navigateFallbackDenylist: [/\/api\/v\d+/],
       cleanupOutdatedCaches: true,
       runtimeCaching: [
-        // "Do I already own this?" must never be answered from a stale cache: a
-        // cached inventory would pass for a complete search.
-        {
-          urlPattern: /\/api\/v\d+\/products\//,
-          handler: "NetworkOnly",
-          method: "GET",
-        },
-        {
-          urlPattern: /\/api\/v\d+\/entities\/fields\/values\?field=Product/,
-          handler: "NetworkOnly",
-          method: "GET",
-        },
-        {
-          urlPattern: /\/api\/v\d+\/entities[^#]*[?&]live=1/,
-          handler: "NetworkOnly",
-          method: "GET",
-        },
         {
           // Diagnostics probes carry `_probe` and must see the network, never the cache.
           // Nor is the coverage report cached: the cache is keyed by URL alone, so it
           // would show one collection's totals under another.
-          urlPattern: /\/api\/v\d+(?!\d|\/coverage|[^#]*[?&]_probe=)/,
+          // Product lookups and the "do I already own this?" reads (`live=1`, stored
+          // barcodes) stay out too: a cached inventory would pass for a complete search.
+          urlPattern:
+            /\/api\/v\d+(?!\d|\/coverage|\/products\/|\/entities\/fields\/values\?field=Product|\/entities[^#]*[?&]live=1|[^#]*[?&]_probe=)/,
           handler: "NetworkFirst",
           method: "GET",
           options: {

@@ -412,8 +412,12 @@ test.describe("barcode product images", () => {
     // Let the form settle first: a re-render closes an early picker.
     await expect(dialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
     await page.waitForLoadState("networkidle");
-    await dialog.getByRole("combobox", { name: "Apply a template" }).click();
-    await page.getByRole("option", { name: template.name }).click();
+    // The list re-renders as templates arrive, so retry until the pick lands.
+    const option = page.getByRole("option", { name: template.name });
+    await expect(async () => {
+      if (!(await option.isVisible())) await dialog.getByRole("combobox", { name: "Apply a template" }).click();
+      await option.click({ timeout: 2000 });
+    }).toPass();
     const input = dialog.getByLabel("Product barcode (optional)");
     await expect(input).toHaveValue(barcode);
 
