@@ -18,7 +18,7 @@ export type GuardOptions = {
   clearCaches: () => Promise<boolean>;
   /** Set for a while after the user asks to reload current data. */
   networkOnly: () => boolean;
-  session?: () => number;
+  session?: () => string | number;
   /** The cache now belongs to a new account. */
   adopted?: () => void;
   notify: (kind: "read-only" | "stale" | "unreachable") => void;

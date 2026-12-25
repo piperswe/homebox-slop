@@ -40,7 +40,7 @@ export type RequestHooks = {
   /** Resolves true, having told the user why, if the write must not be sent. */
   refuseWrite(method: Method, url: string): Promise<boolean>;
   /** Changes when a session ends, so that its late answers can be ignored. */
-  session?(): number;
+  session?(): string | number;
   /** Extra headers for a GET. */
   getHeaders(): Record<string, string>;
   uploadStarted(): void;

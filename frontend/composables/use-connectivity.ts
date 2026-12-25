@@ -12,8 +12,30 @@ let monitor: ConnectivityMonitor | null = null;
 
 export const staleData = createStaleTracker();
 
-let session = 0;
-export const offlineSession = () => session;
+const SESSION_KEY = "hb.offline.session";
+let localSession = "";
+
+/*
+ * Which sign-in is current. It lives in storage because tabs share the cookies
+ * and the cache: one tab signing in or out ends the session in all of them.
+ */
+export function offlineSession(): string {
+  try {
+    return localStorage.getItem(SESSION_KEY) ?? localSession;
+  } catch {
+    return localSession;
+  }
+}
+
+function newSession() {
+  // Unique rather than counted, so that two tabs cannot arrive at the same one.
+  localSession = `${Date.now()}-${Math.random()}`;
+  try {
+    localStorage.setItem(SESSION_KEY, localSession);
+  } catch {
+    // Without storage only this tab can tell.
+  }
+}
 
 /** The account the cached data belongs to. */
 export const cacheOwner = {
@@ -36,14 +58,14 @@ export const cacheOwner = {
 
 /** Someone signed in: who has to be identified before cached data is shown. */
 export function startOfflineSession() {
-  session += 1;
+  newSession();
   staleData.clear();
   cacheOwner.set(null);
 }
 
 /** Forget everything cached for this session: on sign-out and when it expires. */
 export async function endOfflineSession() {
-  session += 1;
+  newSession();
   staleData.clear();
   cacheOwner.set(null);
   await clearInventoryCaches();
