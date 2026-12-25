@@ -497,6 +497,8 @@
 
     const options = searchOptions();
     const key = JSON.stringify(options);
+    // a pull can run ahead of the typing delay, with a query not yet in the address
+    const changed = key !== requestedKey;
     requestedKey = key;
 
     const push_query: Record<string, string | string[] | number | boolean | undefined> = {
@@ -537,8 +539,8 @@
       }
     }
 
-    // a pull-to-refresh repeats the current search; it never navigates
-    if (!keepOnError) {
+    // a pull-to-refresh that only repeats the current search does not navigate
+    if (!keepOnError || changed) {
       await router.push({ query: push_query as LocationQueryRaw });
     }
     if (sequence !== searchSequence) {

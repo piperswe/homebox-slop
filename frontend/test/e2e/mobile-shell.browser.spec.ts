@@ -111,6 +111,18 @@ test("the bulk action bar sits above the tab bar", async ({ page }) => {
   await expect(page).toHaveURL("/home");
 });
 
+async function puller(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  return async function pull() {
+    const at = (y: number) => [{ x: 195, y }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(300) });
+    for (let y = 320; y <= 600; y += 40) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(y) });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+}
+
 test("pulling down at the top reloads, and a failed reload keeps the page", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Synthesizing a touch gesture needs the Chrome DevTools protocol");
   await signIn(page);
@@ -118,15 +130,7 @@ test("pulling down at the top reloads, and a failed reload keeps the page", asyn
   await page.goto("/home");
   await expect(page.getByText("Pulled widget").first()).toBeVisible();
 
-  const cdp = await page.context().newCDPSession(page);
-  async function pull() {
-    const at = (y: number) => [{ x: 195, y }];
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(300) });
-    for (let y = 320; y <= 600; y += 40) {
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(y) });
-    }
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  }
+  const pull = await puller(page);
 
   const statistics = page.waitForRequest(request => request.url().includes("/api/v1/groups/statistics"));
   await pull();
@@ -138,6 +142,35 @@ test("pulling down at the top reloads, and a failed reload keeps the page", asyn
   await expect(page.getByText("Could not refresh.")).toBeVisible();
   await expect(page).toHaveURL("/home");
   await expect(page.getByText("Pulled widget").first()).toBeVisible();
+});
+
+test("a query typed while a search is being pulled still reaches the address", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Synthesizing a touch gesture needs the Chrome DevTools protocol");
+  await signIn(page);
+  await page.goto("/search");
+  const box = page.getByRole("textbox", { name: "Search", exact: true });
+  await expect(box).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // the pull waits on the entity types; answer at once after typing, ahead of the typing delay
+  let release = () => {};
+  const held = new Promise<void>(resolve => (release = resolve));
+  let asked = false;
+  await page.route("**/api/v1/entity-types", async route => {
+    const response = await route.fetch();
+    asked = true;
+    await held;
+    await route.fulfill({ response });
+  });
+
+  await (
+    await puller(page)
+  )();
+  await expect.poll(() => asked).toBe(true);
+  await box.fill("typed during pull");
+  release();
+
+  await expect(page).toHaveURL(/q=typed/);
 });
 
 test("an open date picker keeps its date when the date order changes", async ({ page }) => {
