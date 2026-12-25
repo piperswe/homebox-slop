@@ -10,6 +10,7 @@ import {
   isApiRequest,
   isImageRequest,
   jsonOnly,
+  noteStart,
   skipNetworkWhenOffline,
   smallImagesOnly,
 } from "./lib/offline/sw-plugins.ts";
@@ -115,6 +116,7 @@ export default defineNuxtConfig({
             plugins: [
               {
                 cacheKeyWillBeUsed: imageCacheKey,
+                requestWillFetch: noteStart,
                 cacheWillUpdate: smallImagesOnly,
                 cachedResponseWillBeUsed: fromCache,
               },

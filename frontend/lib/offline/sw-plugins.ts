@@ -41,18 +41,64 @@ export const imageCacheKey = async ({ request }: { request: Request }): Promise<
   return url.href;
 };
 
-export const jsonOnly = async ({ response }: { response: Response }): Promise<Response | null> => {
+/* Notes when a request left, so that an answer older than a clear is not kept. */
+export const noteStart = async ({
+  request,
+  state,
+}: {
+  request: Request;
+  state?: { started?: number };
+}): Promise<Request> => {
+  if (state) {
+    state.started = Date.now();
+  }
+  return request;
+};
+
+export const jsonOnly = async ({
+  response,
+  state,
+}: {
+  response: Response;
+  state?: { started?: number };
+}): Promise<Response | null> => {
   const type = response.headers.get("Content-Type") || "";
-  return response.status === 200 && type.startsWith("application/json") ? response : null;
+  if (response.status !== 200 || !type.startsWith("application/json")) {
+    return null;
+  }
+  if (state && state.started) {
+    const config = await caches.open("hb-offline-config");
+    const cleared = await config.match("/__hb-offline/cleared");
+    if (cleared && state.started <= Number(await cleared.text())) {
+      return null;
+    }
+  }
+  return response;
 };
 
 /* Full-size photos would fill the phone; thumbnails are well under this. */
-export const smallImagesOnly = async ({ response }: { response: Response }): Promise<Response | null> => {
+export const smallImagesOnly = async ({
+  response,
+  state,
+}: {
+  response: Response;
+  state?: { started?: number };
+}): Promise<Response | null> => {
   if (response.status !== 200 || !(response.headers.get("Content-Type") || "").startsWith("image/")) {
     return null;
   }
   const blob = await response.clone().blob();
-  return blob.size <= 1048576 ? response : null;
+  if (blob.size > 1048576) {
+    return null;
+  }
+  if (state && state.started) {
+    const config = await caches.open("hb-offline-config");
+    const cleared = await config.match("/__hb-offline/cleared");
+    if (cleared && state.started <= Number(await cleared.text())) {
+      return null;
+    }
+  }
+  return response;
 };
 
 /* A reverse proxy answering for a server that is down is not an answer. */
@@ -64,7 +110,16 @@ export const gatewayIsOffline = async ({ response }: { response: Response }): Pr
 };
 
 /* The page already knows the server is out of reach: go straight to the cache. */
-export const skipNetworkWhenOffline = async ({ request }: { request: Request }): Promise<Request> => {
+export const skipNetworkWhenOffline = async ({
+  request,
+  state,
+}: {
+  request: Request;
+  state?: { started?: number };
+}): Promise<Request> => {
+  if (state) {
+    state.started = Date.now();
+  }
   if (request.headers.get("X-HB-Offline")) {
     throw new Error("offline");
   }

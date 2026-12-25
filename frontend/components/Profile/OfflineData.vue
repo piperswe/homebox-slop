@@ -107,6 +107,8 @@
         tenant: preferences.value.collectionId ?? null,
         fetcher: window.fetch.bind(window),
       });
+      // Clearing has said what became of the data.
+      if (result.cancelled) return;
       if (result.failed > 0) {
         const total = result.failed + result.refreshed + result.removed;
         toast.error(t("offline.data.refresh_partial", { failed: result.failed, total }));

@@ -11,6 +11,7 @@ import {
   RETENTION_KEY,
   storeRetention,
 } from "./cache";
+import { jsonOnly, noteStart, smallImagesOnly } from "./sw-plugins";
 
 const url = (path: string) => new URL(path, "https://hb.example").href;
 
@@ -87,15 +88,13 @@ describe("cached data", () => {
     expect(await getCacheStats(storage)).toEqual({ api: 1, images: 0 });
   });
 
-  test("stops a running download when cleared, and leaves nothing behind", async () => {
+  test("stops a running download when cleared, without waiting for it", async () => {
     const { storage, put } = memoryStorage();
     await put(API_CACHE, "/api/v1/entities/1");
     let release = () => {};
     const held = new Promise<void>(resolve => (release = resolve));
-    // Stands in for the worker, which stores what passes through it.
-    const fetcher = vi.fn(async (target: string) => {
+    const fetcher = vi.fn(async () => {
       await held;
-      await put(API_CACHE, target);
       return new Response("{}");
     });
 
@@ -107,12 +106,30 @@ describe("cached data", () => {
       storage,
     });
     await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4));
-    const cleared = clearInventoryCaches(storage);
+    expect(await clearInventoryCaches(storage)).toBe(true);
     release();
-    await Promise.all([download, cleared]);
 
+    expect(await download).toMatchObject({ cancelled: true });
     expect(fetcher).toHaveBeenCalledTimes(4);
-    expect(await getCacheStats(storage)).toEqual({ api: 0, images: 0 });
+  });
+
+  test("has the worker turn down answers to requests sent before the clear", async () => {
+    const { storage } = memoryStorage();
+    vi.stubGlobal("caches", storage);
+    const answer = () => new Response("{}", { headers: { "Content-Type": "application/json" } });
+    const image = () => new Response("x", { headers: { "Content-Type": "image/webp" } });
+    const early: { started?: number } = {};
+    await noteStart({ request: new Request(url("/api/v1/tags")), state: early });
+
+    await clearInventoryCaches(storage);
+    expect(await jsonOnly({ response: answer(), state: early })).toBeNull();
+    expect(await smallImagesOnly({ response: image(), state: early })).toBeNull();
+
+    // However long it takes, only what was asked afterwards is kept.
+    const late = { started: Date.now() + 1 };
+    expect(await jsonOnly({ response: answer(), state: late })).not.toBeNull();
+    expect(await smallImagesOnly({ response: image(), state: late })).not.toBeNull();
+    vi.unstubAllGlobals();
   });
 
   test("does nothing, without failing, where there is no CacheStorage", async () => {

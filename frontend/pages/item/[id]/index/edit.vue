@@ -815,6 +815,7 @@
               <Switch
                 id="sync-child-locations"
                 v-model="item.syncChildEntityLocations"
+                v-write-guard
                 @update:model-value="syncChildEntityLocations()"
               />
             </div>
