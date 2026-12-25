@@ -1,0 +1,213 @@
+frontend/lib/offline/cache.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-156
+frontend/pages/home/index.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 73-74
+frontend/composables/use-auth-context.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 6,24-25,27,101-102,104,120,137,147
+frontend/components/Maintenance/EditModal.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 18
+frontend/pages/collection/index/notifiers.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 31-32,147-153,157,184,197-203,225
+frontend/pages/location/[id]/index/index.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 56,62-64,341-346,352,359
+  s_ee195ebedfcb9a::t_58027837b2da30 57-61
+frontend/pages/tag/[id].vue
+  s_ee195ebedfcb9a::t_58027837b2da30 48-52
+  s_ee195ebedfcb9a::t_c020c253a48751 47,53-55,291,337,341
+frontend/test/e2e/wipe-inventory.browser.spec.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 4-6
+frontend/lib/offline/connectivity.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-52
+frontend/middleware/auth.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 16-21
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_ee195ebedfcb9a::t_cabffa6864678f 31-37,156,159,211,218
+  s_ee195ebedfcb9a::t_58027837b2da30 154-155,157-158,160-179
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 4-6
+frontend/test/e2e/template-flags.browser.spec.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 3,8-13,18-19,32
+frontend/pages/collection/index/tools.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 67,89,128,152,171,176,181,187,193,199,248-249
+frontend/lib/offline/guard.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-218
+frontend/components/Box/LabelWizard.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 57-59
+frontend/components/LabelTemplate/Card.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 187,202
+frontend/lib/offline/monitor.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-125
+frontend/pages/template/[id].vue
+  s_ee195ebedfcb9a::t_c020c253a48751 41,43-45,252,273,277
+frontend/pages/label-templates/index.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 132,137,163
+frontend/composables/use-collections.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 34,39-45
+frontend/nuxt.config.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 4-16,101-111,113-115,118-135,139-141,144-148,156-159
+frontend/lib/offline/stale.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-65
+frontend/components/App/OfflineBanner.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 1-5,7-39
+  s_ee195ebedfcb9a::t_58027837b2da30 6
+frontend/pages/item/[id]/index/edit.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 87,95-97,865,893,926,949-955,1086-1088,1205,1218-1223
+frontend/pages/item/[id]/index.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 104,106-108,866-873,952-957,970,974,978-983,988,1012,1065,1075
+frontend/components/App/BottomTabBar.vue
+  s_ee195ebedfcb9a::t_58027837b2da30 77-84
+frontend/pages/profile.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 31,247-248,252,370,428,468,491,494,518,521,545-551,579,590-591,722
+frontend/lib/offline/preference-sync.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-165
+frontend/components/Profile/WorkloadIdentity.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 244,270-276,336
+frontend/composables/use-formatters.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 25,27-28
+frontend/lib/offline/sw-plugins.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-181
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 5-7
+frontend/components/Maintenance/ListView.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 51,55,240,318-324,329,350,358
+frontend/lib/offline/preference-sync.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-74
+frontend/components/Item/VideoDialog.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 75-81
+frontend/lib/offline/sw-plugins.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-118
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 4-6
+frontend/composables/use-box-code-editor.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 13,37-43
+frontend/lib/offline/guard.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-88
+frontend/components/Item/View/table/bulk-action-bar.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 99-105,109-115,121,132,141-147
+frontend/assets/css/main.css
+  s_ee195ebedfcb9a::t_c020c253a48751 1124-1129
+  s_ee195ebedfcb9a::t_58027837b2da30 1080-1085
+frontend/plugins/connectivity.client.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-138
+frontend/components/App/PullToRefresh.vue
+  s_ee195ebedfcb9a::t_58027837b2da30 7,29-30,98-100
+frontend/lib/offline/monitor.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-87
+frontend/composables/use-unavailable-offline.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-26
+frontend/composables/use-server-events.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 126-130
+frontend/plugins/write-guard.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-65
+frontend/components/Profile/Passkeys.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 139-144,176,211
+frontend/lib/requests/requests.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 28-75,177-189,193,196,198-203,205,207-210,228-235,241-242
+frontend/pages/collection/index/entity-types.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 174,201,210,243,258,278
+frontend/components/Item/VideoUploadDialog.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 228-233
+frontend/pages/assets/[id].vue
+  s_ee195ebedfcb9a::t_c020c253a48751 19-27
+frontend/pages/box/labels.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 106-108,110,122
+frontend/composables/use-preferences.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 2-12,200-204,210-211,216-217,229-234,239-249,273-275,307-311,314,348,357-362
+  s_ee195ebedfcb9a::t_fb644b3a5223d6 363
+frontend/lib/offline/connectivity.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-65
+frontend/pages/collection/index/members.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 124
+frontend/pages/label-templates/[id]/edit.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 473
+frontend/components/Template/Card.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 100,110
+frontend/plugins/otel.client.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 19-23
+frontend/components/Item/AttachmentUploadControls.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 49,53,84,93
+frontend/pages/index.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 28,59-61,108-109,329,334-341,445,453-455,535,537-539
+frontend/lib/offline/cache.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-225
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 179,183,187,194,213,248,255,263
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 124-125
+frontend/pages/home/table.ts
+  s_ee195ebedfcb9a::t_58027837b2da30 6-8,31-36
+  s_ee195ebedfcb9a::t_c020c253a48751 1,16-20,48-49
+frontend/composables/use-attachment-upload.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 36,65-68
+  s_ee195ebedfcb9a::t_de7292541a1f3e 69
+frontend/layouts/empty.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 7,9-12
+frontend/pages/templates.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 44,64
+frontend/pages/collection/index/invites.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 131,202
+frontend/lib/box-code/match.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 237-246
+frontend/pages/home/statistics.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 16-17
+frontend/components/Item/ImageDialog.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 89
+frontend/pages/collection/index/settings.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 184
+frontend/components/Profile/OfflineData.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 1-136
+frontend/pages/collection/index.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 136,243
+frontend/composables/use-connectivity.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-99
+frontend/lib/overview/api-cache.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 2,4-7,10-13,17-21
+frontend/locales/en.json
+  s_ee195ebedfcb9a::t_c020c253a48751 1329,1704-1740
+  s_ee195ebedfcb9a::t_b373b8ce4220a9 1741
+frontend/components/ui/dialog-provider/DialogProvider.vue
+  s_ee195ebedfcb9a::t_d9c1243ccf8c64 5,8-9,64-65
+  s_ee195ebedfcb9a::t_c020c253a48751 28-60,63,66-68
+frontend/lib/box-code/bulk.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 6-7,51,70-71
+frontend/lib/requests/requests.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 32,40
+frontend/layouts/default.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 20,62-75,180-193,326-327,355,367,369,623-624,637-646
+frontend/test/e2e/offline.browser.spec.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-201
+frontend/components/QuickAdd/Capture.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 100
+frontend/composables/use-barcode-detector.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 372,378-379,392,413
+frontend/components/Box/CodeChange.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 10-17,20
+frontend/lib/offline/session.test.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 1-78
+frontend/pages/location/[id]/index/edit.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 60-61,68-70,241-246,395,423,539,546-548,618,631-636
+frontend/components/App/OAuthConsentCard.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 209
+frontend/components/LabelTemplate/CreateModal.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 134,188-189
+frontend/lib/quick-add/session.ts
+  s_ee195ebedfcb9a::t_c020c253a48751 105,155-156
+frontend/components/Item/PdfDialog.vue
+  s_ee195ebedfcb9a::t_c020c253a48751 62-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e2141df7247e85da42c5f5b4692201cf764bcf48",
+  "prompts": {},
+  "sessions": {
+    "s_ee195ebedfcb9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11659699-b161-4682-900b-efbff72a0c5c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
