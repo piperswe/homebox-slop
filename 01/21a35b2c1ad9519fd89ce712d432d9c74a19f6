@@ -1,0 +1,40 @@
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_6b09cfa1c208f9::t_c6353fb05edb08 17,62,196-213
+  s_6b09cfa1c208f9::t_288f8c1265a370 214
+frontend/pages/location/[id]/index/index.vue
+  s_6b09cfa1c208f9::t_34580420a14300 125,127-130,145
+backend/app/api/handlers/v1/helpers.go
+  s_6b09cfa1c208f9::t_34580420a14300 60-61,66
+frontend/components/Item/AttachmentsList.vue
+  s_6b09cfa1c208f9::t_34580420a14300 136-140
+frontend/lib/attachments/media.ts
+  s_6b09cfa1c208f9::t_34580420a14300 11-17,35,44-47,51-54
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_6b09cfa1c208f9::t_34580420a14300 133-139
+frontend/pages/item/[id]/index/edit.vue
+  s_6b09cfa1c208f9::t_34580420a14300 955-959
+frontend/lib/attachments/media.test.ts
+  s_6b09cfa1c208f9::t_34580420a14300 18-19,32-34
+frontend/components/Item/VideoDialog.vue
+  s_6b09cfa1c208f9::t_34580420a14300 16,22-23,31,38-42,49,56-59
+backend/app/api/handlers/v1/helpers_upload_test.go
+  s_6b09cfa1c208f9::t_34580420a14300 60-61
+frontend/components/ui/dialog-provider/utils.ts
+  s_6b09cfa1c208f9::t_34580420a14300 75-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0121a35b2c1ad9519fd89ce712d432d9c74a19f6",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
