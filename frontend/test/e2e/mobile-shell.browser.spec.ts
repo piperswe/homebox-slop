@@ -88,12 +88,16 @@ test("tab choices, the system theme and the date order apply without a reload", 
   await expect(html).toHaveClass(/theme-night/);
 });
 
-test("the bulk action bar sits above the tab bar", async ({ page }) => {
-  await signIn(page);
+async function createWidget(page: Page, name: string) {
   const created = await page.request.post("/api/v1/entities", {
-    data: { name: "Shell widget", description: "", quantity: 1 },
+    data: { name, description: "", quantity: 1 },
   });
   expect(created.ok()).toBeTruthy();
+}
+
+test("the bulk action bar sits above the tab bar", async ({ page }) => {
+  await signIn(page);
+  await createWidget(page, "Shell widget");
   await page.goto("/search");
 
   await page.getByRole("checkbox", { name: "Select Card" }).first().click();
@@ -110,8 +114,9 @@ test("the bulk action bar sits above the tab bar", async ({ page }) => {
 test("pulling down at the top reloads, and a failed reload keeps the page", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Synthesizing a touch gesture needs the Chrome DevTools protocol");
   await signIn(page);
+  await createWidget(page, "Pulled widget");
   await page.goto("/home");
-  await expect(page.getByText("Shell widget").first()).toBeVisible();
+  await expect(page.getByText("Pulled widget").first()).toBeVisible();
 
   const cdp = await page.context().newCDPSession(page);
   async function pull() {
@@ -132,7 +137,7 @@ test("pulling down at the top reloads, and a failed reload keeps the page", asyn
   await pull();
   await expect(page.getByText("Could not refresh.")).toBeVisible();
   await expect(page).toHaveURL("/home");
-  await expect(page.getByText("Shell widget").first()).toBeVisible();
+  await expect(page.getByText("Pulled widget").first()).toBeVisible();
 });
 
 test("an open date picker keeps its date when the date order changes", async ({ page }) => {

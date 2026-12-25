@@ -20,7 +20,10 @@
   onPageRefresh(async () => unwrap(await locationStore.refreshParents()));
   onPageRefresh(async () => unwrap(await locationStore.refreshChildren()));
   onPageRefresh(async () => unwrap(await locationStore.refreshTree()));
-  onPageRefresh(() => entityTypeStore.refresh());
+  onPageRefresh(async () => {
+    // search reloads them itself, ahead of the search that needs them
+    if (!route.path.startsWith("/search")) await entityTypeStore.refresh();
+  });
 
   const distance = ref(0);
   const refreshing = ref(false);
@@ -39,7 +42,7 @@
     if (!(target instanceof Element) || !target.closest("main") || window.scrollY > 0) {
       return false;
     }
-    if (target.closest("header, input, textarea, select, canvas, .touch-none, [data-no-pull-refresh]")) {
+    if (target.closest("input, textarea, select, canvas, .touch-none, [data-no-pull-refresh]")) {
       return false;
     }
     // a scrolled list or table scrolls back up first
