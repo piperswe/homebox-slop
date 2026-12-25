@@ -39,6 +39,8 @@ export type RequestHooks = {
   isExempt(url: string): boolean;
   /** Resolves true, having told the user why, if the write must not be sent. */
   refuseWrite(method: Method, url: string): Promise<boolean>;
+  /** Changes when a session ends, so that its late answers can be ignored. */
+  session?(): number;
   /** Extra headers for a GET. */
   getHeaders(): Record<string, string>;
   uploadStarted(): void;
@@ -183,6 +185,7 @@ export class Requests {
       payload.headers = { ...(payload.headers as Record<string, string>), ...hooks.getHeaders() };
     }
 
+    const session = hooks?.session?.();
     const upload = !isRead && !!rargs.data;
     const started = performance.now();
     let response: Response;
@@ -223,7 +226,7 @@ export class Requests {
     const networkError = GATEWAY_STATUSES.includes(response.status);
     if (networkError) {
       hooks?.networkError(method, url);
-    } else {
+    } else if (hooks?.session?.() === session) {
       await hooks?.response({ method, url, response, data, fromCache });
     }
 

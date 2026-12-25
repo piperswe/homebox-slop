@@ -58,6 +58,7 @@
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
 
+  const { readOnly } = useConnectivity();
   const unavailable = useUnavailableOffline(() => refresh());
   const {
     data: nullableItem,
@@ -504,6 +505,12 @@
       return;
     }
 
+    // Dropped and pasted files arrive without a button to disable.
+    if (readOnly.value) {
+      toast.error(t("offline.write_blocked"), { id: "offline-read-only" });
+      return;
+    }
+
     const { data, error, status } = await api.items.attachments.add(itemId.value, files[0], files[0].name, type);
 
     if (error) {
@@ -944,7 +951,9 @@
                 <input ref="refAttachmentInput" hidden type="file" @change="uploadImage" />
                 <p>{{ $t("items.drag_and_drop_or_paste") }}</p>
               </button>
-              <PasteImageButton @paste="pastePhotos" />
+              <div v-write-guard class="contents">
+                <PasteImageButton @paste="pastePhotos" />
+              </div>
             </div>
           </div>
 

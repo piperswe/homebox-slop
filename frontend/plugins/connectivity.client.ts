@@ -11,7 +11,14 @@ import {
   refreshCachedData,
   storeRetention,
 } from "~~/lib/offline/cache";
-import { cacheOwner, connectMonitor, publishStatus, staleData, onReconnect } from "~~/composables/use-connectivity";
+import {
+  cacheOwner,
+  connectMonitor,
+  offlineSession,
+  onReconnect,
+  publishStatus,
+  staleData,
+} from "~~/composables/use-connectivity";
 import { emitServerEvent, ServerEvent } from "~~/composables/use-server-events";
 
 const UNREACHABLE_KEY = "hb.offline.unreachable";
@@ -39,12 +46,28 @@ export default defineNuxtPlugin({
     });
     connectMonitor(monitor);
 
+    /** Fetches what offline browsing needs, filed under the current account. */
+    const download = () => {
+      if (!useAuthContext().isAuthorized()) return;
+      void refreshCachedData({
+        apiBase: `${base}api/v1`,
+        owner: cacheOwner.get(),
+        tenant: useViewPreferences().value.collectionId ?? null,
+        fetcher: window.fetch.bind(window),
+      }).catch(() => undefined);
+    };
+    useRouter().afterEach((to, from) => {
+      if (to.path !== from.path) staleData.leftPage();
+    });
+
     configureRequestHooks(
       createRequestHooks({
         monitor,
         stale: staleData,
         owner: cacheOwner,
         clearCaches: () => clearInventoryCaches(),
+        session: offlineSession,
+        adopted: () => void nuxtApp.runWithContext(download),
         networkOnly: () => Number(sessionStorage.getItem(NETWORK_ONLY_KEY)) > Date.now(),
         notify(kind) {
           if (kind === "stale") {
@@ -86,26 +109,18 @@ export default defineNuxtPlugin({
       .catch(() => false);
 
     if (!import.meta.dev && "serviceWorker" in navigator) {
-      void registerServiceWorker(base, () => {
-        const auth = useAuthContext();
-        if (!auth.isAuthorized()) return;
-        void refreshCachedData({
-          apiBase: `${base}api/v1`,
-          owner: cacheOwner.get(),
-          tenant: useViewPreferences().value.collectionId ?? null,
-          fetcher: window.fetch.bind(window),
-        }).catch(() => undefined);
-      });
+      void registerServiceWorker(base, () => void nuxtApp.runWithContext(download));
     }
   },
 });
 
 /** Registered here rather than by the PWA module, which ignores the sub-path HomeBox may be served under. */
 async function registerServiceWorker(base: string, onFirstControl: () => void) {
-  const hadController = !!navigator.serviceWorker.controller;
+  let controlled = !!navigator.serviceWorker.controller;
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController) {
+    if (!controlled) {
+      controlled = true;
       // The first visit's requests went out before the worker could cache them.
       onFirstControl();
     } else if (!reloading) {

@@ -3,7 +3,7 @@ import { apiLog } from "~~/lib/diagnostics/api-log";
 import type { PublicApi } from "~~/lib/api/public";
 import type { UserOut } from "~~/lib/api/types/data-contracts";
 import type { UserClient } from "~~/lib/api/user";
-import { endOfflineSession } from "./use-connectivity";
+import { cacheOwner, endOfflineSession } from "./use-connectivity";
 import type { SerializedAuthenticationCredential } from "~~/lib/webauthn";
 
 export interface IAuthContext {
@@ -115,6 +115,8 @@ class AuthContext implements IAuthContext {
 
     if (!r.error) {
       this.refreshCookiesFromServer();
+      // Whoever just signed in has to be identified before cached data is shown.
+      cacheOwner.set(null);
     }
 
     return r;
@@ -131,6 +133,8 @@ class AuthContext implements IAuthContext {
 
     if (!r.error) {
       this.refreshCookiesFromServer();
+      // Whoever just signed in has to be identified before cached data is shown.
+      cacheOwner.set(null);
     }
 
     return r;

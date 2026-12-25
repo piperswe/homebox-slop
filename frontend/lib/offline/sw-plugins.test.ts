@@ -14,17 +14,32 @@ describe("service worker plugins", () => {
     expect(() => new Function(`return (${source});`)).not.toThrow();
   });
 
-  test("partitions API data by collection and account, but not account data", async () => {
+  test("partitions API data by account, and by collection where that applies", async () => {
     const headers = { "X-Tenant": "c1", "X-HB-Owner": "u1" };
     expect(await plugins.apiCacheKey({ request: req(`${api}/tags`, headers) })).toBe(
       `${api}/tags?__tenant=c1&__owner=u1`
     );
-    expect(await plugins.apiCacheKey({ request: req(`${api}/users/self`, headers) })).toBe(`${api}/users/self`);
+    expect(await plugins.apiCacheKey({ request: req(`${api}/users/self`, headers) })).toBe(
+      `${api}/users/self?__owner=u1`
+    );
   });
 
-  test("keys images without the sign-in token", async () => {
-    const request = req(`${api}/entities/1/attachments/2?access_token=secret&tenant=c1`);
-    expect(await plugins.imageCacheKey({ request })).toBe(`${api}/entities/1/attachments/2?tenant=c1`);
+  test("keys images by a digest of the sign-in token, never the token", async () => {
+    const key = (token: string) =>
+      plugins.imageCacheKey({ request: req(`${api}/entities/1/attachments/2?access_token=${token}`) });
+    expect(await key("secret")).toMatch(/access_token=[0-9a-f]{16}$/);
+    expect(await key("secret")).toBe(await key("secret"));
+    expect(await key("secret")).not.toBe(await key("other"));
+  });
+
+  test("keeps only attachment images", () => {
+    const image = (path: string) => {
+      const url = new URL(api + path);
+      return plugins.isImageRequest({ url, request: req(url.href, {}, "image") });
+    };
+    expect(image("/entities/1/attachments/2")).toBe(true);
+    expect(image("/users/self/settings")).toBe(false);
+    expect(image("/tags?_probe=1")).toBe(false);
   });
 
   test("never caches sign-in, secrets, probes or attachments", () => {
@@ -55,9 +70,11 @@ describe("service worker plugins", () => {
     const json = new Response("{}", { headers: { "Content-Type": "application/json" } });
     expect(await plugins.jsonOnly({ response: json })).toBe(json);
     expect(await plugins.jsonOnly({ response: new Response("<html>") })).toBeNull();
-    const big = new Response("x".repeat(1_048_577));
+    const image = (body: string) => new Response(body, { headers: { "Content-Type": "image/webp" } });
+    expect(await plugins.smallImagesOnly({ response: new Response("x") })).toBeNull();
+    const big = image("x".repeat(1_048_577));
     expect(await plugins.smallImagesOnly({ response: big })).toBeNull();
-    expect(await plugins.smallImagesOnly({ response: new Response("x") })).not.toBeNull();
+    expect(await plugins.smallImagesOnly({ response: image("x") })).not.toBeNull();
   });
 
   test("counts a gateway error and a known outage as no network", async () => {
@@ -72,6 +89,17 @@ describe("service worker plugins", () => {
       vi.stubGlobal("caches", {
         open: async () => ({ match: async () => (days ? new Response(String(days)) : undefined) }),
       });
+
+    test("shows nothing until it is known who is signed in", async () => {
+      retention();
+      const from = (headers: Record<string, string>) =>
+        plugins.fromCache({
+          cachedResponse: stored(0),
+          event: Object.assign(new Event("fetch"), { request: req(api, headers) }),
+        });
+      expect(await from({})).toBeNull();
+      expect(await from({ "X-HB-Owner": "u1" })).not.toBeNull();
+    });
 
     test("marks the answer and honours the retention preference", async () => {
       retention(1);

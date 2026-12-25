@@ -12,6 +12,9 @@ let monitor: ConnectivityMonitor | null = null;
 
 export const staleData = createStaleTracker();
 
+let session = 0;
+export const offlineSession = () => session;
+
 /** The account the cached data belongs to. */
 export const cacheOwner = {
   get(): string | null {
@@ -33,6 +36,7 @@ export const cacheOwner = {
 
 /** Forget everything cached for this session: on sign-out and when it expires. */
 export async function endOfflineSession() {
+  session += 1;
   staleData.clear();
   cacheOwner.set(null);
   await clearInventoryCaches();

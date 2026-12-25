@@ -21,17 +21,23 @@ function setup(options: { status?: "online" | "offline" | "unreachable"; owner?:
   };
   const notify = vi.fn();
   const clearCaches = vi.fn(async () => options.clears ?? true);
+  const stale = createStaleTracker();
+  let session = 0;
+  const adopted = vi.fn();
   configureRequestHooks(
     createRequestHooks({
+      session: () => session,
+      adopted,
       monitor: monitor as unknown as GuardOptions["monitor"],
-      stale: createStaleTracker(),
+      stale,
       owner: { get: () => owner, set: id => (owner = id) },
       clearCaches,
       networkOnly: () => false,
       notify,
     })
   );
-  return { requests: new Requests(""), monitor, notify, clearCaches, owner: () => owner };
+  const endSession = () => void (session += 1);
+  return { requests: new Requests(""), monitor, notify, clearCaches, owner: () => owner, stale, adopted, endSession };
 }
 
 const json = (body: unknown = {}, headers: Record<string, string> = {}, status = 200) =>
@@ -101,18 +107,22 @@ describe("write guard", () => {
 });
 
 describe("saving over cached data", () => {
-  test("is refused until the data has been read from the server", async () => {
+  test("is refused until the page holding it has been left", async () => {
     let cached = true;
     const fetcher = server(() => json({}, cached ? { "X-HB-Cache": "hit" } : {}));
-    const { requests, notify } = setup();
+    const { requests, notify, stale } = setup();
 
     await requests.get({ url: "/api/v1/entities/1" });
     expect(await requests.put({ url: "/api/v1/entities/1" })).toMatchObject({ refused: true });
     expect(await requests.delete({ url: "/api/v1/entities/1/attachments/2" })).toMatchObject({ refused: true });
     expect(notify).toHaveBeenCalledWith("stale");
 
+    // A form opened on the cached values still holds them after this.
     cached = false;
     await requests.get({ url: "/api/v1/entities/1" });
+    expect(await requests.put({ url: "/api/v1/entities/1" })).toMatchObject({ refused: true });
+
+    stale.leftPage();
     fetcher.mockClear();
     await requests.put({ url: "/api/v1/entities/1" });
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -143,8 +153,9 @@ describe("cache owner", () => {
 
   test("empties the cache when another account appears", async () => {
     server(() => self("u2"));
-    const { requests, clearCaches, owner } = setup({ owner: "u1" });
+    const { requests, clearCaches, owner, adopted } = setup({ owner: "u1" });
     await requests.get({ url: "/api/v1/users/self" });
+    expect(adopted).toHaveBeenCalled();
     expect(clearCaches).toHaveBeenCalled();
     expect(owner()).toBe("u2");
   });
@@ -156,6 +167,16 @@ describe("cache owner", () => {
     server(() => self("u1"));
     await requests.get({ url: "/api/v1/users/self" });
     expect(clearCaches).not.toHaveBeenCalled();
+  });
+
+  test("ignores an answer that outlived its session", async () => {
+    const { requests, owner, endSession } = setup();
+    server(() => {
+      endSession();
+      return self("u1");
+    });
+    await requests.get({ url: "/api/v1/users/self" });
+    expect(owner()).toBeNull();
   });
 
   test("leaves the owner unset when clearing fails, to try again", async () => {

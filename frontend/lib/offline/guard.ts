@@ -18,6 +18,9 @@ export type GuardOptions = {
   clearCaches: () => Promise<boolean>;
   /** Set for a while after the user asks to reload current data. */
   networkOnly: () => boolean;
+  session?: () => number;
+  /** The cache now belongs to a new account. */
+  adopted?: () => void;
   notify: (kind: "read-only" | "stale" | "unreachable") => void;
 };
 
@@ -38,6 +41,7 @@ export function createRequestHooks(options: GuardOptions): RequestHooks {
       }
       return false;
     },
+    session: options.session,
     getHeaders() {
       const headers: Record<string, string> = {};
       const id = owner.get();
@@ -70,7 +74,10 @@ export function createRequestHooks(options: GuardOptions): RequestHooks {
       if (!fromCache && /\/api\/v1\/users\/self(\?|$)/.test(url)) {
         const id = (data as { item?: { id?: string } } | null)?.item?.id;
         if (id && id !== owner.get()) {
-          owner.set((await options.clearCaches()) ? id : null);
+          const cleared = await options.clearCaches();
+          owner.set(cleared ? id : null);
+          // What has been read so far was not filed under this account.
+          if (cleared) options.adopted?.();
         }
       }
     },

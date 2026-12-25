@@ -7,27 +7,37 @@
  * constants, no line comments inside a function. The unit tests check this.
  */
 
-/* API cache keys: the server picks the collection from a header, so the URL alone is ambiguous. */
+/*
+ * API cache keys. The URL alone says neither whose answer this is nor, as the
+ * server picks the collection from a header, what it is about.
+ */
 export const apiCacheKey = async ({ request }: { request: Request }): Promise<string> => {
   const url = new URL(request.url);
-  const account = /\/api\/v1\/(users\/self|groups\/all|currencies)/.test(url.pathname);
-  if (!account) {
-    const tenant = request.headers.get("X-Tenant");
-    const owner = request.headers.get("X-HB-Owner");
-    if (tenant) {
-      url.searchParams.set("__tenant", tenant);
-    }
-    if (owner) {
-      url.searchParams.set("__owner", owner);
-    }
+  const tenant = request.headers.get("X-Tenant");
+  const owner = request.headers.get("X-HB-Owner");
+  if (tenant && !/\/api\/v1\/(users\/self|groups\/all|currencies)/.test(url.pathname)) {
+    url.searchParams.set("__tenant", tenant);
+  }
+  if (owner) {
+    url.searchParams.set("__owner", owner);
   }
   return url.href;
 };
 
-/* Image cache keys: the attachment token changes with every sign-in. */
+/*
+ * Image cache keys. An image element sends no headers, so the sign-in token is
+ * what tells sessions apart. Only a digest of it is kept.
+ */
 export const imageCacheKey = async ({ request }: { request: Request }): Promise<string> => {
   const url = new URL(request.url);
-  url.searchParams.delete("access_token");
+  const token = url.searchParams.get("access_token");
+  if (token) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    url.searchParams.set(
+      "access_token",
+      Array.from(new Uint8Array(digest).slice(0, 8), byte => byte.toString(16).padStart(2, "0")).join("")
+    );
+  }
   return url.href;
 };
 
@@ -38,7 +48,7 @@ export const jsonOnly = async ({ response }: { response: Response }): Promise<Re
 
 /* Full-size photos would fill the phone; thumbnails are well under this. */
 export const smallImagesOnly = async ({ response }: { response: Response }): Promise<Response | null> => {
-  if (response.status !== 200) {
+  if (response.status !== 200 || !(response.headers.get("Content-Type") || "").startsWith("image/")) {
     return null;
   }
   const blob = await response.clone().blob();
@@ -76,6 +86,10 @@ export const fromCache = async ({
   if (original && original.headers.get("X-HB-Network-Only")) {
     return null;
   }
+  /* Until it is known who is signed in, nothing kept may be shown. */
+  if (original && original.destination !== "image" && !original.headers.get("X-HB-Owner")) {
+    return null;
+  }
   const config = await caches.open("hb-offline-config");
   const stored = await config.match("/__hb-offline/retention-days");
   const days = (stored && Number(await stored.text())) || 7;
@@ -106,4 +120,4 @@ export const isApiRequest = ({ url, request }: { url: URL; request: Request }): 
   );
 
 export const isImageRequest = ({ url, request }: { url: URL; request: Request }): boolean =>
-  request.destination === "image" && /\/api\/v1\//.test(url.pathname);
+  request.destination === "image" && /\/api\/v1\/entities\/[^/]+\/attachments\/[^/]+$/.test(url.pathname);
