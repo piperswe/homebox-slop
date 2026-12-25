@@ -1,0 +1,205 @@
+backend/app/api/mcp_test.go
+  s_6674a19935cb83::t_10a38967f3562d 111,150,198-201,206-208,237,242,245-260
+backend/internal/data/repo/repo_item_attachments.go
+  s_6674a19935cb83::t_4d32d43b32d183 414-422,444,457,469,475,484
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_6674a19935cb83::t_5fe42a44682a8e 5,116-173
+backend/internal/mcp/codemode.go
+  s_6674a19935cb83::t_8e0117c9cb920e 463-470
+backend/internal/mcp/oauth/oauth_test.go
+  s_e9ee11ad38c6d3::t_3beff9b7cf4bfd 115,137,147,157-174,211-213,239,248
+backend/internal/mcp/oauth/provider.go
+  s_e9ee11ad38c6d3::t_ac337e2e3bed54 77,116,124,502,505,509-511,583,589,600-602,608,627,640-642,657
+backend/internal/mcp/oauth/router.go
+  s_e9ee11ad38c6d3::t_db97e7f84775ce 57-61,63-68,214,232,323-327,335,370-377,381
+backend/internal/mcp/oauth/scopes.go
+  s_6674a19935cb83::t_d962802dbe1612 1-153
+backend/internal/mcp/oauth/security_test.go
+  s_6674a19935cb83::t_518ff0d19fadb5 119-131,294
+backend/internal/mcp/server.go
+  s_6674a19935cb83::t_f273d911c769be 146-194,198-201,251-253,361-367,422-424,459-460,472-473,512-514
+backend/internal/mcp/server_test.go
+  s_6674a19935cb83::t_d1cd32f301c9c0 10,41-137
+docs/superpowers/plans/2026-12-24-mobile-scanning-sharing.md
+  s_6674a19935cb83::t_0637b58692ee4d 1-118
+frontend/app.vue
+  s_6674a19935cb83::t_428415c8d2644b 2-8,10-25,30-31
+frontend/components/App/CopyReportButton.vue
+  s_6674a19935cb83::t_7072f74bb145b1 1-51
+frontend/components/App/ErrorBoundary.vue
+  s_6674a19935cb83::t_35116527335805 1-52
+frontend/components/App/ErrorReport.vue
+  s_6674a19935cb83::t_ee972d4f7cbf08 1-68
+frontend/components/App/OAuthConsentCard.vue
+  s_e9ee11ad38c6d3::t_d4ed611d421e86 7,12,66-76
+frontend/components/App/PageErrorBoundary.vue
+  s_6674a19935cb83::t_868013646f8fba 1-16
+frontend/components/App/ScannerModal.vue
+  s_6674a19935cb83::t_4c1b9c2b0ae5e7 3-4,38-60,62,71,83-89,98-103,114-115,119-146,184-186,215-216,233-234,243-244,247-250,252-260,269-270
+frontend/components/Item/View/Selectable.vue
+  s_6674a19935cb83::t_6105e1c602e6bf 23,94-97,115
+frontend/components/Item/View/table/card-view.vue
+  s_6674a19935cb83::t_c9a8969a6205e1 5,15,55-64
+frontend/components/Item/View/table/data-table.vue
+  s_6674a19935cb83::t_91e2af8174a499 37,251,261,263,274,283-289
+frontend/components/Item/View/table/table-view.vue
+  s_6674a19935cb83::t_3adca0450e3d93 2,11,54-64
+frontend/components/LabelTemplate/PrintDialog.vue
+  s_6674a19935cb83::t_43adbfc0ad249d 161-178,204,215,242-243,250,388-394,401-402,412-469,610
+frontend/components/QuickAdd/Capture.vue
+  s_6674a19935cb83::t_28ebc966b9b1ba 1-233
+frontend/components/QuickAdd/MenuItem.vue
+  s_6674a19935cb83::t_c50eee55b05426 1-18
+frontend/components/QuickAdd/Notices.vue
+  s_6674a19935cb83::t_ee2bbafb447de7 1-103
+frontend/components/QuickAdd/Setup.vue
+  s_6674a19935cb83::t_7cf9110dd5302d 1-86
+frontend/components/Scanner/ARControls.vue
+  s_6674a19935cb83::t_02873132e3eb0d 28-39,49-50,54-55,61
+frontend/components/Scanner/AROverlayCard.vue
+  s_6674a19935cb83::t_96afdcca82c9f6 87-104,138,282-283
+frontend/components/Scanner/ARView.vue
+  s_6674a19935cb83::t_89ff3271b92fe4 31-38,55-56
+frontend/components/global/PageQRCode.vue
+  s_6674a19935cb83::t_de0f84a5774232 2,7-8,12-14,16-20,22-80,86,92-122
+frontend/composables/use-api.ts
+  s_6674a19935cb83::t_6913d4ab6c4195 3,29,43-45
+frontend/composables/use-auth-context.ts
+  s_6674a19935cb83::t_0369da184fe3c4 2,141-143
+frontend/composables/use-barcode-detector.ts
+  s_6674a19935cb83::t_6d7426fb2b21e5 3-6,12,14-15,35,203-204,225-227,287-290,337,356,399-410,430-454,458,488-494,496-499,507-509,520,556,562-567,573,688-690
+frontend/composables/use-camera-capture.test.ts
+  s_6674a19935cb83::t_4b03ee3edf3c0e 1-85
+frontend/composables/use-camera-capture.ts
+  s_6674a19935cb83::t_07db99a603ebc9 1-119
+frontend/composables/use-error-boundary.test.ts
+  s_6674a19935cb83::t_8be9686bbc0354 1-142
+frontend/composables/use-error-boundary.ts
+  s_6674a19935cb83::t_9c15fea147216d 1-47
+frontend/composables/use-min-loader.test.ts
+  s_6674a19935cb83::t_1c8aeab55efa14 1-59
+frontend/composables/use-min-loader.ts
+  s_6674a19935cb83::t_12cd5798c1d537 1,5-6,12-14,16-20,23-26,28-30,32
+frontend/composables/use-quick-add-fields.test.ts
+  s_6674a19935cb83::t_a296cba7ccb523 1-103
+frontend/composables/use-quick-add-fields.ts
+  s_6674a19935cb83::t_c559e2ea4514b8 1-52
+frontend/composables/use-quick-add.test.ts
+  s_6674a19935cb83::t_ad031394306c08 1-490
+frontend/composables/use-quick-add.ts
+  s_6674a19935cb83::t_bfbaf7e95fb3f3 1-529
+frontend/error.vue
+  s_6674a19935cb83::t_795dfbf06f7a74 3-4,14-22,27
+frontend/layouts/default.vue
+  s_6674a19935cb83::t_1989755e8bbf34 98,279-280,436-442
+frontend/lib/api/classes/items.ts
+  s_6674a19935cb83::t_5b2324ff1c1738 47-54,68,156-157
+frontend/lib/api/public.ts
+  s_e9ee11ad38c6d3::t_6e3476109daa8e 18-22,26
+frontend/lib/camera/scan-session.test.ts
+  s_6674a19935cb83::t_52fffd7f1776c0 1-102
+frontend/lib/camera/scan-session.ts
+  s_6674a19935cb83::t_26ce63f03f5641 1-56
+frontend/lib/camera/stream.test.ts
+  s_6674a19935cb83::t_ee9ce514640577 1-34
+frontend/lib/camera/stream.ts
+  s_6674a19935cb83::t_a8f9d422fc6e19 1-15
+frontend/lib/camera/torch.test.ts
+  s_6674a19935cb83::t_1ce97fda425b77 1-33
+frontend/lib/camera/torch.ts
+  s_6674a19935cb83::t_7c4cbfda9bb88c 1-15
+frontend/lib/diagnostics/api-log.test.ts
+  s_6674a19935cb83::t_bf322169d42e68 1-103
+frontend/lib/diagnostics/api-log.ts
+  s_6674a19935cb83::t_60aff1bc85001f 1-101
+frontend/lib/diagnostics/categorize.test.ts
+  s_6674a19935cb83::t_fccfef28c31661 1-31
+frontend/lib/diagnostics/categorize.ts
+  s_6674a19935cb83::t_0cc82e10805a53 1-45
+frontend/lib/diagnostics/detail.ts
+  s_6674a19935cb83::t_90991333db3dd3 1-35
+frontend/lib/diagnostics/errors.test.ts
+  s_6674a19935cb83::t_ad27d1b975c8a2 1-49
+frontend/lib/diagnostics/errors.ts
+  s_6674a19935cb83::t_65d451ccb3abfe 1-67
+frontend/lib/diagnostics/probe.test.ts
+  s_6674a19935cb83::t_aed429a5919d55 1-108
+frontend/lib/diagnostics/probe.ts
+  s_6674a19935cb83::t_a86b75da8fb976 1-190
+frontend/lib/diagnostics/redact.test.ts
+  s_6674a19935cb83::t_9a9b40c03225a6 1-121
+frontend/lib/diagnostics/redact.ts
+  s_6674a19935cb83::t_8da03da62a3690 1-90
+frontend/lib/qr-label.test.ts
+  s_6674a19935cb83::t_3e76bc56892a6c 1-19
+frontend/lib/qr-label.ts
+  s_6674a19935cb83::t_79edb448497952 1-53
+frontend/lib/quick-add/lock.test.ts
+  s_6674a19935cb83::t_05d26dd9845359 1-57
+frontend/lib/quick-add/lock.ts
+  s_6674a19935cb83::t_5dded8cba21636 1-88
+frontend/lib/quick-add/session.test.ts
+  s_6674a19935cb83::t_c04c8a86f86478 1-155
+frontend/lib/quick-add/session.ts
+  s_6674a19935cb83::t_d6a496f0617666 1-244
+frontend/lib/requests/requests.test.ts
+  s_6674a19935cb83::t_476e3d482eebab 1-58
+frontend/lib/requests/requests.ts
+  s_6674a19935cb83::t_d53b458a3faa8d 11-22,43,49-63,128-137
+frontend/lib/scan/classify.test.ts
+  s_6674a19935cb83::t_59215a966a17ae 1-118
+frontend/lib/scan/classify.ts
+  s_6674a19935cb83::t_330b3feb4e58b5 1-89
+frontend/lib/share.test.ts
+  s_6674a19935cb83::t_84ab20ae2faf38 1-60
+frontend/lib/share.ts
+  s_6674a19935cb83::t_4433ef926f345b 1-49
+frontend/locales/en.json
+  s_e9ee11ad38c6d3::t_07f667eef41640 62-72,264-266,269-271,786-788,865-914,1018,1022,1341,1349-1417,1700-1701,1717
+frontend/nuxt.config.ts
+  s_e9ee11ad38c6d3::t_e5306b3bd91991 56-57,62,84-85
+frontend/pages/diagnostics.vue
+  s_6674a19935cb83::t_d7c13b98d9bfda 1-150
+frontend/pages/index.vue
+  s_e9ee11ad38c6d3::t_f8bb2e0cfbc482 697,922-923,926-927
+frontend/pages/item/[id]/index.vue
+  s_6674a19935cb83::t_88ba8ea87d43c1 807
+frontend/pages/location/[id]/index/index.vue
+  s_6674a19935cb83::t_39790149541fda 293
+frontend/pages/profile.vue
+  s_6674a19935cb83::t_02d20c4d534ec0 30,134,578-591
+frontend/pages/quick-add.vue
+  s_6674a19935cb83::t_adae8bee5ae7be 1-34
+frontend/pages/search.vue
+  s_6674a19935cb83::t_c72c9fb40c83cf 218,370-371,377,453-456,810
+frontend/pages/tag/[id].vue
+  s_6674a19935cb83::t_707020fddc8ad7 312
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_6674a19935cb83::t_1a733633c2a339 1-330
+frontend/workers/barcode-detector.ts
+  s_6674a19935cb83::t_f706b1ded85793 34-47,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "109f0c93833dbd3610ccc06fd2808e82bd974353",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
