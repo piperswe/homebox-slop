@@ -458,6 +458,7 @@
                 }
             },
             "product_lookup": {
+                "duplicate_field": "An item can hold only one Product Barcode field and one raw value field.",
                 "apply": "Apply selected",
                 "attach_image": "Attach product image",
                 "attach_image_now": "Attach product image (uploads immediately)",

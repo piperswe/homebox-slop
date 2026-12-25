@@ -21,6 +21,10 @@ const reply = (status: number, data: unknown, header?: string) => async () =>
   }) as TResponse<BarcodeProduct[]>;
 
 describe("lookupProducts", () => {
+  it("does not report a cut-off success as nothing found", async () => {
+    expect(await lookupProducts(reply(200, {}))).toEqual({ products: [], problems: ["unavailable"] });
+  });
+
   it("reads products and the problem header", async () => {
     expect(await lookupProducts(reply(204, {}, "rate-limited,surprise"))).toEqual({
       products: [],

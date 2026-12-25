@@ -98,14 +98,36 @@ export function setProductBarcode(fields: EntityFieldData[], code: string, raw: 
   return upsertTextField(upsertTextField(fields, PRODUCT_BARCODE_FIELD, code), PRODUCT_BARCODE_RAW_FIELD, raw);
 }
 
-export type BarcodeSnapshot = { value: string; raw: string };
+export type BarcodeSnapshot = { value: string; raw: string; values: number; raws: number };
 
 /** Copies the managed values, so later in-place edits can be told apart. */
 export function snapshotProductBarcode(fields: EntityFieldData[]): BarcodeSnapshot {
   return {
     value: fieldValue(fields, PRODUCT_BARCODE_FIELD),
     raw: fieldValue(fields, PRODUCT_BARCODE_RAW_FIELD),
+    values: fields.filter(f => f.name === PRODUCT_BARCODE_FIELD).length,
+    raws: fields.filter(f => f.name === PRODUCT_BARCODE_RAW_FIELD).length,
   };
+}
+
+/** Whether a managed field was added a second time; only the first one is checked. */
+export function hasAddedDuplicate(fields: EntityFieldData[], loaded: BarcodeSnapshot): boolean {
+  const now = snapshotProductBarcode(fields);
+  return now.values > Math.max(1, loaded.values) || now.raws > Math.max(1, loaded.raws);
+}
+
+/**
+ * A template's fields apply unless the request names them, so a new item with no
+ * barcode says so by sending the template's managed fields empty.
+ */
+export function displaceTemplateBarcode(
+  fields: EntityFieldData[],
+  templateFields: { name: string }[] | null | undefined
+): EntityFieldData[] {
+  const missing = [PRODUCT_BARCODE_FIELD, PRODUCT_BARCODE_RAW_FIELD].filter(
+    name => templateFields?.some(f => f.name === name) && !fields.some(f => f.name === name)
+  );
+  return [...fields, ...missing.map(name => newTextField(name, ""))];
 }
 
 /**
@@ -118,6 +140,7 @@ export function normalizeProductBarcodeFields(
   loaded: BarcodeSnapshot,
   applied: ProductBarcode | null = null
 ): EntityFieldData[] | null {
+  if (hasAddedDuplicate(fields, loaded)) return null;
   const value = fieldValue(fields, PRODUCT_BARCODE_FIELD);
   if (value === loaded.value) {
     // A lookup that was applied and then undone by hand leaves its raw value behind.

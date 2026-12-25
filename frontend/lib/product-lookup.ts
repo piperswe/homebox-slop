@@ -43,10 +43,12 @@ export async function lookupProducts(
       };
     }
     const reported = result.response?.headers.get(LOOKUP_STATUS_HEADER)?.split(",") ?? [];
-    return {
-      products: Array.isArray(result.data) ? result.data : [],
-      problems: KNOWN.filter(p => reported.includes(p)),
-    };
+    const problems = KNOWN.filter(p => reported.includes(p));
+    // 204 means nothing found; any other success without a list was cut off or mangled.
+    if (result.status !== 204 && !Array.isArray(result.data)) {
+      return { products: [], problems: [...new Set<LookupProblem>([...problems, "unavailable"])] };
+    }
+    return { products: Array.isArray(result.data) ? result.data : [], problems };
   } catch (error) {
     if (signal?.aborted) throw error;
     console.error("Product lookup failed:", error);

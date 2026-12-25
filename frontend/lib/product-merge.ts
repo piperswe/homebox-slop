@@ -3,14 +3,29 @@ import {
   barcodesEquivalent,
   PRODUCT_BARCODE_FIELD,
   PRODUCT_BARCODE_RAW_FIELD,
+  newTextField,
   setProductBarcode,
-  upsertTextField,
   type ProductBarcode,
 } from "./product-barcode";
 import { isManagedName } from "./box-code/fields";
 
 export const TEXT_KEYS = ["name", "description", "manufacturer", "modelNumber"] as const;
 export type TextKey = (typeof TEXT_KEYS)[number];
+
+/** The server limits are in UTF-8 bytes, not characters. */
+function truncate(value: string, maxBytes: number): string {
+  const encoder = new TextEncoder();
+  let bytes = 0;
+  let end = 0;
+  for (const char of value) {
+    bytes += encoder.encode(char).length;
+    if (bytes > maxBytes) break;
+    end += char.length;
+  }
+  return value.slice(0, end);
+}
+
+const MAX_FIELD_BYTES = 500;
 
 const MAX_LENGTH: Record<TextKey, number> = {
   name: 255,
@@ -21,14 +36,14 @@ const MAX_LENGTH: Record<TextKey, number> = {
 
 function productValue(product: BarcodeProduct, key: TextKey): string {
   const value = key === "name" || key === "description" ? product.item[key] : product[key];
-  return (value ?? "").slice(0, MAX_LENGTH[key]);
+  return truncate(value ?? "", MAX_LENGTH[key]);
 }
 
 /** Provider extras, never allowed to write the managed barcode or box code fields. */
 function productFields(product: BarcodeProduct): EntityFieldData[] {
-  return (product.fields ?? []).filter(
-    f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD && !isManagedName(f.name)
-  );
+  return (product.fields ?? [])
+    .filter(f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD && !isManagedName(f.name))
+    .map(f => ({ ...f, textValue: truncate(f.textValue ?? "", MAX_FIELD_BYTES) }));
 }
 
 export type ImportForm = Record<TextKey, string> & {
@@ -87,7 +102,8 @@ export type DiffRow = {
   next: string;
   /** Pre-ticked only where nothing would be overwritten. */
   selected: boolean;
-  field?: EntityFieldData;
+  /** For "field": every value the product has under this name. */
+  values?: string[];
 };
 
 export type DiffCurrent = Record<TextKey, string | null | undefined> & {
@@ -116,24 +132,31 @@ export function diffProduct(current: DiffCurrent, product: BarcodeProduct | null
     if (next && next !== value) add({ id: key, kind: "text", key, current: value, next });
   }
 
+  // Identifiers repeat under one name (two sides of a record), so a name is one choice.
+  const named = new Map<string, string[]>();
   for (const field of productFields(product)) {
-    const named = current.fields.filter(f => f.name === field.name);
-    const existing = named.find(f => f.type === "text");
+    if (field.textValue) named.set(field.name, [...(named.get(field.name) ?? []), field.textValue]);
+  }
+  for (const [name, values] of named) {
+    const existing = current.fields.filter(f => f.name === name);
+    const texts = existing.filter(f => f.type === "text");
     // A same-named number or boolean is the user's own field: never turned into text.
-    if (named.length && !existing) continue;
-    const value = existing?.textValue ?? "";
-    if (field.textValue && field.textValue !== value) {
-      add({
-        id: `field:${field.name}`,
-        kind: "field",
-        key: field.name,
-        current: value,
-        next: field.textValue,
-        field,
-      });
-    }
+    if (existing.length && !texts.length) continue;
+    const have = texts.map(f => f.textValue).filter(Boolean);
+    if (JSON.stringify([...have].sort()) === JSON.stringify([...values].sort())) continue;
+    add({ id: `field:${name}`, kind: "field", key: name, current: have.join("; "), next: values.join("; "), values });
   }
   return rows;
+}
+
+/** Gives the text fields called `name` exactly these values, reusing their ids. */
+function replaceTextFields(fields: EntityFieldData[], name: string, values: string[]): EntityFieldData[] {
+  let used = 0;
+  const kept = fields.flatMap(f => {
+    if (f.name !== name || f.type !== "text") return [f];
+    return used < values.length ? [{ ...f, textValue: values[used++]! }] : [];
+  });
+  return [...kept, ...values.slice(used).map(value => newTextField(name, value))];
 }
 
 /** Applies the ticked rows to the item, leaving everything else as it is. */
@@ -147,7 +170,7 @@ export function applyDiff<T extends Record<TextKey, string> & { fields: EntityFi
     if (!row.selected) continue;
     if (row.kind === "text") (next as Record<TextKey, string>)[row.key as TextKey] = row.next;
     else if (row.kind === "barcode") next.fields = setProductBarcode(next.fields, barcode.code, barcode.raw);
-    else next.fields = upsertTextField(next.fields, row.key, row.next);
+    else next.fields = replaceTextFields(next.fields, row.key, row.values ?? [row.next]);
   }
   return next;
 }

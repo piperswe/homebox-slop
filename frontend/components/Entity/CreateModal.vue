@@ -262,6 +262,7 @@
   import { Button, ButtonGroup } from "~/components/ui/button";
   import BaseModal from "@/components/App/CreateModal.vue";
   import type {
+    BarcodeProduct,
     EntityCreate,
     EntityFieldData,
     EntityTemplateOut,
@@ -300,7 +301,10 @@
   import { useEntityTypeStore } from "~~/stores/entityTypes";
   import {
     barcodesEquivalent,
+    displaceTemplateBarcode,
     parseProductBarcode,
+    PRODUCT_BARCODE_FIELD,
+    PRODUCT_BARCODE_RAW_FIELD,
     setProductBarcode,
     type ProductBarcode,
   } from "~~/lib/product-barcode";
@@ -442,6 +446,13 @@
     }
   }
 
+  const NO_PRODUCT = {
+    item: { name: "", description: "" },
+    manufacturer: "",
+    modelNumber: "",
+    fields: [],
+  } as unknown as BarcodeProduct;
+
   const LAST_TEMPLATE_KEY = "homebox:lastUsedTemplate";
 
   const loading = ref(false);
@@ -459,6 +470,16 @@
   let appliedBarcode: ProductBarcode | null = null;
   // The barcode text a lookup wrote into a blank field, so a later one may replace it.
   let autoBarcode = "";
+  // The barcode the form got from the current template.
+  let templateBarcode = "";
+  // The barcode of the product whose details are in the form.
+  let importedFor = "";
+
+  /** Shows a template's barcode in the form, where it can be checked or cleared. */
+  function applyTemplateBarcode(data: EntityTemplateOut | null) {
+    if (form.barcode && form.barcode !== templateBarcode) return;
+    form.barcode = templateBarcode = data?.fields?.find(f => f.name === PRODUCT_BARCODE_FIELD)?.textValue ?? "";
+  }
 
   function applyTemplateText(data: EntityTemplateOut) {
     if (data.defaultName) form.name = autoFilled.name = data.defaultName;
@@ -507,6 +528,7 @@
     // Pre-fill form with template defaults
     form.quantity = data.defaultQuantity;
     if (!importedProduct) applyTemplateText(data);
+    applyTemplateBarcode(data);
     // Pre-fill location if template has one and current form doesn't
     if (data.defaultLocation && !form.location?.id) {
       const found = locations.value.find(l => l.id === data.defaultLocation!.id);
@@ -550,6 +572,7 @@
     templateUserSelected.value = true;
     form.quantity = data.defaultQuantity;
     applyTemplateText(data);
+    applyTemplateBarcode(data);
     // Pre-fill location if template has one
     if (data.defaultLocation) {
       const found = locations.value.find(l => l.id === data.defaultLocation!.id);
@@ -570,6 +593,7 @@
     templateUserSelected.value = false;
     showTemplateDetails.value = false;
     form.quantity = 1;
+    applyTemplateBarcode(null);
   }
 
   function clearTemplate() {
@@ -710,6 +734,7 @@
           autoBarcode = "";
         }
         autoFilled = {};
+        importedFor = "";
         importedProduct = incoming;
       } else {
         importedProduct ||= incoming;
@@ -757,6 +782,7 @@
           const merged = mergeBlankOnly(form, params.product, autoFilled);
           Object.assign(form, merged.form);
           autoFilled = merged.auto;
+          importedFor = params.barcode?.code ?? "";
 
           if (params.attachImage && params.product.imageBase64) {
             appendPhotos([
@@ -771,7 +797,15 @@
           }
         }
 
-        if (params.barcode) applyBarcode(params.barcode);
+        if (params.barcode && applyBarcode(params.barcode) && !params.product) {
+          // Another product's details must not travel under this barcode.
+          if (importedFor && importedFor !== params.barcode.code) {
+            const cleared = mergeBlankOnly(form, NO_PRODUCT, autoFilled);
+            Object.assign(form, cleared.form);
+            autoFilled = cleared.auto;
+            importedFor = "";
+          }
+        }
 
         if (!params.product && !draft && openingTemplateRequest === templateRequestGeneration) {
           // A saved template must not override a newer deliberate choice.
@@ -802,14 +836,16 @@
   });
 
   function applyBarcode(barcode: ProductBarcode) {
-    const replaceable = !form.barcode.trim() || form.barcode === autoBarcode;
+    const replaceable = !form.barcode.trim() || form.barcode === autoBarcode || form.barcode === templateBarcode;
     if (!replaceable && !barcodesEquivalent(form.barcode, barcode.code)) {
       toast.warning(t("components.entity.create_modal.toast.kept_barcode"));
-      return;
+      return false;
     }
+    templateBarcode = "";
     autoBarcode = replaceable ? barcode.code : "";
     form.barcode = barcode.code;
     appliedBarcode = barcode;
+    return true;
   }
 
   /** Reloads a template for a kept draft, without undoing anything the user did. */
@@ -826,6 +862,7 @@
     const { data } = result;
     templateData.value = data;
     if (form.quantity === 1) form.quantity = data.defaultQuantity;
+    applyTemplateBarcode(data);
     if (!form.name.trim() && data.defaultName) form.name = autoFilled.name = data.defaultName;
     if (!form.description.trim() && data.defaultDescription) {
       form.description = autoFilled.description = data.defaultDescription;
@@ -871,7 +908,10 @@
         toast.error(t("components.item.product_import.error_invalid_barcode"));
         return;
       }
-      const raw = appliedBarcode?.code === parsed.code ? appliedBarcode.raw : parsed.raw;
+      const templateRaw = templateData.value?.fields?.find(f => f.name === PRODUCT_BARCODE_RAW_FIELD)?.textValue ?? "";
+      let raw = parsed.raw;
+      if (appliedBarcode?.code === parsed.code) raw = appliedBarcode.raw;
+      else if (parseProductBarcode(templateRaw)?.code === parsed.code) raw = templateRaw;
       fields = setProductBarcode(fields, parsed.code, raw);
     }
 
@@ -911,7 +951,10 @@
         description: form.description,
         manufacturer: form.manufacturer,
         modelNumber: form.modelNumber,
-        fields: overrideTemplate(fields, boxPair, templateData.value.fields),
+        fields: displaceTemplateBarcode(
+          overrideTemplate(fields, boxPair, templateData.value.fields),
+          templateData.value.fields
+        ),
         parentId: parentId as string,
         locationId: locationOverride,
         tagIds: form.tags,
@@ -1011,6 +1054,7 @@
     appliedBarcode = null;
     autoBarcode = "";
     autoFilled = {};
+    importedFor = "";
     form.fields = [];
     boxDraft.value = draftFrom({ code: "", raw: "" });
     form.photos = [];

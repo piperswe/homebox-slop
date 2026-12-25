@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   barcodesEquivalent,
   barcodeVariants,
+  displaceTemplateBarcode,
   fieldValue,
   newTextField,
   normalizeProductBarcodeFields,
@@ -96,6 +97,23 @@ describe("managed fields", () => {
 
     const cleared = upsertTextField(setProductBarcode([], applied.code, applied.raw), PRODUCT_BARCODE_FIELD, "");
     expect(normalizeProductBarcodeFields(cleared, snapshotProductBarcode([]), applied)).toEqual([]);
+  });
+
+  it("refuses a second managed field", () => {
+    const stored = setProductBarcode([], "036000291452", "036000291452");
+    const doubled = [...stored, newTextField(PRODUCT_BARCODE_FIELD, "nonsense")];
+    expect(normalizeProductBarcodeFields(doubled, snapshotProductBarcode(stored))).toBeNull();
+    // One that was stored that way already does not block a save.
+    expect(normalizeProductBarcodeFields(doubled, snapshotProductBarcode(doubled))).toBe(doubled);
+  });
+
+  it("displaces a template's barcode only when the item has none", () => {
+    const template = [{ name: PRODUCT_BARCODE_FIELD }];
+    expect(displaceTemplateBarcode([], template).map(f => [f.name, f.textValue])).toEqual([
+      [PRODUCT_BARCODE_FIELD, ""],
+    ]);
+    const own = setProductBarcode([], "036000291452", "036000291452");
+    expect(displaceTemplateBarcode(own, template)).toEqual(own);
   });
 
   it("refuses a changed invalid value and drops a cleared one", () => {

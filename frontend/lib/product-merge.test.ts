@@ -102,6 +102,31 @@ describe("diffProduct", () => {
     expect(next.fields).toEqual([number, { ...text, textValue: "Vinyl" }]);
   });
 
+  it("keeps every value of a repeated identifier", () => {
+    const fields = [newTextField("Matrix / Runout", "Side A"), newTextField("Matrix / Runout", "Side B")];
+    const found = product("x", { fields });
+    const old = { ...newTextField("Matrix / Runout", "old"), id: "kept" };
+    const rows = diffProduct({ ...current, fields: [old] }, found, barcode).filter(r => r.kind === "field");
+    expect(rows).toHaveLength(1);
+    const next = applyDiff({ ...empty, fields: [old] }, [{ ...rows[0]!, selected: true }], barcode);
+    expect(next.fields.map(f => [f.id, f.textValue])).toEqual([
+      ["kept", "Side A"],
+      [null, "Side B"],
+    ]);
+    expect(diffProduct({ ...current, fields: next.fields }, found, barcode).filter(r => r.kind === "field")).toEqual(
+      []
+    );
+  });
+
+  it("cuts long text to the server's byte limits without splitting a character", () => {
+    const long = "あ".repeat(400);
+    const found = product(long, { fields: [newTextField("Note", long)] });
+    const { form } = mergeBlankOnly(empty, found);
+    const bytes = (v: string) => new TextEncoder().encode(v).length;
+    expect(form.name).toBe("あ".repeat(85));
+    expect(bytes(form.fields[0]!.textValue)).toBe(498);
+  });
+
   it("applies only the ticked rows", () => {
     const item = { ...empty, name: "Mine" };
     const rows = diffProduct({ ...current, barcode: "" }, product("Theirs"), barcode);

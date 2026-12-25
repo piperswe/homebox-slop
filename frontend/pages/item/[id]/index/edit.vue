@@ -40,6 +40,7 @@
   import { dataURLtoFile } from "~/components/Form/photo-uploader";
   import {
     fieldValue,
+    hasAddedDuplicate,
     normalizeProductBarcodeFields,
     PRODUCT_BARCODE_FIELD,
     snapshotProductBarcode,
@@ -125,7 +126,14 @@
   /** The fields to send, or null when the product barcode was changed to an invalid one. */
   function fieldsToSave() {
     const fields = normalizeProductBarcodeFields(item.value.fields, savedBarcode, appliedBarcode);
-    if (!fields) toast.error(t("components.item.product_import.error_invalid_barcode"));
+    if (!fields) {
+      const key = hasAddedDuplicate(item.value.fields, savedBarcode) ? "duplicate" : "invalid";
+      toast.error(
+        key === "duplicate"
+          ? t("components.item.product_lookup.duplicate_field")
+          : t("components.item.product_import.error_invalid_barcode")
+      );
+    }
     return fields;
   }
 
