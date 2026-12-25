@@ -71,7 +71,7 @@
     refresh,
     pending: requestPending,
   } = useAsyncData(async () => {
-    const uploadSeq = uploader.completed.value?.seq ?? 0;
+    const uploadSeq = uploader.stored.value?.seq ?? 0;
     const { data, error } = await api.items.get(itemId.value);
     if (error) {
       toast.error(t("items.toast.failed_load_item"));
@@ -111,23 +111,23 @@
         tagIds: fetched.tags.map(l => l.id) ?? [],
       };
 
-      // An upload that finished while this was loading may be missing from it.
-      const upload = uploader.completed.value;
-      if (upload && upload.seq > (uploadSeqAtFetch.get(fetched) ?? 0) && upload.itemId === fetched.id) {
-        item.value.attachments = withAdded(item.value.attachments, upload.added);
-      }
+      // Files stored while this was loading may be missing from it.
+      const missed = uploader.storedSince(uploadSeqAtFetch.get(fetched) ?? 0, fetched.id);
+      item.value.attachments = withAdded(item.value.attachments, missed);
     },
     { immediate: true }
   );
 
   // Only a mounted form reacts, so an upload that outlasts it never writes its
   // stale fields back.
-  watch(uploader.completed, async upload => {
-    if (!upload || !item.value || upload.itemId !== item.value.id) {
-      return;
+  watch(uploader.stored, upload => {
+    if (upload && item.value && upload.itemId === item.value.id) {
+      item.value.attachments = withAdded(item.value.attachments, [upload.attachment]);
     }
-    item.value.attachments = withAdded(item.value.attachments, upload.added);
-    if (upload.form === formToken) {
+  });
+
+  watch(uploader.finished, async batch => {
+    if (batch && batch.form === formToken && batch.itemId === item.value?.id) {
       await saveItem(false);
     }
   });

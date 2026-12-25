@@ -94,9 +94,9 @@
 
   // Created here, in the page that stays mounted across the item's tabs.
   const uploader = useAttachmentUploader(itemId);
-  watch(uploader.completed, upload => {
+  watch(uploader.stored, upload => {
     if (upload && item.value?.id === upload.itemId) {
-      item.value = { ...item.value, attachments: withAdded(item.value.attachments, upload.added) };
+      item.value = { ...item.value, attachments: withAdded(item.value.attachments, [upload.attachment]) };
     }
   });
 

@@ -5,11 +5,15 @@ import { newestAttachment, uploadBatch, type UploadBatchResult } from "~/lib/att
 import type { AttachmentTypes } from "~~/lib/api/types/non-generated";
 import type { EntityOut, ItemAttachment } from "~~/lib/api/types/data-contracts";
 
-export type CompletedUpload = {
-  /** Increases with every batch, so a page can tell whether one is newer than its data. */
+export type StoredUpload = {
+  /** Increases with every file, so a page can tell what is newer than its data. */
   seq: number;
   itemId: string;
-  added: ItemAttachment[];
+  attachment: ItemAttachment;
+};
+
+export type FinishedBatch = {
+  itemId: string;
   /** The edit form that started the batch and saves itself afterwards. */
   form?: symbol;
 };
@@ -21,8 +25,9 @@ const uploaderKey: InjectionKey<AttachmentUploader> = Symbol("attachment-uploade
 /**
  * The upload state of one item page. It lives in the page that stays mounted
  * across the item's tabs, so a slow upload outlasts the controls that started
- * it. Components report nothing back: pages watch `completed` and `removed`,
- * which carry changes rather than snapshots of the item.
+ * it. Components report nothing back: pages watch `stored`, `removed` and
+ * `finished`. Each file is published as soon as the server has it, so nothing is
+ * held back that could undo a later delete or rename.
  */
 export function useAttachmentUploader(itemId: Ref<string>) {
   const { t } = useI18n();
@@ -31,10 +36,12 @@ export function useAttachmentUploader(itemId: Ref<string>) {
 
   const busy = ref(false);
   const progress = reactive({ current: 0, total: 0 });
-  const completed = shallowRef<CompletedUpload | null>(null);
+  const stored = shallowRef<StoredUpload | null>(null);
+  const finished = shallowRef<FinishedBatch | null>(null);
   const removed = shallowRef<{ attachmentId: string } | null>(null);
   const maxUploadMB = ref<number | null>(null);
-  let seq = 0;
+  const history: StoredUpload[] = [];
+  const removedIds = new Set<string>();
 
   onMounted(async () => {
     try {
@@ -62,7 +69,6 @@ export function useAttachmentUploader(itemId: Ref<string>) {
 
     const id = itemId.value;
     busy.value = true;
-    const added: ItemAttachment[] = [];
     try {
       const result = await uploadBatch<EntityOut>(files, category, {
         send: (file, type) => api.items.attachments.add(id, file, file.name, type),
@@ -70,7 +76,8 @@ export function useAttachmentUploader(itemId: Ref<string>) {
         onStored: entity => {
           const attachment = newestAttachment(entity.attachments);
           if (attachment) {
-            added.push(attachment);
+            stored.value = { seq: history.length + 1, itemId: id, attachment };
+            history.push(stored.value);
           }
         },
         onProgress: (current, total) => Object.assign(progress, { current, total }),
@@ -82,7 +89,7 @@ export function useAttachmentUploader(itemId: Ref<string>) {
 
       if (result.uploaded > 0) {
         toast.success(t("items.toast.attachment_uploaded"));
-        completed.value = { seq: ++seq, itemId: id, added, form };
+        finished.value = { itemId: id, form };
       }
       return result;
     } finally {
@@ -92,10 +99,18 @@ export function useAttachmentUploader(itemId: Ref<string>) {
 
   /** Tells whichever tab is mounted that an attachment is gone. */
   function remove(attachmentId: string) {
+    removedIds.add(attachmentId);
     removed.value = { attachmentId };
   }
 
-  const uploader = { busy, progress, completed, removed, maxUploadMB, upload, remove };
+  /** Uploads newer than `seq`, for a page whose data was fetched before them. */
+  function storedSince(seq: number, forItem: string): ItemAttachment[] {
+    return history
+      .filter(entry => entry.seq > seq && entry.itemId === forItem && !removedIds.has(entry.attachment.id))
+      .map(entry => entry.attachment);
+  }
+
+  const uploader = { busy, progress, stored, finished, removed, maxUploadMB, upload, remove, storedSince };
   provide(uploaderKey, uploader);
   return uploader;
 }

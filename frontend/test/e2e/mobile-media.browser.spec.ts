@@ -354,6 +354,33 @@ test.describe("mobile media", () => {
       await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
     });
 
+    test("does not bring back a file deleted while the rest of its batch uploads", async ({ page, request }) => {
+      const fixture = await seed(request);
+      await login(page, fixture);
+      await page.goto(`/item/${fixture.itemId}`);
+
+      // Hold the second upload until the first file has been deleted.
+      let release = () => {};
+      const held = new Promise<void>(resolve => (release = resolve));
+      let uploads = 0;
+      await page.route(/\/attachments$/, async route => {
+        if (++uploads === 2) await held;
+        await route.fallback();
+      });
+      await page.getByTestId("attach-file-input").setInputFiles([video("first.webm"), video("second.webm")]);
+      await expect(page.getByText("Uploading 2 of 2")).toBeVisible();
+
+      await page.getByRole("link", { name: "Edit", exact: true }).click();
+      const first = page.getByRole("listitem").filter({ hasText: "first.webm" });
+      await first.getByRole("button", { name: "Delete" }).click();
+      await page.getByRole("button", { name: "Confirm" }).click();
+      await expect(first).toHaveCount(0);
+      release();
+
+      await expect(page.getByRole("listitem").filter({ hasText: "second.webm" })).toBeVisible();
+      await expect(first).toHaveCount(0);
+    });
+
     test("reports a delete cut off by the network", async ({ page, request }) => {
       const fixture = await seed(request);
       const response = await request.post(`/api/v1/entities/${fixture.itemId}/attachments`, {
