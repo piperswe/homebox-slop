@@ -1,0 +1,39 @@
+frontend/pages/location/[id]/index/index.vue
+  s_ee195ebedfcb9a::t_886fdbf20aed70 55,68,133-134,136-139,154,219-223,247
+frontend/composables/use-page-refresh.ts
+  s_ee195ebedfcb9a::t_886fdbf20aed70 27-33
+frontend/lib/mobile/refresh.ts
+  s_ee195ebedfcb9a::t_886fdbf20aed70 31-32,34-39,45
+frontend/pages/tags.vue
+  s_ee195ebedfcb9a::t_886fdbf20aed70 27,37
+frontend/components/Maintenance/ListView.vue
+  s_ee195ebedfcb9a::t_886fdbf20aed70 43-47,64-75,95,107
+frontend/pages/tag/[id].vue
+  s_ee195ebedfcb9a::t_886fdbf20aed70 47,59,203-207,237
+frontend/pages/home/statistics.ts
+  s_ee195ebedfcb9a::t_886fdbf20aed70 13,24
+frontend/pages/home/table.ts
+  s_ee195ebedfcb9a::t_886fdbf20aed70 5-9,23
+frontend/pages/item/[id]/index.vue
+  s_ee195ebedfcb9a::t_886fdbf20aed70 105,107,562-563,565,580,642-646,671
+frontend/lib/mobile/refresh.test.ts
+  s_ee195ebedfcb9a::t_7a810524743c4f 90
+  s_ee195ebedfcb9a::t_886fdbf20aed70 88-89,91-110
+  s_ee195ebedfcb9a::t_b23a391c3fbcc5 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "586c3270ff03ddf0e8a0c71c78e0432abc28c1f8",
+  "prompts": {},
+  "sessions": {
+    "s_ee195ebedfcb9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11659699-b161-4682-900b-efbff72a0c5c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
