@@ -707,6 +707,7 @@
           form.tags = [];
           form.barcode = "";
           appliedBarcode = null;
+          autoBarcode = "";
         }
         autoFilled = {};
         importedProduct = incoming;
@@ -1008,6 +1009,7 @@
     form.modelNumber = "";
     form.barcode = "";
     appliedBarcode = null;
+    autoBarcode = "";
     autoFilled = {};
     form.fields = [];
     boxDraft.value = draftFrom({ code: "", raw: "" });

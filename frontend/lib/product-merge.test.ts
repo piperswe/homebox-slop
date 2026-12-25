@@ -43,6 +43,18 @@ describe("mergeBlankOnly", () => {
     expect(second.form.fields).toEqual([]);
   });
 
+  it("drops an earlier product's values that the next one does not have", () => {
+    const first = mergeBlankOnly(empty, product("First"));
+    const second = mergeBlankOnly(first.form, product("Second", { modelNumber: "" }), first.auto);
+    expect(second.form.modelNumber).toBe("");
+  });
+
+  it("keeps a template default through repeated imports that lack the value", () => {
+    const bare = product("x", { item: { name: "", description: "" } as BarcodeProduct["item"] });
+    const first = mergeBlankOnly({ ...empty, name: "Template name" }, bare, { name: "Template name" });
+    expect(mergeBlankOnly(first.form, bare, first.auto).form.name).toBe("Template name");
+  });
+
   it("does not take the managed barcode fields from a provider", () => {
     expect(mergeBlankOnly(empty, product("x")).form.fields.map(f => f.name)).toEqual(["Format"]);
   });

@@ -223,15 +223,15 @@
     const current = guard.ticket();
     const isProduct = isProductFormat(format);
     // Someone picking a product barcode, or with a form half filled, stays put:
-    // no box lookup and no navigating away.
-    if (isProduct && (purpose.value || draft.value)) {
-      showProduct(raw, format);
-      return;
-    }
-    if (purpose.value === "select") {
-      errorMessage.value = t("components.item.product_import.error_invalid_barcode");
-      guard.markMissed(raw);
-      loading.value = false;
+    // no box lookup and no navigating away, whatever the camera sees.
+    if (purpose.value || draft.value) {
+      if (isProduct) {
+        showProduct(raw, format);
+      } else {
+        errorMessage.value = t("components.item.product_import.error_invalid_barcode");
+        guard.markMissed(raw);
+        loading.value = false;
+      }
       return;
     }
     const target = resolveScan(raw, format, rules.value, { origin: window.location.origin, base: useAppBase() });

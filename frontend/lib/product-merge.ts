@@ -38,6 +38,8 @@ export type ImportForm = Record<TextKey, string> & {
 /** What a template or an earlier import wrote, as opposed to what the user did. */
 export type AutoFilled = Partial<Record<TextKey, string>> & {
   fields?: EntityFieldData[];
+  /** The values a product wrote: unlike a template default, they leave with it. */
+  imported?: Partial<Record<TextKey, string>>;
 };
 
 const sameField = (a: EntityFieldData, b: EntityFieldData) =>
@@ -51,24 +53,27 @@ export function mergeBlankOnly(
 ): { form: ImportForm; auto: AutoFilled } {
   const next: ImportForm = { ...form };
   const filled: AutoFilled = {};
+  const imported: Partial<Record<TextKey, string>> = {};
 
   for (const key of TEXT_KEYS) {
     const blank = !form[key].trim() || form[key] === auto[key];
     if (!blank) continue;
     const value = productValue(product, key);
     // Keep a template default when the product has nothing to offer.
-    if (!value && form[key].trim()) {
+    if (!value && form[key].trim() && form[key] !== auto.imported?.[key]) {
       filled[key] = form[key];
       continue;
     }
     next[key] = value;
     filled[key] = value;
+    if (value) imported[key] = value;
   }
 
   const kept = form.fields.filter(f => !auto.fields?.some(a => sameField(a, f)));
   const added = productFields(product).filter(f => !kept.some(k => k.name === f.name));
   next.fields = [...kept, ...added];
   filled.fields = added;
+  filled.imported = imported;
 
   return { form: next, auto: filled };
 }

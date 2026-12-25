@@ -359,6 +359,16 @@ test.describe("barcode product images", () => {
     await lookup.getByRole("button", { name: "Import selected" }).click();
     await expect(createDialog.getByLabel(/ Name/)).toHaveValue("Second record");
     await expect(createDialog.getByLabel("Product barcode (optional)")).toHaveValue(secondBarcode);
+
+    // The next item starts clean: a barcode typed for it is the user's own.
+    await createDialog.getByRole("button", { name: "Create and Add Another" }).click();
+    await expect(createDialog.getByLabel("Product barcode (optional)")).toHaveValue("");
+    await createDialog.getByLabel("Product barcode (optional)").fill(secondBarcode);
+    await openLookup.click();
+    lookup = await searchBarcode(page, barcode);
+    await select(lookup, "First record").click();
+    await lookup.getByRole("button", { name: "Import selected" }).click();
+    await expect(createDialog.getByLabel("Product barcode (optional)")).toHaveValue(secondBarcode);
   });
 
   test("a location offers no product barcode", async ({ page, request }) => {
