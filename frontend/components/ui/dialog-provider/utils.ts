@@ -10,6 +10,7 @@ import type {
 } from "~~/lib/api/types/data-contracts";
 import type { ProductBarcode } from "~~/lib/product-barcode";
 import type { DiffCurrent, DiffRow } from "~~/lib/product-merge";
+import type { AttachmentTypes } from "~~/lib/api/types/non-generated";
 
 export enum DialogID {
   AttachmentEdit = "attachment-edit",
@@ -33,6 +34,8 @@ export enum DialogID {
   Import = "import",
   ItemImage = "item-image",
   ItemPdf = "item-pdf",
+  ItemVideo = "item-video",
+  ItemVideoUpload = "item-video-upload",
   ItemTableSettings = "item-table-settings",
   PrintLabelTemplate = "print-label-template",
   ProductFind = "product-find",
@@ -82,6 +85,8 @@ export type DialogParamsMap = {
     attachmentId: string;
   };
   [DialogID.ItemPdf]: { itemId: string; attachmentId: string; title: string };
+  [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string };
+  [DialogID.ItemVideoUpload]: { category: AttachmentTypes; form?: symbol };
   [DialogID.CreateEntity]:
     | {
         baseType: "item";
