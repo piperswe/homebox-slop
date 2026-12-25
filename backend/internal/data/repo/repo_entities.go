@@ -187,6 +187,11 @@ type (
 		CreatedAt   time.Time `json:"createdAt"`
 		UpdatedAt   time.Time `json:"updatedAt"`
 
+		// Identifications, so clients can match a looked-up product against a
+		// whole inventory without fetching every entity.
+		Manufacturer string `json:"manufacturer"`
+		ModelNumber  string `json:"modelNumber"`
+
 		PurchasePrice        float64  `json:"purchasePrice"`
 		EstimatedMarketValue *float64 `json:"estimatedMarketValue" extensions:"x-nullable,x-omitempty"`
 
@@ -311,6 +316,8 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		AssetID:              AssetID(e.AssetID),
 		Name:                 e.Name,
 		Description:          e.Description,
+		Manufacturer:         e.Manufacturer,
+		ModelNumber:          e.ModelNumber,
 		ImportRef:            e.ImportRef,
 		Quantity:             e.Quantity,
 		CreatedAt:            e.CreatedAt,
