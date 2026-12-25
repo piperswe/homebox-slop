@@ -1,0 +1,226 @@
+frontend/lib/item-selection.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-113
+frontend/lib/box-finder/resolve.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-263
+frontend/workers/barcode-detector.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1,9-18,28-29,41-42,72-83,107-108
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_a63af3494e9a0b::t_8f733c53816350 62,98,415
+frontend/composables/use-box-camera.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-185
+frontend/lib/overview/api-cache.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1,3,8-9,14
+  s_a63af3494e9a0b::t_4a239fd9644b48 2,4-7,10-13
+frontend/layouts/default.vue
+  s_a63af3494e9a0b::t_8f733c53816350 289,296-297,455-461,504-517
+frontend/components/Item/View/table/card-view.vue
+  s_a63af3494e9a0b::t_8f733c53816350 9,23,41
+frontend/composables/use-item-bulk-actions.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-129
+frontend/components/BoxFinder/FlashOverlay.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-46
+frontend/locales/en.json
+  s_a63af3494e9a0b::t_8f733c53816350 93-142,457-468,481-486,495,497,501,508-511,1029-1032,1167-1187,1266-1289,1294-1296,1414-1417,1555-1560,1577-1580,2172-2187
+docs/public/api/openapi-3.0.yaml
+  s_a63af3494e9a0b::t_8f733c53816350 127-142,219-223,4399-4422,4649-4652
+frontend/lib/box-finder/sightings.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-55
+frontend/lib/overview/midnight.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-19
+frontend/pages/location/[id]/index/index.vue
+  s_a63af3494e9a0b::t_8f733c53816350 11,303-311
+frontend/lib/api/classes/coverage.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-8
+frontend/components/Overview/ItemList.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-33
+frontend/composables/use-box-feedback.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-58
+frontend/lib/overview/recent.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-10
+frontend/components/BoxFinder/TargetPicker.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-53
+frontend/lib/overview/maintenance.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-18
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_a63af3494e9a0b::t_138547eb669919 179,183,187,213,248,255,263
+  s_a63af3494e9a0b::t_8f733c53816350 13,19,23,49,84,93,107,115,136-142,144-146,155,171,191,193,197,222,224,234,237,247,249-254,256-261,272,275
+frontend/test/e2e/mobile-item-actions.browser.spec.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-241
+frontend/lib/overview/server-name.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-8
+frontend/lib/overview/server-name.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-10
+backend/internal/data/repo/repo_coverage_test.go
+  s_a63af3494e9a0b::t_8f733c53816350 1-98
+frontend/components/ui/dialog-provider/utils.ts
+  s_a63af3494e9a0b::t_8f733c53816350 84-85
+frontend/composables/use-coverage.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-42
+frontend/lib/api/classes/items.ts
+  s_a63af3494e9a0b::t_8f733c53816350 24
+frontend/components/Item/View/table/data-table-controls.vue
+  s_a63af3494e9a0b::t_8f733c53816350 18,58-59
+frontend/components/Box/CodeChange.vue
+  s_a63af3494e9a0b::t_8f733c53816350 37,39-40,44-45,84,94-96,102
+  s_a63af3494e9a0b::t_a8ca1e2bdd1427 10-17
+  s_a63af3494e9a0b::t_138547eb669919 20
+backend/app/api/handlers/v1/v1_ctrl_coverage.go
+  s_a63af3494e9a0b::t_8f733c53816350 1-28
+frontend/components/Home/ServerStatus.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-86
+frontend/lib/box-finder/resolve.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-266
+frontend/lib/overview/dates.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-25
+docs/public/api/swagger-2.0.json
+  s_a63af3494e9a0b::t_8f733c53816350 211-235,334-339,6589-6625,6934-6938
+frontend/lib/overview/maintenance.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-27
+frontend/lib/box-finder/worker-decoder.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-44
+frontend/pages/item/[id]/index.vue
+  s_a63af3494e9a0b::t_8f733c53816350 6,11-12,18,78-79,93-102,105-110,112,114-122,125,131-132,134,139,144-175,798-804,813-816,884-889,923-925,999,1001,1007,1011,1017,1021
+  s_a63af3494e9a0b::t_76de8be6ea7763 805-812
+  s_a63af3494e9a0b::t_a8ca1e2bdd1427 917-922
+backend/internal/data/repo/repo_entities.go
+  s_a63af3494e9a0b::t_8f733c53816350 80,173,732,1002-1005,1012,2430,2548-2549
+  s_a63af3494e9a0b::t_c9c8cc46ddb070 2550-2551
+frontend/pages/search.vue
+  s_a63af3494e9a0b::t_8f733c53816350 21,371-384,458-467,493-494,540
+frontend/lib/api/__test__/user/items.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 166-195
+frontend/lib/box-finder/target.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-114
+backend/internal/data/repo/repo_entities_test.go
+  s_a63af3494e9a0b::t_8f733c53816350 1283-1317
+frontend/lib/offline/sw-plugins.ts
+  s_a63af3494e9a0b::t_4a239fd9644b48 95-98,104
+backend/app/api/static/docs/openapi-3.yaml
+  s_a63af3494e9a0b::t_8f733c53816350 127-142,219-223,4399-4422,4649-4652
+frontend/lib/overview/insurance.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-46
+docs/superpowers/plans/2026-12-24-overviews-urgency.md
+  s_a63af3494e9a0b::t_8f733c53816350 1-122
+frontend/lib/box-finder/preferences.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-31
+frontend/components/Maintenance/ListView.vue
+  s_a63af3494e9a0b::t_8f733c53816350 26,56-85,132,148,154-169,213,226,228,241,274,306,331
+frontend/lib/overview/insurance.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-35
+frontend/lib/api/user.ts
+  s_a63af3494e9a0b::t_8f733c53816350 18,38,69
+frontend/lib/box-finder/worker-decoder.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-79
+frontend/pages/home/index.vue
+  s_a63af3494e9a0b::t_8f733c53816350 15-18,38-39,47-48,56-57,59-71
+backend/app/api/static/docs/docs.go
+  s_a63af3494e9a0b::t_8f733c53816350 214-238,337-342,6592-6628,6937-6941
+docs/public/api/swagger-2.0.yaml
+  s_a63af3494e9a0b::t_8f733c53816350 1595-1618,1841-1844,3713-3728,3791-3794
+docs/superpowers/plans/2026-12-24-box-finder.md
+  s_a63af3494e9a0b::t_8f733c53816350 1-153
+frontend/lib/box-finder/preferences.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-24
+frontend/components/Item/View/table/columns.ts
+  s_a63af3494e9a0b::t_8f733c53816350 12,249,260
+frontend/components/Scanner/ARControls.vue
+  s_a63af3494e9a0b::t_8f733c53816350 40-43,53
+frontend/lib/overview/warranty.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-37
+frontend/lib/box-finder/target.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-133
+frontend/components/Item/View/table/bulk-action-bar.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-97,105-107,115-119,121-130,132-139,147-154
+  s_a63af3494e9a0b::t_76de8be6ea7763 120,131
+  s_a63af3494e9a0b::t_a8ca1e2bdd1427 98-104,108-114,140-146
+frontend/lib/overview/dates.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-7
+backend/app/api/static/docs/openapi-3.json
+  s_a63af3494e9a0b::t_8f733c53816350 215-240,353-360,6902-6938,7247-7251
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_a63af3494e9a0b::t_8f733c53816350 12-13,25-26,28,66-69,98,103,105-112,117,121-126,128,130-132,134-136,138,140-156,158,186-187,203
+frontend/lib/box-finder/fallback-decoder.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-90
+frontend/pages/home/table.ts
+  s_a63af3494e9a0b::t_138547eb669919 5,12
+  s_a63af3494e9a0b::t_8f733c53816350 3,18
+frontend/pages/insurance.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-129
+frontend/pages/item/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_138547eb669919 67
+  s_a63af3494e9a0b::t_8f733c53816350 39
+frontend/components/BoxFinder/SettingsPanel.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-75
+frontend/lib/box-finder/decoder.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-30
+backend/app/api/static/docs/swagger.json
+  s_a63af3494e9a0b::t_8f733c53816350 211-235,334-339,6589-6625,6934-6938
+frontend/lib/box-finder/decoder.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-39
+docs/superpowers/plans/2026-12-24-mobile-item-actions-bulk.md
+  s_a63af3494e9a0b::t_8f733c53816350 1-85
+frontend/lib/box-finder/sightings.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-43
+frontend/lib/overview/recent.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-15
+backend/app/api/coverage_test.go
+  s_a63af3494e9a0b::t_8f733c53816350 1-26
+frontend/components/App/ScannerModal.vue
+  s_a63af3494e9a0b::t_8f733c53816350 80-83,106,240-242
+  s_a63af3494e9a0b::t_4cadb9be0ce426 243-244
+frontend/composables/use-box-feedback.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-156
+frontend/components/Item/View/pagination.ts
+  s_a63af3494e9a0b::t_8f733c53816350 2,9-10
+backend/app/api/static/docs/swagger.yaml
+  s_a63af3494e9a0b::t_8f733c53816350 1595-1618,1841-1844,3713-3728,3791-3794
+backend/internal/data/repo/repo_coverage.go
+  s_a63af3494e9a0b::t_8f733c53816350 1-80
+frontend/lib/item-selection.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-70
+frontend/lib/overview/midnight.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-30
+frontend/lib/serial-queue.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-49
+frontend/components/Item/View/table/data-table.vue
+  s_a63af3494e9a0b::t_8f733c53816350 27-30,44,48-49,82-85,101-106,122-125,152-198,364-373
+frontend/pages/location/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_138547eb669919 66
+  s_a63af3494e9a0b::t_8f733c53816350 38
+frontend/pages/box-finder.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-295
+frontend/pages/warranties.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-114
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-186
+frontend/lib/overview/warranty.test.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-71
+frontend/components/BoxFinder/MatchPanel.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-45
+frontend/components/Home/QuickLinks.vue
+  s_a63af3494e9a0b::t_8f733c53816350 1-26
+docs/public/api/openapi-3.0.json
+  s_a63af3494e9a0b::t_8f733c53816350 215-240,353-360,6902-6938,7247-7251
+frontend/composables/use-today.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-29
+frontend/lib/serial-queue.ts
+  s_a63af3494e9a0b::t_8f733c53816350 1-26
+backend/app/api/routes.go
+  s_a63af3494e9a0b::t_8f733c53816350 225-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b343a6125309ad7aac2aa06a2396a5f22475f8bf",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
