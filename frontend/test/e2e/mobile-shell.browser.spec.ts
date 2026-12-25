@@ -137,19 +137,24 @@ test("pulling down at the top reloads, and a failed reload keeps the page", asyn
 
 test("an open date picker keeps its date when the date order changes", async ({ page }) => {
   await signIn(page);
+  // as when another device changes the setting
+  async function chooseDateOrder(dateFormat: string) {
+    const current = await (await page.request.get("/api/v1/users/self/settings")).json();
+    const saved = await page.request.put("/api/v1/users/self/settings", {
+      data: { ...current.item, dateFormat },
+    });
+    expect(saved.ok()).toBeTruthy();
+  }
+
+  await chooseDateOrder("DD.MM.YYYY");
   await page.goto("/collection/invites");
   await page.getByRole("button", { name: "Create Invite" }).click();
   const input = page.getByRole("dialog").getByRole("textbox", { name: /date/i });
-  await expect(input).toHaveValue(/\d/);
+  await expect(input).toHaveValue(/^\d{2}\.\d{2}\.\d{4} /);
+  const [, day, month, year] = (await input.inputValue()).match(/^(\d{2})\.(\d{2})\.(\d{4})/)!;
 
-  // as when another device changes the setting
-  const current = await (await page.request.get("/api/v1/users/self/settings")).json();
-  const saved = await page.request.put("/api/v1/users/self/settings", {
-    data: { ...current.item, dateFormat: "YYYY-MM-DD" },
-  });
-  expect(saved.ok()).toBeTruthy();
-
-  await expect(input).toHaveValue(/^\d{4}-\d{2}-\d{2} /);
+  await chooseDateOrder("YYYY-MM-DD");
+  await expect(input).toHaveValue(new RegExp(`^${year}-${month}-${day} `));
 });
 
 test("the home-screen icons are served", async ({ page }) => {

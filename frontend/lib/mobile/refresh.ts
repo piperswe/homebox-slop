@@ -26,6 +26,8 @@ export function createRefreshRegistry() {
  * A RefreshHandler for data held in a ref. `key` names what is being loaded. A
  * response is dropped if the key changed meanwhile, or if `dispose` was called:
  * the request outlives its page, whose ref may by then be shared with another.
+ * It is also dropped if the data was replaced while it loaded, say by the reload
+ * after an edit, which a slower answer from before the edit must not undo.
  */
 export function createDataRefresh<T>(target: { value: T }, load: () => Promise<T>, key: () => unknown = () => null) {
   let disposed = false;
@@ -33,8 +35,9 @@ export function createDataRefresh<T>(target: { value: T }, load: () => Promise<T
   return {
     async handler() {
       const before = key();
+      const shown = target.value;
       const value = await load();
-      if (!disposed && key() === before) {
+      if (!disposed && key() === before && target.value === shown) {
         target.value = value;
       }
     },

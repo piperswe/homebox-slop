@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { shallowRef } from "vue";
 import { createLiveTree } from "../../components/Location/Tree/live-tree";
 import { createDataRefresh, createRefreshRegistry } from "./refresh";
 
@@ -50,6 +51,18 @@ describe("data refresh", () => {
     const target = { value: "old" };
     await createDataRefresh(target, async () => "new").handler();
     expect(target.value).toBe("new");
+  });
+
+  it("does not undo a reload that replaced the data while it was loading", async () => {
+    const target = shallowRef(["entry"]);
+    let respond: (value: string[]) => void = () => {};
+    const running = createDataRefresh(target, () => new Promise<string[]>(r => (respond = r))).handler();
+
+    target.value = []; // the reload after deleting the entry
+    respond(["entry"]); // the answer from before the deletion
+    await running;
+
+    expect(target.value).toEqual([]);
   });
 
   it.each(["disposed", "moved on"])("drops a response that arrives after the page is %s", async how => {
