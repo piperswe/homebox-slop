@@ -23,6 +23,7 @@
   import { toast } from "@/components/ui/sonner";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { toDateOnlyString } from "~/lib/datelib/dateOnly";
+  import { maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
   import { DialogID } from "../ui/dialog-provider/utils";
 
   const maintenanceFilterStatus = ref(MaintenanceFilterStatus.MaintenanceFilterStatusScheduled);
@@ -53,6 +54,35 @@
     }
   );
 
+  // The urgency counts cover every entry, whichever filter the list shows.
+  const { data: allEntries, refresh: refreshSummary } = useAsyncData(
+    `maintenance-summary-${props.currentItemId ?? "all"}`,
+    async () => {
+      const filters = { status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth };
+      const { data, error } =
+        props.currentItemId !== undefined
+          ? await api.items.maintenance.getLog(props.currentItemId, filters)
+          : await api.maintenance.getAll(filters);
+      return error ? null : data;
+    }
+  );
+
+  const { today, refresh: refreshToday } = useToday();
+
+  function refresh() {
+    refreshToday();
+    refreshList();
+    refreshSummary();
+  }
+  onPageVisible(refresh);
+
+  const urgencyCards = computed(() => {
+    if (!allEntries.value) return [];
+    const counts = urgencyCounts(allEntries.value, today.value);
+    return (["overdue", "upcoming", "completed"] as const).map(id => ({ id, count: counts[id] }));
+  });
+
+  const filterKey = () => `${props.currentItemId} ${maintenanceFilterStatus.value}`;
   onDataRefresh(
     maintenanceDataList,
     async () =>
@@ -61,8 +91,24 @@
           ? await api.items.maintenance.getLog(props.currentItemId, { status: maintenanceFilterStatus.value })
           : await api.maintenance.getAll({ status: maintenanceFilterStatus.value })
       ),
-    () => `${props.currentItemId} ${maintenanceFilterStatus.value}`
+    filterKey
   );
+  // the urgency counts, and the day they are counted from
+  onDataRefresh(
+    allEntries,
+    async () => {
+      const filters = { status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth };
+      return unwrap(
+        props.currentItemId !== undefined
+          ? await api.items.maintenance.getLog(props.currentItemId, filters)
+          : await api.maintenance.getAll(filters)
+      );
+    },
+    () => props.currentItemId
+  );
+  onPageRefresh(async () => refreshToday());
+
+  const isOverdue = (entry: MaintenanceEntry) => maintenanceUrgency(entry, today.value) === "overdue";
 
   const stats = computed(() => {
     console.log(maintenanceDataList);
@@ -110,7 +156,7 @@
       toast.error(t("maintenance.toast.failed_to_delete"));
       return;
     }
-    refreshList();
+    refresh();
   }
 
   async function completeEntry(maintenanceEntry: MaintenanceEntry) {
@@ -126,12 +172,28 @@
     if (error) {
       toast.error(t("maintenance.toast.failed_to_update"));
     }
-    refreshList();
+    refresh();
   }
 </script>
 
 <template>
   <section class="space-y-6">
+    <div v-if="urgencyCards.length" class="grid grid-cols-3 gap-2 md:gap-6">
+      <div
+        v-for="card in urgencyCards"
+        :key="card.id"
+        :data-testid="`maintenance-urgency-${card.id}`"
+        class="flex min-w-0 flex-col items-center rounded-lg bg-secondary p-2 text-center text-secondary-foreground shadow"
+      >
+        <h2 class="text-sm font-medium">{{ $t(`maintenance.urgency.${card.id}`) }}</h2>
+        <span
+          class="text-2xl font-bold tabular-nums"
+          :class="{ 'text-destructive': card.id === 'overdue' && card.count > 0 }"
+        >
+          {{ card.count }}
+        </span>
+      </div>
+    </div>
     <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
       <StatCard v-for="stat in stats" :key="stat.id" :title="stat.title" :value="stat.value" :type="stat.type" />
     </div>
@@ -174,7 +236,7 @@
             params: { type: 'create', itemId: props.currentItemId },
             onClose: result => {
               if (result) {
-                refreshList();
+                refresh();
               }
             },
           })
@@ -187,9 +249,9 @@
   </section>
   <section>
     <!-- begin -->
-    <MaintenanceEditModal ref="maintenanceEditModal" @changed="refreshList" />
+    <MaintenanceEditModal ref="maintenanceEditModal" @changed="refresh" />
     <div class="container space-y-6">
-      <BaseCard v-for="e in maintenanceDataList" :key="e.id">
+      <BaseCard v-for="e in maintenanceDataList" :key="e.id" :class="{ 'border-destructive': isOverdue(e) }">
         <BaseSectionHeader class="border-b p-6">
           <span class="mb-2">
             <span v-if="!props.currentItemId">
@@ -202,6 +264,7 @@
           </span>
           <template #description>
             <div class="flex flex-wrap gap-2">
+              <Badge v-if="isOverdue(e)" variant="destructive">{{ $t("maintenance.urgency.overdue") }}</Badge>
               <Badge v-if="validDate(e.completedDate)" variant="outline">
                 <MdiCheck class="mr-2" />
                 <DateTime :date="e.completedDate" format="human" datetime-type="date" />
@@ -234,7 +297,7 @@
                 params: { type: 'update', maintenanceEntry: e },
                 onClose: result => {
                   if (result) {
-                    refreshList();
+                    refresh();
                   }
                 },
               })
@@ -259,7 +322,7 @@
                 },
                 onClose: result => {
                   if (result) {
-                    refreshList();
+                    refresh();
                   }
                 },
               })
@@ -283,7 +346,7 @@
               params: { type: 'create', itemId: props.currentItemId },
               onClose: result => {
                 if (result) {
-                  refreshList();
+                  refresh();
                 }
               },
             })

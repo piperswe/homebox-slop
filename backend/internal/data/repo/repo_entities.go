@@ -77,6 +77,7 @@ type (
 		OnlyWithoutPhoto bool    `json:"onlyWithoutPhoto"`
 		OnlyWithPhoto    bool    `json:"onlyWithPhoto"`
 		IncludeArchived  bool    `json:"includeArchived"`
+		OnlyArchived     bool    `json:"onlyArchived"`   // only archived entities; overrides IncludeArchived
 		FilterChildren   bool    `json:"filterChildren"` // when true, only return root entities (no parent)
 	}
 
@@ -94,7 +95,7 @@ type (
 		TextValue    string     `json:"textValue"           validate:"max_bytes=500"`
 		NumberValue  int        `json:"numberValue"`
 		BooleanValue bool       `json:"booleanValue"`
-		TimeValue    *FieldTime `json:"timeValue,omitempty"`
+		TimeValue    *FieldTime `json:"timeValue,omitempty" swaggertype:"string"`
 	}
 
 	EntityCreate struct {
@@ -169,6 +170,7 @@ type (
 		LocationID   uuid.UUID   `json:"locationId"         extensions:"x-nullable,x-omitempty"`
 		EntityTypeID uuid.UUID   `json:"entityTypeId"       extensions:"x-nullable,x-omitempty"`
 		TagIDs       []uuid.UUID `json:"tagIds"             extensions:"x-nullable,x-omitempty"`
+		Archived     *bool       `json:"archived,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
 	EntitySummary struct {
@@ -727,6 +729,7 @@ func entityQuerySpanAttrs(gid uuid.UUID, q EntityQuery) []attribute.KeyValue {
 		attribute.Bool("query.only_with_photo", q.OnlyWithPhoto),
 		attribute.Bool("query.only_without_photo", q.OnlyWithoutPhoto),
 		attribute.Bool("query.include_archived", q.IncludeArchived),
+		attribute.Bool("query.only_archived", q.OnlyArchived),
 		attribute.Bool("query.filter_children", q.FilterChildren),
 		attribute.String("query.order_by", q.OrderBy),
 		attribute.String("query.order_direction", q.OrderDirection),
@@ -996,14 +999,17 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		qb = qb.Where(entity.Not(entity.HasParent()))
 	}
 
-	if q.IncludeArchived {
+	switch {
+	case q.OnlyArchived:
+		qb = qb.Where(entity.Archived(true))
+	case q.IncludeArchived:
 		qb = qb.Where(
 			entity.Or(
 				entity.Archived(true),
 				entity.Archived(false),
 			),
 		)
-	} else {
+	default:
 		qb = qb.Where(entity.Archived(false))
 	}
 
@@ -2421,6 +2427,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 			attribute.Bool("patch.parent_id.set", data.ParentID != uuid.Nil),
 			attribute.Bool("patch.entity_type_id.set", data.EntityTypeID != uuid.Nil),
 			attribute.Bool("patch.tag_ids.set", data.TagIDs != nil),
+			attribute.Bool("patch.archived.set", data.Archived != nil),
 		))
 	defer span.End()
 
@@ -2536,6 +2543,10 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 
 	if data.EntityTypeID != uuid.Nil {
 		q.SetEntityTypeID(data.EntityTypeID)
+	}
+
+	if data.Archived != nil {
+		q.SetArchived(*data.Archived)
 	}
 
 	_, execSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.exec")

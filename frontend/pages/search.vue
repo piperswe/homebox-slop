@@ -18,6 +18,7 @@
   import SearchFilter from "~/components/Search/Filter.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import type { LocationQueryRaw } from "vue-router";
+  import type { ItemsQuery } from "~~/lib/api/classes/items";
 
   const { t } = useI18n();
 
@@ -215,12 +216,7 @@
       }
     }
 
-    // trigger search if no changes
-    if (!qTag && !qLoc) {
-      search();
-    }
-
-    loading.value = false;
+    await search();
     window.scroll({
       top: 0,
       left: 0,
@@ -372,16 +368,29 @@
     return data;
   }
 
-  // newer searches supersede the response of an older one that is still loading
-  let searchSequence = 0;
+  let fetchListedQuery: (() => ReturnType<typeof api.items.getAll>) | null = null;
+
+  async function fetchAllMatching() {
+    if (!fetchListedQuery) return null;
+
+    // A dropped connection rejects rather than returning an error.
+    const result = await fetchListedQuery().catch(() => null);
+    if (!result || result.error) {
+      toast.error(t("items.toast.failed_search_items"));
+      return null;
+    }
+    return result.data.items;
+  }
+
+  let searchRequestId = 0;
 
   /** `keepOnError` leaves the shown results alone, for pull-to-refresh; returns false on failure. */
   async function search({ keepOnError = false } = {}) {
     if (searchLocked.value) {
       return true;
     }
-    const sequence = ++searchSequence;
 
+    const requestId = ++searchRequestId;
     loading.value = true;
 
     const fields = [];
@@ -450,21 +459,18 @@
       orderDirection: orderDirection.value,
       fields,
     };
-    const request = queryImage.value
-      ? api.items.searchImage(
-          queryImage.value,
-          { ...searchOptions, q: undefined },
-          queryROI.value
-            ? [queryROI.value.x, queryROI.value.y, queryROI.value.width, queryROI.value.height].join(",")
-            : undefined
-        )
-      : api.items.getAll(searchOptions);
-
-    let response: Awaited<typeof request>;
+    const image = queryImage.value;
+    const roi = queryROI.value
+      ? [queryROI.value.x, queryROI.value.y, queryROI.value.width, queryROI.value.height].join(",")
+      : undefined;
+    // Without page and pageSize the server returns every match.
+    const fetchResults = (options: ItemsQuery) =>
+      image ? api.items.searchImage(image, { ...options, q: undefined }, roi) : api.items.getAll(options);
+    let response: Awaited<ReturnType<typeof fetchResults>>;
     try {
-      response = await request;
+      response = await fetchResults(searchOptions);
     } catch (e) {
-      if (sequence === searchSequence) {
+      if (requestId === searchRequestId) {
         loading.value = false;
       }
       if (keepOnError) {
@@ -473,15 +479,16 @@
       throw e;
     }
     const { data, error } = response;
-    if (keepOnError) {
-      // a newer search owns the results and the spinner now
-      if (sequence !== searchSequence) {
-        return true;
-      }
-      if (error) {
-        loading.value = false;
-        return false;
-      }
+
+    const { page: _page, pageSize: _pageSize, ...allOptions } = searchOptions;
+
+    // a newer search owns the results and the spinner now
+    if (requestId !== searchRequestId) {
+      return true;
+    }
+    if (keepOnError && error) {
+      loading.value = false;
+      return false;
     }
 
     function resetItems() {
@@ -504,6 +511,8 @@
 
     total.value = data.total;
     items.value = data.items;
+    // Bound to the query that produced the listed results, not to what is in the form now.
+    fetchListedQuery = () => fetchResults(allOptions);
 
     loading.value = false;
     initialSearch.value = false;
@@ -556,6 +565,7 @@
     setPage: (newPage: number) => {
       page.value = newPage;
     },
+    fetchAllMatching,
   });
 
   // saved search
@@ -844,6 +854,7 @@
         :items="items"
         :location-flat-tree="locationFlatTree"
         :pagination="pagination"
+        :loading="loading"
         disable-sort
         @refresh="async () => search()"
       />

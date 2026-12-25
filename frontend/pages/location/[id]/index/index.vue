@@ -8,6 +8,7 @@
   import MdiPlus from "~icons/mdi/plus";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiDelete from "~icons/mdi/delete";
+  import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { Card } from "@/components/ui/card";
   import {
@@ -28,6 +29,7 @@
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import Markdown from "~/components/global/Markdown.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
+  import { splitManaged } from "~~/lib/box-code/fields";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
@@ -178,6 +180,8 @@
   });
 
   // Details
+  const box = computed(() => splitManaged(location.value?.fields));
+
   const locationDetails = computed<Details>(() => {
     if (!location.value) {
       return [];
@@ -189,7 +193,9 @@
         type: "markdown",
         text: location.value.notes,
       },
-      ...(location.value.fields || []).map(field => {
+      ...(box.value.pair.code ? [{ name: "box_code.label", slot: "box-code", text: box.value.pair.code }] : []),
+      ...(box.value.pair.raw ? [{ name: "box_code.raw_label", text: box.value.pair.raw, copyable: true }] : []),
+      ...box.value.others.map(field => {
         return {
           name: field.name,
           text: field.textValue,
@@ -301,7 +307,16 @@
             </div>
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
               <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" variant="outline" />
-              <PageQRCode />
+              <PageQRCode :name="location.name" />
+              <Button as-child variant="outline" class="w-9 md:w-auto">
+                <NuxtLink
+                  :to="{ path: '/box-finder', query: { location: location.id } }"
+                  :aria-label="$t('box_finder.action')"
+                >
+                  <MdiCrosshairsGps />
+                  <span class="hidden md:inline">{{ $t("box_finder.action") }}</span>
+                </NuxtLink>
+              </Button>
               <Button class="w-9 md:w-auto" :aria-label="$t('components.location.create_item')" @click="openCreateItem">
                 <MdiPlus name="mdi-plus" />
                 <span class="hidden md:inline">
@@ -335,7 +350,17 @@
       <!-- Details (notes, custom fields) -->
       <BaseCard v-if="locationDetails.length > 0" class="mt-4">
         <template #title> {{ $t("global.details") }} </template>
-        <DetailsSection :details="locationDetails" />
+        <DetailsSection :details="locationDetails">
+          <template #box-code="{ detail }">
+            <NuxtLink
+              :to="{ path: '/box', query: { code: box.pair.code } }"
+              class="inline-flex min-h-6 flex-wrap items-center gap-x-2 break-all text-primary underline"
+            >
+              {{ detail.text }}
+              <span class="text-xs">{{ $t("box_code.view_box") }}</span>
+            </NuxtLink>
+          </template>
+        </DetailsSection>
       </BaseCard>
 
       <!-- Attachments (non-photo) -->

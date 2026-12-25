@@ -9,6 +9,9 @@
   import { toast } from "~/components/ui/sonner";
   import { useI18n } from "vue-i18n";
   import TagSelector from "~/components/Tag/Selector.vue";
+  import { runSequentially } from "~/lib/item-selection";
+  import { itemWrites } from "~/lib/serial-queue";
+  import BoxCodeChange from "~/components/Box/CodeChange.vue";
 
   const { closeDialog, registerOpenDialogCallback } = useDialog();
 
@@ -19,13 +22,19 @@
   const allTags = computed(() => tagStore.tags);
 
   const items = ref<EntitySummary[]>([]);
+  // Shared with the other bulk actions so their writes don't interleave.
+  const { busy } = useItemBulkActions();
   const saving = ref(false);
+  const onDone = shallowRef<() => void>();
 
   const enabled = reactive({
     changeLocation: false,
     addTags: false,
     removeTags: false,
+    changeBoxCode: false,
   });
+  // Remounts the box code form, so nothing is left over from the last selection.
+  const boxSession = ref(0);
 
   const newLocation = ref<EntitySummary | null>(null);
   const addTags = ref<string[]>([]);
@@ -54,9 +63,16 @@
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ItemChangeDetails, params => {
       items.value = params.items;
+      onDone.value = params.onDone;
+      newLocation.value = null;
+      addTags.value = [];
+      removeTags.value = [];
       enabled.changeLocation = params.changeLocation ?? false;
       enabled.addTags = params.addTags ?? false;
       enabled.removeTags = params.removeTags ?? false;
+      enabled.changeBoxCode = params.changeBoxCode ?? false;
+      boxSession.value++;
+      saving.value = false;
 
       // No preselected location: EntitySummary carries only the direct parent,
       // which may itself be an item, not the resolved location.
@@ -79,44 +95,67 @@
     const location = newLocation.value;
     const tagsToAdd = addTags.value;
     const tagsToRemove = removeTags.value;
-    if (!items.value.length || (enabled.changeLocation && !location)) {
+    if (busy.value || !items.value.length || (enabled.changeLocation && !location)) {
       return;
     }
 
     saving.value = true;
+    busy.value = true;
 
-    // Process items sequentially to avoid database locking issues with concurrent write transactions
-    for (const item of items.value) {
+    // The dialog can be dismissed and these reset while the loop runs, so read them up front.
+    const moving = enabled.changeLocation;
+    const adding = enabled.addTags;
+    const removing = enabled.removeTags;
+    const done = onDone.value;
+
+    const targets = items.value;
+    const patchItem = async (item: EntitySummary) => {
       const patch: EntityPatch = {
         id: item.id,
       };
 
-      if (enabled.changeLocation) {
+      if (moving) {
         patch.parentId = location!.id;
       }
 
-      let currentTags = item.tags.map(l => l.id);
+      if (adding || removing) {
+        // The patch replaces the whole set and the listed tags can be out of date, so start from the server's.
+        const current = await api.items.get(item.id);
+        if (current.error) {
+          return current;
+        }
 
-      if (enabled.addTags) {
-        currentTags = currentTags.concat(tagsToAdd);
+        let tagIds = current.data.tags.map(l => l.id);
+
+        if (adding) {
+          tagIds = tagIds.concat(tagsToAdd);
+        }
+
+        if (removing) {
+          tagIds = tagIds.filter(l => !tagsToRemove.includes(l));
+        }
+
+        patch.tagIds = Array.from(new Set(tagIds));
       }
 
-      if (enabled.removeTags) {
-        currentTags = currentTags.filter(l => !tagsToRemove.includes(l));
-      }
+      return api.items.patch(item.id, patch);
+    };
+    const result = await itemWrites.run(() => runSequentially(targets, patchItem));
 
-      if (enabled.addTags || enabled.removeTags) {
-        patch.tagIds = Array.from(new Set(currentTags));
-      }
-
-      const { error, data } = await api.items.patch(item.id, patch);
-
-      if (error) {
-        console.error("failed to update item", item.id, data);
-        toast.error(t("components.item.view.change_details.failed_to_update_item"));
-        continue;
-      }
+    busy.value = false;
+    if (result.failed > 0) {
+      toast.error(
+        t("components.item.view.table.dropdown.bulk_failed", {
+          failed: result.failed,
+          total: result.succeeded + result.failed,
+        })
+      );
+    } else {
+      toast.success(
+        t(`components.item.view.table.dropdown.${moving ? "change_location_success" : "change_tags_success"}`)
+      );
     }
+    done?.();
 
     closeDialog(DialogID.ItemChangeDetails, true);
     enabled.changeLocation = false;
@@ -135,8 +174,18 @@
   <Dialog :dialog-id="DialogID.ItemChangeDetails">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>{{ $t("components.item.view.change_details.title") }}</DialogTitle>
+        <DialogTitle>
+          {{ enabled.changeBoxCode ? $t("box_code.bulk.title") : $t("components.item.view.change_details.title") }}
+        </DialogTitle>
       </DialogHeader>
+      <!-- Saves on its own: it replaces each entry's fields, which a patch cannot do. -->
+      <BoxCodeChange
+        v-if="enabled.changeBoxCode"
+        :key="boxSession"
+        :items="items"
+        :on-saved="onDone"
+        @done="closeDialog(DialogID.ItemChangeDetails)"
+      />
       <LocationSelector v-if="enabled.changeLocation" v-model="newLocation" />
       <TagSelector
         v-if="enabled.addTags"
@@ -150,8 +199,8 @@
         :tags="availableToRemoveTags"
         :name="$t('components.item.view.change_details.remove_tags')"
       />
-      <DialogFooter>
-        <Button type="submit" :disabled="saving || (enabled.changeLocation && !newLocation)" @click="save">
+      <DialogFooter v-if="!enabled.changeBoxCode">
+        <Button type="submit" :disabled="saving || busy || (enabled.changeLocation && !newLocation)" @click="save">
           <span v-if="!saving">{{ $t("global.save") }}</span>
           <MdiLoading v-else class="animate-spin" />
         </Button>

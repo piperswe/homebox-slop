@@ -1,26 +1,24 @@
 import type { UserClient } from "~~/lib/api/user";
+import { type RecentMode, recentQuery } from "~~/lib/overview/recent";
 
-export function itemsTable(api: UserClient) {
+export function itemsTable(api: UserClient, mode: Ref<RecentMode>) {
   const { data: items, refresh } = useAsyncData(
     "items",
     async () => {
-      const { data } = await api.items.getAll({
-        page: 1,
-        pageSize: 5,
-        orderBy: "createdAt",
-        orderDirection: "desc",
-      });
+      const { data } = await api.items.getAll(recentQuery(mode.value));
       return data.items;
     },
     {
       deep: true,
+      watch: [mode],
     }
   );
 
-  onDataRefresh(items, async () => {
-    const data = unwrap(await api.items.getAll({ page: 1, pageSize: 5, orderBy: "createdAt", orderDirection: "desc" }));
-    return data.items;
-  });
+  onDataRefresh(
+    items,
+    async () => unwrap(await api.items.getAll(recentQuery(mode.value))).items,
+    () => mode.value
+  );
 
   onServerEvent(ServerEvent.EntityMutation, () => {
     console.log("entity mutation");

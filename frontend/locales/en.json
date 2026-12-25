@@ -1,4 +1,145 @@
 {
+    "box_code": {
+        "bulk": {
+            "menu": "Set Box Code",
+            "title": "Set Box Code",
+            "mixed": "Mixed codes: typing replaces them all",
+            "remove": "Remove Box Code",
+            "confirm_remove": "Tap again to remove from all",
+            "apply": "Apply to selected",
+            "load_failed": "Could not load the selected entries",
+            "result": "{updated} updated",
+            "failed": "Could not update: {names}",
+            "skipped": "Skipped, because saving would clear the own location of their contents: {names}"
+        },
+        "box": {
+            "title": "Box {code}",
+            "empty": "Nothing with this box code was found. Archived entries are not shown."
+        },
+        "error": {
+            "reserved_name": "Box Code and Box Code Raw Value are edited in the Box Code field, not as custom fields",
+            "too_long": "The Box Code or label value is longer than 500 bytes"
+        },
+        "label": "Box Code",
+        "labels": {
+            "title": "Box labels",
+            "description": "Teach this device how pre-printed QR labels carry a box code. Rules are stored in this browser only.",
+            "none": "No label rules yet.",
+            "add": "Add label rule",
+            "redo": "Set up again",
+            "delete": "Delete {name}",
+            "delete_confirm": "Delete the label rule {name}?",
+            "enabled": "Enable {name}",
+            "saved": "Saved {name}",
+            "matching_title": "Matching",
+            "matching_label": "How a scan finds its box"
+        },
+        "linked_label": "Label value: {raw}",
+        "mode": {
+            "code": {
+                "name": "Box Code only",
+                "description": "Match the Box Code, ignoring capitals and extra spaces. Label values are ignored."
+            },
+            "compatible": {
+                "name": "Compatible",
+                "description": "Match the exact label value first and show that whole box. If no entry has the label value, match the Box Code."
+            },
+            "strict": {
+                "name": "Strict",
+                "description": "Only entries with exactly this label value."
+            }
+        },
+        "pattern": {
+            "affix": "The code sits between fixed text",
+            "delimited": "The code is one of the separated parts",
+            "path": "The code is part of the web address path",
+            "query": "The code is a web address parameter"
+        },
+        "raw_label": "Box label value",
+        "scan": {
+            "lookup_failed": "Could not look up this box",
+            "no_match": "No box or entry matches this code"
+        },
+        "scan_button": "Scan box label",
+        "unknown_label": "No label rule reads this web address. Set one up under Box labels.",
+        "view_box": "View box",
+        "wizard": {
+            "title": "New label rule",
+            "redo_title": "Set up label rule again",
+            "step1": "1. Scan or paste a label",
+            "step2": "2. Pick the box code",
+            "step3": "3. Check with a second label",
+            "first_label": "First label",
+            "second_label": "A different label from the same roll",
+            "code": "The part that changes from label to label",
+            "paste": "Paste the label value",
+            "scan": "Scan",
+            "name": "Rule name",
+            "extracted": "Box code read from this label: {code}",
+            "error": {
+                "empty": "Enter the box code",
+                "not_found": "That text is not in the label",
+                "ambiguous": "That text appears more than once, so the position of the code is unclear",
+                "whole_value": "The whole label is the code. No rule is needed: scanning it already works.",
+                "too_broad": "A rule this loose would match unrelated codes",
+                "same_label": "Use a different label",
+                "no_match": "This label does not follow the same pattern",
+                "same_code": "This label gives the same box code",
+                "duplicate": "The rule {name} already reads these labels",
+                "conflict": "The rule {name} reads these labels differently"
+            }
+        }
+    },
+    "box_finder": {
+        "back": "Back",
+        "close": "Close",
+        "enable_sound": "Tap to enable sound",
+        "retry": "Retry",
+        "switch_camera": "Switch Camera",
+        "title": "Box Finder",
+        "action": "Find box",
+        "match": {
+            "empty": "Nothing is recorded in this container.",
+            "show": "Show contents",
+            "title": "Contents: {target}"
+        },
+        "picker": {
+            "find": "Find",
+            "hint": "Pick a location, or type a Box Code or an asset ID such as 000-012 or #12.",
+            "label": "Box code, asset ID, or location name",
+            "placeholder": "e.g. BOX-12",
+            "title": "What are you looking for?"
+        },
+        "settings": {
+            "flash": "Screen flash",
+            "silent_hint": "On an iPhone the silent switch can mute these sounds.",
+            "sound": "Sound",
+            "test": "Test",
+            "title": "Feedback settings",
+            "torch": "Flashlight pulse",
+            "torch_unsupported": "This browser or camera does not let a web app control the flashlight.",
+            "vibrate": "Vibration",
+            "vibrate_unsupported": "This browser does not support vibration.",
+            "volume": "Volume"
+        },
+        "status": {
+            "found": "Found {target}!",
+            "looking_up": "Looking up the target…",
+            "lookup_failed": "Could not load the target. Scanning still matches its label.",
+            "lookup_failed_no_target": "Could not load the target.",
+            "no_target": "Choose what to look for.",
+            "not_in_inventory": "Nothing in your inventory matches. Scanning for the label text.",
+            "scanning": "{count, plural, =0 {Pan the camera across your boxes} one {Checked # other label} other {Checked # other labels}}",
+            "starting": "Starting the scanner…"
+        },
+        "target": {
+            "asset": "Asset {id}",
+            "box_code": "Box Code {code}",
+            "change": "Change",
+            "choose": "Choose target",
+            "seeking": "Looking for {target}"
+        }
+    },
     "collection": {
         "contact": {
             "description": "Shown on the login screen so that whoever finds a labelled item can return it. Anyone who can reach the login page can read this.",
@@ -64,6 +205,17 @@
                 "createAndAddAnother": "Use {shiftKey} + {enterKey} to create and add another.",
                 "enter": "Enter",
                 "shift": "Shift"
+            },
+            "error_boundary": {
+                "build": "Build",
+                "component": "Component",
+                "copy": "Copy error report",
+                "details": "Technical details",
+                "info": "Where it happened",
+                "retry": "Try again",
+                "route": "Page",
+                "stack": "Stack trace",
+                "title": "Something went wrong"
             },
             "import_dialog": {
                 "change_warning": "Behavior for imports with existing import_refs has changed. If an import_ref is present in the CSV file, the \nitem will be updated with the values in the CSV file.",
@@ -260,9 +412,14 @@
                 "yesterday": "yesterday"
             },
             "page_qr_code": {
+                "asset_id": "Asset ID",
+                "download_png": "Download PNG",
+                "failed": "Could not create the QR label",
                 "page_url": "Page URL",
                 "qr_alt": "QR code linking to this page",
-                "qr_tooltip": "Show QR Code"
+                "qr_tooltip": "Show QR Code",
+                "share": "Share QR label",
+                "this_page": "This page"
             },
             "password_score": {
                 "does_not_meet_requirement": "Doesn't meet password strength requirement",
@@ -307,6 +464,18 @@
                     "remove_tags": "Remove Tags",
                     "title": "Change Item Details"
                 },
+                "bulk_bar": {
+                    "archive": "Archive",
+                    "clear": "Clear selection",
+                    "label": "Selected items",
+                    "move": "Move",
+                    "restore": "Restore",
+                    "results_changed": "The results changed. Select them again.",
+                    "select_all_matching": "Select all {count} matching",
+                    "select_page": "Select page",
+                    "selected": "{count} selected",
+                    "tag": "Tag"
+                },
                 "selectable": {
                     "card": "Card",
                     "items": "Items",
@@ -319,6 +488,12 @@
                 "table": {
                     "dropdown": {
                         "actions": "Actions",
+                        "archive_confirmation": "{count, plural, one {Archive # entry?} other {Archive # entries?}}",
+                        "archive_item": "Archive Item",
+                        "archive_locations_note": "{count, plural, one {# of them is a location; archived locations are hidden from search and the home page.} other {# of them are locations; archived locations are hidden from search and the home page.}}",
+                        "archive_selected": "Archive Selected Items",
+                        "archive_success": "{count, plural, one {Archived # entry} other {Archived # entries}}",
+                        "bulk_failed": "{failed} of {total} failed",
                         "change_location": "Change Location",
                         "change_location_success": "Location Changed",
                         "change_tags": "Change Tags",
@@ -327,16 +502,23 @@
                         "create_maintenance_selected": "Create Maintenance Entry for Selected Items",
                         "create_maintenance_success": "Maintenance Entrys Created",
                         "delete_confirmation": "Are you sure you want to delete the selected items? This action cannot be undone.",
+                        "delete_count_confirmation": "{count, plural, one {Delete # entry? This action cannot be undone.} other {Delete # entries? This action cannot be undone.}}",
                         "delete_item": "Delete Item",
+                        "delete_locations_note": "{count, plural, one {# of them is a location.} other {# of them are locations.}}",
                         "delete_selected": "Delete Selected Items",
                         "download_csv": "Download Table as CSV",
                         "download_json": "Download Table as JSON",
+                        "duplicate_confirmation": "{count, plural, one {Duplicate # entry?} other {Duplicate # entries?}}",
                         "duplicate_item": "Duplicate Item",
                         "duplicate_selected": "Duplicate Selected Items",
                         "error_deleting": "Error Deleting Item",
                         "error_duplicating": "Error Duplicating Item",
                         "open_menu": "Open menu",
                         "open_multi_tab_warning": "For security reasons browsers do not allow multiple tabs to be opened at once by default, to change this please follow the documentation:",
+                        "restore_confirmation": "{count, plural, one {Restore # entry from the archive?} other {Restore # entries from the archive?}}",
+                        "restore_item": "Restore from Archive",
+                        "restore_selected": "Restore Selected Items",
+                        "restore_success": "{count, plural, one {Restored # entry} other {Restored # entries}}",
                         "toggle_expand": "Toggle Expand",
                         "view_item": "View item",
                         "view_items": "View items",
@@ -777,6 +959,9 @@
                 }
             },
             "print_dialog": {
+                "share": "Share",
+                "share_now": "Share now",
+                "share_ready": "Label ready. Tap Share now to send it.",
                 "title": "Print Label",
                 "select_template": "Select Template",
                 "select_placeholder": "Choose a template",
@@ -851,6 +1036,60 @@
                 "nothing_added": "Nothing added to the print queue",
                 "capped": "A queued label holds at most 100 copies."
             }
+        },
+        "overview": {
+            "retry": "Retry",
+            "show_more": "Show more ({count})"
+        }
+    },
+    "diagnostics": {
+        "back": "Back to HomeBox",
+        "copied": "Copied",
+        "copy_manually": "Copying is not available here. Select and copy this text:",
+        "copy_report": "Copy diagnostic report",
+        "fail": "Fail",
+        "guidance": {
+            "client_error": "The server rejected the request. See the details.",
+            "forbidden": "Signed in, but not allowed. Your access to this collection may have been removed.",
+            "network": "No answer. The server address may not resolve (DNS), the server may be down, its certificate may be rejected, or a CORS rule or a login proxy redirecting elsewhere blocked the request. The browser does not say which.",
+            "not_found": "Not found. The server may run a different version than this app, or a reverse proxy may not forward this path.",
+            "offline": "This device is offline. Check Wi-Fi or mobile data.",
+            "ok": "Working.",
+            "rate_limited": "Too many requests. Wait a minute and try again.",
+            "server_error": "The server or a proxy in front of it failed. Check the server logs.",
+            "timeout": "No answer in time. The server is very slow or the connection is being dropped.",
+            "unauthorized": "Not signed in, or the session expired. Sign in again.",
+            "unexpected_content": "Answered, but not with HomeBox data. A captive portal or a proxy login page may be in the way."
+        },
+        "no_response": "No response",
+        "open": "Open diagnostics",
+        "pass": "Pass",
+        "probes": {
+            "group": "Current collection",
+            "groups": "Your collections",
+            "items": "Items",
+            "locations": "Locations",
+            "self": "Signed-in user",
+            "status": "Server status",
+            "tags": "Tags"
+        },
+        "report_note": "Tokens, cookies and passwords are removed. The report does include this server's address.",
+        "run": "Run diagnostics",
+        "running": "Running…",
+        "subtitle": "Check the connection to your server",
+        "title": "Connection diagnostics",
+        "log": {
+            "clear": "Clear history",
+            "description": "The last 100 requests, kept until the app is reloaded. Images loaded by the page and the contents of uploaded files are not recorded.",
+            "empty": "Nothing recorded.",
+            "enable": "Record API requests",
+            "outcome": {
+                "aborted": "Cancelled",
+                "http_error": "Error response",
+                "network_error": "Network failure",
+                "ok": "Success"
+            },
+            "title": "API request log"
         }
     },
     "errors": {
@@ -935,7 +1174,27 @@
         "total_items": "Total Items",
         "total_locations": "Total Locations",
         "total_tags": "Total Tags",
-        "total_value": "Total Value"
+        "total_value": "Total Value",
+        "recently_modified": "Recently Modified",
+        "recently_archived": "Recently Archived",
+        "recent_switcher": "Recent items",
+        "recent_mode": {
+            "added": "Added",
+            "modified": "Modified",
+            "archived": "Archived"
+        },
+        "quick_links": "Quick links",
+        "server": {
+            "checking": "Checking…",
+            "custom": "Custom name",
+            "custom_placeholder": "Name to show",
+            "hostname": "Hostname",
+            "latency": "{ms} ms",
+            "online": "Online",
+            "refresh": "Check again",
+            "settings": "Server name settings",
+            "unreachable": "Unreachable"
+        }
     },
     "index": {
         "back_to_login": "Back to login",
@@ -949,6 +1208,37 @@
         "forgot_password_title": "Reset your password",
         "joining_group": "You're Joining an Existing Group!",
         "login": "Login",
+        "login_with_passkey": "Sign in with a passkey",
+        "oauth": {
+            "allow": "Allow access",
+            "back_home": "Back to Homebox",
+            "cancel": "Cancel",
+            "invalid_body": "This authorization link is invalid or has expired. Start again from your application.",
+            "invalid_title": "Authorization link invalid",
+            "no_account_delete_notice": "This delegated grant cannot delete your Homebox account.",
+            "permissions_notice": "Approving grants persistent access to your Homebox inventory until you sign out of all devices or change your password.",
+            "redirect_notice": "After continuing, you will be redirected to:",
+            "request_summary": "is asking for access to your Homebox inventory.",
+            "scopes_heading": "This application will be able to:",
+            "scopes_included": "Included",
+            "scopes_requested": "Requested",
+            "scopes_required": "Select at least one permission to continue.",
+            "select_all": "Select all",
+            "signed_in_as": "Signed in as",
+            "switch_account": "Sign in with a different account",
+            "title": "Authorize application",
+            "unnamed_client": "An application",
+            "use_requested": "Reset to requested",
+            "toast": {
+                "account_mismatch": "The signed-in account changed. Review the account shown and approve again.",
+                "consent_failed": "Could not complete authorization. Please try again.",
+                "deny_failed": "Could not cancel authorization. Please try again.",
+                "invalid_request": "This authorization link is invalid or has expired.",
+                "oidc_disabled": "Single sign-on is not enabled on this instance.",
+                "oidc_failed": "Single sign-on did not complete. Please try again.",
+                "session_expired": "Your session expired. Please sign in again."
+            }
+        },
         "oidc_unavailable": "Single sign-on is unavailable right now. Please contact your administrator.",
         "or": "or",
         "register": "Register",
@@ -978,13 +1268,42 @@
             "oidc_token_expired": "OIDC token has expired",
             "oidc_token_invalid": "OIDC token signature is invalid",
             "problem_registering": "Problem registering user",
+            "passkey_failed": "Passkey sign-in failed",
+            "passkey_unsupported": "Passkeys are not supported in this browser",
             "user_registered": "User registered"
+        }
+    },
+    "insurance": {
+        "cards": {
+            "insured": "Insured value",
+            "items": "{count, plural, =1 {1 item} other {# items}}",
+            "percent": "Items insured",
+            "percent_hint": "Share of items",
+            "uninsured": "Uninsured value"
+        },
+        "intro": "Items you own, excluding archived and sold ones. Value is the market estimate, or else the purchase price.",
+        "load_failed": "Could not load the insurance overview.",
+        "not_insured": "Not insured",
+        "search": "Search items",
+        "sort": {
+            "asc": "Value: low to high",
+            "desc": "Value: high to low",
+            "label": "Sort",
+            "name": "Name: A to Z"
+        },
+        "tabs": {
+            "all": "All",
+            "insured": "Insured",
+            "uninsured": "Uninsured"
         }
     },
     "items": {
         "add": "Add",
         "advanced": "Advanced",
         "archived": "Archived",
+        "archive": "Archive",
+        "archived_banner": "This item is archived.",
+        "restore_from_archive": "Restore from Archive",
         "asc": "Ascending",
         "asset_id": "Asset ID",
         "associated_with_multiple": "This Asset Id is associated with multiple items",
@@ -1102,6 +1421,10 @@
         "tips": "Tips",
         "tips_sub": "Search Tips",
         "toast": {
+            "failed_archive_item": "Failed to archive item",
+            "failed_restore_item": "Failed to restore item",
+            "item_archived": "Item archived",
+            "item_restored": "Item restored from the archive",
             "asset_not_found": "Asset not found",
             "attachment_deleted": "Attachment deleted",
             "attachment_too_large": "Attachment is too large: it exceeds the server's upload size limit",
@@ -1239,7 +1562,12 @@
             "failed_to_update": "Failed to update entry"
         },
         "total_cost": "Total Cost",
-        "total_entries": "Total Entries"
+        "total_entries": "Total Entries",
+        "urgency": {
+            "completed": "Completed",
+            "overdue": "Overdue",
+            "upcoming": "Upcoming"
+        }
     },
     "menu": {
         "collection": "Collection",
@@ -1251,13 +1579,86 @@
         "locations": "Locations",
         "maintenance": "Maintenance",
         "profile": "Profile",
+        "quick_add": "Quick Add",
         "scanner": "Scanner",
         "search": "Search",
         "templates": "Templates",
         "label_templates": "Label Templates",
-        "value": "Value"
+        "value": "Value",
+        "insurance": "Insurance",
+        "warranties": "Warranties",
+        "box_finder": "Box Finder"
     },
     "pages": {
+        "quick_add": {
+            "description": "Photograph and add one item after another with shared settings.",
+            "base_name": "Base name",
+            "base_name_placeholder": "Holiday Box",
+            "start_number": "Next number",
+            "box_code": "Box code (optional)",
+            "follow_up_tag": "Tag items with “{tag}” for follow-up",
+            "next_item": "Next: {name}",
+            "start": "Start session",
+            "settings": "Session settings",
+            "take_photo": "Take photo ({count}/{max})",
+            "choose_photos": "Choose photos",
+            "photo_alt": "Photo {number}",
+            "make_primary": "Use photo {number} as the primary photo",
+            "delete_photo": "Delete photo {number}",
+            "save": "Save item",
+            "last_saved": "Saved {name}.",
+            "open_item": "Open item",
+            "dismiss": "Dismiss",
+            "interrupted": "{name} was created, but the page closed while its photos were uploading. Some may be missing — check the item.",
+            "camera": {
+                "preview": "Camera preview",
+                "idle": "The camera is paused.",
+                "starting": "Starting the camera…",
+                "live": "Camera ready",
+                "interrupted": "The camera was interrupted.",
+                "denied": "Camera permission was denied. Allow it in your browser settings, or choose photos instead.",
+                "unsupported": "The camera is not available here (it needs HTTPS). Choose photos instead.",
+                "no-camera": "No camera was found. Choose photos instead.",
+                "error": "The camera could not be started. Try again, or choose photos instead.",
+                "retry": "Restart camera"
+            },
+            "problem": {
+                "name_required": "Enter a base name.",
+                "name_too_long": "The item name is too long.",
+                "number": "Enter a whole number, zero or higher.",
+                "location": "Select a location.",
+                "box_code_too_long": "The box code is too long."
+            },
+            "blocked": {
+                "saving": "Saving the item…",
+                "unresolved": "Check the unconfirmed item first.",
+                "photos_loading": "Photos are still loading…",
+                "no_photos": "Add at least one photo to save."
+            },
+            "unresolved": {
+                "title": "{name} may or may not have been created",
+                "guidance": "The server did not confirm the save, and nothing is retried automatically. While you are online, check whether the item exists. If Quick Add is saving in another tab, wait for it to finish.",
+                "search": "Search for it",
+                "created": "It exists — continue",
+                "not_created": "It does not exist — let me save again"
+            },
+            "report": {
+                "title": "{name} was created, but these photos could not be confirmed. Check the item before adding them again.",
+                "unsent": "These photos of {name} were never uploaded. Download them, then add them on the item’s page.",
+                "download": "Download"
+            },
+            "toast": {
+                "saved": "Saved {name}",
+                "saved_partly": "Saved {name}, but not all photos",
+                "busy": "Another tab is saving, or left a save unconfirmed. Try again in a moment.",
+                "rejected": "The server refused the item. Check the session settings and try again.",
+                "unavailable": "Nothing was saved: the server could not be reached. Try again.",
+                "uncertain": "The save was not confirmed",
+                "too_many": "{count} left out: an item takes at most {max} photos",
+                "unreadable": "A photo could not be read",
+                "no_frame": "The camera has no picture yet"
+            }
+        },
         "templates": {
             "no_templates": "No templates yet.",
             "title": "Templates"
@@ -1417,6 +1818,30 @@
         "sso_not_linked": "Your account is not linked to an SSO identity. Link it to sign in with your identity provider.",
         "sso_sub": "Sign in with your identity provider",
         "sso_unlink": "Unlink SSO account",
+        "passkeys": {
+            "clone_warning": "Counter warning",
+            "create": "Add passkey",
+            "created": "Created",
+            "default_name": "Passkey",
+            "delete_confirm": "Are you sure you want to remove this passkey?",
+            "disabled_local_login": "Local sign-in is disabled by your administrator. You can remove existing passkeys, but adding new ones is disabled.",
+            "last_used": "Last used",
+            "name": "Name",
+            "name_placeholder": "e.g. MacBook Touch ID",
+            "none": "No passkeys registered",
+            "sub": "Sign in passwordlessly with a security key, Touch ID, Windows Hello, or password manager.",
+            "synced": "Synced",
+            "title": "Passkeys",
+            "unsupported": "Your browser does not support passkeys on this origin (HTTPS or localhost is required).",
+            "toast": {
+                "created": "Passkey added.",
+                "deleted": "Passkey removed.",
+                "failed_create": "Could not register passkey.",
+                "failed_delete": "Could not remove passkey.",
+                "failed_load": "Could not load passkeys.",
+                "last_method": "Cannot remove your last usable sign-in method."
+            }
+        },
         "workload_identity": {
             "add_condition": "Add condition",
             "audience": "Audience",
@@ -1526,6 +1951,8 @@
         "permission_denied": "Camera permission denied, please allow access to the camera in your browser settings",
         "select_video_source": "Pick a video source",
         "title": "Scanner",
+        "torch_off": "Turn flashlight off",
+        "torch_on": "Turn flashlight on",
         "unsupported": "Media Stream API is not supported without HTTPS"
     },
     "scanner_ar": {
@@ -1541,6 +1968,7 @@
         "retry": "Retry",
         "scanning": "Scanning",
         "switch_camera": "Switch Camera",
+        "tagged_items": "{count, plural, one {# tagged item} other {# tagged items}}",
         "title": "AR Scanner",
         "unsupported": "AR scanning is not supported in this browser"
     },
@@ -1723,5 +2151,21 @@
         },
         "tag_hint": "Parent tags include child tags. An item with several tags appears under each, so rows can add up to more than the total.",
         "untagged": "Untagged"
+    },
+    "warranty_overview": {
+        "days_left": "{days, plural, =1 {1 day left} other {# days left}}",
+        "empty": "No warranties here.",
+        "expired_ago": "Expired {days, plural, =1 {1 day} other {# days}} ago",
+        "lifetime": "Lifetime",
+        "load_failed": "Could not load the warranty overview.",
+        "tabs": {
+            "active": "Active",
+            "expired": "Expired",
+            "expiring": "Expiring soon",
+            "lifetime": "Lifetime"
+        },
+        "today": "Expires today",
+        "window": "Expiring soon means within",
+        "window_days": "{days} days"
     }
 }

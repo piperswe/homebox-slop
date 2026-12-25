@@ -36,6 +36,8 @@
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
+  import { itemWrites } from "~~/lib/serial-queue";
+  import BoxCodeInput from "~/components/Box/CodeInput.vue";
 
   const { t } = useI18n();
 
@@ -61,6 +63,7 @@
     refresh,
     pending: requestPending,
   } = useAsyncData(async () => {
+    await itemWrites.idle();
     const { data, error } = await api.items.get(itemId.value);
     if (error) {
       toast.error(t("items.toast.failed_load_item"));
@@ -85,11 +88,14 @@
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+  const boxCode = useBoxCodeEditor();
+  const boxDraft = boxCode.draft;
 
   watchEffect(() => {
     if (nullableItem.value) {
       item.value = {
         ...nullableItem.value,
+        fields: boxCode.load(nullableItem.value.fields),
         tagIds: nullableItem.value.tags.map(l => l.id) ?? [],
       };
     }
@@ -101,7 +107,9 @@
 
   const saving = ref(false);
 
-  async function saveItem(redirect: boolean) {
+  const saveItem = (redirect: boolean) => boxCode.serially(() => putItem(redirect));
+
+  async function putItem(redirect: boolean) {
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
@@ -151,6 +159,13 @@
       syncChildEntityLocations: item.value.syncChildEntityLocations,
       entityTypeId: item.value.entityType!.id,
     };
+
+    const fields = boxCode.fields(item.value.fields);
+    if (!fields) {
+      saving.value = false;
+      return;
+    }
+    payload.fields = fields;
 
     const { error } = await api.items.update(itemId.value, payload);
 
@@ -654,7 +669,9 @@
     locationExplicit.value = !!location.value?.id;
   }
 
-  async function syncChildEntityLocations() {
+  const syncChildEntityLocations = () => boxCode.serially(putSyncChildEntityLocations);
+
+  async function putSyncChildEntityLocations() {
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
@@ -668,6 +685,10 @@
       assetId: item.value.assetId,
       syncChildEntityLocations: item.value.syncChildEntityLocations,
     };
+
+    const fields = boxCode.fields(item.value.fields);
+    if (!fields) return;
+    payload.fields = fields;
 
     const { error } = await api.items.update(itemId.value, payload);
 
@@ -852,6 +873,9 @@
                 />
               </div>
             </div>
+          </div>
+          <div class="p-4 sm:px-6">
+            <BoxCodeInput v-model="boxDraft" />
           </div>
         </BaseCard>
 

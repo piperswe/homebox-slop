@@ -53,12 +53,13 @@ export default defineNuxtConfig({
     publicAssets: pdfjsAssets,
 
     // Dev proxy always runs at root — subpath is only relevant in production
-    // where the Go backend handles it.
+    // where the Go backend handles it. Preserve Host (changeOrigin: false) so
+    // the backend's same-origin CSRF check matches the browser's Origin header.
     devProxy: {
       "/api": {
         target: "http://localhost:7745/api",
         ws: true,
-        changeOrigin: true,
+        changeOrigin: false,
       },
     },
   },
@@ -88,7 +89,10 @@ export default defineNuxtConfig({
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
-          urlPattern: /\/api\/v\d+/,
+          // Diagnostics probes carry `_probe` and must see the network, never the cache.
+          // Nor is the coverage report cached: the cache is keyed by URL alone, so it
+          // would show one collection's totals under another.
+          urlPattern: /\/api\/v\d+(?!\d|\/coverage|[^#]*[?&]_probe=)/,
           handler: "NetworkFirst",
           method: "GET",
           options: {

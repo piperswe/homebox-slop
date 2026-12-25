@@ -83,6 +83,7 @@
                     :keys="btn.shortcut.replace('Shift', '⇧').split('+')"
                   />
                 </DropdownMenuItem>
+                <QuickAddMenuItem />
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarHeader>
@@ -264,14 +265,19 @@
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
   import MdiHome from "~icons/mdi/home";
+  import MdiCameraBurst from "~icons/mdi/camera-burst";
+  import QuickAddMenuItem from "~/components/QuickAdd/MenuItem.vue";
   import MdiFileTree from "~icons/mdi/file-tree";
   import MdiCashMultiple from "~icons/mdi/cash-multiple";
+  import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
   import MdiTagMultiple from "~icons/mdi/tag-multiple";
   import MdiMagnify from "~icons/mdi/magnify";
   import MdiQrcodeScan from "~icons/mdi/qrcode-scan";
   import MdiAccount from "~icons/mdi/account";
   import MdiCog from "~icons/mdi/cog";
   import MdiWrench from "~icons/mdi/wrench";
+  import MdiShieldCheck from "~icons/mdi/shield-check";
+  import MdiCalendarClock from "~icons/mdi/calendar-clock";
   import MdiPlus from "~icons/mdi/plus";
   import MdiLogout from "~icons/mdi/logout";
   import MdiFileDocumentMultiple from "~icons/mdi/file-document-multiple";
@@ -434,6 +440,20 @@
       to: "/home",
     },
     {
+      icon: MdiCameraBurst,
+      id: 9,
+      active: computed(() => route.path === "/quick-add"),
+      name: computed(() => t("menu.quick_add")),
+      to: "/quick-add",
+    },
+    {
+      icon: MdiCrosshairsGps,
+      id: 10,
+      active: computed(() => route.path === "/box-finder"),
+      name: computed(() => t("menu.box_finder")),
+      to: "/box-finder",
+    },
+    {
       icon: MdiCashMultiple,
       id: 8,
       active: computed(() => route.path === "/value"),
@@ -474,6 +494,20 @@
       active: computed(() => route.path === "/maintenance"),
       name: computed(() => t("menu.maintenance")),
       to: "/maintenance",
+    },
+    {
+      icon: MdiCalendarClock,
+      id: 11,
+      active: computed(() => route.path === "/warranties"),
+      name: computed(() => t("menu.warranties")),
+      to: "/warranties",
+    },
+    {
+      icon: MdiShieldCheck,
+      id: 12,
+      active: computed(() => route.path === "/insurance"),
+      name: computed(() => t("menu.insurance")),
+      to: "/insurance",
     },
     {
       icon: MdiAccount,
