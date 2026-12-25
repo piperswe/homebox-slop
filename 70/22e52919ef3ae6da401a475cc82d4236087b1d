@@ -1,0 +1,33 @@
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_a63af3494e9a0b::t_a83ab00920c3d3 4-6
+frontend/test/e2e/wipe-inventory.browser.spec.ts
+  s_a63af3494e9a0b::t_a83ab00920c3d3 4-6
+frontend/lib/requests/requests.ts
+  s_a63af3494e9a0b::t_4c846a0c7bcb03 43
+frontend/lib/offline/guard.ts
+  s_a63af3494e9a0b::t_4c846a0c7bcb03 21
+frontend/lib/offline/session.test.ts
+  s_a63af3494e9a0b::t_4c846a0c7bcb03 1-78
+frontend/composables/use-connectivity.ts
+  s_a63af3494e9a0b::t_4c846a0c7bcb03 15-38,61,68
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_a63af3494e9a0b::t_a83ab00920c3d3 5-7
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_a63af3494e9a0b::t_a83ab00920c3d3 4-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7022e52919ef3ae6da401a475cc82d4236087b1d",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
