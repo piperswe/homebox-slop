@@ -1077,6 +1077,12 @@ body {
     --bottom-nav-height: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px)); /* tabs and top border */
   }
 
+  /* so does the offline banner; the bar already clears the home indicator */
+  :root:has([data-bottom-tab-bar]) [data-offline-banner] {
+    bottom: var(--bottom-nav-height);
+    padding-bottom: 0.5rem;
+  }
+
   /* toasts sit above the tab bar */
   :root:has([data-bottom-tab-bar]) [data-sonner-toaster][data-y-position="bottom"] {
     bottom: calc(var(--bottom-nav-height) + 1rem) !important;
@@ -1115,4 +1121,9 @@ h6 {
   overflow-wrap: anywhere;
   word-break: normal;
   hyphens: auto;
+}
+/* Controls that would change data, while HomeBox is read-only (v-write-guard). */
+[data-read-only] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

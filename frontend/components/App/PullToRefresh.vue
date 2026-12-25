@@ -4,6 +4,7 @@
   import MdiRefresh from "~icons/mdi/refresh";
   import { classifyPull, isRefreshableRoute, PULL_THRESHOLD } from "~~/lib/mobile/pull";
   import { useTagStore } from "~/stores/tags";
+  import { useConnectivity } from "~~/composables/use-connectivity";
   import { useLocationStore } from "~~/stores/locations";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
@@ -24,6 +25,8 @@
     // search reloads them itself, ahead of the search that needs them
     if (!route.path.startsWith("/search")) await entityTypeStore.refresh();
   });
+
+  const { readOnly, retry } = useConnectivity();
 
   const distance = ref(0);
   const refreshing = ref(false);
@@ -92,7 +95,9 @@
   async function refresh() {
     refreshing.value = true;
     try {
-      if (!(await runPageRefresh())) {
+      // Cut off, the reloads would be answered from the cache and pass for new.
+      const reachable = !readOnly.value || (await retry()) === "online";
+      if (!reachable || !(await runPageRefresh())) {
         toast.error(t("components.app.pull_to_refresh.failed"));
       }
     } finally {

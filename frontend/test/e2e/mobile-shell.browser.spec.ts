@@ -28,6 +28,13 @@ async function signIn(page: Page) {
   await setSessionCookies(page, session!);
 }
 
+// as when another device changes a setting
+async function changeSettings(page: Page, changes: Record<string, string>) {
+  const current = await (await page.request.get("/api/v1/users/self/settings")).json();
+  const saved = await page.request.put("/api/v1/users/self/settings", { data: { ...current.item, ...changes } });
+  expect(saved.ok()).toBeTruthy();
+}
+
 const tabBar = (page: Page) => page.getByRole("navigation", { name: "Quick navigation" });
 
 test.describe.configure({ mode: "serial" });
@@ -144,6 +151,32 @@ test("pulling down at the top reloads, and a failed reload keeps the page", asyn
   await expect(page.getByText("Pulled widget").first()).toBeVisible();
 });
 
+test("offline, the banner clears the tab bar and nothing passes for new", async ({ page, context, browserName }) => {
+  await signIn(page);
+  await changeSettings(page, { mobileCenterAction: "add" });
+  await page.goto("/home");
+  const bar = tabBar(page);
+  await expect(bar.getByRole("button", { name: "Add" })).toBeVisible();
+
+  await context.setOffline(true);
+  const banner = page.getByTestId("offline-banner");
+  await expect(banner).toBeVisible();
+  const bannerBox = (await banner.boundingBox())!;
+  const barBox = (await bar.boundingBox())!;
+  expect(bannerBox.y + bannerBox.height).toBeLessThanOrEqual(barBox.y + 0.5);
+
+  await expect(bar.getByRole("button", { name: "Add" })).toHaveAttribute("aria-disabled", "true");
+  await bar.getByRole("button", { name: "Add" }).click({ force: true });
+  await expect(page.getByRole("menuitem", { name: "Item / Asset" })).toHaveCount(0);
+
+  if (browserName === "chromium") {
+    await (
+      await puller(page)
+    )();
+    await expect(page.getByText("Could not refresh.")).toBeVisible();
+  }
+});
+
 test("a query typed while a search is being pulled still reaches the address", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Synthesizing a touch gesture needs the Chrome DevTools protocol");
   await signIn(page);
@@ -175,23 +208,14 @@ test("a query typed while a search is being pulled still reaches the address", a
 
 test("an open date picker keeps its date when the date order changes", async ({ page }) => {
   await signIn(page);
-  // as when another device changes the setting
-  async function chooseDateOrder(dateFormat: string) {
-    const current = await (await page.request.get("/api/v1/users/self/settings")).json();
-    const saved = await page.request.put("/api/v1/users/self/settings", {
-      data: { ...current.item, dateFormat },
-    });
-    expect(saved.ok()).toBeTruthy();
-  }
-
-  await chooseDateOrder("DD.MM.YYYY");
+  await changeSettings(page, { dateFormat: "DD.MM.YYYY" });
   await page.goto("/collection/invites");
   await page.getByRole("button", { name: "Create Invite" }).click();
   const input = page.getByRole("dialog").getByRole("textbox", { name: /date/i });
   await expect(input).toHaveValue(/^\d{2}\.\d{2}\.\d{4} /);
   const [, day, month, year] = (await input.inputValue()).match(/^(\d{2})\.(\d{2})\.(\d{4})/)!;
 
-  await chooseDateOrder("YYYY-MM-DD");
+  await changeSettings(page, { dateFormat: "YYYY-MM-DD" });
   await expect(input).toHaveValue(new RegExp(`^${year}-${month}-${day} `));
 });
 

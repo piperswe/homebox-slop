@@ -48,12 +48,11 @@
     // the collection-wide and per-item lists must not share data
     `maintenance-list-${props.currentItemId ?? "all"}`,
     async () => {
-      const { data } =
+      const { data, error } =
         props.currentItemId !== undefined
           ? await api.items.maintenance.getLog(props.currentItemId, { status: maintenanceFilterStatus.value })
           : await api.maintenance.getAll({ status: maintenanceFilterStatus.value });
-      console.log(data);
-      return data;
+      return error ? [] : data;
     },
     {
       watch: [maintenanceFilterStatus],
@@ -238,6 +237,7 @@
       </ButtonGroup>
       <Button
         v-if="props.currentItemId"
+        v-write-guard
         class="ml-auto"
         size="sm"
         @click="
@@ -315,11 +315,18 @@
             <MdiEdit />
             {{ $t("maintenance.list.edit") }}
           </Button>
-          <Button v-if="!validDate(e.completedDate)" size="sm" variant="outline" @click="completeEntry(e)">
+          <Button
+            v-if="!validDate(e.completedDate)"
+            v-write-guard
+            size="sm"
+            variant="outline"
+            @click="completeEntry(e)"
+          >
             <MdiCheck />
             {{ $t("maintenance.list.complete") }}
           </Button>
           <Button
+            v-write-guard
             size="sm"
             variant="outline"
             @click="
@@ -340,7 +347,7 @@
             <MdiContentDuplicate />
             {{ $t("maintenance.list.duplicate") }}
           </Button>
-          <Button size="sm" variant="destructive" @click="deleteEntry(e.id)">
+          <Button v-write-guard size="sm" variant="destructive" @click="deleteEntry(e.id)">
             <MdiDelete />
             {{ $t("maintenance.list.delete") }}
           </Button>
@@ -348,6 +355,7 @@
       </BaseCard>
       <div v-if="props.currentItemId" class="hidden first:block">
         <button
+          v-write-guard
           type="button"
           class="relative block w-full rounded-lg border-2 border-dashed p-12 text-center"
           @click="

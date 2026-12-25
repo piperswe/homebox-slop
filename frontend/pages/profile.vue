@@ -28,6 +28,7 @@
   import DetailsSection from "@/components/global/DetailsSection/DetailsSection.vue";
   import DateTime from "@/components/global/DateTime.vue";
   import ProfileWorkloadIdentity from "~/components/Profile/WorkloadIdentity.vue";
+  import ProfileOfflineData from "~/components/Profile/OfflineData.vue";
   import ProfileProductLookupSettings from "~/components/Profile/ProductLookupSettings.vue";
   import ProfilePasskeys from "~/components/Profile/Passkeys.vue";
   import ProfileListSettings from "~/components/Profile/ListSettings.vue";
@@ -243,12 +244,12 @@
   const publicApi = usePublicApi();
 
   const { data: serverStatus } = useAsyncData("profile-status", async () => {
-    const { data } = await publicApi.status();
-    return data;
+    const { data, error } = await publicApi.status();
+    return error ? null : data;
   });
   const { data: self, refresh: refreshSelf } = useAsyncData("profile-self", async () => {
     const { data } = await api.user.self();
-    return data?.item;
+    return data?.item ?? null;
   });
 
   const ssoEnabled = computed(() => serverStatus.value?.oidc?.enabled === true);
@@ -366,7 +367,7 @@
           </div>
 
           <DialogFooter>
-            <Button :disabled="apiKeyForm.submitting || !apiKeyForm.name.trim()" type="submit">
+            <Button v-write-guard :disabled="apiKeyForm.submitting || !apiKeyForm.name.trim()" type="submit">
               <MdiLoading v-if="apiKeyForm.submitting" class="animate-spin" />
               {{ $t("global.create") }}
             </Button>
@@ -424,7 +425,7 @@
           />
 
           <DialogFooter class="mt-4">
-            <Button :disabled="!ssoConfirm.password || ssoConfirm.loading" type="submit">
+            <Button v-write-guard :disabled="!ssoConfirm.password || ssoConfirm.loading" type="submit">
               <MdiLoading v-if="ssoConfirm.loading" class="animate-spin" />
               {{ ssoConfirm.mode === "link" ? $t("profile.sso_link") : $t("profile.sso_unlink") }}
             </Button>
@@ -464,7 +465,7 @@
           <PasswordScore v-model:valid="passwordChange.isValid" :password="passwordChange.new" />
 
           <DialogFooter>
-            <Button :disabled="!passwordChange.isValid || passwordChange.loading" type="submit">
+            <Button v-write-guard :disabled="!passwordChange.isValid || passwordChange.loading" type="submit">
               <MdiLoading v-if="passwordChange.loading" class="animate-spin" />
               {{ $t("global.submit") }}
             </Button>
@@ -487,10 +488,10 @@
 
         <div class="p-4">
           <div class="flex gap-2">
-            <Button variant="secondary" size="sm" @click="openDialog(DialogID.ChangePassword)">
+            <Button v-write-guard variant="secondary" size="sm" @click="openDialog(DialogID.ChangePassword)">
               {{ $t("profile.change_password") }}
             </Button>
-            <Button variant="secondary" size="sm" @click="logoutAllDevices">
+            <Button v-write-guard variant="secondary" size="sm" @click="logoutAllDevices">
               {{ $t("profile.logout_all_devices") }}
             </Button>
             <Button variant="secondary" size="sm" @click="openDialog(DialogID.DuplicateSettings)">
@@ -514,10 +515,10 @@
           <p>{{ ssoLinked ? $t("profile.sso_linked") : $t("profile.sso_not_linked") }}</p>
           <p v-if="ssoLinked && !hasPassword" class="text-muted-foreground">{{ $t("profile.sso_no_password") }}</p>
           <div v-if="hasPassword">
-            <Button v-if="!ssoLinked" variant="secondary" size="sm" @click="openSsoConfirm('link')">
+            <Button v-if="!ssoLinked" v-write-guard variant="secondary" size="sm" @click="openSsoConfirm('link')">
               {{ $t("profile.sso_link") }}
             </Button>
-            <Button v-else variant="secondary" size="sm" @click="openSsoConfirm('unlink')">
+            <Button v-else v-write-guard variant="secondary" size="sm" @click="openSsoConfirm('unlink')">
               {{ $t("profile.sso_unlink") }}
             </Button>
           </div>
@@ -541,7 +542,13 @@
             <article v-for="k in apiKeys" :key="k.id" class="p-2">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="mr-auto text-lg">{{ k.name }}</p>
-                <Button variant="destructive" size="icon" :aria-label="$t('global.delete')" @click="revokeApiKey(k)">
+                <Button
+                  v-write-guard
+                  variant="destructive"
+                  size="icon"
+                  :aria-label="$t('global.delete')"
+                  @click="revokeApiKey(k)"
+                >
                   <MdiDelete />
                 </Button>
               </div>
@@ -569,7 +576,7 @@
           </div>
 
           <div class="mt-4">
-            <Button variant="secondary" size="sm" @click="openCreateApiKey">
+            <Button v-write-guard variant="secondary" size="sm" @click="openCreateApiKey">
               {{ $t("profile.api_key_create") }}
             </Button>
           </div>
@@ -579,6 +586,8 @@
       <ProfilePasskeys />
 
       <ProfileWorkloadIdentity />
+
+      <ProfileOfflineData />
 
       <ProfileListSettings />
 
@@ -710,7 +719,7 @@
           </BaseSectionHeader>
         </template>
         <div class="border-t-2 p-4 px-6">
-          <Button size="sm" variant="destructive" @click="deleteProfile">
+          <Button v-write-guard size="sm" variant="destructive" @click="deleteProfile">
             {{ $t("profile.delete_account") }}
           </Button>
         </div>

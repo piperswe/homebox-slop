@@ -74,12 +74,14 @@
           <span class="max-w-full truncate px-1">{{ $t("components.app.bottom_tab_bar.scan") }}</span>
         </button>
         <DropdownMenu v-else>
-          <DropdownMenuTrigger :class="tabClass">
-            <span class="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <MdiPlus class="size-5" aria-hidden="true" />
-            </span>
-            <span class="max-w-full truncate px-1">{{ $t("components.app.bottom_tab_bar.add") }}</span>
-          </DropdownMenuTrigger>
+          <div v-write-guard>
+            <DropdownMenuTrigger :class="tabClass">
+              <span class="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <MdiPlus class="size-5" aria-hidden="true" />
+              </span>
+              <span class="max-w-full truncate px-1">{{ $t("components.app.bottom_tab_bar.add") }}</span>
+            </DropdownMenuTrigger>
+          </div>
           <DropdownMenuContent side="top" class="z-40">
             <DropdownMenuItem
               v-for="action in createActions"

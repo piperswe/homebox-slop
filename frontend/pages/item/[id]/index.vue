@@ -101,8 +101,11 @@
     return response;
   }
 
+  const unavailable = useUnavailableOffline(() => refresh());
   const { data: item, refresh } = useAsyncData(itemId.value, async () => {
-    const { data, error } = await keepingUploads(() => api.items.get(itemId.value));
+    const result = await keepingUploads(() => api.items.get(itemId.value));
+    if (unavailable(result)) return;
+    const { data, error } = result;
     if (error) {
       toast.error(t("items.toast.failed_load_item"));
       navigateTo("/home");
@@ -860,7 +863,14 @@
       >
         <MdiArchive class="size-5 shrink-0 text-destructive" aria-hidden="true" />
         <span class="grow text-sm font-medium">{{ $t("items.archived_banner") }}</span>
-        <Button v-if="canArchive" variant="outline" class="min-h-11" :disabled="archiving" @click="setArchived(false)">
+        <Button
+          v-if="canArchive"
+          v-write-guard
+          variant="outline"
+          class="min-h-11"
+          :disabled="archiving"
+          @click="setArchived(false)"
+        >
           <MdiArchiveArrowUp class="mr-2 size-4" />
           {{ $t("items.restore_from_archive") }}
         </Button>
@@ -939,7 +949,12 @@
                 </NuxtLink>
               </Button>
               <PageQRCode :name="item.name" :asset-id="item.assetId" />
-              <Button class="w-9 md:w-auto" :aria-label="$t('global.create_subitem')" @click="createSubitem">
+              <Button
+                v-write-guard
+                class="w-9 md:w-auto"
+                :aria-label="$t('global.create_subitem')"
+                @click="createSubitem"
+              >
                 <MdiPlus />
                 <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>
               </Button>
@@ -952,20 +967,25 @@
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-48">
-                  <DropdownMenuItem @click="handleDuplicateClick">
+                  <DropdownMenuItem v-write-guard @click="handleDuplicateClick">
                     <MdiPlusBoxMultipleOutline class="mr-2 size-4" />
                     {{ $t("global.duplicate") }}
                   </DropdownMenuItem>
-                  <DropdownMenuItem @click="saveAsTemplate">
+                  <DropdownMenuItem v-write-guard @click="saveAsTemplate">
                     <MdiContentSaveEdit class="mr-2 size-4" />
                     {{ $t("components.template.save_as_template") }}
                   </DropdownMenuItem>
-                  <DropdownMenuItem v-if="canArchive" :disabled="archiving" @click="setArchived(!item.archived)">
+                  <DropdownMenuItem
+                    v-if="canArchive"
+                    v-write-guard
+                    :disabled="archiving"
+                    @click="setArchived(!item.archived)"
+                  >
                     <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
                     {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem class="text-destructive focus:text-destructive" @click="deleteItem">
+                  <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
                     <MdiDelete class="mr-2 size-4" />
                     {{ $t("global.delete") }}
                   </DropdownMenuItem>
@@ -989,7 +1009,7 @@
             :variant="tab.to === currentPath ? 'default' : 'outline'"
             size="sm"
           >
-            <NuxtLink :to="tab.to">
+            <NuxtLink v-write-guard="tab.id === 'edit'" :to="tab.to">
               {{ $t(tab.name) }}
             </NuxtLink>
           </Button>
@@ -1042,6 +1062,7 @@
                   class="my-0 ml-4 inline-flex gap-2 transition-opacity duration-75 [@media(hover:hover)]:opacity-10 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
                 >
                   <Button
+                    v-write-guard
                     size="icon"
                     variant="outline"
                     class="size-11 rounded-full [@media(hover:hover)]:size-8"
@@ -1051,6 +1072,7 @@
                     <MdiMinus class="size-4 [@media(hover:hover)]:size-3" />
                   </Button>
                   <Button
+                    v-write-guard
                     size="icon"
                     variant="outline"
                     class="size-11 rounded-full [@media(hover:hover)]:size-8"
