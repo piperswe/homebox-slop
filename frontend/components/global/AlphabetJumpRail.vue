@@ -1,15 +1,10 @@
 <script setup lang="ts">
   import { ALPHABET } from "~/lib/alphabet";
 
-  const props = withDefaults(
-    defineProps<{
-      /** Letters with entries; others are dimmed. All are lit when omitted. */
-      available?: Set<string>;
-      /** Jump while the finger slides, not only when it lifts. */
-      live?: boolean;
-    }>(),
-    { available: undefined, live: false }
-  );
+  defineProps<{
+    /** Letters with entries; others are dimmed. All are lit when omitted. */
+    available?: Set<string>;
+  }>();
 
   const emit = defineEmits<{ (e: "jump", letter: string): void }>();
 
@@ -26,7 +21,6 @@
     const letter = letterAt(event);
     if (letter === scrubbing.value) return;
     scrubbing.value = letter;
-    if (props.live) emit("jump", letter);
   }
 
   function start(event: PointerEvent) {
@@ -40,7 +34,7 @@
   }
 
   function finish() {
-    if (scrubbing.value !== null && !props.live) emit("jump", scrubbing.value);
+    if (scrubbing.value !== null) emit("jump", scrubbing.value);
     scrubbing.value = null;
   }
 

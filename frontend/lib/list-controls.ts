@@ -69,6 +69,26 @@ export function countNodes<T extends ListNode<T>>(nodes: T[]): number {
   return nodes.reduce((total, node) => total + 1 + countNodes(node.children ?? []), 0);
 }
 
+/** The key under which a tree remembers that a node is open. */
+export function treeStateKey(id: string): string {
+  return id.replace(/-/g, "").substring(0, 8);
+}
+
+export type NamedEntry = { id: string; name: string; ancestors: string[] };
+
+/** Every node of the tree sorted by name, each with the path that leads to it. */
+export function entriesByName<T extends ListNode<T>>(nodes: T[]): NamedEntry[] {
+  const entries: NamedEntry[] = [];
+  function walk(list: T[], ancestors: string[]) {
+    for (const node of list) {
+      entries.push({ id: node.id, name: node.name, ancestors });
+      walk(node.children ?? [], [...ancestors, node.id]);
+    }
+  }
+  walk(nodes, []);
+  return entries.sort((a, b) => collator.compare(a.name, b.name));
+}
+
 type TypedNode<T> = ListNode<T> & { type: string };
 
 /**

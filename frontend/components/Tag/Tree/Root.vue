@@ -44,7 +44,7 @@
     </div>
 
     <ul role="tree" :aria-labelledby="treeId" class="space-y-1">
-      <li v-for="item in tags" :key="item.id" role="treeitem" data-rail-item>
+      <li v-for="item in tags" :key="item.id" role="treeitem">
         <TagTreeNode :item="item" :tree-id="treeId" />
       </li>
     </ul>

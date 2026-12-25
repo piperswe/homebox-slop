@@ -40,6 +40,7 @@
 <template>
   <div>
     <div
+      :data-rail-item="item.id"
       class="flex items-center gap-1 rounded p-1"
       :class="{
         'cursor-pointer hover:bg-accent hover:text-accent-foreground': hasChildren,

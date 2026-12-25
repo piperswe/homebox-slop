@@ -14,7 +14,6 @@
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import AlphabetJumpRail from "@/components/global/AlphabetJumpRail.vue";
   import ListControls from "@/components/global/ListControls.vue";
-  import { availableLetters, jumpIndex, scrollBelowHeader } from "~/lib/alphabet";
   import { countNodes, prepareTree, type ListSort } from "~/lib/list-controls";
   import { showAlphabetRail } from "~/lib/list-settings";
 
@@ -108,14 +107,8 @@
       listSort.value === "name" &&
       showAlphabetRail(countNodes(shownTree.value), preferences.value.alphabetRailThreshold)
   );
-  const rootNames = computed(() => shownTree.value.map(node => node.name));
   const list = ref<HTMLElement | null>(null);
-
-  function jumpTo(letter: string) {
-    const rows = list.value?.querySelectorAll<HTMLElement>("[data-rail-item]");
-    const row = rows?.[jumpIndex(rootNames.value, letter)];
-    if (row) scrollBelowHeader(row);
-  }
+  const { available, jumpTo } = useTreeRail(() => shownTree.value, treeState, list);
 
   const route = useRouter();
 
@@ -222,6 +215,6 @@
         <TagTreeRoot :tags="shownTree" :tree-id="tagTreeId" :filtered="filtered" />
       </div>
     </BaseCard>
-    <AlphabetJumpRail v-if="showRail" live :available="availableLetters(rootNames)" @jump="jumpTo" />
+    <AlphabetJumpRail v-if="showRail" :available="available" @jump="jumpTo" />
   </BaseContainer>
 </template>

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { alphaKey, availableLetters, jumpIndex, pagePosition, serverJumpOffset } from "./alphabet";
 import { cardSubtitle } from "./card-subtitle";
-import { countNodes, countTreeItems, onlyLocations, prepareTree } from "./list-controls";
+import { countNodes, countTreeItems, entriesByName, treeStateKey, onlyLocations, prepareTree } from "./list-controls";
 import { showAlphabetRail } from "./list-settings";
 import { filterChips, insuredParam, parseFieldParams, type SearchFilterState } from "./search-filters";
 
@@ -208,5 +208,31 @@ describe("card subtitle", () => {
         expect(cardSubtitle(blank, mode, true)).toBeNull();
       }
     }
+  });
+});
+
+describe("tree rail entries", () => {
+  type Node = { id: string; name: string; children: Node[] };
+  const node = (id: string, name: string, children: Node[] = []): Node => ({ id, name, children });
+
+  it("files nested entries by name with the path that opens them", () => {
+    const tree = [node("root", "Workshop", [node("b", "Banana"), node("z", "Zed")]), node("m", "Mango")];
+    const entries = entriesByName(tree);
+
+    expect(entries.map(e => e.name)).toEqual(["Banana", "Mango", "Workshop", "Zed"]);
+    expect(entries[0]!.ancestors).toEqual(["root"]);
+    expect(
+      entries[
+        jumpIndex(
+          entries.map(e => e.name),
+          "Z"
+        )
+      ]!.ancestors
+    ).toEqual(["root"]);
+    expect([...availableLetters(entries.map(e => e.name))]).toEqual(["B", "M", "W", "Z"]);
+  });
+
+  it("keys a node the way the tree remembers it", () => {
+    expect(treeStateKey("1234-5678-9abc")).toBe("12345678");
   });
 });
