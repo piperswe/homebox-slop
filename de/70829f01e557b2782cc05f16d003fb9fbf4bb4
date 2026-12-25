@@ -1,0 +1,72 @@
+frontend/components/App/ScannerModal.vue
+  s_44ef9108fea0c3::t_389400542c398c 50-53,75-78,93-102,115-169,231-232,253,255-256,258,271
+frontend/pages/item/[id]/index/edit.vue
+  s_44ef9108fea0c3::t_d0b06a9fb62d68 39,89-90,96,108-110,161-167,670-672,687-689
+  s_44ef9108fea0c3::t_389400542c398c 875-877
+  s_44ef9108fea0c3::t_a1a4b21e343e42 690
+frontend/pages/box/labels.vue
+  s_44ef9108fea0c3::t_dfc665ec5b8e61 2
+  s_44ef9108fea0c3::t_52a00ff5c39d44 1,3-132
+frontend/composables/use-box-code-editor.ts
+  s_44ef9108fea0c3::t_dfc665ec5b8e61 1
+  s_44ef9108fea0c3::t_52a00ff5c39d44 2-43
+frontend/composables/use-box-settings.ts
+  s_44ef9108fea0c3::t_52a00ff5c39d44 1-28
+frontend/pages/box/index.vue
+  s_44ef9108fea0c3::t_52a00ff5c39d44 1,3-81
+  s_44ef9108fea0c3::t_dfc665ec5b8e61 2
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_44ef9108fea0c3::t_389400542c398c 12,29,31-32,64-66,145-147,149-155,169
+frontend/pages/item/[id]/index.vue
+  s_44ef9108fea0c3::t_389400542c398c 47,226-227,273-275,690-698,890-898
+frontend/lib/box-code/rules.test.ts
+  s_44ef9108fea0c3::t_389400542c398c 95-97
+frontend/components/Box/LabelSample.vue
+  s_44ef9108fea0c3::t_52a00ff5c39d44 1-31
+frontend/components/Box/CodeInput.vue
+  s_44ef9108fea0c3::t_52a00ff5c39d44 1-34,36-61
+  s_44ef9108fea0c3::t_dfc665ec5b8e61 35
+frontend/components/Box/LabelWizard.vue
+  s_44ef9108fea0c3::t_52a00ff5c39d44 1-114
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_44ef9108fea0c3::t_389400542c398c 239-253
+frontend/pages/location/[id]/index/index.vue
+  s_44ef9108fea0c3::t_389400542c398c 31,189-191,332-342
+  s_44ef9108fea0c3::t_dfc665ec5b8e61 176-177
+frontend/locales/en.json
+  s_44ef9108fea0c3::t_52a00ff5c39d44 2-92
+frontend/components/Box/CameraScan.vue
+  s_44ef9108fea0c3::t_52a00ff5c39d44 1-14,16-63
+  s_44ef9108fea0c3::t_dfc665ec5b8e61 15
+frontend/components/ui/dialog-provider/utils.ts
+  s_44ef9108fea0c3::t_389400542c398c 83
+frontend/pages/profile.vue
+  s_44ef9108fea0c3::t_389400542c398c 573-586
+frontend/lib/box-code/match.ts
+  s_44ef9108fea0c3::t_389400542c398c 41-46
+frontend/components/Box/CodeChange.vue
+  s_44ef9108fea0c3::t_dfc665ec5b8e61 22
+  s_44ef9108fea0c3::t_389400542c398c 1-21,23-91
+frontend/components/Entity/CreateModal.vue
+  s_44ef9108fea0c3::t_d0b06a9fb62d68 198,283-284,430,654,768-775,801,812,832,893
+frontend/pages/location/[id]/index/edit.vue
+  s_44ef9108fea0c3::t_389400542c398c 477
+  s_44ef9108fea0c3::t_d0b06a9fb62d68 38,79-80,86,99-103,119,478
+  s_44ef9108fea0c3::t_00b2e0253bc7b4 479
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "de70829f01e557b2782cc05f16d003fb9fbf4bb4",
+  "prompts": {},
+  "sessions": {
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
