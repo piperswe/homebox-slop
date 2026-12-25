@@ -455,6 +455,55 @@ test.describe("barcode product images", () => {
     await expect(dialog.getByLabel("Product barcode (optional)")).toHaveValue(barcode);
   });
 
+  for (const importing of [false, true]) {
+    const how = importing ? "importing a product" : "keeping only the barcode";
+    test(`a subitem keeps its chosen parent after ${how}`, async ({ page, request }) => {
+      const fixture = await seed(request);
+      const original = await api(request, fixture.token, "get", `/entities/${fixture.itemId}`);
+      const chosen = await api(request, fixture.token, "post", "/entities", {
+        name: `Chosen parent ${how}`,
+        entityTypeId: original.entityType.id,
+        parentId: fixture.locationId,
+        quantity: 1,
+      });
+      await page.route("**/api/v1/products/search-from-barcode?*", route =>
+        route.fulfill({ json: [product(recordName)] })
+      );
+      await login(page, fixture);
+      await page.goto(`/item/${fixture.itemId}`);
+      await page.getByRole("button", { name: "Create Subitem" }).click();
+      const dialog = page.getByRole("dialog");
+      const parent = dialog.getByRole("combobox", { name: "Parent Item" });
+      await expect(parent).toContainText("Paste Test Item");
+      await parent.click();
+      await page.getByPlaceholder("Type to search…").fill(chosen.name);
+      await page.getByRole("option", { name: chosen.name, exact: true }).click();
+      await expect(parent).toContainText(chosen.name);
+      await dialog.getByLabel(/ Name/).fill("Draft subitem");
+
+      await dialog.locator('button[data-pos="end"]').click();
+      if (importing) {
+        const lookup = await searchBarcode(page);
+        await select(lookup, recordName).click();
+        await lookup.getByRole("button", { name: "Import selected" }).click();
+      } else {
+        const lookup = page.getByRole("dialog", { name: "Import product" });
+        await lookup.getByLabel("Product's barcode").fill(barcode);
+        await lookup.getByRole("button", { name: "Use barcode only" }).click();
+      }
+
+      await expect(dialog.getByLabel("Product barcode (optional)")).toHaveValue(barcode);
+      await expect(parent).toContainText(chosen.name);
+      const created = page.waitForResponse(
+        response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/entities"
+      );
+      await dialog.getByRole("button", { name: "Create", exact: true }).click();
+      const response = await created;
+      expect(response.status()).toBe(201);
+      expect(response.request().postDataJSON()).toMatchObject({ parentId: chosen.id });
+    });
+  }
+
   test("a location offers no product barcode", async ({ page, request }) => {
     const fixture = await seed(request);
     await login(page, fixture);
@@ -517,7 +566,7 @@ test.describe("barcode product images", () => {
       await page.waitForLoadState("networkidle");
       await expect(name).toHaveValue(recordName);
 
-      // The cancelled subitem flow must not supply a location to this new item.
+      // The stale parent response must not disturb the location picked here.
       const location = createDialog.getByRole("combobox", { name: /Parent Location/ });
       await location.click();
       await page.getByPlaceholder("Search Locations").fill("Paste Test Location");
@@ -532,6 +581,8 @@ test.describe("barcode product images", () => {
       await createDialog.getByRole("button", { name: "Create", exact: true }).click();
       const response = await created;
       expect(response.status()).toBe(201);
+      // The lookup interrupted loading the parent; it is still a subitem of it.
+      expect(response.request().postDataJSON()).toMatchObject({ parentId: fixture.itemId });
       const item = await response.json();
       expect(item.name).toBe(recordName);
       expect(item.manufacturer).toBe("Example Label");

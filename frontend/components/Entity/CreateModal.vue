@@ -475,6 +475,8 @@
   let templateBarcode = "";
   // The barcode of the product whose details are in the form.
   let importedFor = "";
+  // The default parent of a subitem is still to be loaded.
+  let parentPending = false;
 
   /** Shows a template's barcode in the form, where it can be checked or cleared. */
   function applyTemplateBarcode(data: EntityTemplateOut | null) {
@@ -633,47 +635,45 @@
   const resolvedParent = ref<EntityOut | null>(null);
   let parentLookup = 0;
 
-  watch(
-    parent,
-    async newParent => {
-      const parentId = subItemCreate.value ? newParent?.id : null;
-      form.parentId = parentId || null;
+  async function resolveParent(newParent: typeof parent.value) {
+    const parentId = subItemCreate.value ? newParent?.id : null;
+    form.parentId = parentId || null;
 
-      const lookup = ++parentLookup;
-      const dialog = dialogGeneration;
+    const lookup = ++parentLookup;
+    const dialog = dialogGeneration;
 
-      if (!parentId) {
-        inheritedLocation.value = null;
-        return;
-      }
-
-      if (resolvedParent.value?.id === parentId) {
-        inheritedLocation.value = {
-          parentId,
-          locationId: resolveChildInheritedLocation(newParent, resolvedParent.value),
-        };
-        return;
-      }
-
+    if (!parentId) {
       inheritedLocation.value = null;
-      const result = await api.items.get(parentId).catch(error => ({ data: null, error }));
-      if (lookup !== parentLookup || dialog !== dialogGeneration) return;
+      return;
+    }
 
-      const data = result.error ? null : result.data;
-      if (data) {
-        resolvedParent.value = data;
-      } else {
-        console.error("Parent item fetch error:", result.error);
-      }
-      // On a failed lookup, use only facts about this parent. With no known
-      // inherited location, submission keeps the explicitly selected location.
+    if (resolvedParent.value?.id === parentId) {
       inheritedLocation.value = {
         parentId,
-        locationId: resolveChildInheritedLocation(newParent, data),
+        locationId: resolveChildInheritedLocation(newParent, resolvedParent.value),
       };
-    },
-    { immediate: true, flush: "sync" }
-  );
+      return;
+    }
+
+    inheritedLocation.value = null;
+    const result = await api.items.get(parentId).catch(error => ({ data: null, error }));
+    if (lookup !== parentLookup || dialog !== dialogGeneration) return;
+
+    const data = result.error ? null : result.data;
+    if (data) {
+      resolvedParent.value = data;
+    } else {
+      console.error("Parent item fetch error:", result.error);
+    }
+    // On a failed lookup, use only facts about this parent. With no known
+    // inherited location, submission keeps the explicitly selected location.
+    inheritedLocation.value = {
+      parentId,
+      locationId: resolveChildInheritedLocation(newParent, data),
+    };
+  }
+
+  watch(parent, resolveParent, { immediate: true, flush: "sync" });
 
   const { shift } = useMagicKeys();
   function appendPhotos(photos: CreatePhoto[]) {
@@ -712,11 +712,15 @@
       else resetTemplateSelection();
       const openingTemplateRequest = templateRequestGeneration;
       initializingParent.value = false;
-      subItemCreate.value = false;
       let parentItemLocationId = null;
-      parent.value = {};
-      resolvedParent.value = null;
-      form.parentId = null;
+      // Coming back from a lookup, the form is still the same subitem, or not one.
+      if (!draft) {
+        subItemCreate.value = false;
+        parent.value = {};
+        resolvedParent.value = null;
+        form.parentId = null;
+        parentPending = params.baseType === "item" && !!params.subItem;
+      }
       if (!draft) {
         // These values belong to the previous dialog invocation and must never
         // leak into a regular create or a later barcode import.
@@ -740,15 +744,21 @@
       } else {
         importedProduct ||= incoming;
       }
-      const oldCover = form.photos.findIndex(photo => photo.barcodeCover);
-      if (oldCover !== -1) deletePhotoAt(oldCover);
+      // A confirmed cover stays with its draft until another product takes over.
+      const otherProduct =
+        params.baseType === "item" &&
+        (!!params.product || (!!params.barcode && !!importedFor && params.barcode.code !== importedFor));
+      if (!draft || otherProduct) {
+        const oldCover = form.photos.findIndex(photo => photo.barcodeCover);
+        if (oldCover !== -1) deletePhotoAt(oldCover);
+      }
 
       if (params.baseType === "item") {
         selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;
 
-        subItemCreate.value = params.subItem;
+        if (!draft) subItemCreate.value = params.subItem;
 
-        if (subItemCreate.value && itemId.value) {
+        if (parentPending && itemId.value) {
           const itemIdRead = typeof itemId.value === "string" ? (itemId.value as string) : itemId.value[0]!;
           initializingParent.value = true;
           const result = await api.items.get(itemIdRead).catch(error => {
@@ -757,6 +767,7 @@
           });
           if (dialog !== dialogGeneration) return;
           initializingParent.value = false;
+          parentPending = false;
           if (!result || result.error || !result.data) {
             toast.error(t("components.entity.create_modal.toast.failed_load_parent"));
             return;
@@ -769,6 +780,9 @@
             parent.value = data;
             parentItemLocationId = resolveInheritedLocation(data);
           }
+        } else if (draft && form.parentId && inheritedLocation.value?.parentId !== form.parentId) {
+          // Leaving for the lookup dropped the answer about the chosen parent.
+          void resolveParent(parent.value);
         }
 
         // Leaving for the lookup cancelled a template still loading.
@@ -821,7 +835,8 @@
 
       const locId = locationId.value ? locationId.value : parentItemLocationId;
 
-      if (locId && !(draft && form.location?.id)) {
+      // A draft keeps its location, unless its parent has only now arrived.
+      if (locId && !(draft && form.location?.id && !parentItemLocationId)) {
         const found = locations.value.find(l => l.id === locId);
         if (found) {
           form.location = found;
