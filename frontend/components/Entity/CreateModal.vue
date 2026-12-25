@@ -454,6 +454,8 @@
   let autoFilled: AutoFilled = {};
   // The last barcode a lookup put in the form; it remembers the original scan.
   let appliedBarcode: ProductBarcode | null = null;
+  // The barcode text a lookup wrote into a blank field, so a later one may replace it.
+  let autoBarcode = "";
 
   function applyTemplateText(data: EntityTemplateOut) {
     if (data.defaultName) form.name = autoFilled.name = data.defaultName;
@@ -794,12 +796,14 @@
   });
 
   function applyBarcode(barcode: ProductBarcode) {
-    if (!form.barcode.trim() || barcodesEquivalent(form.barcode, barcode.code)) {
-      form.barcode = barcode.code;
-      appliedBarcode = barcode;
-    } else {
+    const replaceable = !form.barcode.trim() || form.barcode === autoBarcode;
+    if (!replaceable && !barcodesEquivalent(form.barcode, barcode.code)) {
       toast.warning(t("components.entity.create_modal.toast.kept_barcode"));
+      return;
     }
+    autoBarcode = replaceable ? barcode.code : "";
+    form.barcode = barcode.code;
+    appliedBarcode = barcode;
   }
 
   /** Reloads a template for a kept draft, without undoing anything the user did. */

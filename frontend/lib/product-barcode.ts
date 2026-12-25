@@ -83,7 +83,8 @@ export function newTextField(name: string, textValue: string): EntityFieldData {
 
 /** A copy of `fields` with `name` set, keeping its id and every other field. */
 export function upsertTextField(fields: EntityFieldData[], name: string, textValue: string): EntityFieldData[] {
-  const index = fields.findIndex(f => f.name === name);
+  const text = fields.findIndex(f => f.name === name && f.type === "text");
+  const index = text === -1 ? fields.findIndex(f => f.name === name) : text;
   if (index === -1) return [...fields, newTextField(name, textValue)];
   return fields.map((f, i) => (i === index ? { ...f, type: "text", textValue } : f));
 }

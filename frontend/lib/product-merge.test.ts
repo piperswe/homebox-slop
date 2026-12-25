@@ -72,6 +72,24 @@ describe("diffProduct", () => {
     expect(diffProduct({ ...current, barcode: "" }, null, barcode).map(r => r.id)).toEqual(["barcode"]);
   });
 
+  it("never turns the user's numeric field into text", () => {
+    const year = { ...newTextField("Format", ""), type: "number", numberValue: 1977 };
+    const rows = diffProduct({ ...current, fields: [year] }, product("x"), barcode);
+    expect(rows.map(r => r.id)).not.toContain("field:Format");
+    expect(applyDiff({ ...empty, fields: [year] }, rows, barcode).fields[0]).toEqual(year);
+  });
+
+  it("updates the text field that was compared when a number shares its name", () => {
+    const number = { ...newTextField("Format", ""), type: "number", numberValue: 7 };
+    const text = newTextField("Format", "Tape");
+    const rows = diffProduct({ ...current, fields: [number, text] }, product("x"), barcode).map(r => ({
+      ...r,
+      selected: r.id === "field:Format",
+    }));
+    const next = applyDiff({ ...empty, fields: [number, text] }, rows, barcode);
+    expect(next.fields).toEqual([number, { ...text, textValue: "Vinyl" }]);
+  });
+
   it("applies only the ticked rows", () => {
     const item = { ...empty, name: "Mine" };
     const rows = diffProduct({ ...current, barcode: "" }, product("Theirs"), barcode);

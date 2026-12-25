@@ -109,7 +109,11 @@ export function diffProduct(current: DiffCurrent, product: BarcodeProduct | null
   }
 
   for (const field of productFields(product)) {
-    const value = current.fields.find(f => f.name === field.name && f.type === field.type)?.textValue ?? "";
+    const named = current.fields.filter(f => f.name === field.name);
+    const existing = named.find(f => f.type === "text");
+    // A same-named number or boolean is the user's own field: never turned into text.
+    if (named.length && !existing) continue;
+    const value = existing?.textValue ?? "";
     if (field.textValue && field.textValue !== value) {
       add({
         id: `field:${field.name}`,

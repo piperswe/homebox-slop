@@ -121,9 +121,15 @@
               {{ $t("components.item.product_lookup.compare") }}
             </Button>
           </template>
-          <Button v-else type="button" :disabled="!selectedProduct" @click="createItem">
-            {{ $t("components.item.product_import.import_selected") }}
-          </Button>
+          <template v-else>
+            <!-- A scan is worth keeping even when no lookup is possible. -->
+            <Button type="button" variant="outline" :disabled="!barcodeFromInput" @click="useBarcodeOnly">
+              {{ $t("components.item.product_lookup.use_barcode_only") }}
+            </Button>
+            <Button type="button" :disabled="!selectedProduct" @click="createItem">
+              {{ $t("components.item.product_import.import_selected") }}
+            </Button>
+          </template>
         </DialogFooter>
       </template>
 
@@ -206,6 +212,11 @@
   const searched = shallowRef<ProductBarcode | null>(null);
   const selectedProduct = computed(() => products.value?.[selected.value] ?? null);
 
+  // A listed product belongs to the barcode it was looked up with.
+  watch(input, () => {
+    if (searched.value && barcodeFromInput.value?.code !== searched.value.code) reset();
+  });
+
   function cancelLookup() {
     pendingLookup?.abort();
     pendingLookup = null;
@@ -222,6 +233,7 @@
 
   function reset() {
     cancelLookup();
+    searched.value = null;
     selected.value = -1;
     attachImage.value = false;
     errorMessage.value = null;
@@ -335,6 +347,14 @@
         attachImage: attachImage.value,
         draft,
       },
+    });
+  }
+
+  function useBarcodeOnly() {
+    const barcode = barcodeFromInput.value;
+    if (!barcode) return;
+    openDialog(DialogID.CreateEntity, {
+      params: { baseType: "item", barcode, draft },
     });
   }
 

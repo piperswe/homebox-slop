@@ -116,10 +116,16 @@
 
   function reset() {
     cancel();
+    searched = null;
     result.value = null;
     errorMessage.value = null;
     locationNames.value = {};
   }
+
+  // Results, and the create button, belong to the barcode they were found with.
+  watch(input, () => {
+    if (searched && barcodeFromInput()?.code !== searched.code) reset();
+  });
 
   watch(
     activeDialog,
@@ -179,8 +185,13 @@
 
     try {
       const found = await findInventoryMatches(barcode, inventory(request.signal), {
-        external: settings.value.external,
-        providers: settings.value.providers.filter(p => p.enabled).length,
+        // Read when used: consent can be withdrawn while the inventory is searched.
+        get external() {
+          return settings.value.external;
+        },
+        get providers() {
+          return settings.value.providers.filter(p => p.enabled).length;
+        },
         onExternal: () => {
           if (request === pending) busy.value = "searching_providers";
         },

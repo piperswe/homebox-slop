@@ -67,6 +67,24 @@ describe("findInventoryMatches", () => {
     expect(d.lookup).not.toHaveBeenCalled();
   });
 
+  it("asks no provider once consent is withdrawn during the local search", async () => {
+    let external = true;
+    const d = deps({
+      itemsByBarcode: vi.fn(async () => {
+        external = false;
+        return [] as EntitySummary[];
+      }),
+    });
+    const options = {
+      get external() {
+        return external;
+      },
+      providers: 1,
+    };
+    expect(await findInventoryMatches(barcode, d, options)).toMatchObject({ external: "disabled" });
+    expect(d.lookup).not.toHaveBeenCalled();
+  });
+
   it("fuzzy matches the inventory against what the providers returned", async () => {
     const result = await findInventoryMatches(barcode, deps(), on);
     expect(result).toMatchObject({
