@@ -4,7 +4,8 @@ import { categoryFor, exceedsUploadLimit } from "./media";
 /**
  * - `tooLarge`: over the limit Homebox reports, so it was never sent.
  * - `rejectedTooLarge`: answered 413, possibly by a proxy with a lower limit.
- * - `failed`: anything else, including a dropped connection.
+ * - `failed`: anything else, including a dropped connection and a success
+ *   status that did not come with the item.
  */
 export type UploadFailureReason = "tooLarge" | "rejectedTooLarge" | "failed";
 
@@ -22,6 +23,15 @@ export type UploadBatchOptions<E> = {
   maxUploadMB?: number | null;
   onProgress?: (current: number, total: number) => void;
 };
+
+/**
+ * Whether a response body is the item. A proxy's login page answers 200 too,
+ * and counting that as stored would discard the only copy of a recording.
+ */
+function isItem(data: unknown): boolean {
+  const item = data as { id?: unknown; attachments?: unknown } | null;
+  return typeof item?.id === "string" && Array.isArray(item.attachments);
+}
 
 /** Uploads files one at a time under one category, carrying on past failures. */
 export async function uploadBatch<E>(
@@ -41,7 +51,7 @@ export async function uploadBatch<E>(
 
     try {
       const { data, error, status } = await send(file, categoryFor(file, category));
-      if (error) {
+      if (error || !isItem(data)) {
         result.failures.push({ name: file.name, reason: status === 413 ? "rejectedTooLarge" : "failed" });
         continue;
       }

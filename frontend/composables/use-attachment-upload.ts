@@ -72,12 +72,30 @@ export function useAttachmentUploader(itemId: Ref<string>) {
 
       if (result.entity) {
         toast.success(t("items.toast.attachment_uploaded"));
-        completed.value = { seq: ++seq, entity: result.entity, persistForm };
+        const entity = await latestItem(id, result);
+        if (entity) {
+          completed.value = { seq: ++seq, entity, persistForm };
+        }
       }
       return result;
     } finally {
       busy.value = false;
     }
+  }
+
+  // Fetched afresh: something may have been deleted since the last successful
+  // upload answered, and its snapshot would bring that back.
+  async function latestItem(id: string, { entity, failures }: UploadBatchResult<EntityOut>) {
+    try {
+      const { data, error } = await api.items.get(id);
+      if (!error && data.id === id) {
+        return data;
+      }
+    } catch {
+      // Fall through.
+    }
+    // With nothing failing after it, the last upload's answer is current enough.
+    return failures.length === 0 ? entity : null;
   }
 
   const uploader = { busy, progress, completed, maxUploadMB, upload };

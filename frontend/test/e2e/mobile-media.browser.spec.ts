@@ -212,4 +212,33 @@ test.describe("mobile media", () => {
     await expect(player).toBeHidden();
     await expect(page.getByRole("button", { name: "View video" })).toHaveCount(0);
   });
+
+  test("keeps the edit page's attachment actions clear of the text on a phone", async ({ page, request }) => {
+    const fixture = await seed(request);
+    const name = "a-rather-long-recording-name-from-a-phone-2026-12-24.webm";
+    const response = await request.post(`/api/v1/entities/${fixture.itemId}/attachments`, {
+      headers: { Authorization: fixture.token },
+      multipart: { file: video(name), name },
+    });
+    expect(response.ok()).toBe(true);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+
+    const row = page.getByRole("listitem").filter({ hasText: name });
+    const view = row.getByRole("button", { name: "View video" });
+    const viewBox = (await view.boundingBox())!;
+    for (const text of [row.getByText(name), row.getByText("Attachment", { exact: true })]) {
+      const box = (await text.boundingBox())!;
+      const apart = box.y + box.height <= viewBox.y || box.x + box.width <= viewBox.x;
+      expect(apart).toBe(true);
+    }
+    const editBox = (await row.getByRole("button", { name: "Edit" }).boundingBox())!;
+    expect(editBox.x + editBox.width).toBeLessThanOrEqual(390);
+
+    await view.click();
+    const player = page.getByRole("dialog", { name });
+    const playerBox = (await player.boundingBox())!;
+    expect(playerBox.x).toBeGreaterThanOrEqual(0);
+    expect(playerBox.x + playerBox.width).toBeLessThanOrEqual(390);
+  });
 });

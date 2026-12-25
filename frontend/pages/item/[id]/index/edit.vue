@@ -913,15 +913,16 @@
               <li
                 v-for="attachment in item.attachments"
                 :key="attachment.id"
-                class="grid grid-cols-6 justify-between py-3 pl-3 pr-4 text-sm"
+                class="flex flex-wrap items-center justify-end gap-2 py-3 pl-3 pr-4 text-sm"
               >
-                <p class="col-span-4 my-auto">
+                <!-- On a phone the name takes its own line, so the buttons never crowd it. -->
+                <p class="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
                   {{ attachment.title }}
                 </p>
-                <p class="my-auto">
+                <p class="mr-auto sm:mr-2">
                   {{ $t(`items.${attachment.type}`) }}
                 </p>
-                <div class="flex justify-end gap-2">
+                <div class="flex shrink-0 justify-end gap-2">
                   <Tooltip v-if="isPdfAttachment(attachment)">
                     <TooltipTrigger as-child>
                       <Button
