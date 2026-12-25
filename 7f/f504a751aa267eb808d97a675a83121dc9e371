@@ -1,0 +1,33 @@
+frontend/pages/item/[id]/index/edit.vue
+  s_6674a19935cb83::t_3a263db532fa96 136
+frontend/lib/product-barcode.ts
+  s_6674a19935cb83::t_3a263db532fa96 122-127
+frontend/components/Item/BarcodeModal.vue
+  s_6674a19935cb83::t_3a263db532fa96 203-204,210,249
+frontend/lib/product-barcode.test.ts
+  s_e9ee11ad38c6d3::t_54dbce4b4f6859 90-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ff504a751aa267eb808d97a675a83121dc9e371",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_e9ee11ad38c6d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "502389f1-63ca-40a6-b15c-f1b7058b38e1",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
