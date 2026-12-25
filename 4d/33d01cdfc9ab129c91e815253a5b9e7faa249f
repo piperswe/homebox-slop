@@ -1,0 +1,21 @@
+frontend/lib/product-barcode.test.ts
+  s_6674a19935cb83::t_4cb04c7332321b 156,158-170
+frontend/lib/product-barcode.ts
+  s_6674a19935cb83::t_4cb04c7332321b 164-165,173,179-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d33d01cdfc9ab129c91e815253a5b9e7faa249f",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
