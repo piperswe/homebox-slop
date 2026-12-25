@@ -131,3 +131,62 @@ test("browses cached data read-only while the server is out of reach", async ({ 
     await proxy.stop();
   }
 });
+
+test("syncs a preference changed offline without undoing its sibling changed elsewhere", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  test.setTimeout(150_000);
+  const session = await signUp(request);
+  const headers = { Authorization: session.token };
+  const duplicate = { copyMaintenance: false, copyAttachments: true, copyCustomFields: true, copyPrefixOverride: null };
+  const save = async (duplicateSettings: typeof duplicate) => {
+    const saved = await request.put("/api/v1/users/self/settings", { headers, data: { duplicateSettings } });
+    expect(saved.ok()).toBeTruthy();
+  };
+  const onServer = async () => {
+    const response = await request.get("/api/v1/users/self/settings", { headers });
+    return ((await response.json()) as { item: { duplicateSettings: typeof duplicate } }).item.duplicateSettings;
+  };
+  await save(duplicate);
+
+  const worker = await request.get("/sw.js");
+  test.skip(!worker.headers()["content-type"]?.includes("javascript"), "needs the built app");
+
+  const proxy = outage(baseURL!);
+  const origin = await proxy.start();
+  try {
+    await setSessionCookies(page, session);
+    const cookies = await page.context().cookies();
+    await page.context().addCookies(cookies.map(c => ({ ...c, domain: "localhost" })));
+    await throughWorker(page, `${origin}/profile`);
+
+    proxy.cut();
+    await page.reload();
+    await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 30_000 });
+
+    // As another tab would, which is one way a preference changes.
+    await page.evaluate(() => {
+      const key = "homebox/preferences/location";
+      const preferences = JSON.parse(localStorage.getItem(key)!);
+      preferences.duplicateSettings.copyMaintenance = true;
+      const newValue = JSON.stringify(preferences);
+      localStorage.setItem(key, newValue);
+      window.dispatchEvent(new StorageEvent("storage", { key, newValue, storageArea: localStorage }));
+    });
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("homebox/preferences/unsynced")))
+      .toBe(JSON.stringify({ duplicateSettings: { copyMaintenance: true } }));
+
+    // Another device changes the sibling while this one is still away.
+    await save({ ...duplicate, copyAttachments: false });
+
+    proxy.state.down = false;
+    await page.getByTestId("offline-banner").getByRole("button", { name: "Retry connection" }).click();
+    await expect.poll(onServer).toMatchObject({ copyMaintenance: true, copyAttachments: false });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("homebox/preferences/unsynced"))).toBeNull();
+  } finally {
+    await proxy.stop();
+  }
+});
