@@ -221,12 +221,7 @@
       }
     }
 
-    // trigger search if no changes
-    if (!qTag && !qLoc) {
-      search();
-    }
-
-    loading.value = false;
+    await search();
     window.scroll({
       top: 0,
       left: 0,
@@ -412,8 +407,9 @@
 
   // Only the latest search may write its results; an older, slower one is dropped.
   let searchSequence = 0;
-  // The options of the results on screen.
+  // The options of the results on screen, and of the latest search started.
   let shownKey = "";
+  let requestedKey = "";
 
   async function search() {
     if (searchLocked.value) {
@@ -425,6 +421,7 @@
 
     const options = searchOptions();
     const key = JSON.stringify(options);
+    requestedKey = key;
 
     const push_query: Record<string, string | string[] | number | boolean | undefined> = {
       archived: includeArchived.value,
@@ -541,7 +538,11 @@
   watch([filterKey, queryImage, queryROI], cancelJump);
 
   async function scrollToResult(index: number) {
+    // The results are hidden until the loading indicator's minimum time is up.
+    const sequence = searchSequence;
+    await until(loading).toBe(false);
     await nextTick();
+    if (sequence !== searchSequence) return;
     const row = results.value?.querySelectorAll<HTMLElement>("[data-list-row]")[index];
     if (row) scrollBelowHeader(row);
   }
@@ -588,10 +589,17 @@
     await search();
   }
 
-  watchDebounced([page, pageSize, query, selectedTags, selectedLocations, selectedEntityTypes], search, {
-    debounce: 250,
-    maxWait: 1000,
-  });
+  watchDebounced(
+    [page, pageSize, query, selectedTags, selectedLocations, selectedEntityTypes],
+    () => {
+      // A change that was already searched for directly would only reload, and
+      // so hide, the same results again.
+      if (JSON.stringify(searchOptions()) !== requestedKey) {
+        search();
+      }
+    },
+    { debounce: 250, maxWait: 1000 }
+  );
 
   async function submit() {
     // Reset Pagination
@@ -1004,6 +1012,7 @@
         :items="items"
         :location-flat-tree="locationFlatTree"
         :pagination="pagination"
+        :loading="loading"
         disable-sort
         @refresh="async () => search()"
       />

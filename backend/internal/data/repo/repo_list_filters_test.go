@@ -71,12 +71,21 @@ func TestEntityQuery_BoxCode(t *testing.T) {
 		u.Fields = []EntityFieldData{{Type: "text", Name: "Color", TextValue: "blue"}}
 	})
 
+	// The field the web app writes wins over other spellings, whatever their order.
+	both := useSearchableItem(t, "Boxcodecheck both", func(u *EntityUpdate) {
+		u.Fields = []EntityFieldData{
+			{Type: "text", Name: "BOX CODE", TextValue: "other"},
+			{Type: "text", Name: "Box Code", TextValue: "managed"},
+		}
+	})
+
 	res, err := tRepos.Entities.QueryByGroup(context.Background(), tGroup.ID,
 		EntityQuery{Search: "Boxcodecheck", Page: -1, PageSize: -1})
 	require.NoError(t, err)
 	codes := lo.SliceToMap(res.Items, func(e EntitySummary) (uuid.UUID, string) { return e.ID, e.BoxCode })
 	assert.Equal(t, "00042", codes[boxed.ID])
 	assert.Empty(t, codes[blank.ID])
+	assert.Equal(t, "managed", codes[both.ID])
 
 	byAsset, err := tRepos.Entities.QueryByAssetID(context.Background(), tGroup.ID, boxed.AssetID, -1, -1)
 	require.NoError(t, err)
