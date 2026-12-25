@@ -433,8 +433,7 @@
 
   // Only the latest search may write its results; an older, slower one is dropped.
   let searchSequence = 0;
-  // The options of the results on screen, and of the latest search started.
-  let shownKey = "";
+  // The options of the latest search started.
   let requestedKey = "";
 
   async function search() {
@@ -499,7 +498,8 @@
     // Without page and pageSize the server returns every match.
     const fetchResults = (options: ItemsQuery) =>
       image ? api.items.searchImage(image, { ...options, q: undefined }, roi) : api.items.getAll(options);
-    const { data, error } = await fetchResults(options);
+    // A dropped connection rejects rather than returning an error.
+    const { data, error } = await fetchResults(options).catch(() => ({ data: null, error: true }));
 
     const { page: _page, pageSize: _pageSize, ...allOptions } = options;
 
@@ -512,10 +512,12 @@
       loading.value = false;
       total.value = 0;
       items.value = [];
-      shownKey = "";
+      if (pendingJump?.key === key) pendingJump = null;
     }
 
-    if (error) {
+    if (error || !data) {
+      // Let the same search be tried again.
+      requestedKey = "";
       resetItems();
       toast.error(t("items.toast.failed_search_items"));
       return;
@@ -528,7 +530,6 @@
 
     total.value = data.total;
     items.value = data.items;
-    shownKey = key;
     // Bound to the query that produced the listed results, not to what is in the form now.
     fetchListedQuery = () => fetchResults(allOptions);
 
@@ -579,7 +580,7 @@
   async function jumpToLetter(letter: string) {
     cancelJump();
     const sequence = jumpSequence;
-    const tapped = { filters: filterKey.value, page: page.value };
+    const filters = filterKey.value;
 
     /** How many results match now, or sort before `nameBefore`. */
     async function count(nameBefore?: string) {
@@ -601,19 +602,13 @@
       return;
     }
 
-    if (sequence !== jumpSequence || tapped.filters !== filterKey.value || tapped.page !== page.value) {
+    if (sequence !== jumpSequence || filters !== filterKey.value) {
       return;
     }
 
+    // Always reload, even for the page on screen: its rows may be out of date.
     const target = pagePosition(offset, pageSize.value);
-    const key = JSON.stringify(searchOptions(target.page));
-    // Not while another page is chosen or on its way: that would undo the jump.
-    if (key === shownKey && key === requestedKey && target.page === page.value) {
-      await scrollToResult(target.index);
-      return;
-    }
-
-    pendingJump = { key, index: target.index };
+    pendingJump = { key: JSON.stringify(searchOptions(target.page)), index: target.index };
     page.value = target.page;
     await search();
   }
@@ -631,6 +626,8 @@
   );
 
   async function submit() {
+    cancelJump();
+
     // Reset Pagination
     page.value = 1;
 
@@ -640,6 +637,7 @@
 
   /** Changes several filters at once and searches from the first page. */
   async function applyFilterChange(change: () => void) {
+    cancelJump();
     searchLocked.value = true;
     change();
     page.value = 1;

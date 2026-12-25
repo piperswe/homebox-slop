@@ -122,6 +122,36 @@ test.describe("search filters and jump rail", () => {
     await expect(names(page).first()).toHaveText("z-thing 10");
   });
 
+  test("a jump within the page on screen reloads it", async ({ page }) => {
+    await page.goto("/search?orderBy=name");
+    await expect(names(page).first()).toHaveText("a-thing 10");
+
+    const data = { name: "0-thing", description: "", quantity: 1 };
+    expect((await page.request.post("/api/v1/entities", { data })).ok()).toBe(true);
+    await page
+      .getByRole("navigation", { name: "Jump by letter" })
+      .getByRole("button", { name: "Jump to #", exact: true })
+      .tap();
+
+    await expect(names(page).first()).toHaveText("0-thing");
+  });
+
+  test("a dropped connection does not leave the results loading", async ({ page }) => {
+    await page.goto("/search?orderBy=name");
+    await expect(names(page).first()).toHaveText("a-thing 10");
+
+    // Unrouting needs the same matcher, not one that looks alike.
+    const results = (url: URL) => url.pathname.endsWith("/api/v1/entities");
+    await page.route(results, route => route.abort());
+    await page.getByRole("button", { name: "Search", exact: true }).last().tap();
+    await expect(page.getByText("Failed to search items").first()).toBeVisible();
+    await expect(page.locator("main [role=status] .animate-spin")).toHaveCount(0);
+
+    await page.unroute(results);
+    await page.getByRole("button", { name: "Search", exact: true }).last().tap();
+    await expect(names(page).first()).toBeVisible();
+  });
+
   test("field filters and their chips stay in step", async ({ page }) => {
     await page.goto("/search?orderBy=name&fieldSelector=true&fields=Shelf%3Dtop");
     const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });
