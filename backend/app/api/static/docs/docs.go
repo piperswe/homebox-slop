@@ -8911,6 +8911,10 @@ const docTemplate = `{
                 "latest": {
                     "$ref": "#/definitions/services.Latest"
                 },
+                "maxUploadSize": {
+                    "description": "MB",
+                    "type": "integer"
+                },
                 "message": {
                     "type": "string"
                 },

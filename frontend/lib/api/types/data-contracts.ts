@@ -1970,6 +1970,8 @@ export interface APISummary {
   health: boolean;
   labelPrinting: boolean;
   latest: Latest;
+  /** MB */
+  maxUploadSize: number;
   message: string;
   oidc: OIDCStatus;
   passkeys: PasskeyStatus;
