@@ -67,12 +67,13 @@ export const fromCache = async ({
   event,
 }: {
   cachedResponse?: Response;
-  event?: { request?: Request };
+  event?: Event;
 }): Promise<Response | null> => {
   if (!cachedResponse) {
     return null;
   }
-  if (event && event.request && event.request.headers.get("X-HB-Network-Only")) {
+  const original = event && (event as Event & { request?: Request }).request;
+  if (original && original.headers.get("X-HB-Network-Only")) {
     return null;
   }
   const config = await caches.open("hb-offline-config");
@@ -95,7 +96,9 @@ export const fromCache = async ({
 export const isApiRequest = ({ url, request }: { url: URL; request: Request }): boolean =>
   /\/api\/v1\//.test(url.pathname) &&
   request.destination !== "image" &&
-  !/\/api\/v1\/(status|ws\/|public\/|users\/login|users\/refresh|users\/self\/(api-keys|federated-credentials|settings)|notifiers|group\/exports|entities\/export|reporting\/|entities\/[^/]+\/attachments\/)/.test(
+  /* Diagnostics probes must see the network, never the cache. */
+  !url.searchParams.has("_probe") &&
+  !/\/api\/v1\/(status|ws\/|public\/|users\/login|users\/refresh|users\/self\/(api-keys|federated-credentials|passkeys|settings)|notifiers|group\/exports|entities\/export|reporting\/|entities\/[^/]+\/attachments\/)/.test(
     url.pathname
   );
 

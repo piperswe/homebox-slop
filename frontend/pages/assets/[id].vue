@@ -17,7 +17,11 @@
   const assetId = computed<string>(() => route.params.id as string);
 
   const unavailable = useUnavailableOffline(() => refresh());
-  const { pending, data: items, refresh } = useLazyAsyncData(`asset/${assetId.value}`, async () => {
+  const {
+    pending,
+    data: items,
+    refresh,
+  } = useLazyAsyncData(`asset/${assetId.value}`, async () => {
     const result = await api.assets.get(assetId.value);
     if (unavailable(result)) return;
     const { data, error } = result;

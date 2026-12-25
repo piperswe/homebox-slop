@@ -8,6 +8,18 @@ export enum Method {
 
 export type ResponseInterceptor = (r: Response, rq?: RequestInit) => void;
 
+/** One finished fetch: either `response` or `error` is set. Headers and bodies sent are left out on purpose. */
+export type Exchange = {
+  method: string;
+  url: string;
+  durationMs: number;
+  response?: Response;
+  error?: unknown;
+};
+
+/** Called for every request, failed ones included. Must clone `response` before reading it. */
+export type ExchangeListener = (exchange: Exchange) => void;
+
 export interface TResponse<T> {
   status: number;
   error: boolean;
@@ -17,6 +29,8 @@ export interface TResponse<T> {
   networkError: boolean;
   /** Answered by the service worker from its cache. */
   fromCache: boolean;
+  /** A write turned away while read-only. It was never sent. */
+  refused?: boolean;
 }
 
 /** Connection awareness, supplied by the app so this stays free of it. */
@@ -72,9 +86,25 @@ export class Requests {
   private token: () => string;
   private headers: Record<string, string> = {};
   private responseInterceptors: ResponseInterceptor[] = [];
+  private exchangeListeners: ExchangeListener[] = [];
 
   addResponseInterceptor(interceptor: ResponseInterceptor) {
     this.responseInterceptors.push(interceptor);
+  }
+
+  addExchangeListener(listener: ExchangeListener) {
+    this.exchangeListeners.push(listener);
+  }
+
+  private callExchangeListeners(exchange: Exchange) {
+    for (const listener of this.exchangeListeners) {
+      try {
+        listener(exchange);
+      } catch (e) {
+        // Observing a request must never change its outcome.
+        console.error(e);
+      }
+    }
   }
 
   private callResponseInterceptors(response: Response, request?: RequestInit) {
@@ -146,7 +176,7 @@ export class Requests {
 
     if (!isRead && hooks && !hooks.isExempt(url) && (await hooks.refuseWrite(method, url))) {
       // Refused, not queued: nothing is sent later.
-      return noResponse<T>(false);
+      return { ...noResponse<T>(false), refused: true };
     }
 
     if (isRead && hooks) {
@@ -154,20 +184,23 @@ export class Requests {
     }
 
     const upload = !isRead && !!rargs.data;
+    const started = performance.now();
     let response: Response;
     try {
       if (upload) hooks?.uploadStarted();
       response = await fetch(url, payload);
-    } catch (e) {
-      // Cancelling is the caller's own doing and keeps rejecting.
+    } catch (error) {
       if (upload) hooks?.uploadFinished();
-      if (rargs.signal?.aborted || (e as Error)?.name === "AbortError") {
-        throw e;
+      this.callExchangeListeners({ method, url, durationMs: performance.now() - started, error });
+      // Cancelling is the caller's own doing and keeps rejecting.
+      if (rargs.signal?.aborted || (error as Error)?.name === "AbortError") {
+        throw error;
       }
       hooks?.networkError(method, url);
       return noResponse<T>(true);
     }
     if (upload) hooks?.uploadFinished();
+    this.callExchangeListeners({ method, url, durationMs: performance.now() - started, response });
     this.callResponseInterceptors(response, payload);
 
     const data: T = await (async () => {

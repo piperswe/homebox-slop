@@ -65,12 +65,13 @@ export default defineNuxtConfig({
     publicAssets: pdfjsAssets,
 
     // Dev proxy always runs at root — subpath is only relevant in production
-    // where the Go backend handles it.
+    // where the Go backend handles it. Preserve Host (changeOrigin: false) so
+    // the backend's same-origin CSRF check matches the browser's Origin header.
     devProxy: {
       "/api": {
         target: "http://localhost:7745/api",
         ws: true,
-        changeOrigin: true,
+        changeOrigin: false,
       },
     },
   },
@@ -111,7 +112,13 @@ export default defineNuxtConfig({
           options: {
             cacheName: IMAGE_CACHE,
             expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true },
-            plugins: [{ cacheKeyWillBeUsed: imageCacheKey, cacheWillUpdate: smallImagesOnly, cachedResponseWillBeUsed: fromCache }],
+            plugins: [
+              {
+                cacheKeyWillBeUsed: imageCacheKey,
+                cacheWillUpdate: smallImagesOnly,
+                cachedResponseWillBeUsed: fromCache,
+              },
+            ],
           },
         },
         {

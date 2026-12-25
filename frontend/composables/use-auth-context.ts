@@ -1,8 +1,10 @@
 import type { CookieRef } from "nuxt/app";
+import { apiLog } from "~~/lib/diagnostics/api-log";
 import type { PublicApi } from "~~/lib/api/public";
 import type { UserOut } from "~~/lib/api/types/data-contracts";
 import type { UserClient } from "~~/lib/api/user";
 import { endOfflineSession } from "./use-connectivity";
+import type { SerializedAuthenticationCredential } from "~~/lib/webauthn";
 
 export interface IAuthContext {
   get token(): boolean | null;
@@ -32,6 +34,17 @@ export interface IAuthContext {
    * Logs in the user and sets the authorization context via cookies
    */
   login(api: PublicApi, email: string, password: string, stayLoggedIn: boolean): ReturnType<PublicApi["login"]>;
+
+  /**
+   * Signs in using a WebAuthn passkey assertion.
+   */
+  loginWithPasskey(
+    api: PublicApi,
+    challengeId: string,
+    credential: SerializedAuthenticationCredential,
+    stayLoggedIn: boolean,
+    signal?: AbortSignal
+  ): ReturnType<PublicApi["passkeyLoginFinish"]>;
 }
 
 class AuthContext implements IAuthContext {
@@ -78,7 +91,10 @@ class AuthContext implements IAuthContext {
   invalidateSession() {
     this.user = undefined;
 
-    // Delete the cookies
+    // Delete the cookies at the app base path.
+    const path = useAppBase();
+    this._token = useCookie(AuthContext.cookieTokenKey, { path });
+    this._attachmentToken = useCookie(AuthContext.cookieAttachmentTokenKey, { path });
     this._token.value = null;
     this._attachmentToken.value = null;
     // Nobody else using this device may read what was cached.
@@ -86,16 +102,35 @@ class AuthContext implements IAuthContext {
     console.log("Session invalidated");
   }
 
+  private refreshCookiesFromServer() {
+    // Re-read cookies written by the backend with the exact AppBase path,
+    // Secure, HttpOnly, and SameSite flags instead of rewriting root-path copies.
+    const path = useAppBase();
+    this._token = useCookie(AuthContext.cookieTokenKey, { path });
+    this._attachmentToken = useCookie(AuthContext.cookieAttachmentTokenKey, { path });
+  }
+
   async login(api: PublicApi, email: string, password: string, stayLoggedIn: boolean) {
     const r = await api.login(email, password, stayLoggedIn);
 
     if (!r.error) {
-      const expiresAt = new Date(r.data.expiresAt);
-      this._token = useCookie(AuthContext.cookieTokenKey);
-      this._attachmentToken = useCookie(AuthContext.cookieAttachmentTokenKey, {
-        expires: expiresAt,
-      });
-      this._attachmentToken.value = r.data.attachmentToken;
+      this.refreshCookiesFromServer();
+    }
+
+    return r;
+  }
+
+  async loginWithPasskey(
+    api: PublicApi,
+    challengeId: string,
+    credential: SerializedAuthenticationCredential,
+    stayLoggedIn: boolean,
+    signal?: AbortSignal
+  ) {
+    const r = await api.passkeyLoginFinish(challengeId, credential, stayLoggedIn, signal);
+
+    if (!r.error) {
+      this.refreshCookiesFromServer();
     }
 
     return r;
@@ -107,6 +142,9 @@ class AuthContext implements IAuthContext {
     if (!r.error) {
       this.invalidateSession();
       await endOfflineSession();
+      // The next person to sign in here should not see this session's requests. An expired
+      // session keeps them: they explain why it ended.
+      apiLog.clear();
     }
 
     return r;

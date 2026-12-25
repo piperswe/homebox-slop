@@ -23,7 +23,8 @@ export function cacheStorage(): CacheStorage | undefined {
 export async function getCacheStats(storage = cacheStorage()): Promise<{ api: number; images: number } | null> {
   if (!storage) return null;
   try {
-    const count = async (name: string) => ((await storage.has(name)) ? (await (await storage.open(name)).keys()).length : 0);
+    const count = async (name: string) =>
+      (await storage.has(name)) ? (await (await storage.open(name)).keys()).length : 0;
     return { api: await count(API_CACHE), images: await count(IMAGE_CACHE) };
   } catch {
     return null;
