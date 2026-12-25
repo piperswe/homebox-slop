@@ -1,0 +1,51 @@
+frontend/composables/use-auth-context.ts
+  s_a63af3494e9a0b::t_7b42058a5b30c0 6,118-119,136-137
+frontend/composables/use-connectivity.ts
+  s_a63af3494e9a0b::t_7b42058a5b30c0 15-17,39
+frontend/pages/item/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_094af6b944d58e 61
+  s_a63af3494e9a0b::t_7b42058a5b30c0 508-513,954-956
+frontend/lib/box-code/bulk.ts
+  s_a63af3494e9a0b::t_7b42058a5b30c0 6-7,70-71
+  s_a63af3494e9a0b::t_c34ed4480163c5 51
+frontend/lib/offline/sw-plugins.ts
+  s_a63af3494e9a0b::t_7b42058a5b30c0 10-13,16-22,27-30,33-40,51,89-92,123
+frontend/lib/box-code/match.test.ts
+  s_a63af3494e9a0b::t_e0f12bfdd35c0a 237-246
+frontend/lib/offline/guard.ts
+  s_a63af3494e9a0b::t_7b42058a5b30c0 21-23,44,77-80
+frontend/lib/offline/stale.ts
+  s_a63af3494e9a0b::t_7b42058a5b30c0 5-7,10-11,23,29-30,53-57
+  s_a63af3494e9a0b::t_4bea68c04ab143 58
+frontend/lib/requests/requests.ts
+  s_a63af3494e9a0b::t_7b42058a5b30c0 42-43,188,229
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_a63af3494e9a0b::t_7b42058a5b30c0 124-125
+frontend/pages/location/[id]/index/edit.vue
+  s_a63af3494e9a0b::t_094af6b944d58e 60
+  s_a63af3494e9a0b::t_7b42058a5b30c0 241-246,546-548
+frontend/lib/offline/guard.test.ts
+  s_a63af3494e9a0b::t_094af6b944d58e 24-26,29-30,32,39-40,110,113,120,123-125,156,158,172-179
+  s_a63af3494e9a0b::t_544d45ddbf9a4e 180-181
+frontend/plugins/connectivity.client.ts
+  s_a63af3494e9a0b::t_7b42058a5b30c0 14-21,49-62,69-70,112,119,122-123
+frontend/lib/offline/sw-plugins.test.ts
+  s_a63af3494e9a0b::t_094af6b944d58e 17,22-32,35-42,73-75,77,93-102
+  s_a63af3494e9a0b::t_e82a319767e1d1 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7807d1a3d279fb2f11db0213b9077827f4b0f10c",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
