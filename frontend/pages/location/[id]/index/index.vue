@@ -35,6 +35,7 @@
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import ItemPdfDialog from "~/components/Item/PdfDialog.vue";
+  import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import LocationCard from "~/components/Location/Card.vue";
   import TagChip from "~/components/Tag/Chip.vue";
 
@@ -130,6 +131,7 @@
     }, [] as Photo[]);
   });
 
+  // Replaced rather than mutated: useAsyncData's data is only shallowly reactive.
   // A new object, not an edit in place: a reload still on its way sees the change
   // and does not bring the attachment back.
   function removeAttachment(attachmentId: string) {
@@ -254,6 +256,7 @@
   <div>
     <ItemImageDialog />
     <ItemPdfDialog />
+    <ItemVideoDialog @deleted="removeAttachment" />
 
     <div v-if="location">
       <!-- set page title -->

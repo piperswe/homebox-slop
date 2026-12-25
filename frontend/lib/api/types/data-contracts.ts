@@ -1150,6 +1150,8 @@ export interface EntityOut {
   /** @example "0" */
   assetId: string;
   attachments: ItemAttachment[];
+  /** BoxCode is the value of the "Box Code" custom field, for list cards. */
+  boxCode?: string | null;
   /** Container-specific fields (for entities whose entity_type.is_location = true) */
   children: EntitySummary[];
   createdAt: Date | string;
@@ -1225,6 +1227,8 @@ export interface EntitySummary {
   archived: boolean;
   /** @example "0" */
   assetId: string;
+  /** BoxCode is the value of the "Box Code" custom field, for list cards. */
+  boxCode?: string | null;
   createdAt: Date | string;
   description: string;
   entityType?: EntityTypeSummary | null;
@@ -1240,6 +1244,12 @@ export interface EntitySummary {
    * it is not resolved, which would cost an ancestor walk per row.
    */
   location?: EntitySummary | null;
+  /**
+   * Identifications, so clients can match a looked-up product against a
+   * whole inventory without fetching every entity.
+   */
+  manufacturer: string;
+  modelNumber: string;
   name: string;
   /** Edges */
   parent?: EntitySummary | null;
@@ -1776,6 +1786,11 @@ export interface TagOut {
   icon: string;
   id: string;
   isVehicle: boolean;
+  /**
+   * ItemCount is the number of unarchived items with this tag or a tag
+   * under it. Only filled in by the tag list.
+   */
+  itemCount?: number | null;
   name: string;
   parent?: TagSummary | null;
   parentId?: string | null;
@@ -1789,6 +1804,11 @@ export interface TagSummary {
   icon: string;
   id: string;
   isVehicle: boolean;
+  /**
+   * ItemCount is the number of unarchived items with this tag or a tag
+   * under it. Only filled in by the tag list.
+   */
+  itemCount?: number | null;
   name: string;
   parentId?: string | null;
   updatedAt: Date | string;
@@ -1956,6 +1976,8 @@ export interface APISummary {
   health: boolean;
   labelPrinting: boolean;
   latest: Latest;
+  /** MB */
+  maxUploadSize: number;
   message: string;
   oidc: OIDCStatus;
   passkeys: PasskeyStatus;

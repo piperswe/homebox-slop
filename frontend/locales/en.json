@@ -319,10 +319,12 @@
                     "some_photos_failed": "{count, plural, =0 {No photos to upload.} =1 {1 photo failed to upload.} other {Some photos failed to upload.}}",
                     "upload_failed": "Failed to upload photo: { photoName }",
                     "upload_success": "{count, plural, =0 {No photos uploaded.} =1 {Photo uploaded successfully.} other {All photos uploaded successfully.}}",
-                    "uploading_photos": "{count, plural, =0 {No photos to upload} =1 {Uploading 1 photo…} other {Uploading {count} photos…}}"
+                    "uploading_photos": "{count, plural, =0 {No photos to upload} =1 {Uploading 1 photo…} other {Uploading {count} photos…}}",
+                    "kept_barcode": "The barcode you entered was kept; the looked-up product has a different one."
                 },
                 "upload_photos": "Upload Photos",
-                "uploaded": "Uploaded Photo"
+                "uploaded": "Uploaded Photo",
+                "product_barcode": "Product barcode (optional)"
             },
             "selector": {
                 "placeholder": "Select a type…"
@@ -424,6 +426,15 @@
             "password_score": {
                 "does_not_meet_requirement": "Doesn't meet password strength requirement",
                 "password_strength": "Password Strength"
+            },
+            "alphabet_rail": {
+                "jump_to": "Jump to {letter}",
+                "label": "Jump by letter"
+            },
+            "list_controls": {
+                "sort": "Sort by",
+                "sort_count": "Item count",
+                "sort_name": "Name"
             }
         },
         "item": {
@@ -456,6 +467,39 @@
                 "placeholder": "Select…",
                 "search_placeholder": "Type to search…",
                 "searching": "Searching…"
+            },
+            "upload_controls": {
+                "add_photo": "Add Photo",
+                "attach_file": "Attach File",
+                "busy": "Another upload is still in progress",
+                "category": "Attachment category",
+                "failure": {
+                    "failed": "Could not upload {name}. The connection may have dropped, or the file may be too large.",
+                    "rejectedTooLarge": "Could not upload {name}: the server or a proxy refused it as too large",
+                    "tooLarge": "{name} is larger than the server's {limit} MB upload limit"
+                },
+                "record_video": "Record Video",
+                "title": "Add photos and files",
+                "uploading": "Uploading {current} of {total}…"
+            },
+            "video_dialog": {
+                "cannot_play": "This browser can't play this video. Download it to watch it in another app.",
+                "description": "Video attachment player"
+            },
+            "video_upload": {
+                "choose": "Choose video",
+                "discard": "Discard",
+                "discard_to_replace": "Discard this video to pick another one.",
+                "leave_confirm": "This video has not finished uploading. Leave anyway?",
+                "max_length": "Videos can be up to 5 minutes long.",
+                "no_preview": "The length of this video can't be checked in this browser.",
+                "not_a_video": "That file is not a video",
+                "record": "Record with camera",
+                "save_to_device": "Save to device",
+                "server_limit": "Server upload limit: {limit} MB.",
+                "small_limit": "Phone video can reach that in seconds.",
+                "title": "Record or upload video",
+                "too_long": "This video is longer than 5 minutes. Trim it and choose it again."
             },
             "view": {
                 "change_details": {
@@ -539,6 +583,51 @@
                     "table_settings": "Table Settings",
                     "view_item": "View Item"
                 }
+            },
+            "product_lookup": {
+                "duplicate_field": "An item can hold only one Product Barcode field and one raw value field.",
+                "apply": "Apply selected",
+                "attach_image": "Attach product image",
+                "attach_image_now": "Attach product image (uploads immediately)",
+                "choose": "Choose what to apply. Nothing is saved until you save the item.",
+                "compare": "Compare with item",
+                "consent": "Product lookups send the barcode from your server to outside product databases. Nothing is sent until you turn this on.",
+                "current": "Current",
+                "empty": "(empty)",
+                "enable": "Enable product lookups",
+                "images_off": "Product images are off. You can turn them on in your",
+                "incomplete": "The lookup was incomplete ({reasons}). Try again later.",
+                "new": "New",
+                "no_providers": "Every product database is turned off in your profile.",
+                "partial": "Some product databases did not answer ({reasons}).",
+                "problem": {
+                    "not-configured": "a database is not set up on this server",
+                    "rate-limited": "rate limit reached",
+                    "timeout": "timed out",
+                    "unavailable": "service unavailable"
+                },
+                "product_barcode": "Product barcode",
+                "same": "The item already has these values.",
+                "scan": "Scan",
+                "use_barcode_only": "Use barcode only"
+            },
+            "product_find": {
+                "check": "Check inventory",
+                "confidence": {
+                    "exact": "Exact",
+                    "likely": "Likely",
+                    "possible": "Possible"
+                },
+                "create": "Create new item from this barcode",
+                "external_disabled": "No item has this barcode. Turn on product lookups to also search by product name.",
+                "local_error": "Your inventory could not be searched completely. Check your connection and try again.",
+                "location": "Location",
+                "none": "No matching item found.",
+                "open": "Product UPC",
+                "searching_local": "Searching your inventory…",
+                "searching_providers": "Looking the product up…",
+                "title": "Do I already own this?",
+                "unknown_location": "Unknown"
             }
         },
         "location": {
@@ -1107,6 +1196,7 @@
         "create_and_add": "Create and Add Another",
         "create_subitem": "Create Subitem",
         "created": "Created",
+        "default": "Default",
         "delete": "Delete",
         "delete_confirm": "Are you sure you want to delete this item? ",
         "delete_named": "Delete {name}",
@@ -1145,6 +1235,7 @@
         "preview": "Preview",
         "quantity": "Quantity",
         "read_docs": "Read the Docs",
+        "remove": "Remove",
         "results": "Results",
         "return_home": "Return Home",
         "save": "Save",
@@ -1159,12 +1250,14 @@
         "unknown": "Unknown",
         "update": "Update",
         "updating": "Updating",
+        "upload": "Upload",
         "value": "Value",
         "version": "Version: { version }",
         "welcome": "Welcome, { username }",
         "yes": "Yes",
         "default": "Default",
-        "remove": "Remove"
+        "remove": "Remove",
+        "back": "Back"
     },
     "home": {
         "quick_statistics": "Quick Statistics",
@@ -1344,7 +1437,10 @@
             },
             "open_link": "Open link in a new tab",
             "view_image": "View Image",
-            "view_pdf": "View PDF"
+            "view_pdf": "View PDF",
+            "lookup_barcode": "Scan / Lookup Product Barcode",
+            "lookup_applied": "Applied. Save the item to keep the changes.",
+            "view_video": "View video"
         },
         "edit_details": "Edit Details",
         "field": "Field",
@@ -1465,7 +1561,19 @@
         "print_custom_label": "Print Custom Label",
         "quick_print": "Quick Print",
         "quick_print_success": "Label sent to printer",
-        "quick_print_failed": "Failed to print label"
+        "quick_print_failed": "Failed to print label",
+        "filters": {
+            "active_filters": "Active filters",
+            "clear_all": "Clear all",
+            "image": "Similar image",
+            "insured_only": "Insured only",
+            "query": "Search: {query}",
+            "remove": "Remove filter {name}",
+            "tag": "Tag",
+            "uninsured_only": "Uninsured only"
+        },
+        "insured_all": "All",
+        "insured_filter": "Insurance"
     },
     "languages": {
         "bs-BA": "Bosnian (Bosnia and Herzegovina)",
@@ -1527,7 +1635,10 @@
         "print_label_template": "Print Label",
         "quick_print": "Quick Print",
         "quick_print_success": "Label sent to printer",
-        "quick_print_failed": "Failed to print label"
+        "quick_print_failed": "Failed to print label",
+        "hide_empty": "Hide empty locations",
+        "no_matches": "No matching locations",
+        "search": "Search locations"
     },
     "maintenance": {
         "filter": {
@@ -1916,7 +2027,29 @@
         "theme_system": "System (automatic)",
         "theme_system_dark": "Theme in dark mode",
         "theme_system_light": "Theme in light mode",
-        "theme_system_sub": "Follow your device's light or dark appearance."
+        "theme_system_sub": "Follow your device's light or dark appearance.",
+        "lists": {
+            "card_subtitle": "Line under item card titles",
+            "hide_blank_subtitle": "Hide the line when it is blank",
+            "page_size": "Items per page",
+            "rail_from": "From {count} entries",
+            "rail_off": "Never",
+            "rail_threshold": "A–Z jump rail on long lists (phones)",
+            "sub": "How item, location and tag lists look.",
+            "subtitle_box_code": "Box Code",
+            "subtitle_none": "Nothing",
+            "title": "Lists and cards"
+        },
+        "product_lookup": {
+            "external": "Look products up in outside databases",
+            "images": "Download product images",
+            "move_down": "Move {provider} down",
+            "move_up": "Move {provider} up",
+            "providers": "Product databases",
+            "providers_sub": "Results are listed in this order. Barcodespider and Discogs also need a token on the server.",
+            "sub": "Kept for your account on this device.",
+            "title": "Product lookup"
+        }
     },
     "reports": {
         "label_generator": {
@@ -1953,7 +2086,8 @@
         "title": "Scanner",
         "torch_off": "Turn flashlight off",
         "torch_on": "Turn flashlight on",
-        "unsupported": "Media Stream API is not supported without HTTPS"
+        "unsupported": "Media Stream API is not supported without HTTPS",
+        "barcode_find_owned": "Do I already own this?"
     },
     "scanner_ar": {
         "ar_mode": "AR Mode",
@@ -1984,7 +2118,10 @@
         },
         "update_tag": "Update Tag",
         "is_vehicle": "Counts as a vehicle",
-        "is_vehicle_hint": "Items with this tag, or a tag under it, are totalled as vehicles on the Value page."
+        "is_vehicle_hint": "Items with this tag, or a tag under it, are totalled as vehicles on the Value page.",
+        "hide_empty": "Hide empty tags",
+        "no_matches": "No matching tags",
+        "search": "Search tags"
     },
     "tools": {
         "actions": "Inventory Actions",

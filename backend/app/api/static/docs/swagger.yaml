@@ -1723,6 +1723,12 @@ definitions:
         items:
           $ref: '#/definitions/repo.ItemAttachment'
         type: array
+      boxCode:
+        description: BoxCode is the value of the "Box Code" custom field, for list
+          cards.
+        type: string
+        x-nullable: true
+        x-omitempty: true
       children:
         description: Container-specific fields (for entities whose entity_type.is_location
           = true)
@@ -1891,6 +1897,12 @@ definitions:
       assetId:
         example: "0"
         type: string
+      boxCode:
+        description: BoxCode is the value of the "Box Code" custom field, for list
+          cards.
+        type: string
+        x-nullable: true
+        x-omitempty: true
       createdAt:
         type: string
       description:
@@ -1924,6 +1936,13 @@ definitions:
           it is not resolved, which would cost an ancestor walk per row.
         x-nullable: true
         x-omitempty: true
+      manufacturer:
+        description: |-
+          Identifications, so clients can match a looked-up product against a
+          whole inventory without fetching every entity.
+        type: string
+      modelNumber:
+        type: string
       name:
         type: string
       parent:
@@ -2840,6 +2859,13 @@ definitions:
         type: string
       isVehicle:
         type: boolean
+      itemCount:
+        description: |-
+          ItemCount is the number of unarchived items with this tag or a tag
+          under it. Only filled in by the tag list.
+        type: integer
+        x-nullable: true
+        x-omitempty: true
       name:
         type: string
       parent:
@@ -2866,6 +2892,13 @@ definitions:
         type: string
       isVehicle:
         type: boolean
+      itemCount:
+        description: |-
+          ItemCount is the number of unarchived items with this tag or a tag
+          under it. Only filled in by the tag list.
+        type: integer
+        x-nullable: true
+        x-omitempty: true
       name:
         type: string
       parentId:
@@ -3189,6 +3222,9 @@ definitions:
         type: boolean
       latest:
         $ref: '#/definitions/services.Latest'
+      maxUploadSize:
+        description: MB
+        type: integer
       message:
         type: string
       oidc:
@@ -3788,6 +3824,15 @@ paths:
           type: string
         name: entityTypeIds
         type: array
+      - description: only insured (true) or only uninsured (false) entities; omit
+          for both
+        in: query
+        name: insured
+        type: boolean
+      - description: only entities whose lower-cased name sorts before this value
+        in: query
+        name: nameBefore
+        type: string
       - description: only archived entities
         in: query
         name: onlyArchived
@@ -5284,7 +5329,17 @@ paths:
       parameters:
       - description: barcode to be searched
         in: query
-        name: data
+        name: productEAN
+        required: true
+        type: string
+      - description: comma-separated ordered subset of providers to query; omit for
+          all configured providers
+        in: query
+        name: providers
+        type: string
+      - description: set to false to skip downloading product images
+        in: query
+        name: includeImages
         type: string
       produces:
       - application/json

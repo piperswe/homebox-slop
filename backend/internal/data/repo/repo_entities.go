@@ -61,6 +61,8 @@ type (
 		IsLocation       *bool        `json:"isLocation"` // nil=all, true=locations only, false=items only
 		Search           string       `json:"search"`
 		ImageQuery       []byte       `json:"-"`
+		Insured          *bool        `json:"insured"`    // nil=all
+		NameBefore       string       `json:"nameBefore"` // only names sorting before this, ignoring case
 		SortBy           string       `json:"sortBy"`
 		OrderBy          string       `json:"orderBy"`
 		OrderDirection   string       `json:"orderDirection"`
@@ -185,6 +187,11 @@ type (
 		CreatedAt   time.Time `json:"createdAt"`
 		UpdatedAt   time.Time `json:"updatedAt"`
 
+		// Identifications, so clients can match a looked-up product against a
+		// whole inventory without fetching every entity.
+		Manufacturer string `json:"manufacturer"`
+		ModelNumber  string `json:"modelNumber"`
+
 		PurchasePrice        float64  `json:"purchasePrice"`
 		EstimatedMarketValue *float64 `json:"estimatedMarketValue" extensions:"x-nullable,x-omitempty"`
 
@@ -196,6 +203,9 @@ type (
 		Location   *EntitySummary     `json:"location,omitempty"   extensions:"x-nullable,x-omitempty"`
 		EntityType *EntityTypeSummary `json:"entityType,omitempty" extensions:"x-nullable,x-omitempty"`
 		Tags       []TagSummary       `json:"tags"`
+
+		// BoxCode is the value of the "Box Code" custom field, for list cards.
+		BoxCode string `json:"boxCode,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		ImageID     *uuid.UUID `json:"imageId,omitempty"     extensions:"x-nullable,x-omitempty"`
 		ThumbnailId *uuid.UUID `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
@@ -306,6 +316,8 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		AssetID:              AssetID(e.AssetID),
 		Name:                 e.Name,
 		Description:          e.Description,
+		Manufacturer:         e.Manufacturer,
+		ModelNumber:          e.ModelNumber,
 		ImportRef:            e.ImportRef,
 		Quantity:             e.Quantity,
 		CreatedAt:            e.CreatedAt,
@@ -319,6 +331,7 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		Location:   location,
 		EntityType: et,
 		Tags:       tags,
+		BoxCode:    boxCode(e.Edges.Fields),
 
 		// Warranty
 		Insured:     e.Insured,
@@ -920,6 +933,30 @@ func (r *EntityRepository) resolveSearchPredicate(ctx context.Context, gid uuid.
 	return pred, nil, err
 }
 
+// orderByName orders by name, ignoring case.
+func orderByName(desc bool) entity.OrderOption {
+	return func(s *sql.Selector) {
+		s.OrderExprFunc(func(b *sql.Builder) {
+			b.WriteString("LOWER(").Ident(s.C(entity.FieldName)).WriteString(")")
+			if desc {
+				b.WriteString(" DESC")
+			}
+		})
+	}
+}
+
+// nameBefore matches names that orderByName puts ahead of value. It compares
+// with the same collation the ordering uses, so the number of matches is the
+// position of the first name at or after value.
+func nameBefore(value string) predicate.Entity {
+	lower := strings.ToLower(value)
+	return func(s *sql.Selector) {
+		s.Where(sql.P(func(b *sql.Builder) {
+			b.WriteString("LOWER(").Ident(s.C(entity.FieldName)).WriteString(") < ").Arg(lower)
+		}))
+	}
+}
+
 // applyEntityOrder applies the ORDER BY for q.OrderBy / q.OrderDirection and
 // returns the resolved order field name for logging. When no direction is
 // given, timestamps sort newest first and every other field ascending.
@@ -954,7 +991,10 @@ func applyEntityOrder(qb *ent.EntityQuery, gid uuid.UUID, q EntityQuery) (*ent.E
 		// Sort by the name of the nearest location ancestor.
 		return qb.Order(orderByLocation(gid, q.OrderDirection == "desc")), "location"
 	default: // "name"
-		orderBy = entity.FieldName
+		// Ignore case, so names group by letter; SQLite would otherwise put
+		// every capital before every lower-case letter.
+		desc := q.OrderDirection == "desc"
+		return qb.Order(orderByName(desc), ent.Asc(entity.FieldID)), entity.FieldName
 	}
 
 	desc := q.OrderDirection == "desc" || (q.OrderDirection == "" && defaultDesc)
@@ -997,6 +1037,10 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 
 	if q.FilterChildren {
 		qb = qb.Where(entity.Not(entity.HasParent()))
+	}
+
+	if q.Insured != nil {
+		qb = qb.Where(entity.Insured(*q.Insured))
 	}
 
 	switch {
@@ -1102,6 +1146,13 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 
 	span.SetAttributes(attribute.Int("query.predicates.and.count", len(andPredicates)))
 
+	// Applied after search matching, not with the filters above: the ranking
+	// engines decide what matches from the rows they are given, and this must
+	// only count part of that result.
+	if q.NameBefore != "" {
+		qb = qb.Where(nameBefore(q.NameBefore))
+	}
+
 	countCtx, countSpan := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.count")
 	count, err := qb.Count(countCtx)
 	if err != nil {
@@ -1136,6 +1187,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		}).
 		WithLocation().
 		WithEntityType().
+		WithFields(boxCodeFields).
 		WithAttachments(func(aq *ent.AttachmentQuery) {
 			aq.Where(
 				attachment.Primary(true),
@@ -1285,6 +1337,7 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 			}).
 			WithLocation().
 			WithEntityType().
+			WithFields(boxCodeFields).
 			WithAttachments(func(aq *ent.AttachmentQuery) {
 				aq.WithThumbnail()
 			}).
