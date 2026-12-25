@@ -12,6 +12,8 @@ import {
 } from "~~/lib/offline/preference-sync";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
 import type { DaisyTheme } from "~~/lib/data/themes";
+import type { CardSubtitleMode } from "~~/lib/card-subtitle";
+import { DEFAULT_RAIL_THRESHOLD } from "~~/lib/list-settings";
 
 export type ViewType = "table" | "card";
 
@@ -52,6 +54,11 @@ export type LocationViewPreferences = {
   defaultTemplateId: string | null;
   // Unit for label dimensions; null follows the locale
   measurementSystem: "metric" | "imperial" | null;
+  // The line shown under an item card's title
+  itemCardSubtitle: CardSubtitleMode;
+  hideBlankCardSubtitle: boolean;
+  // Lists this long get the A-Z jump rail; 0 never
+  alphabetRailThreshold: number;
 };
 export type PreferenceSyncConfig = Partial<Record<keyof LocationViewPreferences, boolean>>;
 const DEFAULT_PREFERENCES: LocationViewPreferences = {
@@ -78,6 +85,9 @@ const DEFAULT_PREFERENCES: LocationViewPreferences = {
   savedSearches: [],
   defaultTemplateId: null,
   measurementSystem: null,
+  itemCardSubtitle: "none",
+  hideBlankCardSubtitle: false,
+  alphabetRailThreshold: DEFAULT_RAIL_THRESHOLD,
 };
 let syncConfig: PreferenceSyncConfig = {
   itemDisplayView: false,

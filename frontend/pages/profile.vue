@@ -28,6 +28,7 @@
   import ProfileOfflineData from "~/components/Profile/OfflineData.vue";
   import ProfileProductLookupSettings from "~/components/Profile/ProductLookupSettings.vue";
   import ProfilePasskeys from "~/components/Profile/Passkeys.vue";
+  import ProfileListSettings from "~/components/Profile/ListSettings.vue";
   import PasswordScore from "~/components/global/PasswordScore.vue";
   import { apiLog } from "~~/lib/diagnostics/api-log";
   import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "~/lib/passwords";
@@ -584,6 +585,8 @@
       <ProfileWorkloadIdentity />
 
       <ProfileOfflineData />
+
+      <ProfileListSettings />
 
       <ProfileProductLookupSettings />
 
