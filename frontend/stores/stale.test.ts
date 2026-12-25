@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { useEntityTypeStore } from "./entityTypes";
 import { useLocationStore } from "./locations";
 import { useTagStore } from "./tags";
 
@@ -11,6 +12,7 @@ const request = () => new Promise<Result>(resolve => pending.push(resolve));
 vi.stubGlobal("useUserApi", () => ({
   tags: { getAll: request },
   items: { getLocations: request, getTree: request },
+  entityTypes: { getAll: request },
 }));
 
 const resources = [
@@ -18,6 +20,7 @@ const resources = [
   ["parent locations", () => useLocationStore(), "refreshParents", "parents"],
   ["all locations", () => useLocationStore(), "refreshChildren", "Locations"],
   ["location tree", () => useLocationStore(), "refreshTree", "tree"],
+  ["entity types", () => useEntityTypeStore(), "refresh", "types"],
 ] as const;
 
 describe.each(resources)("reloading %s", (_, useStore, action, field) => {
@@ -60,10 +63,39 @@ describe.each(resources)("reloading %s", (_, useStore, action, field) => {
     const { store, older, newer } = start();
 
     pending[1]!({ data: null, error: true });
-    await newer;
+    await newer.catch(() => {});
     pending[0]!({ data: ["old"], error: false });
     await older;
 
     expect(store[field]).toEqual(["old"]);
+  });
+});
+
+describe("the first load of entity types", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    pending.length = 0;
+  });
+
+  test("is shared by callers that only need the types to be there", async () => {
+    const store = useEntityTypeStore();
+    const both = [store.ensureFetched(), store.ensureFetched()];
+    expect(pending).toHaveLength(1);
+
+    pending[0]!({ data: ["type"], error: false });
+    await Promise.all(both);
+  });
+
+  test("can be retried after it fails", async () => {
+    const store = useEntityTypeStore();
+    const first = store.ensureFetched();
+    pending[0]!({ data: null, error: true });
+    await expect(first).rejects.toBeTruthy();
+
+    const second = store.ensureFetched();
+    expect(pending).toHaveLength(2);
+    pending[1]!({ data: ["type"], error: false });
+    await second;
+    expect(store.types).toEqual(["type"]);
   });
 });
