@@ -1,0 +1,24 @@
+frontend/composables/use-quick-add.ts
+  s_910b062f0ebeb4::t_e1ab775f336d9b 42,57-91,98-100,162-163,322-323,351,394-395,397
+frontend/lib/quick-add/session.ts
+  s_910b062f0ebeb4::t_e1ab775f336d9b 48-52,62,228-230
+  s_910b062f0ebeb4::t_bf97c0746285ad 231-233
+frontend/composables/use-quick-add.test.ts
+  s_910b062f0ebeb4::t_e1ab775f336d9b 341-362
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0c0124761d5898b4ec245e161b449c8a3b55c74",
+  "prompts": {},
+  "sessions": {
+    "s_910b062f0ebeb4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e1b2085-da5c-4340-a76e-d7f5b3238ba9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
