@@ -8,6 +8,13 @@ const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "bmp", "tiff", "a
 /** The longest clip the record / upload video flow accepts. */
 export const MAX_VIDEO_SECONDS = 5 * 60;
 
+/**
+ * Types that say nothing about whether a file is a video, so its name has to.
+ * Phone pickers report unknown containers as octet-stream, and the server
+ * detects every Ogg file as application/ogg.
+ */
+const GENERIC_TYPES = ["", "application/octet-stream", "application/ogg"];
+
 function extensionOf(name: string): string {
   const dot = name.lastIndexOf(".");
   return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
@@ -25,7 +32,7 @@ export function isVideoAttachment(attachment: { mimeType?: string; title?: strin
   }
 
   // Videos uploaded before the server recognised them have no real type.
-  if (mimeType !== "" && mimeType !== "application/octet-stream") {
+  if (!GENERIC_TYPES.includes(mimeType)) {
     return false;
   }
   return VIDEO_EXTENSIONS.includes(extensionOf(attachment.title ?? ""));
@@ -34,11 +41,17 @@ export function isVideoAttachment(attachment: { mimeType?: string; title?: strin
 type FileLike = { name: string; type: string };
 
 export function isImageFile(file: FileLike): boolean {
-  return file.type.startsWith("image/") || (file.type === "" && IMAGE_EXTENSIONS.includes(extensionOf(file.name)));
+  return (
+    file.type.startsWith("image/") ||
+    (GENERIC_TYPES.includes(file.type) && IMAGE_EXTENSIONS.includes(extensionOf(file.name)))
+  );
 }
 
 export function isVideoFile(file: FileLike): boolean {
-  return file.type.startsWith("video/") || (file.type === "" && VIDEO_EXTENSIONS.includes(extensionOf(file.name)));
+  return (
+    file.type.startsWith("video/") ||
+    (GENERIC_TYPES.includes(file.type) && VIDEO_EXTENSIONS.includes(extensionOf(file.name)))
+  );
 }
 
 /** The category to store a file under: only images can be photos. */

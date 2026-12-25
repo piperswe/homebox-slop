@@ -14,7 +14,7 @@ const PNG = Buffer.from(
 
 const video = (name = "clip.webm", buffer = WEBM) => ({ name, mimeType: "video/webm", buffer });
 
-type Fixture = { token: string; attachmentToken: string; itemId: string };
+type Fixture = { token: string; attachmentToken: string; locationId: string; itemId: string };
 type Attachment = { title: string; type: string; mimeType: string; id: string };
 
 // The demo account the e2e server seeds (HBOX_DEMO). Registering throwaway users instead
@@ -59,7 +59,7 @@ async function seed(request: APIRequestContext): Promise<Fixture> {
   const location = await entity("Media Test Location", true);
   const item = await entity("Media Test Item", false, location.id);
 
-  return { ...workerUser, itemId: item.id };
+  return { ...workerUser, locationId: location.id, itemId: item.id };
 }
 
 async function attachmentsOf(request: APIRequestContext, fixture: Fixture): Promise<Attachment[]> {
@@ -192,5 +192,24 @@ test.describe("mobile media", () => {
     await expect(page.getByRole("listitem").filter({ hasText: "first.txt" })).toContainText("Receipt");
     await expect(page.getByRole("listitem").filter({ hasText: "second.png" })).toContainText("Receipt");
     expect((await attachmentsOf(request, fixture)).map(a => a.type)).toEqual(["receipt", "receipt"]);
+  });
+
+  test("deletes a video from the location page's viewer", async ({ page, request }) => {
+    const fixture = await seed(request);
+    const response = await request.post(`/api/v1/entities/${fixture.locationId}/attachments`, {
+      headers: { Authorization: fixture.token },
+      multipart: { file: video(), name: "clip.webm" },
+    });
+    expect(response.ok()).toBe(true);
+    await login(page, fixture);
+    await page.goto(`/location/${fixture.locationId}`);
+
+    await page.getByRole("button", { name: "View video" }).click();
+    const player = page.getByRole("dialog", { name: "clip.webm" });
+    await player.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+
+    await expect(player).toBeHidden();
+    await expect(page.getByRole("button", { name: "View video" })).toHaveCount(0);
   });
 });

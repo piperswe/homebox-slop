@@ -15,6 +15,8 @@ describe("isVideoAttachment", () => {
     [{ mimeType: "video/quicktime", title: "IMG_1.MOV" }, true],
     [{ mimeType: "application/octet-stream", title: "IMG_1.MOV" }, true],
     [{ title: "clip.webm" }, true],
+    [{ mimeType: "application/ogg", title: "clip.ogv" }, true],
+    [{ mimeType: "application/ogg", title: "song.ogg" }, false],
     [{ mimeType: "application/pdf", title: "manual.mp4" }, false],
     [{ mimeType: "application/octet-stream", title: "data.bin" }, false],
     [{ mimeType: "link/url", title: "clip.mp4", path: "https://example.com/clip.mp4" }, false],
@@ -27,6 +29,9 @@ describe("isVideoAttachment", () => {
 test("isVideoFile falls back to the extension when the browser gives no type", () => {
   expect(isVideoFile({ name: "a.3gp", type: "" })).toBe(true);
   expect(isVideoFile({ name: "a", type: "video/mp4" })).toBe(true);
+  expect(isVideoFile({ name: "a.MOV", type: "application/octet-stream" })).toBe(true);
+  expect(isVideoFile({ name: "a.3gp", type: "application/octet-stream" })).toBe(true);
+  expect(isVideoFile({ name: "a.bin", type: "application/octet-stream" })).toBe(false);
   expect(isVideoFile({ name: "a.mp4", type: "text/plain" })).toBe(false);
 });
 

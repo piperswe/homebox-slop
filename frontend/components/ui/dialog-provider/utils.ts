@@ -72,7 +72,13 @@ export type DialogParamsMap = {
     attachmentId: string;
   };
   [DialogID.ItemPdf]: { itemId: string; attachmentId: string; title: string };
-  [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string };
+  [DialogID.ItemVideo]: {
+    itemId: string;
+    attachmentId: string;
+    title: string;
+    /** Called even if the viewer was closed or reused while the delete was in flight. */
+    onDeleted: (attachmentId: string) => void;
+  };
   [DialogID.ItemVideoUpload]: { category: AttachmentTypes; persistForm: boolean };
   [DialogID.CreateEntity]: { baseType: "item"; product?: BarcodeProduct; subItem?: true } | { baseType: "location" };
   [DialogID.ProductImport]?: { barcode?: string };
@@ -103,7 +109,6 @@ export type DialogParamsMap = {
 export type DialogResultMap = {
   [DialogID.ItemImage]?: { action: "delete"; id: string };
   [DialogID.ItemPdf]?: { action: "delete"; id: string };
-  [DialogID.ItemVideo]?: { action: "delete"; id: string };
   [DialogID.EditMaintenance]?: boolean;
   [DialogID.ItemChangeDetails]?: boolean;
   [DialogID.WipeInventory]?: { wipeTags: boolean; wipeLocations: boolean; wipeMaintenance: boolean };

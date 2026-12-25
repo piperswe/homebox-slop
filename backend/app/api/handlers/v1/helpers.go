@@ -57,12 +57,13 @@ func allowSlowUpload(w http.ResponseWriter, r *http.Request) {
 
 // videoContentType returns the type to serve a video attachment as, or "" when
 // the attachment is not a video. Rows stored before video sniffing have
-// application/octet-stream, so those fall back to the file name.
+// application/octet-stream, and every Ogg file is detected as application/ogg,
+// so those fall back to the file name.
 func videoContentType(mimeType, title string) string {
 	if strings.HasPrefix(mimeType, "video/") {
 		return mimeType
 	}
-	if mimeType != "" && mimeType != "application/octet-stream" {
+	if mimeType != "" && mimeType != "application/octet-stream" && mimeType != "application/ogg" {
 		return ""
 	}
 	switch strings.ToLower(filepath.Ext(title)) {

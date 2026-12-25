@@ -57,6 +57,8 @@ func TestVideoContentType(t *testing.T) {
 		{"application/octet-stream", "IMG_1.MOV", "video/quicktime"},
 		{"", "clip.3gp", "video/3gpp"},
 		{"application/octet-stream", "data.bin", ""},
+		{"application/ogg", "clip.ogv", "video/ogg"},
+		{"application/ogg", "song.ogg", ""},
 		{"application/pdf", "trick.mp4", ""},
 		{"text/html; charset=utf-8", "trick.mp4", ""},
 	}

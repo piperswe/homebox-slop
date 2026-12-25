@@ -122,8 +122,12 @@
     }, [] as Photo[]);
   });
 
+  // Replaced rather than mutated: useAsyncData's data is only shallowly reactive.
   function removeAttachment(attachmentId: string) {
-    location.value!.attachments = location.value!.attachments.filter(a => a.id !== attachmentId);
+    location.value = {
+      ...location.value!,
+      attachments: location.value!.attachments.filter(a => a.id !== attachmentId),
+    };
   }
 
   function openImageDialog(img: Photo, entityId: string) {
@@ -138,7 +142,7 @@
       },
       onClose: result => {
         if (result?.action === "delete") {
-          location.value!.attachments = location.value!.attachments.filter(a => a.id !== result.id);
+          removeAttachment(result.id);
         }
       },
     });

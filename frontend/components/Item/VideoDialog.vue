@@ -13,11 +13,13 @@
   const { t } = useI18n();
   const confirm = useConfirm();
 
-  const { closeDialog, registerOpenDialogCallback } = useDialog();
+  const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
 
   const api = useUserApi();
 
   const video = reactive({ attachmentId: "", itemId: "", title: "", src: "", failed: false });
+
+  let onDeleted: (attachmentId: string) => void = () => {};
 
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ItemVideo, params => {
@@ -26,29 +28,35 @@
       video.title = params.title;
       video.src = api.authURL(`/entities/${params.itemId}/attachments/${params.attachmentId}`);
       video.failed = false;
+      onDeleted = params.onDeleted;
     });
 
     onUnmounted(cleanup);
   });
 
   async function deleteAttachment() {
+    // Captured now: the viewer can be closed and reopened on another video
+    // while the confirmation or the request is pending.
+    const { itemId, attachmentId } = video;
+    const notify = onDeleted;
+
     const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
 
     if (confirmed.isCanceled) {
       return;
     }
 
-    const { error } = await api.items.attachments.delete(video.itemId, video.attachmentId);
+    const { error } = await api.items.attachments.delete(itemId, attachmentId);
 
     if (error) {
       toast.error(t("items.toast.failed_delete_attachment"));
       return;
     }
 
-    closeDialog(DialogID.ItemVideo, {
-      action: "delete",
-      id: video.attachmentId,
-    });
+    notify(attachmentId);
+    if (activeDialog.value === DialogID.ItemVideo && video.attachmentId === attachmentId) {
+      closeDialog(DialogID.ItemVideo);
+    }
     toast.success(t("items.toast.attachment_deleted"));
   }
 </script>

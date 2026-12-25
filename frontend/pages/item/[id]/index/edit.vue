@@ -126,7 +126,6 @@
     item.value.attachments = upload.entity.attachments;
     if (upload.persistForm) {
       await saveItem(false);
-      item.value.attachments = upload.entity.attachments;
     }
   });
 
@@ -953,11 +952,11 @@
                         :aria-label="$t('items.edit.view_video')"
                         @click="
                           openDialog(DialogID.ItemVideo, {
-                            params: { itemId: item.id, attachmentId: attachment.id, title: attachment.title },
-                            onClose: result => {
-                              if (result?.action === 'delete') {
-                                item.attachments = item.attachments.filter(a => a.id !== result.id);
-                              }
+                            params: {
+                              itemId: item.id,
+                              attachmentId: attachment.id,
+                              title: attachment.title,
+                              onDeleted: id => (item.attachments = item.attachments.filter(a => a.id !== id)),
                             },
                           })
                         "
