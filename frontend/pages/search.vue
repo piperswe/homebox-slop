@@ -197,13 +197,19 @@
   let restoreFailed = false;
 
   async function restoreFilters() {
-    await Promise.all([
+    await Promise.allSettled([
       locationsStore.ensureLocationsFetched(),
       tagStore.ensureAllTagsFetched(),
       entityTypeStore.ensureFetched(),
     ]);
-    // These stores resolve even when the server answered with an error.
-    if ((qLoc.value.length && locationsStore.Locations === null) || (qTag.value.length && tagStore.allTags === null)) {
+    // A store that failed to load only matters if the URL filters by it. An
+    // absent parameter reads as [undefined].
+    const lost = (ids: string[], loaded: unknown) => loaded === null && ids.some(Boolean);
+    if (
+      lost(qLoc.value, locationsStore.Locations) ||
+      lost(qTag.value, tagStore.allTags) ||
+      lost(qEntityType.value, entityTypeStore.types)
+    ) {
       throw new Error("filters could not be restored");
     }
     if (qLoc) {
@@ -599,6 +605,8 @@
     jumpSequence++;
     pendingJump = null;
   }
+  // A count that returns after leaving must not push a search onto the next page.
+  onUnmounted(cancelJump);
 
   // Everything that changes which results there are, or their order.
   const filterKey = computed(() => JSON.stringify(searchOptions(0)));

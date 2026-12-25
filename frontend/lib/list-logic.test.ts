@@ -21,6 +21,8 @@ describe("alphabet", () => {
     expect(jumpIndex(names, "B")).toBe(2);
     expect(jumpIndex(names, "Z")).toBe(4);
     expect(jumpIndex([], "A")).toBe(-1);
+    expect(jumpIndex([], "#")).toBe(-1);
+    expect(jumpIndex(["apple", "banana"], "#")).toBe(0);
   });
 
   // 2 digit names, 3 a, 4 b, 1 z

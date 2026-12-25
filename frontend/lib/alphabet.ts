@@ -22,7 +22,9 @@ export function jumpIndex(names: string[], letter: string): number {
     const key = alphaKey(name);
     return letter === "#" ? key === "#" : key !== "#" && key >= letter;
   });
-  return index === -1 ? names.length - 1 : index;
+  if (index !== -1) return index;
+  // "#" leads an ascending list, so without such names it means the top.
+  return letter === "#" ? Math.min(0, names.length - 1) : names.length - 1;
 }
 
 /**
