@@ -200,13 +200,14 @@
   const edit = shallowRef<ProductEditRequest | null>(null);
   const comparedImage = ref<string | null>(null);
   let comparedBarcode: ProductBarcode | null = null;
-  let scanned: ProductBarcode | null = null;
+  // Reactive: a scan may repeat the typed digits and still mean another symbology.
+  const scanned = shallowRef<ProductBarcode | null>(null);
   let draft = false;
   let pendingLookup: AbortController | null = null;
 
   /** The scanner's own reading (which knows a UPC-E) while the text is unchanged. */
   const barcodeFromInput = computed(() =>
-    scanned && input.value === scanned.raw ? scanned : parseProductBarcode(input.value)
+    scanned.value && input.value === scanned.value.raw ? scanned.value : parseProductBarcode(input.value)
   );
   /** The barcode the listed products were looked up with. */
   const searched = shallowRef<ProductBarcode | null>(null);
@@ -245,7 +246,7 @@
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ProductImport, params => {
       reset();
-      scanned = params?.barcode ?? null;
+      scanned.value = params?.barcode ?? null;
       input.value = params?.barcode?.raw ?? params?.input ?? "";
       draft = !!params?.draft;
       edit.value = params?.edit ?? null;

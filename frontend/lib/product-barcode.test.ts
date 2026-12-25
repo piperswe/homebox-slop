@@ -87,6 +87,17 @@ describe("managed fields", () => {
     expect(normalizeProductBarcodeFields(legacy, snapshotProductBarcode(legacy))).toBe(legacy);
   });
 
+  it("restores the stored raw value when an applied lookup is undone", () => {
+    const applied = parseProductBarcode("4006381333931")!;
+    const stored = setProductBarcode([], "036000291452", "0036000291452");
+    const scanned = setProductBarcode(stored, applied.code, applied.raw);
+    const undone = upsertTextField(scanned, PRODUCT_BARCODE_FIELD, "036000291452");
+    expect(normalizeProductBarcodeFields(undone, snapshotProductBarcode(stored), applied)).toEqual(stored);
+
+    const cleared = upsertTextField(setProductBarcode([], applied.code, applied.raw), PRODUCT_BARCODE_FIELD, "");
+    expect(normalizeProductBarcodeFields(cleared, snapshotProductBarcode([]), applied)).toEqual([]);
+  });
+
   it("refuses a changed invalid value and drops a cleared one", () => {
     expect(save("123")).toBeNull();
     expect(save("")).toEqual([other]);

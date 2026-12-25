@@ -133,6 +133,7 @@
     // Take the server's copy, with ids for new fields, if saving changed the barcode.
     if (sent !== item.value.fields) item.value.fields = splitManaged(stored).others;
     savedBarcode = snapshotProductBarcode(stored);
+    appliedBarcode = null;
   }
 
   const saveItem = (redirect: boolean) => boxCode.serially(() => putItem(redirect));

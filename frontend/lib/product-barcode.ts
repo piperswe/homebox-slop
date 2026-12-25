@@ -119,7 +119,12 @@ export function normalizeProductBarcodeFields(
   applied: ProductBarcode | null = null
 ): EntityFieldData[] | null {
   const value = fieldValue(fields, PRODUCT_BARCODE_FIELD);
-  if (value === loaded.value) return fields;
+  if (value === loaded.value) {
+    // A lookup that was applied and then undone by hand leaves its raw value behind.
+    if (!applied || fieldValue(fields, PRODUCT_BARCODE_RAW_FIELD) === loaded.raw) return fields;
+    if (loaded.raw) return upsertTextField(fields, PRODUCT_BARCODE_RAW_FIELD, loaded.raw);
+    return fields.filter(f => f.name !== PRODUCT_BARCODE_RAW_FIELD && (value || f.name !== PRODUCT_BARCODE_FIELD));
+  }
   if (!value.trim()) return setProductBarcode(fields, "", "");
 
   const parsed = parseProductBarcode(value);
