@@ -1,0 +1,24 @@
+frontend/nuxt.config.ts
+  s_6674a19935cb83::t_cc85a401a84344 87-90
+frontend/lib/overview/api-cache.test.ts
+  s_6674a19935cb83::t_cc85a401a84344 7,17-23
+  s_6674a19935cb83::t_dcb040cfe64109 24
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_6674a19935cb83::t_cc85a401a84344 415-420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38f5dfa0550274e2078c5d6b235c4c71a5f13ec3",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
