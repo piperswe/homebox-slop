@@ -18,6 +18,12 @@
   import SearchFilter from "~/components/Search/Filter.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import type { LocationQueryRaw } from "vue-router";
+  import AlphabetJumpRail from "@/components/global/AlphabetJumpRail.vue";
+  import SearchActiveFilters from "~/components/Search/ActiveFilters.vue";
+  import { pagePosition, scrollBelowHeader, serverJumpOffset } from "~/lib/alphabet";
+  import { showAlphabetRail } from "~/lib/list-settings";
+  import { filterChips, insuredParam, parseFieldParams, type FilterChip } from "~/lib/search-filters";
+  import type { ItemsQuery } from "~~/lib/api/classes/items";
 
   const { t } = useI18n();
 
@@ -167,6 +173,7 @@
   const fieldSelector = useOptionalRouteQuery("fieldSelector", false);
   const negateTags = useOptionalRouteQuery("negateTags", false);
   const matchAllTags = useOptionalRouteQuery("matchAllTags", false);
+  const insured = useOptionalRouteQuery("insured", "all");
   const onlyWithoutPhoto = useOptionalRouteQuery("onlyWithoutPhoto", false);
   const onlyWithPhoto = useOptionalRouteQuery("onlyWithPhoto", false);
   const orderBy = useOptionalRouteQuery("orderBy", "relevance");
@@ -204,9 +211,8 @@
     queryParamsInitialized.value = true;
     searchLocked.value = false;
 
-    const qFields = route.query.fields as string[];
-    if (qFields) {
-      fieldTuples.value = qFields.map(f => f.split("=") as [string, string]);
+    if (route.query.fields) {
+      fieldTuples.value = parseFieldParams(route.query.fields);
 
       for (const t of fieldTuples.value) {
         if (t[0] && t[1]) {
@@ -347,6 +353,13 @@
     }
   });
 
+  watch(insured, (newV, oldV) => {
+    if (newV !== oldV) {
+      page.value = 1;
+      search();
+    }
+  });
+
   watch(
     () => useRoute().query.q,
     (newV, oldV) => {
@@ -372,20 +385,46 @@
     return data;
   }
 
+  function completeFields() {
+    return fieldTuples.value.filter(t => t[0] && t[1]).map(t => `${t[0]}=${t[1]}`);
+  }
+
+  function searchOptions(forPage = page.value): ItemsQuery {
+    return {
+      q: query.value || "",
+      parentIds: locIDs.value,
+      entityTypeIds: effectiveEntityTypeIDs.value,
+      tags: tagIDs.value,
+      negateTags: negateTags.value,
+      matchAllTags: matchAllTags.value,
+      onlyWithoutPhoto: onlyWithoutPhoto.value,
+      onlyWithPhoto: onlyWithPhoto.value,
+      includeArchived: includeArchived.value,
+      page: forPage,
+      pageSize: pageSize.value,
+      orderBy: orderBy.value,
+      orderDirection: orderDirection.value,
+      fields: completeFields(),
+      // Added only when set: the URL builder would send "undefined" otherwise.
+      ...(insuredParam(insured.value) !== undefined && { insured: insuredParam(insured.value) }),
+    };
+  }
+
+  // Only the latest search may write its results; an older, slower one is dropped.
+  let searchSequence = 0;
+  // The options of the results on screen.
+  let shownKey = "";
+
   async function search() {
     if (searchLocked.value) {
       return;
     }
 
+    const sequence = ++searchSequence;
     loading.value = true;
 
-    const fields = [];
-
-    for (const t of fieldTuples.value) {
-      if (t[0] && t[1]) {
-        fields.push(`${t[0]}=${t[1]}`);
-      }
-    }
+    const options = searchOptions();
+    const key = JSON.stringify(options);
 
     const push_query: Record<string, string | string[] | number | boolean | undefined> = {
       archived: includeArchived.value,
@@ -394,6 +433,7 @@
       matchAllTags: matchAllTags.value,
       onlyWithoutPhoto: onlyWithoutPhoto.value,
       onlyWithPhoto: onlyWithPhoto.value,
+      insured: insured.value,
       orderBy: orderBy.value,
       orderDirection: orderDirection.value,
       page: page.value,
@@ -401,7 +441,7 @@
       loc: locIDs.value,
       tag: tagIDs.value,
       entityTypeIds: entityTypeIDs.value,
-      fields: fields,
+      fields: completeFields(),
     };
 
     for (const key in push_query) {
@@ -425,38 +465,30 @@
     }
 
     await router.push({ query: push_query as LocationQueryRaw });
+    if (sequence !== searchSequence) {
+      return;
+    }
 
-    const searchOptions = {
-      q: query.value || "",
-      parentIds: locIDs.value,
-      entityTypeIds: effectiveEntityTypeIDs.value,
-      tags: tagIDs.value,
-      negateTags: negateTags.value,
-      matchAllTags: matchAllTags.value,
-      onlyWithoutPhoto: onlyWithoutPhoto.value,
-      onlyWithPhoto: onlyWithPhoto.value,
-      includeArchived: includeArchived.value,
-      page: page.value,
-      pageSize: pageSize.value,
-      orderBy: orderBy.value,
-      orderDirection: orderDirection.value,
-      fields,
-    };
     const { data, error } = queryImage.value
       ? await api.items.searchImage(
           queryImage.value,
-          { ...searchOptions, q: undefined },
+          { ...options, q: undefined },
           queryROI.value
             ? [queryROI.value.x, queryROI.value.y, queryROI.value.width, queryROI.value.height].join(",")
             : undefined
         )
-      : await api.items.getAll(searchOptions);
+      : await api.items.getAll(options);
+
+    if (sequence !== searchSequence) {
+      return;
+    }
 
     function resetItems() {
       page.value = Math.max(1, page.value - 1);
       loading.value = false;
       total.value = 0;
       items.value = [];
+      shownKey = "";
     }
 
     if (error) {
@@ -472,9 +504,88 @@
 
     total.value = data.total;
     items.value = data.items;
+    shownKey = key;
 
     loading.value = false;
     initialSearch.value = false;
+
+    if (pendingJump?.key === key) {
+      const { index } = pendingJump;
+      pendingJump = null;
+      await scrollToResult(index);
+    }
+  }
+
+  // A-Z jump rail. The results are paged by the server, so a letter is found by
+  // asking how many names sort before it.
+  const results = ref<HTMLElement | null>(null);
+  let jumpSequence = 0;
+  let pendingJump: { key: string; index: number } | null = null;
+
+  const showRail = computed(
+    () =>
+      !queryImage.value &&
+      !byAssetId.value &&
+      // Relevance without a search term is name order.
+      (orderBy.value === "name" || (orderBy.value === "relevance" && !query.value)) &&
+      showAlphabetRail(total.value, preferences.value.alphabetRailThreshold)
+  );
+
+  function cancelJump() {
+    jumpSequence++;
+    pendingJump = null;
+  }
+
+  // Everything that changes which results there are, or their order.
+  const filterKey = computed(() => JSON.stringify(searchOptions(0)));
+  watch([filterKey, queryImage, queryROI], cancelJump);
+
+  async function scrollToResult(index: number) {
+    await nextTick();
+    const row = results.value?.querySelectorAll<HTMLElement>("[data-list-row]")[index];
+    if (row) scrollBelowHeader(row);
+  }
+
+  async function jumpToLetter(letter: string) {
+    cancelJump();
+    const sequence = jumpSequence;
+    const tapped = { filters: filterKey.value, page: page.value };
+
+    let offset: number;
+    try {
+      offset = await serverJumpOffset(
+        letter,
+        orderDirection.value === "desc" ? "desc" : "asc",
+        total.value,
+        async value => {
+          const { data, error } = await api.items.getAll({
+            ...searchOptions(1),
+            pageSize: 1,
+            nameBefore: value,
+          });
+          if (error) throw new Error("count failed");
+          return data.total;
+        }
+      );
+    } catch {
+      toast.error(t("items.toast.failed_search_items"));
+      return;
+    }
+
+    if (sequence !== jumpSequence || tapped.filters !== filterKey.value || tapped.page !== page.value) {
+      return;
+    }
+
+    const target = pagePosition(offset, pageSize.value);
+    const key = JSON.stringify(searchOptions(target.page));
+    if (key === shownKey) {
+      await scrollToResult(target.index);
+      return;
+    }
+
+    pendingJump = { key, index: target.index };
+    page.value = target.page;
+    await search();
   }
 
   watchDebounced([page, pageSize, query, selectedTags, selectedLocations, selectedEntityTypes], search, {
@@ -483,14 +594,6 @@
   });
 
   async function submit() {
-    // Set URL Params
-    const fields = [];
-    for (const t of fieldTuples.value) {
-      if (t[0] && t[1]) {
-        fields.push(`${t[0]}=${t[1]}`);
-      }
-    }
-
     // Reset Pagination
     page.value = 1;
 
@@ -498,16 +601,96 @@
     await search();
   }
 
-  async function reset() {
-    // Set URL Params
-    const fields = [];
-    for (const t of fieldTuples.value) {
-      if (t[0] && t[1]) {
-        fields.push(`${t[0]}=${t[1]}`);
-      }
-    }
-
+  /** Changes several filters at once and searches from the first page. */
+  async function applyFilterChange(change: () => void) {
+    searchLocked.value = true;
+    change();
+    page.value = 1;
+    // Let the filters' watchers run while searching is locked.
+    await nextTick();
+    searchLocked.value = false;
     await search();
+  }
+
+  function dropImage() {
+    queryImage.value = null;
+    queryROI.value = null;
+    revokePreview();
+  }
+
+  function clearFilters() {
+    dropImage();
+    query.value = "";
+    selectedLocations.value = [];
+    selectedTags.value = [];
+    selectedEntityTypes.value = [];
+    fieldTuples.value = [];
+    fieldSelector.value = false;
+    includeArchived.value = false;
+    insured.value = "all";
+    onlyWithPhoto.value = false;
+    onlyWithoutPhoto.value = false;
+    negateTags.value = false;
+    matchAllTags.value = false;
+  }
+
+  async function reset() {
+    await applyFilterChange(() => {
+      clearFilters();
+      orderBy.value = "relevance";
+      orderDirection.value = "asc";
+    });
+  }
+
+  const chips = computed(() =>
+    filterChips({
+      query: query.value,
+      image: !!queryImage.value,
+      locations: selectedLocations.value,
+      tags: selectedTags.value,
+      entityTypes: selectedEntityTypes.value,
+      includeArchived: includeArchived.value,
+      insured: insured.value,
+      onlyWithPhoto: onlyWithPhoto.value,
+      onlyWithoutPhoto: onlyWithoutPhoto.value,
+      negateTags: negateTags.value,
+      matchAllTags: matchAllTags.value,
+      fields: fieldTuples.value,
+    })
+  );
+
+  const toggleRefs = { includeArchived, onlyWithPhoto, onlyWithoutPhoto, negateTags, matchAllTags };
+
+  async function removeFilter(chip: FilterChip) {
+    await applyFilterChange(() => {
+      switch (chip.type) {
+        case "query":
+          query.value = "";
+          break;
+        case "image":
+          dropImage();
+          break;
+        // Replaced, not spliced: the search watches the arrays themselves.
+        case "location":
+          selectedLocations.value = selectedLocations.value.filter(l => l.id !== chip.id);
+          break;
+        case "tag":
+          selectedTags.value = selectedTags.value.filter(t => t.id !== chip.id);
+          break;
+        case "entityType":
+          selectedEntityTypes.value = selectedEntityTypes.value.filter(t => t.id !== chip.id);
+          break;
+        case "insured":
+          insured.value = "all";
+          break;
+        case "toggle":
+          toggleRefs[chip.toggle].value = false;
+          break;
+        case "field":
+          fieldTuples.value.splice(chip.index, 1);
+          break;
+      }
+    });
   }
 
   const pagination = proxyRefs({
@@ -515,6 +698,7 @@
     pageSize,
     totalSize: total,
     setPage: (newPage: number) => {
+      cancelJump();
       page.value = newPage;
     },
   });
@@ -559,7 +743,7 @@
 </script>
 
 <template>
-  <BaseContainer>
+  <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
     <h1 class="sr-only">{{ $t("menu.search") }}</h1>
     <div v-if="locations && tags">
       <div class="flex flex-wrap items-end gap-4 md:flex-nowrap">
@@ -652,6 +836,19 @@
               <Switch v-model="onlyWithPhoto" class="ml-auto" />
               <div class="grow" />
               <span class="text-right"> {{ $t("items.only_with_photo") }} </span>
+            </Label>
+            <Label class="flex flex-col gap-2">
+              <span class="text-right"> {{ $t("items.insured_filter") }} </span>
+              <Select v-model="insured">
+                <SelectTrigger :aria-label="$t('items.insured_filter')">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all"> {{ $t("items.insured_all") }} </SelectItem>
+                  <SelectItem value="yes"> {{ $t("items.filters.insured_only") }} </SelectItem>
+                  <SelectItem value="no"> {{ $t("items.filters.uninsured_only") }} </SelectItem>
+                </SelectContent>
+              </Select>
             </Label>
             <Label class="flex cursor-pointer flex-col gap-2">
               <span class="text-right">
@@ -799,7 +996,9 @@
       </div>
     </div>
 
-    <section>
+    <SearchActiveFilters :chips="chips" @remove="removeFilter" @clear="applyFilterChange(clearFilters)" />
+
+    <section ref="results">
       <ItemViewSelectable
         :title="$t('global.results')"
         :items="items"
@@ -809,5 +1008,7 @@
         @refresh="async () => search()"
       />
     </section>
+
+    <AlphabetJumpRail v-if="showRail" @jump="jumpToLetter" />
   </BaseContainer>
 </template>

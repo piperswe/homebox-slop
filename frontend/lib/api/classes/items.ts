@@ -33,6 +33,9 @@ export type ItemsQuery = {
   onlyWithPhoto?: boolean;
   q?: string;
   fields?: string[];
+  insured?: boolean;
+  /** Only names sorting before this, ignoring case. */
+  nameBefore?: string;
 };
 
 export type LocationsQuery = {

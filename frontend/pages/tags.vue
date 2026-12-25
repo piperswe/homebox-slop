@@ -11,6 +11,12 @@
   import BaseCard from "@/components/Base/Card.vue";
   import TagTreeRoot from "~/components/Tag/Tree/Root.vue";
   import type { TagTreeItem } from "~/components/Tag/Tree/types";
+  import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
+  import AlphabetJumpRail from "@/components/global/AlphabetJumpRail.vue";
+  import ListControls from "@/components/global/ListControls.vue";
+  import { availableLetters, jumpIndex, scrollBelowHeader } from "~/lib/alphabet";
+  import { countNodes, prepareTree, type ListSort } from "~/lib/list-controls";
+  import { showAlphabetRail } from "~/lib/list-settings";
 
   definePageMeta({
     middleware: ["auth"],
@@ -24,7 +30,7 @@
 
   const api = useUserApi();
 
-  const { data: allTags } = useAsyncData(async () => {
+  const { data: allTags, refresh } = useAsyncData(async () => {
     const { data, error } = await api.tags.getAll();
 
     if (error) {
@@ -33,6 +39,10 @@
 
     return data;
   });
+
+  // Item counts change with both.
+  onServerEvent(ServerEvent.EntityMutation, () => void refresh());
+  onServerEvent(ServerEvent.TagMutation, () => void refresh());
 
   function buildTagTree(tags: TagOut[]): TagTreeItem[] {
     const nodes = new Map<string, TagTreeItem>();
@@ -75,6 +85,37 @@
 
   const tagTreeId = "tagTree";
   const treeState = useTreeState(tagTreeId);
+
+  // Kept across visits, like the tree's expanded state.
+  const listQuery = useState("tags.query", () => "");
+  const listSort = useState<ListSort>("tags.sort", () => "name");
+  const hideEmpty = useState("tags.hideEmpty", () => false);
+
+  const shownTree = computed(() =>
+    prepareTree(tree.value, {
+      query: listQuery.value,
+      sort: listSort.value,
+      hideEmpty: hideEmpty.value,
+      // The server's count already covers the tags underneath.
+      count: node => node.itemCount ?? 0,
+    })
+  );
+  const filtered = computed(() => listQuery.value.trim() !== "" || hideEmpty.value);
+
+  const preferences = useViewPreferences();
+  const showRail = computed(
+    () =>
+      listSort.value === "name" &&
+      showAlphabetRail(countNodes(shownTree.value), preferences.value.alphabetRailThreshold)
+  );
+  const rootNames = computed(() => shownTree.value.map(node => node.name));
+  const list = ref<HTMLElement | null>(null);
+
+  function jumpTo(letter: string) {
+    const rows = list.value?.querySelectorAll<HTMLElement>("[data-rail-item]");
+    const row = rows?.[jumpIndex(rootNames.value, letter)];
+    if (row) scrollBelowHeader(row);
+  }
 
   const route = useRouter();
 
@@ -125,7 +166,7 @@
 </script>
 
 <template>
-  <BaseContainer>
+  <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
     <div class="mb-2 flex justify-between">
       <BaseSectionHeader as="h1">{{ $t("global.tags") }}</BaseSectionHeader>
       <div>
@@ -168,10 +209,19 @@
       </div>
     </div>
 
+    <ListControls
+      v-model:query="listQuery"
+      v-model:sort="listSort"
+      v-model:hide-empty="hideEmpty"
+      :search-label="$t('tags.search')"
+      :hide-empty-label="$t('tags.hide_empty')"
+    />
+
     <BaseCard>
-      <div class="p-2">
-        <TagTreeRoot v-if="tree && Array.isArray(tree)" :tags="tree" :tree-id="tagTreeId" />
+      <div ref="list" class="p-2">
+        <TagTreeRoot :tags="shownTree" :tree-id="tagTreeId" :filtered="filtered" />
       </div>
     </BaseCard>
+    <AlphabetJumpRail v-if="showRail" live :available="availableLetters(rootNames)" @jump="jumpTo" />
   </BaseContainer>
 </template>

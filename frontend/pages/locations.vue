@@ -14,6 +14,11 @@
   import BaseCard from "@/components/Base/Card.vue";
   import { createLiveTree } from "~/components/Location/Tree/live-tree";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
+  import AlphabetJumpRail from "@/components/global/AlphabetJumpRail.vue";
+  import ListControls from "@/components/global/ListControls.vue";
+  import { availableLetters, jumpIndex, scrollBelowHeader } from "~/lib/alphabet";
+  import { countNodes, countTreeItems, onlyLocations, prepareTree, type ListSort } from "~/lib/list-controls";
+  import { showAlphabetRail } from "~/lib/list-settings";
 
   const { t } = useI18n();
 
@@ -45,6 +50,41 @@
 
   const treeState = useTreeState(locationTreeId);
   const showItems = useShowItems(locationTreeId);
+
+  // Kept across visits, like the tree's expanded state.
+  const listQuery = useState("locations.query", () => "");
+  const listSort = useState<ListSort>("locations.sort", () => "name");
+  const hideEmpty = useState("locations.hideEmpty", () => false);
+
+  // Counted over the whole tree, so hiding items doesn't empty every location.
+  // Archived items are in the tree, so they count too.
+  const counts = computed(() => countTreeItems(tree.value ?? []));
+  const shownTree = computed(() => {
+    if (!tree.value) return null;
+    return prepareTree(showItems.value ? tree.value : onlyLocations(tree.value), {
+      query: listQuery.value,
+      sort: listSort.value,
+      hideEmpty: hideEmpty.value,
+      count: node => counts.value.get(node.id) ?? 0,
+      isEntry: node => node.type === "location",
+    });
+  });
+  const filtered = computed(() => listQuery.value.trim() !== "" || hideEmpty.value);
+
+  const preferences = useViewPreferences();
+  const showRail = computed(
+    () =>
+      listSort.value === "name" &&
+      showAlphabetRail(countNodes(shownTree.value ?? []), preferences.value.alphabetRailThreshold)
+  );
+  const rootNames = computed(() => (shownTree.value ?? []).map(node => node.name));
+  const list = ref<HTMLElement | null>(null);
+
+  function jumpTo(letter: string) {
+    const rows = list.value?.querySelectorAll<HTMLElement>("[data-rail-item]");
+    const row = rows?.[jumpIndex(rootNames.value, letter)];
+    if (row) scrollBelowHeader(row);
+  }
 
   const route = useRouter();
 
@@ -112,7 +152,7 @@
 </script>
 
 <template>
-  <BaseContainer>
+  <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
     <div class="mb-2 flex justify-between">
       <BaseSectionHeader as="h1"> {{ $t("menu.locations") }} </BaseSectionHeader>
       <div>
@@ -171,15 +211,25 @@
         </TooltipProvider>
       </div>
     </div>
+    <ListControls
+      v-model:query="listQuery"
+      v-model:sort="listSort"
+      v-model:hide-empty="hideEmpty"
+      :search-label="$t('locations.search')"
+      :hide-empty-label="$t('locations.hide_empty')"
+    />
     <BaseCard>
-      <div class="p-2">
+      <div ref="list" class="p-2">
         <LocationTreeRoot
-          v-if="tree && Array.isArray(tree)"
-          :locs="tree"
+          v-if="shownTree"
+          :locs="shownTree"
           :tree-id="locationTreeId"
           :show-items="showItems"
+          :filtered="filtered"
+          :counts="counts"
         />
       </div>
     </BaseCard>
+    <AlphabetJumpRail v-if="showRail" live :available="availableLetters(rootNames)" @jump="jumpTo" />
   </BaseContainer>
 </template>
