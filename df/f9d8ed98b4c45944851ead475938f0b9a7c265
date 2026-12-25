@@ -1,0 +1,95 @@
+frontend/components/Item/View/table/data-table.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 28,235
+frontend/components/Item/Card.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 31,111-112,116,150-155
+  s_dfe69e00001d4f::t_6da6698b0a8742 2
+  s_dfe69e00001d4f::t_1b69e68e5852c2 32-33
+  s_dfe69e00001d4f::t_0c08cf60879ecc 156
+frontend/components/Search/ActiveFilters.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 2-4,6,8-11,13,15-21,23-41,63
+  s_dfe69e00001d4f::t_1b69e68e5852c2 1,5,7,12,14,22,42-62,64-68
+frontend/pages/locations.vue
+  s_dfe69e00001d4f::t_1b69e68e5852c2 70-71,88,214-220,222,224-225,228-229
+  s_dfe69e00001d4f::t_546560ecdc3943 17-21,54-69,72-87,155,233
+frontend/lib/list-controls.ts
+  s_dfe69e00001d4f::t_897429a8e724c7 1-7,12-22,27-34,36-39,41-68,70-77,79-94,97
+  s_dfe69e00001d4f::t_eea9e5dc36ad8f 8-11,23-26
+  s_dfe69e00001d4f::t_546560ecdc3943 35,40,69,78,95-96
+frontend/components/Location/Tree/Node.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 4,12,14,41,44-47,84
+  s_dfe69e00001d4f::t_32950936565a8d 18
+  s_dfe69e00001d4f::t_1b69e68e5852c2 85-86,90,95
+frontend/components/Location/Tree/Root.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 12-14,50
+  s_dfe69e00001d4f::t_1b69e68e5852c2 25,31-40,42-45,49
+  s_dfe69e00001d4f::t_32950936565a8d 30,41
+frontend/pages/tags.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 14-19,33,43-46,89-117,169,222,225
+  s_dfe69e00001d4f::t_eea9e5dc36ad8f 118
+  s_dfe69e00001d4f::t_1b69e68e5852c2 212-219,221
+  s_dfe69e00001d4f::t_e04cebb952d51a 119
+frontend/components/global/AlphabetJumpRail.vue
+  s_dfe69e00001d4f::t_1b69e68e5852c2 1,12,51-67,69-82
+  s_dfe69e00001d4f::t_546560ecdc3943 2-11,13-50,68
+frontend/components/Profile/ListSettings.vue
+  s_dfe69e00001d4f::t_1b69e68e5852c2 1,9,11,21-40,42-46,48-52,55-60,62-66,68,70-80
+  s_dfe69e00001d4f::t_546560ecdc3943 2-8,10,12-20,41,47,53-54,61,67,69
+frontend/lib/search-filters.ts
+  s_dfe69e00001d4f::t_546560ecdc3943 22,37,85-86,89
+  s_dfe69e00001d4f::t_897429a8e724c7 1-21,23-26,33-36,38-84,87-88,90-91
+  s_dfe69e00001d4f::t_eea9e5dc36ad8f 27-32
+frontend/components/Item/View/table/table-view.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 54
+frontend/pages/search.vue
+  s_dfe69e00001d4f::t_6da6698b0a8742 542,547,578,663,840-846,850-852,1000-1001,1011-1012
+  s_dfe69e00001d4f::t_32950936565a8d 409,662,847-849
+  s_dfe69e00001d4f::t_546560ecdc3943 21-26,176,214-215,356-362,388-408,410-417,423,426-427,436,444,468-470,475,480-484,491,507,511-516,518-536,538-541,543-546,548-577,579-588,604-636,638-643,645-661,664-693,701,746,999
+  s_dfe69e00001d4f::t_eea9e5dc36ad8f 517,537
+frontend/lib/api/classes/items.ts
+  s_dfe69e00001d4f::t_6da6698b0a8742 36-38
+frontend/components/Tag/Tree/Root.vue
+  s_dfe69e00001d4f::t_1b69e68e5852c2 23,29-37,39-43,47
+  s_dfe69e00001d4f::t_546560ecdc3943 11-12,38
+  s_dfe69e00001d4f::t_32950936565a8d 17,28
+frontend/lib/card-subtitle.ts
+  s_dfe69e00001d4f::t_546560ecdc3943 6
+  s_dfe69e00001d4f::t_897429a8e724c7 1-5,7-21
+frontend/lib/list-logic.test.ts
+  s_dfe69e00001d4f::t_546560ecdc3943 3,5,7,14,28,66,70,82,99,162,176,180,203
+  s_dfe69e00001d4f::t_897429a8e724c7 1-2,4,6,8-13,15-27,29-65,67-69,71-81,83-98,100-161,163-175,177-179,181-202,204-210
+frontend/composables/use-preferences.ts
+  s_dfe69e00001d4f::t_1b69e68e5852c2 4-5,46-50,84-86
+frontend/components/Tag/Tree/Node.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 7,12,21,29,32-35,77,81
+frontend/lib/alphabet.ts
+  s_dfe69e00001d4f::t_546560ecdc3943 21,39,49,56
+  s_dfe69e00001d4f::t_897429a8e724c7 1-20,22-38,40-48,50-55,57-64
+frontend/locales/en.json
+  s_dfe69e00001d4f::t_a62f55bb035a85 260-268,1144-1156,1218-1221,1498-1510,1575-1578
+frontend/pages/profile.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 28
+  s_dfe69e00001d4f::t_1b69e68e5852c2 574
+  s_dfe69e00001d4f::t_36a87dcd010d0b 575
+frontend/components/global/ListControls.vue
+  s_dfe69e00001d4f::t_546560ecdc3943 2-6,8,10-12,17,19,23-24
+  s_dfe69e00001d4f::t_1b69e68e5852c2 1,7,9,13-16,18,20-22,25-32
+frontend/lib/list-settings.ts
+  s_dfe69e00001d4f::t_546560ecdc3943 11
+  s_dfe69e00001d4f::t_897429a8e724c7 1-10,12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dff9d8ed98b4c45944851ead475938f0b9a7c265",
+  "prompts": {},
+  "sessions": {
+    "s_dfe69e00001d4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "693c7fbb-541a-4df8-9269-8d099ac3a1aa",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
