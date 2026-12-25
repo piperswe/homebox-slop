@@ -37,7 +37,7 @@
         -->
         <nav
           :aria-label="$t('global.main_navigation')"
-          class="flex size-full min-h-0 flex-col overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)]"
+          class="flex size-full min-h-0 flex-col overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)] [[data-mobile=true]_&]:pl-[env(safe-area-inset-left,0px)]"
         >
           <SidebarHeader class="items-center">
             <SidebarGroupLabel class="text-base group-data-[collapsible=icon]:hidden">{{

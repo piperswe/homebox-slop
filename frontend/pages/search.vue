@@ -520,6 +520,8 @@
   }
 
   onPageRefresh(async () => {
+    // an unfiltered search lists the type ids, so types added elsewhere have to be in first
+    await entityTypeStore.refresh();
     if (!(await search({ keepOnError: true }))) {
       throw new Error("search failed");
     }

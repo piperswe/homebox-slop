@@ -135,6 +135,23 @@ test("pulling down at the top reloads, and a failed reload keeps the page", asyn
   await expect(page.getByText("Shell widget").first()).toBeVisible();
 });
 
+test("an open date picker keeps its date when the date order changes", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/collection/invites");
+  await page.getByRole("button", { name: "Create Invite" }).click();
+  const input = page.getByRole("dialog").getByRole("textbox", { name: /date/i });
+  await expect(input).toHaveValue(/\d/);
+
+  // as when another device changes the setting
+  const current = await (await page.request.get("/api/v1/users/self/settings")).json();
+  const saved = await page.request.put("/api/v1/users/self/settings", {
+    data: { ...current.item, dateFormat: "YYYY-MM-DD" },
+  });
+  expect(saved.ok()).toBeTruthy();
+
+  await expect(input).toHaveValue(/^\d{4}-\d{2}-\d{2} /);
+});
+
 test("the home-screen icons are served", async ({ page }) => {
   for (const [path, type] of [
     ["/apple-touch-icon.png", "image/png"],

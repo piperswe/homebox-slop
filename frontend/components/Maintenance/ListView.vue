@@ -41,6 +41,8 @@
   });
 
   const { data: maintenanceDataList, refresh: refreshList } = useAsyncData(
+    // the collection-wide and per-item lists must not share data
+    `maintenance-list-${props.currentItemId ?? "all"}`,
     async () => {
       const { data } =
         props.currentItemId !== undefined

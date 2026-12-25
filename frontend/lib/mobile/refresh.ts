@@ -21,3 +21,25 @@ export function createRefreshRegistry() {
     },
   };
 }
+
+/**
+ * A RefreshHandler for data held in a ref. `key` names what is being loaded. A
+ * response is dropped if the key changed meanwhile, or if `dispose` was called:
+ * the request outlives its page, whose ref may by then be shared with another.
+ */
+export function createDataRefresh<T>(target: { value: T }, load: () => Promise<T>, key: () => unknown = () => null) {
+  let disposed = false;
+
+  return {
+    async handler() {
+      const before = key();
+      const value = await load();
+      if (!disposed && key() === before) {
+        target.value = value;
+      }
+    },
+    dispose() {
+      disposed = true;
+    },
+  };
+}

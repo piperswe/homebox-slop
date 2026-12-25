@@ -6,6 +6,7 @@
       <div class="flex w-full flex-col gap-1.5">
         <Label class="cursor-pointer">{{ $t("collection.expires_at") }}</Label>
         <VueDatePicker
+          :key="dateOrderKey"
           v-model="form.expiresAt"
           :enable-time-picker="true"
           clearable
@@ -52,12 +53,10 @@
   const isDark = useIsThemeInList(darkThemes);
 
   const preferences = useViewPreferences();
-  // a new function when the date order changes, so the picker redraws its text
-  const formatDateTime = computed(() => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { dateFormat, overrideFormatLocale } = preferences.value;
-    return (date: Date | string | number) => fmtDate(date, "human", "datetime");
-  });
+  // The picker keeps the text it rendered, and loses the date behind it when only the
+  // formatter changes, so a change of date order remounts it.
+  const dateOrderKey = computed(() => `${preferences.value.dateFormat} ${preferences.value.overrideFormatLocale}`);
+  const formatDateTime = (date: Date | string | number) => fmtDate(date, "human", "datetime");
 
   function defaultExpiry(): Date {
     return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);

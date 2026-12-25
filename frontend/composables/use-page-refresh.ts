@@ -1,5 +1,5 @@
 import type { Ref } from "vue";
-import { createRefreshRegistry, type RefreshHandler } from "~~/lib/mobile/refresh";
+import { createDataRefresh, createRefreshRegistry, type RefreshHandler } from "~~/lib/mobile/refresh";
 
 const registry = createRefreshRegistry();
 
@@ -24,16 +24,9 @@ export function unwrap<T>(response: { data: T; error?: unknown }): T {
   return response.data;
 }
 
-/**
- * onPageRefresh for data held in a ref. `key` names what is being loaded, so a
- * response arriving after the page moved on to something else is dropped.
- */
-export function onDataRefresh<T>(target: Ref<T>, load: () => Promise<T>, key: () => unknown = () => null) {
-  onPageRefresh(async () => {
-    const before = key();
-    const value = await load();
-    if (key() === before) {
-      target.value = value;
-    }
-  });
+/** onPageRefresh for data held in a ref; see createDataRefresh. */
+export function onDataRefresh<T>(target: Ref<T>, load: () => Promise<T>, key?: () => unknown) {
+  const { handler, dispose } = createDataRefresh(target, load, key);
+  onPageRefresh(handler);
+  onScopeDispose(dispose);
 }
