@@ -3,7 +3,7 @@
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Detail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
-  import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
+  import type { EntityOut, ItemAttachment } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -80,8 +80,26 @@
     return route.fullPath.split("/").at(-1) !== itemId.value;
   });
 
+  // Created here, in the page that stays mounted across the item's tabs, and
+  // before the first fetch, which reads it.
+  const uploader = useAttachmentUploader(itemId);
+
+  /**
+   * Makes a request answering with the item, keeping any file stored while it
+   * was pending: the answer may have been written before that file was.
+   */
+  async function keepingUploads<R extends { error: boolean; data: EntityOut }>(request: () => Promise<R>): Promise<R> {
+    const seq = uploader.stored.value?.seq ?? 0;
+    const response = await request();
+    if (!response.error) {
+      const missed = uploader.storedSince(seq, response.data.id);
+      response.data = { ...response.data, attachments: withAdded(response.data.attachments, missed) };
+    }
+    return response;
+  }
+
   const { data: item, refresh } = useAsyncData(itemId.value, async () => {
-    const { data, error } = await api.items.get(itemId.value);
+    const { data, error } = await keepingUploads(() => api.items.get(itemId.value));
     if (error) {
       toast.error(t("items.toast.failed_load_item"));
       navigateTo("/home");
@@ -93,8 +111,6 @@
     refresh();
   });
 
-  // Created here, in the page that stays mounted across the item's tabs.
-  const uploader = useAttachmentUploader(itemId);
   watch(uploader.stored, upload => {
     if (upload && item.value?.id === upload.itemId) {
       item.value = { ...item.value, attachments: withAdded(item.value.attachments, [upload.attachment]) };
@@ -121,10 +137,8 @@
       return;
     }
 
-    const resp = await api.items.patch(item.value.id, {
-      id: item.value.id,
-      quantity: newQuantity,
-    });
+    const { id } = item.value;
+    const resp = await keepingUploads(() => api.items.patch(id, { id, quantity: newQuantity }));
 
     if (resp.error) {
       toast.error(t("items.toast.failed_adjust_quantity"));

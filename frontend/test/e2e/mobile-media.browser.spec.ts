@@ -308,7 +308,7 @@ test.describe("mobile media", () => {
     await expect(page.getByRole("button", { name: "View video" })).toHaveCount(0);
   });
 
-  test.describe("behind a proxy", () => {
+  test.describe("with requests intercepted", () => {
     // WebKit does not let page.route see requests from a page with a service worker.
     test.use({ serviceWorkers: "block" });
 
@@ -379,6 +379,53 @@ test.describe("mobile media", () => {
 
       await expect(page.getByRole("listitem").filter({ hasText: "second.webm" })).toBeVisible();
       await expect(first).toHaveCount(0);
+    });
+
+    test("keeps a file stored while the detail page was refreshing", async ({ page, request }) => {
+      const fixture = await seed(request);
+      await login(page, fixture);
+      await page.goto(`/item/${fixture.itemId}`);
+
+      let releaseUpload = () => {};
+      const uploadHeld = new Promise<void>(resolve => (releaseUpload = resolve));
+      await page.route(/\/attachments$/, async route => {
+        await uploadHeld;
+        await route.fallback();
+      });
+      await page.getByTestId("attach-file-input").setInputFiles(video());
+      const editLoaded = page.waitForResponse(r => new URL(r.url()).pathname.endsWith(`/entities/${fixture.itemId}`));
+      await page.getByRole("link", { name: "Edit", exact: true }).click();
+      await editLoaded;
+
+      // The refresh on leaving the edit tab: answered before the upload, delivered after it.
+      const patched = await request.patch(`/api/v1/entities/${fixture.itemId}`, {
+        headers: { Authorization: fixture.token },
+        data: { id: fixture.itemId, quantity: 7 },
+      });
+      expect(patched.ok()).toBe(true);
+      let releaseRefresh = () => {};
+      const refreshHeld = new Promise<void>(resolve => (releaseRefresh = resolve));
+      let refreshAnswered = () => {};
+      const answered = new Promise<void>(resolve => (refreshAnswered = resolve));
+      await page.route(
+        url => url.pathname.endsWith(`/entities/${fixture.itemId}`),
+        async route => {
+          const response = await route.fetch();
+          refreshAnswered();
+          await refreshHeld;
+          await route.fulfill({ response });
+        }
+      );
+      await page.getByRole("link", { name: "Details", exact: true }).click();
+      await answered;
+
+      releaseUpload();
+      await expect(page.getByRole("button", { name: "View video" })).toBeVisible();
+      releaseRefresh();
+
+      // The new quantity shows that the older answer has been applied.
+      await expect(page.getByRole("definition").filter({ hasText: /^7/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "View video" })).toBeVisible();
     });
 
     test("reports a delete cut off by the network", async ({ page, request }) => {
