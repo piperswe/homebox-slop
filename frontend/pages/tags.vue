@@ -24,7 +24,7 @@
 
   const api = useUserApi();
 
-  const { data: allTags } = useAsyncData(async () => {
+  const { data: allTags, pending } = useAsyncData(async () => {
     const { data, error } = await api.tags.getAll();
 
     if (error) {
@@ -34,7 +34,7 @@
     return data;
   });
 
-  onDataRefresh(allTags, async () => unwrap(await api.tags.getAll()));
+  onDataRefresh(allTags, pending, async () => unwrap(await api.tags.getAll()));
 
   function buildTagTree(tags: TagOut[]): TagTreeItem[] {
     const nodes = new Map<string, TagTreeItem>();

@@ -10,7 +10,7 @@ type StatCard = {
 export function statCardData(api: UserClient) {
   const { t } = useI18n();
 
-  const { data: statistics } = useAsyncData(
+  const { data: statistics, pending } = useAsyncData(
     "statistics",
     async () => {
       const { data } = await api.stats.group();
@@ -21,7 +21,7 @@ export function statCardData(api: UserClient) {
     }
   );
 
-  onDataRefresh(statistics, async () => unwrap(await api.stats.group()));
+  onDataRefresh(statistics, pending, async () => unwrap(await api.stats.group()));
 
   return computed(() => {
     return [

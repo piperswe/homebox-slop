@@ -44,7 +44,7 @@
 
   const tagId = computed<string>(() => route.params.id as string);
 
-  const { data: tag } = useAsyncData(tagId.value, async () => {
+  const { data: tag, pending } = useAsyncData(tagId.value, async () => {
     const { data, error } = await api.tags.get(tagId.value);
     if (error) {
       toast.error(t("tags.toast.failed_load_tag"));
@@ -56,6 +56,7 @@
 
   onDataRefresh(
     tag,
+    pending,
     async () => unwrap(await api.tags.get(tagId.value)),
     () => tagId.value
   );
@@ -199,7 +200,11 @@
     updating.value = false;
   }
 
-  const { data: items, refresh: refreshItemList } = useAsyncData(
+  const {
+    data: items,
+    pending: itemsPending,
+    refresh: refreshItemList,
+  } = useAsyncData(
     () => tagId.value + "_item_list",
     async () => {
       if (!tagId.value) {
@@ -229,6 +234,7 @@
   );
   onDataRefresh(
     items,
+    itemsPending,
     async () => unwrap(await api.items.getAll({ tags: [tagId.value] })),
     () => tagId.value
   );

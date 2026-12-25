@@ -40,7 +40,11 @@
     },
   });
 
-  const { data: maintenanceDataList, refresh: refreshList } = useAsyncData(
+  const {
+    data: maintenanceDataList,
+    pending: listPending,
+    refresh: refreshList,
+  } = useAsyncData(
     // the collection-wide and per-item lists must not share data
     `maintenance-list-${props.currentItemId ?? "all"}`,
     async () => {
@@ -57,17 +61,18 @@
   );
 
   // The urgency counts cover every entry, whichever filter the list shows.
-  const { data: allEntries, refresh: refreshSummary } = useAsyncData(
-    `maintenance-summary-${props.currentItemId ?? "all"}`,
-    async () => {
-      const filters = { status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth };
-      const { data, error } =
-        props.currentItemId !== undefined
-          ? await api.items.maintenance.getLog(props.currentItemId, filters)
-          : await api.maintenance.getAll(filters);
-      return error ? null : data;
-    }
-  );
+  const {
+    data: allEntries,
+    pending: summaryPending,
+    refresh: refreshSummary,
+  } = useAsyncData(`maintenance-summary-${props.currentItemId ?? "all"}`, async () => {
+    const filters = { status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth };
+    const { data, error } =
+      props.currentItemId !== undefined
+        ? await api.items.maintenance.getLog(props.currentItemId, filters)
+        : await api.maintenance.getAll(filters);
+    return error ? null : data;
+  });
 
   const { today, refresh: refreshToday } = useToday();
 
@@ -87,6 +92,7 @@
   const filterKey = () => `${props.currentItemId} ${maintenanceFilterStatus.value}`;
   onDataRefresh(
     maintenanceDataList,
+    listPending,
     async () =>
       unwrap(
         props.currentItemId !== undefined
@@ -98,6 +104,7 @@
   // the urgency counts, and the day they are counted from
   onDataRefresh(
     allEntries,
+    summaryPending,
     async () => {
       const filters = { status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth };
       return unwrap(

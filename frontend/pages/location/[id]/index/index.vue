@@ -52,7 +52,7 @@
 
   const locationId = computed<string>(() => route.params.id as string);
 
-  const { data: location } = useAsyncData(locationId.value, async () => {
+  const { data: location, pending } = useAsyncData(locationId.value, async () => {
     const { data, error } = await api.items.getLocation(locationId.value);
     if (error) {
       toast.error(t("locations.toast.failed_load_location"));
@@ -65,6 +65,7 @@
 
   onDataRefresh(
     location,
+    pending,
     async () => unwrap(await api.items.getLocation(locationId.value)),
     () => locationId.value
   );
@@ -129,8 +130,13 @@
     }, [] as Photo[]);
   });
 
+  // A new object, not an edit in place: a reload still on its way sees the change
+  // and does not bring the attachment back.
   function removeAttachment(attachmentId: string) {
-    location.value!.attachments = location.value!.attachments.filter(a => a.id !== attachmentId);
+    location.value = {
+      ...location.value!,
+      attachments: location.value!.attachments.filter(a => a.id !== attachmentId),
+    };
   }
 
   function openImageDialog(img: Photo, entityId: string) {
@@ -145,7 +151,7 @@
       },
       onClose: result => {
         if (result?.action === "delete") {
-          location.value!.attachments = location.value!.attachments.filter(a => a.id !== result.id);
+          removeAttachment(result.id);
         }
       },
     });
@@ -210,7 +216,11 @@
     return ret;
   });
 
-  const { data: items, refresh: refreshItemList } = useAsyncData(
+  const {
+    data: items,
+    pending: itemsPending,
+    refresh: refreshItemList,
+  } = useAsyncData(
     () => locationId.value + "_item_list",
     async () => {
       if (!locationId.value) {
@@ -234,6 +244,7 @@
   );
   onDataRefresh(
     items,
+    itemsPending,
     async () => unwrap(await api.items.getAll({ parentIds: [locationId.value] })).items,
     () => locationId.value
   );

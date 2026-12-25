@@ -58,6 +58,7 @@ describe("data refresh", () => {
     let respond: (value: string[]) => void = () => {};
     const running = createDataRefresh(target, () => new Promise<string[]>(r => (respond = r))).handler();
 
+    await new Promise(resolve => setTimeout(resolve)); // the request is out
     target.value = []; // the reload after deleting the entry
     respond(["entry"]); // the answer from before the deletion
     await running;
@@ -82,5 +83,28 @@ describe("data refresh", () => {
     await running;
 
     expect(target.value).toBe("old");
+  });
+});
+
+describe("createDataRefresh beside the page's own load", () => {
+  it("starts only once that load has landed, so it cannot be undone by it", async () => {
+    const target = { value: "shown" };
+    let finishOwnLoad!: () => void;
+    const settled = () =>
+      new Promise<void>(resolve => {
+        finishOwnLoad = () => {
+          target.value = "older";
+          resolve();
+        };
+      });
+    const load = vi.fn(async () => "newer");
+
+    const pull = createDataRefresh(target, load, () => null, settled).handler();
+    await Promise.resolve();
+    expect(load).not.toHaveBeenCalled();
+
+    finishOwnLoad();
+    await pull;
+    expect(target.value).toBe("newer");
   });
 });

@@ -28,13 +28,21 @@ export function createRefreshRegistry() {
  * the request outlives its page, whose ref may by then be shared with another.
  * It is also dropped if the data was replaced while it loaded, say by the reload
  * after an edit, which a slower answer from before the edit must not undo.
+ * `settled` resolves once the page's own load of this data is idle: one already
+ * on its way would otherwise land afterwards and put older data back.
  */
-export function createDataRefresh<T>(target: { value: T }, load: () => Promise<T>, key: () => unknown = () => null) {
+export function createDataRefresh<T>(
+  target: { value: T },
+  load: () => Promise<T>,
+  key: () => unknown = () => null,
+  settled: () => Promise<unknown> = async () => {}
+) {
   let disposed = false;
 
   return {
     async handler() {
       const before = key();
+      await settled();
       const shown = target.value;
       const value = await load();
       if (!disposed && key() === before && target.value === shown) {

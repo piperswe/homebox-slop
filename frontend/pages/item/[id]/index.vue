@@ -102,8 +102,9 @@
   onPageRefresh(() => {
     const id = itemId.value;
     return itemWrites.run(async () => {
+      const shown = item.value;
       const data = unwrap(await api.items.get(id));
-      if (itemId.value === id) {
+      if (itemId.value === id && item.value === shown) {
         item.value = data;
       }
     });
@@ -558,8 +559,10 @@
     return v;
   });
 
+  // A new object, not an edit in place: a reload still on its way sees the change
+  // and does not bring the attachment back.
   function removeAttachment(attachmentId: string) {
-    item.value!.attachments = item.value!.attachments.filter(a => a.id !== attachmentId);
+    item.value = { ...item.value!, attachments: item.value!.attachments.filter(a => a.id !== attachmentId) };
   }
 
   function openImageDialog(img: Photo, itemId: string) {
@@ -574,7 +577,7 @@
       },
       onClose: result => {
         if (result?.action === "delete") {
-          item.value!.attachments = item.value!.attachments.filter(a => a.id !== result.id);
+          removeAttachment(result.id);
         }
       },
     });
@@ -636,7 +639,11 @@
     return resp.data;
   });
 
-  const { data: items, refresh: refreshItemList } = useAsyncData(
+  const {
+    data: items,
+    pending: itemsPending,
+    refresh: refreshItemList,
+  } = useAsyncData(
     () => itemId.value + "_item_list",
     async () => {
       if (!itemId.value) {
@@ -661,6 +668,7 @@
   );
   onDataRefresh(
     items,
+    itemsPending,
     async () => unwrap(await api.items.getAll({ parentItemIds: [itemId.value] })).items,
     () => itemId.value
   );
