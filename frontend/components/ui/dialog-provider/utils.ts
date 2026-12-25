@@ -18,6 +18,7 @@ export enum DialogID {
   CreateEntity = "create-entity",
   CreateFederatedCredential = "create-federated-credential",
   CreateLabelTemplate = "create-label-template",
+  CreatePasskey = "create-passkey",
   CreateTag = "create-tag",
   CreateCollection = "create-collection",
   CreateGroupInvite = "create-group-invite",
@@ -85,6 +86,7 @@ export type DialogParamsMap = {
     changeLocation?: boolean;
     addTags?: boolean;
     removeTags?: boolean;
+    changeBoxCode?: boolean;
   };
   [DialogID.CreateCollection]?: { redirectTo?: string };
   [DialogID.JoinCollection]?: { redirectTo?: string; inviteCode?: string };

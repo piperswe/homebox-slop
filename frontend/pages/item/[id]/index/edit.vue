@@ -40,6 +40,7 @@
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
+  import BoxCodeInput from "~/components/Box/CodeInput.vue";
 
   const { t } = useI18n();
 
@@ -97,6 +98,8 @@
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+  const boxCode = useBoxCodeEditor();
+  const boxDraft = boxCode.draft;
 
   // A watch, not a watchEffect: an upload finishing must not copy the fetched
   // item over the form again.
@@ -108,6 +111,7 @@
       }
       item.value = {
         ...fetched,
+        fields: boxCode.load(fetched.fields),
         tagIds: fetched.tags.map(l => l.id) ?? [],
       };
 
@@ -144,7 +148,9 @@
 
   const saving = ref(false);
 
-  async function saveItem(redirect: boolean) {
+  const saveItem = (redirect: boolean) => boxCode.serially(() => putItem(redirect));
+
+  async function putItem(redirect: boolean) {
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
@@ -194,6 +200,13 @@
       syncChildEntityLocations: item.value.syncChildEntityLocations,
       entityTypeId: item.value.entityType!.id,
     };
+
+    const fields = boxCode.fields(item.value.fields);
+    if (!fields) {
+      saving.value = false;
+      return;
+    }
+    payload.fields = fields;
 
     // fetch rejects when the connection drops; Save must work again afterwards.
     const response = await api.items.update(itemId.value, payload).catch(() => null);
@@ -658,7 +671,9 @@
     locationExplicit.value = !!location.value?.id;
   }
 
-  async function syncChildEntityLocations() {
+  const syncChildEntityLocations = () => boxCode.serially(putSyncChildEntityLocations);
+
+  async function putSyncChildEntityLocations() {
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
@@ -672,6 +687,10 @@
       assetId: item.value.assetId,
       syncChildEntityLocations: item.value.syncChildEntityLocations,
     };
+
+    const fields = boxCode.fields(item.value.fields);
+    if (!fields) return;
+    payload.fields = fields;
 
     const { error } = await api.items.update(itemId.value, payload);
 
@@ -856,6 +875,9 @@
                 />
               </div>
             </div>
+          </div>
+          <div class="p-4 sm:px-6">
+            <BoxCodeInput v-model="boxDraft" />
           </div>
         </BaseCard>
 

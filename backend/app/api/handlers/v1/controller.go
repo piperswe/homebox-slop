@@ -130,6 +130,7 @@ type (
 		LabelPrinting     bool            `json:"labelPrinting"`
 		MaxUploadSize     int64           `json:"maxUploadSize"` // MB
 		OIDC              OIDCStatus      `json:"oidc"`
+		Passkeys          PasskeyStatus   `json:"passkeys"`
 		Telemetry         TelemetryStatus `json:"telemetry"`
 	}
 
@@ -162,6 +163,10 @@ func NewControllerV1(svc *services.AllServices, repos *repo.AllRepos, bus *event
 	ctrl.initOIDCProvider()
 
 	return ctrl
+}
+
+func (ctrl *V1Controller) OIDCInitialized() bool {
+	return ctrl.oidcProvider != nil
 }
 
 func (ctrl *V1Controller) initOIDCProvider() {
@@ -201,6 +206,10 @@ func (ctrl *V1Controller) HandleBase(ready ReadyFunc, build Build) errchain.Hand
 				AutoRedirect: ctrl.config.OIDC.AutoRedirect,
 				AllowLocal:   ctrl.config.Options.AllowLocalLogin,
 				Initialized:  ctrl.oidcProvider != nil,
+			},
+			Passkeys: PasskeyStatus{
+				Enabled:     ctrl.config.Auth.Passkeys.Enabled && ctrl.config.Options.AllowLocalLogin,
+				Initialized: ctrl.svc != nil && ctrl.svc.Passkeys != nil && ctrl.svc.Passkeys.Initialized(),
 			},
 			Telemetry: TelemetryStatus{
 				Enabled: ctrl.config.Otel.Enabled,
