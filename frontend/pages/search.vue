@@ -608,8 +608,8 @@
 
     const target = pagePosition(offset, pageSize.value);
     const key = JSON.stringify(searchOptions(target.page));
-    // Not while another page is on its way: its response would undo the jump.
-    if (key === shownKey && key === requestedKey) {
+    // Not while another page is chosen or on its way: that would undo the jump.
+    if (key === shownKey && key === requestedKey && target.page === page.value) {
       await scrollToResult(target.index);
       return;
     }

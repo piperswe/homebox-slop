@@ -85,6 +85,23 @@ test.describe("search filters and jump rail", () => {
     await expect(names(page).first()).toHaveText("a-thing 10");
   });
 
+  test("a letter wins over a page just chosen", async ({ page }) => {
+    await page.goto("/search?orderBy=name");
+    await expect(names(page).first()).toHaveText("a-thing 10");
+
+    // Both in one task: the page's own search is still waiting out its debounce.
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll("button")].find(b => b.textContent?.trim() === "2");
+      button!.click();
+      document.querySelector<HTMLButtonElement>('[aria-label="Jump to #"]')!.click();
+    });
+
+    // Past the debounce and the loading indicator.
+    await page.waitForTimeout(1_500);
+    await expect(page).not.toHaveURL(/[?&]page=/);
+    await expect(names(page).first()).toHaveText("a-thing 10");
+  });
+
   test("field filters and their chips stay in step", async ({ page }) => {
     await page.goto("/search?orderBy=name&fieldSelector=true&fields=Shelf%3Dtop");
     const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });
