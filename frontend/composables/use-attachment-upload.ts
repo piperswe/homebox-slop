@@ -87,7 +87,7 @@ export function useAttachmentUploader(itemId: Ref<string>) {
   // upload answered, and its snapshot would bring that back.
   async function latestItem(id: string, { entity, failures }: UploadBatchResult<EntityOut>) {
     try {
-      const { data, error } = await api.items.get(id);
+      const { data, error } = await api.items.getFresh(id);
       if (!error && data.id === id) {
         return data;
       }

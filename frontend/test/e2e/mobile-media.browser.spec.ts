@@ -12,9 +12,18 @@ const PNG = Buffer.from(
   "base64"
 );
 
-const video = (name = "clip.webm", buffer = WEBM) => ({ name, mimeType: "video/webm", buffer });
+const video = (name = "clip.webm", buffer = WEBM) => ({
+  name,
+  mimeType: "video/webm",
+  buffer,
+});
 
-type Fixture = { token: string; attachmentToken: string; locationId: string; itemId: string };
+type Fixture = {
+  token: string;
+  attachmentToken: string;
+  locationId: string;
+  itemId: string;
+};
 type Attachment = { title: string; type: string; mimeType: string; id: string };
 
 // The demo account the e2e server seeds (HBOX_DEMO). Registering throwaway users instead
@@ -126,7 +135,10 @@ test.describe("mobile media", () => {
     await expect.poll(() => player.locator("video").evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(0);
 
     const [attachment] = await attachmentsOf(request, fixture);
-    expect(attachment).toMatchObject({ type: "attachment", mimeType: "video/webm" });
+    expect(attachment).toMatchObject({
+      type: "attachment",
+      mimeType: "video/webm",
+    });
     const ranged = await request.get(
       `/api/v1/entities/${fixture.itemId}/attachments/${attachment!.id}?access_token=${fixture.attachmentToken}`,
       { headers: { Range: "bytes=0-9" } }
@@ -142,7 +154,9 @@ test.describe("mobile media", () => {
 
   test("refuses videos that are too long or too large", async ({ page, request }) => {
     await page.addInitScript(() => {
-      Object.defineProperty(HTMLMediaElement.prototype, "duration", { get: () => 400 });
+      Object.defineProperty(HTMLMediaElement.prototype, "duration", {
+        get: () => 400,
+      });
     });
     const fixture = await seed(request);
     await login(page, fixture);
@@ -240,5 +254,39 @@ test.describe("mobile media", () => {
     const playerBox = (await player.boundingBox())!;
     expect(playerBox.x).toBeGreaterThanOrEqual(0);
     expect(playerBox.x + playerBox.width).toBeLessThanOrEqual(390);
+  });
+
+  test.describe("behind a proxy", () => {
+    // WebKit does not let page.route see requests from a page with a service worker.
+    test.use({ serviceWorkers: "block" });
+
+    test("keeps a video whose delete was answered by something else", async ({ page, request }) => {
+      const fixture = await seed(request);
+      const response = await request.post(`/api/v1/entities/${fixture.itemId}/attachments`, {
+        headers: { Authorization: fixture.token },
+        multipart: { file: video(), name: "clip.webm" },
+      });
+      expect(response.ok()).toBe(true);
+      await login(page, fixture);
+      await page.goto(`/item/${fixture.itemId}`);
+      await page.route(/\/attachments\//, route =>
+        route.request().method() === "DELETE"
+          ? route.fulfill({
+              status: 200,
+              contentType: "text/html",
+              body: "<p>Sign in</p>",
+            })
+          : route.fallback()
+      );
+
+      await page.getByRole("button", { name: "View video" }).click();
+      const player = page.getByRole("dialog", { name: "clip.webm" });
+      await player.getByRole("button", { name: "Delete" }).click();
+      await page.getByRole("button", { name: "Confirm" }).click();
+
+      await expect(page.getByText("Failed to delete attachment")).toBeVisible();
+      await expect(player).toBeVisible();
+      await expect(page.getByRole("button", { name: "View video", includeHidden: true })).toHaveCount(1);
+    });
   });
 });
