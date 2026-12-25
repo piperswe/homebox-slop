@@ -43,6 +43,7 @@
     hasAddedDuplicate,
     normalizeProductBarcodeFields,
     PRODUCT_BARCODE_FIELD,
+    reconcileSavedBarcode,
     snapshotProductBarcode,
     upsertTextField,
     type ProductBarcode,
@@ -50,7 +51,6 @@
   import { applyDiff, type DiffRow } from "~~/lib/product-merge";
   import { itemWrites } from "~~/lib/serial-queue";
   import BoxCodeInput from "~/components/Box/CodeInput.vue";
-  import { splitManaged } from "~~/lib/box-code/fields";
 
   const { t } = useI18n();
 
@@ -129,21 +129,21 @@
   function fieldsToSave() {
     const fields = normalizeProductBarcodeFields(item.value.fields, savedBarcode, appliedBarcode);
     if (!fields) {
-      const key = hasAddedDuplicate(item.value.fields, savedBarcode) ? "duplicate" : "invalid";
       toast.error(
-        key === "duplicate"
+        hasAddedDuplicate(item.value.fields, savedBarcode)
           ? t("components.item.product_lookup.duplicate_field")
           : t("components.item.product_import.error_invalid_barcode")
       );
+      return null;
     }
-    return fields;
+    return { fields, entered: snapshotProductBarcode(item.value.fields), applied: appliedBarcode };
   }
 
-  function fieldsSaved(sent: EntityOut["fields"], stored: EntityOut["fields"]) {
-    // Take the server's copy, with ids for new fields, if saving changed the barcode.
-    if (sent !== item.value.fields) item.value.fields = splitManaged(stored).others;
+  function fieldsSaved(sent: NonNullable<ReturnType<typeof fieldsToSave>>, stored: EntityOut["fields"]) {
+    // The form may have been edited while the save was on its way.
+    item.value.fields = reconcileSavedBarcode(item.value.fields, sent.entered, stored);
     savedBarcode = snapshotProductBarcode(stored);
-    appliedBarcode = null;
+    if (appliedBarcode === sent.applied) appliedBarcode = null;
   }
 
   const saveItem = (redirect: boolean) => boxCode.serially(() => putItem(redirect));
@@ -153,8 +153,8 @@
       toast.error(t("items.toast.failed_save_no_location"));
       return;
     }
-    const barcodeFields = fieldsToSave();
-    if (!barcodeFields) return;
+    const barcode = fieldsToSave();
+    if (!barcode) return;
 
     saving.value = true;
     const isConvertingToLocation = item.value.entityType?.isLocation;
@@ -201,7 +201,7 @@
       entityTypeId: item.value.entityType!.id,
     };
 
-    const fields = boxCode.fields(barcodeFields);
+    const fields = boxCode.fields(barcode.fields);
     if (!fields) {
       saving.value = false;
       return;
@@ -216,7 +216,7 @@
       toast.error(t("items.toast.failed_save"));
       return;
     }
-    fieldsSaved(barcodeFields, stored.fields);
+    fieldsSaved(barcode, stored.fields);
 
     toast.success(t("items.toast.item_saved"));
     if (isConvertingToLocation) {
@@ -777,8 +777,8 @@
       return;
     }
 
-    const barcodeFields = fieldsToSave();
-    if (!barcodeFields) return;
+    const barcode = fieldsToSave();
+    if (!barcode) return;
 
     const payload: EntityUpdate = {
       ...item.value,
@@ -789,7 +789,7 @@
       syncChildEntityLocations: item.value.syncChildEntityLocations,
     };
 
-    const fields = boxCode.fields(barcodeFields);
+    const fields = boxCode.fields(barcode.fields);
     if (!fields) {
       return;
     }
@@ -801,7 +801,7 @@
       toast.error(t("items.toast.failed_save"));
       return;
     }
-    fieldsSaved(barcodeFields, stored.fields);
+    fieldsSaved(barcode, stored.fields);
 
     if (!item.value.syncChildEntityLocations) {
       toast.success(t("items.toast.child_items_location_no_longer_synced"));

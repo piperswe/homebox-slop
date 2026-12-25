@@ -10,6 +10,7 @@ import {
   parseProductBarcode,
   PRODUCT_BARCODE_FIELD,
   PRODUCT_BARCODE_RAW_FIELD,
+  reconcileSavedBarcode,
   setProductBarcode,
   snapshotProductBarcode,
   upsertTextField,
@@ -135,5 +136,25 @@ describe("managed fields", () => {
     const scanned = parseProductBarcode(B);
     expect(raw(save(B, { ...scanned!, raw: "scan of B" }))).toBe("scan of B");
     expect(raw(save(C, { ...scanned!, raw: "scan of B" }))).toBe(C);
+  });
+});
+
+describe("reconcileSavedBarcode", () => {
+  const stored = setProductBarcode([], "036000291452", "0 36000 29145 2").map(f => ({ ...f, id: `id-${f.name}` }));
+  const typed = upsertTextField([newTextField("Note", "old")], PRODUCT_BARCODE_FIELD, "0 36000 29145 2");
+
+  it("takes the stored values and keeps newer edits to other fields", () => {
+    const edited = upsertTextField(typed, "Note", "new");
+    const next = reconcileSavedBarcode(edited, snapshotProductBarcode(typed), stored);
+    expect(next.map(f => [f.name, f.textValue])).toEqual([
+      ["Note", "new"],
+      [PRODUCT_BARCODE_FIELD, "036000291452"],
+      [PRODUCT_BARCODE_RAW_FIELD, "0 36000 29145 2"],
+    ]);
+  });
+
+  it("leaves a barcode typed during the save alone", () => {
+    const newer = upsertTextField(typed, PRODUCT_BARCODE_FIELD, "4006381333931");
+    expect(reconcileSavedBarcode(newer, snapshotProductBarcode(typed), stored)).toBe(newer);
   });
 });

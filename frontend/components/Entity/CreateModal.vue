@@ -434,6 +434,7 @@
         templateData.value = data;
         form.quantity = data.defaultQuantity;
         if (!importedProduct) applyTemplateText(data);
+        applyTemplateBarcode(data);
         if (data.defaultLocation) {
           const found = locations.value.find(l => l.id === data.defaultLocation!.id);
           if (found) form.location = found;

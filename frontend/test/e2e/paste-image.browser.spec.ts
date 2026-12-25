@@ -427,6 +427,30 @@ test.describe("barcode product images", () => {
     expect(item.fields.filter((f: { textValue: string }) => f.textValue === barcode)).toEqual([]);
   });
 
+  test("an entity type's default template brings its barcode", async ({ page, request }) => {
+    const fixture = await seed(request);
+    const template = await api(request, fixture.token, "post", "/templates", {
+      name: "Default barcoded template",
+      fields: [{ type: "text", name: "Product Barcode", textValue: barcode }],
+    });
+    await api(request, fixture.token, "post", "/entity-types", {
+      name: "Barcoded kind",
+      icon: "",
+      isLocation: false,
+      defaultTemplateId: template.id,
+    });
+    await login(page, fixture);
+    await page.goto(`/location/${fixture.locationId}`);
+    await page.getByRole("button", { name: "Create", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await dialog.getByRole("combobox", { name: "Entity Type" }).click();
+    await page.getByRole("option", { name: "Barcoded kind" }).click();
+    await expect(dialog.getByLabel("Product barcode (optional)")).toHaveValue(barcode);
+  });
+
   test("a location offers no product barcode", async ({ page, request }) => {
     const fixture = await seed(request);
     await login(page, fixture);
