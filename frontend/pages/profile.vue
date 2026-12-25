@@ -26,6 +26,7 @@
   import DateTime from "@/components/global/DateTime.vue";
   import ProfileWorkloadIdentity from "~/components/Profile/WorkloadIdentity.vue";
   import ProfileProductLookupSettings from "~/components/Profile/ProductLookupSettings.vue";
+  import ProfilePasskeys from "~/components/Profile/Passkeys.vue";
   import PasswordScore from "~/components/global/PasswordScore.vue";
   import { apiLog } from "~~/lib/diagnostics/api-log";
   import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "~/lib/passwords";
@@ -571,9 +572,25 @@
         </div>
       </BaseCard>
 
+      <ProfilePasskeys />
+
       <ProfileWorkloadIdentity />
 
       <ProfileProductLookupSettings />
+
+      <BaseCard plain-title>
+        <template #title>
+          <BaseSectionHeader>
+            <span> {{ $t("box_code.labels.title") }} </span>
+            <template #description>{{ $t("box_code.labels.description") }}</template>
+          </BaseSectionHeader>
+        </template>
+        <div class="px-4 pb-4">
+          <Button variant="secondary" size="sm" @click="navigateTo('/box/labels')">
+            {{ $t("box_code.labels.title") }}
+          </Button>
+        </div>
+      </BaseCard>
 
       <BaseCard plain-title>
         <template #title>

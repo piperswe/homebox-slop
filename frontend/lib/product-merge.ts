@@ -7,6 +7,7 @@ import {
   upsertTextField,
   type ProductBarcode,
 } from "./product-barcode";
+import { isManagedName } from "./box-code/fields";
 
 export const TEXT_KEYS = ["name", "description", "manufacturer", "modelNumber"] as const;
 export type TextKey = (typeof TEXT_KEYS)[number];
@@ -23,9 +24,11 @@ function productValue(product: BarcodeProduct, key: TextKey): string {
   return (value ?? "").slice(0, MAX_LENGTH[key]);
 }
 
-/** Provider extras, never allowed to write the managed barcode fields. */
+/** Provider extras, never allowed to write the managed barcode or box code fields. */
 function productFields(product: BarcodeProduct): EntityFieldData[] {
-  return (product.fields ?? []).filter(f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD);
+  return (product.fields ?? []).filter(
+    f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD && !isManagedName(f.name)
+  );
 }
 
 export type ImportForm = Record<TextKey, string> & {

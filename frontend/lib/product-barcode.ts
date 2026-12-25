@@ -78,6 +78,7 @@ export function newTextField(name: string, textValue: string): EntityFieldData {
     textValue,
     numberValue: 0,
     booleanValue: false,
+    timeValue: "",
   };
 }
 

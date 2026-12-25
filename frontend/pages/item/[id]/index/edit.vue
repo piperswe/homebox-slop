@@ -47,6 +47,8 @@
     type ProductBarcode,
   } from "~~/lib/product-barcode";
   import { applyDiff, type DiffRow } from "~~/lib/product-merge";
+  import BoxCodeInput from "~/components/Box/CodeInput.vue";
+  import { splitManaged } from "~~/lib/box-code/fields";
 
   const { t } = useI18n();
 
@@ -101,11 +103,14 @@
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+  const boxCode = useBoxCodeEditor();
+  const boxDraft = boxCode.draft;
 
   watchEffect(() => {
     if (nullableItem.value) {
       item.value = {
         ...nullableItem.value,
+        fields: boxCode.load(nullableItem.value.fields),
         tagIds: nullableItem.value.tags.map(l => l.id) ?? [],
       };
     }
@@ -126,17 +131,19 @@
 
   function fieldsSaved(sent: EntityOut["fields"], stored: EntityOut["fields"]) {
     // Take the server's copy, with ids for new fields, if saving changed the barcode.
-    if (sent !== item.value.fields) item.value.fields = stored;
+    if (sent !== item.value.fields) item.value.fields = splitManaged(stored).others;
     savedBarcode = snapshotProductBarcode(stored);
   }
 
-  async function saveItem(redirect: boolean) {
+  const saveItem = (redirect: boolean) => boxCode.serially(() => putItem(redirect));
+
+  async function putItem(redirect: boolean) {
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
     }
-    const fields = fieldsToSave();
-    if (!fields) return;
+    const barcodeFields = fieldsToSave();
+    if (!barcodeFields) return;
 
     saving.value = true;
     const isConvertingToLocation = item.value.entityType?.isLocation;
@@ -165,7 +172,6 @@
 
     const payload: EntityUpdate = {
       ...item.value,
-      fields,
       // A selected parent item is the entity's real parent; otherwise the
       // item hangs directly off the chosen location.
       parentId: parent.value?.id || location.value?.id || null,
@@ -184,6 +190,13 @@
       entityTypeId: item.value.entityType!.id,
     };
 
+    const fields = boxCode.fields(barcodeFields);
+    if (!fields) {
+      saving.value = false;
+      return;
+    }
+    payload.fields = fields;
+
     const { data: stored, error } = await api.items.update(itemId.value, payload);
 
     saving.value = false;
@@ -192,7 +205,7 @@
       toast.error(t("items.toast.failed_save"));
       return;
     }
-    fieldsSaved(fields, stored.fields);
+    fieldsSaved(barcodeFields, stored.fields);
 
     toast.success(t("items.toast.item_saved"));
     if (isConvertingToLocation) {
@@ -745,18 +758,19 @@
     locationExplicit.value = !!location.value?.id;
   }
 
-  async function syncChildEntityLocations() {
+  const syncChildEntityLocations = () => boxCode.serially(putSyncChildEntityLocations);
+
+  async function putSyncChildEntityLocations() {
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
     }
 
-    const fields = fieldsToSave();
-    if (!fields) return;
+    const barcodeFields = fieldsToSave();
+    if (!barcodeFields) return;
 
     const payload: EntityUpdate = {
       ...item.value,
-      fields,
       parentId: parent.value?.id || location.value?.id || null,
       locationId: parent.value?.id && locationExplicit.value ? location.value?.id || null : null,
       tagIds: item.value.tagIds,
@@ -764,13 +778,19 @@
       syncChildEntityLocations: item.value.syncChildEntityLocations,
     };
 
+    const fields = boxCode.fields(barcodeFields);
+    if (!fields) {
+      return;
+    }
+    payload.fields = fields;
+
     const { data: stored, error } = await api.items.update(itemId.value, payload);
 
     if (error) {
       toast.error(t("items.toast.failed_save"));
       return;
     }
-    fieldsSaved(fields, stored.fields);
+    fieldsSaved(barcodeFields, stored.fields);
 
     if (!item.value.syncChildEntityLocations) {
       toast.success(t("items.toast.child_items_location_no_longer_synced"));
@@ -962,6 +982,9 @@
                 />
               </div>
             </div>
+          </div>
+          <div class="p-4 sm:px-6">
+            <BoxCodeInput v-model="boxDraft" />
           </div>
         </BaseCard>
 

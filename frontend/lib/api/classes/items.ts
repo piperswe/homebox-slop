@@ -35,6 +35,7 @@ export type ItemsQuery = {
   fields?: string[];
   /** Ignored by the server; keeps the service worker from answering from its cache. */
   live?: 1;
+  isLocation?: boolean;
 };
 
 export type LocationsQuery = {
