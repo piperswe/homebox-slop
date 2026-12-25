@@ -56,12 +56,15 @@
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
 
+  const unavailable = useUnavailableOffline(() => refresh());
   const {
     data: nullableItem,
     refresh,
     pending: requestPending,
   } = useAsyncData(async () => {
-    const { data, error } = await api.items.get(itemId.value);
+    const result = await api.items.get(itemId.value);
+    if (unavailable(result)) return;
+    const { data, error } = result;
     if (error) {
       toast.error(t("items.toast.failed_load_item"));
       navigateTo("/home");

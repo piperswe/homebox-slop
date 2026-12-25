@@ -355,9 +355,9 @@
 
   const pubApi = usePublicApi();
   const { data: status } = useAsyncData(async () => {
-    const { data } = await pubApi.status();
+    const { data, error } = await pubApi.status();
 
-    return data;
+    return error ? null : data;
   });
 
   const search = ref("");

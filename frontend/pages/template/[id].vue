@@ -38,8 +38,11 @@
 
   const { t } = useI18n();
 
+  const unavailable = useUnavailableOffline(() => refresh());
   const { data: template, refresh } = useAsyncData(templateId.value, async () => {
-    const { data, error } = await api.templates.get(templateId.value);
+    const result = await api.templates.get(templateId.value);
+    if (unavailable(result)) return;
+    const { data, error } = result;
     if (error) {
       toast.error(t("components.template.toast.load_failed"));
       navigateTo("/templates");

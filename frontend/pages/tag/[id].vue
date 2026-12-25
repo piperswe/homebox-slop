@@ -44,8 +44,11 @@
 
   const tagId = computed<string>(() => route.params.id as string);
 
-  const { data: tag } = useAsyncData(tagId.value, async () => {
-    const { data, error } = await api.tags.get(tagId.value);
+  const unavailable = useUnavailableOffline(() => refreshTag());
+  const { data: tag, refresh: refreshTag } = useAsyncData(tagId.value, async () => {
+    const result = await api.tags.get(tagId.value);
+    if (unavailable(result)) return;
+    const { data, error } = result;
     if (error) {
       toast.error(t("tags.toast.failed_load_tag"));
       navigateTo("/home");

@@ -245,8 +245,8 @@
   const confirm = useConfirm();
   const pubApi = usePublicApi();
   const { data: status } = useAsyncData(async () => {
-    const { data } = await pubApi.status();
-    return data;
+    const { data, error } = await pubApi.status();
+    return error ? null : data;
   });
 
   const getBillOfMaterials = () => {

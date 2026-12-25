@@ -22,6 +22,7 @@
   import PasswordScore from "~/components/global/PasswordScore.vue";
   import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "~/lib/passwords";
   import { contactTarget } from "~/lib/contact-target";
+  import { endOfflineSession } from "~/composables/use-connectivity";
 
   const { t } = useI18n();
 
@@ -43,6 +44,8 @@
           return "/home";
         } else {
           console.log("Logged out, clearing collectionId preference");
+          // The session cookie may simply have expired; drop what it cached.
+          void endOfflineSession();
           const prefs = useViewPreferences();
           if (prefs.value.collectionId) {
             prefs.value.collectionId = null;
@@ -60,7 +63,8 @@
   const shownErrorMessage = ref(false);
 
   const { data: status } = useAsyncData(async () => {
-    const { data } = await api.status();
+    const { data, error } = await api.status();
+    if (error) return null;
 
     if (data.demo) {
       username.value = "demo@example.com";

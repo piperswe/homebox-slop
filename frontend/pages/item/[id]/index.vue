@@ -74,8 +74,11 @@
     return route.fullPath.split("/").at(-1) !== itemId.value;
   });
 
+  const unavailable = useUnavailableOffline(() => refresh());
   const { data: item, refresh } = useAsyncData(itemId.value, async () => {
-    const { data, error } = await api.items.get(itemId.value);
+    const result = await api.items.get(itemId.value);
+    if (unavailable(result)) return;
+    const { data, error } = result;
     if (error) {
       toast.error(t("items.toast.failed_load_item"));
       navigateTo("/home");

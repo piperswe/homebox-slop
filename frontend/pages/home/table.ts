@@ -1,16 +1,21 @@
+import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 import type { UserClient } from "~~/lib/api/user";
 
 export function itemsTable(api: UserClient) {
+  // Keeps what is on screen when a reload fails.
+  let last: EntitySummary[] = [];
+
   const { data: items, refresh } = useAsyncData(
     "items",
     async () => {
-      const { data } = await api.items.getAll({
+      const { data, error } = await api.items.getAll({
         page: 1,
         pageSize: 5,
         orderBy: "createdAt",
         orderDirection: "desc",
       });
-      return data.items;
+      if (!error) last = data.items;
+      return last;
     },
     {
       deep: true,

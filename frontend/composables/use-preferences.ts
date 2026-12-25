@@ -1,4 +1,6 @@
 import type { Ref } from "vue";
+import { onReconnect, useConnectivity } from "./use-connectivity";
+import { addUnsynced, clearUnsynced, loadUnsynced } from "~~/lib/offline/preference-sync";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
 import type { DaisyTheme } from "~~/lib/data/themes";
 
@@ -237,17 +239,24 @@ export function useViewPreferencesSync() {
 
   const auth = useAuthContext();
   const preferences = results as unknown as Ref<LocationViewPreferences>;
+  const { readOnly } = useConnectivity();
+  // What the preferences held when last looked at, to tell which ones change.
+  let lastSeen = cloneSyncedSettings(buildSyncedSettings(preferences.value));
+  // Whether the server's copy was read since it was last out of reach.
+  let haveServerCopy = false;
   let pauseServerSaves = true;
   let applyingServerSnapshot = false;
   let saveInFlight = false;
   let refreshInFlight = false;
   let refreshRequested = false;
-  let localRevision = 0;
+  // Changes left over from before a reload still need saving.
+  let localRevision = loadUnsynced().length > 0 ? 1 : 0;
   let syncedRevision = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   const scheduleRetry = () => {
-    if (retryTimer !== null) {
+    // Offline, the reconnect listener takes over from retrying.
+    if (retryTimer !== null || readOnly.value) {
       return;
     }
 
@@ -259,11 +268,27 @@ export function useViewPreferencesSync() {
 
   const markDirty = () => {
     localRevision += 1;
+    const next = cloneSyncedSettings(buildSyncedSettings(preferences.value));
+    // Signed out, the server's copy wins at the next sign-in.
+    if (auth.isAuthorized()) {
+      addUnsynced(Object.keys(getChangedPreferences(lastSeen, preferences.value)));
+    }
+    lastSeen = next;
     queueSaveToServer();
   };
 
   const saveToServer = async () => {
-    if (saveInFlight || retryTimer !== null || pauseServerSaves || !auth.isAuthorized()) {
+    if (saveInFlight || retryTimer !== null || pauseServerSaves || readOnly.value || !auth.isAuthorized()) {
+      return;
+    }
+
+    // Sending everything without having read the server's copy would undo
+    // changes made elsewhere in the meantime.
+    if (!haveServerCopy && loadUnsynced().length > 0) {
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        void refreshFromServer();
+      }, 10_000);
       return;
     }
 
@@ -287,6 +312,9 @@ export function useViewPreferencesSync() {
         }
 
         syncedRevision = targetRevision;
+        if (localRevision === targetRevision) {
+          clearUnsynced();
+        }
       }
     } finally {
       saveInFlight = false;
@@ -318,10 +346,15 @@ export function useViewPreferencesSync() {
         try {
           const settings = await fetchViewPreferencesFromServer();
           if (settings) {
-            const localChanges =
+            haveServerCopy = true;
+            const localChanges: PreferenceChanges =
               localRevision === refreshRevision ? {} : getChangedPreferences(refreshSettings, preferences.value);
+            for (const key of loadUnsynced()) {
+              localChanges[key as keyof LocationViewPreferences] ??= true;
+            }
             applyingServerSnapshot = true;
             preferences.value = mergeSyncedSettings(settings, preferences.value, localChanges);
+            lastSeen = cloneSyncedSettings(buildSyncedSettings(preferences.value));
           }
         } finally {
           applyingServerSnapshot = false;
@@ -355,6 +388,7 @@ export function useViewPreferencesSync() {
       if (!token) {
         pauseServerSaves = true;
         syncedRevision = localRevision;
+        clearUnsynced();
         return;
       }
 
@@ -362,6 +396,13 @@ export function useViewPreferencesSync() {
     },
     { immediate: true }
   );
+
+  watch(readOnly, value => {
+    if (value) haveServerCopy = false;
+  });
+  onReconnect(() => {
+    if (auth.isAuthorized()) void refreshFromServer();
+  });
 
   onServerEvent(ServerEvent.UserMutation, () => {
     void refreshFromServer();

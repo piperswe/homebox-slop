@@ -50,8 +50,11 @@
 
   const locationId = computed<string>(() => route.params.id as string);
 
-  const { data: location } = useAsyncData(locationId.value, async () => {
-    const { data, error } = await api.items.getLocation(locationId.value);
+  const unavailable = useUnavailableOffline(() => refreshLocation());
+  const { data: location, refresh: refreshLocation } = useAsyncData(locationId.value, async () => {
+    const result = await api.items.getLocation(locationId.value);
+    if (unavailable(result)) return;
+    const { data, error } = result;
     if (error) {
       toast.error(t("locations.toast.failed_load_location"));
       navigateTo("/home");

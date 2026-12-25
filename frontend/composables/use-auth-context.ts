@@ -2,6 +2,7 @@ import type { CookieRef } from "nuxt/app";
 import type { PublicApi } from "~~/lib/api/public";
 import type { UserOut } from "~~/lib/api/types/data-contracts";
 import type { UserClient } from "~~/lib/api/user";
+import { endOfflineSession } from "./use-connectivity";
 
 export interface IAuthContext {
   get token(): boolean | null;
@@ -80,6 +81,8 @@ class AuthContext implements IAuthContext {
     // Delete the cookies
     this._token.value = null;
     this._attachmentToken.value = null;
+    // Nobody else using this device may read what was cached.
+    void endOfflineSession();
     console.log("Session invalidated");
   }
 
@@ -103,6 +106,7 @@ class AuthContext implements IAuthContext {
 
     if (!r.error) {
       this.invalidateSession();
+      await endOfflineSession();
     }
 
     return r;

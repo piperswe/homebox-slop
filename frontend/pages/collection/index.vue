@@ -133,7 +133,7 @@
       let userId = currentUserId.value;
       if (!userId) {
         const { data } = await api.user.self();
-        userId = data?.item.id ?? "";
+        userId = data?.item?.id ?? "";
       }
 
       if (!userId) {

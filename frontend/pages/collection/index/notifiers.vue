@@ -28,8 +28,8 @@
   const { openDialog, closeDialog } = useDialog();
 
   const notifiers = useAsyncData(async () => {
-    const { data } = await api.notifiers.getAll();
-    return data;
+    const { data, error } = await api.notifiers.getAll();
+    return error ? [] : data;
   });
 
   const targetID = ref("");

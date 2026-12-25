@@ -235,12 +235,12 @@
   const publicApi = usePublicApi();
 
   const { data: serverStatus } = useAsyncData("profile-status", async () => {
-    const { data } = await publicApi.status();
-    return data;
+    const { data, error } = await publicApi.status();
+    return error ? null : data;
   });
   const { data: self, refresh: refreshSelf } = useAsyncData("profile-self", async () => {
     const { data } = await api.user.self();
-    return data?.item;
+    return data?.item ?? null;
   });
 
   const ssoEnabled = computed(() => serverStatus.value?.oidc?.enabled === true);
