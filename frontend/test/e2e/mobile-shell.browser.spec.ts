@@ -206,6 +206,42 @@ test("a query typed while a search is being pulled still reaches the address", a
   await expect(page).toHaveURL(/q=typed/);
 });
 
+test("a pull still waiting when the search page is left does not navigate", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Synthesizing a touch gesture needs the Chrome DevTools protocol");
+  await signIn(page);
+  await page.goto("/home");
+
+  // a failed search, so the pull has its query to write to the address again
+  await tabBar(page).getByRole("link", { name: "Items" }).click();
+  await page.waitForLoadState("networkidle");
+  await page.route("**/api/v1/entities?*", route => route.abort());
+  await page.getByRole("textbox", { name: "Search", exact: true }).fill("lantern");
+  await expect(page.getByText("Failed to search items").first()).toBeVisible();
+  await page.unroute("**/api/v1/entities?*");
+
+  let release = () => {};
+  const held = new Promise<void>(resolve => (release = resolve));
+  let asked = false;
+  await page.route("**/api/v1/entity-types", async route => {
+    const response = await route.fetch();
+    asked = true;
+    await held;
+    await route.fulfill({ response });
+  });
+
+  await (
+    await puller(page)
+  )();
+  await expect.poll(() => asked).toBe(true);
+  await tabBar(page).getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL("/home");
+  release();
+
+  // nothing left to wait for once the indicator is gone
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  await expect(page).toHaveURL("/home");
+});
+
 test("an open date picker keeps its date when the date order changes", async ({ page }) => {
   await signIn(page);
   await changeSettings(page, { dateFormat: "DD.MM.YYYY" });

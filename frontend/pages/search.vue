@@ -608,7 +608,12 @@
 
   onPageRefresh(async () => {
     // an unfiltered search lists the type ids, so types added elsewhere have to be in first
+    const { path } = router.currentRoute.value;
     await entityTypeStore.refresh();
+    // left meanwhile: a search would now write its query over the next page's address
+    if (router.currentRoute.value.path !== path) {
+      return;
+    }
     if (!(await search({ keepOnError: true }))) {
       throw new Error("search failed");
     }
