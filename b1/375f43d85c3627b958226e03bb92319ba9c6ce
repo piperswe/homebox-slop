@@ -1,0 +1,150 @@
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_dfe69e00001d4f::t_1309ce30061455 12-13,25-26,28,66-69,98,103,105-112,117,121-126,128,130-132,134-136,138,140-156,158,186-187,203
+frontend/components/App/ScannerModal.vue
+  s_dfe69e00001d4f::t_1309ce30061455 80-83,106,240-242
+  s_dfe69e00001d4f::t_cdab112a5a934d 243-244
+frontend/test/e2e/mobile-item-actions.browser.spec.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-241
+frontend/components/Scanner/ARControls.vue
+  s_dfe69e00001d4f::t_1309ce30061455 40-43,53
+frontend/lib/serial-queue.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-26
+frontend/layouts/default.vue
+  s_dfe69e00001d4f::t_1309ce30061455 283,444-449
+  s_dfe69e00001d4f::t_0a78893e100749 450
+frontend/pages/item/[id]/index/edit.vue
+  s_dfe69e00001d4f::t_1309ce30061455 39,66
+docs/public/api/openapi-3.0.yaml
+  s_dfe69e00001d4f::t_1309ce30061455 4619-4622
+frontend/lib/box-finder/target.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-133
+frontend/workers/barcode-detector.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1,9-18,28-29,41-42,72-83,107-108
+frontend/pages/search.vue
+  s_dfe69e00001d4f::t_1309ce30061455 420-433,495-501,503,532-533,742
+  s_dfe69e00001d4f::t_859978dbc5c09f 221-222,224,353-361,502,504,611-612
+  s_dfe69e00001d4f::t_e61396dae72cfd 362
+frontend/lib/box-finder/preferences.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-24
+frontend/pages/box-finder.vue
+  s_dfe69e00001d4f::t_1309ce30061455 1-295
+docs/superpowers/plans/2026-12-24-mobile-item-actions-bulk.md
+  s_dfe69e00001d4f::t_1309ce30061455 1-85
+frontend/components/BoxFinder/MatchPanel.vue
+  s_dfe69e00001d4f::t_1309ce30061455 1-45
+frontend/components/BoxFinder/FlashOverlay.vue
+  s_dfe69e00001d4f::t_1309ce30061455 1-46
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_dfe69e00001d4f::t_1309ce30061455 13,19,23,49,84,93,107,115,136-142,144-146,155,171,179,183,187,191,193,196,212,221,223,233,236,246-260,262,271,274
+frontend/components/Item/View/table/data-table-controls.vue
+  s_dfe69e00001d4f::t_1309ce30061455 18,58-59
+frontend/lib/box-finder/worker-decoder.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-44
+frontend/lib/box-finder/sightings.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-43
+frontend/lib/box-finder/resolve.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-263
+frontend/components/Item/View/table/columns.ts
+  s_dfe69e00001d4f::t_1309ce30061455 12,249,260
+frontend/components/Item/View/table/data-table.vue
+  s_dfe69e00001d4f::t_1309ce30061455 27-30,45,49-50,83-86,102-107,123-126,153-199,362-371
+docs/public/api/openapi-3.0.json
+  s_dfe69e00001d4f::t_1309ce30061455 7198-7202
+frontend/pages/item/[id]/index.vue
+  s_dfe69e00001d4f::t_1309ce30061455 6,11-12,18,78-79,90-92,94-98,102-119,122,128-129,131,136-167,170,795-806,874-879,902-905,979,981,986,990,995,999
+backend/app/api/static/docs/openapi-3.yaml
+  s_dfe69e00001d4f::t_1309ce30061455 4619-4622
+frontend/composables/use-box-feedback.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-156
+backend/app/api/static/docs/docs.go
+  s_dfe69e00001d4f::t_1309ce30061455 6887-6891
+frontend/locales/en.json
+  s_dfe69e00001d4f::t_1309ce30061455 93-142,466-477,490-495,504,506,510,517-520,1255-1257,1375-1378,1548-1549
+backend/app/api/static/docs/swagger.yaml
+  s_dfe69e00001d4f::t_1309ce30061455 1823-1826
+frontend/components/Item/View/pagination.ts
+  s_dfe69e00001d4f::t_1309ce30061455 2,9-10
+frontend/components/Item/View/table/bulk-action-bar.vue
+  s_dfe69e00001d4f::t_1309ce30061455 1-134
+frontend/lib/box-finder/sightings.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-55
+frontend/pages/location/[id]/index/index.vue
+  s_dfe69e00001d4f::t_1309ce30061455 11,300-308
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-186
+backend/internal/data/repo/repo_entities_test.go
+  s_dfe69e00001d4f::t_1309ce30061455 1283-1317
+frontend/components/ui/dialog-provider/utils.ts
+  s_dfe69e00001d4f::t_1309ce30061455 84-85
+frontend/lib/item-selection.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-70
+frontend/composables/use-box-feedback.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-58
+backend/app/api/static/docs/swagger.json
+  s_dfe69e00001d4f::t_1309ce30061455 6884-6888
+frontend/components/Item/View/table/card-view.vue
+  s_dfe69e00001d4f::t_1309ce30061455 9,23,41
+backend/internal/data/repo/repo_entities.go
+  s_dfe69e00001d4f::t_1309ce30061455 174,2471,2589-2590
+  s_dfe69e00001d4f::t_87995e18196513 2591-2592
+frontend/components/BoxFinder/TargetPicker.vue
+  s_dfe69e00001d4f::t_1309ce30061455 1-53
+frontend/lib/box-finder/worker-decoder.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-79
+docs/superpowers/plans/2026-12-24-box-finder.md
+  s_dfe69e00001d4f::t_1309ce30061455 1-153
+frontend/lib/box-finder/target.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-114
+frontend/pages/location/[id]/index/edit.vue
+  s_dfe69e00001d4f::t_1309ce30061455 38,65
+frontend/components/Box/CodeChange.vue
+  s_dfe69e00001d4f::t_1309ce30061455 10,13,30,32-33,37-38,77,87-89,95
+docs/public/api/swagger-2.0.json
+  s_dfe69e00001d4f::t_1309ce30061455 6884-6888
+frontend/lib/box-finder/fallback-decoder.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-90
+frontend/lib/box-finder/preferences.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-31
+frontend/lib/box-finder/decoder.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-30
+frontend/test/e2e/search-filters.browser.spec.ts
+  s_dfe69e00001d4f::t_859978dbc5c09f 1-109
+frontend/composables/use-box-camera.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-185
+frontend/composables/use-item-bulk-actions.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-129
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_dfe69e00001d4f::t_1309ce30061455 417
+backend/app/api/static/docs/openapi-3.json
+  s_dfe69e00001d4f::t_1309ce30061455 7198-7202
+frontend/lib/item-selection.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-113
+frontend/components/BoxFinder/SettingsPanel.vue
+  s_dfe69e00001d4f::t_1309ce30061455 1-75
+docs/public/api/swagger-2.0.yaml
+  s_dfe69e00001d4f::t_1309ce30061455 1823-1826
+frontend/lib/box-finder/decoder.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-39
+frontend/lib/box-finder/resolve.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-266
+frontend/lib/api/__test__/user/items.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 166-195
+frontend/lib/serial-queue.test.ts
+  s_dfe69e00001d4f::t_1309ce30061455 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b1375f43d85c3627b958226e03bb92319ba9c6ce",
+  "prompts": {},
+  "sessions": {
+    "s_dfe69e00001d4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "693c7fbb-541a-4df8-9269-8d099ac3a1aa",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
