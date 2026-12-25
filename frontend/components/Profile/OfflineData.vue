@@ -26,7 +26,7 @@
         <span class="font-medium">{{ $t("offline.data.retention") }}</span>
         <select v-model.number="retention" class="rounded-md border bg-background px-2 py-1">
           <option v-for="days in RETENTION_OPTIONS" :key="days" :value="days">
-            {{ $t("offline.data.days", days) }}
+            {{ $t("offline.data.days", { count: days }) }}
           </option>
         </select>
       </label>

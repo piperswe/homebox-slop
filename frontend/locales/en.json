@@ -1469,7 +1469,7 @@
             "storage": "Storage used by HomeBox",
             "unknown": "Unknown",
             "retention": "Keep cached data for",
-            "days": "{count} day | {count} days",
+            "days": "{count, plural, =1 {1 day} other {{count} days}}",
             "refresh": "Refresh cached data",
             "refreshed": "Cached data refreshed.",
             "refresh_partial": "{failed} of {total} could not be refreshed.",
