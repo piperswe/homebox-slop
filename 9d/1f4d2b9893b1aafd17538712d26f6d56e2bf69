@@ -1,0 +1,18 @@
+.agents/skills/plan-review-pr-fix-merge/SKILL.md
+  h_cb7f8177e9a94f 1-56
+.claude/skills/plan-review-pr-fix-merge
+  h_cb7f8177e9a94f 1
+.github/AGENTS.md
+  h_cb7f8177e9a94f 7-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9d1f4d2b9893b1aafd17538712d26f6d56e2bf69",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
