@@ -53,6 +53,7 @@
     DialogID.UpdateLocation,
     DialogID.UpdateTemplate,
     DialogID.ItemChangeDetails,
+    DialogID.ItemVideoUpload,
     DialogID.UpdateEntityType,
     DialogID.WipeInventory,
   ]);
