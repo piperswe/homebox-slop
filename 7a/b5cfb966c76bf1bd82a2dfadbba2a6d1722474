@@ -1,0 +1,29 @@
+frontend/composables/use-coverage.ts
+  s_f547c4ac68ad7f::t_878ce8342219f4 13-14,16,26-27,32
+frontend/lib/overview/dates.test.ts
+  s_f547c4ac68ad7f::t_878ce8342219f4 1-7
+frontend/lib/overview/api-cache.test.ts
+  s_f547c4ac68ad7f::t_878ce8342219f4 1-16
+frontend/lib/overview/dates.ts
+  s_f547c4ac68ad7f::t_878ce8342219f4 21-25
+frontend/nuxt.config.ts
+  s_f547c4ac68ad7f::t_878ce8342219f4 85-87
+frontend/composables/use-today.ts
+  s_f547c4ac68ad7f::t_878ce8342219f4 3,19-20,22-25,27-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ab5cfb966c76bf1bd82a2dfadbba2a6d1722474",
+  "prompts": {},
+  "sessions": {
+    "s_f547c4ac68ad7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f39a310-f57f-4781-9391-65b9b86aa3c6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
