@@ -1,0 +1,26 @@
+frontend/components/App/ScannerModal.vue
+  h_cb7f8177e9a94f 246
+frontend/lib/box-code/match.test.ts
+  h_cb7f8177e9a94f 95,99,101-118
+frontend/lib/box-code/match.ts
+  h_cb7f8177e9a94f 37-43,82,85,87
+frontend/lib/product-barcode.test.ts
+  h_cb7f8177e9a94f 76,81-82,85-92
+frontend/lib/product-barcode.ts
+  h_cb7f8177e9a94f 69-70,72,75-78,83-86,89-93,95
+frontend/lib/scan/decoder.test.ts
+  h_cb7f8177e9a94f 224-250
+frontend/lib/scan/decoder.ts
+  h_cb7f8177e9a94f 226-241,289-294,296-301,303-323,330-341,343
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4ca16da639bae6a572db1e02ebeecf8c10d6a0f0",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
