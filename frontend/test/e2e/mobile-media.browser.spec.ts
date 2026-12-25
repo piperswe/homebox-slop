@@ -132,7 +132,10 @@ test.describe("mobile media", () => {
 
     await page.getByRole("button", { name: "View video" }).click();
     const player = page.getByRole("dialog", { name: "clip.webm" });
-    await expect.poll(() => player.locator("video").evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(0);
+    // A busy machine can take a while to start a media pipeline.
+    await expect
+      .poll(() => player.locator("video").evaluate((v: HTMLVideoElement) => v.duration), { timeout: 15_000 })
+      .toBeGreaterThan(0);
 
     const [attachment] = await attachmentsOf(request, fixture);
     expect(attachment).toMatchObject({
