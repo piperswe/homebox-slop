@@ -1,0 +1,188 @@
+frontend/lib/requests/requests.test.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-58
+backend/app/api/routes.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 55-57,146-150,157,160-161,190,202-203,205-207,299-303
+backend/app/api/handlers/v1/v1_ctrl_exports.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 16,54,62-64,161,177-186,197-220
+  s_44ef9108fea0c3::t_c84a4cc37c764c 221
+backend/internal/data/migrations/sqlite3/20261228000000_add_collection_export_slot.sql
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-4
+backend/internal/data/repo/repo_exports_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-134
+frontend/app.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 2-8,10-25,30-31
+frontend/components/App/PageErrorBoundary.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-16
+frontend/lib/diagnostics/probe.test.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-108
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 250-252
+backend/internal/data/search/experimental_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 29-31,58
+backend/internal/data/search/embedding.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 603,609-613,634,1027-1067,1072,1092
+frontend/lib/diagnostics/redact.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-90
+backend/app/api/handlers/v1/helpers.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 108,117-120,122-124,126-127,129-130,132
+backend/internal/data/migrations/postgres/20261228000000_add_collection_export_slot.sql
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-4
+frontend/components/App/ErrorBoundary.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-52
+backend/internal/mcp/tools/users.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 19
+backend/internal/core/services/service_exports_value_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 24-25,27-32
+backend/internal/data/search/embedding_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 27-28,109,180,254,301,339-404
+  s_44ef9108fea0c3::t_56a2c788657eaf 405
+frontend/lib/diagnostics/api-log.test.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-103
+frontend/locales/en.json
+  s_44ef9108fea0c3::t_bc93c74d867ed5 153-163,948-995
+  s_44ef9108fea0c3::t_8e0027052a974d 996-997
+backend/pkgs/labelmaker/template_renderer_limits_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 73-119
+frontend/test/e2e/session.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-22
+backend/internal/mcp/server.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 146-194,198-201,251-253,361-367,422-424,459-460,472-473,512-514
+frontend/composables/use-api.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 3,29,43-45
+backend/pkgs/labelmaker/pdf_renderer.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 21-25,327-356,373-384
+backend/internal/mcp/oauth/security_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 100-112,195
+backend/app/api/mcp_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 111,179-181,211,216,219-234
+backend/app/api/static/docs/docs.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1240-1245,1305-1310
+frontend/components/Item/PdfViewer.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 104
+backend/app/api/routes_swagger_host_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 17-18,75,78-79,83
+backend/app/api/handlers/v1/helpers_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 26-27,29-30,34-35,37,42,46,51,53-54,58,60-61,65,67-68,71-72,74,76-77,81,83-84,87-88,90,92
+backend/app/api/handlers/v1/v1_ctrl_exports_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-29
+backend/app/api/static/docs/swagger.yaml
+  s_44ef9108fea0c3::t_bc93c74d867ed5 4157-4160,4178-4181
+frontend/pages/diagnostics.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-150
+backend/app/api/recurring.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 52-57
+backend/app/api/static/docs/openapi-3.json
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1355-1364,1429-1438
+backend/internal/mcp/tools/notifiers.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 23,40,66,103,125
+frontend/composables/use-error-boundary.test.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-142
+frontend/pages/index.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 530-531,534-535
+backend/app/api/static/docs/swagger.json
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1237-1242,1302-1307
+backend/internal/data/repo/repo_exports.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 5,21-25,58-65,67,71-77,83-88,132-184,211,259-262
+frontend/pages/profile.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 29,133,589-591
+  s_44ef9108fea0c3::t_17d58311b45250 592-602
+backend/internal/core/services/service_exports_limits_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-98
+backend/internal/mcp/oauth/router.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 172,190,223,276-280,287
+docs/public/api/swagger-2.0.yaml
+  s_44ef9108fea0c3::t_bc93c74d867ed5 4157-4160,4178-4181
+backend/internal/mcp/oauth/provider.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 57-63,93,101,258,279-280,283,291,327,330,334-336,372,378,389-391,397,416,429-431,446
+docs/public/api/openapi-3.0.yaml
+  s_44ef9108fea0c3::t_bc93c74d867ed5 824-829,868-873
+backend/app/api/static/docs/openapi-3.yaml
+  s_44ef9108fea0c3::t_bc93c74d867ed5 824-829,868-873
+frontend/nuxt.config.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 83-84
+frontend/components/App/ErrorReport.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-68
+frontend/error.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 3-4,14-22,27
+backend/internal/mcp/codemode.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 463-470
+frontend/lib/diagnostics/categorize.test.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-31
+frontend/lib/diagnostics/errors.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-67
+frontend/lib/requests/requests.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 11-22,43,49-63,128-137
+frontend/components/App/CopyReportButton.vue
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-51
+backend/app/api/middleware.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 358-362
+frontend/lib/diagnostics/api-log.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-101
+frontend/locales/zh-TW.test.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 12
+frontend/lib/diagnostics/detail.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-35
+frontend/lib/diagnostics/redact.test.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-121
+frontend/composables/use-error-boundary.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-47
+frontend/composables/use-auth-context.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 2,107-109
+backend/internal/data/search/experimental.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 147-150
+backend/internal/mcp/oauth/scopes.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-153
+backend/internal/mcp/server_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 10,41-137
+frontend/lib/diagnostics/probe.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-190
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 489,494,497-500,502
+backend/internal/mcp/oauth/oauth_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 98,112,123,134-151,188-190,216,219-221
+backend/internal/core/services/service_exports.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 5,8,55-71,286-291,400-417,425-428,430-433,438-440,443-446,452-455,540,902-904,914,916,951,971,1012,1048,1093-1095,1101,1106-1113,1118-1121,1126,1128,1131-1136,1138-1218,1220-1256,1602-1724,1726-1729,1731,1734-1735,1745-1841,1849,1869,1872-1875,1889,1892-1913,1915,1918,1922,1927-1930,1935,1944,1949-1952,1987-1990,2034-2040
+  s_44ef9108fea0c3::t_174d6691858796 2041
+docs/public/api/openapi-3.0.json
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1355-1364,1429-1438
+backend/internal/mcp/oauth/login.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 16,67,69-74,83,100
+backend/internal/mcp/tools/notifiers_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-45
+backend/internal/core/services/service_exports_test.go
+  s_44ef9108fea0c3::t_bc93c74d867ed5 118-119
+frontend/lib/diagnostics/categorize.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-45
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 3,114-117,140,170,191,205,219,231,245
+frontend/lib/diagnostics/errors.test.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1-49
+docs/public/api/swagger-2.0.json
+  s_44ef9108fea0c3::t_bc93c74d867ed5 1237-1242,1302-1307
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_44ef9108fea0c3::t_bc93c74d867ed5 3,28,50,59,82,86
+backend/internal/data/ent/export/export.go
+  s_44ef9108fea0c3::t_0288d1749cd672 25-26,58,171-175
+backend/internal/data/ent/export/where.go
+  s_44ef9108fea0c3::t_8d11402e59e52d 74-78,199-248
+backend/internal/data/ent/migrate/schema.go
+  s_44ef9108fea0c3::t_5ddfb67255eafb 347,364,373,378
+backend/internal/data/ent/schema/export.go
+  s_44ef9108fea0c3::t_2291f07e02c4a7 7,31-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "04ea585004fd6b3e4e925f417b08acbcb554d0d1",
+  "prompts": {},
+  "sessions": {
+    "s_44ef9108fea0c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a64bee9-35d2-41ad-9513-662484de6dc2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
