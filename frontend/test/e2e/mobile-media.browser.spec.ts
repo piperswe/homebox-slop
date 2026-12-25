@@ -341,6 +341,19 @@ test.describe("mobile media", () => {
       await expect(page.getByRole("button", { name: "View video", includeHidden: true })).toHaveCount(1);
     });
 
+    test("keeps Save usable when the connection drops after an upload", async ({ page, request }) => {
+      const fixture = await seed(request);
+      await login(page, fixture);
+      await page.goto(`/item/${fixture.itemId}/edit`);
+      const isSave = (url: URL) => url.pathname.endsWith(`/entities/${fixture.itemId}`);
+      await page.route(isSave, route => (route.request().method() === "PUT" ? route.abort() : route.fallback()));
+
+      await page.getByTestId("attach-file-input").setInputFiles(video());
+
+      await expect(page.getByText("Failed to save item")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+    });
+
     test("reports a delete cut off by the network", async ({ page, request }) => {
       const fixture = await seed(request);
       const response = await request.post(`/api/v1/entities/${fixture.itemId}/attachments`, {

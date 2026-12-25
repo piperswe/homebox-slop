@@ -195,11 +195,12 @@
       entityTypeId: item.value.entityType!.id,
     };
 
-    const { error } = await api.items.update(itemId.value, payload);
+    // fetch rejects when the connection drops; Save must work again afterwards.
+    const response = await api.items.update(itemId.value, payload).catch(() => null);
 
     saving.value = false;
 
-    if (error) {
+    if (!response || response.error) {
       toast.error(t("items.toast.failed_save"));
       return;
     }
