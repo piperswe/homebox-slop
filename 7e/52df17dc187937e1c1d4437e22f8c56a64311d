@@ -1,0 +1,147 @@
+frontend/components/Item/View/table/data-table.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 27-30,44,48-49,82-85,101-106,122-125,152-198,364-373
+backend/internal/data/repo/repo_entities.go
+  s_6b09cfa1c208f9::t_ff1a333472366e 172,2425,2543-2544
+  s_6b09cfa1c208f9::t_032440adc4e6ee 2545-2546
+frontend/components/BoxFinder/MatchPanel.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-45
+docs/public/api/openapi-3.0.json
+  s_6b09cfa1c208f9::t_ff1a333472366e 7176-7180
+frontend/composables/use-box-feedback.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-156
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_6b09cfa1c208f9::t_ff1a333472366e 413
+backend/internal/data/repo/repo_entities_test.go
+  s_6b09cfa1c208f9::t_ff1a333472366e 1283-1317
+frontend/pages/item/[id]/index/edit.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 43,76
+frontend/pages/location/[id]/index/index.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 11,306-314
+backend/app/api/static/docs/openapi-3.yaml
+  s_6b09cfa1c208f9::t_ff1a333472366e 4604-4607
+frontend/lib/box-finder/preferences.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-31
+docs/public/api/swagger-2.0.yaml
+  s_6b09cfa1c208f9::t_ff1a333472366e 1817-1820
+backend/app/api/static/docs/docs.go
+  s_6b09cfa1c208f9::t_ff1a333472366e 6869-6873
+frontend/lib/item-selection.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-113
+backend/app/api/static/docs/swagger.yaml
+  s_6b09cfa1c208f9::t_ff1a333472366e 1817-1820
+frontend/components/App/ScannerModal.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 80-83,106,240-242
+  s_6b09cfa1c208f9::t_63e6bb897e6147 243-244
+frontend/layouts/default.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 283,444-449
+  s_6b09cfa1c208f9::t_30309be0cb4fbd 450
+docs/superpowers/plans/2026-12-24-mobile-item-actions-bulk.md
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-85
+frontend/lib/box-finder/decoder.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-30
+frontend/lib/box-finder/preferences.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-24
+frontend/composables/use-item-bulk-actions.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-129
+frontend/locales/en.json
+  s_6b09cfa1c208f9::t_ff1a333472366e 93-142,490-501,514-519,528,530,534,541-544,1280-1282,1401-1404,1559-1560
+frontend/lib/box-finder/resolve.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-263
+frontend/lib/serial-queue.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-49
+frontend/lib/item-selection.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-70
+frontend/lib/serial-queue.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-26
+backend/app/api/static/docs/openapi-3.json
+  s_6b09cfa1c208f9::t_ff1a333472366e 7176-7180
+frontend/lib/box-finder/worker-decoder.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-44
+frontend/components/BoxFinder/TargetPicker.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-53
+frontend/components/Box/CodeChange.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 10,13,30,32-33,37-38,77,87-89,95
+frontend/composables/use-box-feedback.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-58
+frontend/pages/box-finder.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-295
+docs/superpowers/plans/2026-12-24-box-finder.md
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-153
+frontend/pages/item/[id]/index.vue
+  s_6b09cfa1c208f9::t_a3587cc3e2e0c8 158,190
+  s_6b09cfa1c208f9::t_ff1a333472366e 6,11-12,18,83-84,113-122,131-136,138,140-148,151,157,160,165-189,191-196,199,834-845,913-918,941-944,1018,1020,1025,1029,1034,1038
+frontend/components/Item/View/pagination.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 2,9-10
+frontend/components/BoxFinder/FlashOverlay.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-46
+frontend/lib/box-finder/decoder.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-39
+frontend/components/Item/View/table/columns.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 12,249,260
+frontend/pages/search.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 21,371-384,458-467,493-494,540
+frontend/components/BoxFinder/SettingsPanel.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-75
+frontend/lib/box-finder/fallback-decoder.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-90
+frontend/lib/box-finder/sightings.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-43
+frontend/components/Item/View/ItemChangeDetails.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 12-13,25-26,28,66-69,98,103,105-112,117,121-126,128,130-132,134-136,138,140-156,158,186-187,203
+frontend/lib/box-finder/worker-decoder.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-79
+frontend/lib/box-finder/sightings.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-55
+frontend/composables/use-box-camera.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-185
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-186
+frontend/lib/api/__test__/user/items.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 166-195
+frontend/lib/box-finder/target.test.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-114
+frontend/components/Item/View/table/bulk-action-bar.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-134
+frontend/test/e2e/mobile-item-actions.browser.spec.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-241
+frontend/components/Item/View/table/card-view.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 9,23,41
+docs/public/api/swagger-2.0.json
+  s_6b09cfa1c208f9::t_ff1a333472366e 6866-6870
+frontend/components/Item/View/table/data-table-controls.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 18,58-59
+frontend/lib/box-finder/target.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-133
+frontend/lib/box-finder/resolve.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1-266
+backend/app/api/static/docs/swagger.json
+  s_6b09cfa1c208f9::t_ff1a333472366e 6866-6870
+frontend/workers/barcode-detector.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 1,9-18,28-29,41-42,72-83,107-108
+frontend/components/ui/dialog-provider/utils.ts
+  s_6b09cfa1c208f9::t_ff1a333472366e 89-90
+docs/public/api/openapi-3.0.yaml
+  s_6b09cfa1c208f9::t_ff1a333472366e 4604-4607
+frontend/pages/location/[id]/index/edit.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 38,65
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 13,19,23,49,84,93,107,115,136-142,144-146,155,171,179,183,187,191,193,196,212,221,223,233,236,246-260,262,271,274
+frontend/components/Scanner/ARControls.vue
+  s_6b09cfa1c208f9::t_ff1a333472366e 40-43,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e52df17dc187937e1c1d4437e22f8c56a64311d",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
