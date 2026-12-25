@@ -21,9 +21,10 @@ export interface IAuthContext {
   isAuthorized(): boolean;
 
   /**
-   * Invalidates the session by removing the token and the expiresAt.
+   * Invalidates the session by removing the token and the expiresAt. Resolves
+   * once the cached data is gone too.
    */
-  invalidateSession(): void;
+  invalidateSession(): Promise<void>;
 
   /**
    * Logs out the user and calls the invalidateSession method.
@@ -98,8 +99,9 @@ class AuthContext implements IAuthContext {
     this._token.value = null;
     this._attachmentToken.value = null;
     // Nobody else using this device may read what was cached.
-    void endOfflineSession();
+    const cleared = endOfflineSession();
     console.log("Session invalidated");
+    return cleared;
   }
 
   private refreshCookiesFromServer() {
@@ -142,8 +144,7 @@ class AuthContext implements IAuthContext {
     const r = await api.user.logout();
 
     if (!r.error) {
-      this.invalidateSession();
-      await endOfflineSession();
+      await this.invalidateSession();
       // The next person to sign in here should not see this session's requests. An expired
       // session keeps them: they explain why it ended.
       apiLog.clear();

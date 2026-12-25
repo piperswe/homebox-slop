@@ -326,11 +326,19 @@
   async function handleOAuthSwitchAccount() {
     if (!oauthHandle.value || oauthBusy.value || authCommitInFlight.value) return;
     oauthBusy.value = true;
+    const previousMode = pageMode.value;
     suppressOidcAutoRedirect.value = true;
     pageMode.value = "switching";
     stopConditionalUI();
     try {
-      await api.logout();
+      // The server session outlives a logout that never reached it, so keep this one.
+      // A 401 means there is none left to end.
+      const { error, status } = await api.logout();
+      if (error && status !== 401) {
+        pageMode.value = previousMode;
+        toast.error(t("index.oauth.toast.switch_failed"), { id: "oauth-switch" });
+        return;
+      }
       ctx.invalidateSession();
       const prefs = useViewPreferences();
       if (prefs.value.collectionId) {

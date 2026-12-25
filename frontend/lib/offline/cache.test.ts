@@ -87,6 +87,34 @@ describe("cached data", () => {
     expect(await getCacheStats(storage)).toEqual({ api: 1, images: 0 });
   });
 
+  test("stops a running download when cleared, and leaves nothing behind", async () => {
+    const { storage, put } = memoryStorage();
+    await put(API_CACHE, "/api/v1/entities/1");
+    let release = () => {};
+    const held = new Promise<void>(resolve => (release = resolve));
+    // Stands in for the worker, which stores what passes through it.
+    const fetcher = vi.fn(async (target: string) => {
+      await held;
+      await put(API_CACHE, target);
+      return new Response("{}");
+    });
+
+    const download = refreshCachedData({
+      apiBase: url("/api/v1"),
+      owner: "u1",
+      tenant: null,
+      fetcher: fetcher as unknown as typeof fetch,
+      storage,
+    });
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4));
+    const cleared = clearInventoryCaches(storage);
+    release();
+    await Promise.all([download, cleared]);
+
+    expect(fetcher).toHaveBeenCalledTimes(4);
+    expect(await getCacheStats(storage)).toEqual({ api: 0, images: 0 });
+  });
+
   test("does nothing, without failing, where there is no CacheStorage", async () => {
     vi.stubGlobal("caches", undefined);
     expect(await getCacheStats()).toBeNull();

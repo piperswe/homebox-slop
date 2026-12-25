@@ -3,15 +3,17 @@ import type { UserClient } from "~~/lib/api/user";
 import { type RecentMode, recentQuery } from "~~/lib/overview/recent";
 
 export function itemsTable(api: UserClient, mode: Ref<RecentMode>) {
-  // Keeps what is on screen when a reload fails.
-  let last: EntitySummary[] = [];
+  // Keeps what was last read for each mode, to show when a reload fails.
+  const last = new Map<RecentMode, EntitySummary[]>();
 
   const { data: items, refresh } = useAsyncData(
     "items",
     async () => {
-      const { data, error } = await api.items.getAll(recentQuery(mode.value));
-      if (!error) last = data.items;
-      return last;
+      const requested = mode.value;
+      const { data, error } = await api.items.getAll(recentQuery(requested));
+      if (!error) last.set(requested, data.items);
+      // Another mode's rows would be shown under the wrong heading.
+      return last.get(requested) ?? null;
     },
     {
       deep: true,
@@ -27,6 +29,8 @@ export function itemsTable(api: UserClient, mode: Ref<RecentMode>) {
   return computed(() => {
     return {
       items: items.value || [],
+      /** This mode could not be read, now or before. */
+      unavailable: items.value === null,
     };
   });
 }

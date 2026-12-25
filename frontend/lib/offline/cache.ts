@@ -31,9 +31,59 @@ export async function getCacheStats(storage = cacheStorage()): Promise<{ api: nu
   }
 }
 
+const CLEARED_KEY = "hb.offline.cleared";
+const LOCK = "hb-offline-cache";
+/** A download held up by a slow server must not hold up signing out for long. */
+const CLEAR_WAIT_MS = 10_000;
+
+let localMark = "";
+
+/** Changes each time the caches are cleared, in any tab. */
+function clearedMark(): string {
+  try {
+    return globalThis.localStorage?.getItem(CLEARED_KEY) ?? localMark;
+  } catch {
+    return localMark;
+  }
+}
+
+function markCleared() {
+  localMark = `${Date.now()}-${Math.random()}`;
+  try {
+    globalThis.localStorage?.setItem(CLEARED_KEY, localMark);
+  } catch {
+    // Without storage only this tab can tell.
+  }
+}
+
+/**
+ * Downloads share a lock that clearing takes alone, across tabs, so that nothing
+ * fetched for a download lands in a cache that has just been emptied.
+ */
+async function withCacheLock<T>(mode: "shared" | "exclusive", run: () => Promise<T>, waitMs?: number): Promise<T> {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return run();
+  let started = false;
+  try {
+    return await locks.request(LOCK, { mode, ...(waitMs ? { signal: AbortSignal.timeout(waitMs) } : {}) }, () => {
+      started = true;
+      return run();
+    });
+  } catch (e) {
+    if (started) throw e;
+    return run();
+  }
+}
+
 /** Removes cached inventory data. The app itself, the session and preferences stay. */
 export async function clearInventoryCaches(storage = cacheStorage()): Promise<boolean> {
   if (!storage) return true;
+  // Running downloads stop at this; the lock waits out what they have in flight.
+  markCleared();
+  return withCacheLock("exclusive", () => deleteCaches(storage), CLEAR_WAIT_MS);
+}
+
+async function deleteCaches(storage: CacheStorage): Promise<boolean> {
   try {
     await Promise.all([API_CACHE, IMAGE_CACHE, LEGACY_CACHE].map(name => storage.delete(name)));
     return true;
@@ -137,8 +187,14 @@ const CORE = [
  */
 export async function refreshCachedData(options: RefreshOptions): Promise<RefreshResult> {
   const storage = options.storage ?? cacheStorage();
+  if (!storage) return { refreshed: 0, failed: 0, removed: 0 };
+  const mark = clearedMark();
+  return withCacheLock("shared", () => download(options, storage, () => clearedMark() !== mark));
+}
+
+async function download(options: RefreshOptions, storage: CacheStorage, cleared: () => boolean) {
   const result: RefreshResult = { refreshed: 0, failed: 0, removed: 0 };
-  if (!storage) return result;
+  if (cleared()) return result;
 
   type Job = { url: string; tenant: string | null; key?: Request };
   const jobs = new Map<string, Job>();
@@ -163,12 +219,14 @@ export async function refreshCachedData(options: RefreshOptions): Promise<Refres
 
   const queue = [...jobs.values()];
   const worker = async () => {
-    for (let job = queue.shift(); job; job = queue.shift()) {
+    for (let job = queue.shift(); job && !cleared(); job = queue.shift()) {
       const headers: Record<string, string> = { "X-HB-Network-Only": "1" };
       if (job.tenant) headers["X-Tenant"] = job.tenant;
       if (options.owner) headers["X-HB-Owner"] = options.owner;
       try {
         const response = await options.fetcher(job.url, { headers });
+        // The worker stores the answer as it arrives; wait for all of it.
+        await response.arrayBuffer();
         if ((response.status === 403 || response.status === 404) && job.key) {
           await cache.delete(job.key);
           result.removed += 1;

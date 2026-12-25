@@ -1223,6 +1223,7 @@
                 "account_mismatch": "The signed-in account changed. Review the account shown and approve again.",
                 "consent_failed": "Could not complete authorization. Please try again.",
                 "deny_failed": "Could not cancel authorization. Please try again.",
+                "switch_failed": "Could not sign out. Please try again.",
                 "invalid_request": "This authorization link is invalid or has expired.",
                 "oidc_disabled": "Single sign-on is not enabled on this instance.",
                 "oidc_failed": "Single sign-on did not complete. Please try again.",
