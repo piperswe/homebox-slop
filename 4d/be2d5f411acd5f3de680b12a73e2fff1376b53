@@ -1,0 +1,23 @@
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_ee195ebedfcb9a::t_7137adea028ed2 91,93,96-100,117,119,140
+frontend/components/App/PullToRefresh.vue
+  s_ee195ebedfcb9a::t_7137adea028ed2 23-26,45
+frontend/layouts/default.vue
+  s_ee195ebedfcb9a::t_7137adea028ed2 200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4dbe2d5f411acd5f3de680b12a73e2fff1376b53",
+  "prompts": {},
+  "sessions": {
+    "s_ee195ebedfcb9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11659699-b161-4682-900b-efbff72a0c5c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
