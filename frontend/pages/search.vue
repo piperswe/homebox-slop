@@ -581,22 +581,21 @@
     const sequence = jumpSequence;
     const tapped = { filters: filterKey.value, page: page.value };
 
+    /** How many results match now, or sort before `nameBefore`. */
+    async function count(nameBefore?: string) {
+      const { data, error } = await api.items.getAll({
+        ...searchOptions(1),
+        pageSize: 1,
+        ...(nameBefore !== undefined && { nameBefore }),
+      });
+      if (error) throw new Error("count failed");
+      return data.total;
+    }
+
     let offset: number;
     try {
-      offset = await serverJumpOffset(
-        letter,
-        orderDirection.value === "desc" ? "desc" : "asc",
-        total.value,
-        async value => {
-          const { data, error } = await api.items.getAll({
-            ...searchOptions(1),
-            pageSize: 1,
-            nameBefore: value,
-          });
-          if (error) throw new Error("count failed");
-          return data.total;
-        }
-      );
+      // Not the total on screen: that may belong to filters since changed.
+      offset = await serverJumpOffset(letter, orderDirection.value === "desc" ? "desc" : "asc", await count(), count);
     } catch {
       toast.error(t("items.toast.failed_search_items"));
       return;

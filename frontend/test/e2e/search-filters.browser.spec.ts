@@ -102,6 +102,26 @@ test.describe("search filters and jump rail", () => {
     await expect(names(page).first()).toHaveText("a-thing 10");
   });
 
+  test("a jump goes by the current total, not the one on screen", async ({ page }) => {
+    await page.goto("/search?orderBy=name");
+    await expect(names(page).first()).toHaveText("a-thing 10");
+
+    // Twenty more names ahead of Z than the results on screen know about.
+    for (let i = 10; i < 30; i++) {
+      const data = { name: `b-thing ${i}`, description: "", quantity: 1 };
+      expect((await page.request.post("/api/v1/entities", { data })).ok()).toBe(true);
+    }
+    await page
+      .getByRole("navigation", { name: "Jump by letter" })
+      .getByRole("button", { name: "Jump to Z", exact: true })
+      .tap();
+
+    // The new account's locations are listed too, so 48 names now sort before Z:
+    // the top of the fifth page. The 38 on screen only reach the fourth.
+    await expect(page).toHaveURL(/[?&]page=5(&|$)/);
+    await expect(names(page).first()).toHaveText("z-thing 10");
+  });
+
   test("field filters and their chips stay in step", async ({ page }) => {
     await page.goto("/search?orderBy=name&fieldSelector=true&fields=Shelf%3Dtop");
     const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });
