@@ -1,0 +1,29 @@
+frontend/lib/attachments/upload.test.ts
+  s_6b09cfa1c208f9::t_ceb342bca949e4 6,19,30,53,61,70-77
+  s_6b09cfa1c208f9::t_5d463f6db9d326 78
+frontend/pages/item/[id]/index/edit.vue
+  s_6b09cfa1c208f9::t_ceb342bca949e4 916,918-919,922,925
+frontend/composables/use-attachment-upload.ts
+  s_6b09cfa1c208f9::t_ceb342bca949e4 75-78,86-98
+  s_6b09cfa1c208f9::t_bc4c00a2883e0a 99-100
+frontend/lib/attachments/upload.ts
+  s_6b09cfa1c208f9::t_ceb342bca949e4 7-8,27-35,54
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_6b09cfa1c208f9::t_ceb342bca949e4 215-243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bcc47de004bb037b1131e9100ac9ce7f7c3eab40",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
