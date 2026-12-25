@@ -1,0 +1,40 @@
+frontend/lib/offline/sw-plugins.test.ts
+  s_a63af3494e9a0b::t_760651150d4cd0 1-90
+frontend/locales/en.json
+  s_a63af3494e9a0b::t_a208f96b6b86d4 1472
+frontend/test/e2e/offline.browser.spec.ts
+  s_a63af3494e9a0b::t_76e949ebcff4e6 1-133
+frontend/lib/offline/preference-sync.test.ts
+  s_a63af3494e9a0b::t_760651150d4cd0 1-29
+frontend/components/App/OfflineBanner.vue
+  s_a63af3494e9a0b::t_a208f96b6b86d4 2-17,27-28
+  s_a63af3494e9a0b::t_ab3feb90fdfd97 29
+frontend/lib/offline/monitor.test.ts
+  s_a63af3494e9a0b::t_760651150d4cd0 1-84
+frontend/lib/offline/connectivity.test.ts
+  s_a63af3494e9a0b::t_a208f96b6b86d4 31-35,45-50
+  s_a63af3494e9a0b::t_760651150d4cd0 1-30,36-44,51-52
+frontend/components/Profile/OfflineData.vue
+  s_a63af3494e9a0b::t_a208f96b6b86d4 29
+frontend/lib/offline/guard.test.ts
+  s_a63af3494e9a0b::t_760651150d4cd0 1-167
+frontend/lib/offline/cache.test.ts
+  s_a63af3494e9a0b::t_053dc88dddead0 70
+  s_a63af3494e9a0b::t_760651150d4cd0 1-69,71-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bf009dc7f72e483d172945f2c59ae2d53bab3a21",
+  "prompts": {},
+  "sessions": {
+    "s_a63af3494e9a0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a66cfe1-6b26-425d-b546-3dd69759496b",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
