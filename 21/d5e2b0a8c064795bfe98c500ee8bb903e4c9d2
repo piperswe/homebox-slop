@@ -1,0 +1,234 @@
+frontend/locales/en.json
+  s_ee195ebedfcb9a::t_609a1c022c9a96 2030
+  s_ee195ebedfcb9a::t_381614bbfca8f5 322-323,326-327,429-437,471-503,586-630,1199,1238,1253,1259-1260,1440-1443,1564-1576,1638-1641,2031-2052,2089-2090,2121-2124
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-453
+frontend/components/Item/ProductFindModal.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-266
+frontend/components/ui/dialog-provider/utils.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 11-13,37-38,41,56-64,88-116,119-127,156-160,177-179,181-183,189,194,199-202,212-215,221-228,252-255,259,261-265,271-273,278
+backend/app/api/handlers/v1/helpers_upload_test.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-69
+backend/internal/core/services/reporting/io_sheet.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 227-291,301-302,313-322,328
+frontend/components/Item/BarcodeModal.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 3,8-14,16-42,44-73,76-93,95-167,173,175,180,182,184-186,188-190,193,195-196,198-205,208-220,235-244,248-254,260-263,265-276,279-280,283,285,287-288,290-294,298-299,303-316,319-320,322,329-337,340-351,354-360,362-368,371-375,378-385,387
+docs/public/api/openapi-3.0.yaml
+  s_ee195ebedfcb9a::t_381614bbfca8f5 219-228,1805-1817,4553-4557,4729-4733,4770-4776,5696-5702,5729-5735,6058-6060
+frontend/components/Item/VideoUploadDialog.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-235
+backend/internal/core/services/service_exports_test.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 11,312-589
+  s_ee195ebedfcb9a::t_f75881d6e41c71 590
+frontend/layouts/default.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 25,325
+frontend/components/Item/View/table/data-table.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 32,301
+frontend/components/global/ListControls.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-32
+backend/app/api/static/docs/openapi-3.yaml
+  s_ee195ebedfcb9a::t_381614bbfca8f5 219-228,1805-1817,4553-4557,4729-4733,4770-4776,5696-5702,5729-5735,6058-6060
+backend/internal/mcp/tools/items.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 128,131-132,143-170
+frontend/components/Item/Card.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 2,31-33,111-112,116,150-155
+  s_ee195ebedfcb9a::t_7d80021463cdd6 156
+frontend/components/Search/ActiveFilters.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-68
+frontend/lib/product-inventory.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-117
+frontend/lib/product-lookup-settings.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-63
+frontend/lib/attachments/upload.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-97
+backend/internal/data/repo/repo_entities_test.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1284-1317
+backend/app/api/handlers/v1/v1_ctrl_product_search.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 11,42-85,355,410,451,776,879-901,907-910,917-921,974-987,989,998,1010-1024
+backend/internal/data/repo/repo_list_filters_test.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-130
+frontend/lib/product-barcode.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-187
+frontend/lib/search-filters.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-91
+frontend/components/Location/Tree/Node.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 4,12,14,18,41,44-47,60,85-87,91,96
+frontend/composables/use-product-lookup.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-15
+frontend/pages/tags.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 14-18,48-51,94-118,168,211-218,220-221,224
+  s_ee195ebedfcb9a::t_7d5fe14abea2fa 32-36
+backend/app/api/static/docs/swagger.yaml
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1726-1731,1900-1905,1939-1945,2862-2868,2895-2901,3225-3227,3827-3835,5332-5342
+frontend/lib/product-merge.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-176
+frontend/test/e2e/search-filters.browser.spec.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-227,229-236
+  s_ee195ebedfcb9a::t_4c7094f0f966be 228
+backend/internal/web/mid/security.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 24,28
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_ee195ebedfcb9a::t_381614bbfca8f5 133-139
+frontend/components/Item/AttachmentsList.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 54-63,96-97,134-136
+  s_ee195ebedfcb9a::t_81576de6385a93 137-139
+frontend/composables/use-attachment-upload.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-124
+docs/public/api/swagger-2.0.yaml
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1726-1731,1900-1905,1939-1945,2862-2868,2895-2901,3225-3227,3827-3835,5332-5342
+docs/public/api/openapi-3.0.json
+  s_ee195ebedfcb9a::t_381614bbfca8f5 353-368,3009-3026,7120-7125,7359-7364,7410-7416,8725-8730,8772-8777,9252-9255
+frontend/components/Location/Tree/Root.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 12-14,25,30-45,49-50
+frontend/lib/overview/api-cache.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 7,17-23
+  s_ee195ebedfcb9a::t_e084086b2ff7e6 24
+frontend/lib/product-merge.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-139
+backend/internal/data/repo/repo_entities.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 64-65,190-194,207-209,319-320,334,936-959,994-997,1042-1045,1149-1155,1190,1340
+frontend/components/Profile/ListSettings.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-80
+frontend/components/Profile/ProductLookupSettings.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-94
+frontend/components/Item/View/table/table-view.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 66
+frontend/components/Tag/Tree/Node.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 7,12,21,29,32-35,43,78,82
+backend/internal/data/repo/repo_box_code.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-58
+frontend/lib/attachments/upload.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-87
+frontend/lib/product-lookup.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-89
+backend/internal/data/repo/repo_item_attachments.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1107,1126-1148
+  s_ee195ebedfcb9a::t_032673ea9522f9 1149-1150
+frontend/lib/product-lookup.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-60
+backend/app/api/handlers/v1/query_params.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 33-41
+docs/src/content/docs/en/api/mcp.mdx
+  s_ee195ebedfcb9a::t_381614bbfca8f5 85
+frontend/lib/alphabet.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-66
+frontend/pages/item/[id]/index/edit.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 15-18,43-55,75-78,82-87,94,114,116,124-131,133-135,137-161,171-191,199-200,247,254-255,259,263,481,560-561,584-635,699-701,760-764,784-786,796-799,802,808,836-838,939-950,1036-1038,1049-1054,1058-1072,1074-1076,1086,1088-1089,1092,1095,1104-1108,1122-1141,1220-1222,1271-1273,1333-1335,1387-1389
+frontend/pages/search.vue
+  s_ee195ebedfcb9a::t_7d5fe14abea2fa 488-492
+  s_ee195ebedfcb9a::t_381614bbfca8f5 10-12,24-28,32,180,195-204,209-218,233-234,241-258,388-404,419-420,422,431-462,477-480,487,493,495,498-500,509,517,544,546,555-556,558,576,579-581,599-603,615-628,630-677,680-700,708-751,753-757,759-807,815,861,914-917,932-934,954-956,961-976,988-990,992-1018,1073-1075,1107,1112-1114,1148-1150,1161-1162
+  s_ee195ebedfcb9a::t_609a1c022c9a96 545,561,564-566
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-76
+docs/public/api/swagger-2.0.json
+  s_ee195ebedfcb9a::t_381614bbfca8f5 334,336-345,2770-2783,6799-6804,7038-7043,7089-7095,8404-8409,8451-8456,8931-8934
+  s_ee195ebedfcb9a::t_31e9aac5a7c1b6 335
+frontend/pages/item/[id]/index.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 7,43-47,86-103,105,136-141,169,201,237,267-268,598-603,834-835,1070-1076
+frontend/lib/product-match.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-121
+backend/app/api/static/docs/docs.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 337,339-348,2773-2786,6802-6807,7041-7046,7092-7098,8407-8412,8454-8459,8934-8937
+  s_ee195ebedfcb9a::t_feebff2ba20081 338
+frontend/components/Entity/CreateModal.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 25-26,41-43,60-62,80-84,112-114,117-118,121-122,202-207,265,302-311,339-341,436-437,450-456,468-490,503,533-534,569-573,577-578,599,609-612,638-640,642-643,645-648,650-656,658-660,662-676,707-712,716-753,757,759,761,770,783-791,795-802,813-825,838-839,846,854-887,920-932,970-973,1020-1024,1037-1041,1046-1050,1052-1056,1069-1073,1097,1101-1104
+frontend/lib/list-settings.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-13
+frontend/pages/locations.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 17-20,59-87,154,213-219,221,223-224,227-228,232
+backend/app/api/static/docs/swagger.json
+  s_ee195ebedfcb9a::t_381614bbfca8f5 334,336-345,2770-2783,6799-6804,7038-7043,7089-7095,8404-8409,8451-8456,8931-8934
+  s_ee195ebedfcb9a::t_d8f4cc5d917b2e 335
+frontend/composables/use-tree-rail.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-25
+frontend/lib/product-barcode.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-172
+frontend/lib/list-controls.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-117
+backend/internal/mcp/tools/inventory.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 209-220,226,256
+frontend/components/App/ScannerModal.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 29-30,35-39,42,108,124,127,139-143,183-191,193-210,231-243,278-291
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1,254,271-273,276-279,285-519,557,569,584-585,600,626,629,658,662,701,724,726
+backend/internal/data/repo/repo_tags.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 63-65,159-160,162,169-231
+frontend/lib/product-match.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-54
+frontend/lib/api/classes/items.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 37-38,40-42,172-174
+  s_ee195ebedfcb9a::t_f8cd3e30d55c1b 175-176
+frontend/lib/attachments/media.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-66
+frontend/lib/product-inventory.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-74
+backend/app/api/static/docs/openapi-3.json
+  s_ee195ebedfcb9a::t_381614bbfca8f5 353-368,3009-3026,7120-7125,7359-7364,7410-7416,8725-8730,8772-8777,9252-9255
+backend/internal/data/repo/repo_item_attachments_video_test.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-36
+frontend/components/Tag/Tree/Root.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 11-12,17,23,28-43,47
+backend/app/api/handlers/v1/helpers.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 4,7,38-84
+  s_ee195ebedfcb9a::t_feac9057adb13d 85
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 56-57,296-300
+backend/app/api/mcp_inventory_test.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 8,565-650
+  s_ee195ebedfcb9a::t_6d2d51e895120d 651
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 62-63,102,114
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 551-561
+frontend/components/Item/VideoDialog.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-103
+frontend/composables/use-preferences.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 7-8,56-60,99-101
+frontend/lib/attachments/media.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-86
+backend/internal/core/services/service_entities.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 293,372-375,496,562-617,619-621,627,632,641-653,661-758
+  s_ee195ebedfcb9a::t_6041445c3ac3d4 759-760
+frontend/components/Item/AttachmentUploadControls.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-110
+frontend/components/global/AlphabetJumpRail.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-76
+backend/app/api/handlers/v1/v1_ctrl_product_search_test.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 7,11,13,23-24,41,659-802
+frontend/lib/card-subtitle.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-21
+frontend/lib/list-logic.test.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-238
+frontend/nuxt.config.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 95-98,104-113
+frontend/pages/location/[id]/index/index.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 38,259
+  s_ee195ebedfcb9a::t_609a1c022c9a96 134
+frontend/lib/api/classes/product.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 4-17,19-23
+Taskfile.yml
+  s_ee195ebedfcb9a::t_381614bbfca8f5 105-106
+backend/app/api/handlers/v1/controller.go
+  s_ee195ebedfcb9a::t_381614bbfca8f5 131,202
+frontend/composables/use-product-lookup-settings.ts
+  s_ee195ebedfcb9a::t_381614bbfca8f5 1-32
+frontend/pages/profile.vue
+  s_ee195ebedfcb9a::t_381614bbfca8f5 31,33,583-585
+  s_ee195ebedfcb9a::t_a5cda018b92c4e 586
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "21d5e2b0a8c064795bfe98c500ee8bb903e4c9d2",
+  "prompts": {},
+  "sessions": {
+    "s_ee195ebedfcb9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11659699-b161-4682-900b-efbff72a0c5c",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
