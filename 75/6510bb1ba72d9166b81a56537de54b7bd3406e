@@ -1,0 +1,43 @@
+frontend/lib/product-inventory.test.ts
+  s_6674a19935cb83::t_b5524ed3b5d080 1-71
+frontend/lib/product-lookup.test.ts
+  s_6674a19935cb83::t_b5524ed3b5d080 1-80
+frontend/lib/product-match.test.ts
+  s_6674a19935cb83::t_b5524ed3b5d080 1-50
+frontend/lib/product-lookup-settings.ts
+  s_6674a19935cb83::t_ce0138c0f4241a 1-59
+frontend/lib/product-match.ts
+  s_6674a19935cb83::t_ce0138c0f4241a 1-103
+frontend/lib/product-merge.test.ts
+  s_6674a19935cb83::t_b5524ed3b5d080 1-78
+frontend/lib/api/classes/product.ts
+  s_6674a19935cb83::t_ce0138c0f4241a 4-17,19-23
+frontend/lib/product-barcode.ts
+  s_6674a19935cb83::t_ce0138c0f4241a 1-120
+frontend/composables/use-product-lookup-settings.ts
+  s_6674a19935cb83::t_ce0138c0f4241a 1-32
+frontend/lib/product-inventory.ts
+  s_6674a19935cb83::t_ce0138c0f4241a 1-63
+frontend/lib/product-barcode.test.ts
+  s_6674a19935cb83::t_b5524ed3b5d080 1-102
+frontend/lib/product-lookup.ts
+  s_6674a19935cb83::t_ce0138c0f4241a 1-52
+frontend/lib/product-merge.ts
+  s_6674a19935cb83::t_ce0138c0f4241a 1-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "756510bb1ba72d9166b81a56537de54b7bd3406e",
+  "prompts": {},
+  "sessions": {
+    "s_6674a19935cb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24374ab4-e65b-40b9-bca3-309ab1e85861",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
