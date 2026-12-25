@@ -1,0 +1,23 @@
+frontend/lib/camera/stream.test.ts
+  s_be3df4a0ebfd5d::t_4381ffc93116d6 1-34
+frontend/lib/camera/stream.ts
+  s_be3df4a0ebfd5d::t_4381ffc93116d6 1-15
+frontend/composables/use-barcode-detector.ts
+  s_be3df4a0ebfd5d::t_4381ffc93116d6 6,488-494,496-499,562-567
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "de8ba7af1099ec0c1eb93213e8cd359381dc1e52",
+  "prompts": {},
+  "sessions": {
+    "s_be3df4a0ebfd5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2a131d2-4a77-4ed8-af0e-056ff4e33cd9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
