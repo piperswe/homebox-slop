@@ -1,0 +1,196 @@
+import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+/** One second of 16x16 red VP8, which every test browser can play. */
+const WEBM = Buffer.from(
+  "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAJvEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggE0TbuMU6uEHFO7a1OsggJZ7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjMuMTYuMTAwV0GNTGF2ZjYzLjE2LjEwMESJiECPQAAAAAAAFlSua9euAQAAAAAAAE7XgQFzxYjRfBbPl9Y6apyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAvrwgDgkLCBELqBEJqBAlWwhFW5gQFV7oEA7AEAAAAAAAACAAASVMNn/HNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjMuMTYuMTAwc3PWY8CLY8WI0XwWz5fWOmpnyKFFo4dFTkNPREVSRIeUTGF2YzYzLjI0LjEwMCBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwMDAwMDAwMAAfQ7Z1QJ7ngQCjvYEAAIDwAgCdASoQABAAAEcIhYWIhYSIAgICdaoD+AP6Ag1NGAD+/W7z/+OZNzDE/45t//FhPA4oyP/xUQCjlYEAyACxAQABEBAAGAAYWC/0AAgAAKOVgQGQALEBAAEQEAAYABhYL/QACAAAo5WBAlgAsQEAARAQABgAGFgv9AAIAACjlYEDIACxAQABEBAAGAAYWC/0AAgAABxTu2uRu4+zgQC3iveBAfGCAbXwgQM=",
+  "base64"
+);
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEfQAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+const video = (name = "clip.webm", buffer = WEBM) => ({ name, mimeType: "video/webm", buffer });
+
+type Fixture = { token: string; attachmentToken: string; itemId: string };
+type Attachment = { title: string; type: string; mimeType: string; id: string };
+
+// The demo account the e2e server seeds (HBOX_DEMO). Registering throwaway users instead
+// would push the suite over the registration rate limit.
+const EMAIL = "demo@example.com";
+const PASSWORD = "demodemo";
+
+let workerUser: Pick<Fixture, "token" | "attachmentToken"> | undefined;
+
+async function api(request: APIRequestContext, token: string, method: "get" | "post", path: string, body?: unknown) {
+  const response = await request[method](`/api/v1${path}`, {
+    headers: token ? { Authorization: token } : {},
+    ...(body === undefined ? {} : { data: body }),
+  });
+
+  expect(response.ok(), `${method.toUpperCase()} ${path} -> ${response.status()} ${await response.text()}`).toBe(true);
+
+  return response.status() === 204 ? null : response.json();
+}
+
+async function seed(request: APIRequestContext): Promise<Fixture> {
+  workerUser ??= (await api(request, "", "post", "/users/login", {
+    username: EMAIL,
+    password: PASSWORD,
+    stayLoggedIn: false,
+  })) as Pick<Fixture, "token" | "attachmentToken">;
+  const { token } = workerUser;
+
+  const entityTypes = await api(request, token, "get", "/entity-types");
+  const typeId = (isLocation: boolean) =>
+    (entityTypes.items ?? entityTypes).find((type: { isLocation: boolean }) => type.isLocation === isLocation).id;
+  const entity = (name: string, isLocation: boolean, parentId?: string) =>
+    api(request, token, "post", "/entities", {
+      name,
+      description: "",
+      quantity: 1,
+      tagIds: [],
+      parentId,
+      entityTypeId: typeId(isLocation),
+    });
+
+  const location = await entity("Media Test Location", true);
+  const item = await entity("Media Test Item", false, location.id);
+
+  return { ...workerUser, itemId: item.id };
+}
+
+async function attachmentsOf(request: APIRequestContext, fixture: Fixture): Promise<Attachment[]> {
+  return (await api(request, fixture.token, "get", `/entities/${fixture.itemId}`)).attachments;
+}
+
+async function login(page: Page, fixture: Fixture) {
+  await page.goto("/home");
+  await expect(page).toHaveURL("/");
+  await page.fill("input[type='text']", EMAIL);
+  await page.fill("input[type='password']", PASSWORD);
+  await page.click("button[type='submit']");
+  await expect(page).toHaveURL("/home");
+
+  // WebKit rejects the backend's Domain=localhost cookies; see paste-image.browser.spec.ts.
+  const origin = new URL(page.url()).origin;
+  await page.goto("about:blank");
+  const cookie = (name: string, value: string, httpOnly: boolean) => ({
+    name,
+    value,
+    url: origin,
+    httpOnly,
+    sameSite: "Lax" as const,
+  });
+  await page
+    .context()
+    .addCookies([
+      cookie("hb.auth.token", fixture.token.replace(/^Bearer /, ""), true),
+      cookie("hb.auth.remember", "false", true),
+      cookie("hb.auth.session", "true", false),
+      cookie("hb.auth.attachment_token", fixture.attachmentToken, false),
+    ]);
+  await page.goto("/home");
+  await expect(page).toHaveURL("/home");
+  await page.waitForLoadState("networkidle");
+}
+
+// Concurrent attachment writes hit SQLITE_BUSY against a sqlite backend.
+test.describe.configure({ mode: "serial" });
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test.describe("mobile media", () => {
+  test("previews, uploads, plays and deletes a video from the item page", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}`);
+
+    await page.getByRole("button", { name: "Record Video" }).click();
+    const dialog = page.getByRole("dialog", { name: "Record or upload video" });
+    await expect(dialog.getByText("Server upload limit: 10 MB.")).toBeVisible();
+    await page.getByTestId("record-video-input").setInputFiles(video());
+    await expect(dialog.getByText(/clip\.webm .* 0:01/)).toBeVisible();
+
+    // A stray Escape must not discard the clip.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Upload", exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole("button", { name: "View video" }).click();
+    const player = page.getByRole("dialog", { name: "clip.webm" });
+    await expect.poll(() => player.locator("video").evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(0);
+
+    const [attachment] = await attachmentsOf(request, fixture);
+    expect(attachment).toMatchObject({ type: "attachment", mimeType: "video/webm" });
+    const ranged = await request.get(
+      `/api/v1/entities/${fixture.itemId}/attachments/${attachment!.id}?access_token=${fixture.attachmentToken}`,
+      { headers: { Range: "bytes=0-9" } }
+    );
+    expect(ranged.status()).toBe(206);
+    expect(ranged.headers()["content-type"]).toBe("video/webm");
+
+    await player.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(player).toBeHidden();
+    await expect(page.getByRole("button", { name: "View video" })).toHaveCount(0);
+  });
+
+  test("refuses videos that are too long or too large", async ({ page, request }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(HTMLMediaElement.prototype, "duration", { get: () => 400 });
+    });
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}`);
+
+    await page.getByRole("button", { name: "Record Video" }).click();
+    const dialog = page.getByRole("dialog", { name: "Record or upload video" });
+    const upload = dialog.getByRole("button", { name: "Upload", exact: true });
+
+    await page.getByTestId("choose-video-input").setInputFiles(video("long.webm"));
+    await expect(dialog.getByText("longer than 5 minutes")).toBeVisible();
+    await expect(upload).toBeDisabled();
+
+    await page.getByTestId("choose-video-input").setInputFiles(video("big.webm", Buffer.alloc(12 * 1024 * 1024)));
+    await expect(dialog.getByText("larger than the server's 10 MB upload limit")).toBeVisible();
+    await expect(upload).toBeDisabled();
+
+    await dialog.getByRole("button", { name: "Discard" }).click();
+    await expect(dialog).toBeHidden();
+    expect(await attachmentsOf(request, fixture)).toHaveLength(0);
+  });
+
+  test("adds a photo from the item page", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}`);
+
+    await page.getByTestId("add-photo-input").setInputFiles({ name: "image.png", mimeType: "image/png", buffer: PNG });
+
+    // Attached, not visible: Firefox leaves a lazy image without a size until it loads.
+    await expect(page.getByRole("img", { name: "Photo" })).toHaveCount(1);
+    expect(await attachmentsOf(request, fixture)).toMatchObject([{ type: "photo" }]);
+  });
+
+  test("uploads several files under one category from the edit page", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}/edit`);
+
+    await page.getByRole("combobox", { name: "Attachment category" }).click();
+    await page.getByRole("option", { name: "Receipt" }).click();
+    await page.getByTestId("attach-file-input").setInputFiles([
+      { name: "first.txt", mimeType: "text/plain", buffer: Buffer.from("one") },
+      { name: "second.png", mimeType: "image/png", buffer: PNG },
+    ]);
+
+    await expect(page.getByRole("listitem").filter({ hasText: "first.txt" })).toContainText("Receipt");
+    await expect(page.getByRole("listitem").filter({ hasText: "second.png" })).toContainText("Receipt");
+    expect((await attachmentsOf(request, fixture)).map(a => a.type)).toEqual(["receipt", "receipt"]);
+  });
+});
