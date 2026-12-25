@@ -240,6 +240,7 @@
 
         <div id="collection-header-actions" class="ml-auto flex items-center gap-1">
           <Button
+            v-write-guard
             variant="outline"
             size="icon"
             class="size-8"

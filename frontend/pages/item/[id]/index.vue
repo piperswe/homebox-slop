@@ -816,7 +816,12 @@
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
               <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
               <PageQRCode :name="item.name" :asset-id="item.assetId" />
-              <Button class="w-9 md:w-auto" :aria-label="$t('global.create_subitem')" @click="createSubitem">
+              <Button
+                v-write-guard
+                class="w-9 md:w-auto"
+                :aria-label="$t('global.create_subitem')"
+                @click="createSubitem"
+              >
                 <MdiPlus />
                 <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>
               </Button>
@@ -829,16 +834,16 @@
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-48">
-                  <DropdownMenuItem @click="handleDuplicateClick">
+                  <DropdownMenuItem v-write-guard @click="handleDuplicateClick">
                     <MdiPlusBoxMultipleOutline class="mr-2 size-4" />
                     {{ $t("global.duplicate") }}
                   </DropdownMenuItem>
-                  <DropdownMenuItem @click="saveAsTemplate">
+                  <DropdownMenuItem v-write-guard @click="saveAsTemplate">
                     <MdiContentSaveEdit class="mr-2 size-4" />
                     {{ $t("components.template.save_as_template") }}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem class="text-destructive focus:text-destructive" @click="deleteItem">
+                  <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
                     <MdiDelete class="mr-2 size-4" />
                     {{ $t("global.delete") }}
                   </DropdownMenuItem>
@@ -862,7 +867,7 @@
             :variant="tab.to === currentPath ? 'default' : 'outline'"
             size="sm"
           >
-            <NuxtLink :to="tab.to">
+            <NuxtLink v-write-guard="tab.id === 'edit'" :to="tab.to">
               {{ $t(tab.name) }}
             </NuxtLink>
           </Button>
@@ -914,6 +919,7 @@
                   class="my-0 ml-4 inline-flex gap-2 opacity-10 transition-opacity duration-75 group-hover:opacity-100"
                 >
                   <Button
+                    v-write-guard
                     size="icon"
                     variant="outline"
                     class="size-8 rounded-full"
@@ -923,6 +929,7 @@
                     <MdiMinus class="size-3" />
                   </Button>
                   <Button
+                    v-write-guard
                     size="icon"
                     variant="outline"
                     class="size-8 rounded-full"

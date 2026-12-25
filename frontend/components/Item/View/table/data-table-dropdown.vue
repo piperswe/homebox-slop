@@ -202,6 +202,7 @@
       <DropdownMenuSeparator />
       <!-- change location -->
       <DropdownMenuItem
+        v-write-guard
         @click="
           openDialog(DialogID.ItemChangeDetails, {
             params: { items: multi ? multi.items.map(row => row.original) : [item!], changeLocation: true },
@@ -218,6 +219,7 @@
       </DropdownMenuItem>
       <!-- change tags -->
       <DropdownMenuItem
+        v-write-guard
         @click="
           openDialog(DialogID.ItemChangeDetails, {
             params: {
@@ -238,6 +240,7 @@
       </DropdownMenuItem>
       <!-- box code -->
       <DropdownMenuItem
+        v-write-guard
         @click="
           openDialog(DialogID.ItemChangeDetails, {
             params: { items: multi ? multi.items.map(row => row.original) : [item!], changeBoxCode: true },
@@ -253,6 +256,7 @@
       </DropdownMenuItem>
       <!-- maintenance -->
       <DropdownMenuItem
+        v-write-guard
         @click="
           openDialog(DialogID.EditMaintenance, {
             params: { type: 'create', itemId: multi ? multi.items.map(row => row.original.id) : item!.id },
@@ -271,7 +275,10 @@
         }}
       </DropdownMenuItem>
       <!-- duplicate -->
-      <DropdownMenuItem @click="duplicateItems(multi ? multi.items.map(row => row.original.id) : [item!.id])">
+      <DropdownMenuItem
+        v-write-guard
+        @click="duplicateItems(multi ? multi.items.map(row => row.original.id) : [item!.id])"
+      >
         {{
           multi
             ? t("components.item.view.table.dropdown.duplicate_selected")
@@ -305,7 +312,10 @@
         }}
       </DropdownMenuItem>
       <!-- delete -->
-      <DropdownMenuItem @click="deleteItems(multi ? multi.items.map(row => row.original.id) : [item!.id])">
+      <DropdownMenuItem
+        v-write-guard
+        @click="deleteItems(multi ? multi.items.map(row => row.original.id) : [item!.id])"
+      >
         {{
           multi
             ? t("components.item.view.table.dropdown.delete_selected")

@@ -63,6 +63,39 @@ export async function pruneCaches(days: number, storage = cacheStorage(), now = 
   return removed;
 }
 
+const RETENTION_PREFERENCE = "hb.offline.retention-days";
+
+/** A device setting, so deliberately not one of the synced preferences. */
+export function loadRetention(): number {
+  try {
+    const days = Number(globalThis.localStorage?.getItem(RETENTION_PREFERENCE));
+    return RETENTION_OPTIONS.includes(days) ? days : DEFAULT_RETENTION_DAYS;
+  } catch {
+    return DEFAULT_RETENTION_DAYS;
+  }
+}
+
+export async function saveRetention(days: number, storage = cacheStorage()): Promise<void> {
+  try {
+    globalThis.localStorage?.setItem(RETENTION_PREFERENCE, String(days));
+  } catch {
+    // The worker's copy below still applies it.
+  }
+  await storeRetention(days, storage);
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(1)} ${units[unit]}`;
+}
+
 /** Tells the service worker how old cached data may be. */
 export async function storeRetention(days: number, storage = cacheStorage()): Promise<void> {
   if (!storage) return;

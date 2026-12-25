@@ -5,9 +5,9 @@ import { probeServer } from "~~/lib/offline/connectivity";
 import { createRequestHooks } from "~~/lib/offline/guard";
 import {
   clearInventoryCaches,
-  DEFAULT_RETENTION_DAYS,
   LEGACY_CACHE,
   cacheStorage,
+  loadRetention,
   refreshCachedData,
   storeRetention,
 } from "~~/lib/offline/cache";
@@ -80,8 +80,7 @@ export default defineNuxtPlugin({
       emitServerEvent(ServerEvent.TagMutation);
     });
 
-    const retention = Number(localStorage.getItem("hb.offline.retention-days")) || DEFAULT_RETENTION_DAYS;
-    void storeRetention(retention);
+    void storeRetention(loadRetention());
     void cacheStorage()
       ?.delete(LEGACY_CACHE)
       .catch(() => false);

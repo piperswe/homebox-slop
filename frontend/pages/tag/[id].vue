@@ -267,7 +267,7 @@
           </div>
         </div>
         <DialogFooter>
-          <Button type="submit" :loading="updating"> {{ $t("global.update") }} </Button>
+          <Button v-write-guard type="submit" :loading="updating"> {{ $t("global.update") }} </Button>
         </DialogFooter>
       </form>
     </DialogContent>
@@ -313,11 +313,11 @@
           </div>
           <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-3">
             <PageQRCode :name="tag.name" />
-            <Button @click="openUpdate">
+            <Button v-write-guard @click="openUpdate">
               <MdiPencil />
               {{ $t("global.edit") }}
             </Button>
-            <Button variant="destructive" @click="confirmDelete()">
+            <Button v-write-guard variant="destructive" @click="confirmDelete()">
               <MdiDelete />
               {{ $t("global.delete") }}
             </Button>

@@ -299,19 +299,25 @@
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
               <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" variant="outline" />
               <PageQRCode :name="location.name" />
-              <Button class="w-9 md:w-auto" :aria-label="$t('components.location.create_item')" @click="openCreateItem">
+              <Button
+                v-write-guard
+                class="w-9 md:w-auto"
+                :aria-label="$t('components.location.create_item')"
+                @click="openCreateItem"
+              >
                 <MdiPlus name="mdi-plus" />
                 <span class="hidden md:inline">
                   {{ $t("components.location.create_item") }}
                 </span>
               </Button>
-              <Button class="w-9 md:w-auto" :aria-label="$t('global.edit')" @click="goToEdit">
+              <Button v-write-guard class="w-9 md:w-auto" :aria-label="$t('global.edit')" @click="goToEdit">
                 <MdiPencil name="mdi-pencil" />
                 <span class="hidden md:inline">
                   {{ $t("global.edit") }}
                 </span>
               </Button>
               <Button
+                v-write-guard
                 variant="destructive"
                 class="w-9 md:w-auto"
                 :aria-label="$t('global.delete')"
