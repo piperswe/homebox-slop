@@ -185,6 +185,24 @@ test.describe("search filters and jump rail", () => {
     await expect(page).not.toHaveURL(/[?&](q|tag)=/);
   });
 
+  test("filters that could not be restored stay in the URL", async ({ page }) => {
+    await page.route(
+      url => url.pathname.endsWith("/api/v1/tags"),
+      route => route.fulfill({ status: 500, json: { error: "unavailable" } })
+    );
+    await page.goto("/search?orderBy=name&archived=true&q=thing&tag=00000000-0000-0000-0000-000000000000");
+    await expect(page.getByText("Failed to search items").first()).toBeVisible();
+
+    // Removing another filter must not search without the one still missing.
+    await page.getByRole("button", { name: /^Remove filter .*thing/ }).tap();
+    await page.waitForTimeout(1_500);
+    await expect(page).toHaveURL(/[?&]tag=/);
+
+    await page.getByRole("button", { name: "Clear all", exact: true }).tap();
+    await expect(page).not.toHaveURL(/[?&](q|tag)=/);
+    await expect(names(page).first()).toHaveText("a-thing 10");
+  });
+
   test("field filters and their chips stay in step", async ({ page }) => {
     await page.goto("/search?orderBy=name&fieldSelector=true&fields=Shelf%3Dtop");
     const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });

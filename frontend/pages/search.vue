@@ -192,6 +192,9 @@
   // chips or a reset wait for it, so restoring them cannot undo the change.
   let finishRestoring = () => {};
   const restored = new Promise<void>(resolve => (finishRestoring = resolve));
+  // Set when they could not be. A search would then drop them from the URL, so
+  // none runs until the user clears or resets the filters.
+  let restoreFailed = false;
 
   async function restoreFilters() {
     await Promise.all([
@@ -199,6 +202,10 @@
       tagStore.ensureAllTagsFetched(),
       entityTypeStore.ensureFetched(),
     ]);
+    // These stores resolve even when the server answered with an error.
+    if ((qLoc.value.length && locationsStore.Locations === null) || (qTag.value.length && tagStore.allTags === null)) {
+      throw new Error("filters could not be restored");
+    }
     if (qLoc) {
       selectedLocations.value = locations.value.filter(l => qLoc.value.includes(l.id));
     }
@@ -232,7 +239,7 @@
     try {
       await restoreFilters();
     } catch {
-      // Searching now would drop the URL's filters that could not be restored.
+      restoreFailed = true;
       loading.value = false;
       toast.error(t("items.toast.failed_search_items"));
       return;
@@ -466,6 +473,10 @@
     if (searchLocked.value) {
       return;
     }
+    if (restoreFailed) {
+      toast.error(t("items.toast.failed_search_items"));
+      return;
+    }
 
     const sequence = ++searchSequence;
     loading.value = true;
@@ -696,9 +707,17 @@
     matchAllTags.value = false;
   }
 
-  async function reset() {
+  /** Drops every filter, which also gives up on any that could not be restored. */
+  async function clearAll(then?: () => void) {
     await applyFilterChange(() => {
+      restoreFailed = false;
       clearFilters();
+      then?.();
+    });
+  }
+
+  async function reset() {
+    await clearAll(() => {
       orderBy.value = "relevance";
       orderDirection.value = "asc";
     });
@@ -1059,7 +1078,7 @@
       </div>
     </div>
 
-    <SearchActiveFilters :chips="chips" @remove="removeFilter" @clear="applyFilterChange(clearFilters)" />
+    <SearchActiveFilters :chips="chips" @remove="removeFilter" @clear="clearAll()" />
 
     <section ref="results">
       <ItemViewSelectable
