@@ -153,11 +153,6 @@ export class ItemsApi extends BaseAPI {
     });
   }
 
-  /** `get` that fails when offline instead of answering from the service worker's cache. */
-  getFresh(id: string) {
-    return this.http.get<EntityOut>({ url: route(`/entities/${id}`, { _fresh: Date.now().toString() }) });
-  }
-
   async create(item: EntityCreate, signal?: AbortSignal) {
     const payload = await this.http.post<EntityCreate, EntityOut>({ url: route("/entities"), body: item, signal });
     return payload;

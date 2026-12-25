@@ -28,7 +28,9 @@
   const previewSrc = ref("");
   const duration = ref<number | null>(null);
   const metadataPending = ref(false);
-  const options = reactive({ category: AttachmentTypes.Attachment, persistForm: false });
+  const options = shallowReactive<{ category: AttachmentTypes; form?: symbol }>({
+    category: AttachmentTypes.Attachment,
+  });
 
   const recordInput = ref<HTMLInputElement>();
   const chooseInput = ref<HTMLInputElement>();
@@ -85,7 +87,7 @@
       return;
     }
     const sent = file.value;
-    const result = await uploader.upload([sent], options.category, { persistForm: options.persistForm });
+    const result = await uploader.upload([sent], options.category, { form: options.form });
     if (result && result !== "busy" && result.uploaded > 0 && file.value === sent) {
       discard();
       closeDialog(DialogID.ItemVideoUpload);
@@ -133,7 +135,7 @@
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ItemVideoUpload, params => {
       options.category = params.category;
-      options.persistForm = params.persistForm;
+      options.form = params.form;
     });
 
     onUnmounted(() => {

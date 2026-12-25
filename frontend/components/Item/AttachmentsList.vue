@@ -133,12 +133,7 @@
 
   function openVideoDialog(attachment: ItemAttachment) {
     openDialog(DialogID.ItemVideo, {
-      params: {
-        itemId: props.itemId,
-        attachmentId: attachment.id,
-        title: attachment.title,
-        onDeleted: id => emit("deleted", id),
-      },
+      params: { itemId: props.itemId, attachmentId: attachment.id, title: attachment.title },
     });
   }
 

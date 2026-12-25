@@ -80,9 +80,8 @@ export default defineNuxtConfig({
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
-          // Diagnostics probes (`_probe`) and reads that must be current (`_fresh`)
-          // see the network, never the cache.
-          urlPattern: /\/api\/v\d+(?![^#]*[?&]_(?:probe|fresh)=)/,
+          // Diagnostics probes carry `_probe` and must see the network, never the cache.
+          urlPattern: /\/api\/v\d+(?![^#]*[?&]_probe=)/,
           handler: "NetworkFirst",
           method: "GET",
           options: {

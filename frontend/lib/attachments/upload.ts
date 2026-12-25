@@ -11,15 +11,15 @@ export type UploadFailureReason = "tooLarge" | "rejectedTooLarge" | "failed";
 
 export type UploadFailure = { name: string; reason: UploadFailureReason };
 
-export type UploadBatchResult<E> = {
+export type UploadBatchResult = {
   uploaded: number;
-  /** The item as returned by the last successful upload. */
-  entity: E | null;
   failures: UploadFailure[];
 };
 
 export type UploadBatchOptions<E> = {
   send: (file: File, type: AttachmentTypes) => Promise<{ data: E; error: boolean; status: number }>;
+  /** The item as answered for each file the server stored. */
+  onStored?: (entity: E) => void;
   maxUploadMB?: number | null;
   onProgress?: (current: number, total: number) => void;
 };
@@ -37,9 +37,9 @@ function isItem(data: unknown): boolean {
 export async function uploadBatch<E>(
   files: File[],
   category: AttachmentTypes,
-  { send, maxUploadMB, onProgress }: UploadBatchOptions<E>
-): Promise<UploadBatchResult<E>> {
-  const result: UploadBatchResult<E> = { uploaded: 0, entity: null, failures: [] };
+  { send, onStored, maxUploadMB, onProgress }: UploadBatchOptions<E>
+): Promise<UploadBatchResult> {
+  const result: UploadBatchResult = { uploaded: 0, failures: [] };
 
   for (const [index, file] of files.entries()) {
     onProgress?.(index + 1, files.length);
@@ -56,7 +56,7 @@ export async function uploadBatch<E>(
         continue;
       }
       result.uploaded++;
-      result.entity = data;
+      onStored?.(data);
     } catch {
       // fetch rejects when the server drops the connection on an oversized body.
       result.failures.push({ name: file.name, reason: "failed" });
@@ -64,4 +64,24 @@ export async function uploadBatch<E>(
   }
 
   return result;
+}
+
+type Listed = { id: string; createdAt: Date | string };
+
+/** The attachment an upload just created, picked out of the item it answered with. */
+export function newestAttachment<A extends Listed>(attachments: A[]): A | undefined {
+  const age = (attachment: A) => new Date(attachment.createdAt).getTime();
+  return attachments.reduce<A | undefined>(
+    (newest, attachment) => (!newest || age(attachment) >= age(newest) ? attachment : newest),
+    undefined
+  );
+}
+
+/**
+ * Adds uploads to a list a page already shows. Merging only what is new, rather
+ * than taking a whole snapshot, cannot bring back something deleted meanwhile.
+ */
+export function withAdded<A extends { id: string }>(current: A[], added: A[]): A[] {
+  const ids = new Set(added.map(attachment => attachment.id));
+  return [...current.filter(attachment => !ids.has(attachment.id)), ...added];
 }

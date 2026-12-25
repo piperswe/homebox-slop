@@ -13,8 +13,8 @@
   const props = defineProps<{
     /** Draw "attach file" as the edit page's large drop area. */
     dropzone?: boolean;
-    /** Ask the edit form to save itself once the upload finishes. */
-    persistForm?: boolean;
+    /** The edit form to save once the upload finishes. */
+    form?: symbol;
   }>();
 
   const { openDialog } = useDialog();
@@ -33,12 +33,12 @@
     const files = Array.from(input.files ?? []);
     // Cleared so that picking the same file again still fires change.
     input.value = "";
-    uploader.upload(files, type, { persistForm: props.persistForm });
+    uploader.upload(files, type, { form: props.form });
   }
 
   function recordVideo() {
     openDialog(DialogID.ItemVideoUpload, {
-      params: { category: category.value, persistForm: !!props.persistForm },
+      params: { category: category.value, form: props.form },
     });
   }
 </script>

@@ -72,14 +72,8 @@ export type DialogParamsMap = {
     attachmentId: string;
   };
   [DialogID.ItemPdf]: { itemId: string; attachmentId: string; title: string };
-  [DialogID.ItemVideo]: {
-    itemId: string;
-    attachmentId: string;
-    title: string;
-    /** Called even if the viewer was closed or reused while the delete was in flight. */
-    onDeleted: (attachmentId: string) => void;
-  };
-  [DialogID.ItemVideoUpload]: { category: AttachmentTypes; persistForm: boolean };
+  [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string };
+  [DialogID.ItemVideoUpload]: { category: AttachmentTypes; form?: symbol };
   [DialogID.CreateEntity]: { baseType: "item"; product?: BarcodeProduct; subItem?: true } | { baseType: "location" };
   [DialogID.ProductImport]?: { barcode?: string };
   [DialogID.EditMaintenance]:

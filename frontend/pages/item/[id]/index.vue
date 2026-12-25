@@ -40,6 +40,7 @@
   import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import { isVideoAttachment } from "~/lib/attachments/media";
+  import { withAdded } from "~/lib/attachments/upload";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import TagChip from "~/components/Tag/Chip.vue";
@@ -94,8 +95,8 @@
   // Created here, in the page that stays mounted across the item's tabs.
   const uploader = useAttachmentUploader(itemId);
   watch(uploader.completed, upload => {
-    if (upload && upload.entity.id === itemId.value) {
-      item.value = upload.entity;
+    if (upload && item.value?.id === upload.itemId) {
+      item.value = { ...item.value, attachments: withAdded(item.value.attachments, upload.added) };
     }
   });
 
@@ -514,6 +515,12 @@
     item.value = { ...item.value!, attachments: item.value!.attachments.filter(a => a.id !== attachmentId) };
   }
 
+  // The viewer belongs to this page even when the edit tab opened it.
+  function onVideoDeleted(attachmentId: string) {
+    removeAttachment(attachmentId);
+    uploader.remove(attachmentId);
+  }
+
   function openImageDialog(img: Photo, itemId: string) {
     openDialog(DialogID.ItemImage, {
       params: {
@@ -731,7 +738,7 @@
 
     <ItemImageDialog />
     <ItemPdfDialog />
-    <ItemVideoDialog />
+    <ItemVideoDialog @deleted="onVideoDeleted" />
     <ItemVideoUploadDialog />
     <Dialog :dialog-id="DialogID.DuplicateTemporarySettings">
       <DialogContent>

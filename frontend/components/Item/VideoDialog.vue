@@ -17,9 +17,10 @@
 
   const api = useUserApi();
 
-  const video = reactive({ attachmentId: "", itemId: "", title: "", src: "", failed: false });
+  // Reported to the page the viewer is mounted in, which outlives whatever opened it.
+  const emit = defineEmits<{ deleted: [attachmentId: string] }>();
 
-  let onDeleted: (attachmentId: string) => void = () => {};
+  const video = reactive({ attachmentId: "", itemId: "", title: "", src: "", failed: false });
 
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.ItemVideo, params => {
@@ -28,7 +29,6 @@
       video.title = params.title;
       video.src = api.authURL(`/entities/${params.itemId}/attachments/${params.attachmentId}`);
       video.failed = false;
-      onDeleted = params.onDeleted;
     });
 
     onUnmounted(() => {
@@ -42,7 +42,6 @@
     // Captured now: the viewer can be closed and reopened on another video
     // while the confirmation or the request is pending.
     const { itemId, attachmentId } = video;
-    const notify = onDeleted;
 
     const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
 
@@ -59,7 +58,7 @@
       return;
     }
 
-    notify(attachmentId);
+    emit("deleted", attachmentId);
     if (activeDialog.value === DialogID.ItemVideo && video.attachmentId === attachmentId) {
       closeDialog(DialogID.ItemVideo);
     }

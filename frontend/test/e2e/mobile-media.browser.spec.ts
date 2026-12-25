@@ -281,6 +281,33 @@ test.describe("mobile media", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("updates the details tab after a viewer opened on the edit tab deletes", async ({ page, request }) => {
+    const fixture = await seed(request);
+    const response = await request.post(`/api/v1/entities/${fixture.itemId}/attachments`, {
+      headers: { Authorization: fixture.token },
+      multipart: { file: video(), name: "clip.webm" },
+    });
+    expect(response.ok()).toBe(true);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}`);
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: "clip.webm" })
+      .getByRole("button", { name: "View video" })
+      .click();
+    const player = page.getByRole("dialog", { name: "clip.webm" });
+    await expect(player).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(`/item/${fixture.itemId}`);
+    await player.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+
+    await expect(player).toBeHidden();
+    await expect(page.getByRole("button", { name: "View video" })).toHaveCount(0);
+  });
+
   test.describe("behind a proxy", () => {
     // WebKit does not let page.route see requests from a page with a service worker.
     test.use({ serviceWorkers: "block" });

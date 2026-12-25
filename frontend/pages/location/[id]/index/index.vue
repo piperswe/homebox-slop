@@ -231,7 +231,7 @@
   <div>
     <ItemImageDialog />
     <ItemPdfDialog />
-    <ItemVideoDialog />
+    <ItemVideoDialog @deleted="removeAttachment" />
 
     <div v-if="location">
       <!-- set page title -->

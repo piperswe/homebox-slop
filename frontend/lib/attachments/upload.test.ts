@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { AttachmentTypes } from "../api/types/non-generated";
-import { uploadBatch } from "./upload";
+import { newestAttachment, uploadBatch, withAdded } from "./upload";
 
 const file = (name: string, type: string, size = 4) => new File([new Uint8Array(size)], name, { type });
 const item = (name: string) => ({ id: name, attachments: [] });
@@ -9,6 +9,7 @@ describe("uploadBatch", () => {
   test("uploads every file in order, filing each under the chosen category", async () => {
     const sent: [string, AttachmentTypes][] = [];
     const progress: string[] = [];
+    const stored: string[] = [];
 
     const result = await uploadBatch(
       [file("a.jpg", "image/jpeg"), file("b.pdf", "application/pdf")],
@@ -19,6 +20,7 @@ describe("uploadBatch", () => {
           return { data: item(f.name), error: false, status: 201 };
         },
         onProgress: (current, total) => progress.push(`${current}/${total}`),
+        onStored: data => stored.push(data.id),
       }
     );
 
@@ -27,7 +29,8 @@ describe("uploadBatch", () => {
       ["b.pdf", AttachmentTypes.Attachment],
     ]);
     expect(progress).toEqual(["1/2", "2/2"]);
-    expect(result).toEqual({ uploaded: 2, entity: item("b.pdf"), failures: [] });
+    expect(stored).toEqual(["a.jpg", "b.pdf"]);
+    expect(result).toEqual({ uploaded: 2, failures: [] });
   });
 
   test("carries on past failures and says why each happened", async () => {
@@ -58,7 +61,6 @@ describe("uploadBatch", () => {
     expect(sent).toEqual(["proxy.mp4", "dropped.mp4", "broken.mp4", "ok.mp4"]);
     expect(result).toEqual({
       uploaded: 1,
-      entity: item("ok.mp4"),
       failures: [
         { name: "big.mp4", reason: "tooLarge" },
         { name: "proxy.mp4", reason: "rejectedTooLarge" },
@@ -74,6 +76,22 @@ describe("uploadBatch", () => {
       send: async () => ({ data, error: false, status: 200 }),
     });
 
-    expect(result).toEqual({ uploaded: 0, entity: null, failures: [{ name: "a.mp4", reason: "failed" }] });
+    expect(result).toEqual({ uploaded: 0, failures: [{ name: "a.mp4", reason: "failed" }] });
   });
+});
+
+test("newestAttachment picks the latest, whatever the order", () => {
+  const old = { id: "a", createdAt: "2026-01-01T00:00:00Z" };
+  const fresh = { id: "b", createdAt: "2026-01-02T00:00:00.5Z" };
+  expect(newestAttachment([fresh, old])).toBe(fresh);
+  expect(newestAttachment([old, fresh])).toBe(fresh);
+  expect(newestAttachment([])).toBeUndefined();
+});
+
+test("withAdded appends only what is new and restores nothing else", () => {
+  expect(withAdded([{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "c" }])).toEqual([
+    { id: "a" },
+    { id: "b" },
+    { id: "c" },
+  ]);
 });

@@ -13,6 +13,7 @@
   import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
   import { isPdfAttachment } from "~/lib/pdf/is-pdf";
   import { isVideoAttachment } from "~/lib/attachments/media";
+  import { withAdded } from "~/lib/attachments/upload";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import MdiPlayCircleOutline from "~icons/mdi/play-circle-outline";
   import MdiOpenInNew from "~icons/mdi/open-in-new";
@@ -60,6 +61,8 @@
   const tags = computed(() => tagStore.tags);
 
   const uploader = useInjectedAttachmentUploader();
+  // Identifies this mounted form: an upload started by an earlier one must not save it.
+  const formToken = Symbol("edit-form");
   // The last upload finished before each fetch of the item began.
   const uploadSeqAtFetch = new WeakMap<EntityOut, number>();
 
@@ -110,8 +113,8 @@
 
       // An upload that finished while this was loading may be missing from it.
       const upload = uploader.completed.value;
-      if (upload && upload.seq > (uploadSeqAtFetch.get(fetched) ?? 0) && upload.entity.id === fetched.id) {
-        item.value.attachments = upload.entity.attachments;
+      if (upload && upload.seq > (uploadSeqAtFetch.get(fetched) ?? 0) && upload.itemId === fetched.id) {
+        item.value.attachments = withAdded(item.value.attachments, upload.added);
       }
     },
     { immediate: true }
@@ -120,12 +123,18 @@
   // Only a mounted form reacts, so an upload that outlasts it never writes its
   // stale fields back.
   watch(uploader.completed, async upload => {
-    if (!upload || !item.value || upload.entity.id !== item.value.id) {
+    if (!upload || !item.value || upload.itemId !== item.value.id) {
       return;
     }
-    item.value.attachments = upload.entity.attachments;
-    if (upload.persistForm) {
+    item.value.attachments = withAdded(item.value.attachments, upload.added);
+    if (upload.form === formToken) {
       await saveItem(false);
+    }
+  });
+
+  watch(uploader.removed, removal => {
+    if (removal && item.value) {
+      item.value.attachments = item.value.attachments.filter(a => a.id !== removal.attachmentId);
     }
   });
 
@@ -491,7 +500,7 @@
   }
 
   async function uploadAttachment(files: File[] | null, type: AttachmentTypes) {
-    await uploader.upload(files, type, { persistForm: true });
+    await uploader.upload(files, type, { form: formToken });
   }
 
   const confirm = useConfirm();
@@ -903,7 +912,7 @@
             </div>
             <!-- v-show: dragging over the card must not destroy the chosen category -->
             <div v-show="!attDropZoneActive" class="flex flex-col items-center gap-2">
-              <ItemAttachmentUploadControls dropzone persist-form />
+              <ItemAttachmentUploadControls dropzone :form="formToken" />
               <PasteImageButton @paste="pastePhotos" />
             </div>
           </div>
@@ -953,12 +962,7 @@
                         :aria-label="$t('items.edit.view_video')"
                         @click="
                           openDialog(DialogID.ItemVideo, {
-                            params: {
-                              itemId: item.id,
-                              attachmentId: attachment.id,
-                              title: attachment.title,
-                              onDeleted: id => (item.attachments = item.attachments.filter(a => a.id !== id)),
-                            },
+                            params: { itemId: item.id, attachmentId: attachment.id, title: attachment.title },
                           })
                         "
                       >
