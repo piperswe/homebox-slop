@@ -71,6 +71,16 @@ async function signUp(request: APIRequestContext) {
   return (await login.json()) as { token: string; attachmentToken: string };
 }
 
+/** The app also notices on its own, which takes the banner and its button away mid-click. */
+async function reconnect(page: Page) {
+  const banner = page.getByTestId("offline-banner");
+  await banner
+    .getByRole("button", { name: "Retry connection" })
+    .click({ timeout: 5_000 })
+    .catch(() => undefined);
+  await expect(banner).toHaveCount(0, { timeout: 30_000 });
+}
+
 /** Waits until the service worker is serving the page, then loads it through the worker. */
 async function throughWorker(page: Page, url: string) {
   await page.goto(url);
@@ -122,8 +132,7 @@ test("browses cached data read-only while the server is out of reach", async ({ 
     await expect(page.getByRole("menuitem")).toHaveCount(0);
 
     proxy.state.down = false;
-    await banner.getByRole("button", { name: "Retry connection" }).click();
-    await expect(banner).toHaveCount(0);
+    await reconnect(page);
     await expect(create).not.toHaveAttribute("aria-disabled", "true");
     // Nothing tried while offline is sent afterwards.
     expect(proxy.state.writes.filter(write => write.includes("/entities"))).toEqual([]);
@@ -183,7 +192,7 @@ test("syncs a preference changed offline without undoing its sibling changed els
     await save({ ...duplicate, copyAttachments: false });
 
     proxy.state.down = false;
-    await page.getByTestId("offline-banner").getByRole("button", { name: "Retry connection" }).click();
+    await reconnect(page);
     await expect.poll(onServer).toMatchObject({ copyMaintenance: true, copyAttachments: false });
     await expect.poll(() => page.evaluate(() => localStorage.getItem("homebox/preferences/unsynced"))).toBeNull();
   } finally {

@@ -26,6 +26,7 @@
   import DateTime from "@/components/global/DateTime.vue";
   import ProfileWorkloadIdentity from "~/components/Profile/WorkloadIdentity.vue";
   import ProfileOfflineData from "~/components/Profile/OfflineData.vue";
+  import ProfileProductLookupSettings from "~/components/Profile/ProductLookupSettings.vue";
   import ProfilePasskeys from "~/components/Profile/Passkeys.vue";
   import PasswordScore from "~/components/global/PasswordScore.vue";
   import { apiLog } from "~~/lib/diagnostics/api-log";
@@ -583,6 +584,8 @@
       <ProfileWorkloadIdentity />
 
       <ProfileOfflineData />
+
+      <ProfileProductLookupSettings />
 
       <BaseCard plain-title>
         <template #title>
