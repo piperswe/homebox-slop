@@ -327,6 +327,7 @@
             "video_upload": {
                 "choose": "Choose video",
                 "discard": "Discard",
+                "discard_to_replace": "Discard this video to pick another one.",
                 "leave_confirm": "This video has not finished uploading. Leave anyway?",
                 "max_length": "Videos can be up to 5 minutes long.",
                 "no_preview": "The length of this video can't be checked in this browser.",

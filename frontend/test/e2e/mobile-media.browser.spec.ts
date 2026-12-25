@@ -170,11 +170,17 @@ test.describe("mobile media", () => {
     await expect(dialog.getByText("longer than 5 minutes")).toBeVisible();
     await expect(upload).toBeDisabled();
 
+    // Only Discard may drop a held clip, and it leaves the dialog open for the next.
+    await expect(dialog.getByRole("button", { name: "Record with camera" })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Choose video" })).toBeDisabled();
+    await dialog.getByRole("button", { name: "Discard" }).click();
+
     await page.getByTestId("choose-video-input").setInputFiles(video("big.webm", Buffer.alloc(12 * 1024 * 1024)));
     await expect(dialog.getByText("larger than the server's 10 MB upload limit")).toBeVisible();
     await expect(upload).toBeDisabled();
 
     await dialog.getByRole("button", { name: "Discard" }).click();
+    await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeHidden();
     expect(await attachmentsOf(request, fixture)).toHaveLength(0);
   });
@@ -256,6 +262,22 @@ test.describe("mobile media", () => {
     expect(playerBox.x + playerBox.width).toBeLessThanOrEqual(390);
   });
 
+  test("does not reopen a dialog left open when navigating back", async ({ page, request }) => {
+    const fixture = await seed(request);
+    await login(page, fixture);
+    await page.goto(`/item/${fixture.itemId}`);
+    const dialog = page.getByRole("dialog", { name: "Record or upload video" });
+    await page.getByRole("button", { name: "Record Video" }).click();
+    await expect(dialog).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL("/home");
+    await page.goForward();
+
+    await expect(page.getByRole("button", { name: "Record Video" })).toBeVisible();
+    await expect(dialog).toBeHidden();
+  });
+
   test.describe("behind a proxy", () => {
     // WebKit does not let page.route see requests from a page with a service worker.
     test.use({ serviceWorkers: "block" });
@@ -287,6 +309,28 @@ test.describe("mobile media", () => {
       await expect(page.getByText("Failed to delete attachment")).toBeVisible();
       await expect(player).toBeVisible();
       await expect(page.getByRole("button", { name: "View video", includeHidden: true })).toHaveCount(1);
+    });
+
+    test("reports a delete cut off by the network", async ({ page, request }) => {
+      const fixture = await seed(request);
+      const response = await request.post(`/api/v1/entities/${fixture.itemId}/attachments`, {
+        headers: { Authorization: fixture.token },
+        multipart: { file: video(), name: "clip.webm" },
+      });
+      expect(response.ok()).toBe(true);
+      await login(page, fixture);
+      await page.goto(`/item/${fixture.itemId}`);
+      await page.route(/\/attachments\//, route =>
+        route.request().method() === "DELETE" ? route.abort() : route.fallback()
+      );
+
+      await page.getByRole("button", { name: "View video" }).click();
+      const player = page.getByRole("dialog", { name: "clip.webm" });
+      await player.getByRole("button", { name: "Delete" }).click();
+      await page.getByRole("button", { name: "Confirm" }).click();
+
+      await expect(page.getByText("Failed to delete attachment")).toBeVisible();
+      await expect(player).toBeVisible();
     });
   });
 });

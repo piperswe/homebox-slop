@@ -31,7 +31,11 @@
       onDeleted = params.onDeleted;
     });
 
-    onUnmounted(cleanup);
+    onUnmounted(() => {
+      cleanup();
+      // Otherwise it stays the active dialog and reopens, empty, on the next page.
+      closeDialog(DialogID.ItemVideo);
+    });
   });
 
   async function deleteAttachment() {
@@ -46,10 +50,11 @@
       return;
     }
 
-    const { status } = await api.items.attachments.delete(itemId, attachmentId);
+    // fetch rejects when the connection drops.
+    const response = await api.items.attachments.delete(itemId, attachmentId).catch(() => null);
 
     // Only the server's own answer counts: a proxy's sign-in page says 200.
-    if (status !== 204) {
+    if (response?.status !== 204) {
       toast.error(t("items.toast.failed_delete_attachment"));
       return;
     }

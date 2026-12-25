@@ -58,7 +58,8 @@
     const input = event.target as HTMLInputElement;
     const picked = input.files?.[0];
     input.value = "";
-    if (!picked) {
+    // A held clip is only dropped by Discard: it may be the only copy.
+    if (!picked || file.value) {
       return;
     }
     if (!isVideoFile(picked)) {
@@ -66,7 +67,6 @@
       return;
     }
 
-    discard();
     file.value = picked;
     previewSrc.value = URL.createObjectURL(picked);
     metadataPending.value = true;
@@ -97,6 +97,15 @@
       discard();
     }
     closeDialog(DialogID.ItemVideoUpload);
+  }
+
+  // Discarding stays in the dialog, ready for another clip.
+  function discardOrClose() {
+    if (file.value && !busy.value) {
+      discard();
+    } else {
+      close();
+    }
   }
 
   // A stray tap must not throw the clip away.
@@ -130,6 +139,8 @@
     onUnmounted(() => {
       cleanup();
       discard();
+      // Otherwise it stays the active dialog and reopens, empty, on the next item.
+      closeDialog(DialogID.ItemVideoUpload);
     });
   });
 </script>
@@ -155,11 +166,11 @@
       </DialogHeader>
 
       <div class="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" class="h-12" :disabled="busy" @click="recordInput?.click()">
+        <Button type="button" variant="outline" class="h-12" :disabled="busy || !!file" @click="recordInput?.click()">
           <MdiVideo class="size-5" aria-hidden="true" />
           {{ $t("components.item.video_upload.record") }}
         </Button>
-        <Button type="button" variant="outline" class="h-12" :disabled="busy" @click="chooseInput?.click()">
+        <Button type="button" variant="outline" class="h-12" :disabled="busy || !!file" @click="chooseInput?.click()">
           <MdiFolderPlayOutline class="size-5" aria-hidden="true" />
           {{ $t("components.item.video_upload.choose") }}
         </Button>
@@ -176,6 +187,7 @@
       <input ref="chooseInput" hidden type="file" accept="video/*" data-testid="choose-video-input" @change="onPick" />
 
       <template v-if="file">
+        <p class="text-sm text-foreground/70">{{ $t("components.item.video_upload.discard_to_replace") }}</p>
         <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->
         <video
           :key="previewSrc"
@@ -208,7 +220,7 @@
       </template>
 
       <div class="flex justify-end gap-2">
-        <Button type="button" variant="outline" @click="close">
+        <Button type="button" variant="outline" @click="discardOrClose">
           {{ file && !busy ? $t("components.item.video_upload.discard") : $t("global.close") }}
         </Button>
         <Button type="button" :disabled="!file || busy || metadataPending || tooLong || tooLarge" @click="upload">
