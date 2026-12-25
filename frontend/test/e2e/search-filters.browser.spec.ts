@@ -152,6 +152,39 @@ test.describe("search filters and jump rail", () => {
     await expect(names(page).first()).toBeVisible();
   });
 
+  test("a failed field lookup does not leave search locked", async ({ page }) => {
+    await page.route(
+      url => url.pathname.endsWith("/api/v1/entities/fields/values"),
+      route => route.abort()
+    );
+    await page.goto("/search?orderBy=name&fieldSelector=true&fields=Shelf%3Dtop");
+    await expect(names(page)).toHaveText(["m-thing 10"]);
+  });
+
+  test("clearing while the URL's filters are restored is not undone", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>(resolve => (release = resolve));
+    await page.route(
+      url => url.pathname.endsWith("/api/v1/tags"),
+      async route => {
+        await held;
+        await route.continue();
+      }
+    );
+    const created = await page.request.post("/api/v1/tags", { data: { name: "spare", description: "", color: "" } });
+    expect(created.ok()).toBe(true);
+    const { id } = await created.json();
+
+    await page.goto(`/search?orderBy=name&q=thing&tag=${id}`);
+    await page.getByRole("button", { name: "Clear all", exact: true }).tap();
+    release();
+
+    await expect(page).not.toHaveURL(/[?&](q|tag)=/);
+    await expect(names(page).first()).toHaveText("a-thing 10");
+    await page.waitForTimeout(1_000);
+    await expect(page).not.toHaveURL(/[?&](q|tag)=/);
+  });
+
   test("field filters and their chips stay in step", async ({ page }) => {
     await page.goto("/search?orderBy=name&fieldSelector=true&fields=Shelf%3Dtop");
     const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });

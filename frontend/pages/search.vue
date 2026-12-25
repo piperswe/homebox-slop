@@ -188,9 +188,12 @@
   const route = useRoute();
   const router = useRouter();
 
-  onMounted(async () => {
-    loading.value = true;
-    searchLocked.value = true;
+  // Settles once the filters named in the URL are in place. Changes made through
+  // chips or a reset wait for it, so restoring them cannot undo the change.
+  let finishRestoring = () => {};
+  const restored = new Promise<void>(resolve => (finishRestoring = resolve));
+
+  async function restoreFilters() {
     await Promise.all([
       locationsStore.ensureLocationsFetched(),
       tagStore.ensureAllTagsFetched(),
@@ -221,7 +224,22 @@
       // Let the field watcher run while searching is still locked.
       await nextTick();
     }
-    searchLocked.value = false;
+  }
+
+  onMounted(async () => {
+    loading.value = true;
+    searchLocked.value = true;
+    try {
+      await restoreFilters();
+    } catch {
+      // Searching now would drop the URL's filters that could not be restored.
+      loading.value = false;
+      toast.error(t("items.toast.failed_search_items"));
+      return;
+    } finally {
+      searchLocked.value = false;
+      finishRestoring();
+    }
 
     await search();
     window.scroll({
@@ -381,15 +399,23 @@
       return fieldValuesCache.value[field];
     }
 
-    const { data, error } = await api.items.fields.getAllValues(field);
+    // A dropped connection rejects rather than returning an error.
+    const { data, error } = await api.items.fields.getAllValues(field).catch(() => ({ data: null, error: true }));
 
-    if (error) {
+    if (error || !data) {
       return [];
     }
 
     fieldValuesCache.value[field] = data;
 
     return data;
+  }
+
+  /** The value chosen for the row's previous field does not apply to the new one. */
+  function chooseField(index: number) {
+    const tuple = fieldTuples.value[index]!;
+    tuple[1] = "";
+    void fetchValues(tuple[0]);
   }
 
   function completeFields() {
@@ -598,7 +624,7 @@
       // Not the total on screen: that may belong to filters since changed.
       offset = await serverJumpOffset(letter, orderDirection.value === "desc" ? "desc" : "asc", await count(), count);
     } catch {
-      toast.error(t("items.toast.failed_search_items"));
+      if (sequence === jumpSequence) toast.error(t("items.toast.failed_search_items"));
       return;
     }
 
@@ -637,6 +663,7 @@
 
   /** Changes several filters at once and searches from the first page. */
   async function applyFilterChange(change: () => void) {
+    await restored;
     cancelJump();
     searchLocked.value = true;
     change();
@@ -993,7 +1020,7 @@
         <div v-for="(f, idx) in fieldTuples" :key="idx" class="flex flex-wrap gap-2">
           <div class="flex w-full flex-col gap-1 md:w-auto md:grow">
             <Label> {{ $t("items.field") }} </Label>
-            <Select v-model="fieldTuples[idx]![0]" @update:model-value="fetchValues(f[0])">
+            <Select v-model="fieldTuples[idx]![0]" @update:model-value="chooseField(idx)">
               <SelectTrigger :aria-label="$t('items.field')">
                 <SelectValue :placeholder="$t('items.select_field')" />
               </SelectTrigger>
