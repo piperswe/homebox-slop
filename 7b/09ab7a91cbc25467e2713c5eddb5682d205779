@@ -1,0 +1,41 @@
+frontend/test/e2e/mobile-item-actions.browser.spec.ts
+  s_1cfa5281cdd114::t_ada2c04274294e 72-78,94-97,99-112
+  s_1cfa5281cdd114::t_c27ebaa4f8f9fc 98
+frontend/components/Item/View/table/bulk-action-bar.vue
+  s_1cfa5281cdd114::t_37d5bb6550b1e9 46-48,96,100,108,118,124
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_1cfa5281cdd114::t_37d5bb6550b1e9 19,138,152,168,184,186,205
+frontend/lib/item-selection.ts
+  s_1cfa5281cdd114::t_37d5bb6550b1e9 7-8,19-34
+  s_1cfa5281cdd114::t_a56b7395871a07 35
+frontend/locales/en.json
+  s_1cfa5281cdd114::t_37d5bb6550b1e9 306,326
+frontend/components/Item/View/table/data-table.vue
+  s_1cfa5281cdd114::t_37d5bb6550b1e9 28-30,43,47-48,102-105,163-164,172,174-179,186-190,192
+  s_1cfa5281cdd114::t_80624afe4bf08b 191,193
+frontend/lib/item-selection.test.ts
+  s_1cfa5281cdd114::t_37d5bb6550b1e9 7,11,34-61
+  s_1cfa5281cdd114::t_b9a1c00ddc2c46 62
+frontend/pages/item/[id]/index.vue
+  s_1cfa5281cdd114::t_37d5bb6550b1e9 129,138-140
+frontend/pages/search.vue
+  s_1cfa5281cdd114::t_37d5bb6550b1e9 381-383,387
+docs/superpowers/plans/2026-12-24-mobile-item-actions-bulk.md
+  s_1cfa5281cdd114::t_5b47d35e03eda3 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7b09ab7a91cbc25467e2713c5eddb5682d205779",
+  "prompts": {},
+  "sessions": {
+    "s_1cfa5281cdd114": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14bc7dff-3ac7-456a-b1bc-d3b166ae4183",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
