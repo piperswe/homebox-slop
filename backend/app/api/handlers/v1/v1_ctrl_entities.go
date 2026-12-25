@@ -61,6 +61,7 @@ func startEntityCtrlSpan(ctx context.Context, name string, attrs ...attribute.Ke
 //	@Param		entityTypeIds	query		[]string	false	"entity type IDs; when provided this filter takes precedence over isLocation"	collectionFormat(multi)
 //	@Param		insured			query		bool		false	"only insured (true) or only uninsured (false) entities; omit for both"
 //	@Param		nameBefore		query		string		false	"only entities whose lower-cased name sorts before this value"
+//	@Param		onlyArchived	query		bool		false	"only archived entities"
 //	@Param		orderBy			query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived"
 //	@Param		orderDirection	query		string		false	"order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise"
 //	@Success	200				{object}	repo.EntityListResult
@@ -96,6 +97,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 			OnlyWithoutPhoto: queryBool(params.Get("onlyWithoutPhoto")),
 			OnlyWithPhoto:    queryBool(params.Get("onlyWithPhoto")),
 			IncludeArchived:  queryBool(params.Get("includeArchived")),
+			OnlyArchived:     queryBool(params.Get("onlyArchived")),
 			Fields:           filterFieldItems(params["fields"]),
 			NameBefore:       params.Get("nameBefore"),
 			OrderBy:          params.Get("orderBy"),
