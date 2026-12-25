@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  barcodesEquivalent,
+  barcodeVariants,
+  fieldValue,
+  newTextField,
+  normalizeProductBarcodeFields,
+  parseProductBarcode,
+  PRODUCT_BARCODE_FIELD,
+  PRODUCT_BARCODE_RAW_FIELD,
+  setProductBarcode,
+  snapshotProductBarcode,
+  upsertTextField,
+} from "./product-barcode";
+
+const A = "036000291452";
+const B = "4006381333931";
+const C = "96385074";
+
+describe("parseProductBarcode", () => {
+  it("accepts UPC-A, EAN-13 and EAN-8 with a valid check digit", () => {
+    expect(parseProductBarcode(A)).toEqual({ raw: A, code: A, symbology: "UPC-A" });
+    expect(parseProductBarcode(B)?.symbology).toBe("EAN-13");
+    expect(parseProductBarcode(C)?.symbology).toBe("EAN-8");
+  });
+
+  it("rejects a bad check digit, other lengths and non-digits", () => {
+    for (const bad of ["036000291453", "4006381333932", "96385075", "12345", "abc", "", "602508888073"]) {
+      expect(parseProductBarcode(bad)).toBeNull();
+    }
+  });
+
+  it("collapses a leading-zero EAN-13 to UPC-A and keeps the raw value", () => {
+    expect(parseProductBarcode(` 0 ${A} `)).toEqual({ raw: `0 ${A}`, code: A, symbology: "UPC-A" });
+    expect(barcodesEquivalent(A, `0${A}`)).toBe(true);
+    expect(barcodesEquivalent(A, B)).toBe(false);
+    expect(barcodeVariants(A)).toEqual([A, `0${A}`]);
+    expect(barcodeVariants(B)).toEqual([B]);
+    expect(barcodeVariants(C)).toEqual([C]);
+  });
+
+  it("expands UPC-E only when the scanner says so", () => {
+    expect(parseProductBarcode("04252614", "UPC_E")).toEqual({
+      raw: "04252614",
+      code: "042100005264",
+      symbology: "UPC-E",
+    });
+    expect(parseProductBarcode("04252615", "UPC-E")).toBeNull();
+  });
+});
+
+describe("managed fields", () => {
+  const other = { ...newTextField("Colour", "red"), id: "1" };
+
+  it("adds, updates and removes both fields without touching others", () => {
+    const added = setProductBarcode([other], A, `0${A}`);
+    expect(added).toHaveLength(3);
+    expect(added[0]).toBe(other);
+    expect(fieldValue(added, PRODUCT_BARCODE_FIELD)).toBe(A);
+    expect(fieldValue(added, PRODUCT_BARCODE_RAW_FIELD)).toBe(`0${A}`);
+
+    const withIds = added.map((f, i) => ({ ...f, id: String(i + 1) }));
+    const updated = setProductBarcode(withIds, B, B);
+    expect(updated.map(f => f.id)).toEqual(["1", "2", "3"]);
+    expect(setProductBarcode(updated, "", "")).toEqual([other]);
+  });
+
+  const loadedFields = setProductBarcode([other], A, `0${A}`);
+  const loaded = snapshotProductBarcode(loadedFields);
+  const save = (value: string, applied: ReturnType<typeof parseProductBarcode> = null) => {
+    const fields = upsertTextField(loadedFields, PRODUCT_BARCODE_FIELD, value);
+    return normalizeProductBarcodeFields(fields, loaded, applied);
+  };
+  const raw = (fields: ReturnType<typeof save>) => fieldValue(fields ?? [], PRODUCT_BARCODE_RAW_FIELD);
+
+  it("leaves an untouched value alone, even an invalid one", () => {
+    const legacy = setProductBarcode([], "not-a-code", "x");
+    expect(normalizeProductBarcodeFields(legacy, snapshotProductBarcode(legacy))).toBe(legacy);
+  });
+
+  it("refuses a changed invalid value and drops a cleared one", () => {
+    expect(save("123")).toBeNull();
+    expect(save("")).toEqual([other]);
+  });
+
+  it("canonicalises a typed value and keeps what was typed as raw", () => {
+    const saved = save("400638 1333931")!;
+    expect(fieldValue(saved, PRODUCT_BARCODE_FIELD)).toBe(B);
+    expect(raw(saved)).toBe("400638 1333931");
+  });
+
+  it("keeps the original raw value for an equivalent code", () => {
+    expect(raw(save(` ${A}`))).toBe(`0${A}`);
+  });
+
+  it("does not attach a stale scan to a later edit", () => {
+    const scanned = parseProductBarcode(B);
+    expect(raw(save(B, { ...scanned!, raw: "scan of B" }))).toBe("scan of B");
+    expect(raw(save(C, { ...scanned!, raw: "scan of B" }))).toBe(C);
+  });
+});
