@@ -204,7 +204,10 @@ export class Requests {
     }
     if (upload) hooks?.uploadFinished();
     this.callExchangeListeners({ method, url, durationMs: performance.now() - started, response });
-    this.callResponseInterceptors(response, payload);
+    // An answer to an ended session says nothing about the current one: a late
+    // 401 must not sign the next person out.
+    const current = () => hooks?.session?.() === session;
+    if (current()) this.callResponseInterceptors(response, payload);
 
     const data: T = await (async () => {
       if (response.status === 204) {
@@ -226,7 +229,7 @@ export class Requests {
     const networkError = GATEWAY_STATUSES.includes(response.status);
     if (networkError) {
       hooks?.networkError(method, url);
-    } else if (hooks?.session?.() === session) {
+    } else if (current()) {
       await hooks?.response({ method, url, response, data, fromCache });
     }
 

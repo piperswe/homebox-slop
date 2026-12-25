@@ -98,12 +98,15 @@ export function createMonitor(options: MonitorOptions) {
         timer = null;
       }
     },
-    /** Whether a write should be refused right now. */
-    async writesBlocked(): Promise<boolean> {
-      if (status() === "unreachable" && now() - lastProbe > STALE_PROBE_MS) {
-        await check();
-      }
-      return status() !== "online";
+    /**
+     * Whether a write should be refused right now. It never waits for the server:
+     * a write made while read-only must not happen a moment later.
+     */
+    writesBlocked(): boolean {
+      const blocked = status() !== "online";
+      // Look again, so that the next attempt may go through.
+      if (status() === "unreachable" && now() - lastProbe > STALE_PROBE_MS) void check();
+      return blocked;
     },
     uploadStarted() {
       uploads += 1;

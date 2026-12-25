@@ -34,6 +34,13 @@ export const cacheOwner = {
   },
 };
 
+/** Someone signed in: who has to be identified before cached data is shown. */
+export function startOfflineSession() {
+  session += 1;
+  staleData.clear();
+  cacheOwner.set(null);
+}
+
 /** Forget everything cached for this session: on sign-out and when it expires. */
 export async function endOfflineSession() {
   session += 1;

@@ -13,7 +13,7 @@ function setup(options: { status?: "online" | "offline" | "unreachable"; owner?:
   const status = options.status ?? "online";
   const monitor = {
     status: () => status,
-    writesBlocked: vi.fn(async () => status !== "online"),
+    writesBlocked: vi.fn(() => status !== "online"),
     reportSuccess: vi.fn(),
     reportFailure: vi.fn(),
     uploadStarted: vi.fn(),
@@ -106,6 +106,24 @@ describe("write guard", () => {
   });
 });
 
+describe("a session that has ended", () => {
+  test("has its late answers kept from the interceptors", async () => {
+    const { requests, endSession } = setup();
+    const interceptor = vi.fn();
+    requests.addResponseInterceptor(interceptor);
+    server(() => {
+      endSession();
+      return json({}, {}, 401);
+    });
+    await requests.get({ url: "/api/v1/tags" });
+    expect(interceptor).not.toHaveBeenCalled();
+
+    server(() => json({}, {}, 401));
+    await requests.get({ url: "/api/v1/tags" });
+    expect(interceptor).toHaveBeenCalled();
+  });
+});
+
 describe("saving over cached data", () => {
   test("is refused until the page holding it has been left", async () => {
     let cached = true;
@@ -177,6 +195,18 @@ describe("cache owner", () => {
     });
     await requests.get({ url: "/api/v1/users/self" });
     expect(owner()).toBeNull();
+  });
+
+  test("does not take an owner whose session ended while the caches were emptied", async () => {
+    server(() => self("u2"));
+    const { requests, owner, adopted, clearCaches, endSession } = setup({ owner: "u1" });
+    clearCaches.mockImplementation(async () => {
+      endSession();
+      return true;
+    });
+    await requests.get({ url: "/api/v1/users/self" });
+    expect(owner()).toBe("u1");
+    expect(adopted).not.toHaveBeenCalled();
   });
 
   test("leaves the owner unset when clearing fails, to try again", async () => {

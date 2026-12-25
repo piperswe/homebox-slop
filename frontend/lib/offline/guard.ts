@@ -74,7 +74,10 @@ export function createRequestHooks(options: GuardOptions): RequestHooks {
       if (!fromCache && /\/api\/v1\/users\/self(\?|$)/.test(url)) {
         const id = (data as { item?: { id?: string } } | null)?.item?.id;
         if (id && id !== owner.get()) {
+          const session = options.session?.();
           const cleared = await options.clearCaches();
+          // Signed out or in again meanwhile: this account is no longer the one.
+          if (options.session?.() !== session) return;
           owner.set(cleared ? id : null);
           // What has been read so far was not filed under this account.
           if (cleared) options.adopted?.();

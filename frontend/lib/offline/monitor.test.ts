@@ -62,23 +62,26 @@ describe("connectivity monitor", () => {
     expect(m.status()).toBe("online");
   });
 
-  test("checks again before refusing a write on old news", async () => {
+  test("refuses at once on old news, and looks again", async () => {
     const { m, server, probe } = monitor();
     server.up = false;
     await m.check();
     await m.check();
-    expect(await m.writesBlocked()).toBe(true);
+    expect(m.writesBlocked()).toBe(true);
     const probes = probe.mock.calls.length;
 
     server.up = true;
     vi.setSystemTime(Date.now() + STALE_PROBE_MS + 1);
-    expect(await m.writesBlocked()).toBe(false);
+    // This attempt is still refused; it only sets off another look.
+    expect(m.writesBlocked()).toBe(true);
     expect(probe).toHaveBeenCalledTimes(probes + 1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.writesBlocked()).toBe(false);
   });
 
   test("refuses at once with no network", async () => {
     const { m, probe } = monitor({ online: false });
-    expect(await m.writesBlocked()).toBe(true);
+    expect(m.writesBlocked()).toBe(true);
     expect(probe).not.toHaveBeenCalled();
   });
 });

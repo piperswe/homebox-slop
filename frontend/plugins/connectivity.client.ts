@@ -56,8 +56,9 @@ export default defineNuxtPlugin({
         fetcher: window.fetch.bind(window),
       }).catch(() => undefined);
     };
-    useRouter().afterEach((to, from) => {
-      if (to.path !== from.path) staleData.leftPage();
+    useRouter().afterEach((to, from, failure) => {
+      // A cancelled navigation leaves the form where it was.
+      if (!failure && to.path !== from.path) staleData.leftPage();
     });
 
     configureRequestHooks(
