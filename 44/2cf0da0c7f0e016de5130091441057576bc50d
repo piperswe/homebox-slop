@@ -1,0 +1,31 @@
+backend/app/api/mcp_inventory_test.go
+  s_bbba418d1493ac::t_9bead8c4142168 8,565-651
+backend/internal/core/services/reporting/io_sheet.go
+  s_bbba418d1493ac::t_955e3ef07d8765 227-261,271,282-287,293
+backend/internal/core/services/service_entities.go
+  s_bbba418d1493ac::t_8984fc593ed967 293,372-375,496,562-586,593,598,607-616,624-680
+backend/internal/core/services/service_exports_test.go
+  s_bbba418d1493ac::t_27af49facf7e48 311-509
+backend/internal/mcp/tools/inventory.go
+  s_bbba418d1493ac::t_c2a574c0776a0d 209-220,226,256
+backend/internal/mcp/tools/items.go
+  s_bbba418d1493ac::t_792cb0189a825b 128,131-132,143-170
+docs/src/content/docs/en/api/mcp.mdx
+  s_bbba418d1493ac::t_ecaee0e4e7b4b3 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "442cf0da0c7f0e016de5130091441057576bc50d",
+  "prompts": {},
+  "sessions": {
+    "s_bbba418d1493ac": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab59-0309-7593-8432-4261626b0a3c",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
