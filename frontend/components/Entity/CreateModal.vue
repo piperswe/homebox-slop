@@ -22,7 +22,8 @@
             @template-selected="handleTemplateSelected"
           />
 
-          <ButtonGroup>
+          <!-- Locations have no product barcode. -->
+          <ButtonGroup v-if="!selectedEntityType?.isLocation">
             <Tooltip>
               <TooltipTrigger as-child>
                 <Button
@@ -37,7 +38,9 @@
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{{ $t("components.entity.create_modal.product_tooltip_scan_barcode") }}</p>
+                <p>
+                  {{ $t("components.entity.create_modal.product_tooltip_scan_barcode") }}
+                </p>
               </TooltipContent>
             </Tooltip>
             <Tooltip>
@@ -54,7 +57,9 @@
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{{ $t("components.entity.create_modal.product_tooltip_input_barcode") }}</p>
+                <p>
+                  {{ $t("components.entity.create_modal.product_tooltip_input_barcode") }}
+                </p>
               </TooltipContent>
             </Tooltip>
           </ButtonGroup>
@@ -72,7 +77,11 @@
             <MdiFileDocumentOutline class="mt-0.5 size-4 shrink-0 text-primary" />
             <div class="flex-1">
               <h4 class="text-sm font-medium text-foreground">
-                {{ $t("components.template.using_template", { name: templateData.name }) }}
+                {{
+                  $t("components.template.using_template", {
+                    name: templateData.name,
+                  })
+                }}
               </h4>
               <button
                 type="button"
@@ -100,13 +109,17 @@
         <!-- Collapsible details section -->
         <div v-if="showTemplateDetails" class="mt-3 border-t border-primary/20 pt-3">
           <div class="flex flex-col gap-2 text-xs text-muted-foreground">
-            <p v-if="templateData.description" class="text-foreground/80">{{ templateData.description }}</p>
+            <p v-if="templateData.description" class="text-foreground/80">
+              {{ templateData.description }}
+            </p>
             <div class="grid grid-cols-2 gap-x-4 gap-y-1">
               <div v-if="templateData.defaultName">
-                <span class="font-medium">{{ $t("global.name") }}:</span> {{ templateData.defaultName }}
+                <span class="font-medium">{{ $t("global.name") }}:</span>
+                {{ templateData.defaultName }}
               </div>
               <div>
-                <span class="font-medium">{{ $t("global.quantity") }}:</span> {{ templateData.defaultQuantity }}
+                <span class="font-medium">{{ $t("global.quantity") }}:</span>
+                {{ templateData.defaultQuantity }}
               </div>
               <div>
                 <span class="font-medium">{{ $t("global.insured") }}:</span>
@@ -185,6 +198,12 @@
         type="number"
         step="any"
         :min="0"
+      />
+      <FormTextField
+        v-if="!selectedEntityType?.isLocation"
+        v-model="form.barcode"
+        inputmode="numeric"
+        :label="$t('components.entity.create_modal.product_barcode')"
       />
       <FormTextArea
         v-model="form.description"
@@ -278,6 +297,13 @@
     type PhotoPreview,
   } from "~/components/Form/photo-uploader";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
+  import {
+    barcodesEquivalent,
+    parseProductBarcode,
+    setProductBarcode,
+    type ProductBarcode,
+  } from "~~/lib/product-barcode";
+  import { mergeBlankOnly, type AutoFilled } from "~~/lib/product-merge";
   import EntitySelector from "~/components/Entity/Selector.vue";
 
   const { t } = useI18n();
@@ -303,7 +329,9 @@
   const route = useRoute();
 
   const parent = ref();
-  const { query, results, isLoading, triggerSearch } = useItemSearch(api, { immediate: false });
+  const { query, results, isLoading, triggerSearch } = useItemSearch(api, {
+    immediate: false,
+  });
   const subItemCreate = ref();
 
   const tagId = computed(() => {
@@ -398,8 +426,7 @@
         } as EntityTemplateSummary;
         templateData.value = data;
         form.quantity = data.defaultQuantity;
-        if (!importedProduct && data.defaultName) form.name = data.defaultName;
-        if (!importedProduct && data.defaultDescription) form.description = data.defaultDescription;
+        if (!importedProduct) applyTemplateText(data);
         if (data.defaultLocation) {
           const found = locations.value.find(l => l.id === data.defaultLocation!.id);
           if (found) form.location = found;
@@ -423,6 +450,15 @@
   const templateUserSelected = ref(false);
   const showTemplateDetails = ref(false);
   let importedProduct = false;
+  // What a template or a lookup wrote, so a later lookup may replace it.
+  let autoFilled: AutoFilled = {};
+  // The last barcode a lookup put in the form; it remembers the original scan.
+  let appliedBarcode: ProductBarcode | null = null;
+
+  function applyTemplateText(data: EntityTemplateOut) {
+    if (data.defaultName) form.name = autoFilled.name = data.defaultName;
+    if (data.defaultDescription) form.description = autoFilled.description = data.defaultDescription;
+  }
   type CreatePhoto = PhotoPreview & { barcodeCover?: true };
   const form = reactive({
     location: locations.value && locations.value.length > 0 ? locations.value[0] : ({} as EntityOut),
@@ -434,6 +470,7 @@
     // Populated by the barcode product-import flow; passed through on create (#1578).
     manufacturer: "",
     modelNumber: "",
+    barcode: "",
     fields: [] as EntityFieldData[],
     tags: [] as string[],
     photos: [] as CreatePhoto[],
@@ -463,12 +500,7 @@
 
     // Pre-fill form with template defaults
     form.quantity = data.defaultQuantity;
-    if (!importedProduct && data.defaultName) {
-      form.name = data.defaultName;
-    }
-    if (!importedProduct && data.defaultDescription) {
-      form.description = data.defaultDescription;
-    }
+    if (!importedProduct) applyTemplateText(data);
     // Pre-fill location if template has one and current form doesn't
     if (data.defaultLocation && !form.location?.id) {
       const found = locations.value.find(l => l.id === data.defaultLocation!.id);
@@ -503,16 +535,15 @@
     // Set the template. A restored template reflects the user's last explicit
     // choice, so treat it as user-selected for override purposes.
     const { data } = result;
-    selectedTemplate.value = { id: data.id, name: data.name, description: data.description } as EntityTemplateSummary;
+    selectedTemplate.value = {
+      id: data.id,
+      name: data.name,
+      description: data.description,
+    } as EntityTemplateSummary;
     templateData.value = data;
     templateUserSelected.value = true;
     form.quantity = data.defaultQuantity;
-    if (data.defaultName) {
-      form.name = data.defaultName;
-    }
-    if (data.defaultDescription) {
-      form.description = data.defaultDescription;
-    }
+    applyTemplateText(data);
     // Pre-fill location if template has one
     if (data.defaultLocation) {
       const found = locations.value.find(l => l.id === data.defaultLocation!.id);
@@ -542,7 +573,10 @@
 
   // The location belongs to a particular parent. Until the current parent's
   // lookup settles, comparing against the previous parent can drop an override.
-  const inheritedLocation = ref<{ parentId: string; locationId: string | null } | null>(null);
+  const inheritedLocation = ref<{
+    parentId: string;
+    locationId: string | null;
+  } | null>(null);
   const preparingForm = computed(
     () =>
       templateLoading.value ||
@@ -602,7 +636,10 @@
       }
       // On a failed lookup, use only facts about this parent. With no known
       // inherited location, submission keeps the explicitly selected location.
-      inheritedLocation.value = { parentId, locationId: resolveChildInheritedLocation(newParent, data) };
+      inheritedLocation.value = {
+        parentId,
+        locationId: resolveChildInheritedLocation(newParent, data),
+      };
     },
     { immediate: true, flush: "sync" }
   );
@@ -636,7 +673,12 @@
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.CreateEntity, async params => {
       const dialog = ++dialogGeneration;
-      resetTemplateSelection();
+      const draft = params.baseType === "item" && !!params.draft;
+      const incoming = params.baseType === "item" && !!(params.product || params.barcode);
+      const keptType = draft && !selectedEntityType.value?.isLocation ? selectedEntityType.value : null;
+      // A lookup started from this form keeps what is in it.
+      if (draft) invalidateTemplateRequest();
+      else resetTemplateSelection();
       const openingTemplateRequest = templateRequestGeneration;
       initializingParent.value = false;
       subItemCreate.value = false;
@@ -644,22 +686,31 @@
       parent.value = {};
       resolvedParent.value = null;
       form.parentId = null;
-      // These values belong to the previous dialog invocation and must never
-      // leak into a regular create or a later barcode import.
-      form.fields = [];
-      form.manufacturer = "";
-      form.modelNumber = "";
-      if (importedProduct) {
-        form.name = "";
-        form.description = "";
-        form.tags = [];
+      if (!draft) {
+        // These values belong to the previous dialog invocation and must never
+        // leak into a regular create or a later barcode import.
+        form.fields = [];
+        form.manufacturer = "";
+        form.modelNumber = "";
+        // A looked-up product starts a new item, and nothing of an imported one
+        // survives into the next.
+        if (importedProduct || incoming) {
+          form.name = "";
+          form.description = "";
+          form.tags = [];
+          form.barcode = "";
+          appliedBarcode = null;
+        }
+        autoFilled = {};
+        importedProduct = incoming;
+      } else {
+        importedProduct ||= incoming;
       }
-      importedProduct = params.baseType === "item" && !!params.product;
       const oldCover = form.photos.findIndex(photo => photo.barcodeCover);
       if (oldCover !== -1) deletePhotoAt(oldCover);
 
       if (params.baseType === "item") {
-        selectedEntityType.value = entityTypes.value.find(t => !t.isLocation) || null;
+        selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;
 
         subItemCreate.value = params.subItem;
 
@@ -686,16 +737,20 @@
           }
         }
 
-        if (params.product) {
-          form.name = params.product.item.name;
-          form.description = params.product.item.description;
-          // Carry the looked-up identifications into the create payload so the
-          // created item isn't missing manufacturer/model (#1578).
-          form.manufacturer = params.product.manufacturer ?? "";
-          form.modelNumber = params.product.modelNumber ?? "";
-          form.fields = params.product.fields ?? [];
+        // Leaving for the lookup cancelled a template still loading.
+        if (draft && selectedTemplate.value && !templateData.value) {
+          await restoreDraftTemplate(selectedTemplate.value.id);
+          if (dialog !== dialogGeneration) return;
+        }
 
-          if (params.product.imageBase64) {
+        if (params.product) {
+          // Only blank fields are filled; manufacturer, model and custom fields
+          // travel into the create payload with them (#1578).
+          const merged = mergeBlankOnly(form, params.product, autoFilled);
+          Object.assign(form, merged.form);
+          autoFilled = merged.auto;
+
+          if (params.attachImage && params.product.imageBase64) {
             appendPhotos([
               {
                 photoName: "product_view.jpg",
@@ -706,7 +761,11 @@
               },
             ]);
           }
-        } else if (openingTemplateRequest === templateRequestGeneration) {
+        }
+
+        if (params.barcode) applyBarcode(params.barcode);
+
+        if (!params.product && !draft && openingTemplateRequest === templateRequestGeneration) {
           // A saved template must not override a newer deliberate choice.
           const restoring = restoreLastTemplate();
           const restoreRequest = templateRequestGeneration;
@@ -719,20 +778,49 @@
 
       const locId = locationId.value ? locationId.value : parentItemLocationId;
 
-      if (locId) {
+      if (locId && !(draft && form.location?.id)) {
         const found = locations.value.find(l => l.id === locId);
         if (found) {
           form.location = found;
         }
       }
 
-      if (tagId.value) {
+      if (tagId.value && !draft) {
         form.tags = tags.value.filter(l => l.id === tagId.value).map(l => l.id);
       }
     });
 
     onUnmounted(cleanup);
   });
+
+  function applyBarcode(barcode: ProductBarcode) {
+    if (!form.barcode.trim() || barcodesEquivalent(form.barcode, barcode.code)) {
+      form.barcode = barcode.code;
+      appliedBarcode = barcode;
+    } else {
+      toast.warning(t("components.entity.create_modal.toast.kept_barcode"));
+    }
+  }
+
+  /** Reloads a template for a kept draft, without undoing anything the user did. */
+  async function restoreDraftTemplate(templateId: string) {
+    const result = await fetchTemplate(templateId);
+    // Null means a newer choice replaced this request.
+    if (!result) return;
+    if (result.error || !result.data) {
+      selectedTemplate.value = null;
+      templateData.value = null;
+      templateUserSelected.value = false;
+      return;
+    }
+    const { data } = result;
+    templateData.value = data;
+    if (form.quantity === 1) form.quantity = data.defaultQuantity;
+    if (!form.name.trim() && data.defaultName) form.name = autoFilled.name = data.defaultName;
+    if (!form.description.trim() && data.defaultDescription) {
+      form.description = autoFilled.description = data.defaultDescription;
+    }
+  }
 
   async function create(close = true) {
     if (preparingForm.value) return;
@@ -758,6 +846,17 @@
         })
       );
       return;
+    }
+
+    let fields = form.fields;
+    if (!selectedEntityType.value.isLocation && form.barcode.trim()) {
+      const parsed = parseProductBarcode(form.barcode);
+      if (!parsed) {
+        toast.error(t("components.item.product_import.error_invalid_barcode"));
+        return;
+      }
+      const raw = appliedBarcode?.code === parsed.code ? appliedBarcode.raw : parsed.raw;
+      fields = setProductBarcode(fields, parsed.code, raw);
     }
 
     loading.value = true;
@@ -795,7 +894,7 @@
         description: form.description,
         manufacturer: form.manufacturer,
         modelNumber: form.modelNumber,
-        fields: form.fields,
+        fields,
         parentId: parentId as string,
         locationId: locationOverride,
         tagIds: form.tags,
@@ -815,7 +914,7 @@
         description: form.description,
         manufacturer: form.manufacturer,
         modelNumber: form.modelNumber,
-        fields: form.fields,
+        fields,
         tagIds: form.tags,
         entityTypeId: selectedEntityType.value?.id || "",
       };
@@ -842,7 +941,11 @@
     );
 
     if (photos.length > 0) {
-      toast.info(t("components.entity.create_modal.toast.uploading_photos", { count: photos.length }));
+      toast.info(
+        t("components.entity.create_modal.toast.uploading_photos", {
+          count: photos.length,
+        })
+      );
       let uploadError = false;
       for (const photo of photos) {
         const { error: attachError } = await api.items.attachments.add(
@@ -855,14 +958,26 @@
 
         if (attachError) {
           uploadError = true;
-          toast.error(t("components.entity.create_modal.toast.upload_failed", { photoName: photo.photoName }));
+          toast.error(
+            t("components.entity.create_modal.toast.upload_failed", {
+              photoName: photo.photoName,
+            })
+          );
           console.error(attachError);
         }
       }
       if (uploadError) {
-        toast.warning(t("components.entity.create_modal.toast.some_photos_failed", { count: photos.length }));
+        toast.warning(
+          t("components.entity.create_modal.toast.some_photos_failed", {
+            count: photos.length,
+          })
+        );
       } else {
-        toast.success(t("components.entity.create_modal.toast.upload_success", { count: photos.length }));
+        toast.success(
+          t("components.entity.create_modal.toast.upload_success", {
+            count: photos.length,
+          })
+        );
       }
     }
 
@@ -875,6 +990,9 @@
     form.color = "";
     form.manufacturer = "";
     form.modelNumber = "";
+    form.barcode = "";
+    appliedBarcode = null;
+    autoFilled = {};
     form.fields = [];
     form.photos = [];
     form.tags = [];
@@ -897,10 +1015,13 @@
   }
 
   function openQrScannerPage() {
-    openDialog(DialogID.Scanner);
+    openDialog(DialogID.Scanner, { params: { draft: true } });
   }
 
   function openBarcodeDialog() {
-    openDialog(DialogID.ProductImport);
+    const barcode = appliedBarcode?.code === form.barcode ? appliedBarcode : undefined;
+    openDialog(DialogID.ProductImport, {
+      params: { draft: true, barcode, input: form.barcode },
+    });
   }
 </script>

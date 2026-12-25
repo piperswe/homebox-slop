@@ -11,7 +11,12 @@ import {
 export const TEXT_KEYS = ["name", "description", "manufacturer", "modelNumber"] as const;
 export type TextKey = (typeof TEXT_KEYS)[number];
 
-const MAX_LENGTH: Record<TextKey, number> = { name: 255, description: 1000, manufacturer: 255, modelNumber: 255 };
+const MAX_LENGTH: Record<TextKey, number> = {
+  name: 255,
+  description: 1000,
+  manufacturer: 255,
+  modelNumber: 255,
+};
 
 function productValue(product: BarcodeProduct, key: TextKey): string {
   const value = key === "name" || key === "description" ? product.item[key] : product[key];
@@ -20,15 +25,17 @@ function productValue(product: BarcodeProduct, key: TextKey): string {
 
 /** Provider extras, never allowed to write the managed barcode fields. */
 function productFields(product: BarcodeProduct): EntityFieldData[] {
-  return (product.fields ?? []).filter(
-    f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD
-  );
+  return (product.fields ?? []).filter(f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD);
 }
 
-export type ImportForm = Record<TextKey, string> & { fields: EntityFieldData[] };
+export type ImportForm = Record<TextKey, string> & {
+  fields: EntityFieldData[];
+};
 
 /** What a template or an earlier import wrote, as opposed to what the user did. */
-export type AutoFilled = Partial<Record<TextKey, string>> & { fields?: EntityFieldData[] };
+export type AutoFilled = Partial<Record<TextKey, string>> & {
+  fields?: EntityFieldData[];
+};
 
 const sameField = (a: EntityFieldData, b: EntityFieldData) =>
   a.name === b.name && a.type === b.type && a.textValue === b.textValue;
@@ -80,16 +87,18 @@ export type DiffCurrent = Record<TextKey, string | null | undefined> & {
   fields: EntityFieldData[];
 };
 
-export function diffProduct(
-  current: DiffCurrent,
-  product: BarcodeProduct | null,
-  barcode: ProductBarcode
-): DiffRow[] {
+export function diffProduct(current: DiffCurrent, product: BarcodeProduct | null, barcode: ProductBarcode): DiffRow[] {
   const rows: DiffRow[] = [];
   const add = (row: Omit<DiffRow, "selected">) => rows.push({ ...row, selected: !row.current.trim() });
 
   if (!barcodesEquivalent(current.barcode, barcode.code)) {
-    add({ id: "barcode", kind: "barcode", key: "barcode", current: current.barcode, next: barcode.code });
+    add({
+      id: "barcode",
+      kind: "barcode",
+      key: "barcode",
+      current: current.barcode,
+      next: barcode.code,
+    });
   }
   if (!product) return rows;
 
@@ -102,7 +111,14 @@ export function diffProduct(
   for (const field of productFields(product)) {
     const value = current.fields.find(f => f.name === field.name && f.type === field.type)?.textValue ?? "";
     if (field.textValue && field.textValue !== value) {
-      add({ id: `field:${field.name}`, kind: "field", key: field.name, current: value, next: field.textValue, field });
+      add({
+        id: `field:${field.name}`,
+        kind: "field",
+        key: field.name,
+        current: value,
+        next: field.textValue,
+        field,
+      });
     }
   }
   return rows;

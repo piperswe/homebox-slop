@@ -20,7 +20,11 @@ const C = "96385074";
 
 describe("parseProductBarcode", () => {
   it("accepts UPC-A, EAN-13 and EAN-8 with a valid check digit", () => {
-    expect(parseProductBarcode(A)).toEqual({ raw: A, code: A, symbology: "UPC-A" });
+    expect(parseProductBarcode(A)).toEqual({
+      raw: A,
+      code: A,
+      symbology: "UPC-A",
+    });
     expect(parseProductBarcode(B)?.symbology).toBe("EAN-13");
     expect(parseProductBarcode(C)?.symbology).toBe("EAN-8");
   });
@@ -32,7 +36,11 @@ describe("parseProductBarcode", () => {
   });
 
   it("collapses a leading-zero EAN-13 to UPC-A and keeps the raw value", () => {
-    expect(parseProductBarcode(` 0 ${A} `)).toEqual({ raw: `0 ${A}`, code: A, symbology: "UPC-A" });
+    expect(parseProductBarcode(` 0 ${A} `)).toEqual({
+      raw: `0 ${A}`,
+      code: A,
+      symbology: "UPC-A",
+    });
     expect(barcodesEquivalent(A, `0${A}`)).toBe(true);
     expect(barcodesEquivalent(A, B)).toBe(false);
     expect(barcodeVariants(A)).toEqual([A, `0${A}`]);

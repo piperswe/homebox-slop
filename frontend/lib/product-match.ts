@@ -3,9 +3,27 @@ import type { BarcodeProduct, EntitySummary } from "./api/types/data-contracts";
 /** "exact" is reserved for a stored barcode; fuzzy matching yields the others. */
 export type MatchConfidence = "exact" | "likely" | "possible";
 
-export type InventoryMatch = { item: EntitySummary; confidence: MatchConfidence };
+export type InventoryMatch = {
+  item: EntitySummary;
+  confidence: MatchConfidence;
+};
 
-const STOP_WORDS = new Set(["a", "an", "the", "of", "for", "and", "or", "with", "in", "to", "by", "pack", "set", "new"]);
+const STOP_WORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "of",
+  "for",
+  "and",
+  "or",
+  "with",
+  "in",
+  "to",
+  "by",
+  "pack",
+  "set",
+  "new",
+]);
 
 function normalize(value: string): string {
   return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -18,9 +36,7 @@ function words(value: string): string[] {
 }
 
 function nameTokens(value: string, ignore: Set<string>): Set<string> {
-  return new Set(
-    words(value).filter(w => !STOP_WORDS.has(w) && !ignore.has(w) && (w.length > 1 || /\d/.test(w)))
-  );
+  return new Set(words(value).filter(w => !STOP_WORDS.has(w) && !ignore.has(w) && (w.length > 1 || /\d/.test(w))));
 }
 
 function compact(value: string): string {
@@ -80,12 +96,14 @@ export function scoreProduct(product: BarcodeProduct, item: EntitySummary): Matc
   return null;
 }
 
-const RANK: Record<MatchConfidence, number> = { exact: 0, likely: 1, possible: 2 };
+const RANK: Record<MatchConfidence, number> = {
+  exact: 0,
+  likely: 1,
+  possible: 2,
+};
 
 export function sortMatches(matches: InventoryMatch[]): InventoryMatch[] {
-  return [...matches].sort(
-    (a, b) => RANK[a.confidence] - RANK[b.confidence] || a.item.name.localeCompare(b.item.name)
-  );
+  return [...matches].sort((a, b) => RANK[a.confidence] - RANK[b.confidence] || a.item.name.localeCompare(b.item.name));
 }
 
 /** Every item any provider's product resembles, at its best confidence. */

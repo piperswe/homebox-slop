@@ -4,7 +4,10 @@ import type { TResponse } from "./requests";
 /** Why an external lookup may be incomplete. Never carries provider error text. */
 export type LookupProblem = "rate-limited" | "timeout" | "unavailable" | "not-configured";
 
-export type LookupResult = { products: BarcodeProduct[]; problems: LookupProblem[] };
+export type LookupResult = {
+  products: BarcodeProduct[];
+  problems: LookupProblem[];
+};
 
 export const LOOKUP_STATUS_HEADER = "X-Product-Lookup-Status";
 
@@ -34,7 +37,10 @@ export async function lookupProducts(
   try {
     const result = await search(controller.signal);
     if (result.error) {
-      return { products: [], problems: [result.status === 429 ? "rate-limited" : "unavailable"] };
+      return {
+        products: [],
+        problems: [result.status === 429 ? "rate-limited" : "unavailable"],
+      };
     }
     const reported = result.response?.headers.get(LOOKUP_STATUS_HEADER)?.split(",") ?? [];
     return {

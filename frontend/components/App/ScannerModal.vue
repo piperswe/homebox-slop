@@ -24,16 +24,20 @@
           <div class="flex">
             <MdiBarcode class="mr-2" />
             <span class="flex-1 text-center text-sm font-medium">
-              {{ detectedBarcodeType }} {{ $t("scanner.barcode_detected_message") }}:
+              {{ detectedBarcodeType }}
+              {{ $t("scanner.barcode_detected_message") }}:
               <strong>{{ detectedBarcode }}</strong>
             </span>
           </div>
 
-          <ButtonGroup>
-            <Button :disabled="loading" type="submit" @click="handleButtonClick">
+          <div class="flex flex-wrap justify-center gap-2">
+            <Button v-if="!draft" :disabled="loading" @click="findInInventory">
+              {{ $t("scanner.barcode_find_owned") }}
+            </Button>
+            <Button :disabled="loading" :variant="draft ? 'default' : 'outline'" @click="handleButtonClick">
               {{ $t("scanner.barcode_fetch_data") }}
             </Button>
-          </ButtonGroup>
+          </div>
         </div>
         <div class="relative">
           <!-- eslint-disable tailwindcss/no-custom-classname -->
@@ -91,7 +95,7 @@
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import { Dialog, DialogHeader, DialogScrollContent, DialogTitle } from "@/components/ui/dialog";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-  import { Button, ButtonGroup } from "@/components/ui/button";
+  import { Button } from "@/components/ui/button";
   import MdiBarcode from "~icons/mdi/barcode";
   import MdiAlertCircleOutline from "~icons/mdi/alert-circle-outline";
   import MdiCameraOutline from "~icons/mdi/camera-outline";
@@ -102,9 +106,10 @@
   import { setTorch, torchSupported, videoTrack } from "@/lib/camera/torch";
   import { createScanSession } from "@/lib/camera/scan-session";
   import { useDialog } from "@/components/ui/dialog-provider";
+  import { parseProductBarcode, type ProductBarcode } from "@/lib/product-barcode";
 
   const { t } = useI18n();
-  const { activeDialog, openDialog, closeDialog } = useDialog();
+  const { activeDialog, openDialog, closeDialog, registerOpenDialogCallback } = useDialog();
   const open = computed(() => activeDialog && activeDialog.value === DialogID.Scanner);
 
   const sources = ref<MediaDeviceInfo[]>([]);
@@ -116,6 +121,11 @@
   const errorMessage = ref<string | null>(null);
   const detectedBarcode = ref<string>("");
   const detectedBarcodeType = ref<string>("");
+  let detected: ProductBarcode | null = null;
+  // Who opened the scanner; reset by every open.
+  const purpose = ref<"inventory" | "select">();
+  const draft = ref(false);
+  let onSelect: ((barcode: ProductBarcode) => void) | undefined;
   const torchAvailable = ref(false);
   const torchOn = ref(false);
 
@@ -152,8 +162,34 @@
     errorMessage.value = t("scanner.error");
   };
 
+  onMounted(() => {
+    const cleanup = registerOpenDialogCallback(DialogID.Scanner, params => {
+      purpose.value = params?.purpose;
+      draft.value = !!params?.draft;
+      onSelect = params?.onSelect;
+    });
+    onUnmounted(cleanup);
+  });
+
   const handleButtonClick = () => {
-    openDialog(DialogID.ProductImport, { params: { barcode: detectedBarcode.value } });
+    if (!detected) return;
+    openDialog(DialogID.ProductImport, {
+      params: { barcode: detected, draft: draft.value },
+    });
+  };
+
+  const findInInventory = () => {
+    if (!detected) return;
+    openDialog(DialogID.ProductFind, { params: { barcode: detected } });
+  };
+
+  const handleProduct = (barcode: ProductBarcode, format: string) => {
+    detected = barcode;
+    if (purpose.value === "inventory") return findInInventory();
+    if (purpose.value === "select") return onSelect?.(barcode);
+    console.info("Barcode detected");
+    detectedBarcode.value = barcode.raw;
+    detectedBarcodeType.value = format.replaceAll("_", "-");
   };
 
   const openArMode = () => {
@@ -246,15 +282,16 @@
           loading.value = true;
           const bcfmt = result.getBarcodeFormat();
           const format = BarcodeFormat[bcfmt];
-          const destination = scanDestination(result.getText(), format, useAppBase());
+          // Picking a barcode for an item must not navigate away from its form.
+          const destination =
+            purpose.value === "select" ? null : scanDestination(result.getText(), format, useAppBase());
           if (destination) {
             closeDialog(DialogID.Scanner);
             navigateTo(destination);
           } else if (isProductFormat(format)) {
-            // A barcode for a new element
-            console.info("Barcode detected");
-            detectedBarcode.value = result.getText();
-            detectedBarcodeType.value = format.replaceAll("_", "-");
+            const barcode = parseProductBarcode(result.getText(), format);
+            if (barcode) handleProduct(barcode, format);
+            else errorMessage.value = t("components.item.product_import.error_invalid_barcode");
             loading.value = false;
           } else {
             handleError(new Error(t("scanner.invalid_url")));

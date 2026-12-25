@@ -4,7 +4,11 @@ import type { BarcodeProduct, EntitySummary } from "./api/types/data-contracts";
 import { rankInventory, scoreProduct } from "./product-match";
 
 const product = (name: string, manufacturer = "", modelNumber = "") =>
-  ({ item: { name, description: "" }, manufacturer, modelNumber }) as BarcodeProduct;
+  ({
+    item: { name, description: "" },
+    manufacturer,
+    modelNumber,
+  }) as BarcodeProduct;
 
 const item = (name: string, manufacturer = "", modelNumber = "", description = "") =>
   ({ id: name, name, manufacturer, modelNumber, description }) as EntitySummary;

@@ -25,6 +25,7 @@
   import DetailsSection from "@/components/global/DetailsSection/DetailsSection.vue";
   import DateTime from "@/components/global/DateTime.vue";
   import ProfileWorkloadIdentity from "~/components/Profile/WorkloadIdentity.vue";
+  import ProfileProductLookupSettings from "~/components/Profile/ProductLookupSettings.vue";
   import PasswordScore from "~/components/global/PasswordScore.vue";
   import { apiLog } from "~~/lib/diagnostics/api-log";
   import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "~/lib/passwords";
@@ -571,6 +572,8 @@
       </BaseCard>
 
       <ProfileWorkloadIdentity />
+
+      <ProfileProductLookupSettings />
 
       <BaseCard plain-title>
         <template #title>

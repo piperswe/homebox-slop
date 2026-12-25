@@ -15,7 +15,9 @@ const reply = (status: number, data: unknown, header?: string) => async () =>
     status,
     error: status >= 400,
     data,
-    response: new Response(null, { headers: header ? { "X-Product-Lookup-Status": header } : {} }),
+    response: new Response(null, {
+      headers: header ? { "X-Product-Lookup-Status": header } : {},
+    }),
   }) as TResponse<BarcodeProduct[]>;
 
 describe("lookupProducts", () => {
@@ -47,7 +49,10 @@ describe("lookupProducts", () => {
 
 describe("lookup settings", () => {
   it("defaults to sending nothing", () => {
-    expect(defaultLookupSettings()).toMatchObject({ external: false, images: false });
+    expect(defaultLookupSettings()).toMatchObject({
+      external: false,
+      images: false,
+    });
     expect(sanitizeLookupSettings({ external: "yes" }).external).toBe(false);
   });
 

@@ -5,8 +5,17 @@ import { parseProductBarcode } from "./product-barcode";
 import { findInventoryMatches, type InventoryDeps } from "./product-inventory";
 
 const barcode = parseProductBarcode("036000291452")!;
-const item = (name: string) => ({ id: name, name, manufacturer: "", modelNumber: "", description: "" });
-const found = { item: { name: "Cordless drill driver", description: "" }, manufacturer: "" } as BarcodeProduct;
+const item = (name: string) => ({
+  id: name,
+  name,
+  manufacturer: "",
+  modelNumber: "",
+  description: "",
+});
+const found = {
+  item: { name: "Cordless drill driver", description: "" },
+  manufacturer: "",
+} as BarcodeProduct;
 const on = { external: true, providers: 1 };
 
 function deps(over: Partial<InventoryDeps> = {}): InventoryDeps {
@@ -37,8 +46,12 @@ describe("findInventoryMatches", () => {
 
   it("asks no provider when the local search fails", async () => {
     for (const failing of ["barcodeValues", "itemsByBarcode"] as const) {
-      const d = deps({ [failing]: vi.fn(async () => Promise.reject(new Error("offline"))) });
-      expect(await findInventoryMatches(barcode, d, on)).toEqual({ status: "local-error" });
+      const d = deps({
+        [failing]: vi.fn(async () => Promise.reject(new Error("offline"))),
+      });
+      expect(await findInventoryMatches(barcode, d, on)).toEqual({
+        status: "local-error",
+      });
       expect(d.lookup).not.toHaveBeenCalled();
     }
   });
@@ -56,16 +69,31 @@ describe("findInventoryMatches", () => {
 
   it("fuzzy matches the inventory against what the providers returned", async () => {
     const result = await findInventoryMatches(barcode, deps(), on);
-    expect(result).toMatchObject({ external: "searched", matches: [{ confidence: "likely" }] });
+    expect(result).toMatchObject({
+      external: "searched",
+      matches: [{ confidence: "likely" }],
+    });
   });
 
   it("passes lookup problems on", async () => {
-    const d = deps({ lookup: vi.fn(async () => ({ products: [], problems: ["rate-limited" as const] })) });
-    expect(await findInventoryMatches(barcode, d, on)).toMatchObject({ problems: ["rate-limited"], matches: [] });
+    const d = deps({
+      lookup: vi.fn(async () => ({
+        products: [],
+        problems: ["rate-limited" as const],
+      })),
+    });
+    expect(await findInventoryMatches(barcode, d, on)).toMatchObject({
+      problems: ["rate-limited"],
+      matches: [],
+    });
   });
 
   it("concludes nothing when the full item list cannot be read", async () => {
-    const d = deps({ allItems: vi.fn(async () => Promise.reject(new Error("offline"))) });
-    expect(await findInventoryMatches(barcode, d, on)).toEqual({ status: "local-error" });
+    const d = deps({
+      allItems: vi.fn(async () => Promise.reject(new Error("offline"))),
+    });
+    expect(await findInventoryMatches(barcode, d, on)).toEqual({
+      status: "local-error",
+    });
   });
 });

@@ -19,7 +19,11 @@ export type ProductLookupSettings = {
 };
 
 export function defaultLookupSettings(): ProductLookupSettings {
-  return { external: false, images: false, providers: PRODUCT_PROVIDERS.map(id => ({ id, enabled: true })) };
+  return {
+    external: false,
+    images: false,
+    providers: PRODUCT_PROVIDERS.map(id => ({ id, enabled: true })),
+  };
 }
 
 /** Reads stored settings, dropping unknown providers and adding missing ones. */

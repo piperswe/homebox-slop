@@ -71,7 +71,14 @@ export function fieldValue(fields: EntityFieldData[], name: string): string {
 
 export function newTextField(name: string, textValue: string): EntityFieldData {
   // A null id makes the server create the field.
-  return { id: null as unknown as string, name, type: "text", textValue, numberValue: 0, booleanValue: false };
+  return {
+    id: null as unknown as string,
+    name,
+    type: "text",
+    textValue,
+    numberValue: 0,
+    booleanValue: false,
+  };
 }
 
 /** A copy of `fields` with `name` set, keeping its id and every other field. */
@@ -93,7 +100,10 @@ export type BarcodeSnapshot = { value: string; raw: string };
 
 /** Copies the managed values, so later in-place edits can be told apart. */
 export function snapshotProductBarcode(fields: EntityFieldData[]): BarcodeSnapshot {
-  return { value: fieldValue(fields, PRODUCT_BARCODE_FIELD), raw: fieldValue(fields, PRODUCT_BARCODE_RAW_FIELD) };
+  return {
+    value: fieldValue(fields, PRODUCT_BARCODE_FIELD),
+    raw: fieldValue(fields, PRODUCT_BARCODE_RAW_FIELD),
+  };
 }
 
 /**

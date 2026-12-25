@@ -13,7 +13,13 @@ const product = (name: string, extra: Partial<BarcodeProduct> = {}) =>
     ...extra,
   }) as BarcodeProduct;
 
-const empty: ImportForm = { name: "", description: "", manufacturer: "", modelNumber: "", fields: [] };
+const empty: ImportForm = {
+  name: "",
+  description: "",
+  manufacturer: "",
+  modelNumber: "",
+  fields: [],
+};
 const barcode = parseProductBarcode("036000291452")!;
 
 describe("mergeBlankOnly", () => {

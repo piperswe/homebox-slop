@@ -30,7 +30,12 @@ export async function findInventoryMatches(
   deps: InventoryDeps,
   options: { external: boolean; providers: number; onExternal?: () => void }
 ): Promise<InventoryCheck> {
-  const none = { status: "done" as const, matches: [], products: [], problems: [] };
+  const none = {
+    status: "done" as const,
+    matches: [],
+    products: [],
+    problems: [],
+  };
 
   let exact: EntitySummary[];
   try {
@@ -55,7 +60,13 @@ export async function findInventoryMatches(
 
   try {
     const matches = rankInventory(products, await deps.allItems());
-    return { status: "done", matches, external: "searched", products, problems };
+    return {
+      status: "done",
+      matches,
+      external: "searched",
+      products,
+      problems,
+    };
   } catch (error) {
     console.error("Inventory search failed:", error);
     return { status: "local-error" };

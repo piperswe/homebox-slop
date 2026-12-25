@@ -79,6 +79,23 @@ export default defineNuxtConfig({
       navigateFallbackDenylist: [/\/api\/v\d+/],
       cleanupOutdatedCaches: true,
       runtimeCaching: [
+        // "Do I already own this?" must never be answered from a stale cache: a
+        // cached inventory would pass for a complete search.
+        {
+          urlPattern: /\/api\/v\d+\/products\//,
+          handler: "NetworkOnly",
+          method: "GET",
+        },
+        {
+          urlPattern: /\/api\/v\d+\/entities\/fields\/values\?field=Product/,
+          handler: "NetworkOnly",
+          method: "GET",
+        },
+        {
+          urlPattern: /\/api\/v\d+\/entities[^#]*[?&]live=1/,
+          handler: "NetworkOnly",
+          method: "GET",
+        },
         {
           // Diagnostics probes carry `_probe` and must see the network, never the cache.
           urlPattern: /\/api\/v\d+(?![^#]*[?&]_probe=)/,
