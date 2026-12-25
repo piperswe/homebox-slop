@@ -48,6 +48,7 @@
     type ProductBarcode,
   } from "~~/lib/product-barcode";
   import { applyDiff, type DiffRow } from "~~/lib/product-merge";
+  import { itemWrites } from "~~/lib/serial-queue";
   import BoxCodeInput from "~/components/Box/CodeInput.vue";
   import { splitManaged } from "~~/lib/box-code/fields";
 
@@ -79,6 +80,7 @@
     refresh,
     pending: requestPending,
   } = useAsyncData(async () => {
+    await itemWrites.idle();
     const { data, error } = await api.items.get(itemId.value);
     if (error) {
       toast.error(t("items.toast.failed_load_item"));

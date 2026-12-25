@@ -7190,6 +7190,11 @@
             "repo.EntityPatch": {
                 "type": "object",
                 "properties": {
+                    "archived": {
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "entityTypeId": {
                         "type": "string",
                         "x-omitempty": true,

@@ -81,6 +81,10 @@
           <MdiQrcodeEdit class="mr-2" />
           {{ t("box_code.labels.title") }}
         </Button>
+        <Button variant="outline" class="mt-3 w-full" @click="openBoxFinder">
+          <MdiCrosshairsGps class="mr-2" />
+          {{ t("box_finder.title") }}
+        </Button>
       </div>
     </DialogScrollContent>
   </Dialog>
@@ -103,6 +107,7 @@
   import MdiBarcode from "~icons/mdi/barcode";
   import MdiAlertCircleOutline from "~icons/mdi/alert-circle-outline";
   import MdiCameraOutline from "~icons/mdi/camera-outline";
+  import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
   import MdiFlashlight from "~icons/mdi/flashlight";
   import MdiFlashlightOff from "~icons/mdi/flashlight-off";
   import MdiQrcodeEdit from "~icons/mdi/qrcode-edit";
@@ -287,6 +292,11 @@
   const openArMode = () => {
     closeDialog(DialogID.Scanner);
     navigateTo("/scanner-ar");
+  };
+
+  const openBoxFinder = () => {
+    closeDialog(DialogID.Scanner);
+    navigateTo("/box-finder");
   };
 
   const startScanner = async () => {
