@@ -161,8 +161,8 @@ export function normalizeProductBarcodeFields(
 
 /**
  * Brings the managed fields of a form up to date with what a save stored. `sent`
- * is what they held when the save began: anything typed since is left alone, and
- * so is every other field.
+ * is what they held when the save began: a value typed since is kept, under the
+ * id the server now has (none makes it create the field). Other fields are left alone.
  */
 export function reconcileSavedBarcode(
   current: EntityFieldData[],
@@ -170,13 +170,16 @@ export function reconcileSavedBarcode(
   stored: EntityFieldData[]
 ): EntityFieldData[] {
   const now = snapshotProductBarcode(current);
-  if (now.value !== sent.value || now.raw !== sent.raw) return current;
+  const edited = now.value !== sent.value || now.raw !== sent.raw;
 
   let next = current;
   for (const name of [PRODUCT_BARCODE_FIELD, PRODUCT_BARCODE_RAW_FIELD]) {
     const field = next.find(f => f.name === name);
     const saved = stored.find(f => f.name === name);
-    if (!saved) next = next.filter(f => f !== field);
+    if (edited) {
+      // The save may have deleted or replaced the row this id named.
+      next = next.map(f => (f === field ? { ...f, id: saved?.id ?? (null as unknown as string) } : f));
+    } else if (!saved) next = next.filter(f => f !== field);
     else if (!field) next = [...next, saved];
     else next = next.map(f => (f === field ? { ...f, id: saved.id, textValue: saved.textValue } : f));
   }

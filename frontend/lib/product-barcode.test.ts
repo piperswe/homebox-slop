@@ -153,8 +153,20 @@ describe("reconcileSavedBarcode", () => {
     ]);
   });
 
-  it("leaves a barcode typed during the save alone", () => {
+  it("keeps a barcode typed during the save, under the stored row's id", () => {
     const newer = upsertTextField(typed, PRODUCT_BARCODE_FIELD, "4006381333931");
-    expect(reconcileSavedBarcode(newer, snapshotProductBarcode(typed), stored)).toBe(newer);
+    const next = reconcileSavedBarcode(newer, snapshotProductBarcode(typed), stored);
+    expect(next.find(f => f.name === PRODUCT_BARCODE_FIELD)).toMatchObject({
+      id: `id-${PRODUCT_BARCODE_FIELD}`,
+      textValue: "4006381333931",
+    });
+  });
+
+  it("forgets the id of a row the save deleted, so the replacement is created", () => {
+    const old = setProductBarcode([], "036000291452", "036000291452").map(f => ({ ...f, id: `id-${f.name}` }));
+    const cleared = upsertTextField(old, PRODUCT_BARCODE_FIELD, "");
+    const replaced = upsertTextField(cleared, PRODUCT_BARCODE_FIELD, "4006381333931");
+    const next = reconcileSavedBarcode(replaced, snapshotProductBarcode(cleared), []);
+    expect(next.map(f => f.id)).toEqual([null, null]);
   });
 });
