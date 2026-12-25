@@ -1,0 +1,23 @@
+frontend/pages/item/[id]/index.vue
+  s_6b09cfa1c208f9::t_034f18d75024c7 6,83-100,102,140-141
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_6b09cfa1c208f9::t_034f18d75024c7 311,383-395,397,399-428
+  s_6b09cfa1c208f9::t_5bf928a3a9fed5 396,398
+  s_6b09cfa1c208f9::t_3907371794742b 429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e0c675d56e4373600ba9647ecc01d78e3dd28dab",
+  "prompts": {},
+  "sessions": {
+    "s_6b09cfa1c208f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6627beda-848c-4174-8101-27c5c13dadae",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
