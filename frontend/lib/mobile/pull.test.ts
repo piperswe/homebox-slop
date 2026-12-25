@@ -29,9 +29,21 @@ describe("isRefreshableRoute", () => {
     "/item/1/maintenance",
     "/location/1",
     "/tag/1",
+    "/warranties",
+    "/insurance",
+    "/value",
+    "/box",
   ])("accepts %s", path => expect(isRefreshableRoute(path)).toBe(true));
 
-  it.each(["/profile", "/item/1/edit", "/location/1/edit", "/collection/settings", "/templates"])("rejects %s", path =>
-    expect(isRefreshableRoute(path)).toBe(false)
-  );
+  it.each([
+    "/profile",
+    "/item/1/edit",
+    "/location/1/edit",
+    "/collection/settings",
+    "/templates",
+    "/quick-add",
+    "/box-finder",
+    "/box/labels",
+    "/diagnostics",
+  ])("rejects %s", path => expect(isRefreshableRoute(path)).toBe(false));
 });

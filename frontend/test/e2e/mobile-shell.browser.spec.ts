@@ -1,0 +1,147 @@
+import { expect, test, type Page } from "@playwright/test";
+import { setSessionCookies } from "./session";
+
+// A phone: no hover, coarse pointer. Firefox has no mobile emulation.
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" });
+test.skip(({ browserName }) => browserName === "firefox", "Firefox cannot emulate a mobile device");
+test.use({ isMobile: async ({ browserName }, use) => use(browserName !== "firefox") });
+
+// One account for the file: sign-up is rate limited per address.
+let session: { token: string; attachmentToken: string } | undefined;
+
+async function signIn(page: Page) {
+  if (!session) {
+    const email = `shell-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
+    const password = "correct horse battery staple";
+    await expect(async () => {
+      const registered = await page.request.post("/api/v1/users/register", {
+        data: { name: "Shell Test", email, password, token: "" },
+      });
+      expect(registered.status()).toBe(204);
+    }).toPass({ intervals: [5_000], timeout: 60_000 });
+    const response = await page.request.post("/api/v1/users/login", {
+      data: { username: email, password, stayLoggedIn: false },
+    });
+    expect(response.ok()).toBeTruthy();
+    session = await response.json();
+  }
+  await setSessionCookies(page, session!);
+}
+
+const tabBar = (page: Page) => page.getByRole("navigation", { name: "Quick navigation" });
+
+test.describe.configure({ mode: "serial" });
+
+test("the tab bar navigates, adds and opens the full menu, and is phone only", async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  await page.goto("/home");
+
+  const bar = tabBar(page);
+  await expect(bar).toBeVisible();
+  await bar.getByRole("link", { name: "Locations" }).click();
+  await expect(page).toHaveURL(/\/locations/);
+  await expect(bar.getByRole("link", { name: "Locations" })).toHaveAttribute("aria-current", "page");
+
+  await bar.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByRole("menuitem", { name: "Item / Asset" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Quick add" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await bar.getByRole("button", { name: "More" }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Warranties" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(bar).toBeHidden();
+});
+
+test("tab choices, the system theme and the date order apply without a reload", async ({ page }) => {
+  await signIn(page);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/profile");
+
+  await page.getByLabel("Center button").click();
+  await page.getByRole("option", { name: "Scan" }).click();
+  await page.getByLabel("Fourth tab").click();
+  await page.getByRole("option", { name: "Tags" }).click();
+  await expect(tabBar(page).getByRole("button", { name: "Scan" })).toBeVisible();
+  await expect(tabBar(page).getByRole("link", { name: "Tags" })).toBeVisible();
+
+  await page.getByLabel("Date Format").click();
+  await page.getByRole("option", { name: "YYYY-MM-DD" }).click();
+  await expect(page.getByText(/Example: Created .*\(\d{4}-\d{2}-\d{2}\)/)).toBeVisible();
+
+  const html = page.locator("html");
+  const themeColor = page.locator('meta[name="theme-color"]');
+  await page.getByTestId("theme-system").click();
+  await expect(html).toHaveAttribute("data-theme", "homebox");
+  await expect(themeColor).toHaveAttribute("content", /^#[0-9a-f]{6}$/);
+  const light = await themeColor.getAttribute("content");
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(html).toHaveAttribute("data-theme", "night");
+  await expect(themeColor).not.toHaveAttribute("content", light!);
+
+  // applied again before the app starts
+  await page.reload();
+  await expect(html).toHaveClass(/theme-night/);
+});
+
+test("the bulk action bar sits above the tab bar", async ({ page }) => {
+  await signIn(page);
+  const created = await page.request.post("/api/v1/entities", {
+    data: { name: "Shell widget", description: "", quantity: 1 },
+  });
+  expect(created.ok()).toBeTruthy();
+  await page.goto("/search");
+
+  await page.getByRole("checkbox", { name: "Select Card" }).first().click();
+  const actions = page.getByRole("region", { name: "Selected items" });
+  await expect(actions).toBeVisible();
+  const actionsBox = (await actions.boundingBox())!;
+  const barBox = (await tabBar(page).boundingBox())!;
+  expect(actionsBox.y + actionsBox.height).toBeLessThanOrEqual(barBox.y + 0.5);
+
+  await tabBar(page).getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL("/home");
+});
+
+test("pulling down at the top reloads, and a failed reload keeps the page", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Synthesizing a touch gesture needs the Chrome DevTools protocol");
+  await signIn(page);
+  await page.goto("/home");
+  await expect(page.getByText("Shell widget").first()).toBeVisible();
+
+  const cdp = await page.context().newCDPSession(page);
+  async function pull() {
+    const at = (y: number) => [{ x: 195, y }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(300) });
+    for (let y = 320; y <= 600; y += 40) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(y) });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+
+  const statistics = page.waitForRequest(request => request.url().includes("/api/v1/groups/statistics"));
+  await pull();
+  await statistics;
+
+  await page.route("**/api/v1/**", route => route.abort());
+  await expect(page.getByRole("status").filter({ hasText: "Refreshing" })).toHaveCount(0);
+  await pull();
+  await expect(page.getByText("Could not refresh.")).toBeVisible();
+  await expect(page).toHaveURL("/home");
+  await expect(page.getByText("Shell widget").first()).toBeVisible();
+});
+
+test("the home-screen icons are served", async ({ page }) => {
+  for (const [path, type] of [
+    ["/apple-touch-icon.png", "image/png"],
+    ["/mask-icon.svg", "image/svg+xml"],
+  ] as const) {
+    const response = await page.request.get(path);
+    expect(response.ok()).toBeTruthy();
+    expect(response.headers()["content-type"]).toContain(type);
+  }
+});

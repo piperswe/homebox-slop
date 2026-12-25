@@ -14,7 +14,7 @@
   <!-- The outer boundary covers the layout and its global dialogs. It is outside
        DialogProvider so that retrying also forgets which dialog was open.
        Keep `$route` here: `useRoute()` only updates once a new page has rendered. -->
-  <AppErrorBoundary :reset-key="$route.fullPath">
+  <AppErrorBoundary :reset-key="$route.fullPath" outside-layout>
     <DialogProvider>
       <NuxtLayout>
         <AppPageErrorBoundary :reset-key="$route.fullPath">

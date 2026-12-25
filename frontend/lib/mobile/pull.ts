@@ -22,7 +22,7 @@ export function classifyPull(dx: number, dy: number, pulling: boolean): PullStat
 
 // Views only: a refresh on an edit page would overwrite unsaved input.
 const REFRESHABLE = [
-  /^\/(home|search|locations|tags|maintenance)$/,
+  /^\/(home|search|locations|tags|maintenance|warranties|insurance|value|box)$/,
   /^\/item\/[^/]+(\/maintenance)?$/,
   /^\/(location|tag)\/[^/]+$/,
 ];

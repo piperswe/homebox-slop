@@ -14,6 +14,7 @@
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu";
   import { useSidebar } from "@/components/ui/sidebar";
+  import QuickAddMenuItem from "~/components/QuickAdd/MenuItem.vue";
   import { useDialog } from "~/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import { resolveCenterAction, resolvePrimaryTab } from "~~/lib/mobile/tabs";
@@ -88,6 +89,7 @@
             >
               {{ action.label }}
             </DropdownMenuItem>
+            <QuickAddMenuItem />
           </DropdownMenuContent>
         </DropdownMenu>
       </li>
