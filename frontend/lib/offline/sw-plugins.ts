@@ -92,13 +92,16 @@ export const fromCache = async ({
   });
 };
 
-/* Which GETs are cached. Everything else under /api goes to the network untouched. */
+/*
+ * Which GETs are cached. Everything else under /api goes to the network untouched.
+ * The coverage report is left out so that its totals are never old ones.
+ */
 export const isApiRequest = ({ url, request }: { url: URL; request: Request }): boolean =>
   /\/api\/v1\//.test(url.pathname) &&
   request.destination !== "image" &&
   /* Diagnostics probes must see the network, never the cache. */
   !url.searchParams.has("_probe") &&
-  !/\/api\/v1\/(status|ws\/|public\/|users\/login|users\/refresh|users\/self\/(api-keys|federated-credentials|passkeys|settings)|notifiers|group\/exports|entities\/export|reporting\/|entities\/[^/]+\/attachments\/)/.test(
+  !/\/api\/v1\/(status|ws\/|public\/|users\/login|users\/refresh|users\/self\/(api-keys|federated-credentials|passkeys|settings)|notifiers|coverage|group\/exports|entities\/export|reporting\/|entities\/[^/]+\/attachments\/)/.test(
     url.pathname
   );
 

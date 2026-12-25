@@ -211,6 +211,31 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/coverage": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Items that are neither archived nor sold, with their value, insurance and warranty fields.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Coverage"
+                ],
+                "summary": "Get Coverage Report",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CoverageReport"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/currencies": {
             "get": {
                 "produces": [
@@ -307,6 +332,12 @@ const docTemplate = `{
                         "collectionFormat": "multi",
                         "description": "entity type IDs; when provided this filter takes precedence over isLocation",
                         "name": "entityTypeIds",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "only archived entities",
+                        "name": "onlyArchived",
                         "in": "query"
                     },
                     {
@@ -6558,6 +6589,43 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.CoverageItem": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "insured": {
+                    "type": "boolean"
+                },
+                "lifetimeWarranty": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "value": {
+                    "type": "number"
+                },
+                "warrantyExpires": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CoverageReport": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CoverageItem"
+                    }
+                }
+            }
+        },
         "repo.DuplicateOptions": {
             "type": "object",
             "properties": {
@@ -6866,6 +6934,11 @@ const docTemplate = `{
         "repo.EntityPatch": {
             "type": "object",
             "properties": {
+                "archived": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "entityTypeId": {
                     "type": "string",
                     "x-nullable": true,
