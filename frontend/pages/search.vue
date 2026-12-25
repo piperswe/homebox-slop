@@ -606,12 +606,16 @@
     return true;
   }
 
+  // a pull can outlast the visit; its search must not write over the next page's address
+  let left = false;
+  onBeforeRouteLeave(() => {
+    left = true;
+  });
+
   onPageRefresh(async () => {
     // an unfiltered search lists the type ids, so types added elsewhere have to be in first
-    const { path } = router.currentRoute.value;
     await entityTypeStore.refresh();
-    // left meanwhile: a search would now write its query over the next page's address
-    if (router.currentRoute.value.path !== path) {
+    if (left) {
       return;
     }
     if (!(await search({ keepOnError: true }))) {

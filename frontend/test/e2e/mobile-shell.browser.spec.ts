@@ -206,7 +206,7 @@ test("a query typed while a search is being pulled still reaches the address", a
   await expect(page).toHaveURL(/q=typed/);
 });
 
-test("a pull still waiting when the search page is left does not navigate", async ({ page, browserName }) => {
+test("a pull still waiting when the search page is left leaves the address alone", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Synthesizing a touch gesture needs the Chrome DevTools protocol");
   await signIn(page);
   await page.goto("/home");
@@ -235,11 +235,16 @@ test("a pull still waiting when the search page is left does not navigate", asyn
   await expect.poll(() => asked).toBe(true);
   await tabBar(page).getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL("/home");
+  // and back again: the same path, but no longer the page that was pulled
+  await page.unroute("**/api/v1/entities?*");
+  await tabBar(page).getByRole("link", { name: "Items" }).click();
+  await page.getByRole("textbox", { name: "Search", exact: true }).fill("chair");
+  await expect(page).toHaveURL(/q=chair/);
   release();
 
   // nothing left to wait for once the indicator is gone
   await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
-  await expect(page).toHaveURL("/home");
+  await expect(page).toHaveURL(/q=chair/);
 });
 
 test("an open date picker keeps its date when the date order changes", async ({ page }) => {
