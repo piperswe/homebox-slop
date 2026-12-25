@@ -209,7 +209,6 @@
     }
 
     queryParamsInitialized.value = true;
-    searchLocked.value = false;
 
     if (route.query.fields) {
       fieldTuples.value = parseFieldParams(route.query.fields);
@@ -219,7 +218,10 @@
           await fetchValues(t[0]);
         }
       }
+      // Let the field watcher run while searching is still locked.
+      await nextTick();
     }
+    searchLocked.value = false;
 
     await search();
     window.scroll({
@@ -348,6 +350,16 @@
     }
   });
 
+  // The chips list the complete field filters, so the results have to follow them.
+  watch(
+    () => JSON.stringify(completeFields()),
+    () => {
+      if (searchLocked.value) return;
+      page.value = 1;
+      search();
+    }
+  );
+
   watch(insured, (newV, oldV) => {
     if (newV !== oldV) {
       page.value = 1;
@@ -403,6 +415,20 @@
       // Added only when set: the URL builder would send "undefined" otherwise.
       ...(insuredParam(insured.value) !== undefined && { insured: insuredParam(insured.value) }),
     };
+  }
+
+  let fetchListedQuery: (() => ReturnType<typeof api.items.getAll>) | null = null;
+
+  async function fetchAllMatching() {
+    if (!fetchListedQuery) return null;
+
+    // A dropped connection rejects rather than returning an error.
+    const result = await fetchListedQuery().catch(() => null);
+    if (!result || result.error) {
+      toast.error(t("items.toast.failed_search_items"));
+      return null;
+    }
+    return result.data.items;
   }
 
   // Only the latest search may write its results; an older, slower one is dropped.
@@ -466,15 +492,16 @@
       return;
     }
 
-    const { data, error } = queryImage.value
-      ? await api.items.searchImage(
-          queryImage.value,
-          { ...options, q: undefined },
-          queryROI.value
-            ? [queryROI.value.x, queryROI.value.y, queryROI.value.width, queryROI.value.height].join(",")
-            : undefined
-        )
-      : await api.items.getAll(options);
+    const image = queryImage.value;
+    const roi = queryROI.value
+      ? [queryROI.value.x, queryROI.value.y, queryROI.value.width, queryROI.value.height].join(",")
+      : undefined;
+    // Without page and pageSize the server returns every match.
+    const fetchResults = (options: ItemsQuery) =>
+      image ? api.items.searchImage(image, { ...options, q: undefined }, roi) : api.items.getAll(options);
+    const { data, error } = await fetchResults(options);
+
+    const { page: _page, pageSize: _pageSize, ...allOptions } = options;
 
     if (sequence !== searchSequence) {
       return;
@@ -502,6 +529,8 @@
     total.value = data.total;
     items.value = data.items;
     shownKey = key;
+    // Bound to the query that produced the listed results, not to what is in the form now.
+    fetchListedQuery = () => fetchResults(allOptions);
 
     loading.value = false;
     initialSearch.value = false;
@@ -579,7 +608,8 @@
 
     const target = pagePosition(offset, pageSize.value);
     const key = JSON.stringify(searchOptions(target.page));
-    if (key === shownKey) {
+    // Not while another page is on its way: its response would undo the jump.
+    if (key === shownKey && key === requestedKey) {
       await scrollToResult(target.index);
       return;
     }
@@ -709,6 +739,7 @@
       cancelJump();
       page.value = newPage;
     },
+    fetchAllMatching,
   });
 
   // saved search

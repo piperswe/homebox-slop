@@ -1194,6 +1194,7 @@ export interface EntityOut {
 }
 
 export interface EntityPatch {
+  archived?: boolean | null;
   entityTypeId?: string | null;
   id: string;
   locationId?: string | null;

@@ -1,0 +1,109 @@
+import { expect, test, type Page } from "@playwright/test";
+import { setSessionCookies } from "./session";
+
+test.use({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, hasTouch: true });
+
+// A collection of its own, so other specs' items don't move the letters around.
+async function registerAndLogin(page: Page) {
+  const email = `search-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
+  const password = "correct horse battery staple";
+
+  await expect(async () => {
+    const registered = await page.request.post("/api/v1/users/register", {
+      data: { name: "Search Test", email, password, token: "" },
+    });
+    expect(registered.status()).toBe(204);
+  }).toPass({ intervals: [5_000], timeout: 60_000 });
+
+  const login = await page.request.post("/api/v1/users/login", {
+    data: { username: email, password, stayLoggedIn: false },
+  });
+  expect(login.ok()).toBe(true);
+  await setSessionCookies(page, await login.json());
+}
+
+// Thirty names over three letters: enough for the jump rail and three pages.
+async function createItems(page: Page) {
+  for (const letter of ["a", "m", "z"]) {
+    for (let i = 10; i < 20; i++) {
+      const data = { name: `${letter}-thing ${i}`, description: "", quantity: 1 };
+      const created = await page.request.post("/api/v1/entities", { data });
+      expect(created.ok()).toBe(true);
+      if (letter === "m" && i === 10) {
+        const item = await created.json();
+        const updated = await page.request.put(`/api/v1/entities/${item.id}`, {
+          data: {
+            ...data,
+            id: item.id,
+            entityTypeId: item.entityType.id,
+            tagIds: [],
+            fields: [{ type: "text", name: "Shelf", textValue: "top" }],
+          },
+        });
+        expect(updated.ok()).toBe(true);
+      }
+    }
+  }
+}
+
+const names = (page: Page) => page.locator("[data-list-row] h2");
+
+test.describe("search filters and jump rail", () => {
+  test.describe.configure({ timeout: 90_000 });
+
+  test.beforeEach(async ({ page }) => {
+    await registerAndLogin(page);
+    await createItems(page);
+  });
+
+  test("a second letter wins over one still loading", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>(resolve => (release = resolve));
+    await page.route(
+      url => url.pathname.endsWith("/api/v1/entities") && url.searchParams.get("page") === "2",
+      async route => {
+        // Only the results of the page holding M are held back.
+        if (route.request().url().includes("pageSize=12")) await held;
+        await route.continue();
+      }
+    );
+
+    await page.goto("/search?orderBy=name");
+    const rail = page.getByRole("navigation", { name: "Jump by letter" });
+    await expect(names(page).first()).toHaveText("a-thing 10");
+
+    const pageTwo = page.waitForRequest(
+      request => request.url().includes("page=2") && request.url().includes("pageSize=12")
+    );
+    await rail.getByRole("button", { name: "Jump to M", exact: true }).tap();
+    await pageTwo;
+    await rail.getByRole("button", { name: "Jump to A", exact: true }).tap();
+
+    await expect(names(page).first()).toHaveText("a-thing 10");
+    release();
+    await expect(page).not.toHaveURL(/[?&]page=/);
+    await expect(names(page).first()).toHaveText("a-thing 10");
+  });
+
+  test("field filters and their chips stay in step", async ({ page }) => {
+    await page.goto("/search?orderBy=name&fieldSelector=true&fields=Shelf%3Dtop");
+    const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });
+    await expect(chip).toBeVisible();
+    await expect(names(page)).toHaveText(["m-thing 10"]);
+
+    // Deleting the row in the field editor, not the chip.
+    await page.getByRole("button", { name: "Remove filter Shelf", exact: true }).tap();
+    await expect(chip).toBeHidden();
+    await expect(names(page)).toHaveCount(12);
+    await expect(page).not.toHaveURL(/fields=/);
+
+    // Choosing the criteria again applies them.
+    await page.getByRole("button", { name: "Add", exact: true }).tap();
+    await page.getByRole("combobox", { name: "Field", exact: true }).tap();
+    await page.getByRole("option", { name: "Shelf" }).tap();
+    await page.getByRole("combobox", { name: "Field Value" }).tap();
+    await page.getByRole("option", { name: "top" }).tap();
+    await expect(chip).toBeVisible();
+    await expect(names(page)).toHaveText(["m-thing 10"]);
+  });
+});
