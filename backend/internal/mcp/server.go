@@ -20,6 +20,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp/apps"
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp/tools"
+	"github.com/sysadminsmedia/homebox/backend/internal/web/mid"
 )
 
 const (
@@ -535,6 +536,6 @@ func BuildHTTPHandler(opts ServerOptions) http.Handler {
 			ctx = services.SetWorkloadIdentityAuth(ctx, authRes.FederatedCredID)
 		}
 
-		mcpHandler.ServeHTTP(w, r.WithContext(ctx))
+		mcpHandler.ServeHTTP(w, r.WithContext(mid.WithCaptureWriteDeadline(ctx, w)))
 	})
 }

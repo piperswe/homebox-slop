@@ -18,9 +18,20 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
-const captureTimeout = 40 * time.Second
+const (
+	captureTimeout       = 40 * time.Second
+	captureResponseGrace = 5 * time.Second
+)
 
 var ErrCaptureConsent = errors.New("review the destination and selected pages and explicitly consent before running capture")
+
+type captureResponseDeadlineKey struct{}
+
+// WithCaptureResponseDeadline lets HTTP transports extend the write deadline
+// for admitted capture work without changing the operation's own timeout.
+func WithCaptureResponseDeadline(ctx context.Context, extend func(time.Time)) context.Context {
+	return context.WithValue(ctx, captureResponseDeadlineKey{}, extend)
+}
 
 type garageCapture struct {
 	models   map[string][]config.CaptureModel
@@ -66,32 +77,15 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 }
 
 func (c *garageCapture) acquire(ctx Context) (context.Context, func(), error) {
-	c.preparationMu.Lock()
-	defer c.preparationMu.Unlock()
-	if err := ctx.Err(); err != nil {
+	slot, err := c.claimPreparation(ctx)
+	if err != nil {
 		return ctx.Context, nil, err
 	}
-	if ctx.GID == uuid.Nil || ctx.UID == uuid.Nil {
-		return ctx.Context, nil, capture.ErrBusy
-	}
-	// Check both scopes before claiming a slot. In-flight work is the only
-	// admission state, so tenant and account identifiers never accumulate.
-	slot := -1
-	for i, preparing := range c.preparations {
-		if preparing.tenant == ctx.GID || preparing.principal == ctx.UID {
-			return ctx.Context, nil, capture.ErrBusy
-		}
-		if preparing.tenant == uuid.Nil {
-			slot = i
-		}
-	}
-	if slot < 0 {
-		return ctx.Context, nil, capture.ErrBusy
-	}
-	c.preparations[slot].tenant = ctx.GID
-	c.preparations[slot].principal = ctx.UID
-
 	bounded, cancel := context.WithTimeout(ctx.Context, captureTimeout)
+	if extend, ok := ctx.Value(captureResponseDeadlineKey{}).(func(time.Time)); ok {
+		deadline, _ := bounded.Deadline()
+		extend(deadline.Add(captureResponseGrace))
+	}
 	release := sync.OnceFunc(func() {
 		cancel()
 		c.preparationMu.Lock()
@@ -100,6 +94,35 @@ func (c *garageCapture) acquire(ctx Context) (context.Context, func(), error) {
 		c.preparations[slot].principal = uuid.Nil
 	})
 	return bounded, release, nil
+}
+
+func (c *garageCapture) claimPreparation(ctx Context) (int, error) {
+	c.preparationMu.Lock()
+	defer c.preparationMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return -1, err
+	}
+	if ctx.GID == uuid.Nil || ctx.UID == uuid.Nil {
+		return -1, capture.ErrBusy
+	}
+	// Check both scopes before claiming a slot. In-flight work is the only
+	// admission state, so tenant and account identifiers never accumulate.
+	slot := -1
+	for i, preparing := range c.preparations {
+		if preparing.tenant == ctx.GID || preparing.principal == ctx.UID {
+			return -1, capture.ErrBusy
+		}
+		if preparing.tenant == uuid.Nil {
+			slot = i
+		}
+	}
+	if slot < 0 {
+		return -1, capture.ErrBusy
+	}
+	c.preparations[slot].tenant = ctx.GID
+	c.preparations[slot].principal = ctx.UID
+
+	return slot, nil
 }
 
 func (c *garageCapture) spend(tenant, principal uuid.UUID, now time.Time) error {
