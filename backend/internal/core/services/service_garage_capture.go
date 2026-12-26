@@ -28,9 +28,11 @@ type garageCapture struct {
 	slots    chan struct{}
 	maxDaily int
 
-	budgetMu sync.Mutex
-	day      string
-	requests int
+	budgetMu          sync.Mutex
+	day               string
+	requests          int
+	tenantRequests    map[uuid.UUID]int
+	principalRequests map[uuid.UUID]int
 }
 
 func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, limits *embed.InferenceLimits) *garageCapture {
@@ -44,6 +46,7 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 	c := &garageCapture{
 		models: make(map[string][]config.CaptureModel), clients: make(map[config.CaptureModel]capture.Extractor),
 		slots: make(chan struct{}, 2), maxDaily: min(budget, 1000),
+		tenantRequests: make(map[uuid.UUID]int), principalRequests: make(map[uuid.UUID]int),
 	}
 	for _, task := range []string{config.CaptureInvoice, config.CaptureOdometer} {
 		for _, model := range cfg.TaskModels(task) {
@@ -70,17 +73,30 @@ func (c *garageCapture) acquire(ctx context.Context) (context.Context, func(), e
 	}
 }
 
-func (c *garageCapture) spend(now time.Time) error {
+func (c *garageCapture) spend(tenant, principal uuid.UUID, now time.Time) error {
+	if tenant == uuid.Nil || principal == uuid.Nil {
+		return capture.ErrBusy
+	}
 	c.budgetMu.Lock()
 	defer c.budgetMu.Unlock()
 	day := now.UTC().Format(time.DateOnly)
-	if c.day != day {
+	// A delayed request or a backward clock correction must not reopen an
+	// earlier day and reset counters again.
+	if day > c.day {
 		c.day, c.requests = day, 0
+		clear(c.tenantRequests)
+		clear(c.principalRequests)
 	}
-	if c.requests >= c.maxDaily {
+	if c.requests >= c.maxDaily ||
+		c.tenantRequests[tenant] >= max(1, c.maxDaily/2) ||
+		c.principalRequests[principal] >= max(1, c.maxDaily/4) {
 		return capture.ErrBusy
 	}
+	// Only admitted attempts create entries, so the daily process limit also
+	// bounds the number of principals and tenants retained in memory.
 	c.requests++
+	c.tenantRequests[tenant]++
+	c.principalRequests[principal]++
 	return nil
 }
 
@@ -266,7 +282,12 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 	if err := s.repos.Attachments.RecheckCaptureAttachment(ctx, ctx.GID, itemID, prepared.source); err != nil {
 		return CaptureDraftView{}, err
 	}
-	if err := s.capture.spend(now); err != nil {
+	// Charge after checking consent and the original, immediately before
+	// extraction. A failed request can still consume provider capacity.
+	if err := ctx.Err(); err != nil {
+		return CaptureDraftView{}, err
+	}
+	if err := s.capture.spend(ctx.GID, ctx.UID, time.Now()); err != nil {
 		return CaptureDraftView{}, err
 	}
 	extraction, err := s.capture.clients[prepared.model].Extract(ctx, in.Task, prepared.pages)
