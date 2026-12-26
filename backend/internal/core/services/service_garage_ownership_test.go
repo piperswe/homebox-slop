@@ -101,6 +101,7 @@ func TestGarageOwnershipDatabaseParity(t *testing.T) {
 			t.Run("absolute warranty limits after counter replacement", func(t *testing.T) { verifyAbsoluteWarrantyAfterReplacement(t, f) })
 			t.Run("indexed originals and restore", func(t *testing.T) { verifyGarageOwnershipDocuments(t, f) })
 			t.Run("single reminder owner and destinations", func(t *testing.T) { verifyOwnershipReminders(t, f) })
+			t.Run("ordinary items resume structured reminders", func(t *testing.T) { verifyStructuredOwnershipResumption(t, f) })
 			t.Run("legacy corrections and concurrent renewal", func(t *testing.T) { verifyLegacyWarrantyRenewal(t, f) })
 		})
 	}
@@ -423,6 +424,101 @@ func verifyGarageOwnershipDocuments(t *testing.T, f garageFixture) {
 	require.Equal(t, "fixture evidence", string(bytes))
 	_, err = f.repos.Entities.WipeInventory(sc, sc.GID, true, true, true)
 	require.NoError(t, err)
+}
+
+func verifyStructuredOwnershipResumption(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, sold := usageFixture(t, f)
+	other, healthy := usageFixture(t, f)
+	part, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Covered replacement part", Quantity: 1})
+	require.NoError(t, err)
+	covered := func(scope Context, id uuid.UUID) uuid.UUID {
+		t.Helper()
+		term, err := f.svc.Garage.SaveGarageCoverage(scope, id, uuid.Nil, repo.GarageCoverageUpdate{
+			ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()},
+			GarageCoverageFields: repo.GarageCoverageFields{
+				Kind: "extended", Name: "Cover through today", Remind: true,
+				WarrantyTerms: garage.WarrantyTerms{ExpiresOn: appointmentDay},
+			},
+		}, usageTestNow)
+		require.NoError(t, err)
+		return term.ID
+	}
+	coverage := covered(sc, part.ID)
+	healthyCoverage := covered(other, healthy.ID)
+	renewal, err := f.svc.Garage.SaveGarageRenewal(sc, sold.ID, uuid.Nil, repo.GarageRenewalUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "resume-registration"},
+		GarageRenewalFields: repo.GarageRenewalFields{
+			Kind: "registration", Jurisdiction: "TX", EffectiveOn: appointmentEarlier, ExpiresOn: appointmentDay, Remind: true,
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+	store, _ := setupReleaseReminder(t, f, sc, sold.ID)
+	setupReleaseReminder(t, f, other, healthy.ID)
+	change, err := sold.AsUpdate()
+	require.NoError(t, err)
+	change.SoldDate = types.DateFromString(appointmentEarlier)
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, change)
+	require.NoError(t, err)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, part.ID, repo.EntityPatch{Archived: new(true)}))
+
+	var sent []reminders.Key
+	fake := func(_ context.Context, dispatch reminders.Dispatch) reminders.Result {
+		for _, source := range dispatch.Sources {
+			sent = append(sent, source.Key)
+		}
+		return reminders.Accepted
+	}
+	worker := BackgroundService{repos: f.repos}
+	now := func() time.Time { return usageTestNow }
+	require.NoError(t, worker.sweepGarageReminders(sc, now, fake, true))
+	healthyNotice := reminders.Key{CoverageID: healthyCoverage, Stage: reminders.Approaching}
+	require.Equal(t, []reminders.Key{healthyNotice}, sent)
+	state := func(scope Context) *ent.GarageReminderRun {
+		t.Helper()
+		run, err := store.RunState(scope, scope.GID)
+		require.NoError(t, err)
+		require.NotNil(t, run)
+		return run
+	}
+	before, otherBefore := state(sc), state(other)
+	require.NotNil(t, before.LastEvaluatedAt)
+	require.NotNil(t, before.NextCalendarAt)
+	require.True(t, before.NextCalendarAt.After(usageTestNow))
+	require.Equal(t, before.DesiredGeneration, before.EvaluatedGeneration)
+
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, sold.ID, repo.EntityPatch{Archived: new(false)}))
+	require.Error(t, f.repos.Entities.Patch(sc, sc.GID, part.ID, repo.EntityPatch{Archived: new(false), ParentID: part.ID}))
+	require.Equal(t, before.DesiredGeneration, state(sc).DesiredGeneration)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, part.ID, repo.EntityPatch{Archived: new(false)}))
+	require.Equal(t, before.DesiredGeneration+1, state(sc).DesiredGeneration)
+	change.SoldDate = types.Date{}
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, change)
+	require.NoError(t, err)
+	require.Equal(t, before.DesiredGeneration+2, state(sc).DesiredGeneration)
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, change)
+	require.NoError(t, err)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, part.ID, repo.EntityPatch{Archived: new(false)}))
+	require.Equal(t, before.DesiredGeneration+2, state(sc).DesiredGeneration)
+
+	require.NoError(t, worker.sweepGarageReminders(sc, now, fake, false))
+	require.ElementsMatch(t, []reminders.Key{
+		healthyNotice, {CoverageID: coverage, Stage: reminders.Approaching}, {RenewalID: renewal.ID, Stage: reminders.Approaching},
+	}, sent)
+	require.Equal(t, before.DesiredGeneration+2, state(sc).EvaluatedGeneration)
+	require.Equal(t, otherBefore.DesiredGeneration, state(other).DesiredGeneration)
+	require.Equal(t, otherBefore.EvaluatedGeneration, state(other).EvaluatedGeneration)
+
+	for _, settings := range []*repo.GarageSettingsUpdate{{RemindersPaused: new(true)}, {Enabled: new(false), RemindersPaused: new(false)}} {
+		collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+		require.NoError(t, err)
+		_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: collection.Name, Currency: collection.Currency, Garage: settings})
+		require.NoError(t, err)
+		inactive := state(sc).DesiredGeneration
+		require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, part.ID, repo.EntityPatch{Archived: new(true)}))
+		require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, part.ID, repo.EntityPatch{Archived: new(false)}))
+		require.Equal(t, inactive, state(sc).DesiredGeneration)
+	}
 }
 
 func verifyOwnershipReminders(t *testing.T, f garageFixture) {
