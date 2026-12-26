@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { historicalBounds, minorUnits, decimalAmount } from "./garage-service";
+import { historicalBounds, minorUnits, decimalAmount, formattedServiceAmount } from "./garage-service";
 import { isGarageRequest } from "./offline/garage";
 
 describe("Garage service values", () => {
@@ -18,6 +18,11 @@ describe("Garage service values", () => {
     expect(historicalBounds("unknown", "", "")).toEqual({});
     expect(historicalBounds("year", "2023", "")).toEqual({ dateFrom: "2023-01-01", dateTo: "2023-12-31" });
     expect(historicalBounds("month", "2024-02", "")).toEqual({ dateFrom: "2024-02-01", dateTo: "2024-02-29" });
+  });
+
+  test("formats prices at stored precision and keeps a custom currency code visible", () => {
+    expect(formattedServiceAmount(82510, 3, "usd", "en-US")).toBe("$82.510");
+    expect(formattedServiceAmount(82510, 3, "slsh", "de-DE")).toBe("82,510 SLSH");
   });
 });
 

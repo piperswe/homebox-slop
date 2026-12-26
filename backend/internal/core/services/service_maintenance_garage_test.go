@@ -1,7 +1,10 @@
 package services
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -41,6 +44,7 @@ func TestServiceVisitDatabaseParity(t *testing.T) {
 				require.NoError(t, err)
 			})
 			checkServiceVisitDateBounds(t, f, sc)
+			checkServiceOperationDefinitionSize(t, f, sc, item)
 			checkLegacyReminderCompletion(t, f, sc)
 			checkStructuredService(t, f, sc, item, meter.ID)
 			checkServiceInvoice(t, f, sc, item)
@@ -48,6 +52,52 @@ func TestServiceVisitDatabaseParity(t *testing.T) {
 			checkPricedEditsAfterCurrencyOverride(t, f, sc)
 		})
 	}
+}
+
+func checkServiceOperationDefinitionSize(t *testing.T, f garageFixture, sc Context, item repo.EntityOut) {
+	t.Helper()
+	const maxBytes = 32_768
+	g := f.svc.Garage
+	def := garage.OperationDefinition{
+		Key: "custom.definition-limit", Revision: 1, Label: "Definition limit",
+		Component: "custom", Category: "custom", Action: "custom", Effect: "custom",
+	}
+	large := def
+	for i := range 5 {
+		field := garage.ServiceField{ID: "field_" + strconv.Itoa(i), Label: "Review result", Type: "enum"}
+		for j := range 20 {
+			field.Choices = append(field.Choices, strings.Repeat("<", 70)+strconv.Itoa(j))
+		}
+		large.Fields = append(large.Fields, field)
+	}
+	require.NoError(t, large.Validate())
+	raw, err := json.Marshal(large)
+	require.NoError(t, err)
+	require.Greater(t, len(raw), maxBytes)
+	var unescaped bytes.Buffer
+	encoder := json.NewEncoder(&unescaped)
+	encoder.SetEscapeHTML(false)
+	require.NoError(t, encoder.Encode(large))
+	require.Less(t, unescaped.Len(), maxBytes)
+
+	command := repo.ServiceCommand{RequestKey: "definition-size-create"}
+	_, err = g.SaveServiceOperation(sc, repo.OperationUpdate{ServiceCommand: command, Definition: large}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrServiceInput)
+	saved, err := g.SaveServiceOperation(sc, repo.OperationUpdate{ServiceCommand: command, Definition: def}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 1, saved.Revision)
+
+	command = repo.ServiceCommand{RequestKey: "definition-size-edit", ExpectedRevision: saved.Revision}
+	_, err = g.SaveServiceOperation(sc, repo.OperationUpdate{ServiceCommand: command, Definition: large}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrServiceInput)
+	catalog, err := g.ServiceOperations(sc, item.ID)
+	require.NoError(t, err)
+	require.Contains(t, catalog, saved)
+
+	def.Label = "Readable revised operation"
+	revised, err := g.SaveServiceOperation(sc, repo.OperationUpdate{ServiceCommand: command, Definition: def}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 2, revised.Revision)
 }
 
 func checkPricedEditsAfterCurrencyOverride(t *testing.T, f garageFixture, sc Context) {

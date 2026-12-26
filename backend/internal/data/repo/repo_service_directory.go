@@ -15,6 +15,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceoperationrevision"
 )
 
+const maxServiceDefinitionBytes = 32_768
+
 func checkServiceRevision(existing, expected int) error {
 	if existing != expected {
 		return ErrServiceRevision
@@ -176,6 +178,9 @@ func (r *GarageRepository) SaveServiceOperation(ctx context.Context, tx *ent.Tx,
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if len(raw) > maxServiceDefinitionBytes {
+		return uuid.Nil, fmt.Errorf("%w: encoded operation definition exceeds %d bytes", garage.ErrServiceInput, maxServiceDefinitionBytes)
+	}
 	id := uuid.New()
 	return id, tx.ServiceOperationRevision.Create().SetID(id).SetGroupID(gid).SetKey(def.Key).
 		SetRevision(def.Revision).SetDefinition(string(raw)).SetRetired(in.Retired).Exec(ctx)
@@ -183,7 +188,7 @@ func (r *GarageRepository) SaveServiceOperation(ctx context.Context, tx *ent.Tx,
 
 func decodeServiceDefinition(raw string) (garage.OperationDefinition, error) {
 	var d garage.OperationDefinition
-	if len(raw) > 32_768 {
+	if len(raw) > maxServiceDefinitionBytes {
 		return d, garage.ErrServiceInput
 	}
 	if err := json.Unmarshal([]byte(raw), &d); err != nil {
