@@ -3003,6 +3003,7 @@
             "destination": "Destination: {name}",
             "scan_items": "Point the camera at one item label at a time. Each scan moves the item immediately.",
             "start": "Start moving",
+            "checking": "Checking inventory…",
             "change": "Change destination",
             "rescan": "Choose again",
             "done": "Done",

@@ -644,15 +644,39 @@ test.describe("scanner camera", () => {
       await expect(bulk.getByText("Items moved: 1")).toBeVisible({
         timeout: 20_000,
       });
-      await scan(`/item/${second}`);
-      await expect(bulk.getByText("Items moved: 2")).toBeVisible({
-        timeout: 20_000,
-      });
-      await bulk.getByRole("button", { name: "Done" }).click();
+      if (method === "select") {
+        const secondEndpoint = `**/api/v1/entities/${second}`;
+        await page.route(secondEndpoint, async route => {
+          if (route.request().method() !== "PATCH") return route.continue();
+          await route.fulfill({ status: 500 });
+        });
+        await scan(`/item/${second}`);
+        await expect(bulk.getByText(/Could not confirm the move for Second scanned item/)).toBeVisible({
+          timeout: 20_000,
+        });
+        await expect(bulk.getByText("Items moved: 1")).toBeVisible();
+        await page.unroute(secondEndpoint);
+        await scan(`/location/${second}`);
+      } else {
+        await scan(`/item/${second}`);
+      }
+      await expect(bulk.getByText("Items moved: 2")).toBeVisible({ timeout: 20_000 });
+      if (method === "select") {
+        const path = new URL(page.url()).pathname;
+        await page.evaluate(() => {
+          const key = "hb.offline.session";
+          localStorage.setItem(key, "scanner-camera-session-changed");
+          window.dispatchEvent(new StorageEvent("storage", { key, newValue: localStorage.getItem(key) }));
+        });
+        await expect(bulk).toBeHidden();
+        expect(new URL(page.url()).pathname).toBe(path);
+      } else {
+        await bulk.getByRole("button", { name: "Done" }).click();
+      }
       await expect(bulk).toBeHidden();
       await expect.poll(async () => (await stubState(page)).liveTracks).toBe(0);
       expect((await stubState(page)).maxLiveStreams).toBe(1);
-      expect(patches).toHaveLength(2);
+      expect(patches).toHaveLength(method === "select" ? 3 : 2);
       for (const id of [first, second]) {
         const entity = await (
           await page.request.get(`/api/v1/entities/${id}`, {

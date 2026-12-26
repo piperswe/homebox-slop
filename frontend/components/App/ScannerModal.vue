@@ -43,8 +43,8 @@
               }}
             </p>
           </template>
-          <p v-if="bulkStatus" role="status" class="text-sm">
-            {{ bulkStatus }}
+          <p v-if="bulkBusy || bulkStatus" role="status" class="text-sm">
+            {{ bulkBusy ? t("scanner.bulk_move.checking") : bulkStatus }}
           </p>
           <div class="flex flex-wrap gap-2">
             <Button v-if="bulkMoving" variant="outline" :disabled="bulkBusy" @click="bulk.changeDestination">
@@ -127,7 +127,12 @@
             {{ t("scanner_ar.ar_mode") }}
           </Button>
         </div>
-        <Button v-if="!bulkActive && !purpose && !draft && bulkAvailable" class="mt-3 w-full" @click="openBulkMove">
+        <Button
+          v-if="!bulkActive && !purpose && !draft && bulkAvailable"
+          :disabled="bulkBusy"
+          class="mt-3 w-full"
+          @click="openBulkMove"
+        >
           {{ t("scanner.bulk_move.title") }}
         </Button>
         <Button v-if="!bulkActive" variant="outline" class="mt-3 w-full" @click="openBoxLabels">
@@ -190,7 +195,7 @@
   const api = useUserApi();
   const { rules, mode } = useBoxSettings();
   const guard = createScanGuard();
-  const bulk = useBulkMoveScanner();
+  const bulk = useBulkMoveScanner(() => closeDialog(DialogID.Scanner));
   const {
     active: bulkActive,
     available: bulkAvailable,
@@ -204,7 +209,6 @@
 
   function openBulkMove() {
     dropLookup();
-    errorMessage.value = null;
     bulk.begin();
   }
 

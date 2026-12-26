@@ -83,4 +83,20 @@ describe("bulk move labels", () => {
     await expect(resolveMoveLabel(cached.api, read("12"), options)).rejects.toThrow("Live inventory lookup failed");
     expect(cached.get).not.toHaveBeenCalled();
   });
+  it("fails closed when a successful lookup response has a truncated body", async () => {
+    const { api, get, getAll, getLive } = fixture();
+    getAll.mockResolvedValueOnce({ data: {} });
+    await expect(resolveMoveLabel(api, read("12"), options)).rejects.toThrow("Invalid inventory entries");
+    expect(get).not.toHaveBeenCalled();
+    getLive.mockResolvedValueOnce({ data: {} });
+    await expect(resolveMoveLabel(api, read(`/homebox/item/${id}`), options)).rejects.toThrow(
+      "Invalid inventory entity"
+    );
+  });
+
+  it("does not look up an unset asset ID from an asset URL", async () => {
+    const { api, get } = fixture();
+    await expect(resolveMoveLabel(api, read("/homebox/a/000-000"), options)).resolves.toEqual({ reason: "invalid" });
+    expect(get).not.toHaveBeenCalled();
+  });
 });

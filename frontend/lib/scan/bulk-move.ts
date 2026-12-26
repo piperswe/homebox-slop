@@ -14,13 +14,31 @@ const ASSET_PATH = /^\/a\/(\d+(?:-\d+)?)\/?$/i;
 
 export const moveRequestSignal = () => AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
-export function liveData<T>(result: TResponse<T>): T {
+function liveData<T>(result: TResponse<T>): T {
   if (result.error || result.fromCache || result.refused) throw new Error("Live inventory lookup failed");
   return result.data;
 }
 
-export function readMoveEntity(api: UserClient, id: string) {
-  return api.items.getLive(id, undefined, moveRequestSignal()).then(liveData);
+function liveList<T>(result: TResponse<T[]>): T[] {
+  const data = liveData(result);
+  if (!Array.isArray(data)) throw new Error("Invalid inventory list");
+  return data;
+}
+
+function liveEntries<T extends { id: string }>(result: TResponse<{ items: T[] }>): T[] {
+  const data = liveData(result);
+  if (!Array.isArray(data?.items) || data.items.some(entry => typeof entry?.id !== "string" || !entry.id)) {
+    throw new Error("Invalid inventory entries");
+  }
+  return data.items;
+}
+
+export async function readMoveEntity(api: UserClient, id: string) {
+  const entity = liveData(await api.items.getLive(id, undefined, moveRequestSignal()));
+  if (entity?.id !== id || typeof entity.archived !== "boolean" || typeof entity.name !== "string") {
+    throw new Error("Invalid inventory entity");
+  }
+  return entity;
 }
 
 type Label = { kind: "entity" | "asset" | "printedAsset"; id: string } | { kind: "foreign" | "other" };
@@ -34,7 +52,7 @@ export function bulkMoveLabel(raw: string, format: string, origin: string, base:
     const asset = ASSET_PATH.exec(path);
     if (url.origin !== origin) return { kind: "foreign" };
     if (entity) return { kind: "entity", id: entity[1]!.toLowerCase() };
-    if (asset) return { kind: "asset", id: asset[1]! };
+    if (asset && normalizeAssetId(asset[1]!)) return { kind: "asset", id: asset[1]! };
     return { kind: "other" };
   }
   const asset = parseAssetId(raw, format);
@@ -67,13 +85,15 @@ export async function resolveMoveLabel(
     const result = await findBoxEntities(
       {
         getAll: async query => ({
-          data: liveData(
-            await api.items.getAll(
-              { ...query, live: 1, includeArchived, page: -1, pageSize: -1 },
-              undefined,
-              moveRequestSignal()
-            )
-          ),
+          data: {
+            items: liveEntries(
+              await api.items.getAll(
+                { ...query, live: 1, includeArchived, page: -1, pageSize: -1 },
+                undefined,
+                moveRequestSignal()
+              )
+            ),
+          },
           error: false,
         }),
         get: async id => ({
@@ -82,7 +102,7 @@ export async function resolveMoveLabel(
         }),
         fields: {
           getAllValues: async field => ({
-            data: liveData(
+            data: liveList(
               await api.items.fields.getAllValues(field, {
                 live: 1,
                 signal: moveRequestSignal(),
@@ -108,21 +128,23 @@ export async function resolveMoveLabel(
     }
   }
   if (label.kind === "entity") ids.add(label.id);
+  let assetEntity: EntityOut | undefined;
   if (isAsset) {
-    const result = liveData(
+    const entries = liveEntries(
       await api.assets.get(label.id, 1, 2, {
         live: 1,
         signal: moveRequestSignal(),
       })
     );
-    if (result.items.length > 1) return { reason: "ambiguous" };
-    if (result.items[0]) ids.add(result.items[0].id);
+    if (entries.length > 1) return { reason: "ambiguous" };
+    if (entries[0]) {
+      ids.add(entries[0].id);
+      assetEntity = await readMoveEntity(api, entries[0].id);
+      if (normalizeAssetId(assetEntity.assetId) !== normalizeAssetId(label.id)) return { reason: "invalid" };
+    }
   }
   if (ids.size !== 1) return { reason: ids.size ? "ambiguous" : "invalid" };
-  const entity = await readMoveEntity(api, [...ids][0]!);
+  const entity = assetEntity ?? (await readMoveEntity(api, [...ids][0]!));
   if (!validMoveEntity(entity, destination)) return { reason: "invalid" };
-  if (isAsset && !destination && normalizeAssetId(entity.assetId) !== normalizeAssetId(label.id)) {
-    return { reason: "invalid" };
-  }
   return { entity };
 }

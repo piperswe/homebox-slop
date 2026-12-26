@@ -14,7 +14,7 @@ import { itemWrites } from "~~/lib/serial-queue";
 import { normalizeAssetId } from "~~/lib/box-finder/target";
 import { toast } from "~/components/ui/sonner";
 
-export function useBulkMoveScanner() {
+export function useBulkMoveScanner(onInvalidated: () => void) {
   const { t } = useI18n();
   const route = useRoute();
   const prefs = useViewPreferences();
@@ -101,7 +101,7 @@ export function useBulkMoveScanner() {
 
   function invalidateIfNeeded() {
     if (inventory && (!available.value || !sameInventory(inventory))) {
-      stop();
+      onInvalidated();
       toast.info(t("scanner.bulk_move.session_ended"));
     }
   }
@@ -148,7 +148,10 @@ export function useBulkMoveScanner() {
     } catch {
       if (ticket === generation) report("lookup_failed");
     } finally {
-      if (ticket === generation) looking.value = false;
+      if (ticket === generation) {
+        looking.value = false;
+        if (!destination.value) selection.value = null;
+      }
     }
   }
 
@@ -183,7 +186,9 @@ export function useBulkMoveScanner() {
         const response = await scope.api.items
           .patch(current.id, { id: current.id, parentId: target.id }, moveRequestSignal())
           .catch(() => null);
-        if (response && !response.error && !response.refused) return "moved" as const;
+        if (response && !response.error && response.data?.id === current.id && response.data.parent?.id === target.id) {
+          return "moved" as const;
+        }
         if (response?.refused) return "move_failed" as const;
         if (!sameInventory(scope)) return "unconfirmed" as const;
         const placement = await readMoveEntity(scope.api, current.id).catch(() => null);
