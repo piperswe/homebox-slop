@@ -72,7 +72,19 @@ func (_m *GarageCorrection) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageDeadline) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageDelivery) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageProvider) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageReminderRun) GetID() uuid.UUID {
 	return _m.ID
 }
 
@@ -153,6 +165,14 @@ func (_m *ScheduleRuleLimit) GetID() uuid.UUID {
 }
 
 func (_m *ScheduleRuleRevision) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceAppointment) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceAppointmentTarget) GetID() uuid.UUID {
 	return _m.ID
 }
 

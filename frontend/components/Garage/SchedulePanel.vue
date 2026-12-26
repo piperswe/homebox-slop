@@ -4,6 +4,7 @@
   import { Input } from "~/components/ui/input";
   import CatalogPanel from "~/components/Garage/CatalogPanel.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
+  import AppointmentsPanel from "~/components/Garage/AppointmentsPanel.vue";
   import ScheduleRuleForm from "~/components/Garage/ScheduleRuleForm.vue";
   import ScheduleContextForm from "~/components/Garage/ScheduleContextForm.vue";
   import ScheduleConditionForm from "~/components/Garage/ScheduleConditionForm.vue";
@@ -75,7 +76,11 @@
   const rulePlanId = ref("");
   const ruleEditId = ref<string>();
   const rulePreview = shallowRef<GarageServicePlanProgress[]>();
-  const revisionHistory = shallowRef<{ rule: ScheduleRuleView; rules: ScheduleRuleView[]; next: number }>();
+  const revisionHistory = shallowRef<{
+    rule: ScheduleRuleView;
+    rules: ScheduleRuleView[];
+    next: number;
+  }>();
   const contextDraft = ref<ScheduleContextDraft>();
   const contextEditId = ref<string>();
   const conditionDraft = ref<ScheduleConditionDraft>();
@@ -83,6 +88,10 @@
   const occurrence = shallowRef<GarageServicePlanProgress>();
   const occurrenceDecision = ref<GarageServiceDecisionKind | "complete">(GarageServiceDecisionKind.ServiceSnooze);
   const untilDate = ref("");
+  const snoozeBy = ref<"date" | "reading">("date");
+  const untilMeter = ref("");
+  const untilQuantity = ref("");
+  const snoozeMeter = computed(() => meters.value?.meters.find(meter => meter.id === untilMeter.value));
   const reason = ref("");
   const lineId = ref("");
 
@@ -426,6 +435,9 @@
     occurrence.value = status;
     occurrenceDecision.value = status.state === "completed" ? "complete" : GarageServiceDecisionKind.ServiceSnooze;
     untilDate.value = "";
+    snoozeBy.value = "date";
+    untilMeter.value = "";
+    untilQuantity.value = "";
     reason.value = "";
     lineId.value = "";
   }
@@ -460,7 +472,11 @@
           occurrence: key,
           kind,
           reason: reason.value,
-          untilDate: kind === "snooze" ? untilDate.value : "",
+          untilDate: kind === "snooze" && snoozeBy.value === "date" ? untilDate.value : "",
+          untilReading:
+            kind === "snooze" && snoozeBy.value === "reading" && snoozeMeter.value
+              ? { meterId: snoozeMeter.value.id, quantity: untilQuantity.value, unit: snoozeMeter.value.displayUnit }
+              : undefined,
           requestKey: crypto.randomUUID(),
         },
         signal
@@ -520,6 +536,16 @@
       :can-write="canWrite"
       @saved="load()"
     />
+    <AppointmentsPanel
+      v-if="data?.enabled && session"
+      :key="`${session}:${data.groupId}:${itemId}`"
+      :item-id="itemId"
+      :group-id="data.groupId"
+      :today="data.today"
+      :statuses="data.statuses"
+      :role-names="roleNames"
+      :can-write="canWrite"
+    />
     <details :open="statuses.length > 0">
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>
       <ScheduleStatusList
@@ -550,9 +576,31 @@
           </option>
         </select>
       </label>
-      <label v-if="occurrenceDecision === 'snooze'" class="grid gap-1"
-        >{{ t("garage.schedules.until") }}<Input v-model="untilDate" type="date" required
-      /></label>
+      <template v-if="occurrenceDecision === 'snooze'">
+        <label v-if="meters?.meters.length" class="grid gap-1">
+          {{ t("garage.appointments.snooze_until") }}
+          <select v-model="snoozeBy" class="h-9 rounded-md border bg-background px-2">
+            <option value="date">{{ t("garage.appointments.snooze_day") }}</option>
+            <option value="reading">{{ t("garage.appointments.snooze_reading") }}</option>
+          </select>
+        </label>
+        <label v-if="snoozeBy === 'date'" class="grid gap-1">
+          {{ t("garage.schedules.until") }}<Input v-model="untilDate" type="date" required />
+        </label>
+        <template v-else>
+          <label class="grid gap-1">
+            {{ t("service_log.meter") }}
+            <select v-model="untilMeter" class="h-9 rounded-md border bg-background px-2" required>
+              <option disabled value="">{{ t("garage.appointments.select_meter") }}</option>
+              <option v-for="meter in meters?.meters" :key="meter.id" :value="meter.id">{{ meter.name }}</option>
+            </select>
+          </label>
+          <label v-if="snoozeMeter" class="grid gap-1">
+            {{ t("garage.appointments.snooze_total", { unit: snoozeMeter.displayUnit }) }}
+            <Input v-model="untilQuantity" type="text" inputmode="decimal" required />
+          </label>
+        </template>
+      </template>
       <label v-if="occurrenceDecision === 'skip'" class="grid gap-1"
         >{{ t("garage.schedules.reason_label") }}<Input v-model="reason" required maxlength="800"
       /></label>

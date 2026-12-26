@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -24,9 +25,10 @@ type Latest struct {
 	Date    string `json:"date"`
 }
 type BackgroundService struct {
-	repos          *repo.AllRepos
-	latest         Latest
-	notifierConfig *config.NotifierConf
+	repos               *repo.AllRepos
+	latest              Latest
+	notifierConfig      *config.NotifierConf
+	garageEmergencyStop bool
 }
 
 func (svc *BackgroundService) SendNotifiersToday(ctx context.Context) error {
@@ -37,107 +39,111 @@ func (svc *BackgroundService) SendNotifiersToday(ctx context.Context) error {
 	}
 
 	now := time.Now()
-
-	warrantyTarget := types.DateFromTime(time.Now().AddDate(0, 0, warrantyNotifyLeadDays))
-
-	for i := range groups {
-		group := groups[i]
-		today := types.DateFromTime(now)
-		if group.Garage.UsesCollectionCalendar() {
-			zone, err := time.LoadLocation(group.Garage.TimeZone)
-			if err != nil {
-				return err
-			}
-			today = types.DateFromTime(now.In(zone))
+	warrantyTarget := types.DateFromTime(now.AddDate(0, 0, warrantyNotifyLeadDays))
+	var failures []error
+	for _, group := range groups {
+		if err := ctx.Err(); err != nil {
+			return errors.Join(append(failures, err)...)
 		}
+		if err := svc.sendLegacyNotifiers(ctx, group, now, warrantyTarget); err != nil {
+			failures = append(failures, fmt.Errorf("legacy reminders for collection %s: %w", group.ID, err))
+		}
+	}
+	return errors.Join(failures...)
+}
 
-		entries, err := svc.repos.MaintEntry.GetScheduled(ctx, group.ID, today)
+func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group repo.Group, now time.Time, warrantyTarget types.Date) error {
+	today := types.DateFromTime(now)
+	if group.Garage.UsesCollectionCalendar() {
+		zone, err := time.LoadLocation(group.Garage.TimeZone)
 		if err != nil {
 			return err
 		}
+		today = types.DateFromTime(now.In(zone))
+	}
 
-		warrantyItems, err := svc.repos.Entities.GetWarrantyExpiringOn(ctx, group.ID, warrantyTarget)
-		if err != nil {
-			return err
-		}
+	entries, err := svc.repos.MaintEntry.GetScheduled(ctx, group.ID, today)
+	if err != nil {
+		return err
+	}
 
-		if len(entries) == 0 && len(warrantyItems) == 0 {
-			log.Debug().
-				Str("group_name", group.Name).
-				Str("group_id", group.ID.String()).
-				Msg("No scheduled maintenance or expiring warranties for today")
-			continue
-		}
+	warrantyItems, err := svc.repos.Entities.GetWarrantyExpiringOn(ctx, group.ID, warrantyTarget)
+	if err != nil {
+		return err
+	}
 
-		notifiers, err := svc.repos.Notifiers.GetActiveByGroup(ctx, group.ID)
-		if err != nil {
-			return err
-		}
+	if len(entries) == 0 && len(warrantyItems) == 0 {
+		log.Debug().
+			Str("group_name", group.Name).
+			Str("group_id", group.ID.String()).
+			Msg("No scheduled maintenance or expiring warranties for today")
+		return nil
+	}
 
-		if len(notifiers) == 0 {
-			log.Debug().
-				Str("group_name", group.Name).
-				Str("group_id", group.ID.String()).
-				Msg("No active notifiers configured")
-			continue
-		}
+	notifiers, err := svc.repos.Notifiers.GetActiveByGroup(ctx, group.ID)
+	if err != nil {
+		return err
+	}
 
-		bldr := strings.Builder{}
+	if len(notifiers) == 0 {
+		log.Debug().
+			Str("group_name", group.Name).
+			Str("group_id", group.ID.String()).
+			Msg("No active notifiers configured")
+		return nil
+	}
 
-		if len(entries) > 0 {
-			bldr.WriteString("Homebox Maintenance for (")
-			bldr.WriteString(today.String())
-			bldr.WriteString("):\n")
+	bldr := strings.Builder{}
 
-			for i := range entries {
-				entry := entries[i]
-				bldr.WriteString(" - ")
-				bldr.WriteString(entry.Name)
-				bldr.WriteString("\n")
-			}
-		}
+	if len(entries) > 0 {
+		bldr.WriteString("Homebox Maintenance for (")
+		bldr.WriteString(today.String())
+		bldr.WriteString("):\n")
 
-		if len(warrantyItems) > 0 {
-			if bldr.Len() > 0 {
-				bldr.WriteString("\n")
-			}
-			bldr.WriteString("Homebox Warranties expiring on (")
-			bldr.WriteString(warrantyTarget.String())
-			bldr.WriteString("):\n")
-
-			for i := range warrantyItems {
-				bldr.WriteString(" - ")
-				bldr.WriteString(warrantyItems[i].Name)
-				bldr.WriteString("\n")
-			}
-		}
-
-		var sendErrs []error
-		for i := range notifiers {
-			// Validate notifier URL before sending
-			if err := validate.ValidateNotifierURL(notifiers[i].URL, svc.notifierConfig); err != nil {
-				log.Error().
-					Err(err).
-					Str("notifier_id", notifiers[i].ID.String()).
-					Str("notifier_name", notifiers[i].Name).
-					Msg("notifier URL failed validation, skipping")
-				sendErrs = append(sendErrs, fmt.Errorf("notifier %s failed validation: %w", notifiers[i].Name, err))
-				continue
-			}
-
-			err := validate.SendNotifierMessage(notifiers[i].URL, bldr.String(), svc.notifierConfig)
-
-			if err != nil {
-				sendErrs = append(sendErrs, err)
-			}
-		}
-
-		if len(sendErrs) > 0 {
-			return sendErrs[0]
+		for i := range entries {
+			entry := entries[i]
+			bldr.WriteString(" - ")
+			bldr.WriteString(entry.Name)
+			bldr.WriteString("\n")
 		}
 	}
 
-	return nil
+	if len(warrantyItems) > 0 {
+		if bldr.Len() > 0 {
+			bldr.WriteString("\n")
+		}
+		bldr.WriteString("Homebox Warranties expiring on (")
+		bldr.WriteString(warrantyTarget.String())
+		bldr.WriteString("):\n")
+
+		for i := range warrantyItems {
+			bldr.WriteString(" - ")
+			bldr.WriteString(warrantyItems[i].Name)
+			bldr.WriteString("\n")
+		}
+	}
+
+	var sendErrs []error
+	for i := range notifiers {
+		// Validate notifier URL before sending
+		if err := validate.ValidateNotifierURL(notifiers[i].URL, svc.notifierConfig); err != nil {
+			log.Error().
+				Err(err).
+				Str("notifier_id", notifiers[i].ID.String()).
+				Str("notifier_name", notifiers[i].Name).
+				Msg("notifier URL failed validation, skipping")
+			sendErrs = append(sendErrs, fmt.Errorf("notifier %s failed validation: %w", notifiers[i].Name, err))
+			continue
+		}
+
+		err := validate.SendNotifierMessage(notifiers[i].URL, bldr.String(), svc.notifierConfig)
+
+		if err != nil {
+			sendErrs = append(sendErrs, err)
+		}
+	}
+
+	return errors.Join(sendErrs...)
 }
 
 func (svc *BackgroundService) GetLatestGithubRelease(ctx context.Context) error {

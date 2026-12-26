@@ -20,6 +20,7 @@ const (
 	Sending   DeliveryState = "sending"
 	Delivered DeliveryState = "delivered"
 	Retry     DeliveryState = "retry"
+	Dormant   DeliveryState = "dormant"
 	Uncertain DeliveryState = "uncertain"
 )
 
@@ -53,7 +54,7 @@ func Start(notice Notice, existing map[Key]Delivery, now time.Time) (Notice, map
 			next[source.Key] = row
 		case Retry:
 			wait = wait || now.Before(row.NextAt)
-		case Delivered, Uncertain:
+		case Delivered, Dormant, Uncertain:
 		}
 	}
 	out := Notice{Selector: notice.Selector}
@@ -63,7 +64,7 @@ func Start(notice Notice, existing map[Key]Delivery, now time.Time) (Notice, map
 	token := uuid.New()
 	for _, source := range notice.Sources {
 		row := existing[source.Key]
-		if row.State != "" && row.State != Retry {
+		if row.State != "" && row.State != Retry && row.State != Dormant {
 			continue
 		}
 		next[source.Key] = Delivery{

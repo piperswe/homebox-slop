@@ -29,7 +29,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -50,6 +53,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulelimit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
@@ -141,7 +146,10 @@ func checkColumn(t, c string) error {
 			federatedtoken.Table:              federatedtoken.ValidColumn,
 			garagecommandreceipt.Table:        garagecommandreceipt.ValidColumn,
 			garagecorrection.Table:            garagecorrection.ValidColumn,
+			garagedeadline.Table:              garagedeadline.ValidColumn,
+			garagedelivery.Table:              garagedelivery.ValidColumn,
 			garageprovider.Table:              garageprovider.ValidColumn,
+			garagereminderrun.Table:           garagereminderrun.ValidColumn,
 			group.Table:                       group.ValidColumn,
 			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
 			historicalevent.Table:             historicalevent.ValidColumn,
@@ -162,6 +170,8 @@ func checkColumn(t, c string) error {
 			schedulerule.Table:                schedulerule.ValidColumn,
 			schedulerulelimit.Table:           schedulerulelimit.ValidColumn,
 			schedulerulerevision.Table:        schedulerulerevision.ValidColumn,
+			serviceappointment.Table:          serviceappointment.ValidColumn,
+			serviceappointmenttarget.Table:    serviceappointmenttarget.ValidColumn,
 			serviceevidence.Table:             serviceevidence.ValidColumn,
 			serviceinvoice.Table:              serviceinvoice.ValidColumn,
 			serviceline.Table:                 serviceline.ValidColumn,

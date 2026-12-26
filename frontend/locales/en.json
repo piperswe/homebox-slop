@@ -1237,6 +1237,51 @@
         "confirmation_required": "Complete the listed profile details or owner confirmations to find applicable rules."
       }
     },
+    "reminders": {
+      "paused": "Garage reminders are paused.",
+      "server_time_zone": "Server time zone",
+      "review_after_restore": "Review the upcoming work below before resuming reminders in collection settings.",
+      "last_evaluation": "Last successful evaluation",
+      "last_failure": "Most recent reminder failure",
+      "uncertain": "{count} delivery outcome is unknown. | {count} delivery outcomes are unknown."
+    },
+    "appointments": {
+      "title": "Service appointments",
+      "book": "Book service",
+      "save": "Save appointment",
+      "empty": "No service appointments yet.",
+      "scheduled_day": "Appointment date",
+      "targets": "Scheduled work",
+      "reschedule": "Reschedule",
+      "cancel_booking": "Cancel appointment",
+      "cancel_confirm": "Cancel this appointment and return its work to the service schedule?",
+      "load_error": "Could not load service appointments.",
+      "save_error": "Could not save the appointment.",
+      "already_booked": "Already booked",
+      "stale_targets": "Some targets changed. Remove them and select the current work before saving.",
+      "remove_unavailable": "Remove unavailable targets",
+      "complete": "Complete service appointment",
+      "unavailable": "This appointment is unavailable for completion.",
+      "performed": "Work performed",
+      "remainder": "Choose the actual service line for each target you performed. Unperformed work stays on the service schedule.",
+      "unperformed": "Unperformed",
+      "actual_line": "Line {number} · {name}",
+      "add_performed": "Add actual work",
+      "selection_changed": "A selected line changed. Review the performed targets before saving.",
+      "snooze_until": "Snooze until",
+      "snooze_day": "A date",
+      "snooze_reading": "A confirmed meter total",
+      "select_meter": "Select a meter",
+      "snooze_total": "Accumulated usage ({unit})",
+      "outcomes": {
+        "pending": "Scheduled",
+        "completed": "Completed",
+        "performed": "Performed",
+        "deferred": "Unperformed",
+        "cancelled": "Cancelled",
+        "unavailable": "No longer available"
+      }
+    },
     "schedules": {
       "title": "Service plans and events",
       "component_status": "Component status",

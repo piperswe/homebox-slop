@@ -15,6 +15,21 @@ const (
 	CheckReading Stage = "check_reading"
 )
 
+// StageCovered is used when resuming a restored collection. Reviewing work
+// already due also covers its earlier prompt stages.
+func StageCovered(stage, through Stage) bool {
+	switch through {
+	case Due:
+		return true
+	case Approaching:
+		return stage == Approaching || stage == CheckReading
+	case CheckReading:
+		return stage == CheckReading
+	default:
+		return false
+	}
+}
+
 // Key identifies a delivery to one destination. The schedule occurrence and
 // booking ID are alternative sources. Moving a booking keeps its key.
 type Key struct {
@@ -121,7 +136,7 @@ func Notices(today string, statuses []garage.ServicePlanProgress, bookings []Boo
 }
 
 func scheduleSource(today string, status garage.ServicePlanProgress) (Source, bool) {
-	if status.Suppression != "" || status.Decision != nil || status.Occurrence.RevisionID == uuid.Nil ||
+	if status.ApplicabilityReview || status.Suppression != "" || status.Decision != nil || status.Occurrence.RevisionID == uuid.Nil ||
 		status.State == garage.ScheduleCompleted || status.State == garage.ScheduleCancelled || status.State == garage.ScheduleWaiting {
 		return Source{}, false
 	}

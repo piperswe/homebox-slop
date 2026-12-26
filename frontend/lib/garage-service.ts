@@ -59,6 +59,21 @@ export type ServiceLineDraft = {
 
 export const serviceLinePriceFields = ["amount", "parts", "labor", "discount"] as const;
 
+export function newServiceLineDraft(definition?: GarageOperationDefinition, roleId = ""): ServiceLineDraft {
+  return {
+    id: crypto.randomUUID(),
+    definition,
+    roleId,
+    answers: {},
+    notes: "",
+    followUp: false,
+    amount: "",
+    parts: "",
+    labor: "",
+    discount: "",
+  };
+}
+
 export function serviceLineDrafts(lines: ServiceLineView[] | undefined, exponent: number): ServiceLineDraft[] {
   return (lines ?? []).map(line => ({
     id: line.id,
