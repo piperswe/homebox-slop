@@ -250,7 +250,7 @@ func checkCatalogPlan(ctx context.Context, db *ent.Client, gid uuid.UUID, item *
 	if !slices.ContainsFunc(rows, func(row *ent.ScheduleRuleRevision) bool { return catalogSource(row) != nil }) {
 		return nil
 	}
-	data, err := loadCatalogStatus(ctx, db, gid, []uuid.UUID{item.ID})
+	data, err := loadCatalogStatus(ctx, db, gid, item.ID)
 	if err != nil {
 		return err
 	}
