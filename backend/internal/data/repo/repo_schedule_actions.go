@@ -48,6 +48,9 @@ func scheduleDecisionFromRow(row *ent.ScheduleDecision) garage.ServiceOccurrence
 	if row.ConditionReportID != nil {
 		key.ContextID = *row.ConditionReportID
 	}
+	if row.WheelMeasurementID != nil {
+		key.ContextID = *row.WheelMeasurementID
+	}
 	decision := garage.ServiceOccurrenceDecision{Occurrence: key, Kind: garage.ServiceDecisionKind(row.Kind), Reason: row.Reason, UntilDate: row.UntilDate}
 	if row.UntilMeterID != nil {
 		decision.UntilUsage = &garage.ServiceSnoozeUsage{MeterID: *row.UntilMeterID, Quantity: row.UntilQuantity, Continuity: row.UntilContinuity}
@@ -97,7 +100,15 @@ func (r *GarageRepository) ApplyScheduleDecision(ctx context.Context, tx *ent.Tx
 	}
 	if key.ContextID != uuid.Nil {
 		if key.Phase == scheduleConditionMode {
-			write.SetConditionReportID(key.ContextID)
+			wheel, err := isWheelConditionReference(ctx, tx.Client(), gid, key.ContextID)
+			if err != nil {
+				return uuid.Nil, err
+			}
+			if wheel {
+				write.SetWheelMeasurementID(key.ContextID)
+			} else {
+				write.SetConditionReportID(key.ContextID)
+			}
 		} else {
 			write.SetContextID(key.ContextID)
 		}

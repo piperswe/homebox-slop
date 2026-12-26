@@ -2127,6 +2127,14 @@ definitions:
         type: string
       verified:
         type: boolean
+      wheelMeasurementId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      wheelVisitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
     type: object
   garage.ServiceCost:
     properties:
@@ -2272,6 +2280,8 @@ definitions:
       conditionAgeDays:
         $ref: '#/definitions/garage.ServiceDayRange'
       conditionThreshold:
+        type: string
+      conditionUnit:
         type: string
       decision:
         $ref: '#/definitions/garage.ServiceOccurrenceDecision'
@@ -5015,6 +5025,11 @@ definitions:
         x-omitempty: true
       measure:
         type: string
+      measuredThrough:
+        description: Date of the last confirmed observation used.
+        type: string
+        x-nullable: true
+        x-omitempty: true
       normalizedUnit:
         type: string
       prior:
@@ -6662,6 +6677,95 @@ definitions:
       name:
         type: string
     type: object
+  repo.TireSetView:
+    properties:
+      breakInDistance:
+        type: string
+      breakInUnit:
+        type: string
+      construction:
+        type: string
+      direction:
+        type: string
+      itemId:
+        type: string
+      kind:
+        type: string
+      layout:
+        type: string
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
+      loadRating:
+        type: string
+      manufactureCode:
+        type: string
+      manufacturedOn:
+        type: string
+      mount:
+        allOf:
+        - $ref: '#/definitions/repo.InstallationView'
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      positions:
+        items:
+          type: string
+        type: array
+      rearSize:
+        type: string
+      revision:
+        type: integer
+      size:
+        type: string
+      speedRating:
+        type: string
+      startingDistance:
+        allOf:
+        - $ref: '#/definitions/repo.WheelStartingDistance'
+        x-nullable: true
+        x-omitempty: true
+      storage:
+        allOf:
+        - $ref: '#/definitions/repo.VehicleLocation'
+        x-nullable: true
+        x-omitempty: true
+      warrantyDistance:
+        type: string
+      warrantyMonths:
+        type: integer
+      warrantyNotes:
+        type: string
+      warrantyUnit:
+        type: string
+    type: object
+  repo.TireSetsPage:
+    properties:
+      canWrite:
+        type: boolean
+      groupId:
+        type: string
+      layout:
+        type: string
+      mountedSets:
+        items:
+          $ref: '#/definitions/repo.TireSetView'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      positions:
+        items:
+          $ref: '#/definitions/repo.WheelPositionView'
+        type: array
+      tireSets:
+        items:
+          $ref: '#/definitions/repo.TireSetView'
+        type: array
+      today:
+        type: string
+    type: object
   repo.TotalsByOrganizer:
     properties:
       id:
@@ -7110,6 +7214,412 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+    type: object
+  repo.WheelFitmentChange:
+    properties:
+      adapterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      at:
+        $ref: '#/definitions/garage.UsagePoint'
+      end:
+        allOf:
+        - $ref: '#/definitions/garage.UsagePoint'
+        x-nullable: true
+        x-omitempty: true
+      expectedRevision:
+        type: integer
+      fitLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      fitOdometerHost:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      fitReadings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      hostId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      installationId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        $ref: '#/definitions/garage.InstallationActionKind'
+      observed:
+        type: boolean
+      partId:
+        type: string
+      position:
+        type: string
+      removalLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      removalOdometerHost:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      removalReadings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.WheelFitmentInput:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/repo.WheelFitmentChange'
+        type: array
+      confirmWarnings:
+        type: boolean
+      odometers:
+        items:
+          $ref: '#/definitions/repo.WheelOdometer'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      reason:
+        type: string
+      requestKey:
+        type: string
+      rotate:
+        type: boolean
+    type: object
+  repo.WheelFitmentView:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/repo.InstallationView'
+        type: array
+      id:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      scheduleImpact:
+        items:
+          $ref: '#/definitions/repo.InstallationScheduleImpact'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      warnings:
+        items:
+          type: string
+        type: array
+    type: object
+  repo.WheelItemInput:
+    properties:
+      breakInDistance:
+        type: string
+      breakInUnit:
+        type: string
+      construction:
+        type: string
+      direction:
+        type: string
+      expectedRevision:
+        type: integer
+      kind:
+        type: string
+      layout:
+        type: string
+      loadRating:
+        type: string
+      manufactureCode:
+        type: string
+      manufacturedOn:
+        type: string
+      positions:
+        items:
+          type: string
+        type: array
+      rearSize:
+        type: string
+      requestKey:
+        type: string
+      size:
+        type: string
+      speedRating:
+        type: string
+      startingDistance:
+        allOf:
+        - $ref: '#/definitions/repo.WheelStartingDistance'
+        x-nullable: true
+        x-omitempty: true
+      warrantyDistance:
+        type: string
+      warrantyMonths:
+        type: integer
+      warrantyNotes:
+        type: string
+      warrantyUnit:
+        type: string
+    type: object
+  repo.WheelItemView:
+    properties:
+      breakInDistance:
+        type: string
+      breakInUnit:
+        type: string
+      construction:
+        type: string
+      direction:
+        type: string
+      itemId:
+        type: string
+      kind:
+        type: string
+      layout:
+        type: string
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
+      loadRating:
+        type: string
+      manufactureCode:
+        type: string
+      manufacturedOn:
+        type: string
+      name:
+        type: string
+      positions:
+        items:
+          type: string
+        type: array
+      rearSize:
+        type: string
+      revision:
+        type: integer
+      size:
+        type: string
+      speedRating:
+        type: string
+      startingDistance:
+        allOf:
+        - $ref: '#/definitions/repo.WheelStartingDistance'
+        x-nullable: true
+        x-omitempty: true
+      storage:
+        allOf:
+        - $ref: '#/definitions/repo.VehicleLocation'
+        x-nullable: true
+        x-omitempty: true
+      warrantyDistance:
+        type: string
+      warrantyMonths:
+        type: integer
+      warrantyNotes:
+        type: string
+      warrantyUnit:
+        type: string
+    type: object
+  repo.WheelMeasurementInput:
+    properties:
+      at:
+        $ref: '#/definitions/garage.UsagePoint'
+      basis:
+        type: string
+      expectedRevision:
+        type: integer
+      kind:
+        type: string
+      lineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      location:
+        type: string
+      position:
+        type: string
+      positionOnly:
+        type: boolean
+      reason:
+        type: string
+      requestKey:
+        type: string
+      tireId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      unit:
+        type: string
+      value:
+        type: string
+    type: object
+  repo.WheelMeasurementPage:
+    properties:
+      measurements:
+        items:
+          $ref: '#/definitions/repo.WheelMeasurementView'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.WheelMeasurementView:
+    properties:
+      at:
+        $ref: '#/definitions/garage.UsagePoint'
+      basis:
+        type: string
+      canonicalUnit:
+        type: string
+      canonicalValue:
+        type: string
+      id:
+        type: string
+      itemId:
+        type: string
+      kind:
+        type: string
+      lineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      location:
+        type: string
+      position:
+        type: string
+      revision:
+        type: integer
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      tireId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      unit:
+        type: string
+      value:
+        type: string
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.WheelOdometer:
+    properties:
+      confirmSameDay:
+        type: boolean
+      hostId:
+        type: string
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      observation:
+        allOf:
+        - $ref: '#/definitions/garage.UsageObservation'
+        x-nullable: true
+        x-omitempty: true
+      readingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.WheelPositionItemView:
+    properties:
+      actionId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      adapterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      end:
+        allOf:
+        - $ref: '#/definitions/garage.UsagePoint'
+        x-nullable: true
+        x-omitempty: true
+      endReadings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+      fitLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      hostId:
+        type: string
+      hostName:
+        type: string
+      id:
+        type: string
+      kind:
+        type: string
+      observed:
+        type: boolean
+      partId:
+        type: string
+      partName:
+        type: string
+      removeLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      roleName:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      size:
+        type: string
+      start:
+        $ref: '#/definitions/garage.UsagePoint'
+      startReadings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+      undoActionId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      voided:
+        type: boolean
+    type: object
+  repo.WheelPositionView:
+    properties:
+      mounted:
+        items:
+          $ref: '#/definitions/repo.WheelPositionItemView'
+        type: array
+      position:
+        type: string
+      setId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.WheelStartingDistance:
+    properties:
+      complete:
+        type: boolean
+      unit:
+        type: string
+      value:
+        type: string
     type: object
   search.IndexCounts:
     properties:
@@ -10500,6 +11010,32 @@ paths:
         role
       tags:
       - Garage
+  /v1/entities/{id}/tire-sets:
+    get:
+      parameters:
+      - description: Vehicle or wheel set item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Next tire set cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.TireSetsPage'
+      security:
+      - Bearer: []
+      summary: Read a wheel layout, current positions and tire sets
+      tags:
+      - Garage
   /v1/entities/{id}/vehicle:
     get:
       parameters:
@@ -10751,6 +11287,131 @@ paths:
       security:
       - Bearer: []
       summary: Preview Service Visit
+      tags:
+      - Garage
+  /v1/entities/{id}/wheel-item:
+    get:
+      parameters:
+      - description: Inventory item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.WheelItemView'
+      security:
+      - Bearer: []
+      summary: Read wheel inventory specifications
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Inventory item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Specifications and prior distance
+        in: body
+        name: spec
+        required: true
+        schema:
+          $ref: '#/definitions/repo.WheelItemInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.WheelItemView'
+      security:
+      - Bearer: []
+      summary: Save specifications for an inventory wheel, tire, tube or set
+      tags:
+      - Garage
+  /v1/entities/{id}/wheel-measurements:
+    get:
+      parameters:
+      - description: Inventory item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Next measurement cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.WheelMeasurementPage'
+      security:
+      - Bearer: []
+      summary: Read recorded pressure or tread depth for an item
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Inventory item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Measurement
+        in: body
+        name: measurement
+        required: true
+        schema:
+          $ref: '#/definitions/repo.WheelMeasurementInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.WheelMeasurementView'
+      security:
+      - Bearer: []
+      summary: Record a pressure or tread observation
+      tags:
+      - Garage
+  /v1/entities/{id}/wheel-measurements/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Inventory item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Measurement UUID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Correction and reason
+        in: body
+        name: measurement
+        required: true
+        schema:
+          $ref: '#/definitions/repo.WheelMeasurementInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.WheelMeasurementView'
+      security:
+      - Bearer: []
+      summary: Correct a pressure or tread observation
       tags:
       - Garage
   /v1/entities/export:
@@ -11426,6 +12087,48 @@ paths:
       security:
       - Bearer: []
       summary: List upcoming service across the active collection
+      tags:
+      - Garage
+  /v1/garage/wheel-fitments:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Wheel installation changes and optional odometers
+        in: body
+        name: command
+        required: true
+        schema:
+          $ref: '#/definitions/repo.WheelFitmentInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.WheelFitmentView'
+      security:
+      - Bearer: []
+      summary: Apply a wheel fitment, changeover, rotation or transfer
+      tags:
+      - Garage
+  /v1/garage/wheel-fitments/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Proposed wheel installation changes
+        in: body
+        name: command
+        required: true
+        schema:
+          $ref: '#/definitions/repo.WheelFitmentInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.WheelFitmentView'
+      security:
+      - Bearer: []
+      summary: Preview a wheel fitment and review any warnings
       tags:
       - Garage
   /v1/group/exports:

@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -20,6 +21,7 @@ func (ScheduleDecision) Fields() []ent.Field {
 		field.UUID("baseline_line_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("context_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("condition_report_id", uuid.UUID{}).Optional().Nillable().Immutable(),
+		field.UUID("wheel_measurement_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("until_meter_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.Bool("starting_baseline").Default(false).Immutable(),
 		field.Int("slot").Positive().Immutable(),
@@ -43,13 +45,15 @@ func (ScheduleDecision) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("condition_report", ScheduleConditionReport.Type).Field("condition_report_id").Immutable().Unique().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("wheel_measurement", GarageWheelMeasurement.Type).Field("wheel_measurement_id").Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("until_meter", UsageMeter.Type).Field("until_meter_id").Immutable().Unique().
 			Annotations(entsql.Annotation{OnDelete: entsql.Restrict}),
 	}
 }
 
 func (ScheduleDecision) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("schedule_revision_id", "created_at", "id")}
+	return []ent.Index{index.Fields("wheel_measurement_id"), index.Fields("schedule_revision_id", "created_at", "id")}
 }
 
 type ScheduleCompletion struct{ ent.Schema }
@@ -80,4 +84,10 @@ func (ScheduleCompletion) Edges() []ent.Edge {
 
 func (ScheduleCompletion) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("schedule_revision_id", "context_id", "session").Unique()}
+}
+
+func (ScheduleDecision) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"wheel_condition_source": "wheel_measurement_id IS NULL OR (phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
+	})}
 }

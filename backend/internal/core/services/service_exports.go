@@ -34,6 +34,8 @@ import (
 // Bump this when older importers would omit records or misinterpret the layout.
 const ExportSchemaVersion = costArchiveVersion
 
+const garageExportGroupScope = "group_id = ?"
+
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
 // FK/scope reference that points back at it.
@@ -147,7 +149,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append(append(append(append(append(append(append([]tableSpec{
+var exportTables = append(append(append(append(append(append(append(append([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -223,7 +225,7 @@ var exportTables = append(append(append(append(append(append(append([]tableSpec{
 		// passwords, API tokens) and are only readable by their owner, while any
 		// group member can create and download an export. Never export them.
 		name:           "notifiers",
-		scope:          "group_id = ?",
+		scope:          garageExportGroupScope,
 		pkCol:          "id",
 		groupCols:      []string{"group_id"},
 		userCols:       []string{"user_id"},
@@ -232,7 +234,7 @@ var exportTables = append(append(append(append(append(append(append([]tableSpec{
 	{
 		// Valuation history cannot be rebuilt, so an import only ever adds to it.
 		name:        "value_snapshots",
-		scope:       "group_id = ?",
+		scope:       garageExportGroupScope,
 		pkCol:       "id",
 		groupCols:   []string{"group_id"},
 		keepOnWipe:  true,
@@ -254,7 +256,7 @@ var exportTables = append(append(append(append(append(append(append([]tableSpec{
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...), serviceArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...), partsArchiveTables...), costArchiveTables...)
+}, usageArchiveTables...), serviceArchiveTables...), wheelsArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...), partsArchiveTables...), costArchiveTables...)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`

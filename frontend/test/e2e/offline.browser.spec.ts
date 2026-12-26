@@ -258,6 +258,9 @@ test("Garage profiles and readings bypass cached responses even after an account
   const proxy = outage(baseURL!);
   const host = await proxy.start();
   const detailPath = `/api/v1/entities/${item.id}/vehicle?identifiers=true`;
+  const wheelPaths = ["tire-sets", "wheel-item", "wheel-measurements"].map(
+    path => `/api/v1/entities/${item.id}/${path}`
+  );
   try {
     await page.goto(host + "/api/v1/status");
     await page.evaluate(
@@ -265,7 +268,7 @@ test("Garage profiles and readings bypass cached responses even after an account
         const old = await caches.open("hb-api-v1");
         await Promise.all(paths.map(path => old.put(path, new Response('{"legacy":"garage data"}'))));
       },
-      [detailPath, historyPath]
+      [detailPath, historyPath, ...wheelPaths]
     );
     await setSessionCookies(page, first, host);
     await throughWorker(page, host + `/garage/${item.id}`);
@@ -277,6 +280,9 @@ test("Garage profiles and readings bypass cached responses even after an account
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
     expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
     expect(await page.evaluate(async path => !!(await caches.match(path)), historyPath)).toBe(false);
+    for (const path of wheelPaths) {
+      expect(await page.evaluate(async value => !!(await caches.match(value)), path)).toBe(false);
+    }
 
     await setSessionCookies(page, second, host);
     await page.reload();
@@ -306,6 +312,19 @@ test("Garage profiles and readings bypass cached responses even after an account
       historyPath
     );
     expect(offlineUsage).toBe(false);
+    const offlineWheels = await page.evaluate(
+      paths =>
+        Promise.all(
+          paths.map(path =>
+            fetch(path).then(
+              response => response.ok,
+              () => false
+            )
+          )
+        ),
+      wheelPaths
+    );
+    expect(offlineWheels).toEqual([false, false, false]);
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
   } finally {
     await proxy.stop();

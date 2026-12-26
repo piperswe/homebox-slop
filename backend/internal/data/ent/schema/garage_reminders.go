@@ -25,6 +25,7 @@ func (GarageDeadline) Fields() []ent.Field {
 		field.UUID("baseline_line_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("context_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("condition_report_id", uuid.UUID{}).Optional().Nillable().Immutable(),
+		field.UUID("wheel_measurement_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.Bool("starting_baseline").Default(false).Immutable(),
 		field.Int("slot").NonNegative().Default(0).Immutable(),
 		field.String("phase").MaxLen(24).Default("").Immutable(),
@@ -49,16 +50,19 @@ func (GarageDeadline) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("condition_report", ScheduleConditionReport.Type).Field("condition_report_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("wheel_measurement", GarageWheelMeasurement.Type).Field("wheel_measurement_id").Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 	}
 }
 
 func (GarageDeadline) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("entity_id", "occurrence_key").Unique()}
+	return []ent.Index{index.Fields("wheel_measurement_id"), index.Fields("entity_id", "occurrence_key").Unique()}
 }
 
 func (GarageDeadline) Annotations() []schema.Annotation {
 	return []schema.Annotation{entsql.Checks(map[string]string{
-		"garage_deadline_source": "((appointment_id IS NULL) <> (schedule_revision_id IS NULL))",
+		"garage_deadline_wheel_condition": "wheel_measurement_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
+		"garage_deadline_source":          "((appointment_id IS NULL) <> (schedule_revision_id IS NULL))",
 	})}
 }
 

@@ -62,6 +62,7 @@ type scheduleData struct {
 	byItem     map[uuid.UUID][]garage.ServiceCompletion
 	meters     map[uuid.UUID]garage.ServiceMeterHistory
 	catalog    catalogStatusData
+	wheels     wheelConditionSource
 }
 
 func (r *GarageRepository) ServiceSchedules(ctx context.Context, gid, itemID uuid.UUID, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
@@ -244,6 +245,14 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 	}
 	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool { return catalogSource(row) != nil }) {
 		d.catalog, err = loadCatalogStatus(ctx, db, gid, ids)
+		if err != nil {
+			return err
+		}
+	}
+	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool {
+		return row.Mode == scheduleConditionMode && wheelConditionKind(row.ConditionSignal) != "" && row.ConditionUnit != ""
+	}) {
+		d.wheels, err = loadWheelConditionSource(ctx, db, gid, ids, garage.UsagePoint{Date: today, Order: 1_000_000})
 		if err != nil {
 			return err
 		}

@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
@@ -35,6 +36,7 @@ type GarageDeadlineQuery struct {
 	withBaselineLine     *ServiceLineQuery
 	withContext          *ScheduleContextQuery
 	withConditionReport  *ScheduleConditionReportQuery
+	withWheelMeasurement *GarageWheelMeasurementQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -196,6 +198,28 @@ func (_q *GarageDeadlineQuery) QueryConditionReport() *ScheduleConditionReportQu
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, selector),
 			sqlgraph.To(scheduleconditionreport.Table, scheduleconditionreport.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.ConditionReportTable, garagedeadline.ConditionReportColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryWheelMeasurement chains the current query on the "wheel_measurement" edge.
+func (_q *GarageDeadlineQuery) QueryWheelMeasurement() *GarageWheelMeasurementQuery {
+	query := (&GarageWheelMeasurementClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, selector),
+			sqlgraph.To(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.WheelMeasurementTable, garagedeadline.WheelMeasurementColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -401,6 +425,7 @@ func (_q *GarageDeadlineQuery) Clone() *GarageDeadlineQuery {
 		withBaselineLine:     _q.withBaselineLine.Clone(),
 		withContext:          _q.withContext.Clone(),
 		withConditionReport:  _q.withConditionReport.Clone(),
+		withWheelMeasurement: _q.withWheelMeasurement.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -470,6 +495,17 @@ func (_q *GarageDeadlineQuery) WithConditionReport(opts ...func(*ScheduleConditi
 		opt(query)
 	}
 	_q.withConditionReport = query
+	return _q
+}
+
+// WithWheelMeasurement tells the query-builder to eager-load the nodes that are connected to
+// the "wheel_measurement" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *GarageDeadlineQuery) WithWheelMeasurement(opts ...func(*GarageWheelMeasurementQuery)) *GarageDeadlineQuery {
+	query := (&GarageWheelMeasurementClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withWheelMeasurement = query
 	return _q
 }
 
@@ -551,13 +587,14 @@ func (_q *GarageDeadlineQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	var (
 		nodes       = []*GarageDeadline{}
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [7]bool{
 			_q.withEntity != nil,
 			_q.withAppointment != nil,
 			_q.withScheduleRevision != nil,
 			_q.withBaselineLine != nil,
 			_q.withContext != nil,
 			_q.withConditionReport != nil,
+			_q.withWheelMeasurement != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -611,6 +648,12 @@ func (_q *GarageDeadlineQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if query := _q.withConditionReport; query != nil {
 		if err := _q.loadConditionReport(ctx, query, nodes, nil,
 			func(n *GarageDeadline, e *ScheduleConditionReport) { n.Edges.ConditionReport = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withWheelMeasurement; query != nil {
+		if err := _q.loadWheelMeasurement(ctx, query, nodes, nil,
+			func(n *GarageDeadline, e *GarageWheelMeasurement) { n.Edges.WheelMeasurement = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -806,6 +849,38 @@ func (_q *GarageDeadlineQuery) loadConditionReport(ctx context.Context, query *S
 	}
 	return nil
 }
+func (_q *GarageDeadlineQuery) loadWheelMeasurement(ctx context.Context, query *GarageWheelMeasurementQuery, nodes []*GarageDeadline, init func(*GarageDeadline), assign func(*GarageDeadline, *GarageWheelMeasurement)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*GarageDeadline)
+	for i := range nodes {
+		if nodes[i].WheelMeasurementID == nil {
+			continue
+		}
+		fk := *nodes[i].WheelMeasurementID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(garagewheelmeasurement.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "wheel_measurement_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *GarageDeadlineQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -849,6 +924,9 @@ func (_q *GarageDeadlineQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withConditionReport != nil {
 			_spec.Node.AddColumnOnce(garagedeadline.FieldConditionReportID)
+		}
+		if _q.withWheelMeasurement != nil {
+			_spec.Node.AddColumnOnce(garagedeadline.FieldWheelMeasurementID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

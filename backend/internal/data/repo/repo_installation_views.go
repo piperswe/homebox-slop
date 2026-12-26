@@ -169,7 +169,11 @@ func (r *GarageRepository) PreviewInstallation(ctx context.Context, gid uuid.UUI
 	if !collection.GarageEnabled {
 		return InstallationActionView{}, ErrGarageDisabled
 	}
-	batch, err := planInstallationBatch(ctx, tx, gid, in, now)
+	return previewInstallationCommand(ctx, tx, collection, actor, in, now)
+}
+
+func previewInstallationCommand(ctx context.Context, tx *ent.Tx, collection *ent.Group, actor string, in InstallationCommandInput, now time.Time) (InstallationActionView, error) {
+	batch, err := planInstallationBatch(ctx, tx, collection.ID, in, now)
 	if err != nil {
 		return InstallationActionView{}, err
 	}
@@ -177,11 +181,11 @@ func (r *GarageRepository) PreviewInstallation(ctx context.Context, gid uuid.UUI
 	if err != nil {
 		return InstallationActionView{}, err
 	}
-	id, err := writeInstallationBatch(ctx, tx, gid, actor, in.Reason, batch, now)
+	id, err := writeInstallationBatch(ctx, tx, collection.ID, actor, in.Reason, batch, now)
 	if err != nil {
 		return InstallationActionView{}, err
 	}
-	view, err := installationActionView(ctx, tx.Client(), gid, id)
+	view, err := installationActionView(ctx, tx.Client(), collection.ID, id)
 	if err != nil {
 		return view, err
 	}
