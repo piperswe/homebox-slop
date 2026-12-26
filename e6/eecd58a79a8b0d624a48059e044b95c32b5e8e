@@ -1,0 +1,40 @@
+backend/internal/data/repo/repo_catalog_draft.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 54-55
+backend/internal/core/services/service_catalog_test.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 4,31-55
+  s_54b4dea6db94d1::t_48b2e532bf5baf 56
+backend/app/api/service_schedules_test.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 5,10,17,23-28,60,138-247
+  s_54b4dea6db94d1::t_a0028e2273df33 248
+backend/internal/mcp/tools/service_schedules.go
+  s_54b4dea6db94d1::t_73af5948d66173 183
+backend/internal/mcp/tools/service_catalog.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 9,90
+backend/internal/core/services/service_catalog.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 43-45,50-52
+backend/internal/core/services/service_schedules.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 59-61,73-75
+backend/internal/core/services/service_schedules_test.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 4-5,496-524
+  s_54b4dea6db94d1::t_bfce6da10319dc 525
+backend/internal/data/repo/repo_schedule_rules.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 23-28,80-104,154-156,196-198,377-379,381
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_54b4dea6db94d1::t_cd0e9566bc9716 57-69,104-106,116-118,128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e6eecd58a79a8b0d624a48059e044b95c32b5e8e",
+  "prompts": {},
+  "sessions": {
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
