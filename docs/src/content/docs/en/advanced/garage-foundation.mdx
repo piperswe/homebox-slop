@@ -31,6 +31,8 @@ Exports commit a temporary collection pin before opening the database snapshot. 
 
 Restore validates and stages archive data and file bytes before acquiring the final writer. Before any blob upload, it records durable cleanup jobs for the fresh storage keys. The final transaction rechecks the destination and running job, then commits the rows and completion status together. Cleanup reclaims abandoned staging keys and checks for live references before deleting any file.
 
-SQLite can still serialize writers during database replay and ordinary attachment writes. Backup compression, download and restore blob streaming, and thumbnail rendering take place outside the writer reservation.
+An upload, replacement, or thumbnail uses the same collection-scoped content key for identical bytes. A durable claim coordinates uploads and cleanup for that key. The database writer is released before reading or writing blob storage. The final transaction rechecks the target and publishes the attachment together with release of its claim. If a remote mutation's outcome is uncertain, its claim expires after the operation deadline and a grace period before the key can be reused or cleaned up.
 
-The attachment export pins migration follows the Garage foundation migration in both databases. The pins and cleanup jobs are local storage state and are omitted from collection archives.
+SQLite still serializes writers during metadata updates and final archive replay. Blob uploads, deletes, and merge evidence checks, as well as backup streaming and thumbnail rendering, take place outside the writer reservation.
+
+The attachment export pins migration `20261231000001` and blob claims migration `20261231000004` follow the Garage foundation migration in both databases. Existing cleanup jobs begin unclaimed. Pins and cleanup jobs are local storage state and are omitted from collection archives.

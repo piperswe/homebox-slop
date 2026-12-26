@@ -75,6 +75,11 @@ func RunAfter(v time.Time) predicate.AttachmentCleanupJob {
 	return predicate.AttachmentCleanupJob(sql.FieldEQ(FieldRunAfter, v))
 }
 
+// ClaimToken applies equality check predicate on the "claim_token" field. It's identical to ClaimTokenEQ.
+func ClaimToken(v uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldEQ(FieldClaimToken, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.AttachmentCleanupJob {
 	return predicate.AttachmentCleanupJob(sql.FieldEQ(FieldCreatedAt, v))
@@ -258,6 +263,56 @@ func RunAfterLT(v time.Time) predicate.AttachmentCleanupJob {
 // RunAfterLTE applies the LTE predicate on the "run_after" field.
 func RunAfterLTE(v time.Time) predicate.AttachmentCleanupJob {
 	return predicate.AttachmentCleanupJob(sql.FieldLTE(FieldRunAfter, v))
+}
+
+// ClaimTokenEQ applies the EQ predicate on the "claim_token" field.
+func ClaimTokenEQ(v uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldEQ(FieldClaimToken, v))
+}
+
+// ClaimTokenNEQ applies the NEQ predicate on the "claim_token" field.
+func ClaimTokenNEQ(v uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldNEQ(FieldClaimToken, v))
+}
+
+// ClaimTokenIn applies the In predicate on the "claim_token" field.
+func ClaimTokenIn(vs ...uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldIn(FieldClaimToken, vs...))
+}
+
+// ClaimTokenNotIn applies the NotIn predicate on the "claim_token" field.
+func ClaimTokenNotIn(vs ...uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldNotIn(FieldClaimToken, vs...))
+}
+
+// ClaimTokenGT applies the GT predicate on the "claim_token" field.
+func ClaimTokenGT(v uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldGT(FieldClaimToken, v))
+}
+
+// ClaimTokenGTE applies the GTE predicate on the "claim_token" field.
+func ClaimTokenGTE(v uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldGTE(FieldClaimToken, v))
+}
+
+// ClaimTokenLT applies the LT predicate on the "claim_token" field.
+func ClaimTokenLT(v uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldLT(FieldClaimToken, v))
+}
+
+// ClaimTokenLTE applies the LTE predicate on the "claim_token" field.
+func ClaimTokenLTE(v uuid.UUID) predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldLTE(FieldClaimToken, v))
+}
+
+// ClaimTokenIsNil applies the IsNil predicate on the "claim_token" field.
+func ClaimTokenIsNil() predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldIsNull(FieldClaimToken))
+}
+
+// ClaimTokenNotNil applies the NotNil predicate on the "claim_token" field.
+func ClaimTokenNotNil() predicate.AttachmentCleanupJob {
+	return predicate.AttachmentCleanupJob(sql.FieldNotNull(FieldClaimToken))
 }
 
 // And groups predicates with the AND operator between them.

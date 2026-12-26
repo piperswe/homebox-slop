@@ -9,21 +9,24 @@ export type CollectionExport = ExportOut;
 
 /**
  * Client for the collection backup/restore endpoints. Always group-scoped:
- * the server reads the tenant from the auth token and refuses to act on
- * anything that doesn't belong to it.
+ * the server checks the authenticated user can access the requested tenant.
  */
 export class BackupsAPI extends BaseAPI {
   /** Kick off a new export. Returns the pending job row. */
-  startExport() {
+  startExport(collectionId?: string, signal?: AbortSignal) {
     return this.http.post<null, ExportOut>({
       url: route("/group/exports"),
+      headers: collectionId ? { "X-Tenant": collectionId } : undefined,
+      signal,
     });
   }
 
   /** List every export job for the current group, newest first. */
-  list() {
+  list(collectionId?: string, signal?: AbortSignal) {
     return this.http.get<ResultsRepoExportOut>({
       url: route("/group/exports"),
+      headers: collectionId ? { "X-Tenant": collectionId } : undefined,
+      signal,
     });
   }
 
@@ -35,9 +38,11 @@ export class BackupsAPI extends BaseAPI {
   }
 
   /** Delete a job row and its blob artifact. */
-  delete(id: string) {
+  delete(id: string, collectionId?: string, signal?: AbortSignal) {
     return this.http.delete<void>({
       url: route(`/group/exports/${id}`),
+      headers: collectionId ? { "X-Tenant": collectionId } : undefined,
+      signal,
     });
   }
 
@@ -54,7 +59,7 @@ export class BackupsAPI extends BaseAPI {
    * Upload a previously-produced export zip and enqueue an import job. The
    * destination group must be empty; the server returns 409 otherwise.
    */
-  importZip(file: File | Blob, confirmedCurrency?: string, collectionId?: string) {
+  importZip(file: File | Blob, confirmedCurrency?: string, collectionId?: string, signal?: AbortSignal) {
     const formData = new FormData();
     formData.append("file", file);
     if (confirmedCurrency) {
@@ -64,6 +69,7 @@ export class BackupsAPI extends BaseAPI {
       url: route("/group/import"),
       headers: collectionId ? { "X-Tenant": collectionId } : undefined,
       data: formData,
+      signal,
     });
   }
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 type EntityMerge struct {
@@ -55,12 +56,20 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	if opts.SourceID == opts.TargetID {
 		return result, errors.New("the source and target must be different items")
 	}
+	scope := entity.HasGroupWith(group.ID(gid))
+	var prepared map[uuid.UUID]mergeEvidence
+	var err error
+	if !opts.DryRun && (opts.AttachmentMode == "copy" || opts.AttachmentMode == "move") {
+		prepared, err = r.attachments.prepareMergeAttachments(ctx, gid, opts, scope)
+		if err != nil {
+			return result, err
+		}
+	}
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return result, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	scope := entity.HasGroupWith(group.ID(gid))
 	source, err := r.getOneTx(ctx, tx, entity.ID(opts.SourceID), scope)
 	if err != nil {
 		return result, err
@@ -84,7 +93,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	result.Preview = previewEntityMerge(source, target, opts)
 
 	documents, err := tx.Entity.Query().Where(entity.ID(source.ID), scope).
-		QueryAttachments().WithThumbnail(WithThumbnailRelationships).All(ctx)
+		QueryAttachments().WithThumbnail(WithThumbnailRelationships).Order(ent.Asc(attachment.FieldID)).All(ctx)
 	if err != nil {
 		return result, err
 	}
@@ -96,7 +105,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	}
 
 	if opts.AttachmentMode == "copy" || opts.AttachmentMode == "move" {
-		result.CopiedAttachments, err = r.attachments.copyMergeAttachments(ctx, tx, gid, target.ID, documents, opts.MaxAttachmentBytes)
+		result.CopiedAttachments, err = r.attachments.copyMergeAttachments(ctx, tx, gid, target.ID, documents, prepared)
 		if err != nil {
 			return result, err
 		}
@@ -242,7 +251,60 @@ func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUI
 // Copies share immutable storage keys within a collection. Database rows keep
 // their own identity and thumbnail edge. No object write needs to be undone if
 // a later inventory update or a restrictive document link rejects the merge.
-func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, gid, targetID uuid.UUID, originals []*ent.Attachment, maxBytes int64) (int, error) {
+type mergeEvidence struct {
+	original, thumbnail string
+}
+
+// Check storage outside the writer. The final transaction rechecks the
+// evidence against the current rows before publishing another reference.
+func (r *AttachmentRepo) prepareMergeAttachments(ctx context.Context, gid uuid.UUID, opts EntityMerge, scope predicate.Entity) (map[uuid.UUID]mergeEvidence, error) {
+	files, err := r.db.Entity.Query().Where(entity.ID(opts.SourceID), scope).QueryAttachments().
+		WithThumbnail(WithThumbnailRelationships).Order(ent.Asc(attachment.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	targetFiles, err := r.db.Entity.Query().Where(entity.ID(opts.TargetID), scope).QueryAttachments().All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	existing := make(map[string]bool, len(targetFiles))
+	for _, file := range targetFiles {
+		existing[file.Path] = true
+	}
+	prepared := make(map[uuid.UUID]mergeEvidence)
+	var bucket *blob.Bucket
+	defer func() {
+		if bucket != nil {
+			_ = bucket.Close()
+		}
+	}()
+	for _, file := range files {
+		if file.Type == attachment.TypeThumbnail || existing[file.Path] {
+			continue
+		}
+		evidence, err := r.mergeEvidence(gid, file)
+		if err != nil {
+			return nil, err
+		}
+		if evidence.original != "" {
+			if bucket == nil {
+				bucket, err = blob.OpenBucket(ctx, r.GetConnString())
+				if err != nil {
+					return nil, err
+				}
+			}
+			if err := checkMergeEvidenceSize(ctx, bucket, file.ID, evidence, opts.MaxAttachmentBytes); err != nil {
+				return nil, err
+			}
+		}
+		prepared[file.ID] = evidence
+		existing[file.Path] = true
+	}
+	return prepared, nil
+}
+
+func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, gid, targetID uuid.UUID, originals []*ent.Attachment, prepared map[uuid.UUID]mergeEvidence) (int, error) {
 	targetFiles, err := tx.Entity.Query().Where(entity.ID(targetID)).QueryAttachments().All(ctx)
 	if err != nil {
 		return 0, err
@@ -253,31 +315,17 @@ func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, g
 		existing[file.Path] = true
 		hasPhoto = hasPhoto || file.Type == attachment.TypePhoto
 	}
-	var bucket *blob.Bucket
-	defer func() {
-		if bucket != nil {
-			_ = bucket.Close()
-		}
-	}()
 	count := 0
 	for _, file := range originals {
 		if file.Type == attachment.TypeThumbnail || existing[file.Path] {
 			continue
 		}
-		if isExternalLink(file.MimeType) {
-			if _, ok := ParseExternalAttachmentURL(file.Path); !ok || file.Edges.Thumbnail != nil {
-				return 0, ErrInvalidAttachmentReference
-			}
-		} else {
-			if bucket == nil {
-				bucket, err = blob.OpenBucket(ctx, r.GetConnString())
-				if err != nil {
-					return 0, err
-				}
-			}
-			if err := r.validateMergeEvidence(ctx, bucket, gid, file, maxBytes); err != nil {
-				return 0, err
-			}
+		evidence, err := r.mergeEvidence(gid, file)
+		if err != nil {
+			return 0, err
+		}
+		if checked, ok := prepared[file.ID]; !ok || checked != evidence {
+			return 0, errors.New("attachment evidence changed during the merge; retry the operation")
 		}
 		b := tx.Attachment.Create().SetEntityID(targetID).SetType(file.Type).
 			SetPath(file.Path).SetTitle(file.Title).SetMimeType(file.MimeType)
@@ -302,30 +350,43 @@ func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, g
 	return count, nil
 }
 
-func (r *AttachmentRepo) validateMergeEvidence(ctx context.Context, bucket *blob.Bucket, gid uuid.UUID, file *ent.Attachment, maxBytes int64) error {
-	check := func(file *ent.Attachment) error {
-		key, err := r.AttachmentBlobKey(gid, file.Path, file.MimeType)
-		if err != nil {
-			return fmt.Errorf("read attachment %s for merge: %w", file.ID, err)
+func (r *AttachmentRepo) mergeEvidence(gid uuid.UUID, file *ent.Attachment) (mergeEvidence, error) {
+	if isExternalLink(file.MimeType) {
+		if _, ok := ParseExternalAttachmentURL(file.Path); !ok || file.Edges.Thumbnail != nil {
+			return mergeEvidence{}, ErrInvalidAttachmentReference
 		}
-		a, err := bucket.Attributes(ctx, key)
-		if err != nil {
-			return fmt.Errorf("read attachment %s for merge: %w", file.ID, err)
-		}
-		if maxBytes > 0 && a.Size > maxBytes {
-			return fmt.Errorf("attachment %s exceeds the merge upload limit", file.ID)
-		}
-		return nil
+		return mergeEvidence{}, nil
 	}
-	if err := check(file); err != nil {
-		return err
+	key, err := r.AttachmentBlobKey(gid, file.Path, file.MimeType)
+	if err != nil {
+		return mergeEvidence{}, fmt.Errorf("read attachment %s for merge: %w", file.ID, err)
 	}
+	evidence := mergeEvidence{original: key}
 	if file.Edges.Thumbnail != nil {
 		thumb, err := AttachmentThumbnail(gid, file)
 		if err != nil {
-			return err
+			return mergeEvidence{}, err
 		}
-		return check(thumb)
+		evidence.thumbnail, err = r.AttachmentBlobKey(gid, thumb.Path, thumb.MimeType)
+		if err != nil {
+			return mergeEvidence{}, fmt.Errorf("read attachment %s for merge: %w", thumb.ID, err)
+		}
+	}
+	return evidence, nil
+}
+
+func checkMergeEvidenceSize(ctx context.Context, bucket *blob.Bucket, id uuid.UUID, evidence mergeEvidence, maxBytes int64) error {
+	for _, key := range []string{evidence.original, evidence.thumbnail} {
+		if key == "" {
+			continue
+		}
+		a, err := bucket.Attributes(ctx, key)
+		if err != nil {
+			return fmt.Errorf("read attachment %s for merge: %w", id, err)
+		}
+		if maxBytes > 0 && a.Size > maxBytes {
+			return fmt.Errorf("attachment %s exceeds the merge upload limit", id)
+		}
 	}
 	return nil
 }

@@ -86,6 +86,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "path", Type: field.TypeString, Unique: true},
 		{Name: "run_after", Type: field.TypeTime},
+		{Name: "claim_token", Type: field.TypeUUID, Nullable: true},
 	}
 	// AttachmentCleanupJobsTable holds the schema information for the "attachment_cleanup_jobs" table.
 	AttachmentCleanupJobsTable = &schema.Table{
