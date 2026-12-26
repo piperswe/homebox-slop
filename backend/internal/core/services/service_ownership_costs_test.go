@@ -34,6 +34,7 @@ func TestOwnershipDatabaseParity(t *testing.T) {
 			checkOwnershipRestore(t, f, ctx, item)
 			checkForeignVisitAndInvoicePrecision(t, f, ctx, item)
 			checkConcurrentExpense(t, f, ctx, item)
+			checkExpenseNullableEdits(t, f, ctx, item)
 		})
 	}
 }
@@ -255,5 +256,77 @@ func checkConcurrentExpense(t *testing.T, f garageFixture, ctx Context, item rep
 	require.Nil(t, missing.AmountMinor)
 	in.RequestKey = "stale-price-correction"
 	_, err = g.SaveGarageExpense(ctx, item.ID, ids[0], in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+}
+
+func checkExpenseNullableEdits(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
+	t.Helper()
+	g := f.svc.Garage
+	part := func(name string) uuid.UUID {
+		result, err := f.repos.Entities.Create(ctx, ctx.GID, repo.EntityCreate{Name: name, Quantity: 1})
+		require.NoError(t, err)
+		return result.ID
+	}
+	addFile := func(name string) uuid.UUID {
+		result, err := f.svc.Entities.AttachmentAdd(ctx, item.ID, name, attachment.TypeReceipt, false, bytes.NewBufferString(name))
+		require.NoError(t, err)
+		for _, a := range result.Attachments {
+			if a.Title == name {
+				return a.ID
+			}
+		}
+		t.Fatalf("missing %s after attachment upload", name)
+		return uuid.Nil
+	}
+	firstPart, secondPart := part("First cost part"), part("Second cost part")
+	firstFile, secondFile := addFile("original-expense.txt"), addFile("corrected-expense.txt")
+	update := repo.GarageExpenseInput{Kind: garage.ExpenseCharge, Category: garage.CostConsumables, RequestKey: "edit-setup",
+		Date: ownershipTestDay, Title: "Paid amount to correct", Currency: "cad", AmountMinor: new(int64(1000)),
+		ConvertedMinor: new(int64(900)), ConversionSource: "Initial receipt", AttachmentID: &firstFile, PurchaseItemID: &firstPart}
+	created, err := g.SaveGarageExpense(ctx, item.ID, uuid.Nil, update, usageTestNow)
+	require.NoError(t, err)
+	save := func(expected int, key string) GarageExpenseView {
+		update.ExpectedRevision, update.RequestKey = expected, key
+		row, err := g.SaveGarageExpense(ctx, item.ID, created.ID, update, usageTestNow)
+		require.NoError(t, err)
+		require.Equal(t, expected+1, row.Revision)
+		return row
+	}
+	row := save(1, "retain-non-null")
+	require.Equal(t, &firstFile, row.AttachmentID)
+	require.Equal(t, &firstPart, row.PurchaseItemID)
+	require.Equal(t, new(int64(1000)), row.AmountMinor)
+	require.Equal(t, int64(900), row.Converted.Minor)
+	update.AmountMinor, update.ConvertedMinor = new(int64(2000)), new(int64(1800))
+	update.AttachmentID, update.PurchaseItemID = &secondFile, &secondPart
+	row = save(2, "replace-non-null")
+	require.Equal(t, &secondFile, row.AttachmentID)
+	require.Equal(t, &secondPart, row.PurchaseItemID)
+	require.Equal(t, new(int64(2000)), row.AmountMinor)
+	require.Equal(t, int64(1800), row.Converted.Minor)
+
+	visit := ownershipVisit("Credit source", "usd", 500)
+	visit.RequestKey = "nullable-credit-source"
+	savedVisit, err := g.SaveServiceVisit(ctx, item.ID, uuid.Nil, visit, false, usageTestNow)
+	require.NoError(t, err)
+	update.Kind, update.CreditVisitID, update.PurchaseItemID = garage.ExpenseCredit, &savedVisit.ID, nil
+	update.AmountMinor, update.ConvertedMinor = new(int64(0)), new(int64(0))
+	row = save(3, "confirmed-zero-credit")
+	require.Equal(t, &savedVisit.ID, row.CreditVisitID)
+	require.Nil(t, row.PurchaseItemID)
+	require.Equal(t, new(int64(0)), row.AmountMinor)
+	require.Zero(t, row.Converted.Minor)
+	row = save(4, "retain-non-null-visit")
+	require.Equal(t, &savedVisit.ID, row.CreditVisitID)
+
+	update.AmountMinor, update.ConvertedMinor, update.ConversionSource = nil, nil, ""
+	update.AttachmentID, update.CreditVisitID = nil, nil
+	row = save(5, "clear-optionals")
+	require.Nil(t, row.AmountMinor)
+	require.Nil(t, row.Converted)
+	require.Nil(t, row.AttachmentID)
+	require.Nil(t, row.CreditVisitID)
+	update.RequestKey = "deny-stale-edit"
+	_, err = g.SaveGarageExpense(ctx, item.ID, created.ID, update, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrServiceRevision)
 }

@@ -172,10 +172,37 @@ func writeGarageExpense(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UU
 	update := tx.GarageExpense.UpdateOneID(id).SetDate(in.Date).SetCategory(string(in.Category)).SetKind(in.Kind).
 		SetTitle(in.Title).SetNotes(in.Notes).SetCurrency(in.Currency).SetCurrencyExponent(in.CurrencyExponent).
 		SetConvertedExponent(in.CollectionExponent).SetConversionSource(in.ConversionSource).AddRevision(1)
-	update.ClearAmountMinor().ClearCollectionCurrency().ClearConvertedMinor().ClearAttachmentID().ClearCreditVisitID().ClearPurchaseItemID()
-	return id, update.SetNillableAmountMinor(in.AmountMinor).SetNillableCollectionCurrency(collectionCurrency).
-		SetNillableConvertedMinor(in.ConvertedMinor).SetNillableAttachmentID(in.AttachmentID).
-		SetNillableCreditVisitID(in.CreditVisitID).SetNillablePurchaseItemID(in.PurchaseItemID).Exec(ctx)
+	if in.AmountMinor == nil {
+		update.ClearAmountMinor()
+	} else {
+		update.SetAmountMinor(*in.AmountMinor)
+	}
+	if collectionCurrency == nil {
+		update.ClearCollectionCurrency()
+	} else {
+		update.SetCollectionCurrency(*collectionCurrency)
+	}
+	if in.ConvertedMinor == nil {
+		update.ClearConvertedMinor()
+	} else {
+		update.SetConvertedMinor(*in.ConvertedMinor)
+	}
+	if in.AttachmentID == nil {
+		update.ClearAttachmentID()
+	} else {
+		update.SetAttachmentID(*in.AttachmentID)
+	}
+	if in.CreditVisitID == nil {
+		update.ClearCreditVisitID()
+	} else {
+		update.SetCreditVisitID(*in.CreditVisitID)
+	}
+	if in.PurchaseItemID == nil {
+		update.ClearPurchaseItemID()
+	} else {
+		update.SetPurchaseItemID(*in.PurchaseItemID)
+	}
+	return id, update.Exec(ctx)
 }
 
 func (r *GarageRepository) DeleteGarageExpense(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, revision int) (uuid.UUID, error) {
