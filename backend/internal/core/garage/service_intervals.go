@@ -177,16 +177,16 @@ func evaluateRollingInterval(rule ServiceIntervalRule, input ServiceIntervalInpu
 	result := newServiceIntervalProgress(rule, baseline, input.Suppression)
 	switch {
 	case baseline.unresolved:
-		result.review("uncertain_service_chronology")
+		result.reviewUndeterminedInterval("uncertain_service_chronology", input)
 		return result, nil
 	case rule.Mode == ServiceOnce && baseline.completed:
 		result.State = ScheduleCompleted
 		return result, nil
 	case rule.Mode == ServiceOnce && baseline.phase != ServicePhaseInitial:
-		result.review("unknown_initial_service")
+		result.reviewUndeterminedInterval("unknown_initial_service", input)
 		return result, nil
 	case rule.Initial != nil && baseline.phase == "":
-		result.review("unknown_service_interval_phase")
+		result.reviewUndeterminedInterval("unknown_service_interval_phase", input)
 		return result, nil
 	}
 	advanceServiceSkips(&result, input.Decisions, rule.Mode == ServiceRolling)
@@ -258,6 +258,16 @@ func evaluateRuleUsage(result *ServiceIntervalProgress, input ServiceIntervalInp
 
 func (r *ServiceIntervalProgress) review(reason string) {
 	r.accept(ScheduleReview, reason)
+}
+
+const serviceIntervalReviewPhase = "interval_review"
+
+func (r *ServiceIntervalProgress) reviewUndeterminedInterval(reason string, input ServiceIntervalInputs) {
+	// With no confirmed slot, decisions apply to this review occurrence.
+	// An interval established by later evidence gets its usual slot identity.
+	r.Occurrence.Phase = serviceIntervalReviewPhase
+	r.review(reason)
+	r.applyDecision(input)
 }
 
 func (r *ServiceIntervalProgress) accept(state ScheduleState, reason string) {

@@ -24,6 +24,8 @@ describe("Garage presentation", () => {
     "/api/v1/entities/item/connectors",
     "/boxes/api/v1/entities/item/connector-drafts/draft",
     "/api/v1/garage/integration/summary",
+    "/api/v1/entities/item/appointments?limit=10",
+    "/boxes/api/v1/entities/item/appointments/booking",
     "/api/v1/entities/item/attachments/photo?garagePhoto=true",
   ])("fetches sensitive Garage reads through the network %s", path => {
     expect(isGarageRequest({ url: new URL(path, "http://localhost") })).toBe(true);

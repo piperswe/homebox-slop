@@ -7,6 +7,7 @@
     type CatalogRule,
     type CatalogSelection,
     type MeterSummary,
+    type ScheduleRuleView,
     type ServiceRole,
   } from "~/lib/api/types/data-contracts";
 
@@ -15,12 +16,14 @@
     meters: MeterSummary[];
     roles: ServiceRole[];
     observations: CatalogObservationView[];
+    previous: ScheduleRuleView | undefined;
   }>();
 
   const draft = defineModel<CatalogSelection>({ required: true });
 
+  const limits = computed(() => props.rule.limits ?? []);
   const hasFirstService = computed(() =>
-    props.rule.limits?.some(limit => ["initial", "severe_initial"].includes(limit.variant))
+    limits.value.some(limit => ["initial", "severe_initial"].includes(limit.variant))
   );
 
   const compatibleObservations = computed(() =>
@@ -42,7 +45,7 @@
   );
 
   function resolvedMeter(index: number) {
-    const compatible = props.meters.filter(meter => meter.dimension === props.rule.limits[index]?.dimension);
+    const compatible = props.meters.filter(meter => meter.dimension === limits.value[index]?.dimension);
     const selected = draft.value.limits[index]?.meterId;
     if (selected) return compatible.find(meter => meter.id === selected);
     if (compatible.length === 1) return compatible[0];
@@ -51,10 +54,12 @@
   }
 
   const baselineUnits = computed(() =>
-    props.rule.limits.map((limit, index) => {
+    limits.value.map((limit, index) => {
       const meter = resolvedMeter(index);
       if (meter?.mode === GarageMeterMode.Trips) return "";
-      return catalogUsageValue(limit, meter?.displayUnit ?? "")?.unit ?? "";
+      return (
+        draft.value.limits[index]?.override?.unit ?? catalogUsageValue(limit, meter?.displayUnit ?? "")?.unit ?? ""
+      );
     })
   );
 
@@ -67,9 +72,21 @@
 
   function changeOverride(index: number, enabled: boolean) {
     const choice = draft.value.limits[index];
-    const limit = props.rule.limits[index];
+    const limit = limits.value[index];
     if (!choice || !limit) return;
-    choice.override = enabled ? catalogOverride(limit, resolvedMeter(index)?.displayUnit ?? "") : undefined;
+    const saved = props.previous?.limits.find(line => line.variant === choice.variant);
+    if (!enabled) {
+      choice.override = undefined;
+    } else if (saved) {
+      choice.override = {
+        months: saved.months ?? 0,
+        days: saved.days ?? 0,
+        amount: saved.amount ?? "",
+        unit: saved.unit ?? "",
+      };
+    } else {
+      choice.override = catalogOverride(limit, resolvedMeter(index)?.displayUnit ?? "");
+    }
   }
 </script>
 
@@ -118,15 +135,15 @@
       <legend class="px-1 font-medium">
         {{ $t(`garage.schedules.variant.${choice.variant}`) }}
       </legend>
-      <p>{{ catalogLimitLabel(rule.limits[index]!) }}</p>
-      <label v-if="rule.limits[index]?.usage?.length && !draft.ruleId" class="grid gap-1"
+      <p>{{ catalogLimitLabel(limits[index]!) }}</p>
+      <label v-if="limits[index]?.usage?.length && !draft.ruleId" class="grid gap-1"
         >{{ $t("garage.catalog.meter") }}
         <select v-model="choice.meterId" class="h-9 rounded-md border bg-background px-2">
           <option :value="undefined">
             {{ $t("garage.catalog.default_meter") }}
           </option>
           <option
-            v-for="meter in meters.filter(meter => meter.dimension === rule.limits[index]?.dimension)"
+            v-for="meter in meters.filter(meter => meter.dimension === limits[index]?.dimension)"
             :key="meter.id"
             :value="meter.id"
           >
@@ -146,7 +163,7 @@
         />{{ $t("garage.catalog.override_interval") }}</label
       >
       <div v-if="choice.override" class="grid gap-2 sm:grid-cols-2">
-        <template v-if="rule.limits[index]?.calendar?.length">
+        <template v-if="limits[index]?.calendar?.length">
           <label
             >{{ $t("garage.catalog.months")
             }}<Input v-model.number="choice.override.months" type="number" min="0" max="1200"
@@ -156,7 +173,7 @@
             }}<Input v-model.number="choice.override.days" type="number" min="0" max="36600"
           /></label>
         </template>
-        <label v-if="rule.limits[index]?.usage?.length" class="grid gap-1"
+        <label v-if="limits[index]?.usage?.length" class="grid gap-1"
           >{{ $t("garage.catalog.usage_amount", { unit: choice.override.unit })
           }}<Input v-model="choice.override.amount" inputmode="decimal"
         /></label>
