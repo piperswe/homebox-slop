@@ -25,6 +25,8 @@ const (
 	FieldEntityID = "entity_id"
 	// FieldAttachmentID holds the string denoting the attachment_id field in the database.
 	FieldAttachmentID = "attachment_id"
+	// FieldDocumentID holds the string denoting the document_id field in the database.
+	FieldDocumentID = "document_id"
 	// FieldUsageReadingID holds the string denoting the usage_reading_id field in the database.
 	FieldUsageReadingID = "usage_reading_id"
 	// FieldServiceVisitID holds the string denoting the service_visit_id field in the database.
@@ -49,6 +51,8 @@ const (
 	EdgeEntity = "entity"
 	// EdgeAttachment holds the string denoting the attachment edge name in mutations.
 	EdgeAttachment = "attachment"
+	// EdgeDocument holds the string denoting the document edge name in mutations.
+	EdgeDocument = "document"
 	// EdgeUsageReading holds the string denoting the usage_reading edge name in mutations.
 	EdgeUsageReading = "usage_reading"
 	// EdgeServiceVisit holds the string denoting the service_visit edge name in mutations.
@@ -78,6 +82,13 @@ const (
 	AttachmentInverseTable = "attachments"
 	// AttachmentColumn is the table column denoting the attachment relation/edge.
 	AttachmentColumn = "attachment_id"
+	// DocumentTable is the table that holds the document relation/edge.
+	DocumentTable = "capture_sources"
+	// DocumentInverseTable is the table name for the GarageDocument entity.
+	// It exists in this package in order to avoid circular dependency with the "garagedocument" package.
+	DocumentInverseTable = "garage_documents"
+	// DocumentColumn is the table column denoting the document relation/edge.
+	DocumentColumn = "document_id"
 	// UsageReadingTable is the table that holds the usage_reading relation/edge.
 	UsageReadingTable = "capture_sources"
 	// UsageReadingInverseTable is the table name for the UsageReading entity.
@@ -109,6 +120,7 @@ var Columns = []string{
 	FieldGroupID,
 	FieldEntityID,
 	FieldAttachmentID,
+	FieldDocumentID,
 	FieldUsageReadingID,
 	FieldServiceVisitID,
 	FieldHistoricalEventID,
@@ -190,6 +202,11 @@ func ByAttachmentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAttachmentID, opts...).ToFunc()
 }
 
+// ByDocumentID orders the results by the document_id field.
+func ByDocumentID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDocumentID, opts...).ToFunc()
+}
+
 // ByUsageReadingID orders the results by the usage_reading_id field.
 func ByUsageReadingID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUsageReadingID, opts...).ToFunc()
@@ -256,6 +273,13 @@ func ByAttachmentField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByDocumentField orders the results by document field.
+func ByDocumentField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDocumentStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByUsageReadingField orders the results by usage_reading field.
 func ByUsageReadingField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -295,6 +319,13 @@ func newAttachmentStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AttachmentInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, AttachmentTable, AttachmentColumn),
+	)
+}
+func newDocumentStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DocumentInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, DocumentTable, DocumentColumn),
 	)
 }
 func newUsageReadingStep() *sqlgraph.Step {

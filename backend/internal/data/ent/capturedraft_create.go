@@ -14,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
@@ -67,6 +68,20 @@ func (_c *CaptureDraftCreate) SetEntityID(v uuid.UUID) *CaptureDraftCreate {
 // SetAttachmentID sets the "attachment_id" field.
 func (_c *CaptureDraftCreate) SetAttachmentID(v uuid.UUID) *CaptureDraftCreate {
 	_c.mutation.SetAttachmentID(v)
+	return _c
+}
+
+// SetDocumentID sets the "document_id" field.
+func (_c *CaptureDraftCreate) SetDocumentID(v uuid.UUID) *CaptureDraftCreate {
+	_c.mutation.SetDocumentID(v)
+	return _c
+}
+
+// SetNillableDocumentID sets the "document_id" field if the given value is not nil.
+func (_c *CaptureDraftCreate) SetNillableDocumentID(v *uuid.UUID) *CaptureDraftCreate {
+	if v != nil {
+		_c.SetDocumentID(*v)
+	}
 	return _c
 }
 
@@ -149,6 +164,11 @@ func (_c *CaptureDraftCreate) SetEntity(v *Entity) *CaptureDraftCreate {
 // SetAttachment sets the "attachment" edge to the Attachment entity.
 func (_c *CaptureDraftCreate) SetAttachment(v *Attachment) *CaptureDraftCreate {
 	return _c.SetAttachmentID(v.ID)
+}
+
+// SetDocument sets the "document" edge to the GarageDocument entity.
+func (_c *CaptureDraftCreate) SetDocument(v *GarageDocument) *CaptureDraftCreate {
+	return _c.SetDocumentID(v.ID)
 }
 
 // Mutation returns the CaptureDraftMutation object of the builder.
@@ -388,6 +408,23 @@ func (_c *CaptureDraftCreate) createSpec() (*CaptureDraft, *sqlgraph.CreateSpec)
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.AttachmentID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DocumentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   capturedraft.DocumentTable,
+			Columns: []string{capturedraft.DocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagedocument.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.DocumentID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

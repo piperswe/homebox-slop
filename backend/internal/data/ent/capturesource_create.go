@@ -14,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
@@ -77,6 +78,20 @@ func (_c *CaptureSourceCreate) SetAttachmentID(v uuid.UUID) *CaptureSourceCreate
 func (_c *CaptureSourceCreate) SetNillableAttachmentID(v *uuid.UUID) *CaptureSourceCreate {
 	if v != nil {
 		_c.SetAttachmentID(*v)
+	}
+	return _c
+}
+
+// SetDocumentID sets the "document_id" field.
+func (_c *CaptureSourceCreate) SetDocumentID(v uuid.UUID) *CaptureSourceCreate {
+	_c.mutation.SetDocumentID(v)
+	return _c
+}
+
+// SetNillableDocumentID sets the "document_id" field if the given value is not nil.
+func (_c *CaptureSourceCreate) SetNillableDocumentID(v *uuid.UUID) *CaptureSourceCreate {
+	if v != nil {
+		_c.SetDocumentID(*v)
 	}
 	return _c
 }
@@ -202,6 +217,11 @@ func (_c *CaptureSourceCreate) SetEntity(v *Entity) *CaptureSourceCreate {
 // SetAttachment sets the "attachment" edge to the Attachment entity.
 func (_c *CaptureSourceCreate) SetAttachment(v *Attachment) *CaptureSourceCreate {
 	return _c.SetAttachmentID(v.ID)
+}
+
+// SetDocument sets the "document" edge to the GarageDocument entity.
+func (_c *CaptureSourceCreate) SetDocument(v *GarageDocument) *CaptureSourceCreate {
+	return _c.SetDocumentID(v.ID)
 }
 
 // SetUsageReading sets the "usage_reading" edge to the UsageReading entity.
@@ -460,6 +480,23 @@ func (_c *CaptureSourceCreate) createSpec() (*CaptureSource, *sqlgraph.CreateSpe
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.AttachmentID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DocumentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   capturesource.DocumentTable,
+			Columns: []string{capturesource.DocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagedocument.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.DocumentID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.UsageReadingIDs(); len(nodes) > 0 {

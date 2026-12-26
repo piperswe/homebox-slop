@@ -400,3 +400,79 @@ test("finds and completes an older pending booking from invoice review", async (
   expect(visit.lines.map(line => line.amountMinor ?? null)).toEqual([12500, null, null]);
   expect(closed.targets.map(target => target.performedLineId)).toEqual(visit.lines.map(line => line.id));
 });
+
+test("reviews an indexed CSV with an original stored on another item", async ({ page, request }) => {
+  const email = `capture-index-${crypto.randomUUID()}@example.test`;
+  const password = "Indexed capture fixture password";
+  expect(
+    (
+      await request.post("/api/v1/users/register", { data: { name: "Indexed Capture Driver", email, password } })
+    ).status()
+  ).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  const enabled = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+  });
+  expect(enabled.ok(), await enabled.text()).toBeTruthy();
+  const [vehicle, owner] = await Promise.all(
+    ["Indexed capture vehicle", "Archive binder"].map(async name => {
+      const response = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1 } });
+      expect(response.ok(), await response.text()).toBeTruthy();
+      return response.json();
+    })
+  );
+  const root = `/api/v1/entities/${vehicle.id}`;
+  const profile = await request.put(`${root}/vehicle`, {
+    headers,
+    data: { kind: "automobile", expectedRevision: 0, requestKey: "indexed-capture-profile" },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  const upload = await request.post(`/api/v1/entities/${owner.id}/attachments`, {
+    headers,
+    multipart: {
+      name: "previous-owner.csv",
+      type: "attachment",
+      file: {
+        name: "previous-owner.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("kind,date,title\nhistory,2025-01-01,Original maintenance\n"),
+      },
+    },
+  });
+  expect(upload.ok(), await upload.text()).toBeTruthy();
+  const original = (await upload.json()).attachments[0];
+  const saved = await request.post(`${root}/garage-ownership/documents`, {
+    headers,
+    data: {
+      attachmentId: original.id,
+      category: "other",
+      title: "Indexed maintenance.csv",
+      requestKey: "index-source",
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${vehicle.id}`);
+  const toggle = page.getByRole("button", { name: "Capture documents and mileage" });
+  const panel = page.locator("section").filter({ has: toggle });
+  await toggle.click();
+  await panel.getByLabel("Capture type").selectOption("csv");
+  await panel.getByLabel("Original attachment").selectOption({ label: "Indexed maintenance.csv" });
+  await panel.getByRole("button", { name: "Dry-run CSV" }).click();
+  await expect(panel.getByRole("link", { name: "Open original" })).toHaveAttribute(
+    "href",
+    new RegExp(`/entities/${owner.id}/attachments/${original.id}.*garageEvidence=true`)
+  );
+  await panel.getByRole("checkbox", { name: "Import CSV line 2" }).check();
+  await panel.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
+  await panel.getByRole("button", { name: "Confirm selected records" }).click();
+  await expect(panel.getByRole("status").filter({ hasText: "Saved 1 reviewed record(s)." })).toBeVisible();
+  const index = await (await request.get(`${root}/garage-ownership/documents`, { headers })).json();
+  expect(index.documents).toHaveLength(1);
+  expect(index.documents[0].originalItemId).toBe(owner.id);
+  expect(index.documents[0].links.map((link: { kind: string }) => link.kind)).toEqual(["historical_event"]);
+});

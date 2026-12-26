@@ -13,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
@@ -34,6 +35,8 @@ type CaptureSource struct {
 	EntityID uuid.UUID `json:"entity_id,omitempty"`
 	// AttachmentID holds the value of the "attachment_id" field.
 	AttachmentID *uuid.UUID `json:"attachment_id,omitempty"`
+	// DocumentID holds the value of the "document_id" field.
+	DocumentID *uuid.UUID `json:"document_id,omitempty"`
 	// UsageReadingID holds the value of the "usage_reading_id" field.
 	UsageReadingID *uuid.UUID `json:"usage_reading_id,omitempty"`
 	// ServiceVisitID holds the value of the "service_visit_id" field.
@@ -66,6 +69,8 @@ type CaptureSourceEdges struct {
 	Entity *Entity `json:"entity,omitempty"`
 	// Attachment holds the value of the attachment edge.
 	Attachment *Attachment `json:"attachment,omitempty"`
+	// Document holds the value of the document edge.
+	Document *GarageDocument `json:"document,omitempty"`
 	// UsageReading holds the value of the usage_reading edge.
 	UsageReading *UsageReading `json:"usage_reading,omitempty"`
 	// ServiceVisit holds the value of the service_visit edge.
@@ -74,7 +79,7 @@ type CaptureSourceEdges struct {
 	HistoricalEvent *HistoricalEvent `json:"historical_event,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
+	loadedTypes [7]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -110,12 +115,23 @@ func (e CaptureSourceEdges) AttachmentOrErr() (*Attachment, error) {
 	return nil, &NotLoadedError{edge: "attachment"}
 }
 
+// DocumentOrErr returns the Document value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CaptureSourceEdges) DocumentOrErr() (*GarageDocument, error) {
+	if e.Document != nil {
+		return e.Document, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: garagedocument.Label}
+	}
+	return nil, &NotLoadedError{edge: "document"}
+}
+
 // UsageReadingOrErr returns the UsageReading value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e CaptureSourceEdges) UsageReadingOrErr() (*UsageReading, error) {
 	if e.UsageReading != nil {
 		return e.UsageReading, nil
-	} else if e.loadedTypes[3] {
+	} else if e.loadedTypes[4] {
 		return nil, &NotFoundError{label: usagereading.Label}
 	}
 	return nil, &NotLoadedError{edge: "usage_reading"}
@@ -126,7 +142,7 @@ func (e CaptureSourceEdges) UsageReadingOrErr() (*UsageReading, error) {
 func (e CaptureSourceEdges) ServiceVisitOrErr() (*ServiceVisit, error) {
 	if e.ServiceVisit != nil {
 		return e.ServiceVisit, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[5] {
 		return nil, &NotFoundError{label: servicevisit.Label}
 	}
 	return nil, &NotLoadedError{edge: "service_visit"}
@@ -137,7 +153,7 @@ func (e CaptureSourceEdges) ServiceVisitOrErr() (*ServiceVisit, error) {
 func (e CaptureSourceEdges) HistoricalEventOrErr() (*HistoricalEvent, error) {
 	if e.HistoricalEvent != nil {
 		return e.HistoricalEvent, nil
-	} else if e.loadedTypes[5] {
+	} else if e.loadedTypes[6] {
 		return nil, &NotFoundError{label: historicalevent.Label}
 	}
 	return nil, &NotLoadedError{edge: "historical_event"}
@@ -148,7 +164,7 @@ func (*CaptureSource) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case capturesource.FieldAttachmentID, capturesource.FieldUsageReadingID, capturesource.FieldServiceVisitID, capturesource.FieldHistoricalEventID:
+		case capturesource.FieldAttachmentID, capturesource.FieldDocumentID, capturesource.FieldUsageReadingID, capturesource.FieldServiceVisitID, capturesource.FieldHistoricalEventID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case capturesource.FieldDigest, capturesource.FieldSourceKey, capturesource.FieldTask, capturesource.FieldProvider, capturesource.FieldModel, capturesource.FieldSourceLocation:
 			values[i] = new(sql.NullString)
@@ -207,6 +223,13 @@ func (_m *CaptureSource) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AttachmentID = new(uuid.UUID)
 				*_m.AttachmentID = *value.S.(*uuid.UUID)
+			}
+		case capturesource.FieldDocumentID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field document_id", values[i])
+			} else if value.Valid {
+				_m.DocumentID = new(uuid.UUID)
+				*_m.DocumentID = *value.S.(*uuid.UUID)
 			}
 		case capturesource.FieldUsageReadingID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -293,6 +316,11 @@ func (_m *CaptureSource) QueryAttachment() *AttachmentQuery {
 	return NewCaptureSourceClient(_m.config).QueryAttachment(_m)
 }
 
+// QueryDocument queries the "document" edge of the CaptureSource entity.
+func (_m *CaptureSource) QueryDocument() *GarageDocumentQuery {
+	return NewCaptureSourceClient(_m.config).QueryDocument(_m)
+}
+
 // QueryUsageReading queries the "usage_reading" edge of the CaptureSource entity.
 func (_m *CaptureSource) QueryUsageReading() *UsageReadingQuery {
 	return NewCaptureSourceClient(_m.config).QueryUsageReading(_m)
@@ -345,6 +373,11 @@ func (_m *CaptureSource) String() string {
 	builder.WriteString(", ")
 	if v := _m.AttachmentID; v != nil {
 		builder.WriteString("attachment_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.DocumentID; v != nil {
+		builder.WriteString("document_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

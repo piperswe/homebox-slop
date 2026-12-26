@@ -203,7 +203,8 @@ func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UU
 		return write.SetCoverageTermID(key.CoverageID).Save(ctx)
 	case key.BookingID != uuid.Nil:
 		return write.SetAppointmentID(key.BookingID).Save(ctx)
-	case key.IssueFollowupID != uuid.Nil:
+	}
+	if key.IssueFollowupID != uuid.Nil {
 		return write.SetIssueFollowupID(key.IssueFollowupID).Save(ctx)
 	}
 	write.SetScheduleRevisionID(occurrence.RevisionID).SetSlot(occurrence.Slot).SetPhase(occurrence.Phase).SetSession(occurrence.Session)

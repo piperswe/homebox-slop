@@ -25,6 +25,8 @@ const (
 	FieldEntityID = "entity_id"
 	// FieldAttachmentID holds the string denoting the attachment_id field in the database.
 	FieldAttachmentID = "attachment_id"
+	// FieldDocumentID holds the string denoting the document_id field in the database.
+	FieldDocumentID = "document_id"
 	// FieldDigest holds the string denoting the digest field in the database.
 	FieldDigest = "digest"
 	// FieldModel holds the string denoting the model field in the database.
@@ -43,6 +45,8 @@ const (
 	EdgeEntity = "entity"
 	// EdgeAttachment holds the string denoting the attachment edge name in mutations.
 	EdgeAttachment = "attachment"
+	// EdgeDocument holds the string denoting the document edge name in mutations.
+	EdgeDocument = "document"
 	// Table holds the table name of the capturedraft in the database.
 	Table = "capture_drafts"
 	// GroupTable is the table that holds the group relation/edge.
@@ -66,6 +70,13 @@ const (
 	AttachmentInverseTable = "attachments"
 	// AttachmentColumn is the table column denoting the attachment relation/edge.
 	AttachmentColumn = "attachment_id"
+	// DocumentTable is the table that holds the document relation/edge.
+	DocumentTable = "capture_drafts"
+	// DocumentInverseTable is the table name for the GarageDocument entity.
+	// It exists in this package in order to avoid circular dependency with the "garagedocument" package.
+	DocumentInverseTable = "garage_documents"
+	// DocumentColumn is the table column denoting the document relation/edge.
+	DocumentColumn = "document_id"
 )
 
 // Columns holds all SQL columns for capturedraft fields.
@@ -76,6 +87,7 @@ var Columns = []string{
 	FieldGroupID,
 	FieldEntityID,
 	FieldAttachmentID,
+	FieldDocumentID,
 	FieldDigest,
 	FieldModel,
 	FieldProvider,
@@ -150,6 +162,11 @@ func ByAttachmentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAttachmentID, opts...).ToFunc()
 }
 
+// ByDocumentID orders the results by the document_id field.
+func ByDocumentID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDocumentID, opts...).ToFunc()
+}
+
 // ByDigest orders the results by the digest field.
 func ByDigest(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDigest, opts...).ToFunc()
@@ -200,6 +217,13 @@ func ByAttachmentField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newAttachmentStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByDocumentField orders the results by document field.
+func ByDocumentField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDocumentStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newGroupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -219,5 +243,12 @@ func newAttachmentStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AttachmentInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, AttachmentTable, AttachmentColumn),
+	)
+}
+func newDocumentStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DocumentInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, DocumentTable, DocumentColumn),
 	)
 }

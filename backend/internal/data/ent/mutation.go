@@ -3839,6 +3839,8 @@ type CaptureDraftMutation struct {
 	clearedentity     bool
 	attachment        *uuid.UUID
 	clearedattachment bool
+	document          *uuid.UUID
+	cleareddocument   bool
 	done              bool
 	oldValue          func(context.Context) (*CaptureDraft, error)
 	predicates        []predicate.CaptureDraft
@@ -4126,6 +4128,55 @@ func (m *CaptureDraftMutation) OldAttachmentID(ctx context.Context) (v uuid.UUID
 // ResetAttachmentID resets all changes to the "attachment_id" field.
 func (m *CaptureDraftMutation) ResetAttachmentID() {
 	m.attachment = nil
+}
+
+// SetDocumentID sets the "document_id" field.
+func (m *CaptureDraftMutation) SetDocumentID(u uuid.UUID) {
+	m.document = &u
+}
+
+// DocumentID returns the value of the "document_id" field in the mutation.
+func (m *CaptureDraftMutation) DocumentID() (r uuid.UUID, exists bool) {
+	v := m.document
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentID returns the old "document_id" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldDocumentID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentID: %w", err)
+	}
+	return oldValue.DocumentID, nil
+}
+
+// ClearDocumentID clears the value of the "document_id" field.
+func (m *CaptureDraftMutation) ClearDocumentID() {
+	m.document = nil
+	m.clearedFields[capturedraft.FieldDocumentID] = struct{}{}
+}
+
+// DocumentIDCleared returns if the "document_id" field was cleared in this mutation.
+func (m *CaptureDraftMutation) DocumentIDCleared() bool {
+	_, ok := m.clearedFields[capturedraft.FieldDocumentID]
+	return ok
+}
+
+// ResetDocumentID resets all changes to the "document_id" field.
+func (m *CaptureDraftMutation) ResetDocumentID() {
+	m.document = nil
+	delete(m.clearedFields, capturedraft.FieldDocumentID)
 }
 
 // SetDigest sets the "digest" field.
@@ -4425,6 +4476,33 @@ func (m *CaptureDraftMutation) ResetAttachment() {
 	m.clearedattachment = false
 }
 
+// ClearDocument clears the "document" edge to the GarageDocument entity.
+func (m *CaptureDraftMutation) ClearDocument() {
+	m.cleareddocument = true
+	m.clearedFields[capturedraft.FieldDocumentID] = struct{}{}
+}
+
+// DocumentCleared reports if the "document" edge to the GarageDocument entity was cleared.
+func (m *CaptureDraftMutation) DocumentCleared() bool {
+	return m.DocumentIDCleared() || m.cleareddocument
+}
+
+// DocumentIDs returns the "document" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DocumentID instead. It exists only for internal usage by the builders.
+func (m *CaptureDraftMutation) DocumentIDs() (ids []uuid.UUID) {
+	if id := m.document; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDocument resets all changes to the "document" edge.
+func (m *CaptureDraftMutation) ResetDocument() {
+	m.document = nil
+	m.cleareddocument = false
+}
+
 // Where appends a list predicates to the CaptureDraftMutation builder.
 func (m *CaptureDraftMutation) Where(ps ...predicate.CaptureDraft) {
 	m.predicates = append(m.predicates, ps...)
@@ -4459,7 +4537,7 @@ func (m *CaptureDraftMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CaptureDraftMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, capturedraft.FieldCreatedAt)
 	}
@@ -4474,6 +4552,9 @@ func (m *CaptureDraftMutation) Fields() []string {
 	}
 	if m.attachment != nil {
 		fields = append(fields, capturedraft.FieldAttachmentID)
+	}
+	if m.document != nil {
+		fields = append(fields, capturedraft.FieldDocumentID)
 	}
 	if m.digest != nil {
 		fields = append(fields, capturedraft.FieldDigest)
@@ -4511,6 +4592,8 @@ func (m *CaptureDraftMutation) Field(name string) (ent.Value, bool) {
 		return m.EntityID()
 	case capturedraft.FieldAttachmentID:
 		return m.AttachmentID()
+	case capturedraft.FieldDocumentID:
+		return m.DocumentID()
 	case capturedraft.FieldDigest:
 		return m.Digest()
 	case capturedraft.FieldModel:
@@ -4542,6 +4625,8 @@ func (m *CaptureDraftMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldEntityID(ctx)
 	case capturedraft.FieldAttachmentID:
 		return m.OldAttachmentID(ctx)
+	case capturedraft.FieldDocumentID:
+		return m.OldDocumentID(ctx)
 	case capturedraft.FieldDigest:
 		return m.OldDigest(ctx)
 	case capturedraft.FieldModel:
@@ -4597,6 +4682,13 @@ func (m *CaptureDraftMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAttachmentID(v)
+		return nil
+	case capturedraft.FieldDocumentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentID(v)
 		return nil
 	case capturedraft.FieldDigest:
 		v, ok := value.(string)
@@ -4669,7 +4761,11 @@ func (m *CaptureDraftMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *CaptureDraftMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(capturedraft.FieldDocumentID) {
+		fields = append(fields, capturedraft.FieldDocumentID)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -4682,6 +4778,11 @@ func (m *CaptureDraftMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *CaptureDraftMutation) ClearField(name string) error {
+	switch name {
+	case capturedraft.FieldDocumentID:
+		m.ClearDocumentID()
+		return nil
+	}
 	return fmt.Errorf("unknown CaptureDraft nullable field %s", name)
 }
 
@@ -4703,6 +4804,9 @@ func (m *CaptureDraftMutation) ResetField(name string) error {
 		return nil
 	case capturedraft.FieldAttachmentID:
 		m.ResetAttachmentID()
+		return nil
+	case capturedraft.FieldDocumentID:
+		m.ResetDocumentID()
 		return nil
 	case capturedraft.FieldDigest:
 		m.ResetDigest()
@@ -4728,7 +4832,7 @@ func (m *CaptureDraftMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CaptureDraftMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.group != nil {
 		edges = append(edges, capturedraft.EdgeGroup)
 	}
@@ -4737,6 +4841,9 @@ func (m *CaptureDraftMutation) AddedEdges() []string {
 	}
 	if m.attachment != nil {
 		edges = append(edges, capturedraft.EdgeAttachment)
+	}
+	if m.document != nil {
+		edges = append(edges, capturedraft.EdgeDocument)
 	}
 	return edges
 }
@@ -4757,13 +4864,17 @@ func (m *CaptureDraftMutation) AddedIDs(name string) []ent.Value {
 		if id := m.attachment; id != nil {
 			return []ent.Value{*id}
 		}
+	case capturedraft.EdgeDocument:
+		if id := m.document; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CaptureDraftMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	return edges
 }
 
@@ -4775,7 +4886,7 @@ func (m *CaptureDraftMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CaptureDraftMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedgroup {
 		edges = append(edges, capturedraft.EdgeGroup)
 	}
@@ -4784,6 +4895,9 @@ func (m *CaptureDraftMutation) ClearedEdges() []string {
 	}
 	if m.clearedattachment {
 		edges = append(edges, capturedraft.EdgeAttachment)
+	}
+	if m.cleareddocument {
+		edges = append(edges, capturedraft.EdgeDocument)
 	}
 	return edges
 }
@@ -4798,6 +4912,8 @@ func (m *CaptureDraftMutation) EdgeCleared(name string) bool {
 		return m.clearedentity
 	case capturedraft.EdgeAttachment:
 		return m.clearedattachment
+	case capturedraft.EdgeDocument:
+		return m.cleareddocument
 	}
 	return false
 }
@@ -4815,6 +4931,9 @@ func (m *CaptureDraftMutation) ClearEdge(name string) error {
 	case capturedraft.EdgeAttachment:
 		m.ClearAttachment()
 		return nil
+	case capturedraft.EdgeDocument:
+		m.ClearDocument()
+		return nil
 	}
 	return fmt.Errorf("unknown CaptureDraft unique edge %s", name)
 }
@@ -4831,6 +4950,9 @@ func (m *CaptureDraftMutation) ResetEdge(name string) error {
 		return nil
 	case capturedraft.EdgeAttachment:
 		m.ResetAttachment()
+		return nil
+	case capturedraft.EdgeDocument:
+		m.ResetDocument()
 		return nil
 	}
 	return fmt.Errorf("unknown CaptureDraft edge %s", name)
@@ -4857,6 +4979,8 @@ type CaptureSourceMutation struct {
 	clearedentity           bool
 	attachment              *uuid.UUID
 	clearedattachment       bool
+	document                *uuid.UUID
+	cleareddocument         bool
 	usage_reading           *uuid.UUID
 	clearedusage_reading    bool
 	service_visit           *uuid.UUID
@@ -5163,6 +5287,55 @@ func (m *CaptureSourceMutation) AttachmentIDCleared() bool {
 func (m *CaptureSourceMutation) ResetAttachmentID() {
 	m.attachment = nil
 	delete(m.clearedFields, capturesource.FieldAttachmentID)
+}
+
+// SetDocumentID sets the "document_id" field.
+func (m *CaptureSourceMutation) SetDocumentID(u uuid.UUID) {
+	m.document = &u
+}
+
+// DocumentID returns the value of the "document_id" field in the mutation.
+func (m *CaptureSourceMutation) DocumentID() (r uuid.UUID, exists bool) {
+	v := m.document
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentID returns the old "document_id" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldDocumentID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentID: %w", err)
+	}
+	return oldValue.DocumentID, nil
+}
+
+// ClearDocumentID clears the value of the "document_id" field.
+func (m *CaptureSourceMutation) ClearDocumentID() {
+	m.document = nil
+	m.clearedFields[capturesource.FieldDocumentID] = struct{}{}
+}
+
+// DocumentIDCleared returns if the "document_id" field was cleared in this mutation.
+func (m *CaptureSourceMutation) DocumentIDCleared() bool {
+	_, ok := m.clearedFields[capturesource.FieldDocumentID]
+	return ok
+}
+
+// ResetDocumentID resets all changes to the "document_id" field.
+func (m *CaptureSourceMutation) ResetDocumentID() {
+	m.document = nil
+	delete(m.clearedFields, capturesource.FieldDocumentID)
 }
 
 // SetUsageReadingID sets the "usage_reading_id" field.
@@ -5609,6 +5782,33 @@ func (m *CaptureSourceMutation) ResetAttachment() {
 	m.clearedattachment = false
 }
 
+// ClearDocument clears the "document" edge to the GarageDocument entity.
+func (m *CaptureSourceMutation) ClearDocument() {
+	m.cleareddocument = true
+	m.clearedFields[capturesource.FieldDocumentID] = struct{}{}
+}
+
+// DocumentCleared reports if the "document" edge to the GarageDocument entity was cleared.
+func (m *CaptureSourceMutation) DocumentCleared() bool {
+	return m.DocumentIDCleared() || m.cleareddocument
+}
+
+// DocumentIDs returns the "document" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DocumentID instead. It exists only for internal usage by the builders.
+func (m *CaptureSourceMutation) DocumentIDs() (ids []uuid.UUID) {
+	if id := m.document; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDocument resets all changes to the "document" edge.
+func (m *CaptureSourceMutation) ResetDocument() {
+	m.document = nil
+	m.cleareddocument = false
+}
+
 // ClearUsageReading clears the "usage_reading" edge to the UsageReading entity.
 func (m *CaptureSourceMutation) ClearUsageReading() {
 	m.clearedusage_reading = true
@@ -5724,7 +5924,7 @@ func (m *CaptureSourceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CaptureSourceMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, capturesource.FieldCreatedAt)
 	}
@@ -5739,6 +5939,9 @@ func (m *CaptureSourceMutation) Fields() []string {
 	}
 	if m.attachment != nil {
 		fields = append(fields, capturesource.FieldAttachmentID)
+	}
+	if m.document != nil {
+		fields = append(fields, capturesource.FieldDocumentID)
 	}
 	if m.usage_reading != nil {
 		fields = append(fields, capturesource.FieldUsageReadingID)
@@ -5785,6 +5988,8 @@ func (m *CaptureSourceMutation) Field(name string) (ent.Value, bool) {
 		return m.EntityID()
 	case capturesource.FieldAttachmentID:
 		return m.AttachmentID()
+	case capturesource.FieldDocumentID:
+		return m.DocumentID()
 	case capturesource.FieldUsageReadingID:
 		return m.UsageReadingID()
 	case capturesource.FieldServiceVisitID:
@@ -5822,6 +6027,8 @@ func (m *CaptureSourceMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldEntityID(ctx)
 	case capturesource.FieldAttachmentID:
 		return m.OldAttachmentID(ctx)
+	case capturesource.FieldDocumentID:
+		return m.OldDocumentID(ctx)
 	case capturesource.FieldUsageReadingID:
 		return m.OldUsageReadingID(ctx)
 	case capturesource.FieldServiceVisitID:
@@ -5883,6 +6090,13 @@ func (m *CaptureSourceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAttachmentID(v)
+		return nil
+	case capturesource.FieldDocumentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentID(v)
 		return nil
 	case capturesource.FieldUsageReadingID:
 		v, ok := value.(uuid.UUID)
@@ -5980,6 +6194,9 @@ func (m *CaptureSourceMutation) ClearedFields() []string {
 	if m.FieldCleared(capturesource.FieldAttachmentID) {
 		fields = append(fields, capturesource.FieldAttachmentID)
 	}
+	if m.FieldCleared(capturesource.FieldDocumentID) {
+		fields = append(fields, capturesource.FieldDocumentID)
+	}
 	if m.FieldCleared(capturesource.FieldUsageReadingID) {
 		fields = append(fields, capturesource.FieldUsageReadingID)
 	}
@@ -6005,6 +6222,9 @@ func (m *CaptureSourceMutation) ClearField(name string) error {
 	switch name {
 	case capturesource.FieldAttachmentID:
 		m.ClearAttachmentID()
+		return nil
+	case capturesource.FieldDocumentID:
+		m.ClearDocumentID()
 		return nil
 	case capturesource.FieldUsageReadingID:
 		m.ClearUsageReadingID()
@@ -6037,6 +6257,9 @@ func (m *CaptureSourceMutation) ResetField(name string) error {
 		return nil
 	case capturesource.FieldAttachmentID:
 		m.ResetAttachmentID()
+		return nil
+	case capturesource.FieldDocumentID:
+		m.ResetDocumentID()
 		return nil
 	case capturesource.FieldUsageReadingID:
 		m.ResetUsageReadingID()
@@ -6071,7 +6294,7 @@ func (m *CaptureSourceMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CaptureSourceMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.group != nil {
 		edges = append(edges, capturesource.EdgeGroup)
 	}
@@ -6080,6 +6303,9 @@ func (m *CaptureSourceMutation) AddedEdges() []string {
 	}
 	if m.attachment != nil {
 		edges = append(edges, capturesource.EdgeAttachment)
+	}
+	if m.document != nil {
+		edges = append(edges, capturesource.EdgeDocument)
 	}
 	if m.usage_reading != nil {
 		edges = append(edges, capturesource.EdgeUsageReading)
@@ -6109,6 +6335,10 @@ func (m *CaptureSourceMutation) AddedIDs(name string) []ent.Value {
 		if id := m.attachment; id != nil {
 			return []ent.Value{*id}
 		}
+	case capturesource.EdgeDocument:
+		if id := m.document; id != nil {
+			return []ent.Value{*id}
+		}
 	case capturesource.EdgeUsageReading:
 		if id := m.usage_reading; id != nil {
 			return []ent.Value{*id}
@@ -6127,7 +6357,7 @@ func (m *CaptureSourceMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CaptureSourceMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	return edges
 }
 
@@ -6139,7 +6369,7 @@ func (m *CaptureSourceMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CaptureSourceMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.clearedgroup {
 		edges = append(edges, capturesource.EdgeGroup)
 	}
@@ -6148,6 +6378,9 @@ func (m *CaptureSourceMutation) ClearedEdges() []string {
 	}
 	if m.clearedattachment {
 		edges = append(edges, capturesource.EdgeAttachment)
+	}
+	if m.cleareddocument {
+		edges = append(edges, capturesource.EdgeDocument)
 	}
 	if m.clearedusage_reading {
 		edges = append(edges, capturesource.EdgeUsageReading)
@@ -6171,6 +6404,8 @@ func (m *CaptureSourceMutation) EdgeCleared(name string) bool {
 		return m.clearedentity
 	case capturesource.EdgeAttachment:
 		return m.clearedattachment
+	case capturesource.EdgeDocument:
+		return m.cleareddocument
 	case capturesource.EdgeUsageReading:
 		return m.clearedusage_reading
 	case capturesource.EdgeServiceVisit:
@@ -6193,6 +6428,9 @@ func (m *CaptureSourceMutation) ClearEdge(name string) error {
 		return nil
 	case capturesource.EdgeAttachment:
 		m.ClearAttachment()
+		return nil
+	case capturesource.EdgeDocument:
+		m.ClearDocument()
 		return nil
 	case capturesource.EdgeUsageReading:
 		m.ClearUsageReading()
@@ -6219,6 +6457,9 @@ func (m *CaptureSourceMutation) ResetEdge(name string) error {
 		return nil
 	case capturesource.EdgeAttachment:
 		m.ResetAttachment()
+		return nil
+	case capturesource.EdgeDocument:
+		m.ResetDocument()
 		return nil
 	case capturesource.EdgeUsageReading:
 		m.ResetUsageReading()

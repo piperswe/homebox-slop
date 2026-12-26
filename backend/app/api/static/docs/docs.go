@@ -15953,6 +15953,11 @@ const docTemplate = `{
                 "attachmentId": {
                     "type": "string"
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "expiresAt": {
                     "type": "string"
                 },
@@ -25136,6 +25141,11 @@ const docTemplate = `{
                 "attachmentId": {
                     "type": "string"
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "mapping": {
                     "type": "object",
                     "additionalProperties": {
@@ -25218,6 +25228,11 @@ const docTemplate = `{
                         "$ref": "#/definitions/capture.CSVRow"
                     }
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "expiresAt": {
                     "type": "string"
                 },
@@ -25237,6 +25252,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "model": {
+                    "type": "string"
+                },
+                "originalItemId": {
                     "type": "string"
                 },
                 "pages": {
@@ -25285,6 +25303,11 @@ const docTemplate = `{
                 "attachmentId": {
                     "type": "string"
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "imagePages": {
                     "type": "array",
                     "items": {
@@ -25332,6 +25355,11 @@ const docTemplate = `{
                 "consent": {
                     "type": "boolean"
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "model": {
                     "type": "string"
                 },
@@ -25357,6 +25385,11 @@ const docTemplate = `{
             "properties": {
                 "attachmentId": {
                     "type": "string"
+                },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "model": {
                     "type": "string"

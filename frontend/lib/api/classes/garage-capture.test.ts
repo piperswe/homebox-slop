@@ -66,7 +66,8 @@ describe("Garage capture client", () => {
     const script = readFileSync(new URL("../../../public/garage-cache-upgrade.js", import.meta.url), "utf8");
     runInNewContext(script, {
       URL,
-      self: { addEventListener },
+      ServiceWorkerGlobalScope: { [Symbol.hasInstance]: () => true },
+      addEventListener,
       caches: {
         keys: async () => [...entries.keys()],
         open: async (name: string) => {
