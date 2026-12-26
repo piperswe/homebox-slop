@@ -1,0 +1,32 @@
+backend/internal/core/garage/reminders/notices.go
+  s_54b4dea6db94d1::t_6f3edf3fd69676 39-41,45-46,129
+  s_54b4dea6db94d1::t_947ebdbe8a8ae2 1-38,42-44,47-114,118-128,130-147
+  s_54b4dea6db94d1::t_fd57289e57ef40 115-117
+backend/internal/core/garage/reminders/delivery_test.go
+  s_54b4dea6db94d1::t_23415893b2c099 63,99,132
+  s_54b4dea6db94d1::t_4bfce68383cd66 1-62,64-98,100-131,133-165
+backend/internal/core/garage/reminders/delivery.go
+  s_54b4dea6db94d1::t_947ebdbe8a8ae2 1-55,57-176
+  s_54b4dea6db94d1::t_fd57289e57ef40 56
+backend/internal/core/garage/reminders/notices_test.go
+  s_54b4dea6db94d1::t_9ef8f87c7c112b 97
+  s_54b4dea6db94d1::t_f901227cbfeaaa 110
+  s_54b4dea6db94d1::t_6f3edf3fd69676 12-13,27,29,57,66-71,77,108
+  s_54b4dea6db94d1::t_4bfce68383cd66 1-11,14-26,28,30-56,58-65,72-76,78-96,98-107,109,111-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7b9a3bdc9c4bb23910c7c189481fa78ee4ee67f8",
+  "prompts": {},
+  "sessions": {
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
