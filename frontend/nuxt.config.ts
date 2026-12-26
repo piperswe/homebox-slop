@@ -45,6 +45,9 @@ export default defineNuxtConfig({
     "@nuxt/eslint",
   ],
 
+  // The optional dev-only config viewer uses Koa; keep it disabled until GHSA-hmmp-q352-cg4j is fixed.
+  tailwindcss: { viewer: false },
+
   eslint: {
     config: {},
   },
