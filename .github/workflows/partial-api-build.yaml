@@ -1,0 +1,77 @@
+name: Build shared API
+
+on:
+  workflow_call:
+    inputs:
+      arch:
+        type: string
+        required: true
+    outputs:
+      sha256:
+        value: ${{ jobs.build.outputs.sha256 }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: go
+      - name: Cache Go modules and compiled packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-${{ inputs.arch }}-go-api-${{ hashFiles('backend/go.mod', 'backend/go.sum', 'mise.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ inputs.arch }}-go-api-
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: frontend-static
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mcp-apps
+          path: ${{ runner.temp }}
+      - name: Embed frontend and MCP assets
+        working-directory: backend
+        run: |
+          tar -xzf "$RUNNER_TEMP/frontend-static.tar.gz" -C app/api/static/public
+          tar -xzf "$RUNNER_TEMP/mcp-apps.tar.gz" -C internal/mcp/apps/dist
+          test -s app/api/static/public/index.html
+          test -d app/api/static/public/_nuxt
+          test -s internal/mcp/apps/dist/inventory-explorer.html
+          test -s internal/mcp/apps/dist/spend-dashboard.html
+      - name: Compile API
+        working-directory: backend
+        env:
+          CGO_ENABLED: 0
+          GOOS: linux
+          GOARCH: ${{ inputs.arch }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/api-context/"{app,data,go/bin}
+          go build -tags nodynamic -trimpath -buildvcs=false -ldflags "-s -w" \
+            -o "$RUNNER_TEMP/api-context/go/bin/api" ./app/api/*.go
+          go build -trimpath -buildvcs=false -ldflags "-s -w" \
+            -o "$RUNNER_TEMP/api-context/go/bin/hc" ./app/tools/healthcheck
+      - name: Package API
+        id: package
+        run: |
+          cd "$RUNNER_TEMP/api-context"
+          printf 'sha256=%s\n' "$(sha256sum go/bin/api | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          tar -czf "$RUNNER_TEMP/api.tar.gz" app data go
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: api-linux-${{ inputs.arch }}
+          path: ${{ runner.temp }}/api.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7

@@ -111,9 +111,10 @@ frontend/
 ## CI/CD Workflows
 
 PR checks (`.github/workflows/pull-requests.yaml`) on `main`/`vnext`:
-1. **Backend**: Go 1.24, golangci-lint, `task go:build`, `task go:coverage`
+1. **Backend**: golangci-lint and `task go:build`, with five parallel Go test jobs using race detection and coverage
 2. **Frontend**: Lint (max 1 warning), typecheck, `task test:ci` (SQLite + PostgreSQL v15-17)
-3. **E2E**: 4 sharded Playwright runs (60min timeout)
+3. **E2E**: Eight Playwright shards (60-minute timeout) reuse one Docker image containing the shared amd64 API and browser dependencies
+4. **Docker**: The three image variants use one verified API binary per architecture, with source builds available through the manually dispatched Docker source builds workflow
 
 All must pass before merge.
 

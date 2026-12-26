@@ -6,30 +6,33 @@
 <template>
   <div class="flex flex-col gap-2">
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
-    <!-- eslint-disable tailwindcss/no-custom-classname -->
-    <video
-      v-show="!errorMessage"
-      ref="video"
-      class="aspect-video w-full rounded-lg bg-muted"
-      autoplay
-      muted
-      playsinline
-    />
-    <!-- eslint-enable tailwindcss/no-custom-classname -->
+    <div v-show="!errorMessage" class="relative overflow-hidden rounded-lg">
+      <!-- eslint-disable-next-line tailwindcss/no-custom-classname -->
+      <video ref="video" class="aspect-video block w-full bg-muted object-contain" autoplay muted playsinline />
+      <ScannerScanFeedback :video="video" :frame="scanFrame" />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { useDocumentVisibility } from "@vueuse/core";
+  import ScannerScanFeedback from "@/components/Scanner/ScanFeedback.vue";
   import { createScanSession } from "~~/lib/camera/scan-session";
   import { needsConfirmation } from "~~/lib/scan/classify";
+  import type { ScanFrame } from "~~/lib/scan/result";
 
   const emit = defineEmits<{ (e: "scanned", text: string): void }>();
 
   const { t } = useI18n();
   const video = ref<HTMLVideoElement>();
+  const scanFrame = shallowRef<ScanFrame | null>(null);
   const errorMessage = ref("");
-  const session = createScanSession();
+  const session = createScanSession(undefined, { observeEmptyFrames: true });
+  const visibility = useDocumentVisibility();
+  watch(visibility, state => {
+    if (state === "hidden") scanFrame.value = null;
+  });
   // Formats without a mandatory check digit (e.g. ITF) must match across two frames.
   let pending: { rawValue: string; format: string } | null = null;
 
@@ -42,7 +45,9 @@
       await session.start(
         { video: { facingMode: { ideal: "environment" } } },
         video.value!,
-        barcodes => {
+        frame => {
+          if (visibility.value !== "hidden") scanFrame.value = frame;
+          const { barcodes } = frame;
           const checked = barcodes.find(b => !needsConfirmation(b.format));
           if (checked) {
             pending = null;
@@ -61,6 +66,7 @@
           }
         },
         error => {
+          scanFrame.value = null;
           console.error("Scanner error:", error);
           errorMessage.value = t("scanner.error");
         }

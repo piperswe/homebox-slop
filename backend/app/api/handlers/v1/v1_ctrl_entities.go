@@ -547,6 +547,7 @@ func (ctrl *V1Controller) HandleGetAllCustomFieldNames() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleGetAllCustomFieldValues() errchain.HandlerFunc {
 	type query struct {
 		Field string `schema:"field" validate:"required"`
+		Live  bool   `schema:"live"` // The client uses this flag to bypass the service worker cache.
 	}
 
 	fn := func(r *http.Request, q query) ([]string, error) {

@@ -31,7 +31,7 @@ type CameraStub = {
   maxLiveStreams: number;
   acquisitions: CameraAcquisition[];
   setMode: (mode: CameraMode) => void;
-  setBarcode: (barcode: RasterBarcode) => void;
+  setBarcode: (barcode: RasterBarcode, offsetX?: number) => void;
   clearBarcode: () => void;
   hideMediaDevices: () => void;
   liveStreamCount: () => number;
@@ -59,6 +59,7 @@ function installCameraStub(config: typeof CAMERAS) {
   let hidden = false;
   let mode: CameraMode = "allow";
   let sprite: HTMLCanvasElement | null = null;
+  let spriteOffsetX = 0;
   let maxLiveStreams = 0;
   let busyRejections = 0;
   let loopStarted = false;
@@ -78,7 +79,7 @@ function installCameraStub(config: typeof CAMERAS) {
       const scale = ratio >= 1 ? Math.floor(ratio) : ratio;
       const drawW = Math.round(sprite.width * scale);
       const drawH = Math.round(sprite.height * scale);
-      const ox = Math.floor((width - drawW) / 2);
+      const ox = Math.floor((width - drawW) / 2) + spriteOffsetX;
       const oy = Math.floor((height - drawH) / 2);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(sprite, ox, oy, drawW, drawH);
@@ -269,7 +270,7 @@ function installCameraStub(config: typeof CAMERAS) {
     setMode(next) {
       mode = next;
     },
-    setBarcode(b) {
+    setBarcode(b, offsetX = 0) {
       const off = document.createElement("canvas");
       off.width = b.width;
       off.height = b.height;
@@ -284,6 +285,7 @@ function installCameraStub(config: typeof CAMERAS) {
       }
       ctx.putImageData(img, 0, 0);
       sprite = off;
+      spriteOffsetX = offsetX;
     },
     clearBarcode() {
       sprite = null;
@@ -565,11 +567,119 @@ test.describe("scanner camera", () => {
     await expect.poll(async () => (await stubState(page)).busyRejections).toBe(0);
   });
 
+  test.describe("live barcode feedback", () => {
+    const payload = "/item/a6de2c36-b2e3-452f-afa3-5acddd149135";
+
+    async function showDamagedCode(page: Page) {
+      const barcode = await renderBarcode(payload);
+      // Erase data modules in the centre while leaving the finder patterns intact.
+      const x0 = Math.floor(barcode.width * 0.275);
+      const y0 = Math.floor(barcode.height * 0.275);
+      for (let y = y0; y < barcode.height - y0; y++) {
+        barcode.pixels.fill(255, y * barcode.width + x0, (y + 1) * barcode.width - x0);
+      }
+      await page.evaluate(b => window.__hbCameraStub?.setBarcode(b, 50), barcode);
+      await expect(page.getByTestId("scan-feedback")).toHaveText("Barcode detected but unreadable");
+      await expect(page.getByTestId("scan-outlines").locator("polygon")).toHaveCount(1);
+    }
+
+    async function showReadableCode(page: Page) {
+      const barcode = await renderBarcode("WAREHOUSE-CAMERA-LABEL");
+      await page.evaluate(b => window.__hbCameraStub?.setBarcode(b, 50), barcode);
+    }
+
+    test("modal reports misses and reads with a box aligned to both preview fits", async ({ page }) => {
+      await openScannerButton(page);
+      const status = page.getByTestId("scan-feedback");
+      const outline = page.getByTestId("scan-outlines");
+      await expect(status).toHaveText("No barcode detected");
+      await expect(outline).toHaveCount(0);
+      await showDamagedCode(page);
+      await expect(outline.locator("polygon")).toHaveClass(/stroke-amber-400/);
+      await showReadableCode(page);
+      await expect(status).toHaveText("Barcode read");
+      await expect(outline.locator("polygon")).toHaveClass(/stroke-emerald-400/);
+
+      async function expectAligned(fit: "meet" | "slice") {
+        await expect(outline).toHaveAttribute("preserveAspectRatio", `xMidYMid ${fit}`);
+        const offset = await outline.locator("polygon").evaluate((element: SVGPolygonElement) => {
+          const video = element.closest("div")!.querySelector("video")!;
+          const preview = video.getBoundingClientRect();
+          const ratio = getComputedStyle(video).objectFit === "cover" ? Math.max : Math.min;
+          const scale = ratio(preview.width / video.videoWidth, preview.height / video.videoHeight);
+          const polygon = element.getBoundingClientRect();
+          return (polygon.x + polygon.width / 2 - preview.x - preview.width / 2) / scale;
+        });
+        expect(offset).toBeCloseTo(50, -1);
+      }
+
+      await expectAligned("meet");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expectAligned("slice");
+      await page.evaluate(() => window.__hbCameraStub?.clearBarcode());
+      await scannerDialog(page).getByRole("combobox", { name: "Pick a video source" }).click();
+      await page.getByRole("option", { name: CAMERAS.frontLabel, exact: true }).click();
+      await expect(status).toHaveText("No barcode detected");
+      await expect(outline).toHaveCount(0);
+    });
+
+    for (const path of ["/scanner-ar", "/box-finder"]) {
+      test(`shows the same feedback on ${path}`, async ({ page }) => {
+        await page.goto(path);
+        const status = page.getByTestId("scan-feedback");
+        await expect(status).toHaveText("No barcode detected");
+        if (path === "/box-finder") {
+          await page.setViewportSize({ width: 844, height: 340 });
+          const header = page.locator("header").filter({ has: page.getByRole("heading", { name: "Box Finder" }) });
+          await expect
+            .poll(async () => {
+              const bounds = await header.boundingBox();
+              const pill = await status.boundingBox();
+              return Boolean(bounds && pill && pill.y >= bounds.y + bounds.height);
+            })
+            .toBe(true);
+        }
+        await showDamagedCode(page);
+        await showReadableCode(page);
+        await expect(status).toHaveText("Barcode read");
+        await expect(page.getByTestId("scan-outlines")).toHaveAttribute("preserveAspectRatio", "xMidYMid slice");
+        if (path === "/scanner-ar") {
+          await page.evaluate(() => {
+            Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+            document.dispatchEvent(new Event("visibilitychange"));
+          });
+          await expect(status).toBeEmpty();
+          await expect(page.getByTestId("scan-outlines")).toHaveCount(0);
+          await page.evaluate(() => {
+            Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+            document.dispatchEvent(new Event("visibilitychange"));
+          });
+          await expect(status).toHaveText("Barcode read");
+        }
+        await page.evaluate(() => window.__hbCameraStub?.clearBarcode());
+        await expect(status).toHaveText("No barcode detected");
+      });
+    }
+
+    test("inline label capture reports an unreadable code and fills the field on a successful read", async ({
+      page,
+    }) => {
+      await page.goto("/box/labels");
+      await page.getByRole("button", { name: "Add label rule" }).click();
+      await page.getByRole("button", { name: "Scan", exact: true }).click();
+      await expect(page.getByTestId("scan-feedback")).toHaveText("No barcode detected");
+      await showDamagedCode(page);
+      await showReadableCode(page);
+      await expect(page.getByRole("textbox", { name: "First label" })).toHaveValue("WAREHOUSE-CAMERA-LABEL");
+      await expect(page.getByTestId("scan-feedback")).toHaveCount(0);
+    });
+  });
+
   test.describe("bulk moves", () => {
     // Keep the browser from routing PATCHes through a service worker before Playwright can intercept them.
     test.use({ serviceWorkers: "block" });
 
-    for (const method of ["scan", "select"] as const) {
+    for (const method of ["scan", "Code 128", "select"] as const) {
       test(`bulk moves items after choosing a destination by ${method}`, async ({ page }) => {
         const types: Array<{ id: string; isLocation: boolean }> = await (
           await page.request.get("/api/v1/entity-types", { headers: authHeaders })
@@ -587,8 +697,8 @@ test.describe("scanner camera", () => {
           expect(response.ok()).toBe(true);
           return (await response.json()).id as string;
         }
-        async function scan(path: string) {
-          const barcode = await renderBarcode(path);
+        async function scan(payload: string, format?: Parameters<typeof renderBarcode>[1]) {
+          const barcode = await renderBarcode(payload, format);
           await bulk.locator("video").scrollIntoViewIfNeeded();
           await page.evaluate(value => window.__hbCameraStub?.setBarcode(value), barcode);
         }
@@ -611,6 +721,13 @@ test.describe("scanner camera", () => {
         if (method === "scan") {
           // Location templates can use an item URL. The entity determines its role.
           await scan(`/item/${target}`);
+        } else if (method === "Code 128") {
+          const response = await page.request.get(`/api/v1/entities/${target}`, { headers: authHeaders });
+          expect(response.ok()).toBe(true);
+          const { assetId } = await response.json();
+          expect(assetId).toMatch(/^\d{3}-\d{3,}$/);
+          expect(assetId).not.toBe("000-000");
+          await scan(assetId, "Code128");
         } else {
           await bulk.getByRole("combobox", { name: "Parent Location" }).click();
           await page.getByRole("option", { name: targetName, exact: true }).click();
