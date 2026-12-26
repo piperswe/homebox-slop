@@ -129,7 +129,7 @@ func (s GarageReminderStore) Page(ctx context.Context, gid, after uuid.UUID, now
 	if err != nil || s.emergencyStop || !collection.GarageEnabled || collection.GarageEffectsPaused {
 		return nil, uuid.Nil, ent.MaskNotFound(err)
 	}
-	items, err := scheduledCollectionItems(ctx, tx.Client(), gid, after, reminderPageSize+1)
+	items, err := scheduledCollectionItems(ctx, tx.Client(), gid, after, reminderPageSize+1, hasOpenIssueFollowup)
 	if err != nil {
 		return nil, uuid.Nil, err
 	}
@@ -155,6 +155,10 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 	if err != nil {
 		return nil, err
 	}
+	issueNotices, err := issueFollowupNotices(ctx, db, collection.ID, ids, today)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]GarageReminderItem, 0, len(items))
 	for _, item := range items {
 		snapshot, err := data.snapshot(item, collection, today, now, false)
@@ -165,7 +169,7 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, GarageReminderItem{ID: item.ID, Notices: notices})
+		out = append(out, GarageReminderItem{ID: item.ID, Notices: append(notices, issueNotices[item.ID]...)})
 	}
 	return out, nil
 }
@@ -274,7 +278,7 @@ func quietRestoredReminders(ctx context.Context, tx *ent.Tx, collection *ent.Gro
 	}
 	cursor := uuid.Nil
 	for {
-		items, err := scheduledCollectionItems(ctx, tx.Client(), collection.ID, cursor, reminderPageSize)
+		items, err := scheduledCollectionItems(ctx, tx.Client(), collection.ID, cursor, reminderPageSize, hasOpenIssueFollowup)
 		if err != nil {
 			return err
 		}

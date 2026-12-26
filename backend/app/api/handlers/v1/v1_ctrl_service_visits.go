@@ -21,9 +21,9 @@ func serviceError(err error) error {
 	switch {
 	case errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrStructuredMaintenance), errors.Is(err, repo.ErrBookedMaintenance),
 		errors.Is(err, repo.ErrServiceReading), errors.Is(err, repo.ErrServiceInvoice), errors.Is(err, repo.ErrServiceReconciled),
-		errors.Is(err, repo.ErrScheduleSessionHistory):
+		errors.Is(err, repo.ErrScheduleSessionHistory), errors.Is(err, repo.ErrIssueAlreadyConfirmed):
 		return validate.NewRequestError(err, http.StatusConflict)
-	case errors.Is(err, garage.ErrServiceInput), errors.Is(err, garage.ErrServiceInterval), errors.Is(err, catalog.ErrInput):
+	case errors.Is(err, garage.ErrServiceInput), errors.Is(err, garage.ErrServiceInterval), errors.Is(err, catalog.ErrInput), errors.Is(err, garage.ErrIssueInput):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	default:
 		return usageError(err)

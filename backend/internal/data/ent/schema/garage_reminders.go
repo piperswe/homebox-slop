@@ -12,7 +12,7 @@ import (
 )
 
 // GarageDeadline is the local identity of a current or historical reminder
-// occurrence. Its only authoritative source is a schedule or appointment.
+// occurrence. Its source is a schedule, appointment, or issue follow-up.
 type GarageDeadline struct{ ent.Schema }
 
 func (GarageDeadline) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
@@ -21,6 +21,7 @@ func (GarageDeadline) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("entity_id", uuid.UUID{}).Immutable(),
 		field.UUID("appointment_id", uuid.UUID{}).Optional().Nillable().Immutable(),
+		field.UUID("issue_followup_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("schedule_revision_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("baseline_line_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("context_id", uuid.UUID{}).Optional().Nillable().Immutable(),
@@ -41,6 +42,8 @@ func (GarageDeadline) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("appointment", ServiceAppointment.Type).Field("appointment_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("issue_followup", GarageIssueFollowup.Type).Field("issue_followup_id").Unique().Immutable().
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("schedule_revision", ScheduleRuleRevision.Type).Field("schedule_revision_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("baseline_line", ServiceLine.Type).Field("baseline_line_id").Unique().Immutable().
@@ -53,12 +56,14 @@ func (GarageDeadline) Edges() []ent.Edge {
 }
 
 func (GarageDeadline) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("entity_id", "occurrence_key").Unique()}
+	return []ent.Index{index.Fields("entity_id", "occurrence_key").Unique(), index.Fields("issue_followup_id")}
 }
 
 func (GarageDeadline) Annotations() []schema.Annotation {
 	return []schema.Annotation{entsql.Checks(map[string]string{
-		"garage_deadline_source": "((appointment_id IS NULL) <> (schedule_revision_id IS NULL))",
+		"garage_deadline_source": `(CASE WHEN appointment_id IS NOT NULL THEN 1 ELSE 0 END) +
+			(CASE WHEN schedule_revision_id IS NOT NULL THEN 1 ELSE 0 END) +
+			(CASE WHEN issue_followup_id IS NOT NULL THEN 1 ELSE 0 END) = 1`,
 	})}
 }
 

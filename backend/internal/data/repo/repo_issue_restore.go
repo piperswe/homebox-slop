@@ -1,0 +1,126 @@
+package repo
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strings"
+
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+)
+
+var restoredIssueChecks = []serviceRestoreCheck{
+	{"issue or restoration item", `SELECT count(*) FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities
+		WHERE e.group_entities = ? AND (e.quantity <> 1 OR et.is_location) AND (
+		EXISTS (SELECT 1 FROM garage_issues i WHERE i.entity_id = e.id) OR
+		EXISTS (SELECT 1 FROM garage_inspection_checklists c WHERE c.entity_id = e.id) OR
+		EXISTS (SELECT 1 FROM garage_inspections r WHERE r.entity_id = e.id) OR
+		EXISTS (SELECT 1 FROM garage_restoration_projects p WHERE p.entity_id = e.id))`},
+	{"inspection references", `SELECT count(*) FROM garage_inspections i JOIN entities e ON e.id = i.entity_id
+		JOIN garage_inspection_checklists c ON c.id = i.checklist_id LEFT JOIN service_visits v ON v.id = i.visit_id
+		WHERE e.group_entities = ? AND (c.entity_id <> e.id OR c.revision < i.checklist_revision OR
+		(v.id IS NOT NULL AND (v.entity_id <> e.id OR v.group_id <> e.group_entities)))`},
+	{"issue inspection references", `SELECT count(*) FROM garage_issues i JOIN entities e ON e.id = i.entity_id
+		JOIN garage_inspections r ON r.id = i.inspection_id WHERE e.group_entities = ? AND r.entity_id <> e.id`},
+	{"issue chronology or state", `SELECT count(*) FROM garage_issues i JOIN entities e ON e.id = i.entity_id
+		WHERE e.group_entities = ? AND (
+		NOT EXISTS (SELECT 1 FROM garage_issue_transitions t WHERE t.issue_id = i.id AND t.revision = 1 AND t.state = 'open') OR
+		i.state <> (SELECT t.state FROM garage_issue_transitions t WHERE t.issue_id = i.id ORDER BY t.revision DESC LIMIT 1) OR
+		EXISTS (SELECT 1 FROM garage_issue_transitions t WHERE t.issue_id = i.id AND t.revision > i.revision) OR
+		(i.state = 'resolved' AND EXISTS (SELECT 1 FROM garage_issue_followups f WHERE f.issue_id = i.id AND f.closed_date = '')))`},
+	{"repair visit references", `SELECT count(*) FROM garage_issue_visits r JOIN garage_issues i ON i.id = r.issue_id
+		JOIN entities e ON e.id = i.entity_id JOIN service_visits v ON v.id = r.visit_id
+		WHERE e.group_entities = ? AND (v.entity_id <> e.id OR v.group_id <> e.group_entities)`},
+	{"issue reading references", `SELECT count(*) FROM garage_observations o JOIN garage_issues i ON i.id = o.issue_id
+		JOIN entities e ON e.id = i.entity_id JOIN usage_readings r ON r.id = o.reading_id JOIN usage_meters m ON m.id = r.meter_id
+		WHERE e.group_entities = ? AND m.entity_id <> e.id`},
+	{"restoration task references", `SELECT count(*) FROM garage_restoration_tasks t
+		JOIN garage_restoration_projects p ON p.id = t.project_id JOIN entities e ON e.id = p.entity_id
+		LEFT JOIN garage_issues i ON i.id = t.issue_id LEFT JOIN service_visits v ON v.id = t.visit_id
+		LEFT JOIN entities part ON part.id = t.part_id LEFT JOIN entities location ON location.id = t.location_id
+		WHERE e.group_entities = ? AND (
+		(i.id IS NOT NULL AND i.entity_id <> e.id) OR
+		(v.id IS NOT NULL AND (v.entity_id <> e.id OR v.group_id <> e.group_entities)) OR
+		(part.id IS NOT NULL AND (part.id = e.id OR part.group_entities <> e.group_entities)) OR
+		(location.id IS NOT NULL AND location.group_entities <> e.group_entities))`},
+	{"issue evidence references", `SELECT count(*) FROM garage_issue_evidences a
+		LEFT JOIN garage_observations o ON o.id = a.observation_id LEFT JOIN garage_issues i ON i.id = o.issue_id
+		LEFT JOIN garage_inspections r ON r.id = a.inspection_id LEFT JOIN garage_restoration_tasks t ON t.id = a.task_id
+		LEFT JOIN garage_restoration_projects p ON p.id = t.project_id
+		JOIN entities e ON e.id = COALESCE(i.entity_id, r.entity_id, p.entity_id)
+		JOIN attachments f ON f.id = a.attachment_id LEFT JOIN entities owner ON owner.id = f.entity_attachments
+		WHERE e.group_entities = ? AND (f.type = 'thumbnail' OR owner.id IS NULL OR owner.group_entities <> e.group_entities OR
+		(a.kind <> 'evidence' AND t.id IS NULL))`},
+}
+
+func ValidateRestoredIssues(ctx context.Context, tx *sql.Tx, dbDialect string, gid uuid.UUID) error {
+	for _, check := range restoredIssueChecks {
+		query := check.sql
+		if dbDialect == dialect.Postgres {
+			query = strings.ReplaceAll(query, "?", "$1")
+		}
+		var bad int
+		if err := tx.QueryRowContext(ctx, query, gid).Scan(&bad); err != nil {
+			return err
+		}
+		if bad != 0 {
+			return fmt.Errorf("invalid %s", check.label)
+		}
+	}
+	db := ent.NewClient(ent.Driver(entsql.NewDriver(strings.TrimSuffix(dbDialect, "3"), entsql.Conn{ExecQuerier: tx})))
+	return validateRestoredInspections(ctx, db, gid)
+}
+
+func validateRestoredInspections(ctx context.Context, db *ent.Client, gid uuid.UUID) error {
+	scope := entity.HasGroupWith(group.ID(gid))
+	checklists, err := db.GarageInspectionChecklist.Query().Where(garageinspectionchecklist.HasEntityWith(scope)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, checklist := range checklists {
+		if err := garage.ValidateInspectionChecks(checklist.Checks); err != nil {
+			return err
+		}
+	}
+	inspections, err := db.GarageInspection.Query().Where(garageinspection.HasEntityWith(scope)).All(ctx)
+	if err != nil {
+		return err
+	}
+	results := make(map[uuid.UUID][]garage.InspectionResult, len(inspections))
+	for _, report := range inspections {
+		checks := make([]garage.InspectionCheck, 0, len(report.Results))
+		answers := make([]garage.InspectionAnswer, 0, len(report.Results))
+		for _, result := range report.Results {
+			checks = append(checks, result.InspectionCheck)
+			answers = append(answers, result.InspectionAnswer)
+		}
+		if _, err := garage.InspectionResults(checks, answers); err != nil {
+			return err
+		}
+		if err := garage.IssueDate(report.Date, ""); err != nil {
+			return err
+		}
+		results[report.ID] = report.Results
+	}
+	issues, err := db.GarageIssue.Query().Where(garageissue.HasEntityWith(scope), garageissue.InspectionIDNotNil()).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, issue := range issues {
+		checks := results[*issue.InspectionID]
+		if issue.InspectionCheck == nil || *issue.InspectionCheck < 0 || *issue.InspectionCheck >= len(checks) ||
+			checks[*issue.InspectionCheck].Outcome != "fail" {
+			return fmt.Errorf("%w: issue inspection source must reference a failed check", garage.ErrIssueInput)
+		}
+	}
+	return nil
+}

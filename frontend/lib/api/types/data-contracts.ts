@@ -109,6 +109,14 @@ export enum GarageLifecycle {
   Archived = "archived",
 }
 
+export enum GarageIssueState {
+  IssueOpen = "open",
+  IssueInvestigating = "investigating",
+  IssueMonitoring = "monitoring",
+  IssueResolved = "resolved",
+  IssueReopened = "reopened",
+}
+
 export enum GarageDimension {
   Distance = "distance",
   Duration = "duration",
@@ -1190,6 +1198,17 @@ export interface GarageCounterTransition {
   unit: string;
 }
 
+export interface GarageInspectionAnswer {
+  outcome: string;
+  value: string;
+}
+
+export interface GarageInspectionCheck {
+  method: string;
+  name: string;
+  unit: string;
+}
+
 export interface GarageMeterUnit {
   dimension: GarageDimension;
   key: string;
@@ -1666,6 +1685,19 @@ export interface CoverageReport {
   items: CoverageItem[];
 }
 
+export interface CustomerIssueEvent {
+  date: Date | string;
+  kind: string;
+  state?: GarageIssueState | null;
+}
+
+export interface CustomerIssueEvidence {
+  events: CustomerIssueEvent[];
+  firstDate: string;
+  next?: IssueTimelineCursor | null;
+  state: GarageIssueState;
+}
+
 export interface DuplicateOptions {
   copyAttachments: boolean;
   copyCustomFields: boolean;
@@ -1704,7 +1736,11 @@ export interface EntityDeletionPreview {
   equipmentRoles: number;
   garageCorrections: number;
   historicalServices: number;
+  inspectionChecklists: number;
+  inspections: number;
+  issues: number;
   maintenanceEntries: number;
+  restorationProjects: number;
   scheduleConditions: number;
   scheduleContexts: number;
   schedulePlans: number;
@@ -2219,6 +2255,168 @@ export interface HistoricalServiceInput {
   totalMinor?: number | null;
 }
 
+export interface IssueChecklistInput {
+  checks: GarageInspectionCheck[];
+  expectedRevision: number;
+  name: string;
+  requestKey: string;
+}
+
+export interface IssueChecklistView {
+  checks: GarageInspectionCheck[];
+  id: string;
+  name: string;
+  revision: number;
+}
+
+export interface IssueDetail {
+  firstDate: string;
+  followups: IssueFollowupView[];
+  groupId: string;
+  id: string;
+  inspectionCheck?: number | null;
+  inspectionId?: string | null;
+  nextFollowup?: string | null;
+  nextFollowupId?: string | null;
+  nextTimeline?: IssueTimelineCursor | null;
+  revision: number;
+  severity: string;
+  state: GarageIssueState;
+  symptoms: string;
+  timeline: IssueTimelineEvent[];
+  title: string;
+}
+
+export interface IssueEdit {
+  expectedRevision: number;
+  firstDate: string;
+  inspectionCheck?: number | null;
+  inspectionId?: string | null;
+  requestKey: string;
+  severity: string;
+  symptoms: string;
+  title: string;
+}
+
+export interface IssueFollowupInput {
+  closed: boolean;
+  dueDate: string;
+  expectedRevision: number;
+  requestKey: string;
+  title: string;
+}
+
+export interface IssueFollowupView {
+  closedDate?: string | null;
+  dueDate: string;
+  id: string;
+  revision: number;
+  title: string;
+}
+
+export interface IssueInspectionInput {
+  answers: GarageInspectionAnswer[];
+  checklistId: string;
+  checklistRevision: number;
+  date: Date | string;
+  evidence: EvidenceLink[];
+  privateNotes: string;
+  requestKey: string;
+  visitId?: string | null;
+}
+
+export interface IssueInspectionResult {
+  issueId?: string | null;
+  method: string;
+  name: string;
+  outcome: string;
+  unit: string;
+  value: string;
+}
+
+export interface IssueInspectionView {
+  date: Date | string;
+  evidence: EvidenceLink[];
+  id: string;
+  name: string;
+  privateNotes?: string | null;
+  results: IssueInspectionResult[];
+  visitId?: string | null;
+}
+
+export interface IssueInspectionsPage {
+  checklists: IssueChecklistView[];
+  groupId: string;
+  inspections: IssueInspectionView[];
+  nextChecklist?: string | null;
+  nextReport?: string | null;
+}
+
+export interface IssueObservationInput {
+  codes: string[];
+  date: Date | string;
+  evidence: EvidenceLink[];
+  finding: string;
+  privateNotes: string;
+  readingId?: string | null;
+  requestKey: string;
+  source: string;
+  symptoms: string;
+}
+
+export interface IssuePage {
+  groupId: string;
+  issues: IssueSummary[];
+  nextCursor?: string | null;
+  openCount: number;
+}
+
+export interface IssueSummary {
+  firstDate: string;
+  id: string;
+  nextFollowup?: string | null;
+  revision: number;
+  severity: string;
+  state: GarageIssueState;
+  title: string;
+}
+
+export interface IssueTimelineCursor {
+  date: Date | string;
+  id: string;
+}
+
+export interface IssueTimelineEvent {
+  codes?: string[] | null;
+  date: Date | string;
+  evidence?: EvidenceLink[] | null;
+  finding?: string | null;
+  id: string;
+  kind: string;
+  privateNotes?: string | null;
+  readingId?: string | null;
+  readingUnit?: string | null;
+  readingValue?: string | null;
+  source?: string | null;
+  state?: GarageIssueState | null;
+  symptoms?: string | null;
+  title?: string | null;
+  visitId?: string | null;
+}
+
+export interface IssueTransitionInput {
+  expectedRevision: number;
+  notes: string;
+  requestKey: string;
+  state: GarageIssueState;
+}
+
+export interface IssueVisitInput {
+  notes: string;
+  requestKey: string;
+  visitId: string;
+}
+
 export interface ItemAttachment {
   createdAt: Date | string;
   id: string;
@@ -2550,6 +2748,87 @@ export interface ReconcileServiceInput {
   expectedRevision: number;
   reading?: VisitReading | null;
   requestKey: string;
+}
+
+export interface RestorationProjectInput {
+  budgetMinor?: number | null;
+  expectedRevision: number;
+  name: string;
+  privateNotes: string;
+  requestKey: string;
+  status: string;
+}
+
+export interface RestorationProjectSummary {
+  budgetCurrency?: string | null;
+  budgetMinor?: number | null;
+  id: string;
+  name: string;
+  revision: number;
+  status: string;
+}
+
+export interface RestorationProjectView {
+  budgetCurrency?: string | null;
+  budgetMinor?: number | null;
+  groupId: string;
+  id: string;
+  name: string;
+  privateNotes: string;
+  revision: number;
+  status: string;
+  tasks: RestorationTaskView[];
+}
+
+export interface RestorationProjectsPage {
+  groupId: string;
+  nextCursor?: string | null;
+  projects: RestorationProjectSummary[];
+}
+
+export interface RestorationTaskInput {
+  commitmentMinor?: number | null;
+  estimateMinor?: number | null;
+  evidence: EvidenceLink[];
+  expectedRevision: number;
+  issueId?: string | null;
+  locationId?: string | null;
+  name: string;
+  partId?: string | null;
+  partWanted: string;
+  phase: string;
+  position: number;
+  privateNotes: string;
+  progress: number;
+  requestKey: string;
+  reversal: string;
+  sourcing: string;
+  status: string;
+  storageLabel: string;
+  visitId?: string | null;
+}
+
+export interface RestorationTaskView {
+  commitmentMinor?: number | null;
+  estimateMinor?: number | null;
+  evidence: EvidenceLink[];
+  id: string;
+  issueId?: string | null;
+  locationId?: string | null;
+  name: string;
+  partId?: string | null;
+  partWanted: string;
+  phase: string;
+  planningCurrency?: string | null;
+  position: number;
+  privateNotes: string;
+  progress: number;
+  reversal: string;
+  revision: number;
+  sourcing: string;
+  status: string;
+  storageLabel: string;
+  visitId?: string | null;
 }
 
 export interface ScheduleCompletionUpdate {
@@ -3237,6 +3516,7 @@ export interface VehicleDetail {
   model: string;
   modelYear?: number | null;
   name: string;
+  openIssues: number;
   pendingMaintenance: number;
   pendingSchedules: number;
   photoId?: string | null;
@@ -3296,6 +3576,7 @@ export interface VehicleSummary {
   model: string;
   modelYear?: number | null;
   name: string;
+  openIssues: number;
 }
 
 export interface VehicleUpdate {
@@ -3341,6 +3622,10 @@ export interface SearchIndexProgress {
   experimental: boolean;
   photos: SearchIndexCounts;
   text: SearchIndexCounts;
+}
+
+export interface IssueWriteResult {
+  id: string;
 }
 
 export interface Latest {

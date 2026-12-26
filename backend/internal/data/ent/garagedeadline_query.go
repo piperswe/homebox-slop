@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuefollowup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
@@ -31,6 +32,7 @@ type GarageDeadlineQuery struct {
 	predicates           []predicate.GarageDeadline
 	withEntity           *EntityQuery
 	withAppointment      *ServiceAppointmentQuery
+	withIssueFollowup    *GarageIssueFollowupQuery
 	withScheduleRevision *ScheduleRuleRevisionQuery
 	withBaselineLine     *ServiceLineQuery
 	withContext          *ScheduleContextQuery
@@ -108,6 +110,28 @@ func (_q *GarageDeadlineQuery) QueryAppointment() *ServiceAppointmentQuery {
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, selector),
 			sqlgraph.To(serviceappointment.Table, serviceappointment.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.AppointmentTable, garagedeadline.AppointmentColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryIssueFollowup chains the current query on the "issue_followup" edge.
+func (_q *GarageDeadlineQuery) QueryIssueFollowup() *GarageIssueFollowupQuery {
+	query := (&GarageIssueFollowupClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, selector),
+			sqlgraph.To(garageissuefollowup.Table, garageissuefollowup.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.IssueFollowupTable, garagedeadline.IssueFollowupColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -397,6 +421,7 @@ func (_q *GarageDeadlineQuery) Clone() *GarageDeadlineQuery {
 		predicates:           append([]predicate.GarageDeadline{}, _q.predicates...),
 		withEntity:           _q.withEntity.Clone(),
 		withAppointment:      _q.withAppointment.Clone(),
+		withIssueFollowup:    _q.withIssueFollowup.Clone(),
 		withScheduleRevision: _q.withScheduleRevision.Clone(),
 		withBaselineLine:     _q.withBaselineLine.Clone(),
 		withContext:          _q.withContext.Clone(),
@@ -426,6 +451,17 @@ func (_q *GarageDeadlineQuery) WithAppointment(opts ...func(*ServiceAppointmentQ
 		opt(query)
 	}
 	_q.withAppointment = query
+	return _q
+}
+
+// WithIssueFollowup tells the query-builder to eager-load the nodes that are connected to
+// the "issue_followup" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *GarageDeadlineQuery) WithIssueFollowup(opts ...func(*GarageIssueFollowupQuery)) *GarageDeadlineQuery {
+	query := (&GarageIssueFollowupClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withIssueFollowup = query
 	return _q
 }
 
@@ -551,9 +587,10 @@ func (_q *GarageDeadlineQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	var (
 		nodes       = []*GarageDeadline{}
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [7]bool{
 			_q.withEntity != nil,
 			_q.withAppointment != nil,
+			_q.withIssueFollowup != nil,
 			_q.withScheduleRevision != nil,
 			_q.withBaselineLine != nil,
 			_q.withContext != nil,
@@ -587,6 +624,12 @@ func (_q *GarageDeadlineQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if query := _q.withAppointment; query != nil {
 		if err := _q.loadAppointment(ctx, query, nodes, nil,
 			func(n *GarageDeadline, e *ServiceAppointment) { n.Edges.Appointment = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withIssueFollowup; query != nil {
+		if err := _q.loadIssueFollowup(ctx, query, nodes, nil,
+			func(n *GarageDeadline, e *GarageIssueFollowup) { n.Edges.IssueFollowup = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -671,6 +714,38 @@ func (_q *GarageDeadlineQuery) loadAppointment(ctx context.Context, query *Servi
 		nodes, ok := nodeids[n.ID]
 		if !ok {
 			return fmt.Errorf(`unexpected foreign-key "appointment_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *GarageDeadlineQuery) loadIssueFollowup(ctx context.Context, query *GarageIssueFollowupQuery, nodes []*GarageDeadline, init func(*GarageDeadline), assign func(*GarageDeadline, *GarageIssueFollowup)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*GarageDeadline)
+	for i := range nodes {
+		if nodes[i].IssueFollowupID == nil {
+			continue
+		}
+		fk := *nodes[i].IssueFollowupID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(garageissuefollowup.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "issue_followup_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -837,6 +912,9 @@ func (_q *GarageDeadlineQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withAppointment != nil {
 			_spec.Node.AddColumnOnce(garagedeadline.FieldAppointmentID)
+		}
+		if _q.withIssueFollowup != nil {
+			_spec.Node.AddColumnOnce(garagedeadline.FieldIssueFollowupID)
 		}
 		if _q.withScheduleRevision != nil {
 			_spec.Node.AddColumnOnce(garagedeadline.FieldScheduleRevisionID)

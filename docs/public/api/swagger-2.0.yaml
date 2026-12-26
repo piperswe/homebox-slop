@@ -1718,6 +1718,36 @@ definitions:
     - Duration
     - Cycles
     - Volume
+  garage.InspectionAnswer:
+    properties:
+      outcome:
+        type: string
+      value:
+        type: string
+    type: object
+  garage.InspectionCheck:
+    properties:
+      method:
+        type: string
+      name:
+        type: string
+      unit:
+        type: string
+    type: object
+  garage.IssueState:
+    enum:
+    - open
+    - investigating
+    - monitoring
+    - resolved
+    - reopened
+    type: string
+    x-enum-varnames:
+    - IssueOpen
+    - IssueInvestigating
+    - IssueMonitoring
+    - IssueResolved
+    - IssueReopened
   garage.Lifecycle:
     enum:
     - active
@@ -2707,6 +2737,34 @@ definitions:
           $ref: '#/definitions/repo.CoverageItem'
         type: array
     type: object
+  repo.CustomerIssueEvent:
+    properties:
+      date:
+        type: string
+      kind:
+        type: string
+      state:
+        allOf:
+        - $ref: '#/definitions/garage.IssueState'
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.CustomerIssueEvidence:
+    properties:
+      events:
+        items:
+          $ref: '#/definitions/repo.CustomerIssueEvent'
+        type: array
+      firstDate:
+        type: string
+      next:
+        allOf:
+        - $ref: '#/definitions/repo.IssueTimelineCursor'
+        x-nullable: true
+        x-omitempty: true
+      state:
+        $ref: '#/definitions/garage.IssueState'
+    type: object
   repo.DuplicateOptions:
     properties:
       copyAttachments:
@@ -2779,7 +2837,15 @@ definitions:
         type: integer
       historicalServices:
         type: integer
+      inspectionChecklists:
+        type: integer
+      inspections:
+        type: integer
+      issues:
+        type: integer
       maintenanceEntries:
+        type: integer
+      restorationProjects:
         type: integer
       scheduleConditions:
         type: integer
@@ -3779,6 +3845,383 @@ definitions:
         x-nullable: true
         x-omitempty: true
     type: object
+  repo.IssueChecklistInput:
+    properties:
+      checks:
+        items:
+          $ref: '#/definitions/garage.InspectionCheck'
+        type: array
+      expectedRevision:
+        type: integer
+      name:
+        type: string
+      requestKey:
+        type: string
+    required:
+    - requestKey
+    type: object
+  repo.IssueChecklistView:
+    properties:
+      checks:
+        items:
+          $ref: '#/definitions/garage.InspectionCheck'
+        type: array
+      id:
+        type: string
+      name:
+        type: string
+      revision:
+        type: integer
+    type: object
+  repo.IssueDetail:
+    properties:
+      firstDate:
+        type: string
+      followups:
+        items:
+          $ref: '#/definitions/repo.IssueFollowupView'
+        type: array
+      groupId:
+        type: string
+      id:
+        type: string
+      inspectionCheck:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      inspectionId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      nextFollowup:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      nextFollowupId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      nextTimeline:
+        allOf:
+        - $ref: '#/definitions/repo.IssueTimelineCursor'
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      severity:
+        type: string
+      state:
+        $ref: '#/definitions/garage.IssueState'
+      symptoms:
+        type: string
+      timeline:
+        items:
+          $ref: '#/definitions/repo.IssueTimelineEvent'
+        type: array
+      title:
+        type: string
+    type: object
+  repo.IssueEdit:
+    properties:
+      expectedRevision:
+        type: integer
+      firstDate:
+        type: string
+      inspectionCheck:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      inspectionId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      severity:
+        type: string
+      symptoms:
+        type: string
+      title:
+        type: string
+    required:
+    - requestKey
+    type: object
+  repo.IssueFollowupInput:
+    properties:
+      closed:
+        type: boolean
+      dueDate:
+        type: string
+      expectedRevision:
+        type: integer
+      requestKey:
+        type: string
+      title:
+        type: string
+    required:
+    - requestKey
+    type: object
+  repo.IssueFollowupView:
+    properties:
+      closedDate:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dueDate:
+        type: string
+      id:
+        type: string
+      revision:
+        type: integer
+      title:
+        type: string
+    type: object
+  repo.IssueInspectionInput:
+    properties:
+      answers:
+        items:
+          $ref: '#/definitions/garage.InspectionAnswer'
+        type: array
+      checklistId:
+        type: string
+      checklistRevision:
+        type: integer
+      date:
+        type: string
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      privateNotes:
+        type: string
+      requestKey:
+        type: string
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    required:
+    - requestKey
+    type: object
+  repo.IssueInspectionResult:
+    properties:
+      issueId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      method:
+        type: string
+      name:
+        type: string
+      outcome:
+        type: string
+      unit:
+        type: string
+      value:
+        type: string
+    type: object
+  repo.IssueInspectionView:
+    properties:
+      date:
+        type: string
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      id:
+        type: string
+      name:
+        type: string
+      privateNotes:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      results:
+        items:
+          $ref: '#/definitions/repo.IssueInspectionResult'
+        type: array
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.IssueInspectionsPage:
+    properties:
+      checklists:
+        items:
+          $ref: '#/definitions/repo.IssueChecklistView'
+        type: array
+      groupId:
+        type: string
+      inspections:
+        items:
+          $ref: '#/definitions/repo.IssueInspectionView'
+        type: array
+      nextChecklist:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      nextReport:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.IssueObservationInput:
+    properties:
+      codes:
+        items:
+          type: string
+        type: array
+      date:
+        type: string
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      finding:
+        type: string
+      privateNotes:
+        type: string
+      readingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      source:
+        type: string
+      symptoms:
+        type: string
+    required:
+    - requestKey
+    type: object
+  repo.IssuePage:
+    properties:
+      groupId:
+        type: string
+      issues:
+        items:
+          $ref: '#/definitions/repo.IssueSummary'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      openCount:
+        type: integer
+    type: object
+  repo.IssueSummary:
+    properties:
+      firstDate:
+        type: string
+      id:
+        type: string
+      nextFollowup:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      severity:
+        type: string
+      state:
+        $ref: '#/definitions/garage.IssueState'
+      title:
+        type: string
+    type: object
+  repo.IssueTimelineCursor:
+    properties:
+      date:
+        type: string
+      id:
+        type: string
+    type: object
+  repo.IssueTimelineEvent:
+    properties:
+      codes:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      date:
+        type: string
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      finding:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      id:
+        type: string
+      kind:
+        type: string
+      privateNotes:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      readingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      readingUnit:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      readingValue:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      source:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      state:
+        allOf:
+        - $ref: '#/definitions/garage.IssueState'
+        x-nullable: true
+        x-omitempty: true
+      symptoms:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      title:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.IssueTransitionInput:
+    properties:
+      expectedRevision:
+        type: integer
+      notes:
+        type: string
+      requestKey:
+        type: string
+      state:
+        $ref: '#/definitions/garage.IssueState'
+    required:
+    - requestKey
+    type: object
+  repo.IssueVisitInput:
+    properties:
+      notes:
+        type: string
+      requestKey:
+        type: string
+      visitId:
+        type: string
+    required:
+    - requestKey
+    type: object
   repo.ItemAttachment:
     properties:
       createdAt:
@@ -4390,6 +4833,200 @@ definitions:
         x-omitempty: true
       requestKey:
         type: string
+    type: object
+  repo.RestorationProjectInput:
+    properties:
+      budgetMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      expectedRevision:
+        type: integer
+      name:
+        type: string
+      privateNotes:
+        type: string
+      requestKey:
+        type: string
+      status:
+        type: string
+    required:
+    - requestKey
+    type: object
+  repo.RestorationProjectSummary:
+    properties:
+      budgetCurrency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      budgetMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      id:
+        type: string
+      name:
+        type: string
+      revision:
+        type: integer
+      status:
+        type: string
+    type: object
+  repo.RestorationProjectView:
+    properties:
+      budgetCurrency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      budgetMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      groupId:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      privateNotes:
+        type: string
+      revision:
+        type: integer
+      status:
+        type: string
+      tasks:
+        items:
+          $ref: '#/definitions/repo.RestorationTaskView'
+        type: array
+    type: object
+  repo.RestorationProjectsPage:
+    properties:
+      groupId:
+        type: string
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      projects:
+        items:
+          $ref: '#/definitions/repo.RestorationProjectSummary'
+        type: array
+    type: object
+  repo.RestorationTaskInput:
+    properties:
+      commitmentMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      estimateMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      expectedRevision:
+        type: integer
+      issueId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      locationId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      partId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      partWanted:
+        type: string
+      phase:
+        type: string
+      position:
+        type: integer
+      privateNotes:
+        type: string
+      progress:
+        type: integer
+      requestKey:
+        type: string
+      reversal:
+        type: string
+      sourcing:
+        type: string
+      status:
+        type: string
+      storageLabel:
+        type: string
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    required:
+    - requestKey
+    type: object
+  repo.RestorationTaskView:
+    properties:
+      commitmentMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      estimateMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      id:
+        type: string
+      issueId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      locationId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      partId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      partWanted:
+        type: string
+      phase:
+        type: string
+      planningCurrency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      position:
+        type: integer
+      privateNotes:
+        type: string
+      progress:
+        type: integer
+      reversal:
+        type: string
+      revision:
+        type: integer
+      sourcing:
+        type: string
+      status:
+        type: string
+      storageLabel:
+        type: string
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.ScheduleCompletionUpdate:
     properties:
@@ -5806,6 +6443,8 @@ definitions:
         x-omitempty: true
       name:
         type: string
+      openIssues:
+        type: integer
       pendingMaintenance:
         type: integer
       pendingSchedules:
@@ -5920,6 +6559,8 @@ definitions:
         x-omitempty: true
       name:
         type: string
+      openIssues:
+        type: integer
     type: object
   repo.VehicleUpdate:
     properties:
@@ -6006,6 +6647,11 @@ definitions:
         $ref: '#/definitions/search.IndexCounts'
       text:
         $ref: '#/definitions/search.IndexCounts'
+    type: object
+  services.IssueWriteResult:
+    properties:
+      id:
+        type: string
     type: object
   services.Latest:
     properties:
@@ -7618,6 +8264,465 @@ paths:
       summary: Undo Service Reconciliation
       tags:
       - Garage
+  /v1/entities/{id}/inspection-checklists:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueChecklistInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Create issue checklist
+      tags:
+      - Garage
+  /v1/entities/{id}/inspection-checklists/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueChecklistInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Update issue checklist
+      tags:
+      - Garage
+  /v1/entities/{id}/inspections:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Checklist cursor
+        in: query
+        name: checklistCursor
+        type: string
+      - description: Inspection cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.IssueInspectionsPage'
+      security:
+      - Bearer: []
+      summary: List custom inspection checklists and performed inspections
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueInspectionInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Record issue inspection
+      tags:
+      - Garage
+  /v1/entities/{id}/issues:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Issue cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Only unresolved issues
+        in: query
+        name: open
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.IssuePage'
+      security:
+      - Bearer: []
+      summary: List item issues and open follow-ups
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueEdit'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Create issue
+      tags:
+      - Garage
+  /v1/entities/{id}/issues/{parentId}/followups:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Parent ID
+        in: path
+        name: parentId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueFollowupInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Create issue followup
+      tags:
+      - Garage
+  /v1/entities/{id}/issues/{parentId}/followups/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Parent ID
+        in: path
+        name: parentId
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueFollowupInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Update issue followup
+      tags:
+      - Garage
+  /v1/entities/{id}/issues/{recordId}:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Issue ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Timeline record cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Timeline date cursor
+        in: query
+        name: beforeDate
+        type: string
+      - description: Follow-up cursor
+        in: query
+        name: followupCursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.IssueDetail'
+      security:
+      - Bearer: []
+      summary: Read private issue timeline and follow-ups
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueEdit'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Update issue
+      tags:
+      - Garage
+  /v1/entities/{id}/issues/{recordId}/customer-history:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Issue ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Timeline record cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Timeline date cursor
+        in: query
+        name: beforeDate
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CustomerIssueEvidence'
+      security:
+      - Bearer: []
+      summary: Read shareable issue dates and recorded states
+      tags:
+      - Garage
+  /v1/entities/{id}/issues/{recordId}/observations:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueObservationInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Record issue observation
+      tags:
+      - Garage
+  /v1/entities/{id}/issues/{recordId}/transitions:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueTransitionInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Transition issue
+      tags:
+      - Garage
+  /v1/entities/{id}/issues/{recordId}/visits:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.IssueVisitInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Link issue visit
+      tags:
+      - Garage
   /v1/entities/{id}/maintenance:
     get:
       parameters:
@@ -8037,6 +9142,189 @@ paths:
       summary: Get the full path of an entity
       tags:
       - Entities
+  /v1/entities/{id}/restoration-projects:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Project cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.RestorationProjectsPage'
+      security:
+      - Bearer: []
+      summary: List item restoration projects
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.RestorationProjectInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Create restoration project
+      tags:
+      - Garage
+  /v1/entities/{id}/restoration-projects/{parentId}/tasks:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Parent ID
+        in: path
+        name: parentId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.RestorationTaskInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Create restoration task
+      tags:
+      - Garage
+  /v1/entities/{id}/restoration-projects/{parentId}/tasks/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Parent ID
+        in: path
+        name: parentId
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.RestorationTaskInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Update restoration task
+      tags:
+      - Garage
+  /v1/entities/{id}/restoration-projects/{recordId}:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Project ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.RestorationProjectView'
+      security:
+      - Bearer: []
+      summary: Read restoration project tasks, planned spending, and evidence
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.RestorationProjectInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.IssueWriteResult'
+      security:
+      - Bearer: []
+      summary: Update restoration project
+      tags:
+      - Garage
   /v1/entities/{id}/schedules:
     get:
       parameters:

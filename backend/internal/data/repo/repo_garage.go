@@ -192,8 +192,12 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 		return 0, err
 	}
 	schedules, err := countScheduleInventory(ctx, db, gid, entityIDs...)
+	if err != nil {
+		return 0, err
+	}
+	issues, err := countIssueInventory(ctx, db, gid, entityIDs...)
 	return corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles +
-		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments, err
+		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments + issues.total(), err
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.

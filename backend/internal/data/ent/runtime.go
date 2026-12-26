@@ -25,8 +25,18 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissueevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuefollowup"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuetransition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -960,33 +970,33 @@ func init() {
 	// garagedeadline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	garagedeadline.UpdateDefaultUpdatedAt = garagedeadlineDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// garagedeadlineDescStartingBaseline is the schema descriptor for starting_baseline field.
-	garagedeadlineDescStartingBaseline := garagedeadlineFields[6].Descriptor()
+	garagedeadlineDescStartingBaseline := garagedeadlineFields[7].Descriptor()
 	// garagedeadline.DefaultStartingBaseline holds the default value on creation for the starting_baseline field.
 	garagedeadline.DefaultStartingBaseline = garagedeadlineDescStartingBaseline.Default.(bool)
 	// garagedeadlineDescSlot is the schema descriptor for slot field.
-	garagedeadlineDescSlot := garagedeadlineFields[7].Descriptor()
+	garagedeadlineDescSlot := garagedeadlineFields[8].Descriptor()
 	// garagedeadline.DefaultSlot holds the default value on creation for the slot field.
 	garagedeadline.DefaultSlot = garagedeadlineDescSlot.Default.(int)
 	// garagedeadline.SlotValidator is a validator for the "slot" field. It is called by the builders before save.
 	garagedeadline.SlotValidator = garagedeadlineDescSlot.Validators[0].(func(int) error)
 	// garagedeadlineDescPhase is the schema descriptor for phase field.
-	garagedeadlineDescPhase := garagedeadlineFields[8].Descriptor()
+	garagedeadlineDescPhase := garagedeadlineFields[9].Descriptor()
 	// garagedeadline.DefaultPhase holds the default value on creation for the phase field.
 	garagedeadline.DefaultPhase = garagedeadlineDescPhase.Default.(string)
 	// garagedeadline.PhaseValidator is a validator for the "phase" field. It is called by the builders before save.
 	garagedeadline.PhaseValidator = garagedeadlineDescPhase.Validators[0].(func(string) error)
 	// garagedeadlineDescSession is the schema descriptor for session field.
-	garagedeadlineDescSession := garagedeadlineFields[9].Descriptor()
+	garagedeadlineDescSession := garagedeadlineFields[10].Descriptor()
 	// garagedeadline.DefaultSession holds the default value on creation for the session field.
 	garagedeadline.DefaultSession = garagedeadlineDescSession.Default.(int)
 	// garagedeadline.SessionValidator is a validator for the "session" field. It is called by the builders before save.
 	garagedeadline.SessionValidator = garagedeadlineDescSession.Validators[0].(func(int) error)
 	// garagedeadlineDescOccurrenceKey is the schema descriptor for occurrence_key field.
-	garagedeadlineDescOccurrenceKey := garagedeadlineFields[10].Descriptor()
+	garagedeadlineDescOccurrenceKey := garagedeadlineFields[11].Descriptor()
 	// garagedeadline.OccurrenceKeyValidator is a validator for the "occurrence_key" field. It is called by the builders before save.
 	garagedeadline.OccurrenceKeyValidator = garagedeadlineDescOccurrenceKey.Validators[0].(func(string) error)
 	// garagedeadlineDescQuietThroughStage is the schema descriptor for quiet_through_stage field.
-	garagedeadlineDescQuietThroughStage := garagedeadlineFields[11].Descriptor()
+	garagedeadlineDescQuietThroughStage := garagedeadlineFields[12].Descriptor()
 	// garagedeadline.DefaultQuietThroughStage holds the default value on creation for the quiet_through_stage field.
 	garagedeadline.DefaultQuietThroughStage = garagedeadlineDescQuietThroughStage.Default.(string)
 	// garagedeadline.QuietThroughStageValidator is a validator for the "quiet_through_stage" field. It is called by the builders before save.
@@ -1018,6 +1028,388 @@ func init() {
 	garagedeliveryDescID := garagedeliveryMixinFields0[0].Descriptor()
 	// garagedelivery.DefaultID holds the default value on creation for the id field.
 	garagedelivery.DefaultID = garagedeliveryDescID.Default.(func() uuid.UUID)
+	garageinspectionMixin := schema.GarageInspection{}.Mixin()
+	garageinspectionMixinFields0 := garageinspectionMixin[0].Fields()
+	_ = garageinspectionMixinFields0
+	garageinspectionFields := schema.GarageInspection{}.Fields()
+	_ = garageinspectionFields
+	// garageinspectionDescCreatedAt is the schema descriptor for created_at field.
+	garageinspectionDescCreatedAt := garageinspectionMixinFields0[1].Descriptor()
+	// garageinspection.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageinspection.DefaultCreatedAt = garageinspectionDescCreatedAt.Default.(func() time.Time)
+	// garageinspectionDescUpdatedAt is the schema descriptor for updated_at field.
+	garageinspectionDescUpdatedAt := garageinspectionMixinFields0[2].Descriptor()
+	// garageinspection.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageinspection.DefaultUpdatedAt = garageinspectionDescUpdatedAt.Default.(func() time.Time)
+	// garageinspection.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageinspection.UpdateDefaultUpdatedAt = garageinspectionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageinspectionDescChecklistRevision is the schema descriptor for checklist_revision field.
+	garageinspectionDescChecklistRevision := garageinspectionFields[3].Descriptor()
+	// garageinspection.ChecklistRevisionValidator is a validator for the "checklist_revision" field. It is called by the builders before save.
+	garageinspection.ChecklistRevisionValidator = garageinspectionDescChecklistRevision.Validators[0].(func(int) error)
+	// garageinspectionDescName is the schema descriptor for name field.
+	garageinspectionDescName := garageinspectionFields[4].Descriptor()
+	// garageinspection.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	garageinspection.NameValidator = func() func(string) error {
+		validators := garageinspectionDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageinspectionDescDate is the schema descriptor for date field.
+	garageinspectionDescDate := garageinspectionFields[5].Descriptor()
+	// garageinspection.DateValidator is a validator for the "date" field. It is called by the builders before save.
+	garageinspection.DateValidator = garageinspectionDescDate.Validators[0].(func(string) error)
+	// garageinspectionDescPrivateNotes is the schema descriptor for private_notes field.
+	garageinspectionDescPrivateNotes := garageinspectionFields[6].Descriptor()
+	// garageinspection.DefaultPrivateNotes holds the default value on creation for the private_notes field.
+	garageinspection.DefaultPrivateNotes = garageinspectionDescPrivateNotes.Default.(string)
+	// garageinspection.PrivateNotesValidator is a validator for the "private_notes" field. It is called by the builders before save.
+	garageinspection.PrivateNotesValidator = garageinspectionDescPrivateNotes.Validators[0].(func(string) error)
+	// garageinspectionDescID is the schema descriptor for id field.
+	garageinspectionDescID := garageinspectionMixinFields0[0].Descriptor()
+	// garageinspection.DefaultID holds the default value on creation for the id field.
+	garageinspection.DefaultID = garageinspectionDescID.Default.(func() uuid.UUID)
+	garageinspectionchecklistMixin := schema.GarageInspectionChecklist{}.Mixin()
+	garageinspectionchecklistMixinFields0 := garageinspectionchecklistMixin[0].Fields()
+	_ = garageinspectionchecklistMixinFields0
+	garageinspectionchecklistFields := schema.GarageInspectionChecklist{}.Fields()
+	_ = garageinspectionchecklistFields
+	// garageinspectionchecklistDescCreatedAt is the schema descriptor for created_at field.
+	garageinspectionchecklistDescCreatedAt := garageinspectionchecklistMixinFields0[1].Descriptor()
+	// garageinspectionchecklist.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageinspectionchecklist.DefaultCreatedAt = garageinspectionchecklistDescCreatedAt.Default.(func() time.Time)
+	// garageinspectionchecklistDescUpdatedAt is the schema descriptor for updated_at field.
+	garageinspectionchecklistDescUpdatedAt := garageinspectionchecklistMixinFields0[2].Descriptor()
+	// garageinspectionchecklist.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageinspectionchecklist.DefaultUpdatedAt = garageinspectionchecklistDescUpdatedAt.Default.(func() time.Time)
+	// garageinspectionchecklist.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageinspectionchecklist.UpdateDefaultUpdatedAt = garageinspectionchecklistDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageinspectionchecklistDescName is the schema descriptor for name field.
+	garageinspectionchecklistDescName := garageinspectionchecklistFields[1].Descriptor()
+	// garageinspectionchecklist.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	garageinspectionchecklist.NameValidator = func() func(string) error {
+		validators := garageinspectionchecklistDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageinspectionchecklistDescRevision is the schema descriptor for revision field.
+	garageinspectionchecklistDescRevision := garageinspectionchecklistFields[3].Descriptor()
+	// garageinspectionchecklist.DefaultRevision holds the default value on creation for the revision field.
+	garageinspectionchecklist.DefaultRevision = garageinspectionchecklistDescRevision.Default.(int)
+	// garageinspectionchecklist.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garageinspectionchecklist.RevisionValidator = garageinspectionchecklistDescRevision.Validators[0].(func(int) error)
+	// garageinspectionchecklistDescID is the schema descriptor for id field.
+	garageinspectionchecklistDescID := garageinspectionchecklistMixinFields0[0].Descriptor()
+	// garageinspectionchecklist.DefaultID holds the default value on creation for the id field.
+	garageinspectionchecklist.DefaultID = garageinspectionchecklistDescID.Default.(func() uuid.UUID)
+	garageissueMixin := schema.GarageIssue{}.Mixin()
+	garageissueMixinFields0 := garageissueMixin[0].Fields()
+	_ = garageissueMixinFields0
+	garageissueFields := schema.GarageIssue{}.Fields()
+	_ = garageissueFields
+	// garageissueDescCreatedAt is the schema descriptor for created_at field.
+	garageissueDescCreatedAt := garageissueMixinFields0[1].Descriptor()
+	// garageissue.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageissue.DefaultCreatedAt = garageissueDescCreatedAt.Default.(func() time.Time)
+	// garageissueDescUpdatedAt is the schema descriptor for updated_at field.
+	garageissueDescUpdatedAt := garageissueMixinFields0[2].Descriptor()
+	// garageissue.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageissue.DefaultUpdatedAt = garageissueDescUpdatedAt.Default.(func() time.Time)
+	// garageissue.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageissue.UpdateDefaultUpdatedAt = garageissueDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageissueDescInspectionCheck is the schema descriptor for inspection_check field.
+	garageissueDescInspectionCheck := garageissueFields[2].Descriptor()
+	// garageissue.InspectionCheckValidator is a validator for the "inspection_check" field. It is called by the builders before save.
+	garageissue.InspectionCheckValidator = garageissueDescInspectionCheck.Validators[0].(func(int) error)
+	// garageissueDescTitle is the schema descriptor for title field.
+	garageissueDescTitle := garageissueFields[3].Descriptor()
+	// garageissue.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	garageissue.TitleValidator = func() func(string) error {
+		validators := garageissueDescTitle.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(title string) error {
+			for _, fn := range fns {
+				if err := fn(title); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageissueDescSymptoms is the schema descriptor for symptoms field.
+	garageissueDescSymptoms := garageissueFields[4].Descriptor()
+	// garageissue.DefaultSymptoms holds the default value on creation for the symptoms field.
+	garageissue.DefaultSymptoms = garageissueDescSymptoms.Default.(string)
+	// garageissue.SymptomsValidator is a validator for the "symptoms" field. It is called by the builders before save.
+	garageissue.SymptomsValidator = garageissueDescSymptoms.Validators[0].(func(string) error)
+	// garageissueDescSeverity is the schema descriptor for severity field.
+	garageissueDescSeverity := garageissueFields[5].Descriptor()
+	// garageissue.SeverityValidator is a validator for the "severity" field. It is called by the builders before save.
+	garageissue.SeverityValidator = garageissueDescSeverity.Validators[0].(func(string) error)
+	// garageissueDescState is the schema descriptor for state field.
+	garageissueDescState := garageissueFields[6].Descriptor()
+	// garageissue.DefaultState holds the default value on creation for the state field.
+	garageissue.DefaultState = garageissueDescState.Default.(string)
+	// garageissue.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	garageissue.StateValidator = garageissueDescState.Validators[0].(func(string) error)
+	// garageissueDescFirstDate is the schema descriptor for first_date field.
+	garageissueDescFirstDate := garageissueFields[7].Descriptor()
+	// garageissue.DefaultFirstDate holds the default value on creation for the first_date field.
+	garageissue.DefaultFirstDate = garageissueDescFirstDate.Default.(string)
+	// garageissue.FirstDateValidator is a validator for the "first_date" field. It is called by the builders before save.
+	garageissue.FirstDateValidator = garageissueDescFirstDate.Validators[0].(func(string) error)
+	// garageissueDescRevision is the schema descriptor for revision field.
+	garageissueDescRevision := garageissueFields[8].Descriptor()
+	// garageissue.DefaultRevision holds the default value on creation for the revision field.
+	garageissue.DefaultRevision = garageissueDescRevision.Default.(int)
+	// garageissue.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garageissue.RevisionValidator = garageissueDescRevision.Validators[0].(func(int) error)
+	// garageissueDescID is the schema descriptor for id field.
+	garageissueDescID := garageissueMixinFields0[0].Descriptor()
+	// garageissue.DefaultID holds the default value on creation for the id field.
+	garageissue.DefaultID = garageissueDescID.Default.(func() uuid.UUID)
+	garageissueevidenceMixin := schema.GarageIssueEvidence{}.Mixin()
+	garageissueevidenceMixinFields0 := garageissueevidenceMixin[0].Fields()
+	_ = garageissueevidenceMixinFields0
+	garageissueevidenceFields := schema.GarageIssueEvidence{}.Fields()
+	_ = garageissueevidenceFields
+	// garageissueevidenceDescCreatedAt is the schema descriptor for created_at field.
+	garageissueevidenceDescCreatedAt := garageissueevidenceMixinFields0[1].Descriptor()
+	// garageissueevidence.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageissueevidence.DefaultCreatedAt = garageissueevidenceDescCreatedAt.Default.(func() time.Time)
+	// garageissueevidenceDescUpdatedAt is the schema descriptor for updated_at field.
+	garageissueevidenceDescUpdatedAt := garageissueevidenceMixinFields0[2].Descriptor()
+	// garageissueevidence.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageissueevidence.DefaultUpdatedAt = garageissueevidenceDescUpdatedAt.Default.(func() time.Time)
+	// garageissueevidence.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageissueevidence.UpdateDefaultUpdatedAt = garageissueevidenceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageissueevidenceDescKind is the schema descriptor for kind field.
+	garageissueevidenceDescKind := garageissueevidenceFields[4].Descriptor()
+	// garageissueevidence.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	garageissueevidence.KindValidator = garageissueevidenceDescKind.Validators[0].(func(string) error)
+	// garageissueevidenceDescID is the schema descriptor for id field.
+	garageissueevidenceDescID := garageissueevidenceMixinFields0[0].Descriptor()
+	// garageissueevidence.DefaultID holds the default value on creation for the id field.
+	garageissueevidence.DefaultID = garageissueevidenceDescID.Default.(func() uuid.UUID)
+	garageissuefollowupMixin := schema.GarageIssueFollowup{}.Mixin()
+	garageissuefollowupMixinFields0 := garageissuefollowupMixin[0].Fields()
+	_ = garageissuefollowupMixinFields0
+	garageissuefollowupFields := schema.GarageIssueFollowup{}.Fields()
+	_ = garageissuefollowupFields
+	// garageissuefollowupDescCreatedAt is the schema descriptor for created_at field.
+	garageissuefollowupDescCreatedAt := garageissuefollowupMixinFields0[1].Descriptor()
+	// garageissuefollowup.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageissuefollowup.DefaultCreatedAt = garageissuefollowupDescCreatedAt.Default.(func() time.Time)
+	// garageissuefollowupDescUpdatedAt is the schema descriptor for updated_at field.
+	garageissuefollowupDescUpdatedAt := garageissuefollowupMixinFields0[2].Descriptor()
+	// garageissuefollowup.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageissuefollowup.DefaultUpdatedAt = garageissuefollowupDescUpdatedAt.Default.(func() time.Time)
+	// garageissuefollowup.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageissuefollowup.UpdateDefaultUpdatedAt = garageissuefollowupDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageissuefollowupDescTitle is the schema descriptor for title field.
+	garageissuefollowupDescTitle := garageissuefollowupFields[1].Descriptor()
+	// garageissuefollowup.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	garageissuefollowup.TitleValidator = func() func(string) error {
+		validators := garageissuefollowupDescTitle.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(title string) error {
+			for _, fn := range fns {
+				if err := fn(title); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageissuefollowupDescDueDate is the schema descriptor for due_date field.
+	garageissuefollowupDescDueDate := garageissuefollowupFields[2].Descriptor()
+	// garageissuefollowup.DueDateValidator is a validator for the "due_date" field. It is called by the builders before save.
+	garageissuefollowup.DueDateValidator = garageissuefollowupDescDueDate.Validators[0].(func(string) error)
+	// garageissuefollowupDescClosedDate is the schema descriptor for closed_date field.
+	garageissuefollowupDescClosedDate := garageissuefollowupFields[3].Descriptor()
+	// garageissuefollowup.DefaultClosedDate holds the default value on creation for the closed_date field.
+	garageissuefollowup.DefaultClosedDate = garageissuefollowupDescClosedDate.Default.(string)
+	// garageissuefollowup.ClosedDateValidator is a validator for the "closed_date" field. It is called by the builders before save.
+	garageissuefollowup.ClosedDateValidator = garageissuefollowupDescClosedDate.Validators[0].(func(string) error)
+	// garageissuefollowupDescRevision is the schema descriptor for revision field.
+	garageissuefollowupDescRevision := garageissuefollowupFields[4].Descriptor()
+	// garageissuefollowup.DefaultRevision holds the default value on creation for the revision field.
+	garageissuefollowup.DefaultRevision = garageissuefollowupDescRevision.Default.(int)
+	// garageissuefollowup.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garageissuefollowup.RevisionValidator = garageissuefollowupDescRevision.Validators[0].(func(int) error)
+	// garageissuefollowupDescID is the schema descriptor for id field.
+	garageissuefollowupDescID := garageissuefollowupMixinFields0[0].Descriptor()
+	// garageissuefollowup.DefaultID holds the default value on creation for the id field.
+	garageissuefollowup.DefaultID = garageissuefollowupDescID.Default.(func() uuid.UUID)
+	garageissuetransitionMixin := schema.GarageIssueTransition{}.Mixin()
+	garageissuetransitionMixinFields0 := garageissuetransitionMixin[0].Fields()
+	_ = garageissuetransitionMixinFields0
+	garageissuetransitionFields := schema.GarageIssueTransition{}.Fields()
+	_ = garageissuetransitionFields
+	// garageissuetransitionDescCreatedAt is the schema descriptor for created_at field.
+	garageissuetransitionDescCreatedAt := garageissuetransitionMixinFields0[1].Descriptor()
+	// garageissuetransition.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageissuetransition.DefaultCreatedAt = garageissuetransitionDescCreatedAt.Default.(func() time.Time)
+	// garageissuetransitionDescUpdatedAt is the schema descriptor for updated_at field.
+	garageissuetransitionDescUpdatedAt := garageissuetransitionMixinFields0[2].Descriptor()
+	// garageissuetransition.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageissuetransition.DefaultUpdatedAt = garageissuetransitionDescUpdatedAt.Default.(func() time.Time)
+	// garageissuetransition.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageissuetransition.UpdateDefaultUpdatedAt = garageissuetransitionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageissuetransitionDescRevision is the schema descriptor for revision field.
+	garageissuetransitionDescRevision := garageissuetransitionFields[1].Descriptor()
+	// garageissuetransition.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garageissuetransition.RevisionValidator = garageissuetransitionDescRevision.Validators[0].(func(int) error)
+	// garageissuetransitionDescState is the schema descriptor for state field.
+	garageissuetransitionDescState := garageissuetransitionFields[2].Descriptor()
+	// garageissuetransition.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	garageissuetransition.StateValidator = garageissuetransitionDescState.Validators[0].(func(string) error)
+	// garageissuetransitionDescDate is the schema descriptor for date field.
+	garageissuetransitionDescDate := garageissuetransitionFields[3].Descriptor()
+	// garageissuetransition.DateValidator is a validator for the "date" field. It is called by the builders before save.
+	garageissuetransition.DateValidator = garageissuetransitionDescDate.Validators[0].(func(string) error)
+	// garageissuetransitionDescNotes is the schema descriptor for notes field.
+	garageissuetransitionDescNotes := garageissuetransitionFields[4].Descriptor()
+	// garageissuetransition.DefaultNotes holds the default value on creation for the notes field.
+	garageissuetransition.DefaultNotes = garageissuetransitionDescNotes.Default.(string)
+	// garageissuetransition.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	garageissuetransition.NotesValidator = garageissuetransitionDescNotes.Validators[0].(func(string) error)
+	// garageissuetransitionDescID is the schema descriptor for id field.
+	garageissuetransitionDescID := garageissuetransitionMixinFields0[0].Descriptor()
+	// garageissuetransition.DefaultID holds the default value on creation for the id field.
+	garageissuetransition.DefaultID = garageissuetransitionDescID.Default.(func() uuid.UUID)
+	garageissuevisitMixin := schema.GarageIssueVisit{}.Mixin()
+	garageissuevisitMixinFields0 := garageissuevisitMixin[0].Fields()
+	_ = garageissuevisitMixinFields0
+	garageissuevisitFields := schema.GarageIssueVisit{}.Fields()
+	_ = garageissuevisitFields
+	// garageissuevisitDescCreatedAt is the schema descriptor for created_at field.
+	garageissuevisitDescCreatedAt := garageissuevisitMixinFields0[1].Descriptor()
+	// garageissuevisit.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageissuevisit.DefaultCreatedAt = garageissuevisitDescCreatedAt.Default.(func() time.Time)
+	// garageissuevisitDescUpdatedAt is the schema descriptor for updated_at field.
+	garageissuevisitDescUpdatedAt := garageissuevisitMixinFields0[2].Descriptor()
+	// garageissuevisit.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageissuevisit.DefaultUpdatedAt = garageissuevisitDescUpdatedAt.Default.(func() time.Time)
+	// garageissuevisit.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageissuevisit.UpdateDefaultUpdatedAt = garageissuevisitDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageissuevisitDescDate is the schema descriptor for date field.
+	garageissuevisitDescDate := garageissuevisitFields[2].Descriptor()
+	// garageissuevisit.DateValidator is a validator for the "date" field. It is called by the builders before save.
+	garageissuevisit.DateValidator = garageissuevisitDescDate.Validators[0].(func(string) error)
+	// garageissuevisitDescTitle is the schema descriptor for title field.
+	garageissuevisitDescTitle := garageissuevisitFields[3].Descriptor()
+	// garageissuevisit.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	garageissuevisit.TitleValidator = func() func(string) error {
+		validators := garageissuevisitDescTitle.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(title string) error {
+			for _, fn := range fns {
+				if err := fn(title); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageissuevisitDescNotes is the schema descriptor for notes field.
+	garageissuevisitDescNotes := garageissuevisitFields[4].Descriptor()
+	// garageissuevisit.DefaultNotes holds the default value on creation for the notes field.
+	garageissuevisit.DefaultNotes = garageissuevisitDescNotes.Default.(string)
+	// garageissuevisit.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	garageissuevisit.NotesValidator = garageissuevisitDescNotes.Validators[0].(func(string) error)
+	// garageissuevisitDescID is the schema descriptor for id field.
+	garageissuevisitDescID := garageissuevisitMixinFields0[0].Descriptor()
+	// garageissuevisit.DefaultID holds the default value on creation for the id field.
+	garageissuevisit.DefaultID = garageissuevisitDescID.Default.(func() uuid.UUID)
+	garageobservationMixin := schema.GarageObservation{}.Mixin()
+	garageobservationMixinFields0 := garageobservationMixin[0].Fields()
+	_ = garageobservationMixinFields0
+	garageobservationFields := schema.GarageObservation{}.Fields()
+	_ = garageobservationFields
+	// garageobservationDescCreatedAt is the schema descriptor for created_at field.
+	garageobservationDescCreatedAt := garageobservationMixinFields0[1].Descriptor()
+	// garageobservation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageobservation.DefaultCreatedAt = garageobservationDescCreatedAt.Default.(func() time.Time)
+	// garageobservationDescUpdatedAt is the schema descriptor for updated_at field.
+	garageobservationDescUpdatedAt := garageobservationMixinFields0[2].Descriptor()
+	// garageobservation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageobservation.DefaultUpdatedAt = garageobservationDescUpdatedAt.Default.(func() time.Time)
+	// garageobservation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageobservation.UpdateDefaultUpdatedAt = garageobservationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageobservationDescDate is the schema descriptor for date field.
+	garageobservationDescDate := garageobservationFields[2].Descriptor()
+	// garageobservation.DateValidator is a validator for the "date" field. It is called by the builders before save.
+	garageobservation.DateValidator = garageobservationDescDate.Validators[0].(func(string) error)
+	// garageobservationDescSource is the schema descriptor for source field.
+	garageobservationDescSource := garageobservationFields[3].Descriptor()
+	// garageobservation.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	garageobservation.SourceValidator = func() func(string) error {
+		validators := garageobservationDescSource.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(source string) error {
+			for _, fn := range fns {
+				if err := fn(source); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageobservationDescSymptoms is the schema descriptor for symptoms field.
+	garageobservationDescSymptoms := garageobservationFields[4].Descriptor()
+	// garageobservation.DefaultSymptoms holds the default value on creation for the symptoms field.
+	garageobservation.DefaultSymptoms = garageobservationDescSymptoms.Default.(string)
+	// garageobservation.SymptomsValidator is a validator for the "symptoms" field. It is called by the builders before save.
+	garageobservation.SymptomsValidator = garageobservationDescSymptoms.Validators[0].(func(string) error)
+	// garageobservationDescFinding is the schema descriptor for finding field.
+	garageobservationDescFinding := garageobservationFields[5].Descriptor()
+	// garageobservation.DefaultFinding holds the default value on creation for the finding field.
+	garageobservation.DefaultFinding = garageobservationDescFinding.Default.(string)
+	// garageobservation.FindingValidator is a validator for the "finding" field. It is called by the builders before save.
+	garageobservation.FindingValidator = garageobservationDescFinding.Validators[0].(func(string) error)
+	// garageobservationDescPrivateNotes is the schema descriptor for private_notes field.
+	garageobservationDescPrivateNotes := garageobservationFields[6].Descriptor()
+	// garageobservation.DefaultPrivateNotes holds the default value on creation for the private_notes field.
+	garageobservation.DefaultPrivateNotes = garageobservationDescPrivateNotes.Default.(string)
+	// garageobservation.PrivateNotesValidator is a validator for the "private_notes" field. It is called by the builders before save.
+	garageobservation.PrivateNotesValidator = garageobservationDescPrivateNotes.Validators[0].(func(string) error)
+	// garageobservationDescID is the schema descriptor for id field.
+	garageobservationDescID := garageobservationMixinFields0[0].Descriptor()
+	// garageobservation.DefaultID holds the default value on creation for the id field.
+	garageobservation.DefaultID = garageobservationDescID.Default.(func() uuid.UUID)
 	garageproviderMixin := schema.GarageProvider{}.Mixin()
 	garageproviderMixinFields0 := garageproviderMixin[0].Fields()
 	_ = garageproviderMixinFields0
@@ -1106,6 +1498,186 @@ func init() {
 	garagereminderrunDescID := garagereminderrunMixinFields0[0].Descriptor()
 	// garagereminderrun.DefaultID holds the default value on creation for the id field.
 	garagereminderrun.DefaultID = garagereminderrunDescID.Default.(func() uuid.UUID)
+	garagerestorationprojectMixin := schema.GarageRestorationProject{}.Mixin()
+	garagerestorationprojectMixinFields0 := garagerestorationprojectMixin[0].Fields()
+	_ = garagerestorationprojectMixinFields0
+	garagerestorationprojectFields := schema.GarageRestorationProject{}.Fields()
+	_ = garagerestorationprojectFields
+	// garagerestorationprojectDescCreatedAt is the schema descriptor for created_at field.
+	garagerestorationprojectDescCreatedAt := garagerestorationprojectMixinFields0[1].Descriptor()
+	// garagerestorationproject.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garagerestorationproject.DefaultCreatedAt = garagerestorationprojectDescCreatedAt.Default.(func() time.Time)
+	// garagerestorationprojectDescUpdatedAt is the schema descriptor for updated_at field.
+	garagerestorationprojectDescUpdatedAt := garagerestorationprojectMixinFields0[2].Descriptor()
+	// garagerestorationproject.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garagerestorationproject.DefaultUpdatedAt = garagerestorationprojectDescUpdatedAt.Default.(func() time.Time)
+	// garagerestorationproject.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garagerestorationproject.UpdateDefaultUpdatedAt = garagerestorationprojectDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garagerestorationprojectDescName is the schema descriptor for name field.
+	garagerestorationprojectDescName := garagerestorationprojectFields[1].Descriptor()
+	// garagerestorationproject.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	garagerestorationproject.NameValidator = func() func(string) error {
+		validators := garagerestorationprojectDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagerestorationprojectDescStatus is the schema descriptor for status field.
+	garagerestorationprojectDescStatus := garagerestorationprojectFields[2].Descriptor()
+	// garagerestorationproject.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	garagerestorationproject.StatusValidator = garagerestorationprojectDescStatus.Validators[0].(func(string) error)
+	// garagerestorationprojectDescPrivateNotes is the schema descriptor for private_notes field.
+	garagerestorationprojectDescPrivateNotes := garagerestorationprojectFields[3].Descriptor()
+	// garagerestorationproject.DefaultPrivateNotes holds the default value on creation for the private_notes field.
+	garagerestorationproject.DefaultPrivateNotes = garagerestorationprojectDescPrivateNotes.Default.(string)
+	// garagerestorationproject.PrivateNotesValidator is a validator for the "private_notes" field. It is called by the builders before save.
+	garagerestorationproject.PrivateNotesValidator = garagerestorationprojectDescPrivateNotes.Validators[0].(func(string) error)
+	// garagerestorationprojectDescBudgetMinor is the schema descriptor for budget_minor field.
+	garagerestorationprojectDescBudgetMinor := garagerestorationprojectFields[4].Descriptor()
+	// garagerestorationproject.BudgetMinorValidator is a validator for the "budget_minor" field. It is called by the builders before save.
+	garagerestorationproject.BudgetMinorValidator = garagerestorationprojectDescBudgetMinor.Validators[0].(func(int64) error)
+	// garagerestorationprojectDescBudgetCurrency is the schema descriptor for budget_currency field.
+	garagerestorationprojectDescBudgetCurrency := garagerestorationprojectFields[5].Descriptor()
+	// garagerestorationproject.DefaultBudgetCurrency holds the default value on creation for the budget_currency field.
+	garagerestorationproject.DefaultBudgetCurrency = garagerestorationprojectDescBudgetCurrency.Default.(string)
+	// garagerestorationproject.BudgetCurrencyValidator is a validator for the "budget_currency" field. It is called by the builders before save.
+	garagerestorationproject.BudgetCurrencyValidator = garagerestorationprojectDescBudgetCurrency.Validators[0].(func(string) error)
+	// garagerestorationprojectDescRevision is the schema descriptor for revision field.
+	garagerestorationprojectDescRevision := garagerestorationprojectFields[6].Descriptor()
+	// garagerestorationproject.DefaultRevision holds the default value on creation for the revision field.
+	garagerestorationproject.DefaultRevision = garagerestorationprojectDescRevision.Default.(int)
+	// garagerestorationproject.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garagerestorationproject.RevisionValidator = garagerestorationprojectDescRevision.Validators[0].(func(int) error)
+	// garagerestorationprojectDescID is the schema descriptor for id field.
+	garagerestorationprojectDescID := garagerestorationprojectMixinFields0[0].Descriptor()
+	// garagerestorationproject.DefaultID holds the default value on creation for the id field.
+	garagerestorationproject.DefaultID = garagerestorationprojectDescID.Default.(func() uuid.UUID)
+	garagerestorationtaskMixin := schema.GarageRestorationTask{}.Mixin()
+	garagerestorationtaskMixinFields0 := garagerestorationtaskMixin[0].Fields()
+	_ = garagerestorationtaskMixinFields0
+	garagerestorationtaskFields := schema.GarageRestorationTask{}.Fields()
+	_ = garagerestorationtaskFields
+	// garagerestorationtaskDescCreatedAt is the schema descriptor for created_at field.
+	garagerestorationtaskDescCreatedAt := garagerestorationtaskMixinFields0[1].Descriptor()
+	// garagerestorationtask.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garagerestorationtask.DefaultCreatedAt = garagerestorationtaskDescCreatedAt.Default.(func() time.Time)
+	// garagerestorationtaskDescUpdatedAt is the schema descriptor for updated_at field.
+	garagerestorationtaskDescUpdatedAt := garagerestorationtaskMixinFields0[2].Descriptor()
+	// garagerestorationtask.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garagerestorationtask.DefaultUpdatedAt = garagerestorationtaskDescUpdatedAt.Default.(func() time.Time)
+	// garagerestorationtask.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garagerestorationtask.UpdateDefaultUpdatedAt = garagerestorationtaskDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garagerestorationtaskDescName is the schema descriptor for name field.
+	garagerestorationtaskDescName := garagerestorationtaskFields[5].Descriptor()
+	// garagerestorationtask.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	garagerestorationtask.NameValidator = func() func(string) error {
+		validators := garagerestorationtaskDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagerestorationtaskDescPosition is the schema descriptor for position field.
+	garagerestorationtaskDescPosition := garagerestorationtaskFields[6].Descriptor()
+	// garagerestorationtask.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	garagerestorationtask.PositionValidator = garagerestorationtaskDescPosition.Validators[0].(func(int) error)
+	// garagerestorationtaskDescPhase is the schema descriptor for phase field.
+	garagerestorationtaskDescPhase := garagerestorationtaskFields[7].Descriptor()
+	// garagerestorationtask.PhaseValidator is a validator for the "phase" field. It is called by the builders before save.
+	garagerestorationtask.PhaseValidator = garagerestorationtaskDescPhase.Validators[0].(func(string) error)
+	// garagerestorationtaskDescStatus is the schema descriptor for status field.
+	garagerestorationtaskDescStatus := garagerestorationtaskFields[8].Descriptor()
+	// garagerestorationtask.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	garagerestorationtask.StatusValidator = garagerestorationtaskDescStatus.Validators[0].(func(string) error)
+	// garagerestorationtaskDescProgress is the schema descriptor for progress field.
+	garagerestorationtaskDescProgress := garagerestorationtaskFields[9].Descriptor()
+	// garagerestorationtask.ProgressValidator is a validator for the "progress" field. It is called by the builders before save.
+	garagerestorationtask.ProgressValidator = func() func(int) error {
+		validators := garagerestorationtaskDescProgress.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(progress int) error {
+			for _, fn := range fns {
+				if err := fn(progress); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagerestorationtaskDescStorageLabel is the schema descriptor for storage_label field.
+	garagerestorationtaskDescStorageLabel := garagerestorationtaskFields[10].Descriptor()
+	// garagerestorationtask.DefaultStorageLabel holds the default value on creation for the storage_label field.
+	garagerestorationtask.DefaultStorageLabel = garagerestorationtaskDescStorageLabel.Default.(string)
+	// garagerestorationtask.StorageLabelValidator is a validator for the "storage_label" field. It is called by the builders before save.
+	garagerestorationtask.StorageLabelValidator = garagerestorationtaskDescStorageLabel.Validators[0].(func(string) error)
+	// garagerestorationtaskDescPartWanted is the schema descriptor for part_wanted field.
+	garagerestorationtaskDescPartWanted := garagerestorationtaskFields[11].Descriptor()
+	// garagerestorationtask.DefaultPartWanted holds the default value on creation for the part_wanted field.
+	garagerestorationtask.DefaultPartWanted = garagerestorationtaskDescPartWanted.Default.(string)
+	// garagerestorationtask.PartWantedValidator is a validator for the "part_wanted" field. It is called by the builders before save.
+	garagerestorationtask.PartWantedValidator = garagerestorationtaskDescPartWanted.Validators[0].(func(string) error)
+	// garagerestorationtaskDescSourcing is the schema descriptor for sourcing field.
+	garagerestorationtaskDescSourcing := garagerestorationtaskFields[12].Descriptor()
+	// garagerestorationtask.DefaultSourcing holds the default value on creation for the sourcing field.
+	garagerestorationtask.DefaultSourcing = garagerestorationtaskDescSourcing.Default.(string)
+	// garagerestorationtask.SourcingValidator is a validator for the "sourcing" field. It is called by the builders before save.
+	garagerestorationtask.SourcingValidator = garagerestorationtaskDescSourcing.Validators[0].(func(string) error)
+	// garagerestorationtaskDescReversal is the schema descriptor for reversal field.
+	garagerestorationtaskDescReversal := garagerestorationtaskFields[13].Descriptor()
+	// garagerestorationtask.DefaultReversal holds the default value on creation for the reversal field.
+	garagerestorationtask.DefaultReversal = garagerestorationtaskDescReversal.Default.(string)
+	// garagerestorationtask.ReversalValidator is a validator for the "reversal" field. It is called by the builders before save.
+	garagerestorationtask.ReversalValidator = garagerestorationtaskDescReversal.Validators[0].(func(string) error)
+	// garagerestorationtaskDescPrivateNotes is the schema descriptor for private_notes field.
+	garagerestorationtaskDescPrivateNotes := garagerestorationtaskFields[14].Descriptor()
+	// garagerestorationtask.DefaultPrivateNotes holds the default value on creation for the private_notes field.
+	garagerestorationtask.DefaultPrivateNotes = garagerestorationtaskDescPrivateNotes.Default.(string)
+	// garagerestorationtask.PrivateNotesValidator is a validator for the "private_notes" field. It is called by the builders before save.
+	garagerestorationtask.PrivateNotesValidator = garagerestorationtaskDescPrivateNotes.Validators[0].(func(string) error)
+	// garagerestorationtaskDescEstimateMinor is the schema descriptor for estimate_minor field.
+	garagerestorationtaskDescEstimateMinor := garagerestorationtaskFields[15].Descriptor()
+	// garagerestorationtask.EstimateMinorValidator is a validator for the "estimate_minor" field. It is called by the builders before save.
+	garagerestorationtask.EstimateMinorValidator = garagerestorationtaskDescEstimateMinor.Validators[0].(func(int64) error)
+	// garagerestorationtaskDescCommitmentMinor is the schema descriptor for commitment_minor field.
+	garagerestorationtaskDescCommitmentMinor := garagerestorationtaskFields[16].Descriptor()
+	// garagerestorationtask.CommitmentMinorValidator is a validator for the "commitment_minor" field. It is called by the builders before save.
+	garagerestorationtask.CommitmentMinorValidator = garagerestorationtaskDescCommitmentMinor.Validators[0].(func(int64) error)
+	// garagerestorationtaskDescPlanningCurrency is the schema descriptor for planning_currency field.
+	garagerestorationtaskDescPlanningCurrency := garagerestorationtaskFields[17].Descriptor()
+	// garagerestorationtask.DefaultPlanningCurrency holds the default value on creation for the planning_currency field.
+	garagerestorationtask.DefaultPlanningCurrency = garagerestorationtaskDescPlanningCurrency.Default.(string)
+	// garagerestorationtask.PlanningCurrencyValidator is a validator for the "planning_currency" field. It is called by the builders before save.
+	garagerestorationtask.PlanningCurrencyValidator = garagerestorationtaskDescPlanningCurrency.Validators[0].(func(string) error)
+	// garagerestorationtaskDescRevision is the schema descriptor for revision field.
+	garagerestorationtaskDescRevision := garagerestorationtaskFields[18].Descriptor()
+	// garagerestorationtask.DefaultRevision holds the default value on creation for the revision field.
+	garagerestorationtask.DefaultRevision = garagerestorationtaskDescRevision.Default.(int)
+	// garagerestorationtask.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garagerestorationtask.RevisionValidator = garagerestorationtaskDescRevision.Validators[0].(func(int) error)
+	// garagerestorationtaskDescID is the schema descriptor for id field.
+	garagerestorationtaskDescID := garagerestorationtaskMixinFields0[0].Descriptor()
+	// garagerestorationtask.DefaultID holds the default value on creation for the id field.
+	garagerestorationtask.DefaultID = garagerestorationtaskDescID.Default.(func() uuid.UUID)
 	groupMixin := schema.Group{}.Mixin()
 	groupMixinFields0 := groupMixin[0].Fields()
 	_ = groupMixinFields0

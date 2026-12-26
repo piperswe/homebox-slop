@@ -435,7 +435,7 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NoError(t, err)
 	manifest, err := readManifest(archive, newImportReadBudget(maxImportManifestBytes))
 	require.NoError(t, err)
-	require.Equal(t, appointmentArchiveVersion, manifest.SchemaVersion)
+	require.Equal(t, ExportSchemaVersion, manifest.SchemaVersion)
 	for _, file := range archive.File {
 		require.NotContains(t, []string{"garage_deadlines.json", "garage_deliveries.json", "garage_reminder_runs.json"}, file.Name)
 		if file.Name == "notifiers.json" {

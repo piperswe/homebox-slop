@@ -52,10 +52,30 @@ type Tx struct {
 	GarageDeadline *GarageDeadlineClient
 	// GarageDelivery is the client for interacting with the GarageDelivery builders.
 	GarageDelivery *GarageDeliveryClient
+	// GarageInspection is the client for interacting with the GarageInspection builders.
+	GarageInspection *GarageInspectionClient
+	// GarageInspectionChecklist is the client for interacting with the GarageInspectionChecklist builders.
+	GarageInspectionChecklist *GarageInspectionChecklistClient
+	// GarageIssue is the client for interacting with the GarageIssue builders.
+	GarageIssue *GarageIssueClient
+	// GarageIssueEvidence is the client for interacting with the GarageIssueEvidence builders.
+	GarageIssueEvidence *GarageIssueEvidenceClient
+	// GarageIssueFollowup is the client for interacting with the GarageIssueFollowup builders.
+	GarageIssueFollowup *GarageIssueFollowupClient
+	// GarageIssueTransition is the client for interacting with the GarageIssueTransition builders.
+	GarageIssueTransition *GarageIssueTransitionClient
+	// GarageIssueVisit is the client for interacting with the GarageIssueVisit builders.
+	GarageIssueVisit *GarageIssueVisitClient
+	// GarageObservation is the client for interacting with the GarageObservation builders.
+	GarageObservation *GarageObservationClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
 	// GarageReminderRun is the client for interacting with the GarageReminderRun builders.
 	GarageReminderRun *GarageReminderRunClient
+	// GarageRestorationProject is the client for interacting with the GarageRestorationProject builders.
+	GarageRestorationProject *GarageRestorationProjectClient
+	// GarageRestorationTask is the client for interacting with the GarageRestorationTask builders.
+	GarageRestorationTask *GarageRestorationTaskClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -279,8 +299,18 @@ func (tx *Tx) init() {
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
 	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
+	tx.GarageInspection = NewGarageInspectionClient(tx.config)
+	tx.GarageInspectionChecklist = NewGarageInspectionChecklistClient(tx.config)
+	tx.GarageIssue = NewGarageIssueClient(tx.config)
+	tx.GarageIssueEvidence = NewGarageIssueEvidenceClient(tx.config)
+	tx.GarageIssueFollowup = NewGarageIssueFollowupClient(tx.config)
+	tx.GarageIssueTransition = NewGarageIssueTransitionClient(tx.config)
+	tx.GarageIssueVisit = NewGarageIssueVisitClient(tx.config)
+	tx.GarageObservation = NewGarageObservationClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
 	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)
+	tx.GarageRestorationProject = NewGarageRestorationProjectClient(tx.config)
+	tx.GarageRestorationTask = NewGarageRestorationTaskClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)

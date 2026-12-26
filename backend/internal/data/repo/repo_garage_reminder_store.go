@@ -61,6 +61,11 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	if err != nil {
 		return dispatch, err
 	}
+	issueNotices, err := issueFollowupNotices(ctx, tx.Client(), scope.GroupID, []uuid.UUID{scope.ItemID}, snapshot.Today)
+	if err != nil {
+		return dispatch, err
+	}
+	notices = append(notices, issueNotices[scope.ItemID]...)
 	index := slices.IndexFunc(notices, func(notice reminders.Notice) bool { return notice.Selector == selector })
 	if index < 0 {
 		return dispatch, nil
@@ -164,6 +169,9 @@ func claimReminder(ctx context.Context, tx *ent.Tx, scope reminders.Scope, notic
 }
 
 func reminderSourceIdentity(key reminders.Key) string {
+	if key.IssueFollowupID != uuid.Nil {
+		return "issue-followup/" + key.IssueFollowupID.String()
+	}
 	if key.BookingID != uuid.Nil {
 		return key.BookingID.String()
 	}
@@ -182,6 +190,9 @@ func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, itemID uuid.UUID, k
 	write := tx.GarageDeadline.Create().SetEntityID(itemID).SetOccurrenceKey(serialized).SetCreatedAt(now).SetUpdatedAt(now)
 	if key.BookingID != uuid.Nil {
 		return write.SetAppointmentID(key.BookingID).Save(ctx)
+	}
+	if key.IssueFollowupID != uuid.Nil {
+		return write.SetIssueFollowupID(key.IssueFollowupID).Save(ctx)
 	}
 	write.SetScheduleRevisionID(occurrence.RevisionID).SetSlot(occurrence.Slot).SetPhase(occurrence.Phase).SetSession(occurrence.Session)
 	switch occurrence.AnchorID {

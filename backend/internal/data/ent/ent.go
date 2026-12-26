@@ -32,8 +32,18 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissueevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuefollowup"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuetransition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -150,8 +160,18 @@ func checkColumn(t, c string) error {
 			garagecorrection.Table:            garagecorrection.ValidColumn,
 			garagedeadline.Table:              garagedeadline.ValidColumn,
 			garagedelivery.Table:              garagedelivery.ValidColumn,
+			garageinspection.Table:            garageinspection.ValidColumn,
+			garageinspectionchecklist.Table:   garageinspectionchecklist.ValidColumn,
+			garageissue.Table:                 garageissue.ValidColumn,
+			garageissueevidence.Table:         garageissueevidence.ValidColumn,
+			garageissuefollowup.Table:         garageissuefollowup.ValidColumn,
+			garageissuetransition.Table:       garageissuetransition.ValidColumn,
+			garageissuevisit.Table:            garageissuevisit.ValidColumn,
+			garageobservation.Table:           garageobservation.ValidColumn,
 			garageprovider.Table:              garageprovider.ValidColumn,
 			garagereminderrun.Table:           garagereminderrun.ValidColumn,
+			garagerestorationproject.Table:    garagerestorationproject.ValidColumn,
+			garagerestorationtask.Table:       garagerestorationtask.ValidColumn,
 			group.Table:                       group.ValidColumn,
 			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
 			historicalevent.Table:             historicalevent.ValidColumn,

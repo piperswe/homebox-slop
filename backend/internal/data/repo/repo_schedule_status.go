@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
@@ -155,13 +156,15 @@ func (r *GarageRepository) ServiceUpcoming(ctx context.Context, gid, cursor uuid
 	return page, nil
 }
 
-func scheduledCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uuid.UUID, limit int) ([]*ent.Entity, error) {
-	query := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate(), func(sel *entsql.Selector) {
+func scheduledCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uuid.UUID, limit int, extra ...predicate.Entity) ([]*ent.Entity, error) {
+	hasActivePlan := func(sel *entsql.Selector) {
 		plans := entsql.Table(scheduleplan.Table)
 		sel.Where(entsql.Exists(entsql.Select(plans.C(scheduleplan.FieldID)).From(plans).Where(entsql.And(
 			entsql.ColumnsEQ(plans.C(scheduleplan.FieldEntityID), sel.C(entity.FieldID)), entsql.EQ(plans.C(scheduleplan.FieldEnabled), true),
 		))))
-	})
+	}
+	sources := append([]predicate.Entity{hasActivePlan}, extra...)
+	query := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate(), entity.Or(sources...))
 	if cursor != uuid.Nil {
 		query.Where(entity.IDGT(cursor))
 	}

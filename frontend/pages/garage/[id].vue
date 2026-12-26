@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
@@ -264,6 +265,19 @@
         {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
       </p>
 
+      <IssueWorkspace
+        v-if="detail.profile || detail.canEnable"
+        :key="`${detail.groupId}-${id}`"
+        :group-id="detail.groupId"
+        :item-id="id"
+        :currency="detail.currency"
+        :can-write="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
+        @count="
+          value => {
+            if (detail) detail.openIssues = value;
+          }
+        "
+      />
       <SchedulePanel v-if="detail.profile" ref="schedulePanel" :item-id="id" />
       <MeterPanel
         v-if="detail.profile"

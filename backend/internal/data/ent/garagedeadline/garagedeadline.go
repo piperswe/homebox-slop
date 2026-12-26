@@ -23,6 +23,8 @@ const (
 	FieldEntityID = "entity_id"
 	// FieldAppointmentID holds the string denoting the appointment_id field in the database.
 	FieldAppointmentID = "appointment_id"
+	// FieldIssueFollowupID holds the string denoting the issue_followup_id field in the database.
+	FieldIssueFollowupID = "issue_followup_id"
 	// FieldScheduleRevisionID holds the string denoting the schedule_revision_id field in the database.
 	FieldScheduleRevisionID = "schedule_revision_id"
 	// FieldBaselineLineID holds the string denoting the baseline_line_id field in the database.
@@ -47,6 +49,8 @@ const (
 	EdgeEntity = "entity"
 	// EdgeAppointment holds the string denoting the appointment edge name in mutations.
 	EdgeAppointment = "appointment"
+	// EdgeIssueFollowup holds the string denoting the issue_followup edge name in mutations.
+	EdgeIssueFollowup = "issue_followup"
 	// EdgeScheduleRevision holds the string denoting the schedule_revision edge name in mutations.
 	EdgeScheduleRevision = "schedule_revision"
 	// EdgeBaselineLine holds the string denoting the baseline_line edge name in mutations.
@@ -71,6 +75,13 @@ const (
 	AppointmentInverseTable = "service_appointments"
 	// AppointmentColumn is the table column denoting the appointment relation/edge.
 	AppointmentColumn = "appointment_id"
+	// IssueFollowupTable is the table that holds the issue_followup relation/edge.
+	IssueFollowupTable = "garage_deadlines"
+	// IssueFollowupInverseTable is the table name for the GarageIssueFollowup entity.
+	// It exists in this package in order to avoid circular dependency with the "garageissuefollowup" package.
+	IssueFollowupInverseTable = "garage_issue_followups"
+	// IssueFollowupColumn is the table column denoting the issue_followup relation/edge.
+	IssueFollowupColumn = "issue_followup_id"
 	// ScheduleRevisionTable is the table that holds the schedule_revision relation/edge.
 	ScheduleRevisionTable = "garage_deadlines"
 	// ScheduleRevisionInverseTable is the table name for the ScheduleRuleRevision entity.
@@ -108,6 +119,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldEntityID,
 	FieldAppointmentID,
+	FieldIssueFollowupID,
 	FieldScheduleRevisionID,
 	FieldBaselineLineID,
 	FieldContextID,
@@ -189,6 +201,11 @@ func ByAppointmentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAppointmentID, opts...).ToFunc()
 }
 
+// ByIssueFollowupID orders the results by the issue_followup_id field.
+func ByIssueFollowupID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIssueFollowupID, opts...).ToFunc()
+}
+
 // ByScheduleRevisionID orders the results by the schedule_revision_id field.
 func ByScheduleRevisionID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldScheduleRevisionID, opts...).ToFunc()
@@ -253,6 +270,13 @@ func ByAppointmentField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByIssueFollowupField orders the results by issue_followup field.
+func ByIssueFollowupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newIssueFollowupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByScheduleRevisionField orders the results by schedule_revision field.
 func ByScheduleRevisionField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -292,6 +316,13 @@ func newAppointmentStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AppointmentInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, AppointmentTable, AppointmentColumn),
+	)
+}
+func newIssueFollowupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(IssueFollowupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, IssueFollowupTable, IssueFollowupColumn),
 	)
 }
 func newScheduleRevisionStep() *sqlgraph.Step {

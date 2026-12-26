@@ -104,3 +104,23 @@ Use `GET /api/v1/garage/catalog/identities` to browse sourced identities. The it
 The matching MCP tools are `vehicles_catalog_identities`, `vehicles_catalog_match`, `vehicles_catalog_preview`, `vehicles_catalog_adopt` and `vehicles_catalog_observe`. Reads and preview use the selected collection’s inventory read scope. Apply and observations require inventory write scope.
 
 Operators can set `HBOX_GARAGE_CATALOG_PATH` to a local JSON file with catalog schema 1 and namespace `local`. Rule keys use the `local.` prefix. Use the bundled JSON as a schema reference, provide original citations, and omit the Homebox review fields on local sources. Bump a rule’s revision when changing its factual scope or values. Homebox validates the file at startup and labels its guidance as local. It rejects malformed, overlapping, unbounded or unsupported rules. The base server continues to use its bundled catalog when the path is unset.
+
+## Track issues and inspections
+
+Open **Issues and restoration** on the Garage item. Add an issue with the symptoms, severity and first known occurrence. Attach observations as the problem recurs. An observation can include a technician’s finding, diagnostic codes, an existing meter reading and evidence files. Use the issue timeline to review the sequence of findings and attempts.
+
+Use **Link repair visit** to associate work already recorded in Maintenance. If one visit addressed two problems, link the same visit to both issues. The invoice and its existing allocations provide the cost. After verifying the repair, explicitly change the issue to **Resolved** and record the reason. If the problem recurs, reopen it. Previous attempts remain in the timeline even if the original service visit is later removed.
+
+Under **Inspections**, create a checklist and supply a unit for each measured check. A check can include its measurement method. Record each outcome as pass, fail or not checked. The performed inspection retains the checklist and measurements used that day. Review a failed check and confirm a new issue when it warrants tracking. A statutory inspection renewal remains in the ownership records.
+
+Open an issue to schedule a follow-up in the collection’s time zone. Rescheduling keeps the same reminder occurrence. Closing a follow-up or resolving its issue removes the prompt and retains delivery history. The enabled collection and normal Garage reminder settings govern delivery.
+
+Use **Customer history preview** to review shareable dates and states. Technician notes, linked files and fault codes stay in the private timeline. Full collection archives preserve private notes for recovery.
+
+## Plan restoration work
+
+Open **Restoration** and create a project. Projects may have an independent budget and need no linked fault. Order tasks through teardown, storage, sourcing, work, reassembly and verification. Record progress and blocked tasks as work changes. Use the task’s storage location and label for retained originals, and record wanted parts and sourcing separately. Link original and replacement evidence as before and after files and record how a change can be reversed.
+
+A project or task can link existing issues and visits. Budget, estimate and commitment values are plans. Actual costs come from the recorded service visit or invoice allocation. Storing, reusing and refitting an original does not create another expense.
+
+The Garage issue, inspection and restoration REST resources are rooted at `/api/v1/entities/{id}`. Use `vehicles_open_issues` for unresolved issues and follow-up dates, and `vehicles_issue_evidence` for the customer-safe timeline in MCP. Writes require inventory write access, a retry key and the current revision when editing. Collection archive version 12 preserves the M9 history, evidence and project references and remaps them in a new collection. Backup files contain private data. Restored reminders remain paused until reviewed.

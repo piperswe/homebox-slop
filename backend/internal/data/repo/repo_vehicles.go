@@ -38,6 +38,7 @@ type VehicleSummary struct {
 	Manufacturer string           `json:"manufacturer"`
 	Model        string           `json:"model"`
 	Kind         string           `json:"kind,omitempty"      extensions:"x-nullable,x-omitempty"`
+	OpenIssues   int              `json:"openIssues"`
 	ModelYear    *int             `json:"modelYear,omitempty" extensions:"x-nullable,x-omitempty"`
 	Lifecycle    garage.Lifecycle `json:"lifecycle"`
 }

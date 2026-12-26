@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuefollowup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
@@ -71,6 +72,20 @@ func (_c *GarageDeadlineCreate) SetAppointmentID(v uuid.UUID) *GarageDeadlineCre
 func (_c *GarageDeadlineCreate) SetNillableAppointmentID(v *uuid.UUID) *GarageDeadlineCreate {
 	if v != nil {
 		_c.SetAppointmentID(*v)
+	}
+	return _c
+}
+
+// SetIssueFollowupID sets the "issue_followup_id" field.
+func (_c *GarageDeadlineCreate) SetIssueFollowupID(v uuid.UUID) *GarageDeadlineCreate {
+	_c.mutation.SetIssueFollowupID(v)
+	return _c
+}
+
+// SetNillableIssueFollowupID sets the "issue_followup_id" field if the given value is not nil.
+func (_c *GarageDeadlineCreate) SetNillableIssueFollowupID(v *uuid.UUID) *GarageDeadlineCreate {
+	if v != nil {
+		_c.SetIssueFollowupID(*v)
 	}
 	return _c
 }
@@ -229,6 +244,11 @@ func (_c *GarageDeadlineCreate) SetEntity(v *Entity) *GarageDeadlineCreate {
 // SetAppointment sets the "appointment" edge to the ServiceAppointment entity.
 func (_c *GarageDeadlineCreate) SetAppointment(v *ServiceAppointment) *GarageDeadlineCreate {
 	return _c.SetAppointmentID(v.ID)
+}
+
+// SetIssueFollowup sets the "issue_followup" edge to the GarageIssueFollowup entity.
+func (_c *GarageDeadlineCreate) SetIssueFollowup(v *GarageIssueFollowup) *GarageDeadlineCreate {
+	return _c.SetIssueFollowupID(v.ID)
 }
 
 // SetScheduleRevision sets the "schedule_revision" edge to the ScheduleRuleRevision entity.
@@ -476,6 +496,23 @@ func (_c *GarageDeadlineCreate) createSpec() (*GarageDeadline, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.AppointmentID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.IssueFollowupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagedeadline.IssueFollowupTable,
+			Columns: []string{garagedeadline.IssueFollowupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garageissuefollowup.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.IssueFollowupID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ScheduleRevisionIDs(); len(nodes) > 0 {
