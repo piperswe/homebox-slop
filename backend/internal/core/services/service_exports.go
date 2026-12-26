@@ -32,7 +32,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = appointmentArchiveVersion
+const ExportSchemaVersion = captureArchiveVersion
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -147,7 +147,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append(append(append(append(append([]tableSpec{
+var exportTables = append(append(append(append(append(append([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -254,7 +254,7 @@ var exportTables = append(append(append(append(append([]tableSpec{
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...), serviceArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...)
+}, usageArchiveTables...), serviceArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...), captureArchiveTables...)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1123,6 +1123,11 @@ func (s *ExportService) finishGarageRestore(ctx context.Context, tx *sql.Tx, gid
 	if version >= appointmentArchiveVersion {
 		if err := repo.ValidateRestoredAppointments(ctx, tx, s.dialect, gid); err != nil {
 			return fmt.Errorf("restore service appointments: %w", err)
+		}
+	}
+	if version >= captureArchiveVersion {
+		if err := validateRestoredCapture(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore capture provenance: %w", err)
 		}
 	}
 	if err := repo.MarkRestoredReminderReview(ctx, tx, s.dialect, gid, time.Now().UTC()); err != nil {

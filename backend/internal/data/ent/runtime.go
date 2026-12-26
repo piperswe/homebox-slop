@@ -11,6 +11,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -208,6 +210,92 @@ func init() {
 	authtokensDescID := authtokensMixinFields0[0].Descriptor()
 	// authtokens.DefaultID holds the default value on creation for the id field.
 	authtokens.DefaultID = authtokensDescID.Default.(func() uuid.UUID)
+	capturedraftMixin := schema.CaptureDraft{}.Mixin()
+	capturedraftMixinFields0 := capturedraftMixin[0].Fields()
+	_ = capturedraftMixinFields0
+	capturedraftFields := schema.CaptureDraft{}.Fields()
+	_ = capturedraftFields
+	// capturedraftDescCreatedAt is the schema descriptor for created_at field.
+	capturedraftDescCreatedAt := capturedraftMixinFields0[1].Descriptor()
+	// capturedraft.DefaultCreatedAt holds the default value on creation for the created_at field.
+	capturedraft.DefaultCreatedAt = capturedraftDescCreatedAt.Default.(func() time.Time)
+	// capturedraftDescUpdatedAt is the schema descriptor for updated_at field.
+	capturedraftDescUpdatedAt := capturedraftMixinFields0[2].Descriptor()
+	// capturedraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	capturedraft.DefaultUpdatedAt = capturedraftDescUpdatedAt.Default.(func() time.Time)
+	// capturedraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	capturedraft.UpdateDefaultUpdatedAt = capturedraftDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// capturedraftDescDigest is the schema descriptor for digest field.
+	capturedraftDescDigest := capturedraftFields[3].Descriptor()
+	// capturedraft.DigestValidator is a validator for the "digest" field. It is called by the builders before save.
+	capturedraft.DigestValidator = capturedraftDescDigest.Validators[0].(func(string) error)
+	// capturedraftDescModel is the schema descriptor for model field.
+	capturedraftDescModel := capturedraftFields[4].Descriptor()
+	// capturedraft.DefaultModel holds the default value on creation for the model field.
+	capturedraft.DefaultModel = capturedraftDescModel.Default.(string)
+	// capturedraft.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	capturedraft.ModelValidator = capturedraftDescModel.Validators[0].(func(string) error)
+	// capturedraftDescProvider is the schema descriptor for provider field.
+	capturedraftDescProvider := capturedraftFields[5].Descriptor()
+	// capturedraft.DefaultProvider holds the default value on creation for the provider field.
+	capturedraft.DefaultProvider = capturedraftDescProvider.Default.(string)
+	// capturedraft.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
+	capturedraft.ProviderValidator = capturedraftDescProvider.Validators[0].(func(string) error)
+	// capturedraftDescTask is the schema descriptor for task field.
+	capturedraftDescTask := capturedraftFields[6].Descriptor()
+	// capturedraft.TaskValidator is a validator for the "task" field. It is called by the builders before save.
+	capturedraft.TaskValidator = capturedraftDescTask.Validators[0].(func(string) error)
+	// capturedraftDescID is the schema descriptor for id field.
+	capturedraftDescID := capturedraftMixinFields0[0].Descriptor()
+	// capturedraft.DefaultID holds the default value on creation for the id field.
+	capturedraft.DefaultID = capturedraftDescID.Default.(func() uuid.UUID)
+	capturesourceMixin := schema.CaptureSource{}.Mixin()
+	capturesourceMixinFields0 := capturesourceMixin[0].Fields()
+	_ = capturesourceMixinFields0
+	capturesourceFields := schema.CaptureSource{}.Fields()
+	_ = capturesourceFields
+	// capturesourceDescCreatedAt is the schema descriptor for created_at field.
+	capturesourceDescCreatedAt := capturesourceMixinFields0[1].Descriptor()
+	// capturesource.DefaultCreatedAt holds the default value on creation for the created_at field.
+	capturesource.DefaultCreatedAt = capturesourceDescCreatedAt.Default.(func() time.Time)
+	// capturesourceDescUpdatedAt is the schema descriptor for updated_at field.
+	capturesourceDescUpdatedAt := capturesourceMixinFields0[2].Descriptor()
+	// capturesource.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	capturesource.DefaultUpdatedAt = capturesourceDescUpdatedAt.Default.(func() time.Time)
+	// capturesource.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	capturesource.UpdateDefaultUpdatedAt = capturesourceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// capturesourceDescDigest is the schema descriptor for digest field.
+	capturesourceDescDigest := capturesourceFields[6].Descriptor()
+	// capturesource.DigestValidator is a validator for the "digest" field. It is called by the builders before save.
+	capturesource.DigestValidator = capturesourceDescDigest.Validators[0].(func(string) error)
+	// capturesourceDescSourceKey is the schema descriptor for source_key field.
+	capturesourceDescSourceKey := capturesourceFields[7].Descriptor()
+	// capturesource.SourceKeyValidator is a validator for the "source_key" field. It is called by the builders before save.
+	capturesource.SourceKeyValidator = capturesourceDescSourceKey.Validators[0].(func(string) error)
+	// capturesourceDescTask is the schema descriptor for task field.
+	capturesourceDescTask := capturesourceFields[8].Descriptor()
+	// capturesource.TaskValidator is a validator for the "task" field. It is called by the builders before save.
+	capturesource.TaskValidator = capturesourceDescTask.Validators[0].(func(string) error)
+	// capturesourceDescProvider is the schema descriptor for provider field.
+	capturesourceDescProvider := capturesourceFields[9].Descriptor()
+	// capturesource.DefaultProvider holds the default value on creation for the provider field.
+	capturesource.DefaultProvider = capturesourceDescProvider.Default.(string)
+	// capturesource.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
+	capturesource.ProviderValidator = capturesourceDescProvider.Validators[0].(func(string) error)
+	// capturesourceDescModel is the schema descriptor for model field.
+	capturesourceDescModel := capturesourceFields[10].Descriptor()
+	// capturesource.DefaultModel holds the default value on creation for the model field.
+	capturesource.DefaultModel = capturesourceDescModel.Default.(string)
+	// capturesource.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	capturesource.ModelValidator = capturesourceDescModel.Validators[0].(func(string) error)
+	// capturesourceDescSourceLocation is the schema descriptor for source_location field.
+	capturesourceDescSourceLocation := capturesourceFields[11].Descriptor()
+	// capturesource.SourceLocationValidator is a validator for the "source_location" field. It is called by the builders before save.
+	capturesource.SourceLocationValidator = capturesourceDescSourceLocation.Validators[0].(func(string) error)
+	// capturesourceDescID is the schema descriptor for id field.
+	capturesourceDescID := capturesourceMixinFields0[0].Descriptor()
+	// capturesource.DefaultID holds the default value on creation for the id field.
+	capturesource.DefaultID = capturesourceDescID.Default.(func() uuid.UUID)
 	catalogcomponentobservationMixin := schema.CatalogComponentObservation{}.Mixin()
 	catalogcomponentobservationMixinFields0 := catalogcomponentobservationMixin[0].Fields()
 	_ = catalogcomponentobservationMixinFields0

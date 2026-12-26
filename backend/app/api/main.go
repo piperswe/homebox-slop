@@ -21,6 +21,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/analytics"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/otel"
@@ -203,12 +204,17 @@ func run(cfg *config.Config) error {
 	if err != nil {
 		return fmt.Errorf("load Garage maintenance catalog: %w", err)
 	}
+	var captureLimits *embed.InferenceLimits
+	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
+		captureLimits = embedding.InferenceLimits()
+	}
 	app.services = services.New(
 		app.repos,
 		services.WithAutoIncrementAssetID(cfg.Options.AutoIncrementAssetID),
 		services.WithCurrencies(currencyData),
 		services.WithNotifierConfig(&cfg.Notifier),
 		services.WithGarageConfig(cfg.Garage),
+		services.WithCaptureProviderConfig(cfg.Search.Embedding, captureLimits),
 		services.WithScheduleCatalog(maintenanceCatalog),
 		services.WithExportPlumbing(app.bus, app.db, cfg.Storage, cfg.Database.PubSubConnString, sqlDialect),
 		services.WithMailer(&app.mailer),

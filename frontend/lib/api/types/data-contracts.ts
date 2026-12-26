@@ -161,6 +161,26 @@ export enum AttachmentType {
   TypeVideo = "video",
 }
 
+export interface CaptureCSVRow {
+  date: Date | string;
+  kind: string;
+  notes: string;
+  number: number;
+  order: number;
+  problems: string[];
+  sourceId: string;
+  title: string;
+  unit: string;
+  value: string;
+}
+
+export interface CaptureField {
+  kind: string;
+  page: number;
+  uncertain: boolean;
+  value: string;
+}
+
 export interface CatalogComponent {
   assembly: string;
   make: string;
@@ -279,6 +299,12 @@ export interface CatalogVehicle {
   model: string;
   profile: Record<string, string>;
   year: number;
+}
+
+export interface ConfigCaptureModel {
+  model: string;
+  provider: string;
+  vision: boolean;
 }
 
 export interface CurrenciesCurrency {
@@ -1553,6 +1579,15 @@ export interface BarcodeProduct {
   /** Extras */
   notes: string;
   search_engine_name: string;
+}
+
+export interface CaptureDraftSummary {
+  attachmentId: string;
+  expiresAt: Date | string;
+  id: string;
+  model: string;
+  provider: string;
+  task: string;
 }
 
 export interface CatalogAdoptionInput {
@@ -3341,6 +3376,89 @@ export interface SearchIndexProgress {
   experimental: boolean;
   photos: SearchIndexCounts;
   text: SearchIndexCounts;
+}
+
+export interface CaptureAcceptance {
+  confirmationId: string;
+  count: number;
+}
+
+export interface CaptureAppointmentDecision {
+  expectedRevision: number;
+  id: string;
+  performed: AppointmentPerformedWork[];
+  requestKey: string;
+  visit: ServiceVisitInput;
+}
+
+export interface CaptureCSVInput {
+  attachmentId: string;
+  mapping: Record<string, string>;
+}
+
+export interface CaptureConfirmation {
+  decisions: CaptureDecision[];
+  requestKey: string;
+  reviewed: boolean;
+}
+
+export interface CaptureDecision {
+  appointment?: CaptureAppointmentDecision | null;
+  history?: HistoricalServiceInput | null;
+  reading?: GarageUsageObservation | null;
+  /** Row is the original CSV line number. Document decisions use zero. */
+  row: number;
+  visit?: ServiceVisitInput | null;
+}
+
+export interface CaptureDraftView {
+  attachmentId: string;
+  csvRows: CaptureCSVRow[];
+  expiresAt: Date | string;
+  fields: CaptureField[];
+  headers: string[];
+  id: string;
+  model: string;
+  pages: number[];
+  provider: string;
+  task: string;
+  warnings: string[];
+}
+
+export interface CaptureOptions {
+  invoice: ConfigCaptureModel[];
+  odometer: ConfigCaptureModel[];
+  template: string;
+}
+
+export interface CapturePreview {
+  attachmentId: string;
+  imagePages: number[];
+  model: string;
+  pageCount: number;
+  pages: number[];
+  provider: string;
+  sourceTitle: string;
+  task: string;
+  textPages: number[];
+  token: string;
+}
+
+export interface CaptureRun {
+  attachmentId: string;
+  consent: boolean;
+  model: string;
+  pages: number[];
+  provider: string;
+  task: string;
+  token: string;
+}
+
+export interface CaptureSelection {
+  attachmentId: string;
+  model: string;
+  pages: number[];
+  task: string;
 }
 
 export interface Latest {

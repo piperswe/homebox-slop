@@ -18,6 +18,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -89,6 +91,8 @@ const (
 	TypeAttachmentExportPin         = "AttachmentExportPin"
 	TypeAuthRoles                   = "AuthRoles"
 	TypeAuthTokens                  = "AuthTokens"
+	TypeCaptureDraft                = "CaptureDraft"
+	TypeCaptureSource               = "CaptureSource"
 	TypeCatalogComponentObservation = "CatalogComponentObservation"
 	TypeCatalogObservationLine      = "CatalogObservationLine"
 	TypeEntity                      = "Entity"
@@ -3751,6 +3755,2421 @@ func (m *AuthTokensMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown AuthTokens edge %s", name)
+}
+
+// CaptureDraftMutation represents an operation that mutates the CaptureDraft nodes in the graph.
+type CaptureDraftMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	digest            *string
+	model             *string
+	provider          *string
+	task              *string
+	payload           *string
+	expires_at        *time.Time
+	clearedFields     map[string]struct{}
+	group             *uuid.UUID
+	clearedgroup      bool
+	entity            *uuid.UUID
+	clearedentity     bool
+	attachment        *uuid.UUID
+	clearedattachment bool
+	done              bool
+	oldValue          func(context.Context) (*CaptureDraft, error)
+	predicates        []predicate.CaptureDraft
+}
+
+var _ ent.Mutation = (*CaptureDraftMutation)(nil)
+
+// capturedraftOption allows management of the mutation configuration using functional options.
+type capturedraftOption func(*CaptureDraftMutation)
+
+// newCaptureDraftMutation creates new mutation for the CaptureDraft entity.
+func newCaptureDraftMutation(c config, op Op, opts ...capturedraftOption) *CaptureDraftMutation {
+	m := &CaptureDraftMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCaptureDraft,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCaptureDraftID sets the ID field of the mutation.
+func withCaptureDraftID(id uuid.UUID) capturedraftOption {
+	return func(m *CaptureDraftMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CaptureDraft
+		)
+		m.oldValue = func(ctx context.Context) (*CaptureDraft, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CaptureDraft.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCaptureDraft sets the old CaptureDraft of the mutation.
+func withCaptureDraft(node *CaptureDraft) capturedraftOption {
+	return func(m *CaptureDraftMutation) {
+		m.oldValue = func(context.Context) (*CaptureDraft, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CaptureDraftMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CaptureDraftMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CaptureDraft entities.
+func (m *CaptureDraftMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CaptureDraftMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CaptureDraftMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CaptureDraft.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CaptureDraftMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CaptureDraftMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CaptureDraftMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CaptureDraftMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CaptureDraftMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CaptureDraftMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CaptureDraftMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CaptureDraftMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CaptureDraftMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *CaptureDraftMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *CaptureDraftMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *CaptureDraftMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetAttachmentID sets the "attachment_id" field.
+func (m *CaptureDraftMutation) SetAttachmentID(u uuid.UUID) {
+	m.attachment = &u
+}
+
+// AttachmentID returns the value of the "attachment_id" field in the mutation.
+func (m *CaptureDraftMutation) AttachmentID() (r uuid.UUID, exists bool) {
+	v := m.attachment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttachmentID returns the old "attachment_id" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldAttachmentID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttachmentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttachmentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttachmentID: %w", err)
+	}
+	return oldValue.AttachmentID, nil
+}
+
+// ResetAttachmentID resets all changes to the "attachment_id" field.
+func (m *CaptureDraftMutation) ResetAttachmentID() {
+	m.attachment = nil
+}
+
+// SetDigest sets the "digest" field.
+func (m *CaptureDraftMutation) SetDigest(s string) {
+	m.digest = &s
+}
+
+// Digest returns the value of the "digest" field in the mutation.
+func (m *CaptureDraftMutation) Digest() (r string, exists bool) {
+	v := m.digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDigest returns the old "digest" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldDigest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDigest: %w", err)
+	}
+	return oldValue.Digest, nil
+}
+
+// ResetDigest resets all changes to the "digest" field.
+func (m *CaptureDraftMutation) ResetDigest() {
+	m.digest = nil
+}
+
+// SetModel sets the "model" field.
+func (m *CaptureDraftMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *CaptureDraftMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *CaptureDraftMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetProvider sets the "provider" field.
+func (m *CaptureDraftMutation) SetProvider(s string) {
+	m.provider = &s
+}
+
+// Provider returns the value of the "provider" field in the mutation.
+func (m *CaptureDraftMutation) Provider() (r string, exists bool) {
+	v := m.provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProvider returns the old "provider" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldProvider(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProvider is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProvider requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProvider: %w", err)
+	}
+	return oldValue.Provider, nil
+}
+
+// ResetProvider resets all changes to the "provider" field.
+func (m *CaptureDraftMutation) ResetProvider() {
+	m.provider = nil
+}
+
+// SetTask sets the "task" field.
+func (m *CaptureDraftMutation) SetTask(s string) {
+	m.task = &s
+}
+
+// Task returns the value of the "task" field in the mutation.
+func (m *CaptureDraftMutation) Task() (r string, exists bool) {
+	v := m.task
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTask returns the old "task" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldTask(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTask is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTask requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTask: %w", err)
+	}
+	return oldValue.Task, nil
+}
+
+// ResetTask resets all changes to the "task" field.
+func (m *CaptureDraftMutation) ResetTask() {
+	m.task = nil
+}
+
+// SetPayload sets the "payload" field.
+func (m *CaptureDraftMutation) SetPayload(s string) {
+	m.payload = &s
+}
+
+// Payload returns the value of the "payload" field in the mutation.
+func (m *CaptureDraftMutation) Payload() (r string, exists bool) {
+	v := m.payload
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPayload returns the old "payload" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldPayload(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPayload is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPayload requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPayload: %w", err)
+	}
+	return oldValue.Payload, nil
+}
+
+// ResetPayload resets all changes to the "payload" field.
+func (m *CaptureDraftMutation) ResetPayload() {
+	m.payload = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *CaptureDraftMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *CaptureDraftMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the CaptureDraft entity.
+// If the CaptureDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureDraftMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *CaptureDraftMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CaptureDraftMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[capturedraft.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CaptureDraftMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CaptureDraftMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CaptureDraftMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *CaptureDraftMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[capturedraft.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *CaptureDraftMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *CaptureDraftMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *CaptureDraftMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// ClearAttachment clears the "attachment" edge to the Attachment entity.
+func (m *CaptureDraftMutation) ClearAttachment() {
+	m.clearedattachment = true
+	m.clearedFields[capturedraft.FieldAttachmentID] = struct{}{}
+}
+
+// AttachmentCleared reports if the "attachment" edge to the Attachment entity was cleared.
+func (m *CaptureDraftMutation) AttachmentCleared() bool {
+	return m.clearedattachment
+}
+
+// AttachmentIDs returns the "attachment" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AttachmentID instead. It exists only for internal usage by the builders.
+func (m *CaptureDraftMutation) AttachmentIDs() (ids []uuid.UUID) {
+	if id := m.attachment; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAttachment resets all changes to the "attachment" edge.
+func (m *CaptureDraftMutation) ResetAttachment() {
+	m.attachment = nil
+	m.clearedattachment = false
+}
+
+// Where appends a list predicates to the CaptureDraftMutation builder.
+func (m *CaptureDraftMutation) Where(ps ...predicate.CaptureDraft) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CaptureDraftMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CaptureDraftMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CaptureDraft, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CaptureDraftMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CaptureDraftMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CaptureDraft).
+func (m *CaptureDraftMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CaptureDraftMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, capturedraft.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, capturedraft.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, capturedraft.FieldGroupID)
+	}
+	if m.entity != nil {
+		fields = append(fields, capturedraft.FieldEntityID)
+	}
+	if m.attachment != nil {
+		fields = append(fields, capturedraft.FieldAttachmentID)
+	}
+	if m.digest != nil {
+		fields = append(fields, capturedraft.FieldDigest)
+	}
+	if m.model != nil {
+		fields = append(fields, capturedraft.FieldModel)
+	}
+	if m.provider != nil {
+		fields = append(fields, capturedraft.FieldProvider)
+	}
+	if m.task != nil {
+		fields = append(fields, capturedraft.FieldTask)
+	}
+	if m.payload != nil {
+		fields = append(fields, capturedraft.FieldPayload)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, capturedraft.FieldExpiresAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CaptureDraftMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case capturedraft.FieldCreatedAt:
+		return m.CreatedAt()
+	case capturedraft.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case capturedraft.FieldGroupID:
+		return m.GroupID()
+	case capturedraft.FieldEntityID:
+		return m.EntityID()
+	case capturedraft.FieldAttachmentID:
+		return m.AttachmentID()
+	case capturedraft.FieldDigest:
+		return m.Digest()
+	case capturedraft.FieldModel:
+		return m.Model()
+	case capturedraft.FieldProvider:
+		return m.Provider()
+	case capturedraft.FieldTask:
+		return m.Task()
+	case capturedraft.FieldPayload:
+		return m.Payload()
+	case capturedraft.FieldExpiresAt:
+		return m.ExpiresAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CaptureDraftMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case capturedraft.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case capturedraft.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case capturedraft.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case capturedraft.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case capturedraft.FieldAttachmentID:
+		return m.OldAttachmentID(ctx)
+	case capturedraft.FieldDigest:
+		return m.OldDigest(ctx)
+	case capturedraft.FieldModel:
+		return m.OldModel(ctx)
+	case capturedraft.FieldProvider:
+		return m.OldProvider(ctx)
+	case capturedraft.FieldTask:
+		return m.OldTask(ctx)
+	case capturedraft.FieldPayload:
+		return m.OldPayload(ctx)
+	case capturedraft.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CaptureDraft field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CaptureDraftMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case capturedraft.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case capturedraft.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case capturedraft.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case capturedraft.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case capturedraft.FieldAttachmentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttachmentID(v)
+		return nil
+	case capturedraft.FieldDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDigest(v)
+		return nil
+	case capturedraft.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case capturedraft.FieldProvider:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProvider(v)
+		return nil
+	case capturedraft.FieldTask:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTask(v)
+		return nil
+	case capturedraft.FieldPayload:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPayload(v)
+		return nil
+	case capturedraft.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureDraft field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CaptureDraftMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CaptureDraftMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CaptureDraftMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CaptureDraft numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CaptureDraftMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CaptureDraftMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CaptureDraftMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CaptureDraft nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CaptureDraftMutation) ResetField(name string) error {
+	switch name {
+	case capturedraft.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case capturedraft.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case capturedraft.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case capturedraft.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case capturedraft.FieldAttachmentID:
+		m.ResetAttachmentID()
+		return nil
+	case capturedraft.FieldDigest:
+		m.ResetDigest()
+		return nil
+	case capturedraft.FieldModel:
+		m.ResetModel()
+		return nil
+	case capturedraft.FieldProvider:
+		m.ResetProvider()
+		return nil
+	case capturedraft.FieldTask:
+		m.ResetTask()
+		return nil
+	case capturedraft.FieldPayload:
+		m.ResetPayload()
+		return nil
+	case capturedraft.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureDraft field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CaptureDraftMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.group != nil {
+		edges = append(edges, capturedraft.EdgeGroup)
+	}
+	if m.entity != nil {
+		edges = append(edges, capturedraft.EdgeEntity)
+	}
+	if m.attachment != nil {
+		edges = append(edges, capturedraft.EdgeAttachment)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CaptureDraftMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case capturedraft.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case capturedraft.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	case capturedraft.EdgeAttachment:
+		if id := m.attachment; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CaptureDraftMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CaptureDraftMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CaptureDraftMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedgroup {
+		edges = append(edges, capturedraft.EdgeGroup)
+	}
+	if m.clearedentity {
+		edges = append(edges, capturedraft.EdgeEntity)
+	}
+	if m.clearedattachment {
+		edges = append(edges, capturedraft.EdgeAttachment)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CaptureDraftMutation) EdgeCleared(name string) bool {
+	switch name {
+	case capturedraft.EdgeGroup:
+		return m.clearedgroup
+	case capturedraft.EdgeEntity:
+		return m.clearedentity
+	case capturedraft.EdgeAttachment:
+		return m.clearedattachment
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CaptureDraftMutation) ClearEdge(name string) error {
+	switch name {
+	case capturedraft.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case capturedraft.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	case capturedraft.EdgeAttachment:
+		m.ClearAttachment()
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureDraft unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CaptureDraftMutation) ResetEdge(name string) error {
+	switch name {
+	case capturedraft.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case capturedraft.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	case capturedraft.EdgeAttachment:
+		m.ResetAttachment()
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureDraft edge %s", name)
+}
+
+// CaptureSourceMutation represents an operation that mutates the CaptureSource nodes in the graph.
+type CaptureSourceMutation struct {
+	config
+	op                      Op
+	typ                     string
+	id                      *uuid.UUID
+	created_at              *time.Time
+	updated_at              *time.Time
+	digest                  *string
+	source_key              *string
+	task                    *string
+	provider                *string
+	model                   *string
+	source_location         *string
+	clearedFields           map[string]struct{}
+	group                   *uuid.UUID
+	clearedgroup            bool
+	entity                  *uuid.UUID
+	clearedentity           bool
+	attachment              *uuid.UUID
+	clearedattachment       bool
+	usage_reading           *uuid.UUID
+	clearedusage_reading    bool
+	service_visit           *uuid.UUID
+	clearedservice_visit    bool
+	historical_event        *uuid.UUID
+	clearedhistorical_event bool
+	done                    bool
+	oldValue                func(context.Context) (*CaptureSource, error)
+	predicates              []predicate.CaptureSource
+}
+
+var _ ent.Mutation = (*CaptureSourceMutation)(nil)
+
+// capturesourceOption allows management of the mutation configuration using functional options.
+type capturesourceOption func(*CaptureSourceMutation)
+
+// newCaptureSourceMutation creates new mutation for the CaptureSource entity.
+func newCaptureSourceMutation(c config, op Op, opts ...capturesourceOption) *CaptureSourceMutation {
+	m := &CaptureSourceMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCaptureSource,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCaptureSourceID sets the ID field of the mutation.
+func withCaptureSourceID(id uuid.UUID) capturesourceOption {
+	return func(m *CaptureSourceMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CaptureSource
+		)
+		m.oldValue = func(ctx context.Context) (*CaptureSource, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CaptureSource.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCaptureSource sets the old CaptureSource of the mutation.
+func withCaptureSource(node *CaptureSource) capturesourceOption {
+	return func(m *CaptureSourceMutation) {
+		m.oldValue = func(context.Context) (*CaptureSource, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CaptureSourceMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CaptureSourceMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CaptureSource entities.
+func (m *CaptureSourceMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CaptureSourceMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CaptureSourceMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CaptureSource.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CaptureSourceMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CaptureSourceMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CaptureSourceMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CaptureSourceMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CaptureSourceMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CaptureSourceMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CaptureSourceMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CaptureSourceMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CaptureSourceMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *CaptureSourceMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *CaptureSourceMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *CaptureSourceMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetAttachmentID sets the "attachment_id" field.
+func (m *CaptureSourceMutation) SetAttachmentID(u uuid.UUID) {
+	m.attachment = &u
+}
+
+// AttachmentID returns the value of the "attachment_id" field in the mutation.
+func (m *CaptureSourceMutation) AttachmentID() (r uuid.UUID, exists bool) {
+	v := m.attachment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttachmentID returns the old "attachment_id" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldAttachmentID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttachmentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttachmentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttachmentID: %w", err)
+	}
+	return oldValue.AttachmentID, nil
+}
+
+// ClearAttachmentID clears the value of the "attachment_id" field.
+func (m *CaptureSourceMutation) ClearAttachmentID() {
+	m.attachment = nil
+	m.clearedFields[capturesource.FieldAttachmentID] = struct{}{}
+}
+
+// AttachmentIDCleared returns if the "attachment_id" field was cleared in this mutation.
+func (m *CaptureSourceMutation) AttachmentIDCleared() bool {
+	_, ok := m.clearedFields[capturesource.FieldAttachmentID]
+	return ok
+}
+
+// ResetAttachmentID resets all changes to the "attachment_id" field.
+func (m *CaptureSourceMutation) ResetAttachmentID() {
+	m.attachment = nil
+	delete(m.clearedFields, capturesource.FieldAttachmentID)
+}
+
+// SetUsageReadingID sets the "usage_reading_id" field.
+func (m *CaptureSourceMutation) SetUsageReadingID(u uuid.UUID) {
+	m.usage_reading = &u
+}
+
+// UsageReadingID returns the value of the "usage_reading_id" field in the mutation.
+func (m *CaptureSourceMutation) UsageReadingID() (r uuid.UUID, exists bool) {
+	v := m.usage_reading
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsageReadingID returns the old "usage_reading_id" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldUsageReadingID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsageReadingID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsageReadingID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsageReadingID: %w", err)
+	}
+	return oldValue.UsageReadingID, nil
+}
+
+// ClearUsageReadingID clears the value of the "usage_reading_id" field.
+func (m *CaptureSourceMutation) ClearUsageReadingID() {
+	m.usage_reading = nil
+	m.clearedFields[capturesource.FieldUsageReadingID] = struct{}{}
+}
+
+// UsageReadingIDCleared returns if the "usage_reading_id" field was cleared in this mutation.
+func (m *CaptureSourceMutation) UsageReadingIDCleared() bool {
+	_, ok := m.clearedFields[capturesource.FieldUsageReadingID]
+	return ok
+}
+
+// ResetUsageReadingID resets all changes to the "usage_reading_id" field.
+func (m *CaptureSourceMutation) ResetUsageReadingID() {
+	m.usage_reading = nil
+	delete(m.clearedFields, capturesource.FieldUsageReadingID)
+}
+
+// SetServiceVisitID sets the "service_visit_id" field.
+func (m *CaptureSourceMutation) SetServiceVisitID(u uuid.UUID) {
+	m.service_visit = &u
+}
+
+// ServiceVisitID returns the value of the "service_visit_id" field in the mutation.
+func (m *CaptureSourceMutation) ServiceVisitID() (r uuid.UUID, exists bool) {
+	v := m.service_visit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldServiceVisitID returns the old "service_visit_id" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldServiceVisitID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldServiceVisitID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldServiceVisitID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldServiceVisitID: %w", err)
+	}
+	return oldValue.ServiceVisitID, nil
+}
+
+// ClearServiceVisitID clears the value of the "service_visit_id" field.
+func (m *CaptureSourceMutation) ClearServiceVisitID() {
+	m.service_visit = nil
+	m.clearedFields[capturesource.FieldServiceVisitID] = struct{}{}
+}
+
+// ServiceVisitIDCleared returns if the "service_visit_id" field was cleared in this mutation.
+func (m *CaptureSourceMutation) ServiceVisitIDCleared() bool {
+	_, ok := m.clearedFields[capturesource.FieldServiceVisitID]
+	return ok
+}
+
+// ResetServiceVisitID resets all changes to the "service_visit_id" field.
+func (m *CaptureSourceMutation) ResetServiceVisitID() {
+	m.service_visit = nil
+	delete(m.clearedFields, capturesource.FieldServiceVisitID)
+}
+
+// SetHistoricalEventID sets the "historical_event_id" field.
+func (m *CaptureSourceMutation) SetHistoricalEventID(u uuid.UUID) {
+	m.historical_event = &u
+}
+
+// HistoricalEventID returns the value of the "historical_event_id" field in the mutation.
+func (m *CaptureSourceMutation) HistoricalEventID() (r uuid.UUID, exists bool) {
+	v := m.historical_event
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHistoricalEventID returns the old "historical_event_id" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldHistoricalEventID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHistoricalEventID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHistoricalEventID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHistoricalEventID: %w", err)
+	}
+	return oldValue.HistoricalEventID, nil
+}
+
+// ClearHistoricalEventID clears the value of the "historical_event_id" field.
+func (m *CaptureSourceMutation) ClearHistoricalEventID() {
+	m.historical_event = nil
+	m.clearedFields[capturesource.FieldHistoricalEventID] = struct{}{}
+}
+
+// HistoricalEventIDCleared returns if the "historical_event_id" field was cleared in this mutation.
+func (m *CaptureSourceMutation) HistoricalEventIDCleared() bool {
+	_, ok := m.clearedFields[capturesource.FieldHistoricalEventID]
+	return ok
+}
+
+// ResetHistoricalEventID resets all changes to the "historical_event_id" field.
+func (m *CaptureSourceMutation) ResetHistoricalEventID() {
+	m.historical_event = nil
+	delete(m.clearedFields, capturesource.FieldHistoricalEventID)
+}
+
+// SetDigest sets the "digest" field.
+func (m *CaptureSourceMutation) SetDigest(s string) {
+	m.digest = &s
+}
+
+// Digest returns the value of the "digest" field in the mutation.
+func (m *CaptureSourceMutation) Digest() (r string, exists bool) {
+	v := m.digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDigest returns the old "digest" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldDigest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDigest: %w", err)
+	}
+	return oldValue.Digest, nil
+}
+
+// ResetDigest resets all changes to the "digest" field.
+func (m *CaptureSourceMutation) ResetDigest() {
+	m.digest = nil
+}
+
+// SetSourceKey sets the "source_key" field.
+func (m *CaptureSourceMutation) SetSourceKey(s string) {
+	m.source_key = &s
+}
+
+// SourceKey returns the value of the "source_key" field in the mutation.
+func (m *CaptureSourceMutation) SourceKey() (r string, exists bool) {
+	v := m.source_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceKey returns the old "source_key" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldSourceKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceKey: %w", err)
+	}
+	return oldValue.SourceKey, nil
+}
+
+// ResetSourceKey resets all changes to the "source_key" field.
+func (m *CaptureSourceMutation) ResetSourceKey() {
+	m.source_key = nil
+}
+
+// SetTask sets the "task" field.
+func (m *CaptureSourceMutation) SetTask(s string) {
+	m.task = &s
+}
+
+// Task returns the value of the "task" field in the mutation.
+func (m *CaptureSourceMutation) Task() (r string, exists bool) {
+	v := m.task
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTask returns the old "task" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldTask(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTask is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTask requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTask: %w", err)
+	}
+	return oldValue.Task, nil
+}
+
+// ResetTask resets all changes to the "task" field.
+func (m *CaptureSourceMutation) ResetTask() {
+	m.task = nil
+}
+
+// SetProvider sets the "provider" field.
+func (m *CaptureSourceMutation) SetProvider(s string) {
+	m.provider = &s
+}
+
+// Provider returns the value of the "provider" field in the mutation.
+func (m *CaptureSourceMutation) Provider() (r string, exists bool) {
+	v := m.provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProvider returns the old "provider" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldProvider(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProvider is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProvider requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProvider: %w", err)
+	}
+	return oldValue.Provider, nil
+}
+
+// ResetProvider resets all changes to the "provider" field.
+func (m *CaptureSourceMutation) ResetProvider() {
+	m.provider = nil
+}
+
+// SetModel sets the "model" field.
+func (m *CaptureSourceMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *CaptureSourceMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *CaptureSourceMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetSourceLocation sets the "source_location" field.
+func (m *CaptureSourceMutation) SetSourceLocation(s string) {
+	m.source_location = &s
+}
+
+// SourceLocation returns the value of the "source_location" field in the mutation.
+func (m *CaptureSourceMutation) SourceLocation() (r string, exists bool) {
+	v := m.source_location
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceLocation returns the old "source_location" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldSourceLocation(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceLocation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceLocation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceLocation: %w", err)
+	}
+	return oldValue.SourceLocation, nil
+}
+
+// ResetSourceLocation resets all changes to the "source_location" field.
+func (m *CaptureSourceMutation) ResetSourceLocation() {
+	m.source_location = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CaptureSourceMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[capturesource.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CaptureSourceMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CaptureSourceMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CaptureSourceMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *CaptureSourceMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[capturesource.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *CaptureSourceMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *CaptureSourceMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *CaptureSourceMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// ClearAttachment clears the "attachment" edge to the Attachment entity.
+func (m *CaptureSourceMutation) ClearAttachment() {
+	m.clearedattachment = true
+	m.clearedFields[capturesource.FieldAttachmentID] = struct{}{}
+}
+
+// AttachmentCleared reports if the "attachment" edge to the Attachment entity was cleared.
+func (m *CaptureSourceMutation) AttachmentCleared() bool {
+	return m.AttachmentIDCleared() || m.clearedattachment
+}
+
+// AttachmentIDs returns the "attachment" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AttachmentID instead. It exists only for internal usage by the builders.
+func (m *CaptureSourceMutation) AttachmentIDs() (ids []uuid.UUID) {
+	if id := m.attachment; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAttachment resets all changes to the "attachment" edge.
+func (m *CaptureSourceMutation) ResetAttachment() {
+	m.attachment = nil
+	m.clearedattachment = false
+}
+
+// ClearUsageReading clears the "usage_reading" edge to the UsageReading entity.
+func (m *CaptureSourceMutation) ClearUsageReading() {
+	m.clearedusage_reading = true
+	m.clearedFields[capturesource.FieldUsageReadingID] = struct{}{}
+}
+
+// UsageReadingCleared reports if the "usage_reading" edge to the UsageReading entity was cleared.
+func (m *CaptureSourceMutation) UsageReadingCleared() bool {
+	return m.UsageReadingIDCleared() || m.clearedusage_reading
+}
+
+// UsageReadingIDs returns the "usage_reading" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UsageReadingID instead. It exists only for internal usage by the builders.
+func (m *CaptureSourceMutation) UsageReadingIDs() (ids []uuid.UUID) {
+	if id := m.usage_reading; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUsageReading resets all changes to the "usage_reading" edge.
+func (m *CaptureSourceMutation) ResetUsageReading() {
+	m.usage_reading = nil
+	m.clearedusage_reading = false
+}
+
+// ClearServiceVisit clears the "service_visit" edge to the ServiceVisit entity.
+func (m *CaptureSourceMutation) ClearServiceVisit() {
+	m.clearedservice_visit = true
+	m.clearedFields[capturesource.FieldServiceVisitID] = struct{}{}
+}
+
+// ServiceVisitCleared reports if the "service_visit" edge to the ServiceVisit entity was cleared.
+func (m *CaptureSourceMutation) ServiceVisitCleared() bool {
+	return m.ServiceVisitIDCleared() || m.clearedservice_visit
+}
+
+// ServiceVisitIDs returns the "service_visit" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ServiceVisitID instead. It exists only for internal usage by the builders.
+func (m *CaptureSourceMutation) ServiceVisitIDs() (ids []uuid.UUID) {
+	if id := m.service_visit; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetServiceVisit resets all changes to the "service_visit" edge.
+func (m *CaptureSourceMutation) ResetServiceVisit() {
+	m.service_visit = nil
+	m.clearedservice_visit = false
+}
+
+// ClearHistoricalEvent clears the "historical_event" edge to the HistoricalEvent entity.
+func (m *CaptureSourceMutation) ClearHistoricalEvent() {
+	m.clearedhistorical_event = true
+	m.clearedFields[capturesource.FieldHistoricalEventID] = struct{}{}
+}
+
+// HistoricalEventCleared reports if the "historical_event" edge to the HistoricalEvent entity was cleared.
+func (m *CaptureSourceMutation) HistoricalEventCleared() bool {
+	return m.HistoricalEventIDCleared() || m.clearedhistorical_event
+}
+
+// HistoricalEventIDs returns the "historical_event" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// HistoricalEventID instead. It exists only for internal usage by the builders.
+func (m *CaptureSourceMutation) HistoricalEventIDs() (ids []uuid.UUID) {
+	if id := m.historical_event; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetHistoricalEvent resets all changes to the "historical_event" edge.
+func (m *CaptureSourceMutation) ResetHistoricalEvent() {
+	m.historical_event = nil
+	m.clearedhistorical_event = false
+}
+
+// Where appends a list predicates to the CaptureSourceMutation builder.
+func (m *CaptureSourceMutation) Where(ps ...predicate.CaptureSource) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CaptureSourceMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CaptureSourceMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CaptureSource, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CaptureSourceMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CaptureSourceMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CaptureSource).
+func (m *CaptureSourceMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CaptureSourceMutation) Fields() []string {
+	fields := make([]string, 0, 14)
+	if m.created_at != nil {
+		fields = append(fields, capturesource.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, capturesource.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, capturesource.FieldGroupID)
+	}
+	if m.entity != nil {
+		fields = append(fields, capturesource.FieldEntityID)
+	}
+	if m.attachment != nil {
+		fields = append(fields, capturesource.FieldAttachmentID)
+	}
+	if m.usage_reading != nil {
+		fields = append(fields, capturesource.FieldUsageReadingID)
+	}
+	if m.service_visit != nil {
+		fields = append(fields, capturesource.FieldServiceVisitID)
+	}
+	if m.historical_event != nil {
+		fields = append(fields, capturesource.FieldHistoricalEventID)
+	}
+	if m.digest != nil {
+		fields = append(fields, capturesource.FieldDigest)
+	}
+	if m.source_key != nil {
+		fields = append(fields, capturesource.FieldSourceKey)
+	}
+	if m.task != nil {
+		fields = append(fields, capturesource.FieldTask)
+	}
+	if m.provider != nil {
+		fields = append(fields, capturesource.FieldProvider)
+	}
+	if m.model != nil {
+		fields = append(fields, capturesource.FieldModel)
+	}
+	if m.source_location != nil {
+		fields = append(fields, capturesource.FieldSourceLocation)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CaptureSourceMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case capturesource.FieldCreatedAt:
+		return m.CreatedAt()
+	case capturesource.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case capturesource.FieldGroupID:
+		return m.GroupID()
+	case capturesource.FieldEntityID:
+		return m.EntityID()
+	case capturesource.FieldAttachmentID:
+		return m.AttachmentID()
+	case capturesource.FieldUsageReadingID:
+		return m.UsageReadingID()
+	case capturesource.FieldServiceVisitID:
+		return m.ServiceVisitID()
+	case capturesource.FieldHistoricalEventID:
+		return m.HistoricalEventID()
+	case capturesource.FieldDigest:
+		return m.Digest()
+	case capturesource.FieldSourceKey:
+		return m.SourceKey()
+	case capturesource.FieldTask:
+		return m.Task()
+	case capturesource.FieldProvider:
+		return m.Provider()
+	case capturesource.FieldModel:
+		return m.Model()
+	case capturesource.FieldSourceLocation:
+		return m.SourceLocation()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CaptureSourceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case capturesource.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case capturesource.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case capturesource.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case capturesource.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case capturesource.FieldAttachmentID:
+		return m.OldAttachmentID(ctx)
+	case capturesource.FieldUsageReadingID:
+		return m.OldUsageReadingID(ctx)
+	case capturesource.FieldServiceVisitID:
+		return m.OldServiceVisitID(ctx)
+	case capturesource.FieldHistoricalEventID:
+		return m.OldHistoricalEventID(ctx)
+	case capturesource.FieldDigest:
+		return m.OldDigest(ctx)
+	case capturesource.FieldSourceKey:
+		return m.OldSourceKey(ctx)
+	case capturesource.FieldTask:
+		return m.OldTask(ctx)
+	case capturesource.FieldProvider:
+		return m.OldProvider(ctx)
+	case capturesource.FieldModel:
+		return m.OldModel(ctx)
+	case capturesource.FieldSourceLocation:
+		return m.OldSourceLocation(ctx)
+	}
+	return nil, fmt.Errorf("unknown CaptureSource field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CaptureSourceMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case capturesource.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case capturesource.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case capturesource.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case capturesource.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case capturesource.FieldAttachmentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttachmentID(v)
+		return nil
+	case capturesource.FieldUsageReadingID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsageReadingID(v)
+		return nil
+	case capturesource.FieldServiceVisitID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetServiceVisitID(v)
+		return nil
+	case capturesource.FieldHistoricalEventID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHistoricalEventID(v)
+		return nil
+	case capturesource.FieldDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDigest(v)
+		return nil
+	case capturesource.FieldSourceKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceKey(v)
+		return nil
+	case capturesource.FieldTask:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTask(v)
+		return nil
+	case capturesource.FieldProvider:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProvider(v)
+		return nil
+	case capturesource.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case capturesource.FieldSourceLocation:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceLocation(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureSource field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CaptureSourceMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CaptureSourceMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CaptureSourceMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CaptureSource numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CaptureSourceMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(capturesource.FieldAttachmentID) {
+		fields = append(fields, capturesource.FieldAttachmentID)
+	}
+	if m.FieldCleared(capturesource.FieldUsageReadingID) {
+		fields = append(fields, capturesource.FieldUsageReadingID)
+	}
+	if m.FieldCleared(capturesource.FieldServiceVisitID) {
+		fields = append(fields, capturesource.FieldServiceVisitID)
+	}
+	if m.FieldCleared(capturesource.FieldHistoricalEventID) {
+		fields = append(fields, capturesource.FieldHistoricalEventID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CaptureSourceMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CaptureSourceMutation) ClearField(name string) error {
+	switch name {
+	case capturesource.FieldAttachmentID:
+		m.ClearAttachmentID()
+		return nil
+	case capturesource.FieldUsageReadingID:
+		m.ClearUsageReadingID()
+		return nil
+	case capturesource.FieldServiceVisitID:
+		m.ClearServiceVisitID()
+		return nil
+	case capturesource.FieldHistoricalEventID:
+		m.ClearHistoricalEventID()
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureSource nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CaptureSourceMutation) ResetField(name string) error {
+	switch name {
+	case capturesource.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case capturesource.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case capturesource.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case capturesource.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case capturesource.FieldAttachmentID:
+		m.ResetAttachmentID()
+		return nil
+	case capturesource.FieldUsageReadingID:
+		m.ResetUsageReadingID()
+		return nil
+	case capturesource.FieldServiceVisitID:
+		m.ResetServiceVisitID()
+		return nil
+	case capturesource.FieldHistoricalEventID:
+		m.ResetHistoricalEventID()
+		return nil
+	case capturesource.FieldDigest:
+		m.ResetDigest()
+		return nil
+	case capturesource.FieldSourceKey:
+		m.ResetSourceKey()
+		return nil
+	case capturesource.FieldTask:
+		m.ResetTask()
+		return nil
+	case capturesource.FieldProvider:
+		m.ResetProvider()
+		return nil
+	case capturesource.FieldModel:
+		m.ResetModel()
+		return nil
+	case capturesource.FieldSourceLocation:
+		m.ResetSourceLocation()
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureSource field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CaptureSourceMutation) AddedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.group != nil {
+		edges = append(edges, capturesource.EdgeGroup)
+	}
+	if m.entity != nil {
+		edges = append(edges, capturesource.EdgeEntity)
+	}
+	if m.attachment != nil {
+		edges = append(edges, capturesource.EdgeAttachment)
+	}
+	if m.usage_reading != nil {
+		edges = append(edges, capturesource.EdgeUsageReading)
+	}
+	if m.service_visit != nil {
+		edges = append(edges, capturesource.EdgeServiceVisit)
+	}
+	if m.historical_event != nil {
+		edges = append(edges, capturesource.EdgeHistoricalEvent)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CaptureSourceMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case capturesource.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case capturesource.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	case capturesource.EdgeAttachment:
+		if id := m.attachment; id != nil {
+			return []ent.Value{*id}
+		}
+	case capturesource.EdgeUsageReading:
+		if id := m.usage_reading; id != nil {
+			return []ent.Value{*id}
+		}
+	case capturesource.EdgeServiceVisit:
+		if id := m.service_visit; id != nil {
+			return []ent.Value{*id}
+		}
+	case capturesource.EdgeHistoricalEvent:
+		if id := m.historical_event; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CaptureSourceMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 6)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CaptureSourceMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CaptureSourceMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.clearedgroup {
+		edges = append(edges, capturesource.EdgeGroup)
+	}
+	if m.clearedentity {
+		edges = append(edges, capturesource.EdgeEntity)
+	}
+	if m.clearedattachment {
+		edges = append(edges, capturesource.EdgeAttachment)
+	}
+	if m.clearedusage_reading {
+		edges = append(edges, capturesource.EdgeUsageReading)
+	}
+	if m.clearedservice_visit {
+		edges = append(edges, capturesource.EdgeServiceVisit)
+	}
+	if m.clearedhistorical_event {
+		edges = append(edges, capturesource.EdgeHistoricalEvent)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CaptureSourceMutation) EdgeCleared(name string) bool {
+	switch name {
+	case capturesource.EdgeGroup:
+		return m.clearedgroup
+	case capturesource.EdgeEntity:
+		return m.clearedentity
+	case capturesource.EdgeAttachment:
+		return m.clearedattachment
+	case capturesource.EdgeUsageReading:
+		return m.clearedusage_reading
+	case capturesource.EdgeServiceVisit:
+		return m.clearedservice_visit
+	case capturesource.EdgeHistoricalEvent:
+		return m.clearedhistorical_event
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CaptureSourceMutation) ClearEdge(name string) error {
+	switch name {
+	case capturesource.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case capturesource.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	case capturesource.EdgeAttachment:
+		m.ClearAttachment()
+		return nil
+	case capturesource.EdgeUsageReading:
+		m.ClearUsageReading()
+		return nil
+	case capturesource.EdgeServiceVisit:
+		m.ClearServiceVisit()
+		return nil
+	case capturesource.EdgeHistoricalEvent:
+		m.ClearHistoricalEvent()
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureSource unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CaptureSourceMutation) ResetEdge(name string) error {
+	switch name {
+	case capturesource.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case capturesource.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	case capturesource.EdgeAttachment:
+		m.ResetAttachment()
+		return nil
+	case capturesource.EdgeUsageReading:
+		m.ResetUsageReading()
+		return nil
+	case capturesource.EdgeServiceVisit:
+		m.ResetServiceVisit()
+		return nil
+	case capturesource.EdgeHistoricalEvent:
+		m.ResetHistoricalEvent()
+		return nil
+	}
+	return fmt.Errorf("unknown CaptureSource edge %s", name)
 }
 
 // CatalogComponentObservationMutation represents an operation that mutates the CatalogComponentObservation nodes in the graph.

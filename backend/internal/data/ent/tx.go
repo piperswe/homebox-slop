@@ -24,6 +24,10 @@ type Tx struct {
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
 	AuthTokens *AuthTokensClient
+	// CaptureDraft is the client for interacting with the CaptureDraft builders.
+	CaptureDraft *CaptureDraftClient
+	// CaptureSource is the client for interacting with the CaptureSource builders.
+	CaptureSource *CaptureSourceClient
 	// CatalogComponentObservation is the client for interacting with the CatalogComponentObservation builders.
 	CatalogComponentObservation *CatalogComponentObservationClient
 	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
@@ -265,6 +269,8 @@ func (tx *Tx) init() {
 	tx.AttachmentExportPin = NewAttachmentExportPinClient(tx.config)
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
+	tx.CaptureDraft = NewCaptureDraftClient(tx.config)
+	tx.CaptureSource = NewCaptureSourceClient(tx.config)
 	tx.CatalogComponentObservation = NewCatalogComponentObservationClient(tx.config)
 	tx.CatalogObservationLine = NewCatalogObservationLineClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)

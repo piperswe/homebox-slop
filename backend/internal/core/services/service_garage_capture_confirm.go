@@ -1,0 +1,269 @@
+package services
+
+import (
+	"cmp"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+)
+
+var ErrCaptureReview = errors.New("review the original and select at least one complete, corrected record before confirming")
+
+type CaptureAppointmentDecision struct {
+	ID uuid.UUID `json:"id"`
+	repo.ServiceAppointmentCompletion
+}
+
+type CaptureDecision struct {
+	// Row is the original CSV line number. Document decisions use zero.
+	Row         int                          `json:"row"`
+	Reading     *garage.UsageObservation     `json:"reading,omitempty"     extensions:"x-nullable,x-omitempty"`
+	Visit       *repo.ServiceVisitInput      `json:"visit,omitempty"       extensions:"x-nullable,x-omitempty"`
+	History     *repo.HistoricalServiceInput `json:"history,omitempty"     extensions:"x-nullable,x-omitempty"`
+	Appointment *CaptureAppointmentDecision  `json:"appointment,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
+type CaptureConfirmation struct {
+	RequestKey string            `json:"requestKey"`
+	Reviewed   bool              `json:"reviewed"`
+	Decisions  []CaptureDecision `json:"decisions"`
+}
+
+type CaptureAcceptance struct {
+	ConfirmationID uuid.UUID `json:"confirmationId"`
+	Count          int       `json:"count"`
+}
+
+type captureDecision struct {
+	CaptureDecision
+	key      string
+	location string
+	kind     string
+}
+
+func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, in CaptureConfirmation, now time.Time) (CaptureAcceptance, error) {
+	if !in.Reviewed || len(in.Decisions) == 0 || len(in.Decisions) > capture.MaxCSVRows {
+		return CaptureAcceptance{}, ErrCaptureReview
+	}
+	bounded, done, err := s.capture.acquire(ctx.Context)
+	if err != nil {
+		return CaptureAcceptance{}, err
+	}
+	defer done()
+	ctx.Context = bounded
+
+	// Read the blob before starting the database write transaction. An already
+	// consumed draft can still replay its command receipt without the blob.
+	var source repo.CaptureAttachment
+	initial, err := s.repos.Garage.CaptureDraft(ctx, ctx.GID, itemID, draftID, now)
+	switch {
+	case err == nil:
+		source, err = s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, initial.AttachmentID, capture.MaxFileBytes)
+		if err != nil {
+			return CaptureAcceptance{}, err
+		}
+		if captureDigest(source.Data) != initial.Digest {
+			return CaptureAcceptance{}, repo.ErrCaptureSourceChanged
+		}
+	case !ent.IsNotFound(err):
+		return CaptureAcceptance{}, err
+	}
+
+	id, err := s.usageCommand(ctx, now, "capture_confirm", in.RequestKey, struct {
+		Item, Draft uuid.UUID
+		Input       CaptureConfirmation
+	}{itemID, draftID, in}, func(tx *ent.Tx) (uuid.UUID, error) {
+		draft, err := repo.ReadCaptureDraft(ctx, tx.Client(), ctx.GID, itemID, draftID, now)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		if initial == nil || initial.Digest != draft.Digest || source.ID != draft.AttachmentID {
+			return uuid.Nil, repo.ErrCaptureSourceChanged
+		}
+		if err := repo.CheckCaptureAttachment(ctx, tx.Client(), ctx.GID, itemID, source.ID, source.Path); err != nil {
+			return uuid.Nil, err
+		}
+		if err := s.applyCapture(ctx, tx, draft, in.Decisions, now); err != nil {
+			return uuid.Nil, err
+		}
+		if err := tx.CaptureDraft.DeleteOneID(draft.ID).Exec(ctx); err != nil {
+			return uuid.Nil, err
+		}
+		return uuid.New(), nil
+	})
+	if err != nil {
+		return CaptureAcceptance{}, err
+	}
+	return CaptureAcceptance{ConfirmationID: id, Count: len(in.Decisions)}, nil
+}
+
+func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, input []CaptureDecision, now time.Time) error {
+	var payload CaptureDraftPayload
+	if err := json.Unmarshal([]byte(draft.Payload), &payload); err != nil {
+		return ErrCaptureReview
+	}
+	rows := make(map[int]capture.CSVRow, len(payload.CSVRows))
+	for _, row := range payload.CSVRows {
+		rows[row.Number] = row
+	}
+	planned := make([]captureDecision, 0, len(input))
+	seen := make(map[string]bool, len(input))
+	consumed := make(map[int]bool, len(input))
+	for _, decision := range input {
+		d, err := planCaptureDecision(draft, payload.Pages, rows, decision)
+		if err != nil {
+			return err
+		}
+		if seen[d.key] || (d.Row > 0 && consumed[d.Row]) {
+			return repo.ErrCaptureAlreadyUsed
+		}
+		seen[d.key] = true
+		consumed[d.Row] = true
+		exists, err := repo.CaptureSourceExists(ctx, tx, ctx.GID, draft.EntityID, d.key)
+		if err != nil {
+			return err
+		}
+		if exists {
+			return repo.ErrCaptureAlreadyUsed
+		}
+		planned = append(planned, d)
+	}
+	// Visit and historical choices may cite newly entered usage independently.
+	// Review-selected readings are inserted in observed order, even if the
+	// source CSV lists observations out of sequence.
+	slices.SortStableFunc(planned, func(a, b captureDecision) int {
+		byKind := cmp.Compare(a.kind, b.kind)
+		if byKind != 0 || a.Reading == nil {
+			return byKind
+		}
+		return garage.CompareUsagePoints(a.Reading.At, b.Reading.At)
+	})
+	for _, d := range planned {
+		id, err := s.applyCaptureDecision(ctx, tx, draft, d, now)
+		if err != nil {
+			if d.Row > 0 {
+				return fmt.Errorf("CSV line %d: %w", d.Row, err)
+			}
+			return err
+		}
+		if err := repo.SaveCaptureSource(ctx, tx, draft, repo.CaptureFact{
+			Kind: d.kind, ID: id, SourceKey: d.key, Location: d.location,
+		}, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capture.CSVRow, d CaptureDecision) (captureDecision, error) {
+	chosen := 0
+	kind := ""
+	if d.Reading != nil {
+		kind, chosen = "reading", chosen+1
+	}
+	if d.Visit != nil {
+		kind, chosen = "visit", chosen+1
+	}
+	if d.History != nil {
+		kind, chosen = "history", chosen+1
+	}
+	if d.Appointment != nil {
+		if d.Appointment.ID == uuid.Nil || d.Appointment.Performed == nil || d.Appointment.ExpectedRevision < 1 {
+			return captureDecision{}, ErrCaptureReview
+		}
+		kind, chosen = "visit", chosen+1
+	}
+	if chosen != 1 {
+		return captureDecision{}, ErrCaptureReview
+	}
+	out := captureDecision{CaptureDecision: d, kind: kind}
+	if draft.Task == "csv" {
+		row, ok := rows[d.Row]
+		if !ok || kind == "visit" || (row.Kind != kind && (row.Kind == "history" || row.Kind == "reading")) {
+			return captureDecision{}, ErrCaptureReview
+		}
+		out.location = "row:" + strconv.Itoa(row.Number)
+		out.key = captureCSVKey(row, kind, draft.Digest)
+	} else {
+		if d.Row != 0 || len(pages) == 0 || (draft.Task == config.CaptureOdometer && d.Reading == nil) {
+			return captureDecision{}, ErrCaptureReview
+		}
+		labels := make([]string, len(pages))
+		for i, page := range pages {
+			labels[i] = strconv.Itoa(page)
+		}
+		out.location = "pages:" + strings.Join(labels, ",")
+		channel := kind
+		if channel == "history" {
+			channel = "visit"
+		}
+		out.key = captureDigest([]byte("document:" + channel + ":" + draft.Digest))
+	}
+	return out, nil
+}
+
+func captureCSVKey(row capture.CSVRow, kind, digest string) string {
+	if row.SourceID != "" {
+		return captureDigest([]byte("csv:" + kind + ":" + row.SourceID))
+	}
+	if row.Kind != kind || (row.Date == "" && row.Title == "" && row.Value == "") {
+		return captureDigest([]byte("csv:" + kind + ":" + digest + ":" + strconv.Itoa(row.Number)))
+	}
+	id, _ := captureKey([]any{"csv", kind, row.Date, row.Order, row.Value, row.Unit, row.Title, row.Notes})
+	return id
+}
+
+func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, d captureDecision, now time.Time) (uuid.UUID, error) {
+	if d.Reading != nil {
+		change := repo.UsageReadingChange{ItemID: draft.EntityID, Odometer: true, Source: "capture",
+			Update: repo.ReadingUpdate{UsageObservation: *d.Reading, SourceKey: d.key}}
+		if err := prepareUsageReading(ctx, &change); err != nil {
+			return uuid.Nil, err
+		}
+		return s.repos.Garage.ApplyUsageReading(ctx, tx, ctx.GID, change, now)
+	}
+	evidence := repo.EvidenceLink{AttachmentID: draft.AttachmentID, Kind: "service_history"}
+	if d.History != nil {
+		update := *d.History
+		update.Currency = strings.ToLower(update.Currency)
+		exponent, err := s.decimalExponent(update.Currency)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		update.Evidence = append(slices.Clone(update.Evidence), evidence)
+		return s.repos.Garage.SaveHistoricalService(ctx, tx, ctx.GID, draft.EntityID, uuid.Nil, update, exponent, now)
+	}
+	var update repo.ServiceVisitInput
+	if d.Appointment == nil {
+		update = *d.Visit
+	} else {
+		update = d.Appointment.Visit
+	}
+	if update.LegacyEntryID != nil {
+		return uuid.Nil, ErrCaptureReview
+	}
+	update.Currency = strings.ToLower(update.Currency)
+	exponent, err := s.decimalExponent(update.Currency)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	evidence.Kind = "receipt"
+	update.Evidence = append(slices.Clone(update.Evidence), evidence)
+	if d.Appointment != nil {
+		appointment := d.Appointment.ServiceAppointmentCompletion
+		appointment.Visit = update
+		return s.repos.Garage.ApplyAppointmentCompletion(ctx, tx, ctx.GID, draft.EntityID, d.Appointment.ID, appointment, exponent, now)
+	}
+	return s.repos.Garage.ApplyServiceVisit(ctx, tx, ctx.GID, draft.EntityID, uuid.Nil, update, exponent, now)
+}

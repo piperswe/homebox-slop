@@ -4,6 +4,7 @@
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
+  import CapturePanel from "~/components/Garage/CapturePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import {
     GarageLifecycle,
@@ -20,6 +21,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
+  const captureChange = ref(0);
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
@@ -267,13 +269,29 @@
       <SchedulePanel v-if="detail.profile" ref="schedulePanel" :item-id="id" />
       <MeterPanel
         v-if="detail.profile"
-        :key="`${id}:${detail.lifecycle}`"
+        :key="`${id}:${detail.lifecycle}:${captureChange}`"
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
         @changed="item => item === id && schedulePanel?.refresh()"
       />
-      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
+      <ServicePanel
+        v-if="detail.profile"
+        :key="`service-${id}-${captureChange}`"
+        :item-id="id"
+        @changed="schedulePanel?.refresh()"
+      />
+      <CapturePanel
+        v-if="detail.profile && detail.canWrite"
+        :item-id="id"
+        :currency="detail.currency"
+        @changed="
+          () => {
+            captureChange++;
+            schedulePanel?.refresh();
+          }
+        "
+      />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
         <ol class="divide-y">

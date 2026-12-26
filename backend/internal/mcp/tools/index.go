@@ -14,6 +14,7 @@ func AllTools(env *Env) []ToolDef {
 	all = append(all, serviceScheduleTools(env)...)
 	all = append(all, catalogTools(env)...)
 	all = append(all, serviceAppointmentTools(env)...)
+	all = append(all, captureTools(env)...)
 
 	all = append(all, bulkTools(env)...)
 	all = append(all, identityTools(env)...)

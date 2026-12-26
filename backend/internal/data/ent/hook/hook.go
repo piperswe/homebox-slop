@@ -81,6 +81,30 @@ func (f AuthTokensFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AuthTokensMutation", m)
 }
 
+// The CaptureDraftFunc type is an adapter to allow the use of ordinary
+// function as CaptureDraft mutator.
+type CaptureDraftFunc func(context.Context, *ent.CaptureDraftMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CaptureDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CaptureDraftMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CaptureDraftMutation", m)
+}
+
+// The CaptureSourceFunc type is an adapter to allow the use of ordinary
+// function as CaptureSource mutator.
+type CaptureSourceFunc func(context.Context, *ent.CaptureSourceMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CaptureSourceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CaptureSourceMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CaptureSourceMutation", m)
+}
+
 // The CatalogComponentObservationFunc type is an adapter to allow the use of ordinary
 // function as CatalogComponentObservation mutator.
 type CatalogComponentObservationFunc func(context.Context, *ent.CatalogComponentObservationMutation) (ent.Value, error)

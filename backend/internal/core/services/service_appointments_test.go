@@ -550,7 +550,7 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NoError(t, err)
 	manifest, err := readManifest(archive, newImportReadBudget(maxImportManifestBytes))
 	require.NoError(t, err)
-	require.Equal(t, appointmentArchiveVersion, manifest.SchemaVersion)
+	require.Equal(t, ExportSchemaVersion, manifest.SchemaVersion)
 	for _, file := range archive.File {
 		require.NotContains(t, []string{"garage_deadlines.json", "garage_deliveries.json", "garage_reminder_runs.json"}, file.Name)
 		if file.Name == "notifiers.json" {
@@ -584,7 +584,28 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	ready, err := f.svc.Exports.IsGroupReadyForImport(sc, dest.GID)
 	require.NoError(t, err)
 	require.True(t, ready)
-	finished := importReminderFixture(t, f, dest, data)
+	// Exercise the archive emitted by the M5 release even on a server that
+	// has newer Garage tables.
+	legacy := rewriteGarageArchive(t, data, func(name string, payload []byte) []byte {
+		if name == "manifest.json" {
+			manifest.SchemaVersion = appointmentArchiveVersion
+			for _, spec := range exportTables {
+				if spec.firstVersion > appointmentArchiveVersion {
+					delete(manifest.Counts, spec.name)
+				}
+			}
+			raw, err := json.Marshal(manifest)
+			require.NoError(t, err)
+			return raw
+		}
+		for _, spec := range exportTables {
+			if spec.firstVersion > appointmentArchiveVersion && name == spec.name+".json" {
+				return nil
+			}
+		}
+		return payload
+	})
+	finished := importReminderFixture(t, f, dest, legacy)
 	require.Equal(t, "completed", finished.Status, finished.Error)
 	restored, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(sc)
 	require.NoError(t, err)
