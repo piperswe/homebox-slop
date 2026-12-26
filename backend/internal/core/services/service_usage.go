@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -84,6 +85,7 @@ func (s *GarageService) PreviewReading(ctx Context, change repo.UsageReadingChan
 // server, while source keys can identify long-lived submissions.
 func (s *GarageService) RecordReading(ctx Context, change repo.UsageReadingChange, now time.Time) (repo.ReadingView, error) {
 	if err := prepareUsageReading(ctx, &change); err != nil {
+		garage.CountRejectedReading(ctx)
 		return repo.ReadingView{}, err
 	}
 	payload := struct {
@@ -96,6 +98,10 @@ func (s *GarageService) RecordReading(ctx Context, change repo.UsageReadingChang
 		return s.repos.Garage.ApplyUsageReading(ctx, tx, ctx.GID, change, now)
 	})
 	if err != nil {
+		if errors.Is(err, garage.ErrUsageInput) || errors.Is(err, repo.ErrUsageRevision) ||
+			errors.Is(err, repo.ErrUsageSegment) || errors.Is(err, repo.ErrUsageSource) || errors.Is(err, repo.ErrGarageRequestConflict) {
+			garage.CountRejectedReading(ctx)
+		}
 		return repo.ReadingView{}, err
 	}
 	return s.repos.Garage.UsageReading(ctx, ctx.GID, change.ItemID, id)

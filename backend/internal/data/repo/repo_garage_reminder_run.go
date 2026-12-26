@@ -156,9 +156,24 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 	if err != nil {
 		return nil, err
 	}
+	if len(ids) == 0 {
+		return []GarageReminderItem{}, nil
+	}
 	issueNotices, err := issueFollowupNotices(ctx, db, collection.ID, ids, today)
 	if err != nil {
 		return nil, err
+	}
+	ownership, err := loadOwnershipReminderTerms(ctx, db, collection.ID, ids)
+	if err != nil {
+		return nil, err
+	}
+	appointments, err := pendingReminderAppointments(ctx, db, collection.ID, ids)
+	if err != nil {
+		return nil, err
+	}
+	appointmentsByItem := make(map[uuid.UUID][]*ent.ServiceAppointment)
+	for _, appointment := range appointments {
+		appointmentsByItem[appointment.EntityID] = append(appointmentsByItem[appointment.EntityID], appointment)
 	}
 	out := make([]GarageReminderItem, 0, len(items))
 	for _, item := range items {
@@ -166,10 +181,11 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 		if err != nil {
 			return nil, err
 		}
-		notices, err := itemReminderNotices(ctx, db, collection.ID, item, snapshot)
+		ownershipNotices, err := ownership.notices(ctx, db, collection.ID, item, snapshot.Today)
 		if err != nil {
 			return nil, err
 		}
+		notices := append(itemReminderNotices(snapshot, appointmentsByItem[item.ID]), ownershipNotices...)
 		row := GarageReminderItem{ID: item.ID, Notices: append(notices, issueNotices[item.ID]...)}
 		if eventCalendars {
 			row.EventTimeZones = reminderEventTimeZones(snapshot)
@@ -207,9 +223,12 @@ func (s GarageReminderStore) RetryItems(ctx context.Context, gid, after uuid.UUI
 		garagedelivery.HasDestinationWith(notifier.GroupID(gid), notifier.IsActive(true)),
 		garagedelivery.HasDeadlineWith(garagedeadline.HasEntityWith(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate())),
 		garagedelivery.StateEQ(garagedelivery.StateRetry), garagedelivery.NextAtLTE(now),
-	).Exist(ctx)
-	if err != nil || !pending {
-		return nil, uuid.Nil, err
+	).Order(ent.Asc(garagedelivery.FieldNextAt)).Select(garagedelivery.FieldNextAt).First(ctx)
+	if err != nil {
+		return nil, uuid.Nil, ent.MaskNotFound(err)
+	}
+	if after == uuid.Nil && pending.NextAt != nil {
+		garage.ObserveRetryQueueAge(ctx, now.Sub(*pending.NextAt))
 	}
 	tx, err := beginStorageMutation(ctx, s.db)
 	if err != nil {

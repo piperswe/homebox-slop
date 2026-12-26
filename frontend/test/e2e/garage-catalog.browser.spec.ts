@@ -364,6 +364,89 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   });
 });
 
+test("uses a later meter page for catalog and schedule intervals", async ({ page, request }) => {
+  const { headers, base, itemId, session } = await catalogVehicle(request, "Genesis", "G90");
+  const profile = await request.put(`${base}/vehicle`, {
+    headers,
+    data: {
+      kind: "automobile",
+      modelYear: 2017,
+      market: "US",
+      propulsion: "combustion",
+      powertrain: "gasoline",
+      requestKey: "genesis-profile",
+    },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  for (let index = 1; index <= 31; index++) {
+    const meterResponse = await request.post(`${base}/meters`, {
+      headers,
+      data: {
+        name: `Lifetime odometer ${index}`,
+        dimension: "distance",
+        mode: "counter",
+        displayUnit: "km",
+        priorKnown: true,
+        requestKey: `genesis-meter-${index}`,
+      },
+    });
+    expect(meterResponse.ok(), await meterResponse.text()).toBeTruthy();
+  }
+  const first = await (await request.get(`${base}/meters`, { headers })).json();
+  expect(first.meters).toHaveLength(30);
+  expect(first.nextCursor).toBeTruthy();
+  const next = await (await request.get(`${base}/meters`, { headers, params: { cursor: first.nextCursor } })).json();
+  expect(next.meters).toHaveLength(1);
+  const [meter] = next.meters;
+  const latest = await request.post(`${base}/meters/${meter.id}/readings`, {
+    headers,
+    data: {
+      requestKey: "genesis-current-reading",
+      at: { date: "2025-12-20", order: 1 },
+      rawValue: "15000",
+      unit: "km",
+    },
+  });
+  expect(latest.ok(), await latest.text()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}`);
+  const catalog = page.getByTestId("garage-catalog");
+  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
+  await catalog.getByRole("button", { name: "Check applicability" }).click();
+  await catalog.getByRole("checkbox", { name: "Change engine oil", exact: true }).check();
+  await expect(catalog.getByRole("combobox", { name: "Starting interval" })).toHaveCount(0);
+  await catalog.getByRole("combobox", { name: "Usage meter" }).selectOption(meter.id);
+  await catalog.getByLabel("Verified starting date").fill("2025-12-01");
+  const lifetime = catalog.getByLabel("Verified starting lifetime amount (km)");
+  await expect(lifetime).toHaveValue("");
+  const preview = catalog.getByTestId("catalog-preview");
+  const previewButton = catalog.getByRole("button", { name: "Preview selected rules" });
+  await previewButton.click();
+  await expect(preview.getByText("No confirmed usage reading for this service")).toBeVisible();
+  await expect(preview.getByText("Usage remaining", { exact: true })).toHaveCount(0);
+
+  await lifetime.fill("10000");
+  const response = page.waitForResponse(
+    result => result.url().endsWith(`${base}/catalog/preview`) && result.request().method() === "POST"
+  );
+  await previewButton.click();
+  const projected = await (await response).json();
+  expect(projected.changes[0].newStatus[0].usage).toMatchObject({ elapsed: "5000", remaining: "5000", unit: "km" });
+  await expect(preview.getByText("Usage remaining", { exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
+  await expect(catalog.getByRole("status")).toContainText("Selected recommendations were saved");
+  const saved = await (await request.get(`${base}/schedules`, { headers })).json();
+  expect(saved.plans[0].rules[0].limits[0]).toMatchObject({ baselineLifetime: "10000", unit: "km" });
+  expect(saved.statuses[0].usage).toMatchObject({ threshold: "10000", elapsed: "5000", remaining: "5000", unit: "km" });
+  const schedules = page.getByTestId("service-schedules");
+  await schedules.getByRole("button", { name: "Add rule" }).click();
+  const choices = schedules.getByRole("group", { name: "Recurring interval" }).getByLabel("Usage meter");
+  await choices.selectOption(meter.id);
+  await expect(choices).toHaveValue(meter.id);
+});
+
 test("keeps replacement links when confirming the fitted assembly again on the same day", async ({ page, request }) => {
   const { headers, base, itemId, session } = await catalogVehicle(request, "Santa Cruz", "5010");
   const profile = await request.put(`${base}/vehicle`, {
