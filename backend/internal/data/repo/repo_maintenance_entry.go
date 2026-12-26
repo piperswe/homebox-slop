@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -86,10 +85,7 @@ func (r *MaintenanceEntryRepository) GetScheduled(ctx context.Context, gid uuid.
 				entity.Or(entity.Not(entity.HasVehicleProfile()), vehicleActivePredicate()),
 			),
 			maintenanceentry.ScheduledDate(dt.Time()),
-			maintenanceentry.Or(
-				maintenanceentry.DateIsNil(),
-				maintenanceentry.DateEQ(time.Time{}),
-			),
+			maintenanceentry.Not(completedMaintenance(dt.Time())),
 		).
 		All(ctx)
 
@@ -128,85 +124,52 @@ func (r *MaintenanceEntryRepository) Create(ctx context.Context, gid, itemID uui
 }
 
 func (r *MaintenanceEntryRepository) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID, input MaintenanceEntryUpdate) (MaintenanceEntry, error) {
-	owned, err := r.db.MaintenanceEntry.Query().Where(
-		maintenanceentry.ID(id),
-		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
-	).Exist(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return MaintenanceEntry{}, err
 	}
-	if !owned {
-		return MaintenanceEntry{}, &ent.NotFoundError{}
+	defer func() { _ = tx.Rollback() }()
+	if err := ensureEditableMaintenance(ctx, tx.Client(), gid, id); err != nil {
+		return MaintenanceEntry{}, err
 	}
-
-	item, err := r.db.MaintenanceEntry.UpdateOneID(id).
-		SetDate(input.CompletedDate.Time()).
-		SetScheduledDate(input.ScheduledDate.Time()).
-		SetName(input.Name).
-		SetDescription(input.Description).
-		SetCost(input.Cost).
-		Save(ctx)
-
-	return mapMaintenanceEntryErr(item, err)
+	item, err := tx.MaintenanceEntry.UpdateOneID(id).
+		SetDate(input.CompletedDate.Time()).SetScheduledDate(input.ScheduledDate.Time()).
+		SetName(input.Name).SetDescription(input.Description).SetCost(input.Cost).Save(ctx)
+	if err != nil {
+		return MaintenanceEntry{}, err
+	}
+	return mapMaintenanceEntryErr(item, tx.Commit())
 }
 
 func (r *MaintenanceEntryRepository) GetMaintenanceByItemID(ctx context.Context, groupID, itemID uuid.UUID, filters MaintenanceFilters) ([]MaintenanceEntryWithDetails, error) {
-	query := r.db.MaintenanceEntry.Query().Where(
-		maintenanceentry.EntityID(itemID),
-		maintenanceentry.HasEntityWith(
-			entity.HasGroupWith(group.IDEQ(groupID)),
-		),
-	)
-	switch filters.Status {
-	case MaintenanceFilterStatusScheduled:
-		query = query.Where(maintenanceentry.Or(
-			maintenanceentry.DateIsNil(),
-			maintenanceentry.DateEQ(time.Time{}),
-			maintenanceentry.DateGT(time.Now()),
-		))
-		// Sort scheduled entries by ascending scheduled date
-		query = query.Order(
-			maintenanceentry.ByScheduledDate(sql.OrderAsc()),
-		)
-	case MaintenanceFilterStatusCompleted:
-		query = query.Where(
-			maintenanceentry.Not(maintenanceentry.Or(
-				maintenanceentry.DateIsNil(),
-				maintenanceentry.DateEQ(time.Time{}),
-				maintenanceentry.DateGT(time.Now()),
-			)))
-		// Sort completed entries by descending completion date
-		query = query.Order(
-			maintenanceentry.ByDate(sql.OrderDesc()),
-		)
-	default:
-		// Sort entries by default by scheduled and maintenance date in descending order
-		query = query.Order(
-			maintenanceentry.ByScheduledDate(sql.OrderDesc()),
-			maintenanceentry.ByDate(sql.OrderDesc()),
-		)
-	}
-	entries, err := query.WithEntity().All(ctx)
-
-	if err != nil {
-		return []MaintenanceEntryWithDetails{}, err
-	}
-
-	return mapEachMaintenanceEntryWithDetails(entries), nil
+	return r.listMaintenance(ctx, groupID, &itemID, filters, time.Now())
 }
 
-func (r *MaintenanceEntryRepository) Delete(ctx context.Context, gid uuid.UUID, id uuid.UUID) error {
-	deleted, err := r.db.MaintenanceEntry.Delete().Where(
-		maintenanceentry.ID(id),
-		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
-	).Exec(ctx)
+func ensureEditableMaintenance(ctx context.Context, db *ent.Client, gid, id uuid.UUID) error {
+	found, err := db.MaintenanceEntry.Query().Where(maintenanceentry.ID(id),
+		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Exist(ctx)
 	if err != nil {
 		return err
 	}
-	if deleted == 0 {
+	if !found {
 		return &ent.NotFoundError{}
 	}
-	return nil
+	return requireLegacyMaintenance(ctx, db, id)
+}
+
+func (r *MaintenanceEntryRepository) Delete(ctx context.Context, gid uuid.UUID, id uuid.UUID) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := ensureEditableMaintenance(ctx, tx.Client(), gid, id); err != nil {
+		return err
+	}
+	if err := tx.MaintenanceEntry.DeleteOneID(id).Exec(ctx); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // Complete sets only the completion date, conditional on ownership and an empty

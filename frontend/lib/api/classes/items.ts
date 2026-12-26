@@ -15,7 +15,7 @@ import type {
   TreeItem,
 } from "../types/data-contracts";
 import type { AttachmentTypes } from "../types/non-generated";
-import type { MaintenanceFilters } from "./maintenance.ts";
+import { maintenanceQuery, type MaintenanceFilters } from "./maintenance.ts";
 import type { Requests } from "~~/lib/requests";
 
 export type ItemsQuery = {
@@ -110,9 +110,10 @@ export class FieldsAPI extends BaseAPI {
 }
 
 export class ItemMaintenanceAPI extends BaseAPI {
-  getLog(itemId: string, filters: MaintenanceFilters = {}) {
+  getLog(itemId: string, filters: MaintenanceFilters = {}, tenant?: string) {
     return this.http.get<MaintenanceEntryWithDetails[]>({
-      url: route(`/entities/${itemId}/maintenance`, { status: filters.status?.toString() }),
+      url: route(`/entities/${itemId}/maintenance`, maintenanceQuery(filters)),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
 

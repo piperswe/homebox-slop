@@ -21,7 +21,7 @@ func usageError(err error) error {
 	switch {
 	case errors.Is(err, repo.ErrGarageDisabled), errors.Is(err, repo.ErrGarageEmergencyStop),
 		errors.Is(err, repo.ErrGarageRequestConflict), errors.Is(err, repo.ErrGarageIdentity),
-		errors.Is(err, repo.ErrUsageRevision), errors.Is(err, repo.ErrUsagePrimary),
+		errors.Is(err, repo.ErrUsageRevision), errors.Is(err, repo.ErrServiceReading), errors.Is(err, repo.ErrUsagePrimary),
 		errors.Is(err, repo.ErrUsageSource), errors.Is(err, repo.ErrUsageSegment), errors.Is(err, repo.ErrUsageMeterHistory):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case errors.Is(err, garage.ErrUsageInput):

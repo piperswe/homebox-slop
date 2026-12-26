@@ -165,7 +165,7 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentGet() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		if r.URL.Query().Get("garagePhoto") == "true" {
+		if r.URL.Query().Get("garagePhoto") == "true" || r.URL.Query().Get("garageEvidence") == "true" {
 			w.Header().Set("Cache-Control", "private, no-store")
 		}
 		return ctrl.handleEntityAttachmentsHandler(w, r)

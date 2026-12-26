@@ -26,13 +26,17 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
@@ -40,6 +44,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceoperationrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagecorrectionlink"
@@ -76,6 +85,8 @@ type Client struct {
 	EntityTemplate *EntityTemplateClient
 	// EntityType is the client for interacting with the EntityType builders.
 	EntityType *EntityTypeClient
+	// EquipmentRole is the client for interacting with the EquipmentRole builders.
+	EquipmentRole *EquipmentRoleClient
 	// Export is the client for interacting with the Export builders.
 	Export *ExportClient
 	// FederatedCredential is the client for interacting with the FederatedCredential builders.
@@ -86,10 +97,16 @@ type Client struct {
 	GarageCommandReceipt *GarageCommandReceiptClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageProvider is the client for interacting with the GarageProvider builders.
+	GarageProvider *GarageProviderClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
 	GroupInvitationToken *GroupInvitationTokenClient
+	// HistoricalEvent is the client for interacting with the HistoricalEvent builders.
+	HistoricalEvent *HistoricalEventClient
+	// InvoiceAllocation is the client for interacting with the InvoiceAllocation builders.
+	InvoiceAllocation *InvoiceAllocationClient
 	// LabelTemplate is the client for interacting with the LabelTemplate builders.
 	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
@@ -104,6 +121,16 @@ type Client struct {
 	PasskeyCredential *PasskeyCredentialClient
 	// PasswordResetTokens is the client for interacting with the PasswordResetTokens builders.
 	PasswordResetTokens *PasswordResetTokensClient
+	// ServiceEvidence is the client for interacting with the ServiceEvidence builders.
+	ServiceEvidence *ServiceEvidenceClient
+	// ServiceInvoice is the client for interacting with the ServiceInvoice builders.
+	ServiceInvoice *ServiceInvoiceClient
+	// ServiceLine is the client for interacting with the ServiceLine builders.
+	ServiceLine *ServiceLineClient
+	// ServiceOperationRevision is the client for interacting with the ServiceOperationRevision builders.
+	ServiceOperationRevision *ServiceOperationRevisionClient
+	// ServiceVisit is the client for interacting with the ServiceVisit builders.
+	ServiceVisit *ServiceVisitClient
 	// Tag is the client for interacting with the Tag builders.
 	Tag *TagClient
 	// TemplateField is the client for interacting with the TemplateField builders.
@@ -143,13 +170,17 @@ func (c *Client) init() {
 	c.EntityField = NewEntityFieldClient(c.config)
 	c.EntityTemplate = NewEntityTemplateClient(c.config)
 	c.EntityType = NewEntityTypeClient(c.config)
+	c.EquipmentRole = NewEquipmentRoleClient(c.config)
 	c.Export = NewExportClient(c.config)
 	c.FederatedCredential = NewFederatedCredentialClient(c.config)
 	c.FederatedToken = NewFederatedTokenClient(c.config)
 	c.GarageCommandReceipt = NewGarageCommandReceiptClient(c.config)
 	c.GarageCorrection = NewGarageCorrectionClient(c.config)
+	c.GarageProvider = NewGarageProviderClient(c.config)
 	c.Group = NewGroupClient(c.config)
 	c.GroupInvitationToken = NewGroupInvitationTokenClient(c.config)
+	c.HistoricalEvent = NewHistoricalEventClient(c.config)
+	c.InvoiceAllocation = NewInvoiceAllocationClient(c.config)
 	c.LabelTemplate = NewLabelTemplateClient(c.config)
 	c.MaintenanceEntry = NewMaintenanceEntryClient(c.config)
 	c.MeterSegment = NewMeterSegmentClient(c.config)
@@ -157,6 +188,11 @@ func (c *Client) init() {
 	c.PasskeyChallenge = NewPasskeyChallengeClient(c.config)
 	c.PasskeyCredential = NewPasskeyCredentialClient(c.config)
 	c.PasswordResetTokens = NewPasswordResetTokensClient(c.config)
+	c.ServiceEvidence = NewServiceEvidenceClient(c.config)
+	c.ServiceInvoice = NewServiceInvoiceClient(c.config)
+	c.ServiceLine = NewServiceLineClient(c.config)
+	c.ServiceOperationRevision = NewServiceOperationRevisionClient(c.config)
+	c.ServiceVisit = NewServiceVisitClient(c.config)
 	c.Tag = NewTagClient(c.config)
 	c.TemplateField = NewTemplateFieldClient(c.config)
 	c.UsageCorrectionLink = NewUsageCorrectionLinkClient(c.config)
@@ -256,41 +292,50 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                  ctx,
-		config:               cfg,
-		APIKey:               NewAPIKeyClient(cfg),
-		Attachment:           NewAttachmentClient(cfg),
-		AttachmentCleanupJob: NewAttachmentCleanupJobClient(cfg),
-		AttachmentExportPin:  NewAttachmentExportPinClient(cfg),
-		AuthRoles:            NewAuthRolesClient(cfg),
-		AuthTokens:           NewAuthTokensClient(cfg),
-		Entity:               NewEntityClient(cfg),
-		EntityField:          NewEntityFieldClient(cfg),
-		EntityTemplate:       NewEntityTemplateClient(cfg),
-		EntityType:           NewEntityTypeClient(cfg),
-		Export:               NewExportClient(cfg),
-		FederatedCredential:  NewFederatedCredentialClient(cfg),
-		FederatedToken:       NewFederatedTokenClient(cfg),
-		GarageCommandReceipt: NewGarageCommandReceiptClient(cfg),
-		GarageCorrection:     NewGarageCorrectionClient(cfg),
-		Group:                NewGroupClient(cfg),
-		GroupInvitationToken: NewGroupInvitationTokenClient(cfg),
-		LabelTemplate:        NewLabelTemplateClient(cfg),
-		MaintenanceEntry:     NewMaintenanceEntryClient(cfg),
-		MeterSegment:         NewMeterSegmentClient(cfg),
-		Notifier:             NewNotifierClient(cfg),
-		PasskeyChallenge:     NewPasskeyChallengeClient(cfg),
-		PasskeyCredential:    NewPasskeyCredentialClient(cfg),
-		PasswordResetTokens:  NewPasswordResetTokensClient(cfg),
-		Tag:                  NewTagClient(cfg),
-		TemplateField:        NewTemplateFieldClient(cfg),
-		UsageCorrectionLink:  NewUsageCorrectionLinkClient(cfg),
-		UsageMeter:           NewUsageMeterClient(cfg),
-		UsageReading:         NewUsageReadingClient(cfg),
-		User:                 NewUserClient(cfg),
-		UserGroup:            NewUserGroupClient(cfg),
-		ValueSnapshot:        NewValueSnapshotClient(cfg),
-		VehicleProfile:       NewVehicleProfileClient(cfg),
+		ctx:                      ctx,
+		config:                   cfg,
+		APIKey:                   NewAPIKeyClient(cfg),
+		Attachment:               NewAttachmentClient(cfg),
+		AttachmentCleanupJob:     NewAttachmentCleanupJobClient(cfg),
+		AttachmentExportPin:      NewAttachmentExportPinClient(cfg),
+		AuthRoles:                NewAuthRolesClient(cfg),
+		AuthTokens:               NewAuthTokensClient(cfg),
+		Entity:                   NewEntityClient(cfg),
+		EntityField:              NewEntityFieldClient(cfg),
+		EntityTemplate:           NewEntityTemplateClient(cfg),
+		EntityType:               NewEntityTypeClient(cfg),
+		EquipmentRole:            NewEquipmentRoleClient(cfg),
+		Export:                   NewExportClient(cfg),
+		FederatedCredential:      NewFederatedCredentialClient(cfg),
+		FederatedToken:           NewFederatedTokenClient(cfg),
+		GarageCommandReceipt:     NewGarageCommandReceiptClient(cfg),
+		GarageCorrection:         NewGarageCorrectionClient(cfg),
+		GarageProvider:           NewGarageProviderClient(cfg),
+		Group:                    NewGroupClient(cfg),
+		GroupInvitationToken:     NewGroupInvitationTokenClient(cfg),
+		HistoricalEvent:          NewHistoricalEventClient(cfg),
+		InvoiceAllocation:        NewInvoiceAllocationClient(cfg),
+		LabelTemplate:            NewLabelTemplateClient(cfg),
+		MaintenanceEntry:         NewMaintenanceEntryClient(cfg),
+		MeterSegment:             NewMeterSegmentClient(cfg),
+		Notifier:                 NewNotifierClient(cfg),
+		PasskeyChallenge:         NewPasskeyChallengeClient(cfg),
+		PasskeyCredential:        NewPasskeyCredentialClient(cfg),
+		PasswordResetTokens:      NewPasswordResetTokensClient(cfg),
+		ServiceEvidence:          NewServiceEvidenceClient(cfg),
+		ServiceInvoice:           NewServiceInvoiceClient(cfg),
+		ServiceLine:              NewServiceLineClient(cfg),
+		ServiceOperationRevision: NewServiceOperationRevisionClient(cfg),
+		ServiceVisit:             NewServiceVisitClient(cfg),
+		Tag:                      NewTagClient(cfg),
+		TemplateField:            NewTemplateFieldClient(cfg),
+		UsageCorrectionLink:      NewUsageCorrectionLinkClient(cfg),
+		UsageMeter:               NewUsageMeterClient(cfg),
+		UsageReading:             NewUsageReadingClient(cfg),
+		User:                     NewUserClient(cfg),
+		UserGroup:                NewUserGroupClient(cfg),
+		ValueSnapshot:            NewValueSnapshotClient(cfg),
+		VehicleProfile:           NewVehicleProfileClient(cfg),
 	}, nil
 }
 
@@ -308,41 +353,50 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                  ctx,
-		config:               cfg,
-		APIKey:               NewAPIKeyClient(cfg),
-		Attachment:           NewAttachmentClient(cfg),
-		AttachmentCleanupJob: NewAttachmentCleanupJobClient(cfg),
-		AttachmentExportPin:  NewAttachmentExportPinClient(cfg),
-		AuthRoles:            NewAuthRolesClient(cfg),
-		AuthTokens:           NewAuthTokensClient(cfg),
-		Entity:               NewEntityClient(cfg),
-		EntityField:          NewEntityFieldClient(cfg),
-		EntityTemplate:       NewEntityTemplateClient(cfg),
-		EntityType:           NewEntityTypeClient(cfg),
-		Export:               NewExportClient(cfg),
-		FederatedCredential:  NewFederatedCredentialClient(cfg),
-		FederatedToken:       NewFederatedTokenClient(cfg),
-		GarageCommandReceipt: NewGarageCommandReceiptClient(cfg),
-		GarageCorrection:     NewGarageCorrectionClient(cfg),
-		Group:                NewGroupClient(cfg),
-		GroupInvitationToken: NewGroupInvitationTokenClient(cfg),
-		LabelTemplate:        NewLabelTemplateClient(cfg),
-		MaintenanceEntry:     NewMaintenanceEntryClient(cfg),
-		MeterSegment:         NewMeterSegmentClient(cfg),
-		Notifier:             NewNotifierClient(cfg),
-		PasskeyChallenge:     NewPasskeyChallengeClient(cfg),
-		PasskeyCredential:    NewPasskeyCredentialClient(cfg),
-		PasswordResetTokens:  NewPasswordResetTokensClient(cfg),
-		Tag:                  NewTagClient(cfg),
-		TemplateField:        NewTemplateFieldClient(cfg),
-		UsageCorrectionLink:  NewUsageCorrectionLinkClient(cfg),
-		UsageMeter:           NewUsageMeterClient(cfg),
-		UsageReading:         NewUsageReadingClient(cfg),
-		User:                 NewUserClient(cfg),
-		UserGroup:            NewUserGroupClient(cfg),
-		ValueSnapshot:        NewValueSnapshotClient(cfg),
-		VehicleProfile:       NewVehicleProfileClient(cfg),
+		ctx:                      ctx,
+		config:                   cfg,
+		APIKey:                   NewAPIKeyClient(cfg),
+		Attachment:               NewAttachmentClient(cfg),
+		AttachmentCleanupJob:     NewAttachmentCleanupJobClient(cfg),
+		AttachmentExportPin:      NewAttachmentExportPinClient(cfg),
+		AuthRoles:                NewAuthRolesClient(cfg),
+		AuthTokens:               NewAuthTokensClient(cfg),
+		Entity:                   NewEntityClient(cfg),
+		EntityField:              NewEntityFieldClient(cfg),
+		EntityTemplate:           NewEntityTemplateClient(cfg),
+		EntityType:               NewEntityTypeClient(cfg),
+		EquipmentRole:            NewEquipmentRoleClient(cfg),
+		Export:                   NewExportClient(cfg),
+		FederatedCredential:      NewFederatedCredentialClient(cfg),
+		FederatedToken:           NewFederatedTokenClient(cfg),
+		GarageCommandReceipt:     NewGarageCommandReceiptClient(cfg),
+		GarageCorrection:         NewGarageCorrectionClient(cfg),
+		GarageProvider:           NewGarageProviderClient(cfg),
+		Group:                    NewGroupClient(cfg),
+		GroupInvitationToken:     NewGroupInvitationTokenClient(cfg),
+		HistoricalEvent:          NewHistoricalEventClient(cfg),
+		InvoiceAllocation:        NewInvoiceAllocationClient(cfg),
+		LabelTemplate:            NewLabelTemplateClient(cfg),
+		MaintenanceEntry:         NewMaintenanceEntryClient(cfg),
+		MeterSegment:             NewMeterSegmentClient(cfg),
+		Notifier:                 NewNotifierClient(cfg),
+		PasskeyChallenge:         NewPasskeyChallengeClient(cfg),
+		PasskeyCredential:        NewPasskeyCredentialClient(cfg),
+		PasswordResetTokens:      NewPasswordResetTokensClient(cfg),
+		ServiceEvidence:          NewServiceEvidenceClient(cfg),
+		ServiceInvoice:           NewServiceInvoiceClient(cfg),
+		ServiceLine:              NewServiceLineClient(cfg),
+		ServiceOperationRevision: NewServiceOperationRevisionClient(cfg),
+		ServiceVisit:             NewServiceVisitClient(cfg),
+		Tag:                      NewTagClient(cfg),
+		TemplateField:            NewTemplateFieldClient(cfg),
+		UsageCorrectionLink:      NewUsageCorrectionLinkClient(cfg),
+		UsageMeter:               NewUsageMeterClient(cfg),
+		UsageReading:             NewUsageReadingClient(cfg),
+		User:                     NewUserClient(cfg),
+		UserGroup:                NewUserGroupClient(cfg),
+		ValueSnapshot:            NewValueSnapshotClient(cfg),
+		VehicleProfile:           NewVehicleProfileClient(cfg),
 	}, nil
 }
 
@@ -374,12 +428,14 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
 		c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField, c.EntityTemplate,
-		c.EntityType, c.Export, c.FederatedCredential, c.FederatedToken,
-		c.GarageCommandReceipt, c.GarageCorrection, c.Group, c.GroupInvitationToken,
+		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
+		c.FederatedToken, c.GarageCommandReceipt, c.GarageCorrection, c.GarageProvider,
+		c.Group, c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
 		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
-		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens, c.Tag,
-		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
-		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.ServiceEvidence, c.ServiceInvoice, c.ServiceLine, c.ServiceOperationRevision,
+		c.ServiceVisit, c.Tag, c.TemplateField, c.UsageCorrectionLink, c.UsageMeter,
+		c.UsageReading, c.User, c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
 	}
@@ -391,12 +447,14 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
 		c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField, c.EntityTemplate,
-		c.EntityType, c.Export, c.FederatedCredential, c.FederatedToken,
-		c.GarageCommandReceipt, c.GarageCorrection, c.Group, c.GroupInvitationToken,
+		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
+		c.FederatedToken, c.GarageCommandReceipt, c.GarageCorrection, c.GarageProvider,
+		c.Group, c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
 		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
-		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens, c.Tag,
-		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
-		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.ServiceEvidence, c.ServiceInvoice, c.ServiceLine, c.ServiceOperationRevision,
+		c.ServiceVisit, c.Tag, c.TemplateField, c.UsageCorrectionLink, c.UsageMeter,
+		c.UsageReading, c.User, c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -425,6 +483,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.EntityTemplate.mutate(ctx, m)
 	case *EntityTypeMutation:
 		return c.EntityType.mutate(ctx, m)
+	case *EquipmentRoleMutation:
+		return c.EquipmentRole.mutate(ctx, m)
 	case *ExportMutation:
 		return c.Export.mutate(ctx, m)
 	case *FederatedCredentialMutation:
@@ -435,10 +495,16 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GarageCommandReceipt.mutate(ctx, m)
 	case *GarageCorrectionMutation:
 		return c.GarageCorrection.mutate(ctx, m)
+	case *GarageProviderMutation:
+		return c.GarageProvider.mutate(ctx, m)
 	case *GroupMutation:
 		return c.Group.mutate(ctx, m)
 	case *GroupInvitationTokenMutation:
 		return c.GroupInvitationToken.mutate(ctx, m)
+	case *HistoricalEventMutation:
+		return c.HistoricalEvent.mutate(ctx, m)
+	case *InvoiceAllocationMutation:
+		return c.InvoiceAllocation.mutate(ctx, m)
 	case *LabelTemplateMutation:
 		return c.LabelTemplate.mutate(ctx, m)
 	case *MaintenanceEntryMutation:
@@ -453,6 +519,16 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.PasskeyCredential.mutate(ctx, m)
 	case *PasswordResetTokensMutation:
 		return c.PasswordResetTokens.mutate(ctx, m)
+	case *ServiceEvidenceMutation:
+		return c.ServiceEvidence.mutate(ctx, m)
+	case *ServiceInvoiceMutation:
+		return c.ServiceInvoice.mutate(ctx, m)
+	case *ServiceLineMutation:
+		return c.ServiceLine.mutate(ctx, m)
+	case *ServiceOperationRevisionMutation:
+		return c.ServiceOperationRevision.mutate(ctx, m)
+	case *ServiceVisitMutation:
+		return c.ServiceVisit.mutate(ctx, m)
 	case *TagMutation:
 		return c.Tag.mutate(ctx, m)
 	case *TemplateFieldMutation:
@@ -2190,6 +2266,155 @@ func (c *EntityTypeClient) mutate(ctx context.Context, m *EntityTypeMutation) (V
 	}
 }
 
+// EquipmentRoleClient is a client for the EquipmentRole schema.
+type EquipmentRoleClient struct {
+	config
+}
+
+// NewEquipmentRoleClient returns a client for the EquipmentRole from the given config.
+func NewEquipmentRoleClient(c config) *EquipmentRoleClient {
+	return &EquipmentRoleClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `equipmentrole.Hooks(f(g(h())))`.
+func (c *EquipmentRoleClient) Use(hooks ...Hook) {
+	c.hooks.EquipmentRole = append(c.hooks.EquipmentRole, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `equipmentrole.Intercept(f(g(h())))`.
+func (c *EquipmentRoleClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EquipmentRole = append(c.inters.EquipmentRole, interceptors...)
+}
+
+// Create returns a builder for creating a EquipmentRole entity.
+func (c *EquipmentRoleClient) Create() *EquipmentRoleCreate {
+	mutation := newEquipmentRoleMutation(c.config, OpCreate)
+	return &EquipmentRoleCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EquipmentRole entities.
+func (c *EquipmentRoleClient) CreateBulk(builders ...*EquipmentRoleCreate) *EquipmentRoleCreateBulk {
+	return &EquipmentRoleCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EquipmentRoleClient) MapCreateBulk(slice any, setFunc func(*EquipmentRoleCreate, int)) *EquipmentRoleCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EquipmentRoleCreateBulk{err: fmt.Errorf("calling to EquipmentRoleClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EquipmentRoleCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EquipmentRoleCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EquipmentRole.
+func (c *EquipmentRoleClient) Update() *EquipmentRoleUpdate {
+	mutation := newEquipmentRoleMutation(c.config, OpUpdate)
+	return &EquipmentRoleUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EquipmentRoleClient) UpdateOne(_m *EquipmentRole) *EquipmentRoleUpdateOne {
+	mutation := newEquipmentRoleMutation(c.config, OpUpdateOne, withEquipmentRole(_m))
+	return &EquipmentRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EquipmentRoleClient) UpdateOneID(id uuid.UUID) *EquipmentRoleUpdateOne {
+	mutation := newEquipmentRoleMutation(c.config, OpUpdateOne, withEquipmentRoleID(id))
+	return &EquipmentRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EquipmentRole.
+func (c *EquipmentRoleClient) Delete() *EquipmentRoleDelete {
+	mutation := newEquipmentRoleMutation(c.config, OpDelete)
+	return &EquipmentRoleDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EquipmentRoleClient) DeleteOne(_m *EquipmentRole) *EquipmentRoleDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EquipmentRoleClient) DeleteOneID(id uuid.UUID) *EquipmentRoleDeleteOne {
+	builder := c.Delete().Where(equipmentrole.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EquipmentRoleDeleteOne{builder}
+}
+
+// Query returns a query builder for EquipmentRole.
+func (c *EquipmentRoleClient) Query() *EquipmentRoleQuery {
+	return &EquipmentRoleQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEquipmentRole},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EquipmentRole entity by its id.
+func (c *EquipmentRoleClient) Get(ctx context.Context, id uuid.UUID) (*EquipmentRole, error) {
+	return c.Query().Where(equipmentrole.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EquipmentRoleClient) GetX(ctx context.Context, id uuid.UUID) *EquipmentRole {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a EquipmentRole.
+func (c *EquipmentRoleClient) QueryEntity(_m *EquipmentRole) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(equipmentrole.Table, equipmentrole.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, equipmentrole.EntityTable, equipmentrole.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EquipmentRoleClient) Hooks() []Hook {
+	return c.hooks.EquipmentRole
+}
+
+// Interceptors returns the client interceptors.
+func (c *EquipmentRoleClient) Interceptors() []Interceptor {
+	return c.inters.EquipmentRole
+}
+
+func (c *EquipmentRoleClient) mutate(ctx context.Context, m *EquipmentRoleMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EquipmentRoleCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EquipmentRoleUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EquipmentRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EquipmentRoleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EquipmentRole mutation op: %q", m.Op())
+	}
+}
+
 // ExportClient is a client for the Export schema.
 type ExportClient struct {
 	config
@@ -2967,6 +3192,155 @@ func (c *GarageCorrectionClient) mutate(ctx context.Context, m *GarageCorrection
 	}
 }
 
+// GarageProviderClient is a client for the GarageProvider schema.
+type GarageProviderClient struct {
+	config
+}
+
+// NewGarageProviderClient returns a client for the GarageProvider from the given config.
+func NewGarageProviderClient(c config) *GarageProviderClient {
+	return &GarageProviderClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageprovider.Hooks(f(g(h())))`.
+func (c *GarageProviderClient) Use(hooks ...Hook) {
+	c.hooks.GarageProvider = append(c.hooks.GarageProvider, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageprovider.Intercept(f(g(h())))`.
+func (c *GarageProviderClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageProvider = append(c.inters.GarageProvider, interceptors...)
+}
+
+// Create returns a builder for creating a GarageProvider entity.
+func (c *GarageProviderClient) Create() *GarageProviderCreate {
+	mutation := newGarageProviderMutation(c.config, OpCreate)
+	return &GarageProviderCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageProvider entities.
+func (c *GarageProviderClient) CreateBulk(builders ...*GarageProviderCreate) *GarageProviderCreateBulk {
+	return &GarageProviderCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageProviderClient) MapCreateBulk(slice any, setFunc func(*GarageProviderCreate, int)) *GarageProviderCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageProviderCreateBulk{err: fmt.Errorf("calling to GarageProviderClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageProviderCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageProviderCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageProvider.
+func (c *GarageProviderClient) Update() *GarageProviderUpdate {
+	mutation := newGarageProviderMutation(c.config, OpUpdate)
+	return &GarageProviderUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageProviderClient) UpdateOne(_m *GarageProvider) *GarageProviderUpdateOne {
+	mutation := newGarageProviderMutation(c.config, OpUpdateOne, withGarageProvider(_m))
+	return &GarageProviderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageProviderClient) UpdateOneID(id uuid.UUID) *GarageProviderUpdateOne {
+	mutation := newGarageProviderMutation(c.config, OpUpdateOne, withGarageProviderID(id))
+	return &GarageProviderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageProvider.
+func (c *GarageProviderClient) Delete() *GarageProviderDelete {
+	mutation := newGarageProviderMutation(c.config, OpDelete)
+	return &GarageProviderDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageProviderClient) DeleteOne(_m *GarageProvider) *GarageProviderDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageProviderClient) DeleteOneID(id uuid.UUID) *GarageProviderDeleteOne {
+	builder := c.Delete().Where(garageprovider.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageProviderDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageProvider.
+func (c *GarageProviderClient) Query() *GarageProviderQuery {
+	return &GarageProviderQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageProvider},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageProvider entity by its id.
+func (c *GarageProviderClient) Get(ctx context.Context, id uuid.UUID) (*GarageProvider, error) {
+	return c.Query().Where(garageprovider.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageProviderClient) GetX(ctx context.Context, id uuid.UUID) *GarageProvider {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageProvider.
+func (c *GarageProviderClient) QueryGroup(_m *GarageProvider) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageprovider.Table, garageprovider.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageprovider.GroupTable, garageprovider.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageProviderClient) Hooks() []Hook {
+	return c.hooks.GarageProvider
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageProviderClient) Interceptors() []Interceptor {
+	return c.inters.GarageProvider
+}
+
+func (c *GarageProviderClient) mutate(ctx context.Context, m *GarageProviderMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageProviderCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageProviderUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageProviderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageProviderDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageProvider mutation op: %q", m.Op())
+	}
+}
+
 // GroupClient is a client for the Group schema.
 type GroupClient struct {
 	config
@@ -3438,6 +3812,368 @@ func (c *GroupInvitationTokenClient) mutate(ctx context.Context, m *GroupInvitat
 		return (&GroupInvitationTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown GroupInvitationToken mutation op: %q", m.Op())
+	}
+}
+
+// HistoricalEventClient is a client for the HistoricalEvent schema.
+type HistoricalEventClient struct {
+	config
+}
+
+// NewHistoricalEventClient returns a client for the HistoricalEvent from the given config.
+func NewHistoricalEventClient(c config) *HistoricalEventClient {
+	return &HistoricalEventClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `historicalevent.Hooks(f(g(h())))`.
+func (c *HistoricalEventClient) Use(hooks ...Hook) {
+	c.hooks.HistoricalEvent = append(c.hooks.HistoricalEvent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `historicalevent.Intercept(f(g(h())))`.
+func (c *HistoricalEventClient) Intercept(interceptors ...Interceptor) {
+	c.inters.HistoricalEvent = append(c.inters.HistoricalEvent, interceptors...)
+}
+
+// Create returns a builder for creating a HistoricalEvent entity.
+func (c *HistoricalEventClient) Create() *HistoricalEventCreate {
+	mutation := newHistoricalEventMutation(c.config, OpCreate)
+	return &HistoricalEventCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of HistoricalEvent entities.
+func (c *HistoricalEventClient) CreateBulk(builders ...*HistoricalEventCreate) *HistoricalEventCreateBulk {
+	return &HistoricalEventCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *HistoricalEventClient) MapCreateBulk(slice any, setFunc func(*HistoricalEventCreate, int)) *HistoricalEventCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &HistoricalEventCreateBulk{err: fmt.Errorf("calling to HistoricalEventClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*HistoricalEventCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &HistoricalEventCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for HistoricalEvent.
+func (c *HistoricalEventClient) Update() *HistoricalEventUpdate {
+	mutation := newHistoricalEventMutation(c.config, OpUpdate)
+	return &HistoricalEventUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *HistoricalEventClient) UpdateOne(_m *HistoricalEvent) *HistoricalEventUpdateOne {
+	mutation := newHistoricalEventMutation(c.config, OpUpdateOne, withHistoricalEvent(_m))
+	return &HistoricalEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *HistoricalEventClient) UpdateOneID(id uuid.UUID) *HistoricalEventUpdateOne {
+	mutation := newHistoricalEventMutation(c.config, OpUpdateOne, withHistoricalEventID(id))
+	return &HistoricalEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for HistoricalEvent.
+func (c *HistoricalEventClient) Delete() *HistoricalEventDelete {
+	mutation := newHistoricalEventMutation(c.config, OpDelete)
+	return &HistoricalEventDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *HistoricalEventClient) DeleteOne(_m *HistoricalEvent) *HistoricalEventDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *HistoricalEventClient) DeleteOneID(id uuid.UUID) *HistoricalEventDeleteOne {
+	builder := c.Delete().Where(historicalevent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &HistoricalEventDeleteOne{builder}
+}
+
+// Query returns a query builder for HistoricalEvent.
+func (c *HistoricalEventClient) Query() *HistoricalEventQuery {
+	return &HistoricalEventQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeHistoricalEvent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a HistoricalEvent entity by its id.
+func (c *HistoricalEventClient) Get(ctx context.Context, id uuid.UUID) (*HistoricalEvent, error) {
+	return c.Query().Where(historicalevent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *HistoricalEventClient) GetX(ctx context.Context, id uuid.UUID) *HistoricalEvent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a HistoricalEvent.
+func (c *HistoricalEventClient) QueryGroup(_m *HistoricalEvent) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(historicalevent.Table, historicalevent.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, historicalevent.GroupTable, historicalevent.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a HistoricalEvent.
+func (c *HistoricalEventClient) QueryEntity(_m *HistoricalEvent) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(historicalevent.Table, historicalevent.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, historicalevent.EntityTable, historicalevent.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReconciledVisit queries the reconciled_visit edge of a HistoricalEvent.
+func (c *HistoricalEventClient) QueryReconciledVisit(_m *HistoricalEvent) *ServiceVisitQuery {
+	query := (&ServiceVisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(historicalevent.Table, historicalevent.FieldID, id),
+			sqlgraph.To(servicevisit.Table, servicevisit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, historicalevent.ReconciledVisitTable, historicalevent.ReconciledVisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProvider queries the provider edge of a HistoricalEvent.
+func (c *HistoricalEventClient) QueryProvider(_m *HistoricalEvent) *GarageProviderQuery {
+	query := (&GarageProviderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(historicalevent.Table, historicalevent.FieldID, id),
+			sqlgraph.To(garageprovider.Table, garageprovider.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, historicalevent.ProviderTable, historicalevent.ProviderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *HistoricalEventClient) Hooks() []Hook {
+	return c.hooks.HistoricalEvent
+}
+
+// Interceptors returns the client interceptors.
+func (c *HistoricalEventClient) Interceptors() []Interceptor {
+	return c.inters.HistoricalEvent
+}
+
+func (c *HistoricalEventClient) mutate(ctx context.Context, m *HistoricalEventMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&HistoricalEventCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&HistoricalEventUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&HistoricalEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&HistoricalEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown HistoricalEvent mutation op: %q", m.Op())
+	}
+}
+
+// InvoiceAllocationClient is a client for the InvoiceAllocation schema.
+type InvoiceAllocationClient struct {
+	config
+}
+
+// NewInvoiceAllocationClient returns a client for the InvoiceAllocation from the given config.
+func NewInvoiceAllocationClient(c config) *InvoiceAllocationClient {
+	return &InvoiceAllocationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `invoiceallocation.Hooks(f(g(h())))`.
+func (c *InvoiceAllocationClient) Use(hooks ...Hook) {
+	c.hooks.InvoiceAllocation = append(c.hooks.InvoiceAllocation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `invoiceallocation.Intercept(f(g(h())))`.
+func (c *InvoiceAllocationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.InvoiceAllocation = append(c.inters.InvoiceAllocation, interceptors...)
+}
+
+// Create returns a builder for creating a InvoiceAllocation entity.
+func (c *InvoiceAllocationClient) Create() *InvoiceAllocationCreate {
+	mutation := newInvoiceAllocationMutation(c.config, OpCreate)
+	return &InvoiceAllocationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of InvoiceAllocation entities.
+func (c *InvoiceAllocationClient) CreateBulk(builders ...*InvoiceAllocationCreate) *InvoiceAllocationCreateBulk {
+	return &InvoiceAllocationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *InvoiceAllocationClient) MapCreateBulk(slice any, setFunc func(*InvoiceAllocationCreate, int)) *InvoiceAllocationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &InvoiceAllocationCreateBulk{err: fmt.Errorf("calling to InvoiceAllocationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*InvoiceAllocationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &InvoiceAllocationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for InvoiceAllocation.
+func (c *InvoiceAllocationClient) Update() *InvoiceAllocationUpdate {
+	mutation := newInvoiceAllocationMutation(c.config, OpUpdate)
+	return &InvoiceAllocationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *InvoiceAllocationClient) UpdateOne(_m *InvoiceAllocation) *InvoiceAllocationUpdateOne {
+	mutation := newInvoiceAllocationMutation(c.config, OpUpdateOne, withInvoiceAllocation(_m))
+	return &InvoiceAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *InvoiceAllocationClient) UpdateOneID(id uuid.UUID) *InvoiceAllocationUpdateOne {
+	mutation := newInvoiceAllocationMutation(c.config, OpUpdateOne, withInvoiceAllocationID(id))
+	return &InvoiceAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for InvoiceAllocation.
+func (c *InvoiceAllocationClient) Delete() *InvoiceAllocationDelete {
+	mutation := newInvoiceAllocationMutation(c.config, OpDelete)
+	return &InvoiceAllocationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *InvoiceAllocationClient) DeleteOne(_m *InvoiceAllocation) *InvoiceAllocationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *InvoiceAllocationClient) DeleteOneID(id uuid.UUID) *InvoiceAllocationDeleteOne {
+	builder := c.Delete().Where(invoiceallocation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &InvoiceAllocationDeleteOne{builder}
+}
+
+// Query returns a query builder for InvoiceAllocation.
+func (c *InvoiceAllocationClient) Query() *InvoiceAllocationQuery {
+	return &InvoiceAllocationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeInvoiceAllocation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a InvoiceAllocation entity by its id.
+func (c *InvoiceAllocationClient) Get(ctx context.Context, id uuid.UUID) (*InvoiceAllocation, error) {
+	return c.Query().Where(invoiceallocation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *InvoiceAllocationClient) GetX(ctx context.Context, id uuid.UUID) *InvoiceAllocation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryInvoice queries the invoice edge of a InvoiceAllocation.
+func (c *InvoiceAllocationClient) QueryInvoice(_m *InvoiceAllocation) *ServiceInvoiceQuery {
+	query := (&ServiceInvoiceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(invoiceallocation.Table, invoiceallocation.FieldID, id),
+			sqlgraph.To(serviceinvoice.Table, serviceinvoice.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, invoiceallocation.InvoiceTable, invoiceallocation.InvoiceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryVisit queries the visit edge of a InvoiceAllocation.
+func (c *InvoiceAllocationClient) QueryVisit(_m *InvoiceAllocation) *ServiceVisitQuery {
+	query := (&ServiceVisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(invoiceallocation.Table, invoiceallocation.FieldID, id),
+			sqlgraph.To(servicevisit.Table, servicevisit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, invoiceallocation.VisitTable, invoiceallocation.VisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *InvoiceAllocationClient) Hooks() []Hook {
+	return c.hooks.InvoiceAllocation
+}
+
+// Interceptors returns the client interceptors.
+func (c *InvoiceAllocationClient) Interceptors() []Interceptor {
+	return c.inters.InvoiceAllocation
+}
+
+func (c *InvoiceAllocationClient) mutate(ctx context.Context, m *InvoiceAllocationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&InvoiceAllocationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&InvoiceAllocationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&InvoiceAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&InvoiceAllocationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown InvoiceAllocation mutation op: %q", m.Op())
 	}
 }
 
@@ -4513,6 +5249,927 @@ func (c *PasswordResetTokensClient) mutate(ctx context.Context, m *PasswordReset
 		return (&PasswordResetTokensDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown PasswordResetTokens mutation op: %q", m.Op())
+	}
+}
+
+// ServiceEvidenceClient is a client for the ServiceEvidence schema.
+type ServiceEvidenceClient struct {
+	config
+}
+
+// NewServiceEvidenceClient returns a client for the ServiceEvidence from the given config.
+func NewServiceEvidenceClient(c config) *ServiceEvidenceClient {
+	return &ServiceEvidenceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `serviceevidence.Hooks(f(g(h())))`.
+func (c *ServiceEvidenceClient) Use(hooks ...Hook) {
+	c.hooks.ServiceEvidence = append(c.hooks.ServiceEvidence, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `serviceevidence.Intercept(f(g(h())))`.
+func (c *ServiceEvidenceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ServiceEvidence = append(c.inters.ServiceEvidence, interceptors...)
+}
+
+// Create returns a builder for creating a ServiceEvidence entity.
+func (c *ServiceEvidenceClient) Create() *ServiceEvidenceCreate {
+	mutation := newServiceEvidenceMutation(c.config, OpCreate)
+	return &ServiceEvidenceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ServiceEvidence entities.
+func (c *ServiceEvidenceClient) CreateBulk(builders ...*ServiceEvidenceCreate) *ServiceEvidenceCreateBulk {
+	return &ServiceEvidenceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ServiceEvidenceClient) MapCreateBulk(slice any, setFunc func(*ServiceEvidenceCreate, int)) *ServiceEvidenceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ServiceEvidenceCreateBulk{err: fmt.Errorf("calling to ServiceEvidenceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ServiceEvidenceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ServiceEvidenceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ServiceEvidence.
+func (c *ServiceEvidenceClient) Update() *ServiceEvidenceUpdate {
+	mutation := newServiceEvidenceMutation(c.config, OpUpdate)
+	return &ServiceEvidenceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ServiceEvidenceClient) UpdateOne(_m *ServiceEvidence) *ServiceEvidenceUpdateOne {
+	mutation := newServiceEvidenceMutation(c.config, OpUpdateOne, withServiceEvidence(_m))
+	return &ServiceEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ServiceEvidenceClient) UpdateOneID(id uuid.UUID) *ServiceEvidenceUpdateOne {
+	mutation := newServiceEvidenceMutation(c.config, OpUpdateOne, withServiceEvidenceID(id))
+	return &ServiceEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ServiceEvidence.
+func (c *ServiceEvidenceClient) Delete() *ServiceEvidenceDelete {
+	mutation := newServiceEvidenceMutation(c.config, OpDelete)
+	return &ServiceEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ServiceEvidenceClient) DeleteOne(_m *ServiceEvidence) *ServiceEvidenceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ServiceEvidenceClient) DeleteOneID(id uuid.UUID) *ServiceEvidenceDeleteOne {
+	builder := c.Delete().Where(serviceevidence.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ServiceEvidenceDeleteOne{builder}
+}
+
+// Query returns a query builder for ServiceEvidence.
+func (c *ServiceEvidenceClient) Query() *ServiceEvidenceQuery {
+	return &ServiceEvidenceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeServiceEvidence},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ServiceEvidence entity by its id.
+func (c *ServiceEvidenceClient) Get(ctx context.Context, id uuid.UUID) (*ServiceEvidence, error) {
+	return c.Query().Where(serviceevidence.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ServiceEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *ServiceEvidence {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryVisit queries the visit edge of a ServiceEvidence.
+func (c *ServiceEvidenceClient) QueryVisit(_m *ServiceEvidence) *ServiceVisitQuery {
+	query := (&ServiceVisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceevidence.Table, serviceevidence.FieldID, id),
+			sqlgraph.To(servicevisit.Table, servicevisit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceevidence.VisitTable, serviceevidence.VisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHistoricalEvent queries the historical_event edge of a ServiceEvidence.
+func (c *ServiceEvidenceClient) QueryHistoricalEvent(_m *ServiceEvidence) *HistoricalEventQuery {
+	query := (&HistoricalEventClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceevidence.Table, serviceevidence.FieldID, id),
+			sqlgraph.To(historicalevent.Table, historicalevent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceevidence.HistoricalEventTable, serviceevidence.HistoricalEventColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInvoice queries the invoice edge of a ServiceEvidence.
+func (c *ServiceEvidenceClient) QueryInvoice(_m *ServiceEvidence) *ServiceInvoiceQuery {
+	query := (&ServiceInvoiceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceevidence.Table, serviceevidence.FieldID, id),
+			sqlgraph.To(serviceinvoice.Table, serviceinvoice.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceevidence.InvoiceTable, serviceevidence.InvoiceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttachment queries the attachment edge of a ServiceEvidence.
+func (c *ServiceEvidenceClient) QueryAttachment(_m *ServiceEvidence) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceevidence.Table, serviceevidence.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceevidence.AttachmentTable, serviceevidence.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ServiceEvidenceClient) Hooks() []Hook {
+	return c.hooks.ServiceEvidence
+}
+
+// Interceptors returns the client interceptors.
+func (c *ServiceEvidenceClient) Interceptors() []Interceptor {
+	return c.inters.ServiceEvidence
+}
+
+func (c *ServiceEvidenceClient) mutate(ctx context.Context, m *ServiceEvidenceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ServiceEvidenceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ServiceEvidenceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ServiceEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ServiceEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ServiceEvidence mutation op: %q", m.Op())
+	}
+}
+
+// ServiceInvoiceClient is a client for the ServiceInvoice schema.
+type ServiceInvoiceClient struct {
+	config
+}
+
+// NewServiceInvoiceClient returns a client for the ServiceInvoice from the given config.
+func NewServiceInvoiceClient(c config) *ServiceInvoiceClient {
+	return &ServiceInvoiceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `serviceinvoice.Hooks(f(g(h())))`.
+func (c *ServiceInvoiceClient) Use(hooks ...Hook) {
+	c.hooks.ServiceInvoice = append(c.hooks.ServiceInvoice, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `serviceinvoice.Intercept(f(g(h())))`.
+func (c *ServiceInvoiceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ServiceInvoice = append(c.inters.ServiceInvoice, interceptors...)
+}
+
+// Create returns a builder for creating a ServiceInvoice entity.
+func (c *ServiceInvoiceClient) Create() *ServiceInvoiceCreate {
+	mutation := newServiceInvoiceMutation(c.config, OpCreate)
+	return &ServiceInvoiceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ServiceInvoice entities.
+func (c *ServiceInvoiceClient) CreateBulk(builders ...*ServiceInvoiceCreate) *ServiceInvoiceCreateBulk {
+	return &ServiceInvoiceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ServiceInvoiceClient) MapCreateBulk(slice any, setFunc func(*ServiceInvoiceCreate, int)) *ServiceInvoiceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ServiceInvoiceCreateBulk{err: fmt.Errorf("calling to ServiceInvoiceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ServiceInvoiceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ServiceInvoiceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ServiceInvoice.
+func (c *ServiceInvoiceClient) Update() *ServiceInvoiceUpdate {
+	mutation := newServiceInvoiceMutation(c.config, OpUpdate)
+	return &ServiceInvoiceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ServiceInvoiceClient) UpdateOne(_m *ServiceInvoice) *ServiceInvoiceUpdateOne {
+	mutation := newServiceInvoiceMutation(c.config, OpUpdateOne, withServiceInvoice(_m))
+	return &ServiceInvoiceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ServiceInvoiceClient) UpdateOneID(id uuid.UUID) *ServiceInvoiceUpdateOne {
+	mutation := newServiceInvoiceMutation(c.config, OpUpdateOne, withServiceInvoiceID(id))
+	return &ServiceInvoiceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ServiceInvoice.
+func (c *ServiceInvoiceClient) Delete() *ServiceInvoiceDelete {
+	mutation := newServiceInvoiceMutation(c.config, OpDelete)
+	return &ServiceInvoiceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ServiceInvoiceClient) DeleteOne(_m *ServiceInvoice) *ServiceInvoiceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ServiceInvoiceClient) DeleteOneID(id uuid.UUID) *ServiceInvoiceDeleteOne {
+	builder := c.Delete().Where(serviceinvoice.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ServiceInvoiceDeleteOne{builder}
+}
+
+// Query returns a query builder for ServiceInvoice.
+func (c *ServiceInvoiceClient) Query() *ServiceInvoiceQuery {
+	return &ServiceInvoiceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeServiceInvoice},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ServiceInvoice entity by its id.
+func (c *ServiceInvoiceClient) Get(ctx context.Context, id uuid.UUID) (*ServiceInvoice, error) {
+	return c.Query().Where(serviceinvoice.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ServiceInvoiceClient) GetX(ctx context.Context, id uuid.UUID) *ServiceInvoice {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a ServiceInvoice.
+func (c *ServiceInvoiceClient) QueryGroup(_m *ServiceInvoice) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceinvoice.Table, serviceinvoice.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceinvoice.GroupTable, serviceinvoice.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProvider queries the provider edge of a ServiceInvoice.
+func (c *ServiceInvoiceClient) QueryProvider(_m *ServiceInvoice) *GarageProviderQuery {
+	query := (&GarageProviderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceinvoice.Table, serviceinvoice.FieldID, id),
+			sqlgraph.To(garageprovider.Table, garageprovider.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceinvoice.ProviderTable, serviceinvoice.ProviderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ServiceInvoiceClient) Hooks() []Hook {
+	return c.hooks.ServiceInvoice
+}
+
+// Interceptors returns the client interceptors.
+func (c *ServiceInvoiceClient) Interceptors() []Interceptor {
+	return c.inters.ServiceInvoice
+}
+
+func (c *ServiceInvoiceClient) mutate(ctx context.Context, m *ServiceInvoiceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ServiceInvoiceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ServiceInvoiceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ServiceInvoiceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ServiceInvoiceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ServiceInvoice mutation op: %q", m.Op())
+	}
+}
+
+// ServiceLineClient is a client for the ServiceLine schema.
+type ServiceLineClient struct {
+	config
+}
+
+// NewServiceLineClient returns a client for the ServiceLine from the given config.
+func NewServiceLineClient(c config) *ServiceLineClient {
+	return &ServiceLineClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `serviceline.Hooks(f(g(h())))`.
+func (c *ServiceLineClient) Use(hooks ...Hook) {
+	c.hooks.ServiceLine = append(c.hooks.ServiceLine, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `serviceline.Intercept(f(g(h())))`.
+func (c *ServiceLineClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ServiceLine = append(c.inters.ServiceLine, interceptors...)
+}
+
+// Create returns a builder for creating a ServiceLine entity.
+func (c *ServiceLineClient) Create() *ServiceLineCreate {
+	mutation := newServiceLineMutation(c.config, OpCreate)
+	return &ServiceLineCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ServiceLine entities.
+func (c *ServiceLineClient) CreateBulk(builders ...*ServiceLineCreate) *ServiceLineCreateBulk {
+	return &ServiceLineCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ServiceLineClient) MapCreateBulk(slice any, setFunc func(*ServiceLineCreate, int)) *ServiceLineCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ServiceLineCreateBulk{err: fmt.Errorf("calling to ServiceLineClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ServiceLineCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ServiceLineCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ServiceLine.
+func (c *ServiceLineClient) Update() *ServiceLineUpdate {
+	mutation := newServiceLineMutation(c.config, OpUpdate)
+	return &ServiceLineUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ServiceLineClient) UpdateOne(_m *ServiceLine) *ServiceLineUpdateOne {
+	mutation := newServiceLineMutation(c.config, OpUpdateOne, withServiceLine(_m))
+	return &ServiceLineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ServiceLineClient) UpdateOneID(id uuid.UUID) *ServiceLineUpdateOne {
+	mutation := newServiceLineMutation(c.config, OpUpdateOne, withServiceLineID(id))
+	return &ServiceLineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ServiceLine.
+func (c *ServiceLineClient) Delete() *ServiceLineDelete {
+	mutation := newServiceLineMutation(c.config, OpDelete)
+	return &ServiceLineDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ServiceLineClient) DeleteOne(_m *ServiceLine) *ServiceLineDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ServiceLineClient) DeleteOneID(id uuid.UUID) *ServiceLineDeleteOne {
+	builder := c.Delete().Where(serviceline.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ServiceLineDeleteOne{builder}
+}
+
+// Query returns a query builder for ServiceLine.
+func (c *ServiceLineClient) Query() *ServiceLineQuery {
+	return &ServiceLineQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeServiceLine},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ServiceLine entity by its id.
+func (c *ServiceLineClient) Get(ctx context.Context, id uuid.UUID) (*ServiceLine, error) {
+	return c.Query().Where(serviceline.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ServiceLineClient) GetX(ctx context.Context, id uuid.UUID) *ServiceLine {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryVisit queries the visit edge of a ServiceLine.
+func (c *ServiceLineClient) QueryVisit(_m *ServiceLine) *ServiceVisitQuery {
+	query := (&ServiceVisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
+			sqlgraph.To(servicevisit.Table, servicevisit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceline.VisitTable, serviceline.VisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHistoricalEvent queries the historical_event edge of a ServiceLine.
+func (c *ServiceLineClient) QueryHistoricalEvent(_m *ServiceLine) *HistoricalEventQuery {
+	query := (&HistoricalEventClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
+			sqlgraph.To(historicalevent.Table, historicalevent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceline.HistoricalEventTable, serviceline.HistoricalEventColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRole queries the role edge of a ServiceLine.
+func (c *ServiceLineClient) QueryRole(_m *ServiceLine) *EquipmentRoleQuery {
+	query := (&EquipmentRoleClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
+			sqlgraph.To(equipmentrole.Table, equipmentrole.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceline.RoleTable, serviceline.RoleColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCustomRevision queries the custom_revision edge of a ServiceLine.
+func (c *ServiceLineClient) QueryCustomRevision(_m *ServiceLine) *ServiceOperationRevisionQuery {
+	query := (&ServiceOperationRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
+			sqlgraph.To(serviceoperationrevision.Table, serviceoperationrevision.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceline.CustomRevisionTable, serviceline.CustomRevisionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ServiceLineClient) Hooks() []Hook {
+	return c.hooks.ServiceLine
+}
+
+// Interceptors returns the client interceptors.
+func (c *ServiceLineClient) Interceptors() []Interceptor {
+	return c.inters.ServiceLine
+}
+
+func (c *ServiceLineClient) mutate(ctx context.Context, m *ServiceLineMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ServiceLineCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ServiceLineUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ServiceLineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ServiceLineDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ServiceLine mutation op: %q", m.Op())
+	}
+}
+
+// ServiceOperationRevisionClient is a client for the ServiceOperationRevision schema.
+type ServiceOperationRevisionClient struct {
+	config
+}
+
+// NewServiceOperationRevisionClient returns a client for the ServiceOperationRevision from the given config.
+func NewServiceOperationRevisionClient(c config) *ServiceOperationRevisionClient {
+	return &ServiceOperationRevisionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `serviceoperationrevision.Hooks(f(g(h())))`.
+func (c *ServiceOperationRevisionClient) Use(hooks ...Hook) {
+	c.hooks.ServiceOperationRevision = append(c.hooks.ServiceOperationRevision, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `serviceoperationrevision.Intercept(f(g(h())))`.
+func (c *ServiceOperationRevisionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ServiceOperationRevision = append(c.inters.ServiceOperationRevision, interceptors...)
+}
+
+// Create returns a builder for creating a ServiceOperationRevision entity.
+func (c *ServiceOperationRevisionClient) Create() *ServiceOperationRevisionCreate {
+	mutation := newServiceOperationRevisionMutation(c.config, OpCreate)
+	return &ServiceOperationRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ServiceOperationRevision entities.
+func (c *ServiceOperationRevisionClient) CreateBulk(builders ...*ServiceOperationRevisionCreate) *ServiceOperationRevisionCreateBulk {
+	return &ServiceOperationRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ServiceOperationRevisionClient) MapCreateBulk(slice any, setFunc func(*ServiceOperationRevisionCreate, int)) *ServiceOperationRevisionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ServiceOperationRevisionCreateBulk{err: fmt.Errorf("calling to ServiceOperationRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ServiceOperationRevisionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ServiceOperationRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ServiceOperationRevision.
+func (c *ServiceOperationRevisionClient) Update() *ServiceOperationRevisionUpdate {
+	mutation := newServiceOperationRevisionMutation(c.config, OpUpdate)
+	return &ServiceOperationRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ServiceOperationRevisionClient) UpdateOne(_m *ServiceOperationRevision) *ServiceOperationRevisionUpdateOne {
+	mutation := newServiceOperationRevisionMutation(c.config, OpUpdateOne, withServiceOperationRevision(_m))
+	return &ServiceOperationRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ServiceOperationRevisionClient) UpdateOneID(id uuid.UUID) *ServiceOperationRevisionUpdateOne {
+	mutation := newServiceOperationRevisionMutation(c.config, OpUpdateOne, withServiceOperationRevisionID(id))
+	return &ServiceOperationRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ServiceOperationRevision.
+func (c *ServiceOperationRevisionClient) Delete() *ServiceOperationRevisionDelete {
+	mutation := newServiceOperationRevisionMutation(c.config, OpDelete)
+	return &ServiceOperationRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ServiceOperationRevisionClient) DeleteOne(_m *ServiceOperationRevision) *ServiceOperationRevisionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ServiceOperationRevisionClient) DeleteOneID(id uuid.UUID) *ServiceOperationRevisionDeleteOne {
+	builder := c.Delete().Where(serviceoperationrevision.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ServiceOperationRevisionDeleteOne{builder}
+}
+
+// Query returns a query builder for ServiceOperationRevision.
+func (c *ServiceOperationRevisionClient) Query() *ServiceOperationRevisionQuery {
+	return &ServiceOperationRevisionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeServiceOperationRevision},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ServiceOperationRevision entity by its id.
+func (c *ServiceOperationRevisionClient) Get(ctx context.Context, id uuid.UUID) (*ServiceOperationRevision, error) {
+	return c.Query().Where(serviceoperationrevision.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ServiceOperationRevisionClient) GetX(ctx context.Context, id uuid.UUID) *ServiceOperationRevision {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a ServiceOperationRevision.
+func (c *ServiceOperationRevisionClient) QueryGroup(_m *ServiceOperationRevision) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceoperationrevision.Table, serviceoperationrevision.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceoperationrevision.GroupTable, serviceoperationrevision.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ServiceOperationRevisionClient) Hooks() []Hook {
+	return c.hooks.ServiceOperationRevision
+}
+
+// Interceptors returns the client interceptors.
+func (c *ServiceOperationRevisionClient) Interceptors() []Interceptor {
+	return c.inters.ServiceOperationRevision
+}
+
+func (c *ServiceOperationRevisionClient) mutate(ctx context.Context, m *ServiceOperationRevisionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ServiceOperationRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ServiceOperationRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ServiceOperationRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ServiceOperationRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ServiceOperationRevision mutation op: %q", m.Op())
+	}
+}
+
+// ServiceVisitClient is a client for the ServiceVisit schema.
+type ServiceVisitClient struct {
+	config
+}
+
+// NewServiceVisitClient returns a client for the ServiceVisit from the given config.
+func NewServiceVisitClient(c config) *ServiceVisitClient {
+	return &ServiceVisitClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `servicevisit.Hooks(f(g(h())))`.
+func (c *ServiceVisitClient) Use(hooks ...Hook) {
+	c.hooks.ServiceVisit = append(c.hooks.ServiceVisit, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `servicevisit.Intercept(f(g(h())))`.
+func (c *ServiceVisitClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ServiceVisit = append(c.inters.ServiceVisit, interceptors...)
+}
+
+// Create returns a builder for creating a ServiceVisit entity.
+func (c *ServiceVisitClient) Create() *ServiceVisitCreate {
+	mutation := newServiceVisitMutation(c.config, OpCreate)
+	return &ServiceVisitCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ServiceVisit entities.
+func (c *ServiceVisitClient) CreateBulk(builders ...*ServiceVisitCreate) *ServiceVisitCreateBulk {
+	return &ServiceVisitCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ServiceVisitClient) MapCreateBulk(slice any, setFunc func(*ServiceVisitCreate, int)) *ServiceVisitCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ServiceVisitCreateBulk{err: fmt.Errorf("calling to ServiceVisitClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ServiceVisitCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ServiceVisitCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ServiceVisit.
+func (c *ServiceVisitClient) Update() *ServiceVisitUpdate {
+	mutation := newServiceVisitMutation(c.config, OpUpdate)
+	return &ServiceVisitUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ServiceVisitClient) UpdateOne(_m *ServiceVisit) *ServiceVisitUpdateOne {
+	mutation := newServiceVisitMutation(c.config, OpUpdateOne, withServiceVisit(_m))
+	return &ServiceVisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ServiceVisitClient) UpdateOneID(id uuid.UUID) *ServiceVisitUpdateOne {
+	mutation := newServiceVisitMutation(c.config, OpUpdateOne, withServiceVisitID(id))
+	return &ServiceVisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ServiceVisit.
+func (c *ServiceVisitClient) Delete() *ServiceVisitDelete {
+	mutation := newServiceVisitMutation(c.config, OpDelete)
+	return &ServiceVisitDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ServiceVisitClient) DeleteOne(_m *ServiceVisit) *ServiceVisitDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ServiceVisitClient) DeleteOneID(id uuid.UUID) *ServiceVisitDeleteOne {
+	builder := c.Delete().Where(servicevisit.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ServiceVisitDeleteOne{builder}
+}
+
+// Query returns a query builder for ServiceVisit.
+func (c *ServiceVisitClient) Query() *ServiceVisitQuery {
+	return &ServiceVisitQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeServiceVisit},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ServiceVisit entity by its id.
+func (c *ServiceVisitClient) Get(ctx context.Context, id uuid.UUID) (*ServiceVisit, error) {
+	return c.Query().Where(servicevisit.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ServiceVisitClient) GetX(ctx context.Context, id uuid.UUID) *ServiceVisit {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a ServiceVisit.
+func (c *ServiceVisitClient) QueryGroup(_m *ServiceVisit) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, servicevisit.GroupTable, servicevisit.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a ServiceVisit.
+func (c *ServiceVisitClient) QueryEntity(_m *ServiceVisit) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, servicevisit.EntityTable, servicevisit.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntry queries the entry edge of a ServiceVisit.
+func (c *ServiceVisitClient) QueryEntry(_m *ServiceVisit) *MaintenanceEntryQuery {
+	query := (&MaintenanceEntryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
+			sqlgraph.To(maintenanceentry.Table, maintenanceentry.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, servicevisit.EntryTable, servicevisit.EntryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProvider queries the provider edge of a ServiceVisit.
+func (c *ServiceVisitClient) QueryProvider(_m *ServiceVisit) *GarageProviderQuery {
+	query := (&GarageProviderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
+			sqlgraph.To(garageprovider.Table, garageprovider.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, servicevisit.ProviderTable, servicevisit.ProviderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReading queries the reading edge of a ServiceVisit.
+func (c *ServiceVisitClient) QueryReading(_m *ServiceVisit) *UsageReadingQuery {
+	query := (&UsageReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
+			sqlgraph.To(usagereading.Table, usagereading.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, servicevisit.ReadingTable, servicevisit.ReadingColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ServiceVisitClient) Hooks() []Hook {
+	return c.hooks.ServiceVisit
+}
+
+// Interceptors returns the client interceptors.
+func (c *ServiceVisitClient) Interceptors() []Interceptor {
+	return c.inters.ServiceVisit
+}
+
+func (c *ServiceVisitClient) mutate(ctx context.Context, m *ServiceVisitMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ServiceVisitCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ServiceVisitUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ServiceVisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ServiceVisitDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ServiceVisit mutation op: %q", m.Op())
 	}
 }
 
@@ -6100,19 +7757,23 @@ func (c *VehicleProfileClient) mutate(ctx context.Context, m *VehicleProfileMuta
 type (
 	hooks struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, Export,
-		FederatedCredential, FederatedToken, GarageCommandReceipt, GarageCorrection,
-		Group, GroupInvitationToken, LabelTemplate, MaintenanceEntry, MeterSegment,
-		Notifier, PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag,
+		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, EquipmentRole,
+		Export, FederatedCredential, FederatedToken, GarageCommandReceipt,
+		GarageCorrection, GarageProvider, Group, GroupInvitationToken, HistoricalEvent,
+		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
+		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, ServiceEvidence,
+		ServiceInvoice, ServiceLine, ServiceOperationRevision, ServiceVisit, Tag,
 		TemplateField, UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup,
 		ValueSnapshot, VehicleProfile []ent.Hook
 	}
 	inters struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, Export,
-		FederatedCredential, FederatedToken, GarageCommandReceipt, GarageCorrection,
-		Group, GroupInvitationToken, LabelTemplate, MaintenanceEntry, MeterSegment,
-		Notifier, PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag,
+		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, EquipmentRole,
+		Export, FederatedCredential, FederatedToken, GarageCommandReceipt,
+		GarageCorrection, GarageProvider, Group, GroupInvitationToken, HistoricalEvent,
+		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
+		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, ServiceEvidence,
+		ServiceInvoice, ServiceLine, ServiceOperationRevision, ServiceVisit, Tag,
 		TemplateField, UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup,
 		ValueSnapshot, VehicleProfile []ent.Interceptor
 	}

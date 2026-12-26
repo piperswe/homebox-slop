@@ -13,6 +13,22 @@ import type {
   VehiclePage,
   VehicleReview,
   VehicleUpdate,
+  EquipmentRoleUpdate,
+  HistoricalService,
+  HistoricalServiceInput,
+  OperationUpdate,
+  ProviderUpdate,
+  ReconcileServiceInput,
+  ServiceAnswerSuggestion,
+  ServiceCommand,
+  ServiceHistoryPage,
+  ServiceInvoiceInput,
+  ServiceInvoiceView,
+  ServiceOperation,
+  ServiceProvider,
+  ServiceRole,
+  ServiceVisit,
+  ServiceVisitInput,
 } from "../types/data-contracts";
 
 export class GarageAPI extends BaseAPI {
@@ -118,6 +134,169 @@ export class GarageAPI extends BaseAPI {
       url: route(`/entities/${id}/meters/${meterId}/readings/${readingId}/corrections`, cursor ? { cursor } : {}),
       headers: { "X-Tenant": tenant },
       signal,
+    });
+  }
+  serviceHistory(tenant: string, itemId?: string, params: Record<string, QueryValue> = {}, signal?: AbortSignal) {
+    const path = itemId ? `/entities/${itemId}/service-history` : "/garage/service-history";
+    return this.http.get<ServiceHistoryPage>({ url: route(path, params), headers: { "X-Tenant": tenant }, signal });
+  }
+
+  serviceOperations(tenant: string, itemId: string, signal?: AbortSignal) {
+    return this.http.get<ServiceOperation[]>({
+      url: route(`/entities/${itemId}/service-operations`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  serviceAnswerSuggestion(tenant: string, itemId: string, operation: string, revision: number, roleId?: string) {
+    return this.http.get<ServiceAnswerSuggestion>({
+      url: route(`/entities/${itemId}/service-operations/answers`, {
+        operation,
+        revision,
+        ...(roleId ? { roleId } : {}),
+      }),
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
+  serviceEvidenceURL(tenant: string, itemId: string, attachmentId: string) {
+    return route(`/entities/${itemId}/attachments/${attachmentId}`, {
+      tenant,
+      garageEvidence: true,
+      ...(this.attachmentToken ? { access_token: this.attachmentToken } : {}),
+    });
+  }
+
+  serviceProviders(tenant: string, signal?: AbortSignal) {
+    return this.http.get<ServiceProvider[]>({
+      url: route("/garage/providers"),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveServiceProvider(tenant: string, id: string | undefined, body: ProviderUpdate) {
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<ProviderUpdate, ServiceProvider>({ url: route(`/garage/providers/${id}`), headers, body })
+      : this.http.post<ProviderUpdate, ServiceProvider>({ url: route("/garage/providers"), headers, body });
+  }
+
+  saveServiceOperation(tenant: string, body: OperationUpdate) {
+    return this.http.post<OperationUpdate, ServiceOperation>({
+      url: route("/garage/operations"),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  equipmentRoles(tenant: string, itemId: string, signal?: AbortSignal) {
+    return this.http.get<ServiceRole[]>({
+      url: route(`/entities/${itemId}/equipment-roles`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveEquipmentRole(tenant: string, itemId: string, id: string | undefined, body: EquipmentRoleUpdate) {
+    const path = `/entities/${itemId}/equipment-roles`;
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<EquipmentRoleUpdate, ServiceRole>({ url: route(`${path}/${id}`), headers, body })
+      : this.http.post<EquipmentRoleUpdate, ServiceRole>({ url: route(path), headers, body });
+  }
+
+  serviceVisit(tenant: string, itemId: string, id: string) {
+    return this.http.get<ServiceVisit>({
+      url: route(`/entities/${itemId}/visits/${id}`),
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
+  saveServiceVisit(tenant: string, itemId: string, id: string | undefined, body: ServiceVisitInput, preview = false) {
+    const path = `/entities/${itemId}/visits` + (id ? `/${id}` : "");
+    const headers = { "X-Tenant": tenant };
+    return id && !preview
+      ? this.http.put<ServiceVisitInput, ServiceVisit>({ url: route(path), headers, body })
+      : this.http.post<ServiceVisitInput, ServiceVisit>({
+          url: route(preview ? `${path}/preview` : path),
+          headers,
+          body,
+        });
+  }
+
+  deleteServiceVisit(tenant: string, itemId: string, id: string, command: ServiceCommand) {
+    return this.http.delete<void>({
+      url: route(`/entities/${itemId}/visits/${id}`, { ...command }),
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
+  historicalService(tenant: string, itemId: string, id: string) {
+    return this.http.get<HistoricalService>({
+      url: route(`/entities/${itemId}/historical-services/${id}`),
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
+  saveHistoricalService(tenant: string, itemId: string, id: string | undefined, body: HistoricalServiceInput) {
+    const path = `/entities/${itemId}/historical-services`;
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<HistoricalServiceInput, HistoricalService>({ url: route(`${path}/${id}`), headers, body })
+      : this.http.post<HistoricalServiceInput, HistoricalService>({ url: route(path), headers, body });
+  }
+
+  deleteHistoricalService(tenant: string, itemId: string, id: string, command: ServiceCommand) {
+    return this.http.delete<void>({
+      url: route(`/entities/${itemId}/historical-services/${id}`, { ...command }),
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
+  reconcileHistoricalService(tenant: string, itemId: string, id: string, body: ReconcileServiceInput) {
+    return this.http.post<ReconcileServiceInput, ServiceVisit>({
+      url: route(`/entities/${itemId}/historical-services/${id}/reconcile`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  undoServiceReconciliation(tenant: string, itemId: string, id: string, body: ServiceCommand) {
+    return this.http.post<ServiceCommand, HistoricalService>({
+      url: route(`/entities/${itemId}/historical-services/${id}/undo-reconciliation`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  serviceInvoice(tenant: string, id: string) {
+    return this.http.get<ServiceInvoiceView>({
+      url: route(`/garage/service-invoices/${id}`),
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
+  saveServiceInvoice(tenant: string, id: string | undefined, body: ServiceInvoiceInput) {
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<ServiceInvoiceInput, ServiceInvoiceView>({
+          url: route(`/garage/service-invoices/${id}`),
+          headers,
+          body,
+        })
+      : this.http.post<ServiceInvoiceInput, ServiceInvoiceView>({
+          url: route("/garage/service-invoices"),
+          headers,
+          body,
+        });
+  }
+
+  deleteServiceInvoice(tenant: string, id: string, command: ServiceCommand) {
+    return this.http.delete<void>({
+      url: route(`/garage/service-invoices/${id}`, { ...command }),
+      headers: { "X-Tenant": tenant },
     });
   }
 }

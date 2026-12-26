@@ -1,0 +1,280 @@
+package repo
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+)
+
+func serviceItem(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID) (*ent.Entity, error) {
+	item, err := usageItem(ctx, db, gid, itemID)
+	if err == nil && !meterEligible(item) {
+		err = ErrGarageIdentity
+	}
+	return item, err
+}
+
+func visitByID(db *ent.Client, gid, itemID, id uuid.UUID) *ent.ServiceVisitQuery {
+	return db.ServiceVisit.Query().Where(servicevisit.GroupID(gid), servicevisit.EntityID(itemID), servicevisit.ID(id))
+}
+
+func visitAsCost(payer, kind string, currency *string, amount *int64) garage.ServiceCost {
+	out := garage.ServiceCost{Payer: payer, CostKind: kind, TotalMinor: amount}
+	if currency != nil {
+		out.Currency = *currency
+	}
+	return out
+}
+
+func serviceDay(zone string, now time.Time) (string, error) {
+	location, err := time.LoadLocation(zone)
+	if err != nil {
+		return "", err
+	}
+	return now.In(location).Format(time.DateOnly), nil
+}
+
+func checkVisitDate(item *ent.Entity, day, today string) error {
+	if !garage.ValidServiceDay(day) || day > today {
+		return fmt.Errorf("%w: enter a completed date on or before today", garage.ErrServiceInput)
+	}
+	if garage.HasInventoryDate(item.SoldDate) && day > types.DateFromDBTime(item.SoldDate).String() {
+		return fmt.Errorf("%w: the visit date follows the item's sale date", garage.ErrServiceInput)
+	}
+	return nil
+}
+
+type visitWrite struct {
+	group        *ent.Group
+	item         *ent.Entity
+	in           ServiceVisitInput
+	old          *ent.ServiceVisit
+	providerName string
+	readingID    *uuid.UUID
+	exponent     int
+}
+
+func (r *GarageRepository) ApplyServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time) (uuid.UUID, error) {
+	return r.applyServiceVisit(ctx, tx, gid, itemID, id, in, exponent, now, false)
+}
+
+func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time, invoiceEdit bool) (uuid.UUID, error) {
+	w, err := r.planVisit(ctx, tx, gid, itemID, id, in, exponent, now, invoiceEdit)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	entry, err := w.writeEntry(ctx, tx, now)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if w.old == nil {
+		id = uuid.New()
+		err = w.create(ctx, tx, id, entry)
+	} else {
+		err = w.update(ctx, tx)
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+	parent := serviceParent{visit: &id}
+	if err := writeServiceLines(ctx, tx, gid, itemID, parent, in.Lines, in.TotalMinor); err != nil {
+		return uuid.Nil, err
+	}
+	if err := writeServiceEvidence(ctx, tx, gid, parent, in.Evidence); err != nil {
+		return uuid.Nil, err
+	}
+	return id, nil
+}
+
+func (r *GarageRepository) planVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time, invoiceEdit bool) (visitWrite, error) {
+	w := visitWrite{in: in, exponent: exponent}
+	if !garage.ServiceText(in.Title, 255, true) || !garage.ServiceText(in.Notes, 2500, false) ||
+		!garage.ServiceText(in.InvoiceNumber, 200, false) || (id != uuid.Nil && in.LegacyEntryID != nil) {
+		return w, garage.ErrServiceInput
+	}
+	var err error
+	w.group, err = tx.Group.Get(ctx, gid)
+	if err != nil {
+		return w, err
+	}
+	w.item, err = serviceItem(ctx, tx.Client(), gid, itemID)
+	if err != nil {
+		return w, err
+	}
+	today, err := serviceDay(w.group.GarageTimeZone, now)
+	if err != nil {
+		return w, err
+	}
+	if err := checkVisitDate(w.item, in.Date, today); err != nil {
+		return w, err
+	}
+	if err := in.Validate(w.group.Currency); err != nil {
+		return w, err
+	}
+	if in.TotalMinor == nil {
+		w.exponent = 0
+	}
+	var oldProvider *uuid.UUID
+	var oldName string
+	if id != uuid.Nil {
+		w.old, err = visitByID(tx.Client(), gid, itemID, id).Only(ctx)
+		if err != nil {
+			return w, err
+		}
+		if err := checkVisitMutation(ctx, tx.Client(), w.old, invoiceEdit); err != nil {
+			return w, err
+		}
+		if err := checkServiceRevision(w.old.Revision, in.ExpectedRevision); err != nil {
+			return w, err
+		}
+		oldProvider, oldName = w.old.ProviderID, w.old.ProviderName
+	} else if err := checkServiceRevision(0, in.ExpectedRevision); err != nil {
+		return w, err
+	}
+	w.providerName, err = serviceProviderName(ctx, tx.Client(), gid, in.ProviderID, oldProvider, oldName)
+	if err != nil {
+		return w, err
+	}
+	w.readingID, err = visitReading(ctx, r, tx, gid, itemID, in.Date, in.Reading, now)
+	return w, err
+}
+
+func (w visitWrite) writeEntry(ctx context.Context, tx *ent.Tx, now time.Time) (uuid.UUID, error) {
+	in := w.in
+	date := types.DateFromString(in.Date).Time()
+	cost := in.LegacyCost(w.exponent)
+	if w.old == nil && in.LegacyEntryID == nil {
+		id := uuid.New()
+		err := tx.MaintenanceEntry.Create().SetID(id).SetEntityID(w.item.ID).
+			SetDate(date).SetName(in.Title).SetDescription(in.Notes).SetCost(cost).Exec(ctx)
+		return id, err
+	}
+	if w.old != nil {
+		id := w.old.EntryID
+		return id, tx.MaintenanceEntry.UpdateOneID(id).SetDate(date).SetName(in.Title).
+			SetDescription(in.Notes).SetCost(cost).Exec(ctx)
+	}
+	id := *in.LegacyEntryID
+	row, err := tx.MaintenanceEntry.Query().Where(maintenanceentry.ID(id), maintenanceentry.EntityID(w.item.ID)).Only(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err := requireLegacyMaintenance(ctx, tx.Client(), id); err != nil {
+		return uuid.Nil, err
+	}
+	today, err := serviceDay(w.group.GarageTimeZone, now)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	day := types.DateFromDBTime(row.Date).String()
+	if (day == "" || day > today || day != in.Date) && !in.ConfirmLegacyDate {
+		return uuid.Nil, fmt.Errorf("%w: confirm the actual completed date for this entry", ErrServiceRevision)
+	}
+	return id, tx.MaintenanceEntry.UpdateOneID(id).SetDate(date).SetName(in.Title).
+		SetDescription(in.Notes).SetCost(cost).Exec(ctx)
+}
+
+func (w visitWrite) create(ctx context.Context, tx *ent.Tx, id, entry uuid.UUID) error {
+	in := w.in
+	q := tx.ServiceVisit.Create().SetID(id).SetEntityID(w.item.ID).SetGroupID(w.group.ID).SetEntryID(entry).
+		SetNillableProviderID(in.ProviderID).SetProviderName(w.providerName).SetInvoiceNumber(in.InvoiceNumber).
+		SetNillableReadingID(w.readingID).SetPayer(in.Payer).SetCostKind(in.CostKind).SetCurrencyExponent(w.exponent).
+		SetNillableTotalMinor(in.TotalMinor)
+	if in.TotalMinor != nil {
+		q.SetPriceCurrency(in.Currency)
+	}
+	return q.Exec(ctx)
+}
+
+func (w visitWrite) update(ctx context.Context, tx *ent.Tx) error {
+	in := w.in
+	q := tx.ServiceVisit.UpdateOneID(w.old.ID).SetProviderName(w.providerName).SetInvoiceNumber(in.InvoiceNumber).
+		SetPayer(in.Payer).SetCostKind(in.CostKind).SetCurrencyExponent(w.exponent).AddRevision(1)
+	if in.ProviderID != nil {
+		q.SetProviderID(*in.ProviderID)
+	} else {
+		q.ClearProviderID()
+	}
+	if w.readingID != nil {
+		q.SetReadingID(*w.readingID)
+	} else {
+		q.ClearReadingID()
+	}
+	if in.TotalMinor != nil {
+		q.SetPriceCurrency(in.Currency).SetTotalMinor(*in.TotalMinor)
+	} else {
+		q.ClearPriceCurrency().ClearTotalMinor()
+	}
+	return q.Exec(ctx)
+}
+
+func requireLegacyMaintenance(ctx context.Context, db *ent.Client, entryID uuid.UUID) error {
+	found, err := db.ServiceVisit.Query().Where(servicevisit.EntryID(entryID)).Exist(ctx)
+	if found {
+		return ErrStructuredMaintenance
+	}
+	return err
+}
+
+func checkVisitMutation(ctx context.Context, db *ent.Client, visit *ent.ServiceVisit, invoiceEdit bool) error {
+	if !invoiceEdit {
+		allocated, err := db.InvoiceAllocation.Query().Where(invoiceallocation.VisitID(visit.ID)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if allocated {
+			return ErrServiceInvoice
+		}
+	}
+	source, err := db.HistoricalEvent.Query().Where(historicalevent.ReconciledVisitID(visit.ID)).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return err
+	}
+	if source != nil {
+		return fmt.Errorf("%w: historical record %s", ErrServiceReconciled, source.ID)
+	}
+	return nil
+}
+
+func (r *GarageRepository) DeleteServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, revision int) (uuid.UUID, error) {
+	visit, err := visitByID(tx.Client(), gid, itemID, id).Only(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err := checkServiceRevision(visit.Revision, revision); err != nil {
+		return uuid.Nil, err
+	}
+	if err := checkVisitMutation(ctx, tx.Client(), visit, false); err != nil {
+		return uuid.Nil, err
+	}
+	return id, tx.MaintenanceEntry.DeleteOneID(visit.EntryID).Exec(ctx)
+}
+
+func (r *GarageRepository) PreviewServiceVisit(ctx context.Context, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time) (ServiceVisit, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return ServiceVisit{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	g, err := tx.Group.Get(ctx, gid)
+	if err != nil {
+		return ServiceVisit{}, err
+	}
+	if !g.GarageEnabled {
+		return ServiceVisit{}, ErrGarageDisabled
+	}
+	id, err = r.ApplyServiceVisit(ctx, tx, gid, itemID, id, in, exponent, now)
+	if err != nil {
+		return ServiceVisit{}, err
+	}
+	return serviceVisitView(ctx, tx.Client(), gid, itemID, id, true)
+}

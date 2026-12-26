@@ -1,0 +1,233 @@
+package services
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+	"gocloud.dev/blob"
+)
+
+const meterMigrationID = 20261231000006
+
+func TestServiceVisitDatabaseParity(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			dsn := os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN")
+			var sc Context
+			var item repo.EntityOut
+			var meter repo.MeterSummary
+			f := newGarageFixtureFrom(t, dialect, dsn, meterMigrationID, func(f garageFixture) {
+				sc, item = usageFixture(t, f)
+				var err error
+				meter, err = f.svc.Garage.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{
+					RequestKey: "pre-m3-odometer", MeterSettings: repo.MeterSettings{
+						Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi",
+					},
+				}, usageTestNow)
+				require.NoError(t, err)
+				_, err = f.svc.Garage.RecordReading(sc, testCounterReading(item.ID, meter.ID, "2025-01-01", "1000", "mi", "pre-m3-reading"), usageTestNow)
+				require.NoError(t, err)
+			})
+			checkStructuredService(t, f, sc, item, meter.ID)
+			checkServiceInvoice(t, f, sc, item)
+			checkServiceArchive(t, f, sc, item)
+		})
+	}
+}
+
+func serviceLine(key string, cost *int64) repo.ServiceLineInput {
+	return repo.ServiceLineInput{OperationKey: key, OperationRevision: 1,
+		ServiceBreakdown: garage.ServiceBreakdown{AmountMinor: cost}}
+}
+
+func checkStructuredService(t *testing.T, f garageFixture, sc Context, item repo.EntityOut, meter uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	shop, err := g.SaveProvider(sc, uuid.Nil, repo.ProviderUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "shop"}, Name: "Original name",
+	}, usageTestNow)
+	require.NoError(t, err)
+	file, err := f.repos.Attachments.Create(sc, item.ID, repo.ItemCreateAttachment{
+		Title: "Receipt", Content: strings.NewReader("service receipt"),
+	}, attachment.TypeManual, false)
+	require.NoError(t, err)
+	role, err := g.SaveEquipmentRole(sc, item.ID, uuid.Nil, repo.EquipmentRoleUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "front-brake"},
+		Component:      "brake_pad", Position: "front", Name: "Front brake pads",
+	}, usageTestNow)
+	require.NoError(t, err)
+	brakes := serviceLine("brake_pad.replace", new(int64(7000)))
+	brakes.RoleID = &role.ID
+	input := repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "service-295"}, Title: "Regular service", Date: "2025-02-01",
+		ProviderID: &shop.ID, InvoiceNumber: "295-A",
+		ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: "actual", Currency: "USD", TotalMinor: new(int64(29500))},
+		Reading: &repo.VisitReading{MeterID: &meter, Observation: &garage.UsageObservation{
+			At: garage.UsagePoint{Date: "2025-02-01", Order: 1}, RawValue: "1100", Unit: "mi",
+		}},
+		Evidence: []repo.EvidenceLink{{AttachmentID: file.ID, Kind: "receipt"}},
+		Lines: []repo.ServiceLineInput{
+			serviceLine("engine_oil.replace", new(int64(5000))), serviceLine("engine_oil_filter.replace", new(int64(1500))),
+			brakes, serviceLine("brake_pad.inspect", nil), serviceLine("shop_labor.record", new(int64(16000))),
+		},
+	}
+	preview, err := g.SaveServiceVisit(sc, item.ID, uuid.Nil, input, true, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, preview.Lines, 5)
+	require.Zero(t, *preview.UnallocatedMinor)
+	require.Equal(t, "inspection_recorded", preview.Lines[3].Definition.Effect)
+	require.Equal(t, "component_replaced", preview.Lines[2].Definition.Effect)
+	ids := make(chan uuid.UUID, 2)
+	errs := make(chan error, 2)
+	for range 2 {
+		go func() {
+			v, err := g.SaveServiceVisit(sc, item.ID, uuid.Nil, input, false, usageTestNow)
+			ids <- v.ID
+			errs <- err
+		}()
+	}
+	require.NoError(t, <-errs)
+	require.NoError(t, <-errs)
+	id := <-ids
+	require.Equal(t, id, <-ids)
+	visit, err := g.ServiceVisit(sc, item.ID, id)
+	require.NoError(t, err)
+	require.Len(t, visit.Evidence, 1)
+	require.NotNil(t, visit.Reading)
+
+	bad := input
+	bad.RequestKey = "last-line-rolls-back"
+	bad.Lines = append([]repo.ServiceLineInput{}, input.Lines...)
+	bad.Lines[4].OperationRevision = 17
+	bad.Date = "2025-02-02"
+	bad.Reading = &repo.VisitReading{MeterID: &meter, Observation: &garage.UsageObservation{
+		At: garage.UsagePoint{Date: bad.Date, Order: 1}, RawValue: "1200", Unit: "mi",
+	}}
+	_, err = g.SaveServiceVisit(sc, item.ID, uuid.Nil, bad, false, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+	h, err := g.MeterHistory(sc, item.ID, meter, uuid.Nil, 10, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, h.Readings, 2)
+	entries, err := f.repos.MaintEntry.GetAllMaintenance(sc, sc.GID, repo.MaintenanceFilters{
+		Operation: "brake_pad.replace", MileageMin: "1100", MileageMax: "1100",
+	})
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	require.InDelta(t, 295, entries[0].Cost, 0.000001)
+	require.True(t, entries[0].CountsAsSpend)
+	require.ErrorIs(t, f.repos.MaintEntry.Delete(sc, sc.GID, visit.EntryID), repo.ErrStructuredMaintenance)
+	_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: "Locked", Currency: "CAD"})
+	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
+	_, err = g.SaveProvider(sc, shop.ID, repo.ProviderUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "rename-shop", ExpectedRevision: shop.Revision}, Name: "Renamed shop",
+	}, usageTestNow)
+	require.NoError(t, err)
+	visit, err = g.ServiceVisit(sc, item.ID, id)
+	require.NoError(t, err)
+	require.Equal(t, "Original name", visit.ProviderName)
+
+	history, err := g.SaveHistoricalService(sc, item.ID, uuid.Nil, repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "old-receipt"}, Title: "Previous owner receipt",
+		HistoricalDate: garage.HistoricalDate{Precision: "year", DateFrom: "2023-01-01", DateTo: "2023-12-31"},
+		Confidence:     "reported", Provenance: "invoice",
+		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: "actual", Currency: "usd", TotalMinor: new(int64(9000))},
+		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", nil)},
+	}, usageTestNow)
+	require.NoError(t, err)
+	reconciled, err := g.ReconcileHistoricalService(sc, item.ID, history.ID, repo.ReconcileServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "reconcile-receipt", ExpectedRevision: history.Revision},
+		Date:           "2023-08-03",
+	}, usageTestNow)
+	require.NoError(t, err)
+	require.Nil(t, reconciled.Reading)
+	require.Equal(t, history.Lines[0].ID, reconciled.Lines[0].ID)
+	require.Equal(t, "previous_owner", reconciled.Payer)
+	require.ErrorIs(t, g.DeleteServiceVisit(sc, item.ID, reconciled.ID, repo.ServiceCommand{
+		RequestKey: "delete-reconciled", ExpectedRevision: reconciled.Revision,
+	}, usageTestNow), repo.ErrServiceReconciled)
+	page, err := g.ServiceHistory(sc, item.ID, uuid.Nil, uuid.Nil, 10, usageTestNow)
+	require.NoError(t, err)
+	require.Empty(t, page.Historical)
+	require.Len(t, page.Visits, 2)
+}
+
+func checkServiceInvoice(t *testing.T, f garageFixture, sc Context, item repo.EntityOut) {
+	t.Helper()
+	other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Second vehicle", Quantity: 1})
+	require.NoError(t, err)
+	visit := func(name string, amount int64) repo.ServiceVisitInput {
+		return repo.ServiceVisitInput{Title: name, Date: "2025-03-01",
+			ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: "actual", Currency: "usd", TotalMinor: &amount}}
+	}
+	in := repo.ServiceInvoiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "multi-295"}, Currency: "usd", TotalMinor: 29500,
+		Items: []repo.ServiceInvoiceItem{{ItemID: item.ID, Visit: visit("First allocation", 18000)},
+			{ItemID: other.ID, Visit: visit("Second allocation", 11500)}},
+	}
+	g := f.svc.Garage
+	invoice, err := g.SaveServiceInvoice(sc, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, invoice.Visits, 2)
+	require.ErrorIs(t, f.repos.Entities.DeleteWithGarageConfirmation(sc, sc.GID, item.ID, true), repo.ErrServiceInvoice)
+	in.RequestKey = "correct-allocation"
+	in.ExpectedRevision = invoice.Revision
+	for i, a := range in.Items {
+		for _, v := range invoice.Visits {
+			if v.ItemID == a.ItemID {
+				in.Items[i].VisitID, in.Items[i].Visit.ExpectedRevision = &v.ID, v.Revision
+				break
+			}
+		}
+	}
+	in.Items[0].Visit.TotalMinor, in.Items[1].Visit.TotalMinor = new(int64(18500)), new(int64(11000))
+	invoice, err = g.SaveServiceInvoice(sc, invoice.ID, in, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 2, invoice.Revision)
+	in.RequestKey = "failed-sum"
+	in.ExpectedRevision = invoice.Revision
+	in.Items[1].Visit.TotalMinor = new(int64(12000))
+	_, err = g.SaveServiceInvoice(sc, invoice.ID, in, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrServiceInput)
+}
+
+func checkServiceArchive(t *testing.T, f garageFixture, sc Context, original repo.EntityOut) {
+	t.Helper()
+	destination, err := f.repos.Groups.GroupCreate(sc, "Restore Garage M3", sc.UID)
+	require.NoError(t, err)
+	job, err := f.repos.Exports.Create(sc, sc.GID)
+	require.NoError(t, err)
+	artifact, _, err := f.svc.Exports.buildArtifact(sc, job.ID, sc.GID)
+	require.NoError(t, err)
+	bucket, err := blob.OpenBucket(sc, f.repos.Attachments.GetConnString())
+	require.NoError(t, err)
+	defer func() { _ = bucket.Close() }()
+	data, err := bucket.ReadAll(sc, f.repos.Attachments.GetFullPath(artifact))
+	require.NoError(t, err)
+	key := destination.ID.String() + "/imports/" + uuid.NewString() + ".zip"
+	require.NoError(t, bucket.WriteAll(sc, f.repos.Attachments.GetFullPath(key), data, nil))
+	importJob, err := f.repos.Exports.CreateImport(sc, destination.ID, key, int64(len(data)), "")
+	require.NoError(t, err)
+	f.svc.Exports.RunImport(sc, destination.ID, sc.UID, importJob.ID)
+	result, err := f.repos.Exports.Get(sc, destination.ID, importJob.ID)
+	require.NoError(t, err)
+	require.Equal(t, "completed", result.Status, result.Error)
+	restored, err := f.client.Entity.Query().Where(entity.Name(original.Name),
+		entity.HasGroupWith(group.ID(destination.ID))).Only(sc)
+	require.NoError(t, err)
+	require.NotEqual(t, original.ID, restored.ID)
+	dest := sc
+	dest.GID = destination.ID
+	hist, err := f.svc.Garage.ServiceHistory(dest, restored.ID, uuid.Nil, uuid.Nil, 10, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, hist.Visits, 3)
+	require.Empty(t, hist.Historical)
+}

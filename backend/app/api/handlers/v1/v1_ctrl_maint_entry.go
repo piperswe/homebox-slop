@@ -23,10 +23,11 @@ import (
 func (ctrl *V1Controller) HandleMaintenanceLogGet() errchain.HandlerFunc {
 	fn := func(r *http.Request, ID uuid.UUID, filters repo.MaintenanceFilters) ([]repo.MaintenanceEntryWithDetails, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.MaintEntry.GetMaintenanceByItemID(auth, auth.GID, ID, filters)
+		out, err := ctrl.repo.MaintEntry.GetMaintenanceByItemID(auth, auth.GID, ID, filters)
+		return out, serviceError(err)
 	}
 
-	return adapters.QueryID("id", fn, http.StatusOK)
+	return privateGarageResponse(adapters.QueryID("id", fn, http.StatusOK))
 }
 
 // HandleMaintenanceEntryCreate godoc

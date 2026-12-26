@@ -1066,6 +1066,421 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/equipment-roles": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Equipment Roles",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.ServiceRole"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create Equipment Role",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.EquipmentRoleUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceRole"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/equipment-roles/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update Equipment Role",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.EquipmentRoleUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceRole"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/historical-services": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create Historical Service",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.HistoricalServiceInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.HistoricalService"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/historical-services/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Historical Service",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.HistoricalService"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update Historical Service",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.HistoricalServiceInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.HistoricalService"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Delete Historical Service",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "name": "expectedRevision",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "requestKey",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/historical-services/{recordId}/reconcile": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Reconcile Historical Service",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReconcileServiceInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/historical-services/{recordId}/undo-reconciliation": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Undo Service Reconciliation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceCommand"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.HistoricalService"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/maintenance": {
             "get": {
                 "security": [
@@ -1087,6 +1502,48 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "dateFrom",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "dateTo",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "mileageMax",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "mileageMin",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "operation",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "providerId",
+                        "in": "query"
                     },
                     {
                         "enum": [
@@ -1664,6 +2121,146 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/service-history": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Item Service History",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Visit cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Historical cursor",
+                        "name": "historicalCursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceHistoryPage"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/service-operations": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Item Service Catalog",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.ServiceOperation"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/service-operations/answers": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Suggest prior answers for the same operation revision and component role",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Operation key",
+                        "name": "operation",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Operation revision",
+                        "name": "revision",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment role ID",
+                        "name": "roleId",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAnswerSuggestion"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/vehicle": {
             "get": {
                 "security": [
@@ -1786,6 +2383,283 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.VehicleReview"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/visits": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create Service Visit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisitInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/visits/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview Service Visit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisitInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/visits/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Service Visit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update Service Visit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisitInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Delete Service Visit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "name": "expectedRevision",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "requestKey",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/visits/{recordId}/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview Service Visit Edit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisitInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
                         }
                     }
                 }
@@ -2015,6 +2889,373 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/garage.VehicleDefinitions"
                         }
+                    }
+                }
+            }
+        },
+        "/v1/garage/operations": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Service Catalog",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.ServiceOperation"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Save Service Operation",
+                "parameters": [
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.OperationUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceOperation"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/providers": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Service Providers",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.ServiceProvider"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create Service Provider",
+                "parameters": [
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ProviderUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceProvider"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/providers/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update Service Provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ProviderUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceProvider"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/service-history": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "All Service History",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Visit cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Historical cursor",
+                        "name": "historicalCursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceHistoryPage"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/service-invoices": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create Service Invoice",
+                "parameters": [
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceInvoiceInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceInvoiceView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/service-invoices/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Service Invoice",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceInvoiceView"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update Service Invoice",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceInvoiceInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceInvoiceView"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Delete Service Invoice",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "name": "expectedRevision",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "requestKey",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
                     }
                 }
             }
@@ -3318,6 +4559,48 @@ const docTemplate = `{
                 ],
                 "summary": "Query All Maintenance",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "dateFrom",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "dateTo",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "mileageMax",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "mileageMin",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "operation",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "providerId",
+                        "in": "query"
+                    },
                     {
                         "enum": [
                             "scheduled",
@@ -7320,6 +8603,123 @@ const docTemplate = `{
                 }
             }
         },
+        "garage.OperationDefinition": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "component": {
+                    "type": "string"
+                },
+                "effect": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceField"
+                    }
+                },
+                "key": {
+                    "type": "string"
+                },
+                "kinds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "label": {
+                    "type": "string"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "garage.ServiceAnswer": {
+            "type": "object",
+            "properties": {
+                "unit": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.ServiceCost": {
+            "type": "object",
+            "properties": {
+                "costKind": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "payer": {
+                    "type": "string"
+                },
+                "totalMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "garage.ServiceField": {
+            "type": "object",
+            "properties": {
+                "choices": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "required": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "type": {
+                    "type": "string"
+                },
+                "units": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
         "garage.TransitionKind": {
             "type": "string",
             "enum": [
@@ -7938,10 +9338,19 @@ const docTemplate = `{
                 "attachments": {
                     "type": "integer"
                 },
+                "equipmentRoles": {
+                    "type": "integer"
+                },
                 "garageCorrections": {
                     "type": "integer"
                 },
+                "historicalServices": {
+                    "type": "integer"
+                },
                 "maintenanceEntries": {
+                    "type": "integer"
+                },
+                "serviceVisits": {
                     "type": "integer"
                 },
                 "usageMeters": {
@@ -8845,6 +10254,45 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.EquipmentRoleUpdate": {
+            "type": "object",
+            "properties": {
+                "component": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "repo.EvidenceLink": {
+            "type": "object",
+            "properties": {
+                "attachmentId": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kind": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.ExportOut": {
             "type": "object",
             "properties": {
@@ -9088,6 +10536,176 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.HistoricalService": {
+            "type": "object",
+            "properties": {
+                "confidence": {
+                    "type": "string"
+                },
+                "costKind": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "currencyExponent": {
+                    "type": "integer"
+                },
+                "dateFrom": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "dateTo": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "evidence": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EvidenceLink"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceLineView"
+                    }
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "payer": {
+                    "type": "string"
+                },
+                "precision": {
+                    "type": "string"
+                },
+                "provenance": {
+                    "type": "string"
+                },
+                "providerId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "providerName": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "readingUnit": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "reconciledVisitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "reportedReading": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "totalMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.HistoricalServiceInput": {
+            "type": "object",
+            "properties": {
+                "confidence": {
+                    "type": "string"
+                },
+                "costKind": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "dateFrom": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "dateTo": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "evidence": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EvidenceLink"
+                    }
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceLineInput"
+                    }
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "payer": {
+                    "type": "string"
+                },
+                "precision": {
+                    "type": "string"
+                },
+                "provenance": {
+                    "type": "string"
+                },
+                "providerId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "readingUnit": {
+                    "type": "string"
+                },
+                "reportedReading": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "totalMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -9463,8 +11081,19 @@ const docTemplate = `{
                     "type": "string",
                     "example": "0"
                 },
+                "countsAsSpend": {
+                    "type": "boolean"
+                },
+                "currencyExponent": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "description": {
                     "type": "string"
+                },
+                "effectiveStatus": {
+                    "$ref": "#/definitions/repo.MaintenanceFilterStatus"
                 },
                 "id": {
                     "type": "string"
@@ -9478,7 +11107,37 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "providerId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "providerName": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "scheduledDate": {
+                    "type": "string"
+                },
+                "serviceCost": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.ServiceCost"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "serviceVisitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "timeZone": {
+                    "type": "string"
+                },
+                "today": {
                     "type": "string"
                 }
             }
@@ -9676,6 +11335,23 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.OperationUpdate": {
+            "type": "object",
+            "properties": {
+                "definition": {
+                    "$ref": "#/definitions/garage.OperationDefinition"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                }
+            }
+        },
         "repo.PaginationResult-repo_EntitySummary": {
             "type": "object",
             "properties": {
@@ -9726,6 +11402,35 @@ const docTemplate = `{
                 },
                 "userId": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.ProviderUpdate": {
+            "type": "object",
+            "properties": {
+                "contact": {
+                    "type": "string"
+                },
+                "diy": {
+                    "type": "boolean"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
                 }
             }
         },
@@ -9880,6 +11585,624 @@ const docTemplate = `{
                 },
                 "unit": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.ReconcileServiceInput": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "reading": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.VisitReading"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "requestKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ServiceAnswerSuggestion": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/garage.ServiceAnswer"
+                    }
+                },
+                "date": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ServiceCommand": {
+            "type": "object",
+            "properties": {
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "requestKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ServiceHistoryPage": {
+            "type": "object",
+            "properties": {
+                "canWrite": {
+                    "type": "boolean"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "currencyExponent": {
+                    "type": "integer"
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "historical": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.HistoricalService"
+                    }
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
+                },
+                "nextHistorical": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "nextVisit": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "timeZone": {
+                    "type": "string"
+                },
+                "today": {
+                    "type": "string"
+                },
+                "visits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceVisit"
+                    }
+                }
+            }
+        },
+        "repo.ServiceInvoiceInput": {
+            "type": "object",
+            "properties": {
+                "currency": {
+                    "type": "string"
+                },
+                "evidence": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EvidenceLink"
+                    }
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceInvoiceItem"
+                    }
+                },
+                "number": {
+                    "type": "string"
+                },
+                "providerId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "totalMinor": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.ServiceInvoiceItem": {
+            "type": "object",
+            "properties": {
+                "itemId": {
+                    "type": "string"
+                },
+                "visit": {
+                    "$ref": "#/definitions/repo.ServiceVisitInput"
+                },
+                "visitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceInvoiceView": {
+            "type": "object",
+            "properties": {
+                "currency": {
+                    "type": "string"
+                },
+                "currencyExponent": {
+                    "type": "integer"
+                },
+                "evidence": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EvidenceLink"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "providerId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "providerName": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "totalMinor": {
+                    "type": "integer"
+                },
+                "visits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceVisit"
+                    }
+                }
+            }
+        },
+        "repo.ServiceLineInput": {
+            "type": "object",
+            "properties": {
+                "amountMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/garage.ServiceAnswer"
+                    }
+                },
+                "discountMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "followUp": {
+                    "type": "boolean"
+                },
+                "laborMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "operationKey": {
+                    "type": "string"
+                },
+                "operationRevision": {
+                    "type": "integer"
+                },
+                "partsMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceLineView": {
+            "type": "object",
+            "properties": {
+                "amountMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/garage.ServiceAnswer"
+                    }
+                },
+                "definition": {
+                    "$ref": "#/definitions/garage.OperationDefinition"
+                },
+                "discountMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "followUp": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "laborMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "operationKey": {
+                    "type": "string"
+                },
+                "operationRevision": {
+                    "type": "integer"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "partsMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceOperation": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "component": {
+                    "type": "string"
+                },
+                "custom": {
+                    "type": "boolean"
+                },
+                "effect": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceField"
+                    }
+                },
+                "key": {
+                    "type": "string"
+                },
+                "kinds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "label": {
+                    "type": "string"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "suggested": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "repo.ServiceProvider": {
+            "type": "object",
+            "properties": {
+                "contact": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "diy": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.ServiceReadingView": {
+            "type": "object",
+            "properties": {
+                "dimension": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "meterId": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ServiceRole": {
+            "type": "object",
+            "properties": {
+                "component": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.ServiceVisit": {
+            "type": "object",
+            "properties": {
+                "costKind": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "currencyExponent": {
+                    "type": "integer"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "entryId": {
+                    "type": "string"
+                },
+                "evidence": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EvidenceLink"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "invoiceId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "invoiceNumber": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceLineView"
+                    }
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "payer": {
+                    "type": "string"
+                },
+                "providerId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "providerName": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "reading": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ServiceReadingView"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "sourceHistoryId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "title": {
+                    "type": "string"
+                },
+                "totalMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "unallocatedMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceVisitInput": {
+            "type": "object",
+            "properties": {
+                "confirmLegacyDate": {
+                    "type": "boolean"
+                },
+                "costKind": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "date": {
+                    "type": "string"
+                },
+                "evidence": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EvidenceLink"
+                    }
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "invoiceNumber": {
+                    "type": "string"
+                },
+                "legacyEntryId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceLineInput"
+                    }
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "payer": {
+                    "type": "string"
+                },
+                "providerId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "reading": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.VisitReading"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "totalMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -10732,6 +13055,33 @@ const docTemplate = `{
                 },
                 "vin": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.VisitReading": {
+            "type": "object",
+            "properties": {
+                "confirmSameDay": {
+                    "type": "boolean"
+                },
+                "meterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "observation": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsageObservation"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "readingId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },

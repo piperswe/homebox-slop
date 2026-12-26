@@ -1036,5 +1036,39 @@
             "restore_started": "Restauration commencée - actualisez la page dans quelques instants pour voir les articles importés.",
             "wipe_inventory_success": "Inventaire effacé avec succès. {results} articles ont été effacés."
         }
+    },
+    "service_log": {
+        "catalog": {
+            "engine_oil": {
+                "inspect": "Contrôler l’huile moteur",
+                "replace": "Vidanger l’huile moteur",
+                "top_up": "Faire l’appoint d’huile moteur"
+            },
+            "engine_oil_filter": {
+                "replace": "Remplacer le filtre à huile"
+            },
+            "brake_pad": {
+                "inspect": "Contrôler les plaquettes de frein",
+                "replace": "Remplacer les plaquettes de frein"
+            },
+            "brake_fluid": {
+                "inspect": "Contrôler le liquide de frein",
+                "replace": "Remplacer le liquide de frein"
+            },
+            "drive_chain": {
+                "measure": "Mesurer l’usure de la chaîne",
+                "replace": "Remplacer la chaîne"
+            },
+            "wheel": {
+                "true": "Dévoiler la roue"
+            },
+            "air_filter": {
+                "replace": "Remplacer le filtre à air"
+            }
+        },
+        "heading": "Historique des entretiens",
+        "visit": "Entretien",
+        "new_visit": "Enregistrer un entretien",
+        "operations": "Opérations"
     }
 }

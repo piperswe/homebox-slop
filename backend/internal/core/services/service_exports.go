@@ -32,7 +32,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = usageArchiveVersion
+const ExportSchemaVersion = serviceArchiveVersion
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -100,6 +100,8 @@ type tableSpec struct {
 	// groupCols are columns whose values are remapped to the destination
 	// group_id on import (the various "group_xxx" FK columns).
 	groupCols []string
+	// currencyFK is a scalar part of a composite reference to the owning group.
+	currencyFK string
 	// userCols are columns whose values are remapped to the importing user
 	// (notifiers being the only example).
 	userCols []string
@@ -145,7 +147,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append([]tableSpec{
+var exportTables = append(append([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -252,7 +254,7 @@ var exportTables = append([]tableSpec{
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...)
+}, usageArchiveTables...), serviceArchiveTables...)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1068,7 +1070,7 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if _, err := tx.ExecContext(ctx, q, currency, garage.Enabled, garage.TimeZone, true, gid.String()); err != nil {
 		return err
 	}
-	if err := s.replayImportRows(ctx, tx, spool, gid, userID, mf.SchemaVersion, plan.rows); err != nil {
+	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf.SchemaVersion, plan.rows); err != nil {
 		return err
 	}
 	if err := checkRestoredReferences(ctx, tx, s.dialect); err != nil {
@@ -1082,6 +1084,12 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 			return fmt.Errorf("restore usage history: %w", err)
 		}
 	}
+	if mf.SchemaVersion >= serviceArchiveVersion {
+		if err := repo.ValidateRestoredService(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore service history: %w", err)
+		}
+	}
+
 	// Completion and restored inventory must survive or roll back together.
 	q = rebindPlaceholders("UPDATE exports SET status = 'completed', progress = 100, updated_at = ? WHERE id = ? AND group_id = ? AND status = 'running'", s.dialect)
 	result, err := tx.ExecContext(ctx, q, time.Now().UTC(), importID.String(), gid.String())
@@ -1982,6 +1990,9 @@ func (r *budgetedZipReader) Read(p []byte) (int, error) {
 // Rejecting other foreign key columns prevents references to another group's rows.
 func specFKCols(spec tableSpec) map[string]struct{} {
 	out := make(map[string]struct{})
+	if spec.currencyFK != "" {
+		out[spec.currencyFK] = struct{}{}
+	}
 	for _, c := range spec.groupCols {
 		out[c] = struct{}{}
 	}
@@ -2018,7 +2029,7 @@ func (ids archiveRowIDs) remember(table, oldID, newID string) error {
 // were already prepared when their bytes were staged. Self-referential
 // and forward-circular FKs are stashed and patched in a second pass so the
 // first INSERT can succeed before the referenced row exists.
-func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, version int, attachmentRows []map[string]any) error {
+func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, version int, attachmentRows []map[string]any) error {
 	idMap := make(archiveRowIDs)
 
 	// remapFK substitutes an old FK value with its remapped new value. A
@@ -2061,6 +2072,9 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
 			if err := prepareArchiveRow(spec, version, row); err != nil {
 				return err
+			}
+			if spec.currencyFK != "" && row[spec.currencyFK] != nil && row[spec.currencyFK] != currency {
+				return fmt.Errorf("invalid service price currency in %s", spec.name)
 			}
 			// Introspect lazily and once per non-empty table. The shape is fixed
 			// for the whole file even though rows are now decoded one at a time.

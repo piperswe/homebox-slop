@@ -15,13 +15,17 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
@@ -30,6 +34,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schema"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceoperationrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagecorrectionlink"
@@ -491,6 +500,47 @@ func init() {
 	entitytypeDescID := entitytypeMixinFields0[0].Descriptor()
 	// entitytype.DefaultID holds the default value on creation for the id field.
 	entitytype.DefaultID = entitytypeDescID.Default.(func() uuid.UUID)
+	equipmentroleMixin := schema.EquipmentRole{}.Mixin()
+	equipmentroleMixinFields0 := equipmentroleMixin[0].Fields()
+	_ = equipmentroleMixinFields0
+	equipmentroleFields := schema.EquipmentRole{}.Fields()
+	_ = equipmentroleFields
+	// equipmentroleDescCreatedAt is the schema descriptor for created_at field.
+	equipmentroleDescCreatedAt := equipmentroleMixinFields0[1].Descriptor()
+	// equipmentrole.DefaultCreatedAt holds the default value on creation for the created_at field.
+	equipmentrole.DefaultCreatedAt = equipmentroleDescCreatedAt.Default.(func() time.Time)
+	// equipmentroleDescUpdatedAt is the schema descriptor for updated_at field.
+	equipmentroleDescUpdatedAt := equipmentroleMixinFields0[2].Descriptor()
+	// equipmentrole.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	equipmentrole.DefaultUpdatedAt = equipmentroleDescUpdatedAt.Default.(func() time.Time)
+	// equipmentrole.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	equipmentrole.UpdateDefaultUpdatedAt = equipmentroleDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// equipmentroleDescComponent is the schema descriptor for component field.
+	equipmentroleDescComponent := equipmentroleFields[1].Descriptor()
+	// equipmentrole.ComponentValidator is a validator for the "component" field. It is called by the builders before save.
+	equipmentrole.ComponentValidator = equipmentroleDescComponent.Validators[0].(func(string) error)
+	// equipmentroleDescPosition is the schema descriptor for position field.
+	equipmentroleDescPosition := equipmentroleFields[2].Descriptor()
+	// equipmentrole.DefaultPosition holds the default value on creation for the position field.
+	equipmentrole.DefaultPosition = equipmentroleDescPosition.Default.(string)
+	// equipmentrole.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	equipmentrole.PositionValidator = equipmentroleDescPosition.Validators[0].(func(string) error)
+	// equipmentroleDescName is the schema descriptor for name field.
+	equipmentroleDescName := equipmentroleFields[3].Descriptor()
+	// equipmentrole.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	equipmentrole.NameValidator = equipmentroleDescName.Validators[0].(func(string) error)
+	// equipmentroleDescRetired is the schema descriptor for retired field.
+	equipmentroleDescRetired := equipmentroleFields[4].Descriptor()
+	// equipmentrole.DefaultRetired holds the default value on creation for the retired field.
+	equipmentrole.DefaultRetired = equipmentroleDescRetired.Default.(bool)
+	// equipmentroleDescRevision is the schema descriptor for revision field.
+	equipmentroleDescRevision := equipmentroleFields[5].Descriptor()
+	// equipmentrole.DefaultRevision holds the default value on creation for the revision field.
+	equipmentrole.DefaultRevision = equipmentroleDescRevision.Default.(int)
+	// equipmentroleDescID is the schema descriptor for id field.
+	equipmentroleDescID := equipmentroleMixinFields0[0].Descriptor()
+	// equipmentrole.DefaultID holds the default value on creation for the id field.
+	equipmentrole.DefaultID = equipmentroleDescID.Default.(func() uuid.UUID)
 	exportMixin := schema.Export{}.Mixin()
 	exportMixinFields0 := exportMixin[0].Fields()
 	_ = exportMixinFields0
@@ -814,6 +864,59 @@ func init() {
 	garagecorrectionDescID := garagecorrectionMixinFields0[0].Descriptor()
 	// garagecorrection.DefaultID holds the default value on creation for the id field.
 	garagecorrection.DefaultID = garagecorrectionDescID.Default.(func() uuid.UUID)
+	garageproviderMixin := schema.GarageProvider{}.Mixin()
+	garageproviderMixinFields0 := garageproviderMixin[0].Fields()
+	_ = garageproviderMixinFields0
+	garageproviderFields := schema.GarageProvider{}.Fields()
+	_ = garageproviderFields
+	// garageproviderDescCreatedAt is the schema descriptor for created_at field.
+	garageproviderDescCreatedAt := garageproviderMixinFields0[1].Descriptor()
+	// garageprovider.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageprovider.DefaultCreatedAt = garageproviderDescCreatedAt.Default.(func() time.Time)
+	// garageproviderDescUpdatedAt is the schema descriptor for updated_at field.
+	garageproviderDescUpdatedAt := garageproviderMixinFields0[2].Descriptor()
+	// garageprovider.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageprovider.DefaultUpdatedAt = garageproviderDescUpdatedAt.Default.(func() time.Time)
+	// garageprovider.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageprovider.UpdateDefaultUpdatedAt = garageproviderDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageproviderDescName is the schema descriptor for name field.
+	garageproviderDescName := garageproviderFields[1].Descriptor()
+	// garageprovider.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	garageprovider.NameValidator = garageproviderDescName.Validators[0].(func(string) error)
+	// garageproviderDescContact is the schema descriptor for contact field.
+	garageproviderDescContact := garageproviderFields[2].Descriptor()
+	// garageprovider.DefaultContact holds the default value on creation for the contact field.
+	garageprovider.DefaultContact = garageproviderDescContact.Default.(string)
+	// garageprovider.ContactValidator is a validator for the "contact" field. It is called by the builders before save.
+	garageprovider.ContactValidator = garageproviderDescContact.Validators[0].(func(string) error)
+	// garageproviderDescLocation is the schema descriptor for location field.
+	garageproviderDescLocation := garageproviderFields[3].Descriptor()
+	// garageprovider.DefaultLocation holds the default value on creation for the location field.
+	garageprovider.DefaultLocation = garageproviderDescLocation.Default.(string)
+	// garageprovider.LocationValidator is a validator for the "location" field. It is called by the builders before save.
+	garageprovider.LocationValidator = garageproviderDescLocation.Validators[0].(func(string) error)
+	// garageproviderDescNotes is the schema descriptor for notes field.
+	garageproviderDescNotes := garageproviderFields[4].Descriptor()
+	// garageprovider.DefaultNotes holds the default value on creation for the notes field.
+	garageprovider.DefaultNotes = garageproviderDescNotes.Default.(string)
+	// garageprovider.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	garageprovider.NotesValidator = garageproviderDescNotes.Validators[0].(func(string) error)
+	// garageproviderDescDiy is the schema descriptor for diy field.
+	garageproviderDescDiy := garageproviderFields[5].Descriptor()
+	// garageprovider.DefaultDiy holds the default value on creation for the diy field.
+	garageprovider.DefaultDiy = garageproviderDescDiy.Default.(bool)
+	// garageproviderDescRetired is the schema descriptor for retired field.
+	garageproviderDescRetired := garageproviderFields[6].Descriptor()
+	// garageprovider.DefaultRetired holds the default value on creation for the retired field.
+	garageprovider.DefaultRetired = garageproviderDescRetired.Default.(bool)
+	// garageproviderDescRevision is the schema descriptor for revision field.
+	garageproviderDescRevision := garageproviderFields[7].Descriptor()
+	// garageprovider.DefaultRevision holds the default value on creation for the revision field.
+	garageprovider.DefaultRevision = garageproviderDescRevision.Default.(int)
+	// garageproviderDescID is the schema descriptor for id field.
+	garageproviderDescID := garageproviderMixinFields0[0].Descriptor()
+	// garageprovider.DefaultID holds the default value on creation for the id field.
+	garageprovider.DefaultID = garageproviderDescID.Default.(func() uuid.UUID)
 	groupMixin := schema.Group{}.Mixin()
 	groupMixinFields0 := groupMixin[0].Fields()
 	_ = groupMixinFields0
@@ -896,6 +999,116 @@ func init() {
 	groupinvitationtokenDescID := groupinvitationtokenMixinFields0[0].Descriptor()
 	// groupinvitationtoken.DefaultID holds the default value on creation for the id field.
 	groupinvitationtoken.DefaultID = groupinvitationtokenDescID.Default.(func() uuid.UUID)
+	historicaleventMixin := schema.HistoricalEvent{}.Mixin()
+	historicaleventMixinFields0 := historicaleventMixin[0].Fields()
+	_ = historicaleventMixinFields0
+	historicaleventFields := schema.HistoricalEvent{}.Fields()
+	_ = historicaleventFields
+	// historicaleventDescCreatedAt is the schema descriptor for created_at field.
+	historicaleventDescCreatedAt := historicaleventMixinFields0[1].Descriptor()
+	// historicalevent.DefaultCreatedAt holds the default value on creation for the created_at field.
+	historicalevent.DefaultCreatedAt = historicaleventDescCreatedAt.Default.(func() time.Time)
+	// historicaleventDescUpdatedAt is the schema descriptor for updated_at field.
+	historicaleventDescUpdatedAt := historicaleventMixinFields0[2].Descriptor()
+	// historicalevent.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	historicalevent.DefaultUpdatedAt = historicaleventDescUpdatedAt.Default.(func() time.Time)
+	// historicalevent.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	historicalevent.UpdateDefaultUpdatedAt = historicaleventDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// historicaleventDescTitle is the schema descriptor for title field.
+	historicaleventDescTitle := historicaleventFields[3].Descriptor()
+	// historicalevent.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	historicalevent.TitleValidator = historicaleventDescTitle.Validators[0].(func(string) error)
+	// historicaleventDescNotes is the schema descriptor for notes field.
+	historicaleventDescNotes := historicaleventFields[4].Descriptor()
+	// historicalevent.DefaultNotes holds the default value on creation for the notes field.
+	historicalevent.DefaultNotes = historicaleventDescNotes.Default.(string)
+	// historicalevent.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	historicalevent.NotesValidator = historicaleventDescNotes.Validators[0].(func(string) error)
+	// historicaleventDescPrecision is the schema descriptor for precision field.
+	historicaleventDescPrecision := historicaleventFields[5].Descriptor()
+	// historicalevent.PrecisionValidator is a validator for the "precision" field. It is called by the builders before save.
+	historicalevent.PrecisionValidator = historicaleventDescPrecision.Validators[0].(func(string) error)
+	// historicaleventDescDateFrom is the schema descriptor for date_from field.
+	historicaleventDescDateFrom := historicaleventFields[6].Descriptor()
+	// historicalevent.DefaultDateFrom holds the default value on creation for the date_from field.
+	historicalevent.DefaultDateFrom = historicaleventDescDateFrom.Default.(string)
+	// historicalevent.DateFromValidator is a validator for the "date_from" field. It is called by the builders before save.
+	historicalevent.DateFromValidator = historicaleventDescDateFrom.Validators[0].(func(string) error)
+	// historicaleventDescDateTo is the schema descriptor for date_to field.
+	historicaleventDescDateTo := historicaleventFields[7].Descriptor()
+	// historicalevent.DefaultDateTo holds the default value on creation for the date_to field.
+	historicalevent.DefaultDateTo = historicaleventDescDateTo.Default.(string)
+	// historicalevent.DateToValidator is a validator for the "date_to" field. It is called by the builders before save.
+	historicalevent.DateToValidator = historicaleventDescDateTo.Validators[0].(func(string) error)
+	// historicaleventDescPayer is the schema descriptor for payer field.
+	historicaleventDescPayer := historicaleventFields[8].Descriptor()
+	// historicalevent.PayerValidator is a validator for the "payer" field. It is called by the builders before save.
+	historicalevent.PayerValidator = historicaleventDescPayer.Validators[0].(func(string) error)
+	// historicaleventDescCostKind is the schema descriptor for cost_kind field.
+	historicaleventDescCostKind := historicaleventFields[9].Descriptor()
+	// historicalevent.CostKindValidator is a validator for the "cost_kind" field. It is called by the builders before save.
+	historicalevent.CostKindValidator = historicaleventDescCostKind.Validators[0].(func(string) error)
+	// historicaleventDescPriceCurrency is the schema descriptor for price_currency field.
+	historicaleventDescPriceCurrency := historicaleventFields[10].Descriptor()
+	// historicalevent.PriceCurrencyValidator is a validator for the "price_currency" field. It is called by the builders before save.
+	historicalevent.PriceCurrencyValidator = historicaleventDescPriceCurrency.Validators[0].(func(string) error)
+	// historicaleventDescCurrencyExponent is the schema descriptor for currency_exponent field.
+	historicaleventDescCurrencyExponent := historicaleventFields[11].Descriptor()
+	// historicalevent.DefaultCurrencyExponent holds the default value on creation for the currency_exponent field.
+	historicalevent.DefaultCurrencyExponent = historicaleventDescCurrencyExponent.Default.(int)
+	// historicaleventDescConfidence is the schema descriptor for confidence field.
+	historicaleventDescConfidence := historicaleventFields[13].Descriptor()
+	// historicalevent.ConfidenceValidator is a validator for the "confidence" field. It is called by the builders before save.
+	historicalevent.ConfidenceValidator = historicaleventDescConfidence.Validators[0].(func(string) error)
+	// historicaleventDescProvenance is the schema descriptor for provenance field.
+	historicaleventDescProvenance := historicaleventFields[14].Descriptor()
+	// historicalevent.ProvenanceValidator is a validator for the "provenance" field. It is called by the builders before save.
+	historicalevent.ProvenanceValidator = historicaleventDescProvenance.Validators[0].(func(string) error)
+	// historicaleventDescReportedReading is the schema descriptor for reported_reading field.
+	historicaleventDescReportedReading := historicaleventFields[15].Descriptor()
+	// historicalevent.DefaultReportedReading holds the default value on creation for the reported_reading field.
+	historicalevent.DefaultReportedReading = historicaleventDescReportedReading.Default.(string)
+	// historicalevent.ReportedReadingValidator is a validator for the "reported_reading" field. It is called by the builders before save.
+	historicalevent.ReportedReadingValidator = historicaleventDescReportedReading.Validators[0].(func(string) error)
+	// historicaleventDescReadingUnit is the schema descriptor for reading_unit field.
+	historicaleventDescReadingUnit := historicaleventFields[16].Descriptor()
+	// historicalevent.DefaultReadingUnit holds the default value on creation for the reading_unit field.
+	historicalevent.DefaultReadingUnit = historicaleventDescReadingUnit.Default.(string)
+	// historicalevent.ReadingUnitValidator is a validator for the "reading_unit" field. It is called by the builders before save.
+	historicalevent.ReadingUnitValidator = historicaleventDescReadingUnit.Validators[0].(func(string) error)
+	// historicaleventDescProviderName is the schema descriptor for provider_name field.
+	historicaleventDescProviderName := historicaleventFields[18].Descriptor()
+	// historicalevent.DefaultProviderName holds the default value on creation for the provider_name field.
+	historicalevent.DefaultProviderName = historicaleventDescProviderName.Default.(string)
+	// historicalevent.ProviderNameValidator is a validator for the "provider_name" field. It is called by the builders before save.
+	historicalevent.ProviderNameValidator = historicaleventDescProviderName.Validators[0].(func(string) error)
+	// historicaleventDescRevision is the schema descriptor for revision field.
+	historicaleventDescRevision := historicaleventFields[19].Descriptor()
+	// historicalevent.DefaultRevision holds the default value on creation for the revision field.
+	historicalevent.DefaultRevision = historicaleventDescRevision.Default.(int)
+	// historicaleventDescID is the schema descriptor for id field.
+	historicaleventDescID := historicaleventMixinFields0[0].Descriptor()
+	// historicalevent.DefaultID holds the default value on creation for the id field.
+	historicalevent.DefaultID = historicaleventDescID.Default.(func() uuid.UUID)
+	invoiceallocationMixin := schema.InvoiceAllocation{}.Mixin()
+	invoiceallocationMixinFields0 := invoiceallocationMixin[0].Fields()
+	_ = invoiceallocationMixinFields0
+	invoiceallocationFields := schema.InvoiceAllocation{}.Fields()
+	_ = invoiceallocationFields
+	// invoiceallocationDescCreatedAt is the schema descriptor for created_at field.
+	invoiceallocationDescCreatedAt := invoiceallocationMixinFields0[1].Descriptor()
+	// invoiceallocation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	invoiceallocation.DefaultCreatedAt = invoiceallocationDescCreatedAt.Default.(func() time.Time)
+	// invoiceallocationDescUpdatedAt is the schema descriptor for updated_at field.
+	invoiceallocationDescUpdatedAt := invoiceallocationMixinFields0[2].Descriptor()
+	// invoiceallocation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	invoiceallocation.DefaultUpdatedAt = invoiceallocationDescUpdatedAt.Default.(func() time.Time)
+	// invoiceallocation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	invoiceallocation.UpdateDefaultUpdatedAt = invoiceallocationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// invoiceallocationDescID is the schema descriptor for id field.
+	invoiceallocationDescID := invoiceallocationMixinFields0[0].Descriptor()
+	// invoiceallocation.DefaultID holds the default value on creation for the id field.
+	invoiceallocation.DefaultID = invoiceallocationDescID.Default.(func() uuid.UUID)
 	labeltemplateMixin := schema.LabelTemplate{}.Mixin()
 	labeltemplateMixinFields0 := labeltemplateMixin[0].Fields()
 	_ = labeltemplateMixinFields0
@@ -1233,6 +1446,195 @@ func init() {
 	passwordresettokensDescID := passwordresettokensMixinFields0[0].Descriptor()
 	// passwordresettokens.DefaultID holds the default value on creation for the id field.
 	passwordresettokens.DefaultID = passwordresettokensDescID.Default.(func() uuid.UUID)
+	serviceevidenceMixin := schema.ServiceEvidence{}.Mixin()
+	serviceevidenceMixinFields0 := serviceevidenceMixin[0].Fields()
+	_ = serviceevidenceMixinFields0
+	serviceevidenceFields := schema.ServiceEvidence{}.Fields()
+	_ = serviceevidenceFields
+	// serviceevidenceDescCreatedAt is the schema descriptor for created_at field.
+	serviceevidenceDescCreatedAt := serviceevidenceMixinFields0[1].Descriptor()
+	// serviceevidence.DefaultCreatedAt holds the default value on creation for the created_at field.
+	serviceevidence.DefaultCreatedAt = serviceevidenceDescCreatedAt.Default.(func() time.Time)
+	// serviceevidenceDescUpdatedAt is the schema descriptor for updated_at field.
+	serviceevidenceDescUpdatedAt := serviceevidenceMixinFields0[2].Descriptor()
+	// serviceevidence.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	serviceevidence.DefaultUpdatedAt = serviceevidenceDescUpdatedAt.Default.(func() time.Time)
+	// serviceevidence.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	serviceevidence.UpdateDefaultUpdatedAt = serviceevidenceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// serviceevidenceDescKind is the schema descriptor for kind field.
+	serviceevidenceDescKind := serviceevidenceFields[4].Descriptor()
+	// serviceevidence.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	serviceevidence.KindValidator = serviceevidenceDescKind.Validators[0].(func(string) error)
+	// serviceevidenceDescID is the schema descriptor for id field.
+	serviceevidenceDescID := serviceevidenceMixinFields0[0].Descriptor()
+	// serviceevidence.DefaultID holds the default value on creation for the id field.
+	serviceevidence.DefaultID = serviceevidenceDescID.Default.(func() uuid.UUID)
+	serviceinvoiceMixin := schema.ServiceInvoice{}.Mixin()
+	serviceinvoiceMixinFields0 := serviceinvoiceMixin[0].Fields()
+	_ = serviceinvoiceMixinFields0
+	serviceinvoiceFields := schema.ServiceInvoice{}.Fields()
+	_ = serviceinvoiceFields
+	// serviceinvoiceDescCreatedAt is the schema descriptor for created_at field.
+	serviceinvoiceDescCreatedAt := serviceinvoiceMixinFields0[1].Descriptor()
+	// serviceinvoice.DefaultCreatedAt holds the default value on creation for the created_at field.
+	serviceinvoice.DefaultCreatedAt = serviceinvoiceDescCreatedAt.Default.(func() time.Time)
+	// serviceinvoiceDescUpdatedAt is the schema descriptor for updated_at field.
+	serviceinvoiceDescUpdatedAt := serviceinvoiceMixinFields0[2].Descriptor()
+	// serviceinvoice.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	serviceinvoice.DefaultUpdatedAt = serviceinvoiceDescUpdatedAt.Default.(func() time.Time)
+	// serviceinvoice.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	serviceinvoice.UpdateDefaultUpdatedAt = serviceinvoiceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// serviceinvoiceDescProviderName is the schema descriptor for provider_name field.
+	serviceinvoiceDescProviderName := serviceinvoiceFields[2].Descriptor()
+	// serviceinvoice.DefaultProviderName holds the default value on creation for the provider_name field.
+	serviceinvoice.DefaultProviderName = serviceinvoiceDescProviderName.Default.(string)
+	// serviceinvoice.ProviderNameValidator is a validator for the "provider_name" field. It is called by the builders before save.
+	serviceinvoice.ProviderNameValidator = serviceinvoiceDescProviderName.Validators[0].(func(string) error)
+	// serviceinvoiceDescNumber is the schema descriptor for number field.
+	serviceinvoiceDescNumber := serviceinvoiceFields[3].Descriptor()
+	// serviceinvoice.DefaultNumber holds the default value on creation for the number field.
+	serviceinvoice.DefaultNumber = serviceinvoiceDescNumber.Default.(string)
+	// serviceinvoice.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	serviceinvoice.NumberValidator = serviceinvoiceDescNumber.Validators[0].(func(string) error)
+	// serviceinvoiceDescPriceCurrency is the schema descriptor for price_currency field.
+	serviceinvoiceDescPriceCurrency := serviceinvoiceFields[4].Descriptor()
+	// serviceinvoice.PriceCurrencyValidator is a validator for the "price_currency" field. It is called by the builders before save.
+	serviceinvoice.PriceCurrencyValidator = serviceinvoiceDescPriceCurrency.Validators[0].(func(string) error)
+	// serviceinvoiceDescCurrencyExponent is the schema descriptor for currency_exponent field.
+	serviceinvoiceDescCurrencyExponent := serviceinvoiceFields[5].Descriptor()
+	// serviceinvoice.DefaultCurrencyExponent holds the default value on creation for the currency_exponent field.
+	serviceinvoice.DefaultCurrencyExponent = serviceinvoiceDescCurrencyExponent.Default.(int)
+	// serviceinvoiceDescRevision is the schema descriptor for revision field.
+	serviceinvoiceDescRevision := serviceinvoiceFields[7].Descriptor()
+	// serviceinvoice.DefaultRevision holds the default value on creation for the revision field.
+	serviceinvoice.DefaultRevision = serviceinvoiceDescRevision.Default.(int)
+	// serviceinvoiceDescID is the schema descriptor for id field.
+	serviceinvoiceDescID := serviceinvoiceMixinFields0[0].Descriptor()
+	// serviceinvoice.DefaultID holds the default value on creation for the id field.
+	serviceinvoice.DefaultID = serviceinvoiceDescID.Default.(func() uuid.UUID)
+	servicelineMixin := schema.ServiceLine{}.Mixin()
+	servicelineMixinFields0 := servicelineMixin[0].Fields()
+	_ = servicelineMixinFields0
+	servicelineFields := schema.ServiceLine{}.Fields()
+	_ = servicelineFields
+	// servicelineDescCreatedAt is the schema descriptor for created_at field.
+	servicelineDescCreatedAt := servicelineMixinFields0[1].Descriptor()
+	// serviceline.DefaultCreatedAt holds the default value on creation for the created_at field.
+	serviceline.DefaultCreatedAt = servicelineDescCreatedAt.Default.(func() time.Time)
+	// servicelineDescUpdatedAt is the schema descriptor for updated_at field.
+	servicelineDescUpdatedAt := servicelineMixinFields0[2].Descriptor()
+	// serviceline.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	serviceline.DefaultUpdatedAt = servicelineDescUpdatedAt.Default.(func() time.Time)
+	// serviceline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	serviceline.UpdateDefaultUpdatedAt = servicelineDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// servicelineDescOperationKey is the schema descriptor for operation_key field.
+	servicelineDescOperationKey := servicelineFields[5].Descriptor()
+	// serviceline.OperationKeyValidator is a validator for the "operation_key" field. It is called by the builders before save.
+	serviceline.OperationKeyValidator = servicelineDescOperationKey.Validators[0].(func(string) error)
+	// servicelineDescAction is the schema descriptor for action field.
+	servicelineDescAction := servicelineFields[9].Descriptor()
+	// serviceline.ActionValidator is a validator for the "action" field. It is called by the builders before save.
+	serviceline.ActionValidator = servicelineDescAction.Validators[0].(func(string) error)
+	// servicelineDescEffect is the schema descriptor for effect field.
+	servicelineDescEffect := servicelineFields[10].Descriptor()
+	// serviceline.EffectValidator is a validator for the "effect" field. It is called by the builders before save.
+	serviceline.EffectValidator = servicelineDescEffect.Validators[0].(func(string) error)
+	// servicelineDescCategory is the schema descriptor for category field.
+	servicelineDescCategory := servicelineFields[11].Descriptor()
+	// serviceline.CategoryValidator is a validator for the "category" field. It is called by the builders before save.
+	serviceline.CategoryValidator = servicelineDescCategory.Validators[0].(func(string) error)
+	// servicelineDescFollowUp is the schema descriptor for follow_up field.
+	servicelineDescFollowUp := servicelineFields[12].Descriptor()
+	// serviceline.DefaultFollowUp holds the default value on creation for the follow_up field.
+	serviceline.DefaultFollowUp = servicelineDescFollowUp.Default.(bool)
+	// servicelineDescNotes is the schema descriptor for notes field.
+	servicelineDescNotes := servicelineFields[13].Descriptor()
+	// serviceline.DefaultNotes holds the default value on creation for the notes field.
+	serviceline.DefaultNotes = servicelineDescNotes.Default.(string)
+	// serviceline.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	serviceline.NotesValidator = servicelineDescNotes.Validators[0].(func(string) error)
+	// servicelineDescID is the schema descriptor for id field.
+	servicelineDescID := servicelineMixinFields0[0].Descriptor()
+	// serviceline.DefaultID holds the default value on creation for the id field.
+	serviceline.DefaultID = servicelineDescID.Default.(func() uuid.UUID)
+	serviceoperationrevisionMixin := schema.ServiceOperationRevision{}.Mixin()
+	serviceoperationrevisionMixinFields0 := serviceoperationrevisionMixin[0].Fields()
+	_ = serviceoperationrevisionMixinFields0
+	serviceoperationrevisionFields := schema.ServiceOperationRevision{}.Fields()
+	_ = serviceoperationrevisionFields
+	// serviceoperationrevisionDescCreatedAt is the schema descriptor for created_at field.
+	serviceoperationrevisionDescCreatedAt := serviceoperationrevisionMixinFields0[1].Descriptor()
+	// serviceoperationrevision.DefaultCreatedAt holds the default value on creation for the created_at field.
+	serviceoperationrevision.DefaultCreatedAt = serviceoperationrevisionDescCreatedAt.Default.(func() time.Time)
+	// serviceoperationrevisionDescUpdatedAt is the schema descriptor for updated_at field.
+	serviceoperationrevisionDescUpdatedAt := serviceoperationrevisionMixinFields0[2].Descriptor()
+	// serviceoperationrevision.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	serviceoperationrevision.DefaultUpdatedAt = serviceoperationrevisionDescUpdatedAt.Default.(func() time.Time)
+	// serviceoperationrevision.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	serviceoperationrevision.UpdateDefaultUpdatedAt = serviceoperationrevisionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// serviceoperationrevisionDescKey is the schema descriptor for key field.
+	serviceoperationrevisionDescKey := serviceoperationrevisionFields[1].Descriptor()
+	// serviceoperationrevision.KeyValidator is a validator for the "key" field. It is called by the builders before save.
+	serviceoperationrevision.KeyValidator = serviceoperationrevisionDescKey.Validators[0].(func(string) error)
+	// serviceoperationrevisionDescRetired is the schema descriptor for retired field.
+	serviceoperationrevisionDescRetired := serviceoperationrevisionFields[4].Descriptor()
+	// serviceoperationrevision.DefaultRetired holds the default value on creation for the retired field.
+	serviceoperationrevision.DefaultRetired = serviceoperationrevisionDescRetired.Default.(bool)
+	// serviceoperationrevisionDescID is the schema descriptor for id field.
+	serviceoperationrevisionDescID := serviceoperationrevisionMixinFields0[0].Descriptor()
+	// serviceoperationrevision.DefaultID holds the default value on creation for the id field.
+	serviceoperationrevision.DefaultID = serviceoperationrevisionDescID.Default.(func() uuid.UUID)
+	servicevisitMixin := schema.ServiceVisit{}.Mixin()
+	servicevisitMixinFields0 := servicevisitMixin[0].Fields()
+	_ = servicevisitMixinFields0
+	servicevisitFields := schema.ServiceVisit{}.Fields()
+	_ = servicevisitFields
+	// servicevisitDescCreatedAt is the schema descriptor for created_at field.
+	servicevisitDescCreatedAt := servicevisitMixinFields0[1].Descriptor()
+	// servicevisit.DefaultCreatedAt holds the default value on creation for the created_at field.
+	servicevisit.DefaultCreatedAt = servicevisitDescCreatedAt.Default.(func() time.Time)
+	// servicevisitDescUpdatedAt is the schema descriptor for updated_at field.
+	servicevisitDescUpdatedAt := servicevisitMixinFields0[2].Descriptor()
+	// servicevisit.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	servicevisit.DefaultUpdatedAt = servicevisitDescUpdatedAt.Default.(func() time.Time)
+	// servicevisit.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	servicevisit.UpdateDefaultUpdatedAt = servicevisitDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// servicevisitDescProviderName is the schema descriptor for provider_name field.
+	servicevisitDescProviderName := servicevisitFields[4].Descriptor()
+	// servicevisit.DefaultProviderName holds the default value on creation for the provider_name field.
+	servicevisit.DefaultProviderName = servicevisitDescProviderName.Default.(string)
+	// servicevisit.ProviderNameValidator is a validator for the "provider_name" field. It is called by the builders before save.
+	servicevisit.ProviderNameValidator = servicevisitDescProviderName.Validators[0].(func(string) error)
+	// servicevisitDescInvoiceNumber is the schema descriptor for invoice_number field.
+	servicevisitDescInvoiceNumber := servicevisitFields[6].Descriptor()
+	// servicevisit.DefaultInvoiceNumber holds the default value on creation for the invoice_number field.
+	servicevisit.DefaultInvoiceNumber = servicevisitDescInvoiceNumber.Default.(string)
+	// servicevisit.InvoiceNumberValidator is a validator for the "invoice_number" field. It is called by the builders before save.
+	servicevisit.InvoiceNumberValidator = servicevisitDescInvoiceNumber.Validators[0].(func(string) error)
+	// servicevisitDescPayer is the schema descriptor for payer field.
+	servicevisitDescPayer := servicevisitFields[7].Descriptor()
+	// servicevisit.PayerValidator is a validator for the "payer" field. It is called by the builders before save.
+	servicevisit.PayerValidator = servicevisitDescPayer.Validators[0].(func(string) error)
+	// servicevisitDescCostKind is the schema descriptor for cost_kind field.
+	servicevisitDescCostKind := servicevisitFields[8].Descriptor()
+	// servicevisit.CostKindValidator is a validator for the "cost_kind" field. It is called by the builders before save.
+	servicevisit.CostKindValidator = servicevisitDescCostKind.Validators[0].(func(string) error)
+	// servicevisitDescPriceCurrency is the schema descriptor for price_currency field.
+	servicevisitDescPriceCurrency := servicevisitFields[9].Descriptor()
+	// servicevisit.PriceCurrencyValidator is a validator for the "price_currency" field. It is called by the builders before save.
+	servicevisit.PriceCurrencyValidator = servicevisitDescPriceCurrency.Validators[0].(func(string) error)
+	// servicevisitDescCurrencyExponent is the schema descriptor for currency_exponent field.
+	servicevisitDescCurrencyExponent := servicevisitFields[10].Descriptor()
+	// servicevisit.DefaultCurrencyExponent holds the default value on creation for the currency_exponent field.
+	servicevisit.DefaultCurrencyExponent = servicevisitDescCurrencyExponent.Default.(int)
+	// servicevisitDescRevision is the schema descriptor for revision field.
+	servicevisitDescRevision := servicevisitFields[12].Descriptor()
+	// servicevisit.DefaultRevision holds the default value on creation for the revision field.
+	servicevisit.DefaultRevision = servicevisitDescRevision.Default.(int)
+	// servicevisitDescID is the schema descriptor for id field.
+	servicevisitDescID := servicevisitMixinFields0[0].Descriptor()
+	// servicevisit.DefaultID holds the default value on creation for the id field.
+	servicevisit.DefaultID = servicevisitDescID.Default.(func() uuid.UUID)
 	tagMixin := schema.Tag{}.Mixin()
 	tagMixinFields0 := tagMixin[0].Fields()
 	_ = tagMixinFields0

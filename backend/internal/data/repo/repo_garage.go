@@ -173,7 +173,11 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 		return 0, err
 	}
 	meters, err := db.UsageMeter.Query().Where(usagemeter.EntityIDIn(entityIDs...), usagemeter.HasEntityWith(scope)).Count(ctx)
-	return corrections + profiles + meters, err
+	if err != nil {
+		return 0, err
+	}
+	service, err := countServiceInventory(ctx, db, gid, entityIDs...)
+	return corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles, err
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.

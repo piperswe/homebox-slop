@@ -169,3 +169,10 @@ Common codes: `validation_error`, `not_found`, `ambiguous_match`, `conflict`, `p
 | Valuation reporting (no double-counting) | Implemented | Whole-record semantics; explicit `null` vs `0` vs stale coverage; configurable exclusions. |
 | Split / merge / child links | Implemented | Destructive deletes remain explicit (`confirmDeleteSource: true`). |
 | Auth, tenant isolation, rate limits, annotations | Implemented | Reuses Homebox auth/group scoping; optional token-bucket rate limiter. |
+
+
+## Garage service records
+
+Use `vehicles_service_operations` to look up operation keys, revisions and accepted fields for an item. `vehicles_service_history` returns dated visits and unresolved historical evidence with separate cursors. Use `vehicles_log_service` with `preview: true` to check effects or supply a unique request key to save. Editing requires the visit's revision and a new request key. Use `vehicles_reconcile_service_history` when verified evidence establishes the exact day for a historical record.
+
+`vehicles_delete_service` requires the current revision and keeps independent attachments and confirmed readings. Shared invoices are corrected through the invoice endpoint. Plain Maintenance tools continue to accept existing entries. Once enriched, use the Garage tool or service editor to change the structured visit. Garage tools use the selected collection and the existing inventory scopes.

@@ -8,12 +8,19 @@ import type {
 
 export interface MaintenanceFilters {
   status?: MaintenanceFilterStatus;
+  operation?: string;
+  providerId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  mileageMin?: string;
+  mileageMax?: string;
 }
 
 export class MaintenanceAPI extends BaseAPI {
-  getAll(filters: MaintenanceFilters) {
+  getAll(filters: MaintenanceFilters, tenant?: string) {
     return this.http.get<MaintenanceEntryWithDetails[]>({
-      url: route(`/maintenance`, { status: filters.status?.toString() }),
+      url: route("/maintenance", maintenanceQuery(filters)),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
 
@@ -27,4 +34,8 @@ export class MaintenanceAPI extends BaseAPI {
       body: data,
     });
   }
+}
+
+export function maintenanceQuery(filters: MaintenanceFilters): Record<string, string> {
+  return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined && value !== ""));
 }

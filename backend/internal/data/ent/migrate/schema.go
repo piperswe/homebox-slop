@@ -387,6 +387,39 @@ var (
 			},
 		},
 	}
+	// EquipmentRolesColumns holds the columns for the "equipment_roles" table.
+	EquipmentRolesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "component", Type: field.TypeString, Size: 80},
+		{Name: "position", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "retired", Type: field.TypeBool, Default: false},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// EquipmentRolesTable holds the schema information for the "equipment_roles" table.
+	EquipmentRolesTable = &schema.Table{
+		Name:       "equipment_roles",
+		Columns:    EquipmentRolesColumns,
+		PrimaryKey: []*schema.Column{EquipmentRolesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "equipment_roles_entities_entity",
+				Columns:    []*schema.Column{EquipmentRolesColumns[8]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "equipmentrole_entity_id_component_position_name",
+				Unique:  true,
+				Columns: []*schema.Column{EquipmentRolesColumns[8], EquipmentRolesColumns[3], EquipmentRolesColumns[4], EquipmentRolesColumns[5]},
+			},
+		},
+	}
 	// ExportsColumns holds the columns for the "exports" table.
 	ExportsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -576,6 +609,41 @@ var (
 			},
 		},
 	}
+	// GarageProvidersColumns holds the columns for the "garage_providers" table.
+	GarageProvidersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "contact", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "location", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "notes", Type: field.TypeString, Size: 2500, Default: ""},
+		{Name: "diy", Type: field.TypeBool, Default: false},
+		{Name: "retired", Type: field.TypeBool, Default: false},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// GarageProvidersTable holds the schema information for the "garage_providers" table.
+	GarageProvidersTable = &schema.Table{
+		Name:       "garage_providers",
+		Columns:    GarageProvidersColumns,
+		PrimaryKey: []*schema.Column{GarageProvidersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_providers_groups_group",
+				Columns:    []*schema.Column{GarageProvidersColumns[10]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garageprovider_group_id_name_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageProvidersColumns[10], GarageProvidersColumns[3], GarageProvidersColumns[0]},
+			},
+		},
+	}
 	// GroupsColumns holds the columns for the "groups" table.
 	GroupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -623,6 +691,112 @@ var (
 				Columns:    []*schema.Column{GroupInvitationTokensColumns[6]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// HistoricalEventsColumns holds the columns for the "historical_events" table.
+	HistoricalEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "title", Type: field.TypeString, Size: 255},
+		{Name: "notes", Type: field.TypeString, Size: 2500, Default: ""},
+		{Name: "precision", Type: field.TypeString, Size: 10},
+		{Name: "date_from", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "date_to", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "payer", Type: field.TypeString, Size: 25},
+		{Name: "cost_kind", Type: field.TypeString, Size: 20},
+		{Name: "price_currency", Type: field.TypeString, Nullable: true, Size: 10},
+		{Name: "currency_exponent", Type: field.TypeInt, Default: 0},
+		{Name: "total_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "confidence", Type: field.TypeString, Size: 25},
+		{Name: "provenance", Type: field.TypeString, Size: 25},
+		{Name: "reported_reading", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "reading_unit", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "provider_name", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "reconciled_visit_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "provider_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// HistoricalEventsTable holds the schema information for the "historical_events" table.
+	HistoricalEventsTable = &schema.Table{
+		Name:       "historical_events",
+		Columns:    HistoricalEventsColumns,
+		PrimaryKey: []*schema.Column{HistoricalEventsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "historical_events_groups_group",
+				Columns:    []*schema.Column{HistoricalEventsColumns[19]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "historical_events_entities_entity",
+				Columns:    []*schema.Column{HistoricalEventsColumns[20]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "historical_events_service_visits_reconciled_visit",
+				Columns:    []*schema.Column{HistoricalEventsColumns[21]},
+				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "historical_events_garage_providers_provider",
+				Columns:    []*schema.Column{HistoricalEventsColumns[22]},
+				RefColumns: []*schema.Column{GarageProvidersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "historicalevent_entity_id_date_from_id",
+				Unique:  false,
+				Columns: []*schema.Column{HistoricalEventsColumns[20], HistoricalEventsColumns[6], HistoricalEventsColumns[0]},
+			},
+			{
+				Name:    "historicalevent_group_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{HistoricalEventsColumns[19], HistoricalEventsColumns[0]},
+			},
+		},
+	}
+	// InvoiceAllocationsColumns holds the columns for the "invoice_allocations" table.
+	InvoiceAllocationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "amount_minor", Type: field.TypeInt64},
+		{Name: "invoice_id", Type: field.TypeUUID},
+		{Name: "visit_id", Type: field.TypeUUID},
+	}
+	// InvoiceAllocationsTable holds the schema information for the "invoice_allocations" table.
+	InvoiceAllocationsTable = &schema.Table{
+		Name:       "invoice_allocations",
+		Columns:    InvoiceAllocationsColumns,
+		PrimaryKey: []*schema.Column{InvoiceAllocationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "invoice_allocations_service_invoices_invoice",
+				Columns:    []*schema.Column{InvoiceAllocationsColumns[4]},
+				RefColumns: []*schema.Column{ServiceInvoicesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "invoice_allocations_service_visits_visit",
+				Columns:    []*schema.Column{InvoiceAllocationsColumns[5]},
+				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "invoiceallocation_invoice_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{InvoiceAllocationsColumns[4], InvoiceAllocationsColumns[0]},
 			},
 		},
 	}
@@ -921,6 +1095,296 @@ var (
 				Name:    "passwordresettokens_token",
 				Unique:  false,
 				Columns: []*schema.Column{PasswordResetTokensColumns[3]},
+			},
+		},
+	}
+	// ServiceEvidencesColumns holds the columns for the "service_evidences" table.
+	ServiceEvidencesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 25},
+		{Name: "visit_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "historical_event_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "invoice_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "attachment_id", Type: field.TypeUUID},
+	}
+	// ServiceEvidencesTable holds the schema information for the "service_evidences" table.
+	ServiceEvidencesTable = &schema.Table{
+		Name:       "service_evidences",
+		Columns:    ServiceEvidencesColumns,
+		PrimaryKey: []*schema.Column{ServiceEvidencesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_evidences_service_visits_visit",
+				Columns:    []*schema.Column{ServiceEvidencesColumns[4]},
+				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_evidences_historical_events_historical_event",
+				Columns:    []*schema.Column{ServiceEvidencesColumns[5]},
+				RefColumns: []*schema.Column{HistoricalEventsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_evidences_service_invoices_invoice",
+				Columns:    []*schema.Column{ServiceEvidencesColumns[6]},
+				RefColumns: []*schema.Column{ServiceInvoicesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_evidences_attachments_attachment",
+				Columns:    []*schema.Column{ServiceEvidencesColumns[7]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "serviceevidence_visit_id_attachment_id",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceEvidencesColumns[4], ServiceEvidencesColumns[7]},
+			},
+			{
+				Name:    "serviceevidence_historical_event_id_attachment_id",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceEvidencesColumns[5], ServiceEvidencesColumns[7]},
+			},
+			{
+				Name:    "serviceevidence_invoice_id_attachment_id",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceEvidencesColumns[6], ServiceEvidencesColumns[7]},
+			},
+			{
+				Name:    "serviceevidence_attachment_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceEvidencesColumns[7]},
+			},
+		},
+	}
+	// ServiceInvoicesColumns holds the columns for the "service_invoices" table.
+	ServiceInvoicesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "provider_name", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "number", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "price_currency", Type: field.TypeString, Nullable: true, Size: 10},
+		{Name: "currency_exponent", Type: field.TypeInt, Default: 0},
+		{Name: "total_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "provider_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ServiceInvoicesTable holds the schema information for the "service_invoices" table.
+	ServiceInvoicesTable = &schema.Table{
+		Name:       "service_invoices",
+		Columns:    ServiceInvoicesColumns,
+		PrimaryKey: []*schema.Column{ServiceInvoicesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_invoices_groups_group",
+				Columns:    []*schema.Column{ServiceInvoicesColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_invoices_garage_providers_provider",
+				Columns:    []*schema.Column{ServiceInvoicesColumns[10]},
+				RefColumns: []*schema.Column{GarageProvidersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "serviceinvoice_group_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceInvoicesColumns[9], ServiceInvoicesColumns[0]},
+			},
+		},
+	}
+	// ServiceLinesColumns holds the columns for the "service_lines" table.
+	ServiceLinesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "line_order", Type: field.TypeInt},
+		{Name: "operation_key", Type: field.TypeString, Size: 100},
+		{Name: "operation_revision", Type: field.TypeInt},
+		{Name: "definition", Type: field.TypeString},
+		{Name: "answers", Type: field.TypeString},
+		{Name: "action", Type: field.TypeString, Size: 40},
+		{Name: "effect", Type: field.TypeString, Size: 60},
+		{Name: "category", Type: field.TypeString, Size: 50},
+		{Name: "follow_up", Type: field.TypeBool, Default: false},
+		{Name: "notes", Type: field.TypeString, Size: 1500, Default: ""},
+		{Name: "parts_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "labor_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "discount_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "amount_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "visit_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "historical_event_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "role_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "custom_revision_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ServiceLinesTable holds the schema information for the "service_lines" table.
+	ServiceLinesTable = &schema.Table{
+		Name:       "service_lines",
+		Columns:    ServiceLinesColumns,
+		PrimaryKey: []*schema.Column{ServiceLinesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_lines_service_visits_visit",
+				Columns:    []*schema.Column{ServiceLinesColumns[17]},
+				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_lines_historical_events_historical_event",
+				Columns:    []*schema.Column{ServiceLinesColumns[18]},
+				RefColumns: []*schema.Column{HistoricalEventsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_lines_equipment_roles_role",
+				Columns:    []*schema.Column{ServiceLinesColumns[19]},
+				RefColumns: []*schema.Column{EquipmentRolesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "service_lines_service_operation_revisions_custom_revision",
+				Columns:    []*schema.Column{ServiceLinesColumns[20]},
+				RefColumns: []*schema.Column{ServiceOperationRevisionsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "serviceline_visit_id_line_order",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceLinesColumns[17], ServiceLinesColumns[3]},
+			},
+			{
+				Name:    "serviceline_historical_event_id_line_order",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceLinesColumns[18], ServiceLinesColumns[3]},
+			},
+			{
+				Name:    "serviceline_operation_key_visit_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceLinesColumns[4], ServiceLinesColumns[17]},
+			},
+			{
+				Name:    "serviceline_role_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceLinesColumns[19]},
+			},
+		},
+	}
+	// ServiceOperationRevisionsColumns holds the columns for the "service_operation_revisions" table.
+	ServiceOperationRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "key", Type: field.TypeString, Size: 100},
+		{Name: "revision", Type: field.TypeInt},
+		{Name: "definition", Type: field.TypeString},
+		{Name: "retired", Type: field.TypeBool, Default: false},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// ServiceOperationRevisionsTable holds the schema information for the "service_operation_revisions" table.
+	ServiceOperationRevisionsTable = &schema.Table{
+		Name:       "service_operation_revisions",
+		Columns:    ServiceOperationRevisionsColumns,
+		PrimaryKey: []*schema.Column{ServiceOperationRevisionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_operation_revisions_groups_group",
+				Columns:    []*schema.Column{ServiceOperationRevisionsColumns[7]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "serviceoperationrevision_group_id_key_revision",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceOperationRevisionsColumns[7], ServiceOperationRevisionsColumns[3], ServiceOperationRevisionsColumns[4]},
+			},
+		},
+	}
+	// ServiceVisitsColumns holds the columns for the "service_visits" table.
+	ServiceVisitsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "provider_name", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "invoice_number", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "payer", Type: field.TypeString, Size: 25},
+		{Name: "cost_kind", Type: field.TypeString, Size: 20},
+		{Name: "price_currency", Type: field.TypeString, Nullable: true, Size: 10},
+		{Name: "currency_exponent", Type: field.TypeInt, Default: 0},
+		{Name: "total_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "entry_id", Type: field.TypeUUID},
+		{Name: "provider_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "reading_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ServiceVisitsTable holds the schema information for the "service_visits" table.
+	ServiceVisitsTable = &schema.Table{
+		Name:       "service_visits",
+		Columns:    ServiceVisitsColumns,
+		PrimaryKey: []*schema.Column{ServiceVisitsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_visits_groups_group",
+				Columns:    []*schema.Column{ServiceVisitsColumns[11]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_visits_entities_entity",
+				Columns:    []*schema.Column{ServiceVisitsColumns[12]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_visits_maintenance_entries_entry",
+				Columns:    []*schema.Column{ServiceVisitsColumns[13]},
+				RefColumns: []*schema.Column{MaintenanceEntriesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_visits_garage_providers_provider",
+				Columns:    []*schema.Column{ServiceVisitsColumns[14]},
+				RefColumns: []*schema.Column{GarageProvidersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "service_visits_usage_readings_reading",
+				Columns:    []*schema.Column{ServiceVisitsColumns[15]},
+				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "servicevisit_entity_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceVisitsColumns[12], ServiceVisitsColumns[0]},
+			},
+			{
+				Name:    "servicevisit_group_id_provider_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceVisitsColumns[11], ServiceVisitsColumns[14]},
+			},
+			{
+				Name:    "servicevisit_reading_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceVisitsColumns[15]},
 			},
 		},
 	}
@@ -1304,13 +1768,17 @@ var (
 		EntityFieldsTable,
 		EntityTemplatesTable,
 		EntityTypesTable,
+		EquipmentRolesTable,
 		ExportsTable,
 		FederatedCredentialsTable,
 		FederatedTokensTable,
 		GarageCommandReceiptsTable,
 		GarageCorrectionsTable,
+		GarageProvidersTable,
 		GroupsTable,
 		GroupInvitationTokensTable,
+		HistoricalEventsTable,
+		InvoiceAllocationsTable,
 		LabelTemplatesTable,
 		MaintenanceEntriesTable,
 		MeterSegmentsTable,
@@ -1318,6 +1786,11 @@ var (
 		PasskeyChallengesTable,
 		PasskeyCredentialsTable,
 		PasswordResetTokensTable,
+		ServiceEvidencesTable,
+		ServiceInvoicesTable,
+		ServiceLinesTable,
+		ServiceOperationRevisionsTable,
+		ServiceVisitsTable,
 		TagsTable,
 		TemplateFieldsTable,
 		UsageCorrectionLinksTable,
@@ -1346,13 +1819,21 @@ func init() {
 	EntityTemplatesTable.ForeignKeys[1].RefTable = GroupsTable
 	EntityTypesTable.ForeignKeys[0].RefTable = EntityTemplatesTable
 	EntityTypesTable.ForeignKeys[1].RefTable = GroupsTable
+	EquipmentRolesTable.ForeignKeys[0].RefTable = EntitiesTable
 	ExportsTable.ForeignKeys[0].RefTable = GroupsTable
 	FederatedCredentialsTable.ForeignKeys[0].RefTable = UsersTable
 	FederatedTokensTable.ForeignKeys[0].RefTable = FederatedCredentialsTable
 	GarageCommandReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageCorrectionsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageCorrectionsTable.ForeignKeys[1].RefTable = UsersTable
+	GarageProvidersTable.ForeignKeys[0].RefTable = GroupsTable
 	GroupInvitationTokensTable.ForeignKeys[0].RefTable = GroupsTable
+	HistoricalEventsTable.ForeignKeys[0].RefTable = GroupsTable
+	HistoricalEventsTable.ForeignKeys[1].RefTable = EntitiesTable
+	HistoricalEventsTable.ForeignKeys[2].RefTable = ServiceVisitsTable
+	HistoricalEventsTable.ForeignKeys[3].RefTable = GarageProvidersTable
+	InvoiceAllocationsTable.ForeignKeys[0].RefTable = ServiceInvoicesTable
+	InvoiceAllocationsTable.ForeignKeys[1].RefTable = ServiceVisitsTable
 	LabelTemplatesTable.ForeignKeys[0].RefTable = GroupsTable
 	LabelTemplatesTable.ForeignKeys[1].RefTable = UsersTable
 	MaintenanceEntriesTable.ForeignKeys[0].RefTable = EntitiesTable
@@ -1362,6 +1843,22 @@ func init() {
 	PasskeyChallengesTable.ForeignKeys[0].RefTable = UsersTable
 	PasskeyCredentialsTable.ForeignKeys[0].RefTable = UsersTable
 	PasswordResetTokensTable.ForeignKeys[0].RefTable = UsersTable
+	ServiceEvidencesTable.ForeignKeys[0].RefTable = ServiceVisitsTable
+	ServiceEvidencesTable.ForeignKeys[1].RefTable = HistoricalEventsTable
+	ServiceEvidencesTable.ForeignKeys[2].RefTable = ServiceInvoicesTable
+	ServiceEvidencesTable.ForeignKeys[3].RefTable = AttachmentsTable
+	ServiceInvoicesTable.ForeignKeys[0].RefTable = GroupsTable
+	ServiceInvoicesTable.ForeignKeys[1].RefTable = GarageProvidersTable
+	ServiceLinesTable.ForeignKeys[0].RefTable = ServiceVisitsTable
+	ServiceLinesTable.ForeignKeys[1].RefTable = HistoricalEventsTable
+	ServiceLinesTable.ForeignKeys[2].RefTable = EquipmentRolesTable
+	ServiceLinesTable.ForeignKeys[3].RefTable = ServiceOperationRevisionsTable
+	ServiceOperationRevisionsTable.ForeignKeys[0].RefTable = GroupsTable
+	ServiceVisitsTable.ForeignKeys[0].RefTable = GroupsTable
+	ServiceVisitsTable.ForeignKeys[1].RefTable = EntitiesTable
+	ServiceVisitsTable.ForeignKeys[2].RefTable = MaintenanceEntriesTable
+	ServiceVisitsTable.ForeignKeys[3].RefTable = GarageProvidersTable
+	ServiceVisitsTable.ForeignKeys[4].RefTable = UsageReadingsTable
 	TagsTable.ForeignKeys[0].RefTable = GroupsTable
 	TagsTable.ForeignKeys[1].RefTable = TagsTable
 	TemplateFieldsTable.ForeignKeys[0].RefTable = EntityTemplatesTable

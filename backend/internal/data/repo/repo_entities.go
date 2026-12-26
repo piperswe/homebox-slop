@@ -1862,6 +1862,7 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 }
 
 type EntityDeletionPreview struct {
+	serviceInventoryCount
 	GarageCorrections  int `json:"garageCorrections"`
 	VehicleProfiles    int `json:"vehicleProfiles"`
 	UsageMeters        int `json:"usageMeters"`
@@ -1899,6 +1900,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	result.Attachments, err = q.QueryAttachments().Count(ctx)
+	if err != nil {
+		return result, err
+	}
+	result.serviceInventoryCount, err = countServiceInventory(ctx, r.db, gid, id)
 	return result, err
 }
 
@@ -1934,6 +1939,9 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 
 func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filters ...predicate.Entity) (int, error) {
 	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
+	if err := removeItemServiceHistory(ctx, tx, gid, filters); err != nil {
+		return 0, err
+	}
 	files, err := tx.Entity.Query().Where(filters...).QueryAttachments().WithThumbnail().All(ctx)
 	if err != nil {
 		return 0, err
@@ -1957,14 +1965,12 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 
 	deleted := 0
 	if wipeMaintenance {
-		n, err := tx.MaintenanceEntry.Delete().
-			Where(maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
-			Exec(ctx)
+		deleted, err = tx.MaintenanceEntry.Query().Where(maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Count(ctx)
 		if err != nil {
 			return 0, err
 		}
-		deleted += n
 	}
+
 	// Garage relationships owned by the selected items must be removed
 	// before deleting evidence and inventory here.
 	var filters []predicate.Entity
@@ -1976,6 +1982,12 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 		return 0, err
 	}
 	deleted += n
+	if wipeMaintenance {
+		if _, err := tx.MaintenanceEntry.Delete().Where(maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Exec(ctx); err != nil {
+			return 0, err
+		}
+	}
+
 	if wipeTags {
 		n, err := tx.Tag.Delete().Where(tag.HasGroupWith(group.ID(gid))).Exec(ctx)
 		if err != nil {

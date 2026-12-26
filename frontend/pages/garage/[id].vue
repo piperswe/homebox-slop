@@ -3,6 +3,7 @@
   import { Button } from "~/components/ui/button";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
@@ -268,6 +269,7 @@
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
       />
+      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
         <ol class="divide-y">

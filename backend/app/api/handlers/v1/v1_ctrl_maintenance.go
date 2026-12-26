@@ -22,10 +22,11 @@ import (
 func (ctrl *V1Controller) HandleMaintenanceGetAll() errchain.HandlerFunc {
 	fn := func(r *http.Request, filters repo.MaintenanceFilters) ([]repo.MaintenanceEntryWithDetails, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.MaintEntry.GetAllMaintenance(auth, auth.GID, filters)
+		out, err := ctrl.repo.MaintEntry.GetAllMaintenance(auth, auth.GID, filters)
+		return out, serviceError(err)
 	}
 
-	return adapters.Query(fn, http.StatusOK)
+	return privateGarageResponse(adapters.Query(fn, http.StatusOK))
 }
 
 // HandleMaintenanceEntryUpdate godoc
@@ -41,7 +42,8 @@ func (ctrl *V1Controller) HandleMaintenanceGetAll() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleMaintenanceEntryUpdate() errchain.HandlerFunc {
 	fn := func(r *http.Request, entryID uuid.UUID, body repo.MaintenanceEntryUpdate) (repo.MaintenanceEntry, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.MaintEntry.Update(auth, auth.GID, entryID, body)
+		out, err := ctrl.repo.MaintEntry.Update(auth, auth.GID, entryID, body)
+		return out, serviceError(err)
 	}
 
 	return adapters.ActionID("id", fn, http.StatusOK)
@@ -60,7 +62,7 @@ func (ctrl *V1Controller) HandleMaintenanceEntryDelete() errchain.HandlerFunc {
 	fn := func(r *http.Request, entryID uuid.UUID) (any, error) {
 		auth := services.NewContext(r.Context())
 		err := ctrl.repo.MaintEntry.Delete(auth, auth.GID, entryID)
-		return nil, err
+		return nil, serviceError(err)
 	}
 
 	return adapters.CommandID("id", fn, http.StatusNoContent)

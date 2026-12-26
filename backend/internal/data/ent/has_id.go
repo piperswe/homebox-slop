@@ -44,6 +44,10 @@ func (_m *EntityType) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *EquipmentRole) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *Export) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -64,11 +68,23 @@ func (_m *GarageCorrection) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageProvider) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *Group) GetID() uuid.UUID {
 	return _m.ID
 }
 
 func (_m *GroupInvitationToken) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *HistoricalEvent) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *InvoiceAllocation) GetID() uuid.UUID {
 	return _m.ID
 }
 
@@ -97,6 +113,26 @@ func (_m *PasskeyCredential) GetID() uuid.UUID {
 }
 
 func (_m *PasswordResetTokens) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceEvidence) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceInvoice) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceLine) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceOperationRevision) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceVisit) GetID() uuid.UUID {
 	return _m.ID
 }
 

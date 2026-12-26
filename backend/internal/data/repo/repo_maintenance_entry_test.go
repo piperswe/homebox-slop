@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -120,4 +122,35 @@ func TestMaintenanceEntryRepository_GetAllMaintenance_FutureCompletedDate(t *tes
 	all, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{})
 	require.NoError(t, err)
 	assert.Len(t, all, 2)
+}
+
+func TestMaintenanceCollectionMidnight(t *testing.T) {
+	ctx := t.Context()
+	now := time.Date(2025, 1, 2, 0, 30, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		zone   string
+		status MaintenanceFilterStatus
+	}{
+		{"Pacific/Honolulu", MaintenanceFilterStatusScheduled},
+		{"Pacific/Auckland", MaintenanceFilterStatusCompleted},
+	} {
+		t.Run(tc.zone, func(t *testing.T) {
+			g, err := tRepos.Groups.GroupCreate(ctx, tc.zone, uuid.Nil)
+			require.NoError(t, err)
+			_, err = tRepos.Groups.GroupUpdate(ctx, g.ID, GroupUpdate{
+				Name: g.Name, Currency: g.Currency, Garage: &GarageSettingsUpdate{TimeZone: &tc.zone},
+			})
+			require.NoError(t, err)
+			item, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Calendar fixture", Quantity: 1})
+			require.NoError(t, err)
+			_, err = tRepos.MaintEntry.Create(ctx, g.ID, item.ID, MaintenanceEntryCreate{
+				Name: "Date-only entry", CompletedDate: types.DateFromString("2025-01-02"),
+			})
+			require.NoError(t, err)
+			rows, err := tRepos.MaintEntry.listMaintenance(ctx, g.ID, &item.ID, MaintenanceFilters{Status: tc.status}, now)
+			require.NoError(t, err)
+			require.Len(t, rows, 1)
+			require.Equal(t, tc.status, rows[0].EffectiveStatus)
+		})
+	}
 }
