@@ -159,12 +159,6 @@ jobs:
   e2e-tests:
     name: "End-to-End Playwright Tests"
     needs: api-amd64
-    permissions:
-      actions: read
-      contents: read
-      checks: write
-      pull-requests: write
-      packages: write
     uses: ./.github/workflows/e2e-partial.yaml
 
   docker-amd64:
