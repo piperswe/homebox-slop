@@ -38,7 +38,7 @@ func (s *GarageService) Vehicles(ctx Context, q repo.VehicleQuery, candidates, s
 	var page repo.VehiclePage
 	switch {
 	case candidates && !g.Garage.Enabled:
-		page.Vehicles = []repo.VehicleSummary{}
+		page.Vehicles = []repo.VehicleListEntry{}
 	case candidates:
 		page, err = s.repos.Garage.ListVehicleCandidates(ctx, ctx.GID, q, suggested)
 	default:

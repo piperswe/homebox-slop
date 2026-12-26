@@ -1,7 +1,38 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { setSessionCookies } from "./session";
+import { GarageLifecycle, type VehicleListEntry } from "../../lib/api/types/data-contracts";
 
 const fixtureVIN = "PRE-STANDARD-7";
+
+function vehicleRow(name: string): VehicleListEntry {
+  const entityId = crypto.randomUUID();
+  return {
+    entityId,
+    name,
+    kind: "motorcycle",
+    lifecycle: GarageLifecycle.Active,
+    manufacturer: "Fixture Motors",
+    model: "Touring",
+    modelYear: 2020,
+    item: {
+      id: entityId,
+      name,
+      description: "Vehicle inventory notes",
+      manufacturer: "Fixture Motors",
+      modelNumber: "Touring",
+      archived: false,
+      assetId: "000042",
+      createdAt: "2026-12-25T00:00:00Z",
+      updatedAt: "2026-12-25T00:00:00Z",
+      soldDate: "",
+      insured: false,
+      itemCount: 0,
+      purchasePrice: 0,
+      quantity: 1,
+      tags: [],
+    },
+  };
+}
 
 async function setupGarage(request: APIRequestContext) {
   const email = `garage-vehicle-${crypto.randomUUID()}@example.com`;
@@ -82,7 +113,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await page.goto("/garage");
   await page.getByRole("button", { name: "Add vehicle" }).click();
   await page.getByRole("button", { name: "All eligible items" }).first().click();
-  await page.getByRole("link", { name: "Untagged bike" }).click();
+  await page.getByRole("heading", { name: "Untagged bike", exact: true }).click();
   await page.getByRole("button", { name: "Set up vehicle" }).click();
   await page.getByLabel("Vehicle type").selectOption("bicycle");
   await expect(page.getByRole("textbox", { name: "Frame number" })).toBeVisible();
@@ -100,7 +131,22 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   expect(sold.ok()).toBeTruthy();
   await page.goto("/garage");
   await page.getByRole("button", { name: "Former vehicles" }).click();
-  await page.getByRole("link", { name: /Former fixture car/ }).click();
+  const card = page.getByRole("button", { name: "Card", exact: true });
+  const table = page.getByRole("button", { name: "Table", exact: true });
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Former fixture car" })).toBeVisible();
+  await table.click();
+  await expect(table).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("table").getByText("1965 · Example · Touring · Automobile")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Table", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Former vehicles" }).click();
+  await expect(table).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("table")
+    .getByRole("link", { name: /Former fixture car/ })
+    .click();
   await expect(page.getByRole("heading", { name: "Former fixture car" })).toBeVisible();
   await expect(page.getByText("Vehicle sold")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/garage/${car.id}$`));
@@ -151,7 +197,7 @@ test.describe("collection recovery on a mounted Garage page", () => {
       groupId,
       enabled: true,
       canWrite: true,
-      vehicles: [{ entityId: crypto.randomUUID(), name: `${suffix} vehicle`, kind: "motorcycle", lifecycle: "active" }],
+      vehicles: [vehicleRow(`${suffix} vehicle`)],
     });
 
     await page.addInitScript(tenant => {
@@ -189,6 +235,82 @@ test.describe("collection recovery on a mounted Garage page", () => {
     await previousFinished.promise;
     await expect(page.getByRole("link", { name: /Previous collection vehicle/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Validated collection vehicle/ })).toBeVisible();
+  });
+  test("shows all loaded vehicles in cards and tables and retries a failed cursor", async ({ page, request }) => {
+    const { session, group } = await setupGarage(request);
+    const first = Array.from({ length: 12 }, (_, index) => vehicleRow(`Fixture motorcycle ${index + 1}`));
+    const extra = vehicleRow("Next vehicle");
+    const thumbnailId = crypto.randomUUID();
+    const thumbnailRow = first[0]!;
+    const photoRow = first[1]!;
+    const photoId = crypto.randomUUID();
+    Object.assign(thumbnailRow.item!, { imageId: crypto.randomUUID(), thumbnailId });
+    Object.assign(photoRow.item!, { imageId: photoId });
+    let failAppend = true;
+
+    await page.route(/\/api\/v1\/entities\/[^/]+\/attachments\//, route =>
+      route.fulfill({ path: "public/no-image.jpg" })
+    );
+    await page.route(
+      url => url.pathname === "/api/v1/garage",
+      async route => {
+        const params = new URL(route.request().url()).searchParams;
+        expect(params.get("includeItem")).toBe("true");
+        expect(await route.request().headerValue("x-tenant")).toBe(group.id);
+        const cursor = params.get("cursor");
+        if (cursor) {
+          expect(cursor).toBe(first[11]!.entityId);
+          if (failAppend) {
+            failAppend = false;
+            await route.fulfill({ status: 500, json: { error: "Fixture request failed" } });
+            return;
+          }
+        }
+        await route.fulfill({
+          json: {
+            groupId: group.id,
+            enabled: true,
+            canWrite: true,
+            vehicles: cursor ? [extra] : first,
+            nextCursor: cursor ? null : first[11]!.entityId,
+          },
+        });
+      }
+    );
+
+    await setSessionCookies(page, session);
+    await page.goto("/garage");
+    const rows = page.locator("main [data-list-row]");
+    const more = page.getByRole("button", { name: "Load more" });
+    await expect(rows).toHaveCount(12);
+    await expect(rows.first().getByText("Vehicle inventory notes")).toBeVisible();
+    for (const [index, vehicle, attachmentId] of [
+      [0, thumbnailRow, thumbnailId],
+      [1, photoRow, photoId],
+    ] as const) {
+      const image = rows.nth(index).getByRole("img", { name: vehicle.name });
+      const src = new URL((await image.getAttribute("src"))!, page.url());
+      expect(src.pathname).toContain(`/entities/${vehicle.entityId}/attachments/${attachmentId}`);
+      expect(src.searchParams.get("garagePhoto")).toBe("true");
+    }
+    await expect(rows.first().getByRole("link")).toHaveAttribute("href", `/garage/${first[0]!.entityId}`);
+    await more.click();
+    await expect(page.getByRole("alert")).toContainText("Could not load Garage");
+    await expect(rows).toHaveCount(12);
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(rows).toHaveCount(13);
+    await expect(rows.last().getByRole("heading", { name: "Next vehicle" })).toBeVisible();
+    await expect(more).toBeHidden();
+    await expect(page.getByRole("main").getByRole("checkbox")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Table", exact: true }).click();
+    await expect(page.getByRole("table").locator("[data-list-row]")).toHaveCount(13);
+    await expect(rows.last().getByRole("link", { name: /Next vehicle/ })).toHaveAttribute(
+      "href",
+      `/garage/${extra.entityId}`
+    );
+    await expect(page.getByRole("main").getByRole("checkbox")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("button", { name: "Table settings" })).toHaveCount(1);
   });
 });
 

@@ -11,6 +11,12 @@ export function vehicleKindName(
   return localized === translation ? (kinds.find(kind => kind.key === key)?.name ?? key) : localized;
 }
 
+export function garagePhotoURL(attachmentURL: string) {
+  const url = new URL(attachmentURL, window.location.origin);
+  url.searchParams.set("garagePhoto", "true");
+  return url.href;
+}
+
 export function formatVehicleDate(event: VehicleActivity, locale: string, timeZone = "UTC") {
   const dateOnly = ["sold", "purchased", "maintenance"].includes(event.kind);
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: dateOnly ? "UTC" : timeZone }).format(
