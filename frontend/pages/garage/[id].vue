@@ -11,6 +11,7 @@
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
+  import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
@@ -28,11 +29,13 @@
   const detail = ref<VehicleDetail>();
   const captureChange = ref(0);
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
+  const energyPanel = ref<InstanceType<typeof EnergyPanel>>();
   const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
 
   function refreshVehicleService() {
     void schedulePanel.value?.refresh();
     void ownershipPanel.value?.refresh();
+    void energyPanel.value?.refresh();
   }
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
@@ -122,6 +125,10 @@
     if (data.groupId !== tenant.value) return;
     detail.value = data;
     editDetail.value = undefined;
+  }
+
+  function readingChanged(item: string) {
+    if (item === id.value) refreshVehicleService();
   }
 
   function currency(value: number) {
@@ -302,7 +309,14 @@
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
-        @changed="item => item === id && schedulePanel?.refresh()"
+        @changed="readingChanged"
+      />
+      <EnergyPanel
+        v-if="detail.profile"
+        ref="energyPanel"
+        :key="`energy-${id}`"
+        :item-id="id"
+        @changed="ownershipPanel?.refresh()"
       />
       <ServicePanel
         v-if="detail.profile"
@@ -321,7 +335,13 @@
           }
         "
       />
-      <OwnershipCostPanel v-if="detail.profile" ref="ownershipPanel" :item-id="id" @sold="load" />
+      <OwnershipCostPanel
+        v-if="detail.profile"
+        ref="ownershipPanel"
+        :item-id="id"
+        @sold="load"
+        @expense-changed="energyPanel?.refresh()"
+      />
       <WheelsPanel
         v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
         :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"

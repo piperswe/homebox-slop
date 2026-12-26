@@ -44,6 +44,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
@@ -169,6 +170,8 @@ type Client struct {
 	GarageDocument *GarageDocumentClient
 	// GarageDocumentEvidence is the client for interacting with the GarageDocumentEvidence builders.
 	GarageDocumentEvidence *GarageDocumentEvidenceClient
+	// GarageEnergyEvent is the client for interacting with the GarageEnergyEvent builders.
+	GarageEnergyEvent *GarageEnergyEventClient
 	// GarageExpense is the client for interacting with the GarageExpense builders.
 	GarageExpense *GarageExpenseClient
 	// GarageInspection is the client for interacting with the GarageInspection builders.
@@ -332,6 +335,7 @@ func (c *Client) init() {
 	c.GarageDelivery = NewGarageDeliveryClient(c.config)
 	c.GarageDocument = NewGarageDocumentClient(c.config)
 	c.GarageDocumentEvidence = NewGarageDocumentEvidenceClient(c.config)
+	c.GarageEnergyEvent = NewGarageEnergyEventClient(c.config)
 	c.GarageExpense = NewGarageExpenseClient(c.config)
 	c.GarageInspection = NewGarageInspectionClient(c.config)
 	c.GarageInspectionChecklist = NewGarageInspectionChecklistClient(c.config)
@@ -514,6 +518,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GarageDelivery:              NewGarageDeliveryClient(cfg),
 		GarageDocument:              NewGarageDocumentClient(cfg),
 		GarageDocumentEvidence:      NewGarageDocumentEvidenceClient(cfg),
+		GarageEnergyEvent:           NewGarageEnergyEventClient(cfg),
 		GarageExpense:               NewGarageExpenseClient(cfg),
 		GarageInspection:            NewGarageInspectionClient(cfg),
 		GarageInspectionChecklist:   NewGarageInspectionChecklistClient(cfg),
@@ -623,6 +628,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GarageDelivery:              NewGarageDeliveryClient(cfg),
 		GarageDocument:              NewGarageDocumentClient(cfg),
 		GarageDocumentEvidence:      NewGarageDocumentEvidenceClient(cfg),
+		GarageEnergyEvent:           NewGarageEnergyEventClient(cfg),
 		GarageExpense:               NewGarageExpenseClient(cfg),
 		GarageInspection:            NewGarageInspectionClient(cfg),
 		GarageInspectionChecklist:   NewGarageInspectionChecklistClient(cfg),
@@ -721,9 +727,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
 		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
 		c.GarageCorrection, c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery,
-		c.GarageDocument, c.GarageDocumentEvidence, c.GarageExpense,
-		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
-		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.GarageDocument, c.GarageDocumentEvidence, c.GarageEnergyEvent,
+		c.GarageExpense, c.GarageInspection, c.GarageInspectionChecklist,
+		c.GarageInstallation, c.GarageInstallationAction, c.GarageInstallationReading,
 		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
 		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
 		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
@@ -756,9 +762,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
 		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
 		c.GarageCorrection, c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery,
-		c.GarageDocument, c.GarageDocumentEvidence, c.GarageExpense,
-		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
-		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.GarageDocument, c.GarageDocumentEvidence, c.GarageEnergyEvent,
+		c.GarageExpense, c.GarageInspection, c.GarageInspectionChecklist,
+		c.GarageInstallation, c.GarageInstallationAction, c.GarageInstallationReading,
 		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
 		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
 		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
@@ -839,6 +845,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GarageDocument.mutate(ctx, m)
 	case *GarageDocumentEvidenceMutation:
 		return c.GarageDocumentEvidence.mutate(ctx, m)
+	case *GarageEnergyEventMutation:
+		return c.GarageEnergyEvent.mutate(ctx, m)
 	case *GarageExpenseMutation:
 		return c.GarageExpense.mutate(ctx, m)
 	case *GarageInspectionMutation:
@@ -6033,6 +6041,187 @@ func (c *GarageDocumentEvidenceClient) mutate(ctx context.Context, m *GarageDocu
 		return (&GarageDocumentEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown GarageDocumentEvidence mutation op: %q", m.Op())
+	}
+}
+
+// GarageEnergyEventClient is a client for the GarageEnergyEvent schema.
+type GarageEnergyEventClient struct {
+	config
+}
+
+// NewGarageEnergyEventClient returns a client for the GarageEnergyEvent from the given config.
+func NewGarageEnergyEventClient(c config) *GarageEnergyEventClient {
+	return &GarageEnergyEventClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageenergyevent.Hooks(f(g(h())))`.
+func (c *GarageEnergyEventClient) Use(hooks ...Hook) {
+	c.hooks.GarageEnergyEvent = append(c.hooks.GarageEnergyEvent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageenergyevent.Intercept(f(g(h())))`.
+func (c *GarageEnergyEventClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageEnergyEvent = append(c.inters.GarageEnergyEvent, interceptors...)
+}
+
+// Create returns a builder for creating a GarageEnergyEvent entity.
+func (c *GarageEnergyEventClient) Create() *GarageEnergyEventCreate {
+	mutation := newGarageEnergyEventMutation(c.config, OpCreate)
+	return &GarageEnergyEventCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageEnergyEvent entities.
+func (c *GarageEnergyEventClient) CreateBulk(builders ...*GarageEnergyEventCreate) *GarageEnergyEventCreateBulk {
+	return &GarageEnergyEventCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageEnergyEventClient) MapCreateBulk(slice any, setFunc func(*GarageEnergyEventCreate, int)) *GarageEnergyEventCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageEnergyEventCreateBulk{err: fmt.Errorf("calling to GarageEnergyEventClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageEnergyEventCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageEnergyEventCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageEnergyEvent.
+func (c *GarageEnergyEventClient) Update() *GarageEnergyEventUpdate {
+	mutation := newGarageEnergyEventMutation(c.config, OpUpdate)
+	return &GarageEnergyEventUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageEnergyEventClient) UpdateOne(_m *GarageEnergyEvent) *GarageEnergyEventUpdateOne {
+	mutation := newGarageEnergyEventMutation(c.config, OpUpdateOne, withGarageEnergyEvent(_m))
+	return &GarageEnergyEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageEnergyEventClient) UpdateOneID(id uuid.UUID) *GarageEnergyEventUpdateOne {
+	mutation := newGarageEnergyEventMutation(c.config, OpUpdateOne, withGarageEnergyEventID(id))
+	return &GarageEnergyEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageEnergyEvent.
+func (c *GarageEnergyEventClient) Delete() *GarageEnergyEventDelete {
+	mutation := newGarageEnergyEventMutation(c.config, OpDelete)
+	return &GarageEnergyEventDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageEnergyEventClient) DeleteOne(_m *GarageEnergyEvent) *GarageEnergyEventDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageEnergyEventClient) DeleteOneID(id uuid.UUID) *GarageEnergyEventDeleteOne {
+	builder := c.Delete().Where(garageenergyevent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageEnergyEventDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageEnergyEvent.
+func (c *GarageEnergyEventClient) Query() *GarageEnergyEventQuery {
+	return &GarageEnergyEventQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageEnergyEvent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageEnergyEvent entity by its id.
+func (c *GarageEnergyEventClient) Get(ctx context.Context, id uuid.UUID) (*GarageEnergyEvent, error) {
+	return c.Query().Where(garageenergyevent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageEnergyEventClient) GetX(ctx context.Context, id uuid.UUID) *GarageEnergyEvent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a GarageEnergyEvent.
+func (c *GarageEnergyEventClient) QueryEntity(_m *GarageEnergyEvent) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageenergyevent.Table, garageenergyevent.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageenergyevent.EntityTable, garageenergyevent.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryExpense queries the expense edge of a GarageEnergyEvent.
+func (c *GarageEnergyEventClient) QueryExpense(_m *GarageEnergyEvent) *GarageExpenseQuery {
+	query := (&GarageExpenseClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageenergyevent.Table, garageenergyevent.FieldID, id),
+			sqlgraph.To(garageexpense.Table, garageexpense.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageenergyevent.ExpenseTable, garageenergyevent.ExpenseColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReading queries the reading edge of a GarageEnergyEvent.
+func (c *GarageEnergyEventClient) QueryReading(_m *GarageEnergyEvent) *UsageReadingQuery {
+	query := (&UsageReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageenergyevent.Table, garageenergyevent.FieldID, id),
+			sqlgraph.To(usagereading.Table, usagereading.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageenergyevent.ReadingTable, garageenergyevent.ReadingColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageEnergyEventClient) Hooks() []Hook {
+	return c.hooks.GarageEnergyEvent
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageEnergyEventClient) Interceptors() []Interceptor {
+	return c.inters.GarageEnergyEvent
+}
+
+func (c *GarageEnergyEventClient) mutate(ctx context.Context, m *GarageEnergyEventMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageEnergyEventCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageEnergyEventUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageEnergyEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageEnergyEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageEnergyEvent mutation op: %q", m.Op())
 	}
 }
 
@@ -17219,8 +17408,8 @@ type (
 		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
 		GarageComponentPriorUsage, GarageCorrection, GarageCoverageTerm,
 		GarageDeadline, GarageDelivery, GarageDocument, GarageDocumentEvidence,
-		GarageExpense, GarageInspection, GarageInspectionChecklist, GarageInstallation,
-		GarageInstallationAction, GarageInstallationReading,
+		GarageEnergyEvent, GarageExpense, GarageInspection, GarageInspectionChecklist,
+		GarageInstallation, GarageInstallationAction, GarageInstallationReading,
 		GarageInstallationRevision, GarageIssue, GarageIssueEvidence,
 		GarageIssueFollowup, GarageIssueTransition, GarageIssueVisit,
 		GarageObservation, GaragePlatePeriod, GarageProvenance, GarageProvider,
@@ -17246,8 +17435,8 @@ type (
 		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
 		GarageComponentPriorUsage, GarageCorrection, GarageCoverageTerm,
 		GarageDeadline, GarageDelivery, GarageDocument, GarageDocumentEvidence,
-		GarageExpense, GarageInspection, GarageInspectionChecklist, GarageInstallation,
-		GarageInstallationAction, GarageInstallationReading,
+		GarageEnergyEvent, GarageExpense, GarageInspection, GarageInspectionChecklist,
+		GarageInstallation, GarageInstallationAction, GarageInstallationReading,
 		GarageInstallationRevision, GarageIssue, GarageIssueEvidence,
 		GarageIssueFollowup, GarageIssueTransition, GarageIssueVisit,
 		GarageObservation, GaragePlatePeriod, GarageProvenance, GarageProvider,

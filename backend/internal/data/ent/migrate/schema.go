@@ -1394,6 +1394,101 @@ var (
 			},
 		},
 	}
+	// GarageEnergyEventsColumns holds the columns for the "garage_energy_events" table.
+	GarageEnergyEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "stream", Type: field.TypeEnum, Enums: []string{"fuel", "charging"}},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "local_date", Type: field.TypeString, Size: 10},
+		{Name: "local_time", Type: field.TypeString, Size: 5},
+		{Name: "energy_type", Type: field.TypeString, Size: 32},
+		{Name: "quantity", Type: field.TypeString, Size: 20},
+		{Name: "unit", Type: field.TypeString, Size: 16},
+		{Name: "basis", Type: field.TypeString, Size: 16},
+		{Name: "is_full", Type: field.TypeBool, Default: false},
+		{Name: "end_charge", Type: field.TypeInt, Nullable: true},
+		{Name: "gap_before", Type: field.TypeBool, Default: false},
+		{Name: "removed", Type: field.TypeBool, Default: false},
+		{Name: "station", Type: field.TypeString, Size: 160, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "expense_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "reading_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageEnergyEventsTable holds the schema information for the "garage_energy_events" table.
+	GarageEnergyEventsTable = &schema.Table{
+		Name:       "garage_energy_events",
+		Columns:    GarageEnergyEventsColumns,
+		PrimaryKey: []*schema.Column{GarageEnergyEventsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_energy_events_entities_entity",
+				Columns:    []*schema.Column{GarageEnergyEventsColumns[17]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_energy_events_garage_expenses_expense",
+				Columns:    []*schema.Column{GarageEnergyEventsColumns[18]},
+				RefColumns: []*schema.Column{GarageExpensesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "garage_energy_events_usage_readings_reading",
+				Columns:    []*schema.Column{GarageEnergyEventsColumns[19]},
+				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garageenergyevent_expense_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[18]},
+			},
+			{
+				Name:    "garageenergyevent_reading_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[19]},
+			},
+			{
+				Name:    "garageenergyevent_entity_id_stream_occurred_at",
+				Unique:  true,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[3], GarageEnergyEventsColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "NOT removed",
+				},
+			},
+			{
+				Name:    "garageenergyevent_active_timeline",
+				Unique:  false,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[4], GarageEnergyEventsColumns[0]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "NOT removed",
+				},
+			},
+			{
+				Name:    "garageenergyevent_stream_timeline",
+				Unique:  false,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[3], GarageEnergyEventsColumns[4]},
+			},
+			{
+				Name:    "garageenergyevent_stream_resets",
+				Unique:  false,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[3], GarageEnergyEventsColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "removed OR gap_before OR is_full",
+				},
+			},
+			{
+				Name:    "garageenergyevent_entity_id_local_date",
+				Unique:  false,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[5]},
+			},
+		},
+	}
 	// GarageExpensesColumns holds the columns for the "garage_expenses" table.
 	GarageExpensesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -4497,6 +4592,7 @@ var (
 		GarageDeliveriesTable,
 		GarageDocumentsTable,
 		GarageDocumentEvidencesTable,
+		GarageEnergyEventsTable,
 		GarageExpensesTable,
 		GarageInspectionsTable,
 		GarageInspectionChecklistsTable,
@@ -4644,6 +4740,13 @@ func init() {
 	GarageDocumentEvidencesTable.Annotation = &entsql.Annotation{}
 	GarageDocumentEvidencesTable.Annotation.Checks = map[string]string{
 		"garage_document_evidence_source": "(CASE WHEN provenance_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN renewal_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN coverage_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN observation_id IS NULL THEN 0 ELSE 1 END) = 1",
+	}
+	GarageEnergyEventsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageEnergyEventsTable.ForeignKeys[1].RefTable = GarageExpensesTable
+	GarageEnergyEventsTable.ForeignKeys[2].RefTable = UsageReadingsTable
+	GarageEnergyEventsTable.Annotation = &entsql.Annotation{}
+	GarageEnergyEventsTable.Annotation.Checks = map[string]string{
+		"energy_event_expense": "((removed AND expense_id IS NULL AND reading_id IS NULL AND\n\t\t\tstation = '' AND energy_type = '' AND quantity = '' AND unit = '' AND basis = '' AND\n\t\t\tNOT is_full AND end_charge IS NULL AND NOT gap_before) OR\n\t\t\t(NOT removed AND expense_id IS NOT NULL AND energy_type <> '' AND quantity <> '' AND unit <> '' AND basis <> ''))",
 	}
 	GarageExpensesTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageExpensesTable.ForeignKeys[1].RefTable = EntitiesTable

@@ -150,7 +150,7 @@ func TestGarageBuyerIdentifierAuthorization(t *testing.T) {
 	}
 	const vin = "1M8GDM9AXKP042788"
 	setup := do(http.MethodPut, "/vehicle", workload.session, repo.VehicleUpdate{
-		Kind: "automobile", VIN: vin, RequestKey: "buyer-identifier-access",
+		Kind: testGarageAutomobile, VIN: vin, RequestKey: "buyer-identifier-access",
 	})
 	require.Equal(t, http.StatusOK, setup.Code, setup.Body.String())
 

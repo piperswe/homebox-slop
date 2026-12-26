@@ -33,6 +33,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
@@ -1466,6 +1467,119 @@ func init() {
 	garagedocumentevidenceDescID := garagedocumentevidenceMixinFields0[0].Descriptor()
 	// garagedocumentevidence.DefaultID holds the default value on creation for the id field.
 	garagedocumentevidence.DefaultID = garagedocumentevidenceDescID.Default.(func() uuid.UUID)
+	garageenergyeventMixin := schema.GarageEnergyEvent{}.Mixin()
+	garageenergyeventMixinFields0 := garageenergyeventMixin[0].Fields()
+	_ = garageenergyeventMixinFields0
+	garageenergyeventFields := schema.GarageEnergyEvent{}.Fields()
+	_ = garageenergyeventFields
+	// garageenergyeventDescCreatedAt is the schema descriptor for created_at field.
+	garageenergyeventDescCreatedAt := garageenergyeventMixinFields0[1].Descriptor()
+	// garageenergyevent.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageenergyevent.DefaultCreatedAt = garageenergyeventDescCreatedAt.Default.(func() time.Time)
+	// garageenergyeventDescUpdatedAt is the schema descriptor for updated_at field.
+	garageenergyeventDescUpdatedAt := garageenergyeventMixinFields0[2].Descriptor()
+	// garageenergyevent.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageenergyevent.DefaultUpdatedAt = garageenergyeventDescUpdatedAt.Default.(func() time.Time)
+	// garageenergyevent.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageenergyevent.UpdateDefaultUpdatedAt = garageenergyeventDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageenergyeventDescLocalDate is the schema descriptor for local_date field.
+	garageenergyeventDescLocalDate := garageenergyeventFields[5].Descriptor()
+	// garageenergyevent.LocalDateValidator is a validator for the "local_date" field. It is called by the builders before save.
+	garageenergyevent.LocalDateValidator = func() func(string) error {
+		validators := garageenergyeventDescLocalDate.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(local_date string) error {
+			for _, fn := range fns {
+				if err := fn(local_date); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageenergyeventDescLocalTime is the schema descriptor for local_time field.
+	garageenergyeventDescLocalTime := garageenergyeventFields[6].Descriptor()
+	// garageenergyevent.LocalTimeValidator is a validator for the "local_time" field. It is called by the builders before save.
+	garageenergyevent.LocalTimeValidator = func() func(string) error {
+		validators := garageenergyeventDescLocalTime.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(local_time string) error {
+			for _, fn := range fns {
+				if err := fn(local_time); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageenergyeventDescEnergyType is the schema descriptor for energy_type field.
+	garageenergyeventDescEnergyType := garageenergyeventFields[7].Descriptor()
+	// garageenergyevent.EnergyTypeValidator is a validator for the "energy_type" field. It is called by the builders before save.
+	garageenergyevent.EnergyTypeValidator = garageenergyeventDescEnergyType.Validators[0].(func(string) error)
+	// garageenergyeventDescQuantity is the schema descriptor for quantity field.
+	garageenergyeventDescQuantity := garageenergyeventFields[8].Descriptor()
+	// garageenergyevent.QuantityValidator is a validator for the "quantity" field. It is called by the builders before save.
+	garageenergyevent.QuantityValidator = garageenergyeventDescQuantity.Validators[0].(func(string) error)
+	// garageenergyeventDescUnit is the schema descriptor for unit field.
+	garageenergyeventDescUnit := garageenergyeventFields[9].Descriptor()
+	// garageenergyevent.UnitValidator is a validator for the "unit" field. It is called by the builders before save.
+	garageenergyevent.UnitValidator = garageenergyeventDescUnit.Validators[0].(func(string) error)
+	// garageenergyeventDescBasis is the schema descriptor for basis field.
+	garageenergyeventDescBasis := garageenergyeventFields[10].Descriptor()
+	// garageenergyevent.BasisValidator is a validator for the "basis" field. It is called by the builders before save.
+	garageenergyevent.BasisValidator = garageenergyeventDescBasis.Validators[0].(func(string) error)
+	// garageenergyeventDescFull is the schema descriptor for full field.
+	garageenergyeventDescFull := garageenergyeventFields[11].Descriptor()
+	// garageenergyevent.DefaultFull holds the default value on creation for the full field.
+	garageenergyevent.DefaultFull = garageenergyeventDescFull.Default.(bool)
+	// garageenergyeventDescEndCharge is the schema descriptor for end_charge field.
+	garageenergyeventDescEndCharge := garageenergyeventFields[12].Descriptor()
+	// garageenergyevent.EndChargeValidator is a validator for the "end_charge" field. It is called by the builders before save.
+	garageenergyevent.EndChargeValidator = func() func(int) error {
+		validators := garageenergyeventDescEndCharge.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(end_charge int) error {
+			for _, fn := range fns {
+				if err := fn(end_charge); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageenergyeventDescGapBefore is the schema descriptor for gap_before field.
+	garageenergyeventDescGapBefore := garageenergyeventFields[13].Descriptor()
+	// garageenergyevent.DefaultGapBefore holds the default value on creation for the gap_before field.
+	garageenergyevent.DefaultGapBefore = garageenergyeventDescGapBefore.Default.(bool)
+	// garageenergyeventDescRemoved is the schema descriptor for removed field.
+	garageenergyeventDescRemoved := garageenergyeventFields[14].Descriptor()
+	// garageenergyevent.DefaultRemoved holds the default value on creation for the removed field.
+	garageenergyevent.DefaultRemoved = garageenergyeventDescRemoved.Default.(bool)
+	// garageenergyeventDescStation is the schema descriptor for station field.
+	garageenergyeventDescStation := garageenergyeventFields[15].Descriptor()
+	// garageenergyevent.DefaultStation holds the default value on creation for the station field.
+	garageenergyevent.DefaultStation = garageenergyeventDescStation.Default.(string)
+	// garageenergyevent.StationValidator is a validator for the "station" field. It is called by the builders before save.
+	garageenergyevent.StationValidator = garageenergyeventDescStation.Validators[0].(func(string) error)
+	// garageenergyeventDescRevision is the schema descriptor for revision field.
+	garageenergyeventDescRevision := garageenergyeventFields[16].Descriptor()
+	// garageenergyevent.DefaultRevision holds the default value on creation for the revision field.
+	garageenergyevent.DefaultRevision = garageenergyeventDescRevision.Default.(int)
+	// garageenergyevent.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garageenergyevent.RevisionValidator = garageenergyeventDescRevision.Validators[0].(func(int) error)
+	// garageenergyeventDescID is the schema descriptor for id field.
+	garageenergyeventDescID := garageenergyeventMixinFields0[0].Descriptor()
+	// garageenergyevent.DefaultID holds the default value on creation for the id field.
+	garageenergyevent.DefaultID = garageenergyeventDescID.Default.(func() uuid.UUID)
 	garageexpenseMixin := schema.GarageExpense{}.Mixin()
 	garageexpenseMixinFields0 := garageexpenseMixin[0].Fields()
 	_ = garageexpenseMixinFields0

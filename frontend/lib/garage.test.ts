@@ -39,6 +39,8 @@ describe("Garage presentation", () => {
     "/api/v1/entities/item/wheel-item",
     "/api/v1/entities/item/wheel-measurements",
     "/api/v1/entities/item/attachments/photo?garagePhoto=true",
+    "/api/v1/entities/item/energy?includeStations=true",
+    "/api/v1/entities/item/energy/sources",
   ])("fetches sensitive Garage reads through the network %s", path => {
     expect(isGarageRequest({ url: new URL(path, "http://localhost") })).toBe(true);
   });

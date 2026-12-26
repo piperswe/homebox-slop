@@ -34,7 +34,7 @@ func TestGarageWheelRESTAndMCP(t *testing.T) {
 		owner.r.ServeHTTP(recorder, req)
 		return recorder
 	}
-	record := request(http.MethodPut, vehicleURL+"/vehicle", owner.gid, repo.VehicleUpdate{Kind: "automobile", RequestKey: uuid.NewString()})
+	record := request(http.MethodPut, vehicleURL+"/vehicle", owner.gid, repo.VehicleUpdate{Kind: testGarageAutomobile, RequestKey: uuid.NewString()})
 	require.Equal(t, http.StatusOK, record.Code, record.Body.String())
 	record = request(http.MethodGet, setURL, owner.gid, nil)
 	require.Equal(t, http.StatusOK, record.Code, record.Body.String())

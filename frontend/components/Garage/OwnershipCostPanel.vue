@@ -22,7 +22,7 @@
   const props = withDefaults(defineProps<{ itemId?: string }>(), {
     itemId: undefined,
   });
-  const emit = defineEmits<{ sold: [] }>();
+  const emit = defineEmits<{ sold: []; expenseChanged: [] }>();
   const { t } = useI18n();
   const { garage } = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
@@ -168,9 +168,11 @@
 
   function saved() {
     const changedSale = active.value === "sale";
+    const changedExpense = active.value === "expense";
     clearEditor();
     if (changedSale) emit("sold");
     else void load();
+    if (changedExpense) emit("expenseChanged");
   }
 
   function money(amount?: GarageCostAmount | null, credit = false) {

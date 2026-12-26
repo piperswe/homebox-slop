@@ -41,6 +41,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
@@ -144,6 +145,7 @@ const (
 	TypeGarageDelivery              = "GarageDelivery"
 	TypeGarageDocument              = "GarageDocument"
 	TypeGarageDocumentEvidence      = "GarageDocumentEvidence"
+	TypeGarageEnergyEvent           = "GarageEnergyEvent"
 	TypeGarageExpense               = "GarageExpense"
 	TypeGarageInspection            = "GarageInspection"
 	TypeGarageInspectionChecklist   = "GarageInspectionChecklist"
@@ -29999,6 +30001,1586 @@ func (m *GarageDocumentEvidenceMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown GarageDocumentEvidence edge %s", name)
+}
+
+// GarageEnergyEventMutation represents an operation that mutates the GarageEnergyEvent nodes in the graph.
+type GarageEnergyEventMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	stream         *garageenergyevent.Stream
+	occurred_at    *time.Time
+	local_date     *string
+	local_time     *string
+	energy_type    *string
+	quantity       *string
+	unit           *string
+	basis          *string
+	full           *bool
+	end_charge     *int
+	addend_charge  *int
+	gap_before     *bool
+	removed        *bool
+	station        *string
+	revision       *int
+	addrevision    *int
+	clearedFields  map[string]struct{}
+	entity         *uuid.UUID
+	clearedentity  bool
+	expense        *uuid.UUID
+	clearedexpense bool
+	reading        *uuid.UUID
+	clearedreading bool
+	done           bool
+	oldValue       func(context.Context) (*GarageEnergyEvent, error)
+	predicates     []predicate.GarageEnergyEvent
+}
+
+var _ ent.Mutation = (*GarageEnergyEventMutation)(nil)
+
+// garageenergyeventOption allows management of the mutation configuration using functional options.
+type garageenergyeventOption func(*GarageEnergyEventMutation)
+
+// newGarageEnergyEventMutation creates new mutation for the GarageEnergyEvent entity.
+func newGarageEnergyEventMutation(c config, op Op, opts ...garageenergyeventOption) *GarageEnergyEventMutation {
+	m := &GarageEnergyEventMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGarageEnergyEvent,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGarageEnergyEventID sets the ID field of the mutation.
+func withGarageEnergyEventID(id uuid.UUID) garageenergyeventOption {
+	return func(m *GarageEnergyEventMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GarageEnergyEvent
+		)
+		m.oldValue = func(ctx context.Context) (*GarageEnergyEvent, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GarageEnergyEvent.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGarageEnergyEvent sets the old GarageEnergyEvent of the mutation.
+func withGarageEnergyEvent(node *GarageEnergyEvent) garageenergyeventOption {
+	return func(m *GarageEnergyEventMutation) {
+		m.oldValue = func(context.Context) (*GarageEnergyEvent, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GarageEnergyEventMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GarageEnergyEventMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GarageEnergyEvent entities.
+func (m *GarageEnergyEventMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GarageEnergyEventMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GarageEnergyEventMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GarageEnergyEvent.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *GarageEnergyEventMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *GarageEnergyEventMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *GarageEnergyEventMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *GarageEnergyEventMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *GarageEnergyEventMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *GarageEnergyEventMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *GarageEnergyEventMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *GarageEnergyEventMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *GarageEnergyEventMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetExpenseID sets the "expense_id" field.
+func (m *GarageEnergyEventMutation) SetExpenseID(u uuid.UUID) {
+	m.expense = &u
+}
+
+// ExpenseID returns the value of the "expense_id" field in the mutation.
+func (m *GarageEnergyEventMutation) ExpenseID() (r uuid.UUID, exists bool) {
+	v := m.expense
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpenseID returns the old "expense_id" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldExpenseID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpenseID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpenseID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpenseID: %w", err)
+	}
+	return oldValue.ExpenseID, nil
+}
+
+// ClearExpenseID clears the value of the "expense_id" field.
+func (m *GarageEnergyEventMutation) ClearExpenseID() {
+	m.expense = nil
+	m.clearedFields[garageenergyevent.FieldExpenseID] = struct{}{}
+}
+
+// ExpenseIDCleared returns if the "expense_id" field was cleared in this mutation.
+func (m *GarageEnergyEventMutation) ExpenseIDCleared() bool {
+	_, ok := m.clearedFields[garageenergyevent.FieldExpenseID]
+	return ok
+}
+
+// ResetExpenseID resets all changes to the "expense_id" field.
+func (m *GarageEnergyEventMutation) ResetExpenseID() {
+	m.expense = nil
+	delete(m.clearedFields, garageenergyevent.FieldExpenseID)
+}
+
+// SetReadingID sets the "reading_id" field.
+func (m *GarageEnergyEventMutation) SetReadingID(u uuid.UUID) {
+	m.reading = &u
+}
+
+// ReadingID returns the value of the "reading_id" field in the mutation.
+func (m *GarageEnergyEventMutation) ReadingID() (r uuid.UUID, exists bool) {
+	v := m.reading
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReadingID returns the old "reading_id" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldReadingID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReadingID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReadingID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReadingID: %w", err)
+	}
+	return oldValue.ReadingID, nil
+}
+
+// ClearReadingID clears the value of the "reading_id" field.
+func (m *GarageEnergyEventMutation) ClearReadingID() {
+	m.reading = nil
+	m.clearedFields[garageenergyevent.FieldReadingID] = struct{}{}
+}
+
+// ReadingIDCleared returns if the "reading_id" field was cleared in this mutation.
+func (m *GarageEnergyEventMutation) ReadingIDCleared() bool {
+	_, ok := m.clearedFields[garageenergyevent.FieldReadingID]
+	return ok
+}
+
+// ResetReadingID resets all changes to the "reading_id" field.
+func (m *GarageEnergyEventMutation) ResetReadingID() {
+	m.reading = nil
+	delete(m.clearedFields, garageenergyevent.FieldReadingID)
+}
+
+// SetStream sets the "stream" field.
+func (m *GarageEnergyEventMutation) SetStream(ga garageenergyevent.Stream) {
+	m.stream = &ga
+}
+
+// Stream returns the value of the "stream" field in the mutation.
+func (m *GarageEnergyEventMutation) Stream() (r garageenergyevent.Stream, exists bool) {
+	v := m.stream
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStream returns the old "stream" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldStream(ctx context.Context) (v garageenergyevent.Stream, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStream is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStream requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStream: %w", err)
+	}
+	return oldValue.Stream, nil
+}
+
+// ResetStream resets all changes to the "stream" field.
+func (m *GarageEnergyEventMutation) ResetStream() {
+	m.stream = nil
+}
+
+// SetOccurredAt sets the "occurred_at" field.
+func (m *GarageEnergyEventMutation) SetOccurredAt(t time.Time) {
+	m.occurred_at = &t
+}
+
+// OccurredAt returns the value of the "occurred_at" field in the mutation.
+func (m *GarageEnergyEventMutation) OccurredAt() (r time.Time, exists bool) {
+	v := m.occurred_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOccurredAt returns the old "occurred_at" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldOccurredAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOccurredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOccurredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOccurredAt: %w", err)
+	}
+	return oldValue.OccurredAt, nil
+}
+
+// ResetOccurredAt resets all changes to the "occurred_at" field.
+func (m *GarageEnergyEventMutation) ResetOccurredAt() {
+	m.occurred_at = nil
+}
+
+// SetLocalDate sets the "local_date" field.
+func (m *GarageEnergyEventMutation) SetLocalDate(s string) {
+	m.local_date = &s
+}
+
+// LocalDate returns the value of the "local_date" field in the mutation.
+func (m *GarageEnergyEventMutation) LocalDate() (r string, exists bool) {
+	v := m.local_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLocalDate returns the old "local_date" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldLocalDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLocalDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLocalDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLocalDate: %w", err)
+	}
+	return oldValue.LocalDate, nil
+}
+
+// ResetLocalDate resets all changes to the "local_date" field.
+func (m *GarageEnergyEventMutation) ResetLocalDate() {
+	m.local_date = nil
+}
+
+// SetLocalTime sets the "local_time" field.
+func (m *GarageEnergyEventMutation) SetLocalTime(s string) {
+	m.local_time = &s
+}
+
+// LocalTime returns the value of the "local_time" field in the mutation.
+func (m *GarageEnergyEventMutation) LocalTime() (r string, exists bool) {
+	v := m.local_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLocalTime returns the old "local_time" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldLocalTime(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLocalTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLocalTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLocalTime: %w", err)
+	}
+	return oldValue.LocalTime, nil
+}
+
+// ResetLocalTime resets all changes to the "local_time" field.
+func (m *GarageEnergyEventMutation) ResetLocalTime() {
+	m.local_time = nil
+}
+
+// SetEnergyType sets the "energy_type" field.
+func (m *GarageEnergyEventMutation) SetEnergyType(s string) {
+	m.energy_type = &s
+}
+
+// EnergyType returns the value of the "energy_type" field in the mutation.
+func (m *GarageEnergyEventMutation) EnergyType() (r string, exists bool) {
+	v := m.energy_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnergyType returns the old "energy_type" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldEnergyType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnergyType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnergyType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnergyType: %w", err)
+	}
+	return oldValue.EnergyType, nil
+}
+
+// ResetEnergyType resets all changes to the "energy_type" field.
+func (m *GarageEnergyEventMutation) ResetEnergyType() {
+	m.energy_type = nil
+}
+
+// SetQuantity sets the "quantity" field.
+func (m *GarageEnergyEventMutation) SetQuantity(s string) {
+	m.quantity = &s
+}
+
+// Quantity returns the value of the "quantity" field in the mutation.
+func (m *GarageEnergyEventMutation) Quantity() (r string, exists bool) {
+	v := m.quantity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuantity returns the old "quantity" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldQuantity(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuantity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuantity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuantity: %w", err)
+	}
+	return oldValue.Quantity, nil
+}
+
+// ResetQuantity resets all changes to the "quantity" field.
+func (m *GarageEnergyEventMutation) ResetQuantity() {
+	m.quantity = nil
+}
+
+// SetUnit sets the "unit" field.
+func (m *GarageEnergyEventMutation) SetUnit(s string) {
+	m.unit = &s
+}
+
+// Unit returns the value of the "unit" field in the mutation.
+func (m *GarageEnergyEventMutation) Unit() (r string, exists bool) {
+	v := m.unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnit returns the old "unit" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnit: %w", err)
+	}
+	return oldValue.Unit, nil
+}
+
+// ResetUnit resets all changes to the "unit" field.
+func (m *GarageEnergyEventMutation) ResetUnit() {
+	m.unit = nil
+}
+
+// SetBasis sets the "basis" field.
+func (m *GarageEnergyEventMutation) SetBasis(s string) {
+	m.basis = &s
+}
+
+// Basis returns the value of the "basis" field in the mutation.
+func (m *GarageEnergyEventMutation) Basis() (r string, exists bool) {
+	v := m.basis
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBasis returns the old "basis" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldBasis(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBasis is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBasis requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBasis: %w", err)
+	}
+	return oldValue.Basis, nil
+}
+
+// ResetBasis resets all changes to the "basis" field.
+func (m *GarageEnergyEventMutation) ResetBasis() {
+	m.basis = nil
+}
+
+// SetFull sets the "full" field.
+func (m *GarageEnergyEventMutation) SetFull(b bool) {
+	m.full = &b
+}
+
+// Full returns the value of the "full" field in the mutation.
+func (m *GarageEnergyEventMutation) Full() (r bool, exists bool) {
+	v := m.full
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFull returns the old "full" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldFull(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFull is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFull requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFull: %w", err)
+	}
+	return oldValue.Full, nil
+}
+
+// ResetFull resets all changes to the "full" field.
+func (m *GarageEnergyEventMutation) ResetFull() {
+	m.full = nil
+}
+
+// SetEndCharge sets the "end_charge" field.
+func (m *GarageEnergyEventMutation) SetEndCharge(i int) {
+	m.end_charge = &i
+	m.addend_charge = nil
+}
+
+// EndCharge returns the value of the "end_charge" field in the mutation.
+func (m *GarageEnergyEventMutation) EndCharge() (r int, exists bool) {
+	v := m.end_charge
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndCharge returns the old "end_charge" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldEndCharge(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndCharge is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndCharge requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndCharge: %w", err)
+	}
+	return oldValue.EndCharge, nil
+}
+
+// AddEndCharge adds i to the "end_charge" field.
+func (m *GarageEnergyEventMutation) AddEndCharge(i int) {
+	if m.addend_charge != nil {
+		*m.addend_charge += i
+	} else {
+		m.addend_charge = &i
+	}
+}
+
+// AddedEndCharge returns the value that was added to the "end_charge" field in this mutation.
+func (m *GarageEnergyEventMutation) AddedEndCharge() (r int, exists bool) {
+	v := m.addend_charge
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearEndCharge clears the value of the "end_charge" field.
+func (m *GarageEnergyEventMutation) ClearEndCharge() {
+	m.end_charge = nil
+	m.addend_charge = nil
+	m.clearedFields[garageenergyevent.FieldEndCharge] = struct{}{}
+}
+
+// EndChargeCleared returns if the "end_charge" field was cleared in this mutation.
+func (m *GarageEnergyEventMutation) EndChargeCleared() bool {
+	_, ok := m.clearedFields[garageenergyevent.FieldEndCharge]
+	return ok
+}
+
+// ResetEndCharge resets all changes to the "end_charge" field.
+func (m *GarageEnergyEventMutation) ResetEndCharge() {
+	m.end_charge = nil
+	m.addend_charge = nil
+	delete(m.clearedFields, garageenergyevent.FieldEndCharge)
+}
+
+// SetGapBefore sets the "gap_before" field.
+func (m *GarageEnergyEventMutation) SetGapBefore(b bool) {
+	m.gap_before = &b
+}
+
+// GapBefore returns the value of the "gap_before" field in the mutation.
+func (m *GarageEnergyEventMutation) GapBefore() (r bool, exists bool) {
+	v := m.gap_before
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGapBefore returns the old "gap_before" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldGapBefore(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGapBefore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGapBefore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGapBefore: %w", err)
+	}
+	return oldValue.GapBefore, nil
+}
+
+// ResetGapBefore resets all changes to the "gap_before" field.
+func (m *GarageEnergyEventMutation) ResetGapBefore() {
+	m.gap_before = nil
+}
+
+// SetRemoved sets the "removed" field.
+func (m *GarageEnergyEventMutation) SetRemoved(b bool) {
+	m.removed = &b
+}
+
+// Removed returns the value of the "removed" field in the mutation.
+func (m *GarageEnergyEventMutation) Removed() (r bool, exists bool) {
+	v := m.removed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemoved returns the old "removed" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldRemoved(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemoved is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemoved requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemoved: %w", err)
+	}
+	return oldValue.Removed, nil
+}
+
+// ResetRemoved resets all changes to the "removed" field.
+func (m *GarageEnergyEventMutation) ResetRemoved() {
+	m.removed = nil
+}
+
+// SetStation sets the "station" field.
+func (m *GarageEnergyEventMutation) SetStation(s string) {
+	m.station = &s
+}
+
+// Station returns the value of the "station" field in the mutation.
+func (m *GarageEnergyEventMutation) Station() (r string, exists bool) {
+	v := m.station
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStation returns the old "station" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldStation(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStation: %w", err)
+	}
+	return oldValue.Station, nil
+}
+
+// ResetStation resets all changes to the "station" field.
+func (m *GarageEnergyEventMutation) ResetStation() {
+	m.station = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *GarageEnergyEventMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *GarageEnergyEventMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the GarageEnergyEvent entity.
+// If the GarageEnergyEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageEnergyEventMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *GarageEnergyEventMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *GarageEnergyEventMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *GarageEnergyEventMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *GarageEnergyEventMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[garageenergyevent.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *GarageEnergyEventMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *GarageEnergyEventMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *GarageEnergyEventMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// ClearExpense clears the "expense" edge to the GarageExpense entity.
+func (m *GarageEnergyEventMutation) ClearExpense() {
+	m.clearedexpense = true
+	m.clearedFields[garageenergyevent.FieldExpenseID] = struct{}{}
+}
+
+// ExpenseCleared reports if the "expense" edge to the GarageExpense entity was cleared.
+func (m *GarageEnergyEventMutation) ExpenseCleared() bool {
+	return m.ExpenseIDCleared() || m.clearedexpense
+}
+
+// ExpenseIDs returns the "expense" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ExpenseID instead. It exists only for internal usage by the builders.
+func (m *GarageEnergyEventMutation) ExpenseIDs() (ids []uuid.UUID) {
+	if id := m.expense; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetExpense resets all changes to the "expense" edge.
+func (m *GarageEnergyEventMutation) ResetExpense() {
+	m.expense = nil
+	m.clearedexpense = false
+}
+
+// ClearReading clears the "reading" edge to the UsageReading entity.
+func (m *GarageEnergyEventMutation) ClearReading() {
+	m.clearedreading = true
+	m.clearedFields[garageenergyevent.FieldReadingID] = struct{}{}
+}
+
+// ReadingCleared reports if the "reading" edge to the UsageReading entity was cleared.
+func (m *GarageEnergyEventMutation) ReadingCleared() bool {
+	return m.ReadingIDCleared() || m.clearedreading
+}
+
+// ReadingIDs returns the "reading" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReadingID instead. It exists only for internal usage by the builders.
+func (m *GarageEnergyEventMutation) ReadingIDs() (ids []uuid.UUID) {
+	if id := m.reading; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReading resets all changes to the "reading" edge.
+func (m *GarageEnergyEventMutation) ResetReading() {
+	m.reading = nil
+	m.clearedreading = false
+}
+
+// Where appends a list predicates to the GarageEnergyEventMutation builder.
+func (m *GarageEnergyEventMutation) Where(ps ...predicate.GarageEnergyEvent) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GarageEnergyEventMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GarageEnergyEventMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GarageEnergyEvent, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GarageEnergyEventMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GarageEnergyEventMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GarageEnergyEvent).
+func (m *GarageEnergyEventMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GarageEnergyEventMutation) Fields() []string {
+	fields := make([]string, 0, 19)
+	if m.created_at != nil {
+		fields = append(fields, garageenergyevent.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, garageenergyevent.FieldUpdatedAt)
+	}
+	if m.entity != nil {
+		fields = append(fields, garageenergyevent.FieldEntityID)
+	}
+	if m.expense != nil {
+		fields = append(fields, garageenergyevent.FieldExpenseID)
+	}
+	if m.reading != nil {
+		fields = append(fields, garageenergyevent.FieldReadingID)
+	}
+	if m.stream != nil {
+		fields = append(fields, garageenergyevent.FieldStream)
+	}
+	if m.occurred_at != nil {
+		fields = append(fields, garageenergyevent.FieldOccurredAt)
+	}
+	if m.local_date != nil {
+		fields = append(fields, garageenergyevent.FieldLocalDate)
+	}
+	if m.local_time != nil {
+		fields = append(fields, garageenergyevent.FieldLocalTime)
+	}
+	if m.energy_type != nil {
+		fields = append(fields, garageenergyevent.FieldEnergyType)
+	}
+	if m.quantity != nil {
+		fields = append(fields, garageenergyevent.FieldQuantity)
+	}
+	if m.unit != nil {
+		fields = append(fields, garageenergyevent.FieldUnit)
+	}
+	if m.basis != nil {
+		fields = append(fields, garageenergyevent.FieldBasis)
+	}
+	if m.full != nil {
+		fields = append(fields, garageenergyevent.FieldFull)
+	}
+	if m.end_charge != nil {
+		fields = append(fields, garageenergyevent.FieldEndCharge)
+	}
+	if m.gap_before != nil {
+		fields = append(fields, garageenergyevent.FieldGapBefore)
+	}
+	if m.removed != nil {
+		fields = append(fields, garageenergyevent.FieldRemoved)
+	}
+	if m.station != nil {
+		fields = append(fields, garageenergyevent.FieldStation)
+	}
+	if m.revision != nil {
+		fields = append(fields, garageenergyevent.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GarageEnergyEventMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case garageenergyevent.FieldCreatedAt:
+		return m.CreatedAt()
+	case garageenergyevent.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case garageenergyevent.FieldEntityID:
+		return m.EntityID()
+	case garageenergyevent.FieldExpenseID:
+		return m.ExpenseID()
+	case garageenergyevent.FieldReadingID:
+		return m.ReadingID()
+	case garageenergyevent.FieldStream:
+		return m.Stream()
+	case garageenergyevent.FieldOccurredAt:
+		return m.OccurredAt()
+	case garageenergyevent.FieldLocalDate:
+		return m.LocalDate()
+	case garageenergyevent.FieldLocalTime:
+		return m.LocalTime()
+	case garageenergyevent.FieldEnergyType:
+		return m.EnergyType()
+	case garageenergyevent.FieldQuantity:
+		return m.Quantity()
+	case garageenergyevent.FieldUnit:
+		return m.Unit()
+	case garageenergyevent.FieldBasis:
+		return m.Basis()
+	case garageenergyevent.FieldFull:
+		return m.Full()
+	case garageenergyevent.FieldEndCharge:
+		return m.EndCharge()
+	case garageenergyevent.FieldGapBefore:
+		return m.GapBefore()
+	case garageenergyevent.FieldRemoved:
+		return m.Removed()
+	case garageenergyevent.FieldStation:
+		return m.Station()
+	case garageenergyevent.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GarageEnergyEventMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case garageenergyevent.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case garageenergyevent.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case garageenergyevent.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case garageenergyevent.FieldExpenseID:
+		return m.OldExpenseID(ctx)
+	case garageenergyevent.FieldReadingID:
+		return m.OldReadingID(ctx)
+	case garageenergyevent.FieldStream:
+		return m.OldStream(ctx)
+	case garageenergyevent.FieldOccurredAt:
+		return m.OldOccurredAt(ctx)
+	case garageenergyevent.FieldLocalDate:
+		return m.OldLocalDate(ctx)
+	case garageenergyevent.FieldLocalTime:
+		return m.OldLocalTime(ctx)
+	case garageenergyevent.FieldEnergyType:
+		return m.OldEnergyType(ctx)
+	case garageenergyevent.FieldQuantity:
+		return m.OldQuantity(ctx)
+	case garageenergyevent.FieldUnit:
+		return m.OldUnit(ctx)
+	case garageenergyevent.FieldBasis:
+		return m.OldBasis(ctx)
+	case garageenergyevent.FieldFull:
+		return m.OldFull(ctx)
+	case garageenergyevent.FieldEndCharge:
+		return m.OldEndCharge(ctx)
+	case garageenergyevent.FieldGapBefore:
+		return m.OldGapBefore(ctx)
+	case garageenergyevent.FieldRemoved:
+		return m.OldRemoved(ctx)
+	case garageenergyevent.FieldStation:
+		return m.OldStation(ctx)
+	case garageenergyevent.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown GarageEnergyEvent field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageEnergyEventMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case garageenergyevent.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case garageenergyevent.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case garageenergyevent.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case garageenergyevent.FieldExpenseID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpenseID(v)
+		return nil
+	case garageenergyevent.FieldReadingID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReadingID(v)
+		return nil
+	case garageenergyevent.FieldStream:
+		v, ok := value.(garageenergyevent.Stream)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStream(v)
+		return nil
+	case garageenergyevent.FieldOccurredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOccurredAt(v)
+		return nil
+	case garageenergyevent.FieldLocalDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLocalDate(v)
+		return nil
+	case garageenergyevent.FieldLocalTime:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLocalTime(v)
+		return nil
+	case garageenergyevent.FieldEnergyType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnergyType(v)
+		return nil
+	case garageenergyevent.FieldQuantity:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuantity(v)
+		return nil
+	case garageenergyevent.FieldUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnit(v)
+		return nil
+	case garageenergyevent.FieldBasis:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBasis(v)
+		return nil
+	case garageenergyevent.FieldFull:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFull(v)
+		return nil
+	case garageenergyevent.FieldEndCharge:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndCharge(v)
+		return nil
+	case garageenergyevent.FieldGapBefore:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGapBefore(v)
+		return nil
+	case garageenergyevent.FieldRemoved:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemoved(v)
+		return nil
+	case garageenergyevent.FieldStation:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStation(v)
+		return nil
+	case garageenergyevent.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GarageEnergyEvent field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GarageEnergyEventMutation) AddedFields() []string {
+	var fields []string
+	if m.addend_charge != nil {
+		fields = append(fields, garageenergyevent.FieldEndCharge)
+	}
+	if m.addrevision != nil {
+		fields = append(fields, garageenergyevent.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GarageEnergyEventMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case garageenergyevent.FieldEndCharge:
+		return m.AddedEndCharge()
+	case garageenergyevent.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageEnergyEventMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case garageenergyevent.FieldEndCharge:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddEndCharge(v)
+		return nil
+	case garageenergyevent.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GarageEnergyEvent numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GarageEnergyEventMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(garageenergyevent.FieldExpenseID) {
+		fields = append(fields, garageenergyevent.FieldExpenseID)
+	}
+	if m.FieldCleared(garageenergyevent.FieldReadingID) {
+		fields = append(fields, garageenergyevent.FieldReadingID)
+	}
+	if m.FieldCleared(garageenergyevent.FieldEndCharge) {
+		fields = append(fields, garageenergyevent.FieldEndCharge)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GarageEnergyEventMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GarageEnergyEventMutation) ClearField(name string) error {
+	switch name {
+	case garageenergyevent.FieldExpenseID:
+		m.ClearExpenseID()
+		return nil
+	case garageenergyevent.FieldReadingID:
+		m.ClearReadingID()
+		return nil
+	case garageenergyevent.FieldEndCharge:
+		m.ClearEndCharge()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageEnergyEvent nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GarageEnergyEventMutation) ResetField(name string) error {
+	switch name {
+	case garageenergyevent.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case garageenergyevent.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case garageenergyevent.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case garageenergyevent.FieldExpenseID:
+		m.ResetExpenseID()
+		return nil
+	case garageenergyevent.FieldReadingID:
+		m.ResetReadingID()
+		return nil
+	case garageenergyevent.FieldStream:
+		m.ResetStream()
+		return nil
+	case garageenergyevent.FieldOccurredAt:
+		m.ResetOccurredAt()
+		return nil
+	case garageenergyevent.FieldLocalDate:
+		m.ResetLocalDate()
+		return nil
+	case garageenergyevent.FieldLocalTime:
+		m.ResetLocalTime()
+		return nil
+	case garageenergyevent.FieldEnergyType:
+		m.ResetEnergyType()
+		return nil
+	case garageenergyevent.FieldQuantity:
+		m.ResetQuantity()
+		return nil
+	case garageenergyevent.FieldUnit:
+		m.ResetUnit()
+		return nil
+	case garageenergyevent.FieldBasis:
+		m.ResetBasis()
+		return nil
+	case garageenergyevent.FieldFull:
+		m.ResetFull()
+		return nil
+	case garageenergyevent.FieldEndCharge:
+		m.ResetEndCharge()
+		return nil
+	case garageenergyevent.FieldGapBefore:
+		m.ResetGapBefore()
+		return nil
+	case garageenergyevent.FieldRemoved:
+		m.ResetRemoved()
+		return nil
+	case garageenergyevent.FieldStation:
+		m.ResetStation()
+		return nil
+	case garageenergyevent.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageEnergyEvent field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GarageEnergyEventMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.entity != nil {
+		edges = append(edges, garageenergyevent.EdgeEntity)
+	}
+	if m.expense != nil {
+		edges = append(edges, garageenergyevent.EdgeExpense)
+	}
+	if m.reading != nil {
+		edges = append(edges, garageenergyevent.EdgeReading)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GarageEnergyEventMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case garageenergyevent.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	case garageenergyevent.EdgeExpense:
+		if id := m.expense; id != nil {
+			return []ent.Value{*id}
+		}
+	case garageenergyevent.EdgeReading:
+		if id := m.reading; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GarageEnergyEventMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GarageEnergyEventMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GarageEnergyEventMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedentity {
+		edges = append(edges, garageenergyevent.EdgeEntity)
+	}
+	if m.clearedexpense {
+		edges = append(edges, garageenergyevent.EdgeExpense)
+	}
+	if m.clearedreading {
+		edges = append(edges, garageenergyevent.EdgeReading)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GarageEnergyEventMutation) EdgeCleared(name string) bool {
+	switch name {
+	case garageenergyevent.EdgeEntity:
+		return m.clearedentity
+	case garageenergyevent.EdgeExpense:
+		return m.clearedexpense
+	case garageenergyevent.EdgeReading:
+		return m.clearedreading
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GarageEnergyEventMutation) ClearEdge(name string) error {
+	switch name {
+	case garageenergyevent.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	case garageenergyevent.EdgeExpense:
+		m.ClearExpense()
+		return nil
+	case garageenergyevent.EdgeReading:
+		m.ClearReading()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageEnergyEvent unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GarageEnergyEventMutation) ResetEdge(name string) error {
+	switch name {
+	case garageenergyevent.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	case garageenergyevent.EdgeExpense:
+		m.ResetExpense()
+		return nil
+	case garageenergyevent.EdgeReading:
+		m.ResetReading()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageEnergyEvent edge %s", name)
 }
 
 // GarageExpenseMutation represents an operation that mutates the GarageExpense nodes in the graph.
