@@ -709,6 +709,47 @@ var (
 			},
 		},
 	}
+	// MeterSegmentsColumns holds the columns for the "meter_segments" table.
+	MeterSegmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"initial", "replacement", "rollover"}},
+		{Name: "unit", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "capacity", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "prior_final", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "new_start", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "meter_id", Type: field.TypeUUID},
+	}
+	// MeterSegmentsTable holds the schema information for the "meter_segments" table.
+	MeterSegmentsTable = &schema.Table{
+		Name:       "meter_segments",
+		Columns:    MeterSegmentsColumns,
+		PrimaryKey: []*schema.Column{MeterSegmentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "meter_segments_usage_meters_meter",
+				Columns:    []*schema.Column{MeterSegmentsColumns[8]},
+				RefColumns: []*schema.Column{UsageMetersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "metersegment_meter_id_kind",
+				Unique:  false,
+				Columns: []*schema.Column{MeterSegmentsColumns[8], MeterSegmentsColumns[3]},
+			},
+			{
+				Name:    "metersegment_meter_id",
+				Unique:  true,
+				Columns: []*schema.Column{MeterSegmentsColumns[8]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "kind = 'initial'",
+				},
+			},
+		},
+	}
 	// NotifiersColumns holds the columns for the "notifiers" table.
 	NotifiersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -944,6 +985,151 @@ var (
 			},
 		},
 	}
+	// UsageCorrectionLinksColumns holds the columns for the "usage_correction_links" table.
+	UsageCorrectionLinksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "reading_id", Type: field.TypeUUID},
+		{Name: "correction_id", Type: field.TypeUUID},
+	}
+	// UsageCorrectionLinksTable holds the schema information for the "usage_correction_links" table.
+	UsageCorrectionLinksTable = &schema.Table{
+		Name:       "usage_correction_links",
+		Columns:    UsageCorrectionLinksColumns,
+		PrimaryKey: []*schema.Column{UsageCorrectionLinksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "usage_correction_links_usage_readings_reading",
+				Columns:    []*schema.Column{UsageCorrectionLinksColumns[3]},
+				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "usage_correction_links_garage_corrections_correction",
+				Columns:    []*schema.Column{UsageCorrectionLinksColumns[4]},
+				RefColumns: []*schema.Column{GarageCorrectionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "usagecorrectionlink_reading_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{UsageCorrectionLinksColumns[3], UsageCorrectionLinksColumns[1], UsageCorrectionLinksColumns[0]},
+			},
+		},
+	}
+	// UsageMetersColumns holds the columns for the "usage_meters" table.
+	UsageMetersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "dimension", Type: field.TypeEnum, Enums: []string{"distance", "duration", "cycles", "volume"}},
+		{Name: "mode", Type: field.TypeEnum, Enums: []string{"counter", "trips"}},
+		{Name: "display_unit", Type: field.TypeString, Size: 16},
+		{Name: "is_primary", Type: field.TypeBool, Default: false},
+		{Name: "prior_known", Type: field.TypeBool, Default: false},
+		{Name: "annual_override", Type: field.TypeString, Nullable: true, Size: 80},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// UsageMetersTable holds the schema information for the "usage_meters" table.
+	UsageMetersTable = &schema.Table{
+		Name:       "usage_meters",
+		Columns:    UsageMetersColumns,
+		PrimaryKey: []*schema.Column{UsageMetersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "usage_meters_entities_entity",
+				Columns:    []*schema.Column{UsageMetersColumns[11]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "usagemeter_entity_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{UsageMetersColumns[11], UsageMetersColumns[0]},
+			},
+			{
+				Name:    "usagemeter_entity_id",
+				Unique:  true,
+				Columns: []*schema.Column{UsageMetersColumns[11]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "is_primary",
+				},
+			},
+		},
+	}
+	// UsageReadingsColumns holds the columns for the "usage_readings" table.
+	UsageReadingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "opens_segment", Type: field.TypeBool, Default: false},
+		{Name: "observed_date", Type: field.TypeString, Size: 10},
+		{Name: "observed_time", Type: field.TypeString, Size: 5, Default: ""},
+		{Name: "day_order", Type: field.TypeInt},
+		{Name: "trip_start_date", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "trip_start_time", Type: field.TypeString, Size: 5, Default: ""},
+		{Name: "trip_start_order", Type: field.TypeInt, Default: 0},
+		{Name: "raw_value", Type: field.TypeString, Size: 20},
+		{Name: "raw_unit", Type: field.TypeString, Size: 16},
+		{Name: "normalized_value", Type: field.TypeString, Size: 80},
+		{Name: "source", Type: field.TypeString, Size: 100},
+		{Name: "source_key", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "meter_id", Type: field.TypeUUID},
+		{Name: "segment_id", Type: field.TypeUUID},
+	}
+	// UsageReadingsTable holds the schema information for the "usage_readings" table.
+	UsageReadingsTable = &schema.Table{
+		Name:       "usage_readings",
+		Columns:    UsageReadingsColumns,
+		PrimaryKey: []*schema.Column{UsageReadingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "usage_readings_usage_meters_meter",
+				Columns:    []*schema.Column{UsageReadingsColumns[16]},
+				RefColumns: []*schema.Column{UsageMetersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "usage_readings_meter_segments_segment",
+				Columns:    []*schema.Column{UsageReadingsColumns[17]},
+				RefColumns: []*schema.Column{MeterSegmentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "usagereading_meter_id_observed_date_day_order",
+				Unique:  true,
+				Columns: []*schema.Column{UsageReadingsColumns[16], UsageReadingsColumns[4], UsageReadingsColumns[6]},
+			},
+			{
+				Name:    "usagereading_meter_id_source_source_key",
+				Unique:  true,
+				Columns: []*schema.Column{UsageReadingsColumns[16], UsageReadingsColumns[13], UsageReadingsColumns[14]},
+			},
+			{
+				Name:    "usagereading_segment_id",
+				Unique:  false,
+				Columns: []*schema.Column{UsageReadingsColumns[17]},
+			},
+			{
+				Name:    "usagereading_segment_opening",
+				Unique:  true,
+				Columns: []*schema.Column{UsageReadingsColumns[17]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "opens_segment",
+				},
+			},
+		},
+	}
 	// UsersColumns holds the columns for the "users" table.
 	UsersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1127,12 +1313,16 @@ var (
 		GroupInvitationTokensTable,
 		LabelTemplatesTable,
 		MaintenanceEntriesTable,
+		MeterSegmentsTable,
 		NotifiersTable,
 		PasskeyChallengesTable,
 		PasskeyCredentialsTable,
 		PasswordResetTokensTable,
 		TagsTable,
 		TemplateFieldsTable,
+		UsageCorrectionLinksTable,
+		UsageMetersTable,
+		UsageReadingsTable,
 		UsersTable,
 		UserGroupsTable,
 		ValueSnapshotsTable,
@@ -1166,6 +1356,7 @@ func init() {
 	LabelTemplatesTable.ForeignKeys[0].RefTable = GroupsTable
 	LabelTemplatesTable.ForeignKeys[1].RefTable = UsersTable
 	MaintenanceEntriesTable.ForeignKeys[0].RefTable = EntitiesTable
+	MeterSegmentsTable.ForeignKeys[0].RefTable = UsageMetersTable
 	NotifiersTable.ForeignKeys[0].RefTable = GroupsTable
 	NotifiersTable.ForeignKeys[1].RefTable = UsersTable
 	PasskeyChallengesTable.ForeignKeys[0].RefTable = UsersTable
@@ -1174,6 +1365,11 @@ func init() {
 	TagsTable.ForeignKeys[0].RefTable = GroupsTable
 	TagsTable.ForeignKeys[1].RefTable = TagsTable
 	TemplateFieldsTable.ForeignKeys[0].RefTable = EntityTemplatesTable
+	UsageCorrectionLinksTable.ForeignKeys[0].RefTable = UsageReadingsTable
+	UsageCorrectionLinksTable.ForeignKeys[1].RefTable = GarageCorrectionsTable
+	UsageMetersTable.ForeignKeys[0].RefTable = EntitiesTable
+	UsageReadingsTable.ForeignKeys[0].RefTable = UsageMetersTable
+	UsageReadingsTable.ForeignKeys[1].RefTable = MeterSegmentsTable
 	UserGroupsTable.ForeignKeys[0].RefTable = UsersTable
 	UserGroupsTable.ForeignKeys[1].RefTable = GroupsTable
 	UserGroupsTable.Annotation = &entsql.Annotation{

@@ -2,6 +2,7 @@ import { useI18n } from "vue-i18n";
 import { toast } from "~/components/ui/sonner";
 import { useDialog } from "~/components/ui/dialog-provider";
 import { DialogID } from "~/components/ui/dialog-provider/utils";
+import { hasGarageDeletionHistory } from "~/lib/garage";
 import { countLocations, needsArchiveChange, runSequentially } from "~/lib/item-selection";
 import { itemWrites } from "~/lib/serial-queue";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
@@ -86,9 +87,7 @@ export function useItemBulkActions() {
         return false;
       }
       const garageHistory = new Set(
-        items
-          .filter((_, i) => (previews[i]?.data?.garageCorrections ?? 0) + (previews[i]?.data?.vehicleProfiles ?? 0) > 0)
-          .map(item => item.id)
+        items.filter((_, i) => hasGarageDeletionHistory(previews[i]?.data)).map(item => item.id)
       );
       const message =
         items.length > 1 || countLocations(items) > 0

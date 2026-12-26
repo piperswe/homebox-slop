@@ -63,6 +63,9 @@ type LabelTemplate func(*sql.Selector)
 // MaintenanceEntry is the predicate function for maintenanceentry builders.
 type MaintenanceEntry func(*sql.Selector)
 
+// MeterSegment is the predicate function for metersegment builders.
+type MeterSegment func(*sql.Selector)
+
 // Notifier is the predicate function for notifier builders.
 type Notifier func(*sql.Selector)
 
@@ -80,6 +83,15 @@ type Tag func(*sql.Selector)
 
 // TemplateField is the predicate function for templatefield builders.
 type TemplateField func(*sql.Selector)
+
+// UsageCorrectionLink is the predicate function for usagecorrectionlink builders.
+type UsageCorrectionLink func(*sql.Selector)
+
+// UsageMeter is the predicate function for usagemeter builders.
+type UsageMeter func(*sql.Selector)
+
+// UsageReading is the predicate function for usagereading builders.
+type UsageReading func(*sql.Selector)
 
 // User is the predicate function for user builders.
 type User func(*sql.Selector)

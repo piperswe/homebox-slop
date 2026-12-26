@@ -2,6 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
+  import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
@@ -260,6 +261,13 @@
         {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
       </p>
 
+      <MeterPanel
+        v-if="detail.profile"
+        :key="`${id}:${detail.lifecycle}`"
+        :item-id="id"
+        :vehicle-unit="detail.profile.capabilities.distanceUnit"
+        show-offline
+      />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
         <ol class="divide-y">

@@ -31,9 +31,8 @@ import (
 )
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
-// Bump this when manifest/file shapes change in incompatible ways and import
-// can no longer round-trip an older export.
-const ExportSchemaVersion = 3
+// Bump this when older importers would omit records or misinterpret the layout.
+const ExportSchemaVersion = usageArchiveVersion
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -146,7 +145,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = []tableSpec{
+var exportTables = append([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -253,7 +252,7 @@ var exportTables = []tableSpec{
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}
+}, usageArchiveTables...)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1077,6 +1076,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	}
 	if err := checkRestoredVehicleItems(ctx, tx, s.dialect, gid); err != nil {
 		return err
+	}
+	if mf.SchemaVersion >= usageArchiveVersion {
+		if err := repo.ValidateRestoredUsage(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore usage history: %w", err)
+		}
 	}
 	// Completion and restored inventory must survive or roll back together.
 	q = rebindPlaceholders("UPDATE exports SET status = 'completed', progress = 100, updated_at = ? WHERE id = ? AND group_id = ? AND status = 'running'", s.dialect)

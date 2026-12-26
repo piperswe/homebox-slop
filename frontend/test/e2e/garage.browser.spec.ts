@@ -191,3 +191,117 @@ test.describe("collection recovery on a mounted Garage page", () => {
     await expect(page.getByRole("link", { name: /Validated collection vehicle/ })).toBeVisible();
   });
 });
+
+test("records a classic rollover and corrects it from the item on a narrow phone", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const { session, headers } = await setupGarage(request);
+  const car = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Five-digit odometer fixture", quantity: 1 },
+  });
+  expect(car.ok()).toBeTruthy();
+  const { id } = await car.json();
+  const enabled = await request.put(`/api/v1/entities/${id}/vehicle`, {
+    headers,
+    data: { kind: "automobile", requestKey: "usage-profile" },
+  });
+  expect(enabled.ok()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}`);
+  const usage = page.getByRole("region", { name: "Usage" });
+  await usage.getByRole("button", { name: "Add meter" }).press("Enter");
+  await usage.getByLabel("Meter name").fill("Odometer");
+  await usage.getByRole("button", { name: "Save", exact: true }).click();
+  await usage.getByRole("button", { name: "Record reading" }).click();
+  await usage.getByLabel("Value shown on the counter").fill("99980");
+  await usage.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(usage.getByText("99,980 mi").first()).toBeVisible();
+
+  await usage.getByRole("button", { name: "Record reading" }).click();
+  await usage.getByLabel("Value shown on the counter").fill("00025");
+  await usage.getByLabel("What happened to the counter?").selectOption("rollover");
+  await usage.getByLabel("Rollover capacity", { exact: true }).fill("100000");
+  await usage.getByRole("button", { name: "Review change" }).click();
+  await expect(usage.getByText("Known accumulated usage at this reading would be 45 mi.")).toBeVisible();
+  await usage.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(usage.getByText("00025 mi", { exact: true })).toBeVisible();
+  await expect(usage.getByText("45 mi", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+
+  await page.goto(`/item/${id}`);
+  const latest = usage.getByRole("listitem").filter({ hasText: "Counter rolled over" });
+  await latest.getByRole("button", { name: "Correct reading" }).click();
+  await usage.getByLabel("Value shown on the counter").fill("00027");
+  await usage.getByLabel("Reason for correction").fill("Checked the original note");
+  await usage.getByRole("button", { name: "Review change" }).click();
+  await expect(usage.getByText("Known accumulated usage at this reading would be 47 mi.")).toBeVisible();
+  await usage.getByRole("button", { name: "Save", exact: true }).click();
+  await latest.getByRole("button", { name: "Correction history" }).click();
+  await expect(latest.getByText("Checked the original note")).toBeVisible();
+  await usage.getByRole("button", { name: "Edit meter" }).click();
+  await usage.getByLabel("Display unit").selectOption("km");
+  await usage.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(usage.getByText("75.639168 km", { exact: true })).toBeVisible();
+  await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toBeVisible();
+
+  const archived = await request.patch(`/api/v1/entities/${id}`, { headers, data: { archived: true } });
+  expect(archived.ok()).toBeTruthy();
+  await page.reload();
+  await expect(usage.getByText("75.639168 km", { exact: true })).toBeVisible();
+  await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toHaveCount(0);
+  await expect(usage.getByRole("button", { name: "Record reading", exact: true })).toHaveCount(0);
+  await expect(usage.getByRole("button", { name: "Record historical reading" })).toBeVisible();
+
+  const active = await request.patch(`/api/v1/entities/${id}`, {
+    headers,
+    data: { archived: false, confirmGarageResume: true },
+  });
+  expect(active.ok()).toBeTruthy();
+  await page.reload();
+  await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toBeVisible();
+});
+
+test("bulk deletion warns and confirms for an ordinary item with meter history", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { session, headers } = await setupGarage(request);
+  const metered = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Fixture generator with meter", quantity: 1 },
+  });
+  const ordinary = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Fixture generator without meter", quantity: 1 },
+  });
+  expect(metered.ok()).toBeTruthy();
+  expect(ordinary.ok()).toBeTruthy();
+  const { id: meteredId } = await metered.json();
+  const { id: ordinaryId } = await ordinary.json();
+  const meter = await request.post(`/api/v1/entities/${meteredId}/meters`, {
+    headers,
+    data: {
+      name: "Engine hours",
+      mode: "counter",
+      dimension: "duration",
+      displayUnit: "h",
+      requestKey: "meter for delete test",
+    },
+  });
+  expect(meter.ok()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto("/search?q=Fixture+generator");
+  const cards = page.getByRole("checkbox", { name: "Select Card" });
+  await expect(cards).toHaveCount(2);
+  await cards.nth(0).click();
+  await cards.nth(1).click();
+  const bar = page.getByRole("region", { name: "Selected items" });
+  await expect(bar).toContainText("2 selected");
+  await bar.getByRole("button", { name: "Delete" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Items with Garage history in this selection: 1.");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  for (const id of [meteredId, ordinaryId]) {
+    await expect.poll(async () => (await request.get(`/api/v1/entities/${id}`, { headers })).status()).toBe(404);
+  }
+});

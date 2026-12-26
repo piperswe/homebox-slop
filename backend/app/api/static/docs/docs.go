@@ -1157,6 +1157,477 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/meters": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List usage meters for an item",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor from the preceding page",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.MeterList"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create a counter or trip meter",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Meter and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.MeterUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.MeterSummary"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/meters/{meterId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Get confirmed readings and estimated usage for one meter",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Meter ID",
+                        "name": "meterId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor from the preceding page",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.UsagePage"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update a meter's display settings or annual use assumption",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Meter ID",
+                        "name": "meterId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Meter, revision and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.MeterUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.MeterSummary"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/meters/{meterId}/readings": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record a confirmed counter observation or trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Meter ID",
+                        "name": "meterId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Observation and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/meters/{meterId}/readings/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview a counter observation or trip before recording it",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Meter ID",
+                        "name": "meterId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Proposed observation",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/meters/{meterId}/readings/{readingId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Correct a confirmed reading and retain the prior value in the audit trail",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Meter ID",
+                        "name": "meterId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reading ID",
+                        "name": "readingId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Corrected observation, revision, reason and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/meters/{meterId}/readings/{readingId}/corrections": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List the corrections to a confirmed reading",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Meter ID",
+                        "name": "meterId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reading ID",
+                        "name": "readingId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor from the preceding page",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingCorrectionPage"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/meters/{meterId}/readings/{readingId}/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview a correction without changing recorded history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Meter ID",
+                        "name": "meterId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reading ID",
+                        "name": "readingId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Proposed correction, revision and reason",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReadingView"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/path": {
             "get": {
                 "security": [
@@ -6772,6 +7243,48 @@ const docTemplate = `{
                 "StatusFailed"
             ]
         },
+        "garage.CounterTransition": {
+            "type": "object",
+            "properties": {
+                "capacity": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kind": {
+                    "$ref": "#/definitions/garage.TransitionKind"
+                },
+                "newStart": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "priorFinal": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "unit": {
+                    "description": "The quantities above use Unit. It remains fixed if the opening reading\nis later corrected to use a different unit.",
+                    "type": "string"
+                }
+            }
+        },
+        "garage.Dimension": {
+            "type": "string",
+            "enum": [
+                "distance",
+                "duration",
+                "cycles",
+                "volume"
+            ],
+            "x-enum-varnames": [
+                "Distance",
+                "Duration",
+                "Cycles",
+                "Volume"
+            ]
+        },
         "garage.Lifecycle": {
             "type": "string",
             "enum": [
@@ -6784,6 +7297,110 @@ const docTemplate = `{
                 "Former",
                 "Archived"
             ]
+        },
+        "garage.MeterMode": {
+            "type": "string",
+            "enum": [
+                "counter",
+                "trips"
+            ],
+            "x-enum-varnames": [
+                "Counter",
+                "Trips"
+            ]
+        },
+        "garage.MeterUnit": {
+            "type": "object",
+            "properties": {
+                "dimension": {
+                    "$ref": "#/definitions/garage.Dimension"
+                },
+                "key": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.TransitionKind": {
+            "type": "string",
+            "enum": [
+                "replacement",
+                "rollover"
+            ],
+            "x-enum-varnames": [
+                "Replacement",
+                "Rollover"
+            ]
+        },
+        "garage.UsageForecast": {
+            "type": "object",
+            "properties": {
+                "annualUse": {
+                    "type": "string"
+                },
+                "asOf": {
+                    "type": "string"
+                },
+                "baselineDate": {
+                    "type": "string"
+                },
+                "basis": {
+                    "type": "string"
+                },
+                "estimatedKnown": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.UsageObservation": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "rawValue": {
+                    "type": "string"
+                },
+                "transition": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CounterTransition"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "tripStart": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsagePoint"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.UsagePoint": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "time": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
         },
         "garage.VehicleCapabilities": {
             "type": "object",
@@ -7325,6 +7942,12 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "maintenanceEntries": {
+                    "type": "integer"
+                },
+                "usageMeters": {
+                    "type": "integer"
+                },
+                "usageReadings": {
                     "type": "integer"
                 },
                 "vehicleProfiles": {
@@ -8873,6 +9496,117 @@ const docTemplate = `{
                 "MaintenanceFilterStatusBoth"
             ]
         },
+        "repo.MeterList": {
+            "type": "object",
+            "properties": {
+                "canWrite": {
+                    "type": "boolean"
+                },
+                "eligible": {
+                    "type": "boolean"
+                },
+                "entityId": {
+                    "type": "string"
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
+                },
+                "meters": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.MeterSummary"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "timeZone": {
+                    "type": "string"
+                },
+                "today": {
+                    "type": "string"
+                },
+                "units": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.MeterUnit"
+                    }
+                }
+            }
+        },
+        "repo.MeterSummary": {
+            "type": "object",
+            "properties": {
+                "annualUse": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "dimension": {
+                    "$ref": "#/definitions/garage.Dimension"
+                },
+                "displayUnit": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "mode": {
+                    "$ref": "#/definitions/garage.MeterMode"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "primary": {
+                    "type": "boolean"
+                },
+                "priorKnown": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.MeterUpdate": {
+            "type": "object",
+            "properties": {
+                "annualUse": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "dimension": {
+                    "$ref": "#/definitions/garage.Dimension"
+                },
+                "displayUnit": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "mode": {
+                    "$ref": "#/definitions/garage.MeterMode"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "primary": {
+                    "type": "boolean"
+                },
+                "priorKnown": {
+                    "type": "boolean"
+                },
+                "requestKey": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.NotifierCreate": {
             "type": "object",
             "required": [
@@ -9002,6 +9736,149 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ReadingCorrection": {
+            "type": "object",
+            "properties": {
+                "actor": {
+                    "type": "string"
+                },
+                "after": {
+                    "$ref": "#/definitions/garage.UsageObservation"
+                },
+                "at": {
+                    "type": "string"
+                },
+                "before": {
+                    "$ref": "#/definitions/garage.UsageObservation"
+                },
+                "historical": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ReadingCorrectionPage": {
+            "type": "object",
+            "properties": {
+                "corrections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ReadingCorrection"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ReadingUpdate": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "rawValue": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "sourceKey": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "transition": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CounterTransition"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "tripStart": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsagePoint"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ReadingView": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "display": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "known": {
+                    "type": "string"
+                },
+                "lifetime": {
+                    "type": "boolean"
+                },
+                "rawValue": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "segmentId": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "transition": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CounterTransition"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "tripStart": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsagePoint"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "unit": {
                     "type": "string"
                 }
             }
@@ -9247,6 +10124,55 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.UsagePage": {
+            "type": "object",
+            "properties": {
+                "entityId": {
+                    "type": "string"
+                },
+                "forecast": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsageForecast"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "latest": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ReadingView"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
+                },
+                "meter": {
+                    "$ref": "#/definitions/repo.MeterSummary"
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "readings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ReadingView"
+                    }
+                },
+                "stale": {
+                    "type": "boolean"
                 }
             }
         },

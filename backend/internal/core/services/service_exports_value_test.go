@@ -239,7 +239,7 @@ func legacyImportZip(t *testing.T, ctx context.Context, key string, gid uuid.UUI
 	t.Helper()
 	return rewrittenImportZip(t, ctx, key, gid, func(zw *zip.Writer, name string, data []byte) {
 		switch name {
-		case "value_snapshots.json", "garage_corrections.json", "vehicle_profiles.json":
+		case "value_snapshots.json", "garage_corrections.json", "vehicle_profiles.json", "usage_meters.json", "meter_segments.json", "usage_readings.json", "usage_correction_links.json":
 			return
 		case manifestFile:
 			var manifest Manifest
@@ -249,6 +249,9 @@ func legacyImportZip(t *testing.T, ctx context.Context, key string, gid uuid.UUI
 			manifest.SourceCurrency = ""
 			delete(manifest.Counts, "garage_corrections")
 			delete(manifest.Counts, "vehicle_profiles")
+			for _, spec := range usageArchiveTables {
+				delete(manifest.Counts, spec.name)
+			}
 			delete(manifest.Counts, "value_snapshots")
 			var err error
 			data, err = json.Marshal(manifest)
