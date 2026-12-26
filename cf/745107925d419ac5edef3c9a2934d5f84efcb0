@@ -5,6 +5,8 @@ backend/app/api/vehicles_test.go
   s_0f7aae3c98971b::t_b38662b05e10ce 106,108-109,129,133
   s_0f7aae3c98971b::t_5f5753010fec88 17-23,25-28,32,127
   s_0f7aae3c98971b::t_2c4e3070607d83 24
+  s_0f7aae3c98971b::t_ca169c386e1c0b 35-36,110,115-122
+  s_0f7aae3c98971b::t_1a4207707c908c 98-100,102-105
 backend/internal/core/services/service_garage_test.go
   s_0f7aae3c98971b::t_f6e999f32f33bd 248,315-318,321-324,326,328-341,470,472
   s_0f7aae3c98971b::t_b0ef77810aa6ef 327
@@ -31,6 +33,7 @@ backend/internal/core/services/service_exports_value_test.go
 backend/internal/data/repo/repo_garage.go
   s_0f7aae3c98971b::t_4f387385a2578e 166-168,171,261-270,279
   s_0f7aae3c98971b::t_9a1dc92bf61045 20
+  s_0f7aae3c98971b::t_2be9414949cacb 163-165,169-170
 frontend/test/e2e/garage.browser.spec.ts
   s_0f7aae3c98971b::t_b38662b05e10ce 1-21,23-59,61-87,89,91-115,117-136
   s_0f7aae3c98971b::t_b0ef77810aa6ef 88,90
@@ -59,6 +62,8 @@ backend/internal/data/repo/repo_entities.go
   s_0f7aae3c98971b::t_08e2cabf5fef73 543-547,1866,1878-1881
   s_0f7aae3c98971b::t_4c49896a0266b8 2083,2087
   s_fac49232d13a5d::t_6733460cda44a8 159,161,165,173-180
+  s_0f7aae3c98971b::t_2be9414949cacb 1882-1883,2084,2448-2451
+  s_0f7aae3c98971b::t_ca169c386e1c0b 2085-2086
 backend/internal/data/migrations/postgres/20261231000001_vehicle_profiles.sql
   s_0f7aae3c98971b::t_3549656e1e22c0 1-32
 backend/internal/data/repo/repo_maintenance_entry.go
@@ -88,6 +93,7 @@ backend/internal/mcp/tools/index.go
 docs/src/content/docs/en/advanced/garage-foundation.mdx
   s_0f7aae3c98971b::t_df5ca21b21c949 6,10-21,31
   s_0f7aae3c98971b::t_cb351041abdfab 2
+  s_0f7aae3c98971b::t_2be9414949cacb 26
 backend/internal/core/services/service_exports.go
   s_0f7aae3c98971b::t_08e2cabf5fef73 36,238-244,1003-1005,1045-1055,1091,1093-1099,1105-1122
 backend/internal/core/services/service_vehicles.go
@@ -108,6 +114,7 @@ backend/internal/data/repo/repo_vehicles.go
   s_0f7aae3c98971b::t_4c49896a0266b8 392,395-403,405-413
   s_0f7aae3c98971b::t_4f387385a2578e 1-24,32-38,41-47,49-59,67-76,83-87,89-96,101-103,105-115,123-391
   s_0f7aae3c98971b::t_5258a64ee4d6cd 39-40,48,60-66,81,88,97-100,104,116-121,394
+  s_0f7aae3c98971b::t_2be9414949cacb 393,404
 frontend/nuxt.config.ts
   s_0f7aae3c98971b::t_dd92b70d66b99a 5,108-109,122-127
 docs/superpowers/plans/2026-12-25-garage.md
@@ -173,6 +180,8 @@ docs/public/api/swagger-2.0.yaml
   s_356ac45dbcdf2b::t_ab2aab273c8c74 1459-1549,1856-1857,2029-2032,2400-2403,3375-3585,4725-4803,4982-5038
 frontend/test/config.ts
   s_0f7aae3c98971b::t_8d5fce50c99a74 1
+backend/app/api/handlers/v1/helpers.go
+  s_0f7aae3c98971b::t_2be9414949cacb 212
 ---
 {
   "schema_version": "authorship/3.0.0",
