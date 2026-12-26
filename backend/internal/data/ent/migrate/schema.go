@@ -100,6 +100,32 @@ var (
 			},
 		},
 	}
+	// AttachmentExportPinsColumns holds the columns for the "attachment_export_pins" table.
+	AttachmentExportPinsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "expires_at", Type: field.TypeTime},
+	}
+	// AttachmentExportPinsTable holds the schema information for the "attachment_export_pins" table.
+	AttachmentExportPinsTable = &schema.Table{
+		Name:       "attachment_export_pins",
+		Columns:    AttachmentExportPinsColumns,
+		PrimaryKey: []*schema.Column{AttachmentExportPinsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attachmentexportpin_group_id_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentExportPinsColumns[3], AttachmentExportPinsColumns[4]},
+			},
+			{
+				Name:    "attachmentexportpin_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentExportPinsColumns[4]},
+			},
+		},
+	}
 	// AuthRolesColumns holds the columns for the "auth_roles" table.
 	AuthRolesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -1035,6 +1061,7 @@ var (
 		APIKeysTable,
 		AttachmentsTable,
 		AttachmentCleanupJobsTable,
+		AttachmentExportPinsTable,
 		AuthRolesTable,
 		AuthTokensTable,
 		EntitiesTable,

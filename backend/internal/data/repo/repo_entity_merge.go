@@ -84,7 +84,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	result.Preview = previewEntityMerge(source, target, opts)
 
 	documents, err := tx.Entity.Query().Where(entity.ID(source.ID), scope).
-		QueryAttachments().WithThumbnail().All(ctx)
+		QueryAttachments().WithThumbnail(WithThumbnailRelationships).All(ctx)
 	if err != nil {
 		return result, err
 	}
@@ -264,7 +264,11 @@ func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, g
 		if file.Type == attachment.TypeThumbnail || existing[file.Path] {
 			continue
 		}
-		if !isExternalLink(file.MimeType) {
+		if isExternalLink(file.MimeType) {
+			if _, ok := ParseExternalAttachmentURL(file.Path); !ok || file.Edges.Thumbnail != nil {
+				return 0, ErrInvalidAttachmentReference
+			}
+		} else {
 			if bucket == nil {
 				bucket, err = blob.OpenBucket(ctx, r.GetConnString())
 				if err != nil {
@@ -300,10 +304,11 @@ func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, g
 
 func (r *AttachmentRepo) validateMergeEvidence(ctx context.Context, bucket *blob.Bucket, gid uuid.UUID, file *ent.Attachment, maxBytes int64) error {
 	check := func(file *ent.Attachment) error {
-		if !strings.HasPrefix(normalizePath(file.Path), gid.String()+"/documents/") {
-			return fmt.Errorf("attachment %s is outside the collection's storage", file.ID)
+		key, err := r.AttachmentBlobKey(gid, file.Path, file.MimeType)
+		if err != nil {
+			return fmt.Errorf("read attachment %s for merge: %w", file.ID, err)
 		}
-		a, err := bucket.Attributes(ctx, r.fullPath(file.Path))
+		a, err := bucket.Attributes(ctx, key)
 		if err != nil {
 			return fmt.Errorf("read attachment %s for merge: %w", file.ID, err)
 		}
@@ -316,7 +321,11 @@ func (r *AttachmentRepo) validateMergeEvidence(ctx context.Context, bucket *blob
 		return err
 	}
 	if file.Edges.Thumbnail != nil {
-		return check(file.Edges.Thumbnail)
+		thumb, err := AttachmentThumbnail(gid, file)
+		if err != nil {
+			return err
+		}
+		return check(thumb)
 	}
 	return nil
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/hay-kot/httpkit/server"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
@@ -155,9 +156,11 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 //	@Summary	Get Entity Attachment
 //	@Tags		Entities Attachments
 //	@Produce	application/octet-stream
-//	@Param		id				path	string	true	"Entity ID"
-//	@Param		attachment_id	path	string	true	"Attachment ID"
-//	@Success	200				{file}	file
+//	@Param		id				path		string	true	"Entity ID"
+//	@Param		attachment_id	path		string	true	"Attachment ID"
+//	@Success	200				{file}		file
+//	@Failure	404				{object}	validate.ErrorResponse
+//	@Failure	422				{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/attachments/{attachment_id} [GET]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentGet() errchain.HandlerFunc {
@@ -222,10 +225,13 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		getCtx, getSpan := startEntityCtrlSpan(spanCtx, "controller.V1.handleEntityAttachmentsHandler.get")
 		defer getSpan.End()
 
-		doc, err := ctrl.svc.Entities.AttachmentPath(getCtx, ctx.GID, attachmentID)
+		doc, err := ctrl.repo.Attachments.GetForEntity(getCtx, ctx.GID, ID, attachmentID)
 		if err != nil {
 			recordCtrlSpanError(getSpan, err)
 			recordCtrlSpanError(span, err)
+			if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+				return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
+			}
 			log.Err(err).Msg("failed to get attachment path")
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
@@ -235,8 +241,8 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 			attribute.String("attachment.title", doc.Title),
 		)
 
-		if doc.MimeType == repo.MimeTypeLinkURL {
-			parsed, ok := parseExternalHTTPURL(doc.Path)
+		if repo.IsExternalAttachment(doc.MimeType) {
+			parsed, ok := repo.ParseExternalAttachmentURL(doc.Path)
 			if !ok {
 				err = errors.New("invalid external URL attachment")
 				recordCtrlSpanError(getSpan, err)
@@ -246,6 +252,11 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 
 			http.Redirect(w, r, parsed.String(), http.StatusFound)
 			return nil
+		}
+
+		key, err := ctrl.repo.Attachments.AttachmentBlobKey(ctx.GID, doc.Path, doc.MimeType)
+		if err != nil {
+			return validate.NewRequestError(errors.New("attachment unavailable"), http.StatusNotFound)
 		}
 
 		bucketCtx, bucketSpan := startEntityCtrlSpan(getCtx, "controller.V1.handleEntityAttachmentsHandler.openBucket")
@@ -261,7 +272,7 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 		bucketSpan.End()
 
 		readerCtx, readerSpan := startEntityCtrlSpan(getCtx, "controller.V1.handleEntityAttachmentsHandler.openReader")
-		file, err := bucket.NewReader(readerCtx, ctrl.repo.Attachments.GetFullPath(doc.Path), nil)
+		file, err := bucket.NewReader(readerCtx, key, nil)
 		if err != nil {
 			recordCtrlSpanError(readerSpan, err)
 			readerSpan.End()

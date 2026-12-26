@@ -250,3 +250,58 @@ func TestGarageMCPMergeRollsBackLateFailure(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "bytes", string(data))
 }
+
+func TestGarageSelectedAttachmentDownload(t *testing.T) {
+	o := newContactOwner(t)
+	ctx := context.Background()
+	item := o.item("Thumbnail owner", uuid.Nil)
+	anotherItem := o.item("Another item", uuid.Nil)
+	original, err := o.a.repos.Attachments.Create(ctx, item, repo.ItemCreateAttachment{
+		Title: "Synthetic manual", Content: strings.NewReader("original evidence"),
+	}, attachment.TypeManual, false)
+	require.NoError(t, err)
+	linkURL := "https://example.test/manual#brakes"
+	link, err := o.a.repos.Attachments.CreateExternalLink(ctx, item, linkURL, "External link", repo.MimeTypeLinkURL, attachment.TypeManual)
+	require.NoError(t, err)
+	validPath, _ := o.a.repos.Attachments.ComputeContentPath(o.gid, []byte("synthetic thumbnail"))
+	bucket, err := blob.OpenBucket(ctx, o.a.repos.Attachments.GetConnString())
+	require.NoError(t, err)
+	defer func() { _ = bucket.Close() }()
+	require.NoError(t, bucket.WriteAll(ctx, o.a.repos.Attachments.GetFullPath(validPath), []byte("synthetic thumbnail"), nil))
+	thumb, err := o.a.db.Attachment.Create().SetType(attachment.TypeThumbnail).SetMimeType("image/webp").SetPath(validPath).Save(ctx)
+	require.NoError(t, err)
+	require.NoError(t, o.a.db.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(ctx))
+
+	mode := map[string]any{"id": original.ID, "itemId": item, "mode": "thumbnail", "encoding": "base64"}
+	require.Contains(t, o.ok("attachments_get", mode), "c3ludGhldGljIHRodW1ibmFpbA==")
+	download := func(owner, id uuid.UUID) *httptest.ResponseRecorder {
+		return garageRequest(o, o.token, http.MethodGet, "/entities/"+owner.String()+"/attachments/"+id.String(), "", nil)
+	}
+	valid := download(item, thumb.ID)
+	require.Equal(t, http.StatusOK, valid.Code, valid.Body.String())
+	require.Equal(t, "synthetic thumbnail", valid.Body.String())
+	require.Equal(t, http.StatusNotFound, download(anotherItem, thumb.ID).Code)
+	redirect := download(item, link.ID)
+	require.Equal(t, http.StatusFound, redirect.Code)
+	require.Equal(t, linkURL, redirect.Header().Get("Location"))
+
+	for _, tc := range []struct{ name, path, mimeType string }{
+		{"external MIME on the selected thumbnail", validPath, "Link/URL; charset=utf-8"},
+		{"path outside the collection document namespace", uuid.NewString() + "/documents/thumbnail", "image/webp"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, o.a.db.Attachment.UpdateOneID(thumb.ID).SetPath(tc.path).SetMimeType(tc.mimeType).Exec(ctx))
+			out, isError := o.callAs(o.token, "attachments_get", mode)
+			require.True(t, isError, out)
+			require.Contains(t, out, repo.ErrInvalidAttachmentReference.Error())
+			require.NotContains(t, out, "dataBase64")
+			require.Equal(t, http.StatusNotFound, download(item, thumb.ID).Code)
+		})
+	}
+
+	require.NoError(t, o.a.db.Attachment.UpdateOneID(original.ID).SetPath(uuid.NewString()+"/documents/manual").Exec(ctx))
+	out, isError := o.callAs(o.token, "attachments_get", map[string]any{"id": original.ID, "mode": "original", "encoding": "base64"})
+	require.True(t, isError, out)
+	require.Contains(t, out, repo.ErrInvalidAttachmentReference.Error())
+	require.Equal(t, http.StatusNotFound, download(item, original.ID).Code)
+}

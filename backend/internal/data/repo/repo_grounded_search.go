@@ -67,7 +67,7 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 	// The limit is explicit: if a very large group exceeds it, fail the visual
 	// stage rather than silently treating one UUID-sorted prefix as the index.
 	rows, err := qb.Clone().Where(entity.HasAttachmentsWith(attachment.TypeEQ(attachment.TypePhoto))).Order(ent.Asc("id")).Limit(maxVisualCandidates + 1).WithAttachments(func(aq *ent.AttachmentQuery) {
-		aq.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Desc("primary"), ent.Asc("id")).WithThumbnail()
+		aq.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Desc("primary"), ent.Asc("id")).WithThumbnail(WithThumbnailRelationships)
 	}).All(ctx)
 	if err != nil {
 		return nil, err
@@ -83,7 +83,7 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 		}
 		defer func() { _ = bucket.Close() }()
 	}
-	jobs, err := groundedPhotoJobs(rows)
+	jobs, err := groundedPhotoJobs(gid, rows)
 	if err != nil {
 		return nil, err
 	}
@@ -147,16 +147,13 @@ type groundedPhotoResult struct {
 	err    error
 }
 
-func groundedPhotoJobs(rows []*ent.Entity) ([]groundedPhotoJob, error) {
+func groundedPhotoJobs(gid uuid.UUID, rows []*ent.Entity) ([]groundedPhotoJob, error) {
 	var jobs []groundedPhotoJob
 	for _, row := range rows {
 		// Use primary plus at most two identity-grounded alternate views.
 		for _, original := range row.Edges.Attachments[:min(3, len(row.Edges.Attachments))] {
-			a := original
-			if thumb := original.Edges.Thumbnail; thumb != nil {
-				a = thumb
-			}
-			if a.Path == "" || a.MimeType == MimeTypeLinkURL {
+			a, ok := photoBlobAttachment(gid, original)
+			if !ok {
 				continue
 			}
 			if len(jobs) == maxVisualCandidates {

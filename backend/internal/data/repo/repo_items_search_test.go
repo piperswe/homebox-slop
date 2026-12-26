@@ -214,21 +214,22 @@ func TestQueryByGroup_MatchAllTags(t *testing.T) {
 }
 
 func TestPhotoWarmupReservesFallbackWithinCandidateBudget(t *testing.T) {
-	first, second := uuid.New(), uuid.New()
+	gid, first, second := uuid.New(), uuid.New(), uuid.New()
+	firstPath, secondPath := gid.String()+"/documents/first.png", gid.String()+"/documents/second.png"
 	rows := []*ent.Entity{
-		{ID: first, Edges: ent.EntityEdges{Attachments: []*ent.Attachment{{Path: "first.png"}}}},
-		{ID: second, Edges: ent.EntityEdges{Attachments: []*ent.Attachment{{Path: "second.png"}}}},
+		{ID: first, Edges: ent.EntityEdges{Attachments: []*ent.Attachment{{Path: firstPath}}}},
+		{ID: second, Edges: ent.EntityEdges{Attachments: []*ent.Attachment{{Path: secondPath}}}},
 	}
-	scan := photoVectorScan{identities: map[uuid.UUID]string{first: "first item", second: "second item"}}
+	scan := photoVectorScan{gid: gid, identities: map[uuid.UUID]string{first: "first item", second: "second item"}}
 	jobs, planned := scan.planJobs(rows, 3, 4)
 	require.Equal(t, 1, planned)
-	require.Equal(t, []photoVectorJob{{id: first, paths: []string{"first.png"}, budget: 2}}, jobs)
+	require.Equal(t, []photoVectorJob{{id: first, paths: []string{firstPath}, budget: 2}}, jobs)
 
 	// If the first photo is usable, its unspent fallback slot goes to
 	// the second entity. Otherwise the second entity can only try its photo.
 	jobs, planned = scan.planJobs(rows[planned:], 2, 4)
 	require.Equal(t, 1, planned)
-	require.Equal(t, []photoVectorJob{{id: second, paths: []string{"second.png"}, budget: 2}}, jobs)
+	require.Equal(t, []photoVectorJob{{id: second, paths: []string{secondPath}, budget: 2}}, jobs)
 	jobs, _ = scan.planJobs(rows[1:], 1, 4)
-	require.Equal(t, []photoVectorJob{{id: second, paths: []string{"second.png"}, budget: 1}}, jobs)
+	require.Equal(t, []photoVectorJob{{id: second, paths: []string{secondPath}, budget: 1}}, jobs)
 }

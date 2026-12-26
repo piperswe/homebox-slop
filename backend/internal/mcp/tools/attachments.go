@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
-	"net/url"
 	"slices"
 	"strings"
 
@@ -80,15 +79,15 @@ func normalizeMIME(raw string) string {
 	return m
 }
 
-func isExternalAttachmentMIME(mimeType string) bool {
-	return normalizeMIME(mimeType) == repo.MimeTypeLinkURL
-}
-
-func statAttachmentSize(ctx context.Context, env *Env, bucket *blob.Bucket, relPath string) *int64 {
-	if bucket == nil || relPath == "" {
+func statAttachmentSize(ctx context.Context, env *Env, bucket *blob.Bucket, gid uuid.UUID, relPath, mimeType string) *int64 {
+	if bucket == nil {
 		return nil
 	}
-	attrs, err := bucket.Attributes(ctx, env.Repos.Attachments.GetFullPath(relPath))
+	key, err := env.Repos.Attachments.AttachmentBlobKey(gid, relPath, mimeType)
+	if err != nil {
+		return nil
+	}
+	attrs, err := bucket.Attributes(ctx, key)
 	if err != nil {
 		return nil
 	}
@@ -96,8 +95,8 @@ func statAttachmentSize(ctx context.Context, env *Env, bucket *blob.Bucket, relP
 	return &sz
 }
 
-func buildAttachmentInfo(ctx context.Context, env *Env, bucket *blob.Bucket, entityID uuid.UUID, a repo.ItemAttachment) attachmentInfo {
-	isLink := isExternalAttachmentMIME(a.MimeType)
+func buildAttachmentInfo(ctx context.Context, env *Env, bucket *blob.Bucket, gid, entityID uuid.UUID, a repo.ItemAttachment) attachmentInfo {
+	isLink := repo.IsExternalAttachment(a.MimeType)
 	info := attachmentInfo{
 		ID:             a.ID.String(),
 		EntityID:       entityID.String(),
@@ -110,9 +109,11 @@ func buildAttachmentInfo(ctx context.Context, env *Env, bucket *blob.Bucket, ent
 		UpdatedAt:      a.UpdatedAt.UTC().Format("2006-01-02T15:04:05.999999999Z"),
 	}
 	if isLink {
-		info.ExternalURL = a.Path
+		if u, ok := repo.ParseExternalAttachmentURL(a.Path); ok {
+			info.ExternalURL = u.String()
+		}
 	} else {
-		info.SizeBytes = statAttachmentSize(ctx, env, bucket, a.Path)
+		info.SizeBytes = statAttachmentSize(ctx, env, bucket, gid, a.Path, a.MimeType)
 	}
 	if a.Thumbnail != nil && a.Thumbnail.ID != uuid.Nil {
 		info.ThumbnailID = a.Thumbnail.ID.String()
@@ -120,8 +121,8 @@ func buildAttachmentInfo(ctx context.Context, env *Env, bucket *blob.Bucket, ent
 	return info
 }
 
-func buildAttachmentInfoFromEnt(ctx context.Context, env *Env, bucket *blob.Bucket, entityID uuid.UUID, a *ent.Attachment) attachmentInfo {
-	return buildAttachmentInfo(ctx, env, bucket, entityID, repo.ItemAttachment{
+func buildAttachmentInfoFromEnt(ctx context.Context, env *Env, bucket *blob.Bucket, gid, entityID uuid.UUID, a *ent.Attachment) attachmentInfo {
+	return buildAttachmentInfo(ctx, env, bucket, gid, entityID, repo.ItemAttachment{
 		ID:        a.ID,
 		CreatedAt: a.CreatedAt,
 		UpdatedAt: a.UpdatedAt,
@@ -134,14 +135,17 @@ func buildAttachmentInfoFromEnt(ctx context.Context, env *Env, bucket *blob.Buck
 	})
 }
 
-func readAttachmentBlob(ctx context.Context, env *Env, relPath string, maxBytes int64) ([]byte, error) {
+func readAttachmentBlob(ctx context.Context, env *Env, gid uuid.UUID, att *ent.Attachment, maxBytes int64) ([]byte, error) {
+	fullPath, err := env.Repos.Attachments.AttachmentBlobKey(gid, att.Path, att.MimeType)
+	if err != nil {
+		return nil, err
+	}
 	bucket, err := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = bucket.Close() }()
 
-	fullPath := env.Repos.Attachments.GetFullPath(relPath)
 	if attrs, err := bucket.Attributes(ctx, fullPath); err == nil && maxBytes > 0 && attrs.Size > maxBytes {
 		return nil, NewStructuredError(
 			"payload_too_large",
@@ -272,7 +276,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					if !includeThumbs && a.Type == attachment.TypeThumbnail.String() {
 						continue
 					}
-					list = append(list, buildAttachmentInfo(ctx, env, bucket, itemID, a))
+					list = append(list, buildAttachmentInfo(ctx, env, bucket, sc.GID, itemID, a))
 				}
 				return map[string]any{
 					keyItemID:     itemID.String(),
@@ -308,16 +312,13 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 						return nil, NewStructuredError(errCodeValidation, err.Error())
 					}
 				}
-				att, err := env.Services.Entities.AttachmentPath(ctx, sc.GID, attID)
+				att, err := env.Repos.Attachments.GetForEntity(ctx, sc.GID, checkItemID, attID)
 				if err != nil {
 					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s not found", attID))
 				}
-				var entityID uuid.UUID
+				entityID := checkItemID
 				if att.Edges.Entity != nil {
 					entityID = att.Edges.Entity.ID
-				}
-				if checkItemID != uuid.Nil && entityID != checkItemID {
-					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s does not belong to item %s", attID, checkItemID))
 				}
 
 				mode, _ := getString(args, "mode")
@@ -333,7 +334,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if bErr == nil {
 					defer func() { _ = bucket.Close() }()
 				}
-				meta := buildAttachmentInfoFromEnt(ctx, env, bucket, entityID, att)
+				meta := buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, entityID, att)
 
 				if mode == "metadata_only" || meta.IsExternalLink {
 					return map[string]any{
@@ -346,7 +347,10 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				usedMode := "original"
 				if mode == "thumbnail" {
 					if att.Edges.Thumbnail != nil && att.Edges.Thumbnail.ID != uuid.Nil {
-						targetAtt = att.Edges.Thumbnail
+						targetAtt, err = repo.AttachmentThumbnail(sc.GID, att)
+						if err != nil {
+							return nil, err
+						}
 						usedMode = "thumbnail"
 					} else {
 						mime := normalizeMIME(att.MimeType)
@@ -361,7 +365,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					}
 				}
 
-				data, err := readAttachmentBlob(ctx, env, targetAtt.Path, env.maxInlineAttachmentBytes())
+				data, err := readAttachmentBlob(ctx, env, sc.GID, targetAtt, env.maxInlineAttachmentBytes())
 				if err != nil {
 					return nil, err
 				}
@@ -462,7 +466,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 						return map[string]any{
 							"deduplicated":    true,
 							"sha256":          shaHex,
-							attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, itemID, existing),
+							attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, existing),
 						}, nil
 					}
 				}
@@ -483,7 +487,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				return map[string]any{
 					"deduplicated":    false,
 					"sha256":          shaHex,
-					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, itemID, created),
+					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, created),
 				}, nil
 			},
 		},
@@ -508,8 +512,8 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
 				rawURL, _ := getString(args, "url")
-				u, err := url.Parse(strings.TrimSpace(rawURL))
-				if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				u, ok := repo.ParseExternalAttachmentURL(rawURL)
+				if !ok {
 					return nil, NewStructuredError(errCodeValidation, "url must be a valid http:// or https:// URL")
 				}
 				title, _ := getString(args, "title")
@@ -589,7 +593,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					defer func() { _ = bucket.Close() }()
 				}
 				return map[string]any{
-					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, itemID, updated),
+					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, updated),
 				}, nil
 			},
 		},
@@ -671,7 +675,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				return map[string]any{
 					"replacedId":      oldID.String(),
 					"sha256":          hex.EncodeToString(sum[:]),
-					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, itemID, newAtt),
+					attTypeAttachment: buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, newAtt),
 				}, nil
 			},
 		},

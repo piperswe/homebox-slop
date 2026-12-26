@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -38,7 +38,10 @@ const ExportSchemaVersion = 2
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
 // FK/scope reference that points back at it.
-const entitiesTable = "entities"
+const (
+	entitiesTable    = "entities"
+	attachmentsTable = "attachments"
+)
 
 // Pubsub topic names used by the export and import workers.
 const (
@@ -200,14 +203,14 @@ var exportTables = []tableSpec{
 		// have entity_attachments=NULL and are linked only via
 		// attachment_thumbnail on the parent). Each ? is the same gid;
 		// dumpTable/wipeGroup expand based on placeholder count.
-		name: "attachments",
+		name: attachmentsTable,
 		scope: "entity_attachments IN (SELECT id FROM entities WHERE group_entities = ?)" +
 			" OR id IN (SELECT attachment_thumbnail FROM attachments" +
 			" WHERE attachment_thumbnail IS NOT NULL" +
 			" AND entity_attachments IN (SELECT id FROM entities WHERE group_entities = ?))",
 		pkCol:     "id",
 		fkCols:    map[string]string{"entity_attachments": entitiesTable},
-		deferCols: map[string]string{"attachment_thumbnail": "attachments"},
+		deferCols: map[string]string{"attachment_thumbnail": attachmentsTable},
 	},
 	{
 		name:   "tag_entities",
@@ -464,6 +467,8 @@ func collectionExportPath(gid, exportID uuid.UUID) string {
 // table to JSON, copy attachment blobs, write manifest, upload to blob
 // storage. Returns the blob key and total size.
 func (s *ExportService) buildArtifact(ctx context.Context, exportID, gid uuid.UUID) (string, int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, exportRunTimeout)
+	defer cancel()
 	tmp, err := os.CreateTemp("", fmt.Sprintf("homebox-export-%s-*.zip", exportID))
 	if err != nil {
 		return "", 0, fmt.Errorf("create temp file: %w", err)
@@ -532,12 +537,55 @@ func (s *ExportService) buildArtifact(ctx context.Context, exportID, gid uuid.UU
 	return artifactPath, size, nil
 }
 
+const storageLeaseGrace = 5 * time.Minute
+
 func (s *ExportService) writeArchiveSnapshot(ctx context.Context, zw *zip.Writer, gid uuid.UUID) (Manifest, error) {
-	tx, release, err := repo.AttachmentSnapshot(ctx, s.db.Sql(), s.dialect)
+	deadline, _ := ctx.Deadline()
+	release, err := s.repos.Attachments.PinExportAttachments(ctx, gid, deadline.Add(storageLeaseGrace))
 	if err != nil {
-		return Manifest{}, fmt.Errorf("start export snapshot: %w", err)
+		return Manifest{}, fmt.Errorf("pin export attachments: %w", err)
 	}
 	defer release()
+
+	spool, err := os.MkdirTemp("", "homebox-export-tables-*")
+	if err != nil {
+		return Manifest{}, err
+	}
+	defer func() { _ = os.RemoveAll(spool) }()
+	mf, evidence, err := s.dumpArchiveSnapshot(ctx, spool, gid)
+	if err != nil {
+		return Manifest{}, err
+	}
+
+	for _, spec := range exportTables {
+		name := spec.name + ".json"
+		if err := writeZipTable(zw, spool, name); err != nil {
+			return Manifest{}, fmt.Errorf("archive %s: %w", name, err)
+		}
+	}
+	if err := s.copyAttachmentBlobs(ctx, zw, gid, evidence); err != nil {
+		return Manifest{}, fmt.Errorf("copy attachments: %w", err)
+	}
+	return mf, nil
+}
+
+type exportEvidence struct {
+	id, path, mimeType string
+}
+
+// The durable collection pin is already committed. Use a read-only snapshot
+// while spooling metadata, then release even a one-connection SQLite pool
+// before ZIP compression or cloud storage reads.
+func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, gid uuid.UUID) (Manifest, []exportEvidence, error) {
+	opts := &sql.TxOptions{ReadOnly: true}
+	if s.dialect == config.DriverPostgres {
+		opts.Isolation = sql.LevelRepeatableRead
+	}
+	tx, err := s.db.Sql().BeginTx(ctx, opts)
+	if err != nil {
+		return Manifest{}, nil, fmt.Errorf("start export snapshot: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
 
 	settings := GarageArchiveSettings{}
 	mf := Manifest{
@@ -546,17 +594,17 @@ func (s *ExportService) writeArchiveSnapshot(ctx context.Context, zw *zip.Writer
 	}
 	q := rebindPlaceholders("SELECT currency, garage_enabled, garage_time_zone FROM groups WHERE id = ?", s.dialect)
 	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&mf.SourceCurrency, &settings.Enabled, &settings.TimeZone); err != nil {
-		return Manifest{}, err
+		return Manifest{}, nil, err
 	}
 	mf.SourceCurrency = strings.ToUpper(mf.SourceCurrency)
 
-	var evidence []map[string]any
+	var evidence []exportEvidence
 	for _, spec := range exportTables {
 		rows := []map[string]any{}
 		if !spec.omitFromExport {
 			rows, err = dumpTable(ctx, tx, s.dialect, spec, gid)
 			if err != nil {
-				return Manifest{}, fmt.Errorf("dump %s: %w", spec.name, err)
+				return Manifest{}, nil, fmt.Errorf("dump %s: %w", spec.name, err)
 			}
 		}
 		for _, row := range rows {
@@ -565,33 +613,44 @@ func (s *ExportService) writeArchiveSnapshot(ctx context.Context, zw *zip.Writer
 			}
 		}
 		mf.Counts[spec.name] = len(rows)
-		w, err := zw.Create(spec.name + ".json")
-		if err != nil {
-			return Manifest{}, err
+		if err := spoolZipTable(spool, spec.name+".json", rows); err != nil {
+			return Manifest{}, nil, fmt.Errorf("spool %s: %w", spec.name, err)
 		}
-		if err := json.NewEncoder(w).Encode(rows); err != nil {
-			return Manifest{}, fmt.Errorf("write %s: %w", spec.name, err)
-		}
-		if spec.name == "attachments" {
-			evidence = rows
+		if spec.name == attachmentsTable {
+			evidence, err = collectExportEvidence(rows)
+			if err != nil {
+				return Manifest{}, nil, err
+			}
 		}
 	}
-	if err := s.copyAttachmentBlobs(ctx, zw, evidence); err != nil {
-		return Manifest{}, fmt.Errorf("copy attachments: %w", err)
-	}
-	return mf, nil
+	return mf, evidence, nil
 }
 
-// Copy the immutable original and thumbnail keys from the same row snapshot.
-func (s *ExportService) copyAttachmentBlobs(ctx context.Context, zw *zip.Writer, rows []map[string]any) error {
-	if len(rows) == 0 {
-		return nil
-	}
-	bucket, err := blob.OpenBucket(ctx, s.repos.Attachments.GetConnString())
+func spoolZipTable(spool, name string, rows []map[string]any) error {
+	f, err := os.OpenFile(filepath.Join(spool, name), os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = bucket.Close() }()
+	err = json.NewEncoder(f).Encode(rows)
+	return errors.Join(err, f.Close())
+}
+
+func writeZipTable(zw *zip.Writer, spool, name string) error {
+	f, err := os.Open(filepath.Join(spool, name))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	w, err := zw.Create(name)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(w, f)
+	return err
+}
+
+func collectExportEvidence(rows []map[string]any) ([]exportEvidence, error) {
+	evidence := make([]exportEvidence, 0, len(rows))
 	for _, row := range rows {
 		mimeType, _ := row["mime_type"].(string)
 		if repo.IsExternalAttachment(mimeType) {
@@ -599,24 +658,44 @@ func (s *ExportService) copyAttachmentBlobs(ctx context.Context, zw *zip.Writer,
 		}
 		id, err := normalizeImportUUID(row["id"])
 		if err != nil {
+			return nil, err
+		}
+		storedPath, _ := row["path"].(string)
+		evidence = append(evidence, exportEvidence{id: id, path: storedPath, mimeType: mimeType})
+	}
+	return evidence, nil
+}
+
+// Copy the immutable original and thumbnail keys from the same row snapshot.
+func (s *ExportService) copyAttachmentBlobs(ctx context.Context, zw *zip.Writer, gid uuid.UUID, evidence []exportEvidence) error {
+	if len(evidence) == 0 {
+		return nil
+	}
+	bucket, err := blob.OpenBucket(ctx, s.repos.Attachments.GetConnString())
+	if err != nil {
+		return err
+	}
+	defer func() { _ = bucket.Close() }()
+	for _, file := range evidence {
+		if err := ctx.Err(); err != nil {
 			return err
 		}
-		key, _ := row["path"].(string)
-		if key == "" {
-			return fmt.Errorf("attachment %s has no storage key", id)
-		}
-		r, err := bucket.NewReader(ctx, s.repos.Attachments.GetFullPath(key), nil)
+		key, err := s.repos.Attachments.AttachmentBlobKey(gid, file.path, file.mimeType)
 		if err != nil {
-			return fmt.Errorf("read attachment %s: %w", id, err)
+			return fmt.Errorf("read attachment %s: %w", file.id, err)
 		}
-		w, err := zw.Create(attachmentsDir + id)
+		r, err := bucket.NewReader(ctx, key, nil)
+		if err != nil {
+			return fmt.Errorf("read attachment %s: %w", file.id, err)
+		}
+		w, err := zw.Create(attachmentsDir + file.id)
 		if err != nil {
 			_ = r.Close()
 			return err
 		}
 		_, copyErr := io.Copy(w, r)
 		if err := errors.Join(copyErr, r.Close()); err != nil {
-			return fmt.Errorf("copy attachment %s: %w", id, err)
+			return fmt.Errorf("copy attachment %s: %w", file.id, err)
 		}
 	}
 	return nil
@@ -840,6 +919,9 @@ func (s *ExportService) RunImport(ctx context.Context, gid, userID, importID uui
 }
 
 func (s *ExportService) runImport(ctx context.Context, gid, userID, importID uuid.UUID, uploadKey string) error {
+	ctx, cancel := context.WithTimeout(ctx, exportRunTimeout)
+	defer cancel()
+
 	// setProgress is best-effort: a failed status update is logged but never
 	// aborts the import itself — progress is observability, not correctness.
 	setProgress := func(pct int) {
@@ -922,50 +1004,44 @@ func (s *ExportService) runImport(ctx context.Context, gid, userID, importID uui
 }
 
 func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket, zr *zip.Reader, readBudget *importReadBudget, gid, userID, importID uuid.UUID, mf Manifest) error {
-	// Replay and validate all rows, then store their required blobs before
-	// committing. Files use fresh keys so rollback never changes an existing
-	// attachment. The same cross-process lock covers replay and blob writes.
+	if _, _, err := s.checkRestoreDestination(ctx, s.db.Sql(), gid, importID, mf, false); err != nil {
+		return err
+	}
+	plan, err := planAttachmentRestore(zr, readBudget, mf, gid)
+	if err != nil {
+		return err
+	}
+	spool, err := os.MkdirTemp("", "homebox-import-tables-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(spool) }()
+	if err := spoolRestoreTables(ctx, spool, zr, readBudget, mf, len(plan.rows)); err != nil {
+		return err
+	}
+
+	release, err := s.stageAttachmentRestore(ctx, bucket, readBudget, plan.files)
+	if err != nil {
+		return err
+	}
+	defer release()
+
+	// The durable staged keys are ready. Hold the writer only for the
+	// destination checks, row replay and commit.
 	tx, err := s.db.Sql().BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin import tx: %w", err)
 	}
-	var staged []string
-	defer func() {
-		_ = tx.Rollback()
-		if len(staged) > 0 {
-			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
-			defer cancel()
-			if err := s.repos.Attachments.ScheduleFileCleanup(cleanupCtx, staged); err != nil {
-				log.Err(err).Stringer("gid", gid).Msg("could not queue uncommitted restore files for cleanup")
-			}
-		}
-	}()
+	defer func() { _ = tx.Rollback() }()
 	if err := repo.LockAttachmentStorage(ctx, tx, s.dialect); err != nil {
 		return err
 	}
 
-	var destinationCurrency string
-	q := rebindPlaceholders("SELECT currency FROM groups WHERE id = ?", s.dialect)
-	if s.dialect == config.DriverPostgres {
-		q += " FOR UPDATE"
-	}
-	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&destinationCurrency); err != nil {
-		return err
-	}
-	var confirmedCurrency string
-	q = rebindPlaceholders("SELECT confirmed_import_currency FROM exports WHERE id = ? AND group_id = ?", s.dialect)
-	if err := tx.QueryRowContext(ctx, q, importID.String(), gid.String()).Scan(&confirmedCurrency); err != nil {
-		return err
-	}
-	currency, garage, err := restoreCollectionSettings(mf, destinationCurrency, confirmedCurrency)
+	currency, garage, err := s.checkRestoreDestination(ctx, tx, gid, importID, mf, true)
 	if err != nil {
 		return err
 	}
-	if !strings.EqualFold(currency, destinationCurrency) {
-		if err := checkRestoreCurrencyHistory(ctx, tx, s.dialect, gid, destinationCurrency); err != nil {
-			return err
-		}
-	}
+
 	ready, err := s.isGroupReadyForImport(ctx, tx, gid)
 	if err != nil {
 		return fmt.Errorf("recheck destination collection: %w", err)
@@ -977,7 +1053,7 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 		return fmt.Errorf("wipe before import: %w", err)
 	}
 
-	q = rebindPlaceholders("DELETE FROM garage_command_receipts WHERE group_id = ?", s.dialect)
+	q := rebindPlaceholders("DELETE FROM garage_command_receipts WHERE group_id = ?", s.dialect)
 	if _, err := tx.ExecContext(ctx, q, gid.String()); err != nil {
 		return err
 	}
@@ -986,15 +1062,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if _, err := tx.ExecContext(ctx, q, currency, garage.Enabled, garage.TimeZone, true, gid.String()); err != nil {
 		return err
 	}
-	idMap, err := s.replayImportRows(ctx, tx, zr, readBudget, gid, userID, mf)
-	if err != nil {
+	if err := s.replayImportRows(ctx, tx, spool, gid, userID, mf.SchemaVersion, plan.rows); err != nil {
 		return err
 	}
 	if err := checkRestoredReferences(ctx, tx, s.dialect); err != nil {
 		return err
-	}
-	if err := s.restoreAttachmentBlobs(ctx, tx, bucket, zr, readBudget, idMap["attachments"], mf.SchemaVersion, &staged); err != nil {
-		return fmt.Errorf("restore attachments: %w", err)
 	}
 	// Completion and restored inventory must survive or roll back together.
 	q = rebindPlaceholders("UPDATE exports SET status = 'completed', progress = 100, updated_at = ? WHERE id = ? AND group_id = ? AND status = 'running'", s.dialect)
@@ -1009,14 +1081,43 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit import: %w", err)
 	}
-	staged = nil
 	return nil
 }
 
-func checkRestoreCurrencyHistory(ctx context.Context, tx *sql.Tx, dialect string, gid uuid.UUID, currency string) error {
+type sqlRowQuerier interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func (s *ExportService) checkRestoreDestination(ctx context.Context, db sqlRowQuerier, gid, importID uuid.UUID, mf Manifest, lockGroup bool) (string, repo.GarageSettings, error) {
+	var destinationCurrency string
+	q := rebindPlaceholders("SELECT currency FROM groups WHERE id = ?", s.dialect)
+	if lockGroup && s.dialect == config.DriverPostgres {
+		q += " FOR UPDATE"
+	}
+	if err := db.QueryRowContext(ctx, q, gid.String()).Scan(&destinationCurrency); err != nil {
+		return "", repo.GarageSettings{}, err
+	}
+	var confirmedCurrency string
+	q = rebindPlaceholders("SELECT confirmed_import_currency FROM exports WHERE id = ? AND group_id = ? AND kind = 'import' AND status = 'running'", s.dialect)
+	if err := db.QueryRowContext(ctx, q, importID.String(), gid.String()).Scan(&confirmedCurrency); err != nil {
+		return "", repo.GarageSettings{}, fmt.Errorf("recheck running restore job: %w", err)
+	}
+	currency, garage, err := restoreCollectionSettings(mf, destinationCurrency, confirmedCurrency)
+	if err != nil {
+		return "", repo.GarageSettings{}, err
+	}
+	if !strings.EqualFold(currency, destinationCurrency) {
+		if err := checkRestoreCurrencyHistory(ctx, db, s.dialect, gid, destinationCurrency); err != nil {
+			return "", repo.GarageSettings{}, err
+		}
+	}
+	return currency, garage, nil
+}
+
+func checkRestoreCurrencyHistory(ctx context.Context, db sqlRowQuerier, dialect string, gid uuid.UUID, currency string) error {
 	q := rebindPlaceholders("SELECT EXISTS (SELECT 1 FROM value_snapshots WHERE group_id = ?)", dialect)
 	var hasHistory bool
-	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&hasHistory); err != nil {
+	if err := db.QueryRowContext(ctx, q, gid.String()).Scan(&hasHistory); err != nil {
 		return err
 	}
 	if hasHistory {
@@ -1093,38 +1194,6 @@ func checkRestoredReferences(ctx context.Context, tx *sql.Tx, dbDialect string) 
 		return errors.New("restored archive violates a foreign key")
 	}
 	return rows.Err()
-}
-
-func (s *ExportService) restoreAttachmentBlobs(ctx context.Context, tx *sql.Tx, bucket *blob.Bucket, zr *zip.Reader, readBudget *importReadBudget, idMap map[string]string, version int, staged *[]string) error {
-	files := make(map[string]*zip.File)
-	for _, f := range zr.File {
-		if name, ok := strings.CutPrefix(f.Name, attachmentsDir); ok && !f.FileInfo().IsDir() {
-			files[name] = f
-		}
-	}
-	for oldID, newID := range idMap {
-		var key, mimeType string
-		q := rebindPlaceholders("SELECT path, mime_type FROM attachments WHERE id = ?", s.dialect)
-		if err := tx.QueryRowContext(ctx, q, newID).Scan(&key, &mimeType); err != nil {
-			return err
-		}
-		if repo.IsExternalAttachment(mimeType) {
-			continue
-		}
-		f := files[oldID]
-		if f == nil {
-			if version == 1 {
-				// Legacy exporters could skip missing file bytes.
-				continue
-			}
-			return fmt.Errorf("archive is missing evidence for attachment %s", oldID)
-		}
-		*staged = append(*staged, key)
-		if err := s.restoreBlob(ctx, bucket, readBudget, f, key, mimeType); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func (s *ExportService) restoreBlob(ctx context.Context, bucket *blob.Bucket, budget *importReadBudget, f *zip.File, key, mimeType string) error {
@@ -1640,19 +1709,6 @@ func joinQuoted(dialect string, cols []string) string {
 	return strings.Join(out, ", ")
 }
 
-// rewriteBlobPath swaps the leading "{srcGid}/" segment of an attachment's
-// blob key for "{dstGid}/". Anything else (including paths without that
-// prefix) is returned unchanged so we never mangle data that happens to
-// already point at the destination, or paths from a future scheme that
-// doesn't lead with the gid.
-func rewriteBlobPath(path string, srcGid, dstGid uuid.UUID) string {
-	prefix := srcGid.String() + "/"
-	if !strings.HasPrefix(path, prefix) {
-		return path
-	}
-	return dstGid.String() + "/" + strings.TrimPrefix(path, prefix)
-}
-
 // enforceZipEntryLimit parses the central directory without constructing a
 // zip.File per record. This runs before zip.NewReader so an archive containing
 // hundreds of thousands of empty entries cannot exhaust memory during ZIP
@@ -1910,13 +1966,11 @@ func (ids archiveRowIDs) remember(table, oldID, newID string) error {
 }
 
 // replayImportRows reads each table file from the zip, regenerates every PK,
-// remaps group/user/FK columns, rewrites attachment blob paths from the source
-// gid prefix to the destination, and inserts the row into tx. Self-referential
+// remaps group/user/FK columns and inserts the row into tx. Attachment paths
+// were already prepared when their bytes were staged. Self-referential
 // and forward-circular FKs are stashed and patched in a second pass so the
-// first INSERT can succeed before the referenced row exists. Returns
-// idMap[table][oldID]=newID so the blob restore can resolve
-// attachment file names back to the just-inserted rows.
-func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zip.Reader, readBudget *importReadBudget, gid, userID uuid.UUID, mf Manifest) (map[string]map[string]string, error) {
+// first INSERT can succeed before the referenced row exists.
+func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, version int, attachmentRows []map[string]any) error {
 	idMap := make(archiveRowIDs)
 
 	// remapFK substitutes an old FK value with its remapped new value. A
@@ -1949,22 +2003,17 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 		table, col, newID, oldFKValue, targetTable string
 	}
 	var deferred []deferredUpdate
-	totalRows := 0
 
 	for _, spec := range exportTables {
-		if mf.SchemaVersion < spec.firstVersion {
+		if version < spec.firstVersion {
 			continue
 		}
 		var boolCols, dbFKCols, knownFKCols map[string]struct{}
 		initialized := false
-		count, err := forEachTableJSON(zr, readBudget, spec.name+".json", func(row map[string]any) error {
-			if err := prepareArchiveRow(spec, mf.SchemaVersion, row); err != nil {
+		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
+			if err := prepareArchiveRow(spec, version, row); err != nil {
 				return err
 			}
-			if totalRows >= maxImportRowsTotal {
-				return fmt.Errorf("import row count exceeds limit %d", maxImportRowsTotal)
-			}
-			totalRows++
 			// Introspect lazily and once per non-empty table. The shape is fixed
 			// for the whole file even though rows are now decoded one at a time.
 			if !initialized {
@@ -1986,7 +2035,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
-			newID, err := remapImportRow(row, spec, gid, userID, mf.GroupID, remapFK, idMap.remember)
+			newID, err := remapImportRow(row, spec, gid, userID, remapFK, idMap.remember)
 			if err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
@@ -2014,10 +2063,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 			return nil
 		})
 		if err != nil {
-			return nil, fmt.Errorf("read %s.json: %w", spec.name, err)
-		}
-		if mf.SchemaVersion >= 2 && count != mf.Counts[spec.name] {
-			return nil, fmt.Errorf("row count mismatch for %s", spec.name)
+			return fmt.Errorf("read %s.json: %w", spec.name, err)
 		}
 	}
 
@@ -2025,16 +2071,16 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 	for _, d := range deferred {
 		newFK, err := remapFK(d.targetTable, d.oldFKValue)
 		if err != nil {
-			return nil, fmt.Errorf("deferred update %s.%s: %w", d.table, d.col, err)
+			return fmt.Errorf("deferred update %s.%s: %w", d.table, d.col, err)
 		}
 		q := fmt.Sprintf("UPDATE %s SET %s = %s WHERE id = %s",
 			d.table, d.col, placeholder(s.dialect, 1), placeholder(s.dialect, 2))
 		if _, err := tx.ExecContext(ctx, q, newFK, d.newID); err != nil {
-			return nil, fmt.Errorf("deferred update %s.%s: %w", d.table, d.col, err)
+			return fmt.Errorf("deferred update %s.%s: %w", d.table, d.col, err)
 		}
 	}
 
-	return idMap, nil
+	return nil
 }
 
 func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
@@ -2083,14 +2129,13 @@ func normalizeArchiveDates(row map[string]any, columns ...string) {
 }
 
 // remapImportRow rewrites a single row in place: regenerates its PK, swaps
-// group/user/FK columns, and validates+rewrites attachment blob paths from
-// the source gid prefix to the destination gid. Returns the new PK (empty
+// group/user/FK columns. Returns the new PK (empty
 // for junction tables with no pkCol) so the caller can record deferred FK
 // updates against it.
 func remapImportRow(
 	row map[string]any,
 	spec tableSpec,
-	gid, userID, srcGroupID uuid.UUID,
+	gid, userID uuid.UUID,
 	remapFK func(target string, v any) (any, error),
 	rememberID func(table, oldID, newID string) error,
 ) (string, error) {
@@ -2127,31 +2172,6 @@ func remapImportRow(
 			row[col] = newV
 		}
 	}
-	// Attachment paths are "{group_id}/documents/{hash}"; rewrite the source
-	// gid prefix to the destination so the row points at where we will
-	// actually upload the blob and so cascade-cleanup on group delete sweeps
-	// it correctly.
-	//
-	// The zip is attacker-controlled (an admin imports a file they
-	// uploaded). Without validation, a crafted path like
-	// "{srcGid}/documents/../../etc/foo" would survive rewriteBlobPath
-	// (it only swaps the gid prefix) and reach the blob writer; the
-	// fileblob backend doesn't resolve ".." segments. Validate the
-	// source shape strictly, then re-validate the result.
-	if spec.name == "attachments" {
-		mimeType, _ := row["mime_type"].(string)
-		if !repo.IsExternalAttachment(mimeType) {
-			if err := rewriteAttachmentPath(row, srcGroupID, gid); err != nil {
-				return "", err
-			}
-			if newID == "" {
-				return "", errors.New("attachment missing ID")
-			}
-			// Each restored blob has a fresh immutable key. A crafted archive
-			// cannot overwrite a different attachment or a prior upload.
-			row["path"] = gid.String() + "/documents/restore-" + newID
-		}
-	}
 	return newID, nil
 }
 
@@ -2163,29 +2183,38 @@ func normalizeImportUUID(v any) (string, error) {
 	return id.String(), nil
 }
 
-// rewriteAttachmentPath validates the attachment row's path column, swaps
-// the source gid prefix for the destination gid, and re-validates the
-// result. Mutates row in place.
-func rewriteAttachmentPath(row map[string]any, srcGroupID, dstGroupID uuid.UUID) error {
-	v, ok := row["path"]
-	if !ok {
-		return fmt.Errorf("attachment row missing path column")
+func remapArchiveAttachment(row map[string]any, source, destination uuid.UUID, newID string) error {
+	if newID == "" {
+		return errors.New("attachment missing ID")
 	}
-	str, ok := v.(string)
-	if !ok || str == "" {
-		return fmt.Errorf("attachment row has empty/non-string path")
+	raw, ok := row["path"].(string)
+	if !ok || raw == "" {
+		return errors.New("attachment row has empty/non-string path")
 	}
-	cleanPath := path.Clean(str)
-	srcPrefix := srcGroupID.String() + "/documents/"
-	if !strings.HasPrefix(cleanPath, srcPrefix) {
-		return fmt.Errorf("attachment path %q does not live under source group's documents prefix", str)
+	mimeType, _ := row["mime_type"].(string)
+	isExternal := repo.IsExternalAttachment(mimeType)
+	hasThumbnail := row["attachment_thumbnail"] != nil && row["attachment_thumbnail"] != ""
+	if row["type"] == "thumbnail" {
+		if isExternal || row["entity_attachments"] != nil {
+			return errors.New("thumbnail must be a local file belonging only to its original attachment")
+		}
+	} else if isExternal && hasThumbnail {
+		return errors.New("external attachment cannot have a thumbnail")
 	}
-	newPath := rewriteBlobPath(cleanPath, srcGroupID, dstGroupID)
-	dstPrefix := dstGroupID.String() + "/documents/"
-	if !strings.HasPrefix(newPath, dstPrefix) {
-		return fmt.Errorf("rewritten attachment path %q escapes destination group's documents prefix", newPath)
+	if isExternal {
+		u, ok := repo.ParseExternalAttachmentURL(raw)
+		if !ok {
+			return errors.New("external attachment must be a valid absolute HTTP(S) URL")
+		}
+		row["path"] = u.String()
+		row["mime_type"] = repo.MimeTypeLinkURL
+		return nil
 	}
-	row["path"] = newPath
+	if _, err := repo.LocalAttachmentPath(source, raw, mimeType); err != nil {
+		return fmt.Errorf("attachment path does not live under source group's documents prefix: %w", err)
+	}
+	// Restore every file to a fresh immutable key in the destination.
+	row["path"] = destination.String() + "/documents/restore-" + newID
 	return nil
 }
 

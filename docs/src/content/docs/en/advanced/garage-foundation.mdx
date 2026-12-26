@@ -27,4 +27,10 @@ Attachment originals and thumbnails are part of a version 2 archive. If required
 5. For priced Garage records, reference `groups(id, currency)` with `ON UPDATE RESTRICT` while persisting the record’s currency. Use the command transaction for the amount, inventory mirrors, source ID and receipt. Test currency changes through the owner API once the first priced write exists.
 6. Export and restore with another collection, currency, and time zone. Exercise snapshot export during writes and file replacement, file cleanup retries, local receipt expiry and inventory read-only scopes against both databases.
 
-Export pins immutable file keys while copying its database snapshot. PostgreSQL uses repeatable read with a shared advisory lock. SQLite reserves the writer while copying its snapshot, so writers can wait for the backup to finish. Thumbnail rendering runs outside the writer reservation. Attachment cleanup jobs persist independently of their collection and retry after failures. The worker checks remaining references under the same database serialization as uploads and export pinning.
+Exports commit a temporary collection pin before opening the database snapshot. PostgreSQL uses repeatable read, and SQLite uses a read transaction for metadata. Once that snapshot closes, the exporter compresses the archive and streams the pinned originals and thumbnails. Cleanup honors the pin even if the collection is deleted. The pin expires after the export deadline and a grace period if the process stops.
+
+Restore validates and stages archive data and file bytes before acquiring the final writer. Before any blob upload, it records durable cleanup jobs for the fresh storage keys. The final transaction rechecks the destination and running job, then commits the rows and completion status together. Cleanup reclaims abandoned staging keys and checks for live references before deleting any file.
+
+SQLite can still serialize writers during database replay and ordinary attachment writes. Backup compression, download and restore blob streaming, and thumbnail rendering take place outside the writer reservation.
+
+The attachment export pins migration follows the Garage foundation migration in both databases. The pins and cleanup jobs are local storage state and are omitted from collection archives.

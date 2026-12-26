@@ -9,6 +9,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
@@ -133,6 +134,25 @@ func init() {
 	attachmentcleanupjobDescID := attachmentcleanupjobMixinFields0[0].Descriptor()
 	// attachmentcleanupjob.DefaultID holds the default value on creation for the id field.
 	attachmentcleanupjob.DefaultID = attachmentcleanupjobDescID.Default.(func() uuid.UUID)
+	attachmentexportpinMixin := schema.AttachmentExportPin{}.Mixin()
+	attachmentexportpinMixinFields0 := attachmentexportpinMixin[0].Fields()
+	_ = attachmentexportpinMixinFields0
+	attachmentexportpinFields := schema.AttachmentExportPin{}.Fields()
+	_ = attachmentexportpinFields
+	// attachmentexportpinDescCreatedAt is the schema descriptor for created_at field.
+	attachmentexportpinDescCreatedAt := attachmentexportpinMixinFields0[1].Descriptor()
+	// attachmentexportpin.DefaultCreatedAt holds the default value on creation for the created_at field.
+	attachmentexportpin.DefaultCreatedAt = attachmentexportpinDescCreatedAt.Default.(func() time.Time)
+	// attachmentexportpinDescUpdatedAt is the schema descriptor for updated_at field.
+	attachmentexportpinDescUpdatedAt := attachmentexportpinMixinFields0[2].Descriptor()
+	// attachmentexportpin.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	attachmentexportpin.DefaultUpdatedAt = attachmentexportpinDescUpdatedAt.Default.(func() time.Time)
+	// attachmentexportpin.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	attachmentexportpin.UpdateDefaultUpdatedAt = attachmentexportpinDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// attachmentexportpinDescID is the schema descriptor for id field.
+	attachmentexportpinDescID := attachmentexportpinMixinFields0[0].Descriptor()
+	// attachmentexportpin.DefaultID holds the default value on creation for the id field.
+	attachmentexportpin.DefaultID = attachmentexportpinDescID.Default.(func() uuid.UUID)
 	authrolesFields := schema.AuthRoles{}.Fields()
 	_ = authrolesFields
 	authtokensMixin := schema.AuthTokens{}.Mixin()

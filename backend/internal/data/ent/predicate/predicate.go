@@ -15,6 +15,9 @@ type Attachment func(*sql.Selector)
 // AttachmentCleanupJob is the predicate function for attachmentcleanupjob builders.
 type AttachmentCleanupJob func(*sql.Selector)
 
+// AttachmentExportPin is the predicate function for attachmentexportpin builders.
+type AttachmentExportPin func(*sql.Selector)
+
 // AuthRoles is the predicate function for authroles builders.
 type AuthRoles func(*sql.Selector)
 

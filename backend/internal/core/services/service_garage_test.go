@@ -486,13 +486,17 @@ func checkGarageCurrencyReference(t *testing.T, dialect string) {
 	require.NoError(t, err)
 	_, err = f.client.Sql().ExecContext(ctx, rebindPlaceholders("INSERT INTO fixture_price VALUES (?, 'usd')", dialect), g.ID.String())
 	require.NoError(t, err)
+	baseline, err := f.repos.Groups.GroupByID(ctx, g.ID)
+	require.NoError(t, err)
+
 	_, err = f.repos.Groups.GroupUpdate(ctx, g.ID, repo.GroupUpdate{Name: "Attempt", Currency: "EUR"})
 	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
 	actual, err := f.repos.Groups.GroupByID(ctx, g.ID)
 	require.NoError(t, err)
-	assert.Equal(t, g.Name, actual.Name)
-	assert.Equal(t, g.Currency, actual.Currency)
-	assert.True(t, g.UpdatedAt.Equal(actual.UpdatedAt))
+	assert.Equal(t, baseline.Name, actual.Name)
+	assert.Equal(t, baseline.Currency, actual.Currency)
+	assert.True(t, baseline.UpdatedAt.Equal(actual.UpdatedAt), "expected unchanged updated_at %s, got %s",
+		baseline.UpdatedAt.Format(time.RFC3339Nano), actual.UpdatedAt.Format(time.RFC3339Nano))
 }
 
 func TestGarageAttachmentRollbackAndCleanup(t *testing.T) {
