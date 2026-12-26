@@ -1,0 +1,77 @@
+backend/app/api/static/docs/swagger.yaml
+  s_54b4dea6db94d1::t_b660aa66977e55 5856-5881,5903,9177-9179
+  s_54b4dea6db94d1::t_695c1d8ca2840d 9180
+frontend/locales/en.json
+  s_54b4dea6db94d1::t_b660aa66977e55 1716
+docs/public/api/swagger-2.0.yaml
+  s_54b4dea6db94d1::t_b660aa66977e55 5856-5881,5903,9177-9179
+  s_54b4dea6db94d1::t_eab7c53ed3a69c 9180
+frontend/pages/garage/index.vue
+  s_54b4dea6db94d1::t_b660aa66977e55 3-4,14,37-56,71,84-88,153,246,264-270
+backend/app/api/static/docs/swagger.json
+  s_54b4dea6db94d1::t_b660aa66977e55 4237-4242,16413-16451,16483
+frontend/pages/garage/[id].vue
+  s_54b4dea6db94d1::t_b660aa66977e55 14,123
+backend/app/api/static/docs/docs.go
+  s_54b4dea6db94d1::t_b660aa66977e55 4240-4245,16416-16454,16486
+frontend/lib/garage.ts
+  s_54b4dea6db94d1::t_b660aa66977e55 14-19
+backend/app/api/static/docs/openapi-3.yaml
+  s_54b4dea6db94d1::t_b660aa66977e55 2761-2765,11081-11106,11130
+docs/public/api/openapi-3.0.json
+  s_54b4dea6db94d1::t_b660aa66977e55 4554-4561,17072-17110,17142
+backend/internal/core/services/service_vehicles.go
+  s_54b4dea6db94d1::t_b660aa66977e55 41
+backend/app/api/vehicles_test.go
+  s_54b4dea6db94d1::t_b660aa66977e55 63-72
+frontend/components/Item/View/table/data-table-controls.vue
+  s_54b4dea6db94d1::t_b660aa66977e55 25,56,65
+frontend/components/Item/View/table/data-table.vue
+  s_54b4dea6db94d1::t_b660aa66977e55 31,44,103,296,308,319,327,329,340,350,356,367
+backend/app/api/static/docs/openapi-3.json
+  s_54b4dea6db94d1::t_b660aa66977e55 4554-4561,17072-17110,17142
+frontend/components/Item/View/browse.ts
+  s_54b4dea6db94d1::t_b660aa66977e55 1-8
+frontend/components/Item/View/Selectable.vue
+  s_54b4dea6db94d1::t_b660aa66977e55 12,25-26,39-40,44-49,67-68,73,79,88-93,100,128-129
+frontend/components/Item/View/table/card-view.vue
+  s_54b4dea6db94d1::t_b660aa66977e55 3,18,29,76-79
+frontend/components/Item/Card.vue
+  s_54b4dea6db94d1::t_b660aa66977e55 11,31,110,118,123,125-127,135-137,161
+frontend/components/Item/View/table/table-view.vue
+  s_54b4dea6db94d1::t_b660aa66977e55 12,73-74
+backend/internal/core/services/service_vehicles_test.go
+  s_54b4dea6db94d1::t_b660aa66977e55 15,167-257
+  s_54b4dea6db94d1::t_1d2a9542f7a3a9 258-259
+backend/internal/data/repo/repo_vehicles.go
+  s_54b4dea6db94d1::t_b660aa66977e55 45-49,51-55,59-64,197-202,206,208-213
+frontend/components/Item/View/table/columns.ts
+  s_54b4dea6db94d1::t_b660aa66977e55 22,27,95-104
+frontend/test/e2e/garage.browser.spec.ts
+  s_54b4dea6db94d1::t_b660aa66977e55 3,7-36,116,134-149,200,239-313
+  s_54b4dea6db94d1::t_5ff69ce703c06e 314
+backend/internal/data/repo/repo_entities.go
+  s_54b4dea6db94d1::t_b660aa66977e55 283-301,1218
+docs/public/api/openapi-3.0.yaml
+  s_54b4dea6db94d1::t_b660aa66977e55 2761-2765,11081-11106,11130
+docs/public/api/swagger-2.0.json
+  s_54b4dea6db94d1::t_b660aa66977e55 4237-4242,16413-16451,16483
+backend/app/api/handlers/v1/v1_ctrl_vehicles.go
+  s_54b4dea6db94d1::t_b660aa66977e55 53,62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "288a7cb2a0882aa608a3cdac2c33e031cb45d364",
+  "prompts": {},
+  "sessions": {
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
