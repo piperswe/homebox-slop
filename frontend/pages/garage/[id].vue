@@ -73,11 +73,13 @@
     ]);
     if (!result || !definitionsResult || groupId !== tenant.value) return;
     loading.value = false;
-    error.value = result.error || definitionsResult.error || result.data.groupId !== groupId;
-    if (!error.value) {
-      detail.value = result.data;
-      definitions.value = definitionsResult.data;
+    if (result.error || definitionsResult.error || result.data.groupId !== groupId) {
+      if (!reset && detail.value) throw new Error(t("garage.load_error"));
+      error.value = true;
+      return;
     }
+    detail.value = result.data;
+    definitions.value = definitionsResult.data;
   }
 
   watch([tenant, session, readOnly, id], () => void load(), { immediate: true, flush: "sync" });

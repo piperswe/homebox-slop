@@ -110,10 +110,16 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await checked.focus();
   await page.keyboard.press("Space");
   await expect(checked).toBeChecked();
+  const vehiclePath = `${root}/vehicle`;
+  await page.route(
+    url => url.pathname === vehiclePath,
+    route => route.fulfill({ status: 503, json: { error: "Vehicle refresh unavailable" } })
+  );
+  const refresh = page.waitForResponse(response => new URL(response.url()).pathname === vehiclePath);
   await confirm.click();
-  await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
-  await expect(serviceTitle).toHaveValue("Unsaved inspection notes");
-  await expect(meterValue).toHaveValue("8300");
+  const failedRefresh = await refresh;
+  expect(failedRefresh.status()).toBe(503);
+  await failedRefresh.finished();
   const history = await (await request.get(`${root}/meters/${meter.id}`, { headers })).json();
   expect(history.readings).toHaveLength(3);
   expect(history.readings.map((reading: { rawValue: string }) => reading.rawValue).sort()).toEqual([
@@ -123,6 +129,9 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   ]);
   const service = await (await request.get(`${root}/service-history`, { headers })).json();
   expect(service.historical.map((event: { title: string }) => event.title)).toEqual(["Previous owner changed the oil"]);
+  await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
+  await expect(serviceTitle).toHaveValue("Unsaved inspection notes");
+  await expect(meterValue).toHaveValue("8300");
 });
 
 test("shows the destination and requires consent before requesting an odometer draft", async ({ page, request }) => {
