@@ -1,0 +1,35 @@
+backend/internal/data/repo/repo_garage_ownership_reminders.go
+  s_763ebb2ce78595::t_90927b6f5203c7 17,20-26
+  s_763ebb2ce78595::t_9b0de955a1f69f 30
+backend/internal/data/repo/repo_vehicles.go
+  s_763ebb2ce78595::t_9b0de955a1f69f 446-447
+  s_763ebb2ce78595::t_90927b6f5203c7 432
+backend/internal/core/services/service_garage_ownership_test.go
+  s_763ebb2ce78595::t_5d13aeb59be259 456-463,513,515-517,521-522
+  s_763ebb2ce78595::t_90927b6f5203c7 104,428-455,464-512,514,518-520,523-533
+  s_5850539b17234f::t_7c62f5fdf16d95 534
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1644096a2317c2a0cf4e177a54e2b93039ab294d",
+  "prompts": {},
+  "sessions": {
+    "s_5850539b17234f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4cf94750-e03e-4e8a-94f2-c98fbd083b06",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_763ebb2ce78595": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-17bd-7041-b19e-a8439caf7d14",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
