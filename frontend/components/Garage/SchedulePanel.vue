@@ -185,14 +185,32 @@
       Promise.all([
         api.garage.serviceOperations(groupId, itemId, signal),
         api.garage.equipmentRoles(groupId, itemId, signal),
-        api.garage.meters(groupId, itemId, null, signal),
+        loadMeterChoices(groupId, itemId, signal),
       ]),
       signal
     );
     if (!refs || signal.aborted) return;
     if (!refs[0].error) operations.value = refs[0].data;
     if (!refs[1].error) roles.value = refs[1].data;
-    if (!refs[2].error) meters.value = refs[2].data;
+    if (refs[2]) meters.value = refs[2];
+    else loadError.value = true;
+  }
+
+  async function loadMeterChoices(groupId: string, itemId: string, signal: AbortSignal) {
+    const first = await api.garage.meters(groupId, itemId, null, signal);
+    if (signal.aborted || first.error || first.data.groupId !== groupId || first.data.entityId !== itemId) return;
+    const choices = [...first.data.meters];
+    let cursor = first.data.nextCursor;
+    const seen = new Set<string>();
+    while (cursor) {
+      if (seen.has(cursor)) return;
+      seen.add(cursor);
+      const page = await api.garage.meters(groupId, itemId, cursor, signal);
+      if (signal.aborted || page.error || page.data.groupId !== groupId || page.data.entityId !== itemId) return;
+      choices.push(...page.data.meters);
+      cursor = page.data.nextCursor;
+    }
+    return { ...first.data, meters: choices, nextCursor: null };
   }
 
   function appendRecords<T extends { id: string }>(previous: T[], next: T[]) {
@@ -264,32 +282,39 @@
   defineExpose({ refresh: load });
 
   async function run<T>(
-    action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>
+    action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>,
+    onSuccess: (data: T) => void | Promise<void>
   ) {
     const groupId = tenant.value;
     const scope = requests;
     if (!groupId || data.value?.groupId !== groupId || !scope || busy.value || !canWrite.value) return;
     busy.value = true;
     error.value = "";
-    const response = await garageRequest(action(groupId, props.itemId, scope.signal), scope.signal);
-    if (scope !== requests) return;
-    busy.value = false;
+    let response;
+    try {
+      response = await garageRequest(action(groupId, props.itemId, scope.signal), scope.signal);
+    } catch {
+      if (!scope.signal.aborted) error.value = t("garage.schedules.save_error");
+    } finally {
+      if (scope === requests) busy.value = false;
+    }
+    if (scope.signal.aborted) return;
     if (!response) return;
     if (response.error) {
       const details = response.data as { error?: string } | undefined;
       error.value = details?.error || t("garage.schedules.save_error");
       return;
     }
-    return response.data;
+    await onSuccess(response.data);
   }
 
   async function saved<T>(
     action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>
   ) {
-    if (await run(action)) {
+    return run(action, async () => {
       closeEditors();
       await load();
-    }
+    });
   }
 
   function editPlan(plan?: SchedulePlanView) {
@@ -370,15 +395,15 @@
   async function previewRule() {
     const draft = rulePayload();
     if (!draft) return;
-    const result = await run((id, item, signal) =>
-      api.garage.previewScheduleRule(id, item, rulePlanId.value, ruleEditId.value, draft, signal)
+    return run(
+      (id, item, signal) => api.garage.previewScheduleRule(id, item, rulePlanId.value, ruleEditId.value, draft, signal),
+      result => {
+        const id =
+          ruleEditId.value ??
+          result.plans.find(plan => plan.id === rulePlanId.value)?.rules.find(rule => rule.name === draft.name)?.id;
+        rulePreview.value = result.statuses.filter(status => status.ruleId === id);
+      }
     );
-    if (result) {
-      const id =
-        ruleEditId.value ??
-        result.plans.find(plan => plan.id === rulePlanId.value)?.rules.find(rule => rule.name === draft.name)?.id;
-      rulePreview.value = result.statuses.filter(status => status.ruleId === id);
-    }
   }
 
   async function showRevisions(rule: ScheduleRuleView, before?: number) {
@@ -429,12 +454,19 @@
   async function remove(resource: "plan" | "events" | "conditions", id: string, revision: number, name: string) {
     const scope = requests;
     const { isCanceled } = await confirm.open({ message: t("garage.schedules.confirm_delete", { name }) });
-    if (isCanceled || scope !== requests) return;
-    return saved((groupId, itemId) =>
-      api.garage.deleteScheduleRecord(groupId, itemId, resource, id, {
-        expectedRevision: revision,
-        requestKey: crypto.randomUUID(),
-      })
+    if (isCanceled || !scope || scope.signal.aborted) return;
+    return saved((groupId, itemId, signal) =>
+      api.garage.deleteScheduleRecord(
+        groupId,
+        itemId,
+        resource,
+        id,
+        {
+          expectedRevision: revision,
+          requestKey: crypto.randomUUID(),
+        },
+        signal
+      )
     );
   }
 

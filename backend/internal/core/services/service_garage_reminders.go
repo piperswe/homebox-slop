@@ -77,6 +77,7 @@ func (svc *BackgroundService) sweepGarageCollection(ctx context.Context, store r
 		for {
 			items, next, loadErr := load(ctx, group.ID, cursor, now)
 			if loadErr != nil {
+				recordGarageProjectionFailure(ctx, loadErr)
 				failures = append(failures, loadErr)
 				evaluated = false
 				break
