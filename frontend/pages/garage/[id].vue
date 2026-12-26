@@ -5,6 +5,7 @@
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
+  import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
@@ -271,6 +272,14 @@
         show-offline
       />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" />
+      <WheelsPanel
+        v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
+        :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
+        :item-id="id"
+        :vehicle-kind="detail.profile.kind"
+        :distance-unit="detail.profile.capabilities.distanceUnit"
+        :layouts="definitions?.options.wheelLayouts"
+      />
       <PartsPanel v-if="detail.profile" :key="`parts-${id}`" :item-id="id" :show-empty="detail.enabled" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>

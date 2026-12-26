@@ -1134,6 +1134,120 @@ var (
 			},
 		},
 	}
+	// GarageWheelItemsColumns holds the columns for the "garage_wheel_items" table.
+	GarageWheelItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 16},
+		{Name: "layout", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "coverage", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "size", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "rear_size", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "construction", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "load_rating", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "speed_rating", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "manufacture_code", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "manufactured_on", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "direction", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "break_in_distance", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "break_in_unit", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "warranty_distance", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "warranty_unit", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "warranty_months", Type: field.TypeInt, Default: 0},
+		{Name: "warranty_notes", Type: field.TypeString, Size: 1000, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "item_id", Type: field.TypeUUID},
+	}
+	// GarageWheelItemsTable holds the schema information for the "garage_wheel_items" table.
+	GarageWheelItemsTable = &schema.Table{
+		Name:       "garage_wheel_items",
+		Columns:    GarageWheelItemsColumns,
+		PrimaryKey: []*schema.Column{GarageWheelItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_wheel_items_entities_item",
+				Columns:    []*schema.Column{GarageWheelItemsColumns[21]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+	}
+	// GarageWheelMeasurementsColumns holds the columns for the "garage_wheel_measurements" table.
+	GarageWheelMeasurementsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 16},
+		{Name: "observed_date", Type: field.TypeString, Size: 10},
+		{Name: "observed_time", Type: field.TypeString, Size: 5, Default: ""},
+		{Name: "observed_order", Type: field.TypeInt},
+		{Name: "raw_value", Type: field.TypeString, Size: 20},
+		{Name: "raw_unit", Type: field.TypeString, Size: 16},
+		{Name: "basis", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "location", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "item_id", Type: field.TypeUUID},
+		{Name: "tire_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "role_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "line_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageWheelMeasurementsTable holds the schema information for the "garage_wheel_measurements" table.
+	GarageWheelMeasurementsTable = &schema.Table{
+		Name:       "garage_wheel_measurements",
+		Columns:    GarageWheelMeasurementsColumns,
+		PrimaryKey: []*schema.Column{GarageWheelMeasurementsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_wheel_measurements_groups_group",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[12]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_wheel_measurements_entities_item",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[13]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "garage_wheel_measurements_entities_tire",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[14]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "garage_wheel_measurements_equipment_roles_role",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[15]},
+				RefColumns: []*schema.Column{EquipmentRolesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "garage_wheel_measurements_service_lines_line",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[16]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagewheelmeasurement_group_id_item_id_observed_date_observed_order_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageWheelMeasurementsColumns[12], GarageWheelMeasurementsColumns[13], GarageWheelMeasurementsColumns[4], GarageWheelMeasurementsColumns[6], GarageWheelMeasurementsColumns[0]},
+			},
+			{
+				Name:    "garagewheelmeasurement_group_id_tire_id_observed_date_observed_order_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageWheelMeasurementsColumns[12], GarageWheelMeasurementsColumns[14], GarageWheelMeasurementsColumns[4], GarageWheelMeasurementsColumns[6], GarageWheelMeasurementsColumns[0]},
+			},
+			{
+				Name:    "garagewheelmeasurement_line_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageWheelMeasurementsColumns[16]},
+			},
+		},
+	}
 	// GroupsColumns holds the columns for the "groups" table.
 	GroupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2274,6 +2388,8 @@ var (
 		GarageProvidersTable,
 		GarageServiceComponentsTable,
 		GarageStockMovementsTable,
+		GarageWheelItemsTable,
+		GarageWheelMeasurementsTable,
 		GroupsTable,
 		GroupInvitationTokensTable,
 		HistoricalEventsTable,
@@ -2357,6 +2473,12 @@ func init() {
 	GarageStockMovementsTable.ForeignKeys[2].RefTable = ServiceLinesTable
 	GarageStockMovementsTable.ForeignKeys[3].RefTable = EntitiesTable
 	GarageStockMovementsTable.ForeignKeys[4].RefTable = GarageStockMovementsTable
+	GarageWheelItemsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageWheelMeasurementsTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageWheelMeasurementsTable.ForeignKeys[1].RefTable = EntitiesTable
+	GarageWheelMeasurementsTable.ForeignKeys[2].RefTable = EntitiesTable
+	GarageWheelMeasurementsTable.ForeignKeys[3].RefTable = EquipmentRolesTable
+	GarageWheelMeasurementsTable.ForeignKeys[4].RefTable = ServiceLinesTable
 	GroupInvitationTokensTable.ForeignKeys[0].RefTable = GroupsTable
 	HistoricalEventsTable.ForeignKeys[0].RefTable = GroupsTable
 	HistoricalEventsTable.ForeignKeys[1].RefTable = EntitiesTable

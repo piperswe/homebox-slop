@@ -40,9 +40,66 @@ import type {
   ServiceRole,
   ServiceVisit,
   ServiceVisitInput,
+  TireSetsPage,
+  WheelFitmentInput,
+  WheelFitmentView,
+  WheelItemInput,
+  WheelItemView,
+  WheelMeasurementInput,
+  WheelMeasurementPage,
+  WheelMeasurementView,
 } from "../types/data-contracts";
 
 export class GarageAPI extends BaseAPI {
+  tireSets(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<TireSetsPage>({
+      url: route(`/entities/${id}/tire-sets`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  wheelItem(tenant: string, id: string, signal?: AbortSignal) {
+    return this.http.get<WheelItemView | null>({
+      url: route(`/entities/${id}/wheel-item`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveWheelItem(tenant: string, id: string, body: WheelItemInput) {
+    return this.http.put<WheelItemInput, WheelItemView>({
+      url: route(`/entities/${id}/wheel-item`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  wheelMeasurements(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<WheelMeasurementPage>({
+      url: route(`/entities/${id}/wheel-measurements`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveWheelMeasurement(tenant: string, id: string, body: WheelMeasurementInput, recordId?: string) {
+    const path = `/entities/${id}/wheel-measurements`;
+    const headers = { "X-Tenant": tenant };
+    return recordId
+      ? this.http.put<WheelMeasurementInput, WheelMeasurementView>({ url: route(`${path}/${recordId}`), headers, body })
+      : this.http.post<WheelMeasurementInput, WheelMeasurementView>({ url: route(path), headers, body });
+  }
+
+  changeWheelFitment(tenant: string, body: WheelFitmentInput, preview: boolean, signal?: AbortSignal) {
+    return this.http.post<WheelFitmentInput, WheelFitmentView>({
+      url: route(preview ? "/garage/wheel-fitments/preview" : "/garage/wheel-fitments"),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
   components(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
     return this.http.get<ComponentPage>({
       url: route(`/entities/${id}/components`, cursor ? { cursor } : {}),

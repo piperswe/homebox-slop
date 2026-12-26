@@ -38,6 +38,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -149,6 +151,8 @@ func checkColumn(t, c string) error {
 			garageprovider.Table:              garageprovider.ValidColumn,
 			garageservicecomponent.Table:      garageservicecomponent.ValidColumn,
 			garagestockmovement.Table:         garagestockmovement.ValidColumn,
+			garagewheelitem.Table:             garagewheelitem.ValidColumn,
+			garagewheelmeasurement.Table:      garagewheelmeasurement.ValidColumn,
 			group.Table:                       group.ValidColumn,
 			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
 			historicalevent.Table:             historicalevent.ValidColumn,

@@ -39,7 +39,7 @@ var partRestoreChecks = []serviceRestoreCheck{
 		JOIN service_lines l ON l.id = c.line_id LEFT JOIN service_visits v ON v.id = l.visit_id
 		LEFT JOIN historical_events h ON h.id = l.historical_event_id LEFT JOIN garage_installations i ON i.id = c.installation_id
 		WHERE c.group_id = ? AND (part.group_entities <> c.group_id OR part.quantity <> 1 OR COALESCE(v.group_id, h.group_id) <> c.group_id
-		OR (i.id IS NOT NULL AND (i.group_id <> c.group_id OR i.host_id <> COALESCE(v.entity_id,h.entity_id) OR i.part_id <> c.part_id))
+		OR (i.id IS NOT NULL AND (i.group_id <> c.group_id OR i.part_id <> c.part_id))
 		OR (i.id IS NULL AND c.part_id <> COALESCE(v.entity_id,h.entity_id)))`},
 	{"compatibility ownership", `SELECT COUNT(*) FROM garage_compatibility_evidences e JOIN entities part ON part.id = e.part_id
 		JOIN equipment_roles r ON r.id = e.role_id JOIN entities host ON host.id = r.entity_id
@@ -81,6 +81,9 @@ func ValidateRestoredParts(ctx context.Context, tx *sql.Tx, dial string, gid uui
 		return err
 	}
 	if err := validateInstallationPositions(ctx, db, states, serviceRestoredLastDay); err != nil {
+		return err
+	}
+	if err := validateRestoredWheels(ctx, db, gid, states); err != nil {
 		return err
 	}
 	if err := validateInstallationEvidence(ctx, db, gid, states); err != nil {

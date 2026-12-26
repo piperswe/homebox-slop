@@ -84,6 +84,12 @@ type GarageServiceComponent func(*sql.Selector)
 // GarageStockMovement is the predicate function for garagestockmovement builders.
 type GarageStockMovement func(*sql.Selector)
 
+// GarageWheelItem is the predicate function for garagewheelitem builders.
+type GarageWheelItem func(*sql.Selector)
+
+// GarageWheelMeasurement is the predicate function for garagewheelmeasurement builders.
+type GarageWheelMeasurement func(*sql.Selector)
+
 // Group is the predicate function for group builders.
 type Group func(*sql.Selector)
 

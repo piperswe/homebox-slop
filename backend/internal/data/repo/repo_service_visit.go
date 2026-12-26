@@ -110,6 +110,9 @@ func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gi
 		if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, w.in.Date, w.in.Date, parent.lines()); err != nil {
 			return uuid.Nil, err
 		}
+		if err := checkWheelMeasurementLines(ctx, tx.Client(), gid, parent.lines()); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	dateChanged := w.old != nil && w.in.Date != types.DateFromDBTime(w.old.Edges.Entry.Date).String()
 	if err := effects.stock.add(ctx, tx, parent, w.in.Lines, w.in.Date, dateChanged); err != nil {

@@ -14,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -377,7 +378,19 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 		return "", ErrVehicleKind
 	}
 	p := item.Edges.VehicleProfile
+	if p == nil || p.WheelLayout != update.Capabilities.WheelLayout {
+		if err := checkVehicleWheelLayout(ctx, tx.Client(), gid, id, update.Capabilities.WheelLayout); err != nil {
+			return "", err
+		}
+	}
 	if p == nil {
+		tracked, err := wheelItems(tx.Client(), gid).Where(garagewheelitem.ItemID(id)).Exist(ctx)
+		if err != nil {
+			return "", err
+		}
+		if tracked {
+			return "", ErrVehicleIneligible
+		}
 		return id.String(), tx.VehicleProfile.Create().SetEntityID(id).SetCreatedAt(now).SetUpdatedAt(now).
 			SetRevision(1).SetKind(kind.Key).SetDefinitionVersion(kind.Version).
 			SetNillableModelYear(update.ModelYear).SetMarket(update.Market).SetGeneration(update.Generation).

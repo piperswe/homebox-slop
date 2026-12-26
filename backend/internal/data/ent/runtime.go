@@ -31,6 +31,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -1199,6 +1201,194 @@ func init() {
 	garagestockmovementDescID := garagestockmovementMixinFields0[0].Descriptor()
 	// garagestockmovement.DefaultID holds the default value on creation for the id field.
 	garagestockmovement.DefaultID = garagestockmovementDescID.Default.(func() uuid.UUID)
+	garagewheelitemMixin := schema.GarageWheelItem{}.Mixin()
+	garagewheelitemMixinFields0 := garagewheelitemMixin[0].Fields()
+	_ = garagewheelitemMixinFields0
+	garagewheelitemFields := schema.GarageWheelItem{}.Fields()
+	_ = garagewheelitemFields
+	// garagewheelitemDescCreatedAt is the schema descriptor for created_at field.
+	garagewheelitemDescCreatedAt := garagewheelitemMixinFields0[1].Descriptor()
+	// garagewheelitem.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garagewheelitem.DefaultCreatedAt = garagewheelitemDescCreatedAt.Default.(func() time.Time)
+	// garagewheelitemDescUpdatedAt is the schema descriptor for updated_at field.
+	garagewheelitemDescUpdatedAt := garagewheelitemMixinFields0[2].Descriptor()
+	// garagewheelitem.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garagewheelitem.DefaultUpdatedAt = garagewheelitemDescUpdatedAt.Default.(func() time.Time)
+	// garagewheelitem.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garagewheelitem.UpdateDefaultUpdatedAt = garagewheelitemDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garagewheelitemDescKind is the schema descriptor for kind field.
+	garagewheelitemDescKind := garagewheelitemFields[1].Descriptor()
+	// garagewheelitem.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	garagewheelitem.KindValidator = garagewheelitemDescKind.Validators[0].(func(string) error)
+	// garagewheelitemDescLayout is the schema descriptor for layout field.
+	garagewheelitemDescLayout := garagewheelitemFields[2].Descriptor()
+	// garagewheelitem.DefaultLayout holds the default value on creation for the layout field.
+	garagewheelitem.DefaultLayout = garagewheelitemDescLayout.Default.(string)
+	// garagewheelitem.LayoutValidator is a validator for the "layout" field. It is called by the builders before save.
+	garagewheelitem.LayoutValidator = garagewheelitemDescLayout.Validators[0].(func(string) error)
+	// garagewheelitemDescCoverage is the schema descriptor for coverage field.
+	garagewheelitemDescCoverage := garagewheelitemFields[3].Descriptor()
+	// garagewheelitem.DefaultCoverage holds the default value on creation for the coverage field.
+	garagewheelitem.DefaultCoverage = garagewheelitemDescCoverage.Default.(string)
+	// garagewheelitem.CoverageValidator is a validator for the "coverage" field. It is called by the builders before save.
+	garagewheelitem.CoverageValidator = garagewheelitemDescCoverage.Validators[0].(func(string) error)
+	// garagewheelitemDescSize is the schema descriptor for size field.
+	garagewheelitemDescSize := garagewheelitemFields[4].Descriptor()
+	// garagewheelitem.DefaultSize holds the default value on creation for the size field.
+	garagewheelitem.DefaultSize = garagewheelitemDescSize.Default.(string)
+	// garagewheelitem.SizeValidator is a validator for the "size" field. It is called by the builders before save.
+	garagewheelitem.SizeValidator = garagewheelitemDescSize.Validators[0].(func(string) error)
+	// garagewheelitemDescRearSize is the schema descriptor for rear_size field.
+	garagewheelitemDescRearSize := garagewheelitemFields[5].Descriptor()
+	// garagewheelitem.DefaultRearSize holds the default value on creation for the rear_size field.
+	garagewheelitem.DefaultRearSize = garagewheelitemDescRearSize.Default.(string)
+	// garagewheelitem.RearSizeValidator is a validator for the "rear_size" field. It is called by the builders before save.
+	garagewheelitem.RearSizeValidator = garagewheelitemDescRearSize.Validators[0].(func(string) error)
+	// garagewheelitemDescConstruction is the schema descriptor for construction field.
+	garagewheelitemDescConstruction := garagewheelitemFields[6].Descriptor()
+	// garagewheelitem.DefaultConstruction holds the default value on creation for the construction field.
+	garagewheelitem.DefaultConstruction = garagewheelitemDescConstruction.Default.(string)
+	// garagewheelitem.ConstructionValidator is a validator for the "construction" field. It is called by the builders before save.
+	garagewheelitem.ConstructionValidator = garagewheelitemDescConstruction.Validators[0].(func(string) error)
+	// garagewheelitemDescLoadRating is the schema descriptor for load_rating field.
+	garagewheelitemDescLoadRating := garagewheelitemFields[7].Descriptor()
+	// garagewheelitem.DefaultLoadRating holds the default value on creation for the load_rating field.
+	garagewheelitem.DefaultLoadRating = garagewheelitemDescLoadRating.Default.(string)
+	// garagewheelitem.LoadRatingValidator is a validator for the "load_rating" field. It is called by the builders before save.
+	garagewheelitem.LoadRatingValidator = garagewheelitemDescLoadRating.Validators[0].(func(string) error)
+	// garagewheelitemDescSpeedRating is the schema descriptor for speed_rating field.
+	garagewheelitemDescSpeedRating := garagewheelitemFields[8].Descriptor()
+	// garagewheelitem.DefaultSpeedRating holds the default value on creation for the speed_rating field.
+	garagewheelitem.DefaultSpeedRating = garagewheelitemDescSpeedRating.Default.(string)
+	// garagewheelitem.SpeedRatingValidator is a validator for the "speed_rating" field. It is called by the builders before save.
+	garagewheelitem.SpeedRatingValidator = garagewheelitemDescSpeedRating.Validators[0].(func(string) error)
+	// garagewheelitemDescManufactureCode is the schema descriptor for manufacture_code field.
+	garagewheelitemDescManufactureCode := garagewheelitemFields[9].Descriptor()
+	// garagewheelitem.DefaultManufactureCode holds the default value on creation for the manufacture_code field.
+	garagewheelitem.DefaultManufactureCode = garagewheelitemDescManufactureCode.Default.(string)
+	// garagewheelitem.ManufactureCodeValidator is a validator for the "manufacture_code" field. It is called by the builders before save.
+	garagewheelitem.ManufactureCodeValidator = garagewheelitemDescManufactureCode.Validators[0].(func(string) error)
+	// garagewheelitemDescManufacturedOn is the schema descriptor for manufactured_on field.
+	garagewheelitemDescManufacturedOn := garagewheelitemFields[10].Descriptor()
+	// garagewheelitem.DefaultManufacturedOn holds the default value on creation for the manufactured_on field.
+	garagewheelitem.DefaultManufacturedOn = garagewheelitemDescManufacturedOn.Default.(string)
+	// garagewheelitem.ManufacturedOnValidator is a validator for the "manufactured_on" field. It is called by the builders before save.
+	garagewheelitem.ManufacturedOnValidator = garagewheelitemDescManufacturedOn.Validators[0].(func(string) error)
+	// garagewheelitemDescDirection is the schema descriptor for direction field.
+	garagewheelitemDescDirection := garagewheelitemFields[11].Descriptor()
+	// garagewheelitem.DefaultDirection holds the default value on creation for the direction field.
+	garagewheelitem.DefaultDirection = garagewheelitemDescDirection.Default.(string)
+	// garagewheelitem.DirectionValidator is a validator for the "direction" field. It is called by the builders before save.
+	garagewheelitem.DirectionValidator = garagewheelitemDescDirection.Validators[0].(func(string) error)
+	// garagewheelitemDescBreakInDistance is the schema descriptor for break_in_distance field.
+	garagewheelitemDescBreakInDistance := garagewheelitemFields[12].Descriptor()
+	// garagewheelitem.DefaultBreakInDistance holds the default value on creation for the break_in_distance field.
+	garagewheelitem.DefaultBreakInDistance = garagewheelitemDescBreakInDistance.Default.(string)
+	// garagewheelitem.BreakInDistanceValidator is a validator for the "break_in_distance" field. It is called by the builders before save.
+	garagewheelitem.BreakInDistanceValidator = garagewheelitemDescBreakInDistance.Validators[0].(func(string) error)
+	// garagewheelitemDescBreakInUnit is the schema descriptor for break_in_unit field.
+	garagewheelitemDescBreakInUnit := garagewheelitemFields[13].Descriptor()
+	// garagewheelitem.DefaultBreakInUnit holds the default value on creation for the break_in_unit field.
+	garagewheelitem.DefaultBreakInUnit = garagewheelitemDescBreakInUnit.Default.(string)
+	// garagewheelitem.BreakInUnitValidator is a validator for the "break_in_unit" field. It is called by the builders before save.
+	garagewheelitem.BreakInUnitValidator = garagewheelitemDescBreakInUnit.Validators[0].(func(string) error)
+	// garagewheelitemDescWarrantyDistance is the schema descriptor for warranty_distance field.
+	garagewheelitemDescWarrantyDistance := garagewheelitemFields[14].Descriptor()
+	// garagewheelitem.DefaultWarrantyDistance holds the default value on creation for the warranty_distance field.
+	garagewheelitem.DefaultWarrantyDistance = garagewheelitemDescWarrantyDistance.Default.(string)
+	// garagewheelitem.WarrantyDistanceValidator is a validator for the "warranty_distance" field. It is called by the builders before save.
+	garagewheelitem.WarrantyDistanceValidator = garagewheelitemDescWarrantyDistance.Validators[0].(func(string) error)
+	// garagewheelitemDescWarrantyUnit is the schema descriptor for warranty_unit field.
+	garagewheelitemDescWarrantyUnit := garagewheelitemFields[15].Descriptor()
+	// garagewheelitem.DefaultWarrantyUnit holds the default value on creation for the warranty_unit field.
+	garagewheelitem.DefaultWarrantyUnit = garagewheelitemDescWarrantyUnit.Default.(string)
+	// garagewheelitem.WarrantyUnitValidator is a validator for the "warranty_unit" field. It is called by the builders before save.
+	garagewheelitem.WarrantyUnitValidator = garagewheelitemDescWarrantyUnit.Validators[0].(func(string) error)
+	// garagewheelitemDescWarrantyMonths is the schema descriptor for warranty_months field.
+	garagewheelitemDescWarrantyMonths := garagewheelitemFields[16].Descriptor()
+	// garagewheelitem.DefaultWarrantyMonths holds the default value on creation for the warranty_months field.
+	garagewheelitem.DefaultWarrantyMonths = garagewheelitemDescWarrantyMonths.Default.(int)
+	// garagewheelitem.WarrantyMonthsValidator is a validator for the "warranty_months" field. It is called by the builders before save.
+	garagewheelitem.WarrantyMonthsValidator = garagewheelitemDescWarrantyMonths.Validators[0].(func(int) error)
+	// garagewheelitemDescWarrantyNotes is the schema descriptor for warranty_notes field.
+	garagewheelitemDescWarrantyNotes := garagewheelitemFields[17].Descriptor()
+	// garagewheelitem.DefaultWarrantyNotes holds the default value on creation for the warranty_notes field.
+	garagewheelitem.DefaultWarrantyNotes = garagewheelitemDescWarrantyNotes.Default.(string)
+	// garagewheelitem.WarrantyNotesValidator is a validator for the "warranty_notes" field. It is called by the builders before save.
+	garagewheelitem.WarrantyNotesValidator = garagewheelitemDescWarrantyNotes.Validators[0].(func(string) error)
+	// garagewheelitemDescRevision is the schema descriptor for revision field.
+	garagewheelitemDescRevision := garagewheelitemFields[18].Descriptor()
+	// garagewheelitem.DefaultRevision holds the default value on creation for the revision field.
+	garagewheelitem.DefaultRevision = garagewheelitemDescRevision.Default.(int)
+	// garagewheelitem.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garagewheelitem.RevisionValidator = garagewheelitemDescRevision.Validators[0].(func(int) error)
+	// garagewheelitemDescID is the schema descriptor for id field.
+	garagewheelitemDescID := garagewheelitemMixinFields0[0].Descriptor()
+	// garagewheelitem.DefaultID holds the default value on creation for the id field.
+	garagewheelitem.DefaultID = garagewheelitemDescID.Default.(func() uuid.UUID)
+	garagewheelmeasurementMixin := schema.GarageWheelMeasurement{}.Mixin()
+	garagewheelmeasurementMixinFields0 := garagewheelmeasurementMixin[0].Fields()
+	_ = garagewheelmeasurementMixinFields0
+	garagewheelmeasurementFields := schema.GarageWheelMeasurement{}.Fields()
+	_ = garagewheelmeasurementFields
+	// garagewheelmeasurementDescCreatedAt is the schema descriptor for created_at field.
+	garagewheelmeasurementDescCreatedAt := garagewheelmeasurementMixinFields0[1].Descriptor()
+	// garagewheelmeasurement.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garagewheelmeasurement.DefaultCreatedAt = garagewheelmeasurementDescCreatedAt.Default.(func() time.Time)
+	// garagewheelmeasurementDescUpdatedAt is the schema descriptor for updated_at field.
+	garagewheelmeasurementDescUpdatedAt := garagewheelmeasurementMixinFields0[2].Descriptor()
+	// garagewheelmeasurement.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garagewheelmeasurement.DefaultUpdatedAt = garagewheelmeasurementDescUpdatedAt.Default.(func() time.Time)
+	// garagewheelmeasurement.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garagewheelmeasurement.UpdateDefaultUpdatedAt = garagewheelmeasurementDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garagewheelmeasurementDescKind is the schema descriptor for kind field.
+	garagewheelmeasurementDescKind := garagewheelmeasurementFields[5].Descriptor()
+	// garagewheelmeasurement.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	garagewheelmeasurement.KindValidator = garagewheelmeasurementDescKind.Validators[0].(func(string) error)
+	// garagewheelmeasurementDescObservedDate is the schema descriptor for observed_date field.
+	garagewheelmeasurementDescObservedDate := garagewheelmeasurementFields[6].Descriptor()
+	// garagewheelmeasurement.ObservedDateValidator is a validator for the "observed_date" field. It is called by the builders before save.
+	garagewheelmeasurement.ObservedDateValidator = garagewheelmeasurementDescObservedDate.Validators[0].(func(string) error)
+	// garagewheelmeasurementDescObservedTime is the schema descriptor for observed_time field.
+	garagewheelmeasurementDescObservedTime := garagewheelmeasurementFields[7].Descriptor()
+	// garagewheelmeasurement.DefaultObservedTime holds the default value on creation for the observed_time field.
+	garagewheelmeasurement.DefaultObservedTime = garagewheelmeasurementDescObservedTime.Default.(string)
+	// garagewheelmeasurement.ObservedTimeValidator is a validator for the "observed_time" field. It is called by the builders before save.
+	garagewheelmeasurement.ObservedTimeValidator = garagewheelmeasurementDescObservedTime.Validators[0].(func(string) error)
+	// garagewheelmeasurementDescObservedOrder is the schema descriptor for observed_order field.
+	garagewheelmeasurementDescObservedOrder := garagewheelmeasurementFields[8].Descriptor()
+	// garagewheelmeasurement.ObservedOrderValidator is a validator for the "observed_order" field. It is called by the builders before save.
+	garagewheelmeasurement.ObservedOrderValidator = garagewheelmeasurementDescObservedOrder.Validators[0].(func(int) error)
+	// garagewheelmeasurementDescRawValue is the schema descriptor for raw_value field.
+	garagewheelmeasurementDescRawValue := garagewheelmeasurementFields[9].Descriptor()
+	// garagewheelmeasurement.RawValueValidator is a validator for the "raw_value" field. It is called by the builders before save.
+	garagewheelmeasurement.RawValueValidator = garagewheelmeasurementDescRawValue.Validators[0].(func(string) error)
+	// garagewheelmeasurementDescRawUnit is the schema descriptor for raw_unit field.
+	garagewheelmeasurementDescRawUnit := garagewheelmeasurementFields[10].Descriptor()
+	// garagewheelmeasurement.RawUnitValidator is a validator for the "raw_unit" field. It is called by the builders before save.
+	garagewheelmeasurement.RawUnitValidator = garagewheelmeasurementDescRawUnit.Validators[0].(func(string) error)
+	// garagewheelmeasurementDescBasis is the schema descriptor for basis field.
+	garagewheelmeasurementDescBasis := garagewheelmeasurementFields[11].Descriptor()
+	// garagewheelmeasurement.DefaultBasis holds the default value on creation for the basis field.
+	garagewheelmeasurement.DefaultBasis = garagewheelmeasurementDescBasis.Default.(string)
+	// garagewheelmeasurement.BasisValidator is a validator for the "basis" field. It is called by the builders before save.
+	garagewheelmeasurement.BasisValidator = garagewheelmeasurementDescBasis.Validators[0].(func(string) error)
+	// garagewheelmeasurementDescLocation is the schema descriptor for location field.
+	garagewheelmeasurementDescLocation := garagewheelmeasurementFields[12].Descriptor()
+	// garagewheelmeasurement.DefaultLocation holds the default value on creation for the location field.
+	garagewheelmeasurement.DefaultLocation = garagewheelmeasurementDescLocation.Default.(string)
+	// garagewheelmeasurement.LocationValidator is a validator for the "location" field. It is called by the builders before save.
+	garagewheelmeasurement.LocationValidator = garagewheelmeasurementDescLocation.Validators[0].(func(string) error)
+	// garagewheelmeasurementDescRevision is the schema descriptor for revision field.
+	garagewheelmeasurementDescRevision := garagewheelmeasurementFields[13].Descriptor()
+	// garagewheelmeasurement.DefaultRevision holds the default value on creation for the revision field.
+	garagewheelmeasurement.DefaultRevision = garagewheelmeasurementDescRevision.Default.(int)
+	// garagewheelmeasurement.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	garagewheelmeasurement.RevisionValidator = garagewheelmeasurementDescRevision.Validators[0].(func(int) error)
+	// garagewheelmeasurementDescID is the schema descriptor for id field.
+	garagewheelmeasurementDescID := garagewheelmeasurementMixinFields0[0].Descriptor()
+	// garagewheelmeasurement.DefaultID holds the default value on creation for the id field.
+	garagewheelmeasurement.DefaultID = garagewheelmeasurementDescID.Default.(func() uuid.UUID)
 	groupMixin := schema.Group{}.Mixin()
 	groupMixinFields0 := groupMixin[0].Fields()
 	_ = groupMixinFields0

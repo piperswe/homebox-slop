@@ -2,6 +2,7 @@
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
+  import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
@@ -1097,6 +1098,13 @@
       class="mt-6"
       :item-id="itemId"
       :show-empty="garageNavigation.enabled.value"
+    />
+    <WheelsPanel
+      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+      :key="`wheels-${itemId}-${item.archived}-${item.soldDate}`"
+      class="mt-6"
+      :item-id="itemId"
+      :can-register="garageNavigation.enabled.value"
     />
     <section v-if="items && items.length > 0" class="mt-6">
       <ItemViewSelectable :items="items" @refresh="refreshItemList" />
