@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	_ "time/tzdata" // Use IANA zones even in minimal containers.
@@ -248,7 +249,7 @@ func (r *EntityRepository) HasGarageHistory(ctx context.Context, gid, id uuid.UU
 	return count > 0, err
 }
 
-func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target uuid.UUID) error {
+func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target uuid.UUID, deletingSource bool) error {
 	count, err := garageHistoryCount(ctx, db, gid, source, target)
 	if err != nil {
 		return err
@@ -259,6 +260,13 @@ func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target u
 	stock, err := hasSupplyHistory(ctx, db, gid, source, target)
 	if stock {
 		return ErrGarageMerge
+	}
+	if err != nil || !deletingSource {
+		return err
+	}
+	used, err := hasRestorationTaskReference(ctx, db, gid, source)
+	if used {
+		return fmt.Errorf("%w: the source is linked to a restoration task", ErrGarageMerge)
 	}
 	return err
 }

@@ -30,6 +30,7 @@
   const item = props.itemId;
   const data = shallowRef<IssuePage>();
   const detail = shallowRef<IssueDetail>();
+  const timelineLoadFailed = ref(false);
   const customer = shallowRef<CustomerIssueEvidence>();
   const selection = ref("");
   const draft = ref<IssueEdit>();
@@ -80,6 +81,7 @@
   }
 
   async function readIssue(id: string, timeline?: IssueTimelineCursor | null, nextFollowup?: string | null) {
+    if (!nextFollowup) timelineLoadFailed.value = false;
     const result = await run(signal =>
       api.garage.issueDetail(
         group,
@@ -93,7 +95,11 @@
         signal
       )
     );
-    if (!result || selection.value !== id) return;
+    if (selection.value !== id) return;
+    if (!result) {
+      if (timeline && error.value) timelineLoadFailed.value = true;
+      return;
+    }
     detail.value = {
       ...result,
       timeline: timeline
@@ -440,7 +446,15 @@
         </li>
       </ol>
       <Button
-        v-if="detail.nextTimeline"
+        v-if="timelineLoadFailed"
+        type="button"
+        variant="outline"
+        :disabled="busy"
+        @click="readIssue(detail.id)"
+        >{{ $t("garage.issues.refresh_timeline") }}</Button
+      >
+      <Button
+        v-else-if="detail.nextTimeline"
         type="button"
         variant="outline"
         :disabled="busy"

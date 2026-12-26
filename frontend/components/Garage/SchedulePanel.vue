@@ -304,6 +304,11 @@
       return saved((id, item, signal) => api.garage.saveSchedulePlan(id, item, planEditId.value, draft, signal));
   }
 
+  function pausePlan(plan: SchedulePlanView) {
+    const draft = { ...schedulePlanDraft(plan), enabled: false };
+    return saved((id, item, signal) => api.garage.saveSchedulePlan(id, item, plan.id, draft, signal));
+  }
+
   function editClone(plan: SchedulePlanView) {
     closeEditors();
     clone.value = plan;
@@ -662,6 +667,9 @@
               <Button size="sm" variant="ghost" @click="editPlan(plan)">{{ t("global.edit") }}</Button>
               <Button size="sm" variant="ghost" @click="editClone(plan)">{{ t("garage.schedules.clone") }}</Button>
             </template>
+            <Button v-else-if="plan.enabled" size="sm" variant="outline" @click="pausePlan(plan)">{{
+              t("garage.schedules.pause_plan")
+            }}</Button>
             <Button size="sm" variant="ghost" @click="remove('plan', plan.id, plan.revision, plan.name)">{{
               t("global.delete")
             }}</Button>

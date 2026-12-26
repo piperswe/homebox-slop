@@ -61,7 +61,10 @@
   function saveTerm() {
     if (!term.value) return;
     const body = { ...term.value };
-    if (body.plate) body.plate = { ...body.plate, effectiveOn: body.effectiveOn, jurisdiction: body.jurisdiction };
+    body.plate =
+      body.kind === "registration" && body.plate
+        ? { ...body.plate, effectiveOn: body.effectiveOn, jurisdiction: body.jurisdiction }
+        : undefined;
     void save(signal => api.garage.saveOwnership(props.tenant, props.itemId, "renewals", recordId.value, body, signal));
   }
 

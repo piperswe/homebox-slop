@@ -109,6 +109,13 @@
     { immediate: true, flush: "sync" }
   );
 
+  onPageRefresh(async () => {
+    if (draft.value || busy.value || loading.value) return;
+    error.value = "";
+    await load();
+    if (error.value) throw new Error(error.value);
+  });
+
   watch(
     [query, fitting, () => props.itemId],
     async ([text, activeForm], _, cleanup) => {

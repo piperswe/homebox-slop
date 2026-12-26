@@ -55,9 +55,11 @@ type GarageRenewalTermEdges struct {
 	Entity *Entity `json:"entity,omitempty"`
 	// Previous holds the value of the previous edge.
 	Previous *GarageRenewalTerm `json:"previous,omitempty"`
+	// Next holds the value of the next edge.
+	Next *GarageRenewalTerm `json:"next,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // EntityOrErr returns the Entity value or an error if the edge
@@ -80,6 +82,17 @@ func (e GarageRenewalTermEdges) PreviousOrErr() (*GarageRenewalTerm, error) {
 		return nil, &NotFoundError{label: garagerenewalterm.Label}
 	}
 	return nil, &NotLoadedError{edge: "previous"}
+}
+
+// NextOrErr returns the Next value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageRenewalTermEdges) NextOrErr() (*GarageRenewalTerm, error) {
+	if e.Next != nil {
+		return e.Next, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: garagerenewalterm.Label}
+	}
+	return nil, &NotLoadedError{edge: "next"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -214,6 +227,11 @@ func (_m *GarageRenewalTerm) QueryEntity() *EntityQuery {
 // QueryPrevious queries the "previous" edge of the GarageRenewalTerm entity.
 func (_m *GarageRenewalTerm) QueryPrevious() *GarageRenewalTermQuery {
 	return NewGarageRenewalTermClient(_m.config).QueryPrevious(_m)
+}
+
+// QueryNext queries the "next" edge of the GarageRenewalTerm entity.
+func (_m *GarageRenewalTerm) QueryNext() *GarageRenewalTermQuery {
+	return NewGarageRenewalTermClient(_m.config).QueryNext(_m)
 }
 
 // Update returns a builder for updating this GarageRenewalTerm.

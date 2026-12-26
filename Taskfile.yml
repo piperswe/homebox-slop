@@ -153,7 +153,8 @@ tasks:
     desc: Runs all go tests with -race flag and generates a coverage report
     dir: backend
     cmds:
-      - go test -race -coverprofile=coverage.out -covermode=atomic ./app/... ./internal/... ./pkgs/... -v -cover
+      # CI runs the Garage migration suites against both SQLite and PostgreSQL under race and coverage instrumentation.
+      - go test -race -timeout=15m -coverprofile=coverage.out -covermode=atomic ./app/... ./internal/... ./pkgs/... -v -cover
     silent: true
 
   go:tidy:

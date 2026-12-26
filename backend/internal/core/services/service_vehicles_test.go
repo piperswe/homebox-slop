@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -161,6 +162,99 @@ func checkVehicleLifecycle(t *testing.T, f garageFixture) { //nolint:gocyclo // 
 	count, err = f.client.VehicleProfile.Query().Count(ctx)
 	require.NoError(t, err)
 	assert.Zero(t, count)
+}
+
+func TestGarageListIncludesInventorySummaryOnRequest(t *testing.T) {
+	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
+	ctx := context.Background()
+	group, err := f.repos.Groups.GroupCreate(ctx, "Garage inventory", uuid.Nil)
+	require.NoError(t, err)
+	owner := Context{Context: ctx, GID: group.ID, UID: uuid.New()}
+	other, err := f.repos.Groups.GroupCreate(ctx, "Other collection", uuid.Nil)
+	require.NoError(t, err)
+	otherOwner := Context{Context: ctx, GID: other.ID, UID: owner.UID}
+	enableGarage := func(g repo.Group) {
+		t.Helper()
+		_, err := f.repos.Groups.GroupUpdate(ctx, g.ID, repo.GroupUpdate{
+			Name: g.Name, Currency: g.Currency, Garage: &repo.GarageSettingsUpdate{Enabled: new(true)},
+		})
+		require.NoError(t, err)
+	}
+
+	q := repo.VehicleQuery{Search: "Fixture coupe", IncludeItem: true}
+	disabled, err := f.svc.Garage.Vehicles(owner, q, true, false)
+	require.NoError(t, err)
+	require.NotNil(t, disabled.Vehicles)
+	require.Empty(t, disabled.Vehicles)
+	enableGarage(group)
+	enableGarage(other)
+
+	locationType, err := f.repos.EntityTypes.GetDefault(ctx, group.ID, true)
+	require.NoError(t, err)
+	location, err := f.repos.Entities.Create(ctx, group.ID, repo.EntityCreate{Name: "Bay", EntityTypeID: locationType.ID})
+	require.NoError(t, err)
+	parent, err := f.repos.Entities.Create(ctx, group.ID, repo.EntityCreate{Name: "Fleet", Quantity: 1})
+	require.NoError(t, err)
+	tag, err := f.repos.Tags.Create(ctx, group.ID, repo.TagCreate{Name: "Classics"})
+	require.NoError(t, err)
+	car, err := f.repos.Entities.Create(ctx, group.ID, repo.EntityCreate{
+		Name: q.Search, Description: "Weekend car", Manufacturer: "Example Motors", ModelNumber: "Coupe",
+		Quantity: 1, ParentID: parent.ID, LocationID: location.ID, TagIDs: []uuid.UUID{tag.ID},
+		Fields: []repo.EntityFieldData{{Name: "Box Code", Type: "text", TextValue: "BAY-A"}},
+	})
+	require.NoError(t, err)
+	_, err = f.client.Entity.UpdateOneID(car.ID).SetAssetID(42).SetInsured(true).SetPurchasePrice(2500).
+		SetSerialNumber("private-list-serial").Save(ctx)
+	require.NoError(t, err)
+	thumbnail, err := f.client.Attachment.Create().SetType(attachment.TypeThumbnail).SetPath("fixture/thumbnail.webp").Save(ctx)
+	require.NoError(t, err)
+	photo, err := f.client.Attachment.Create().SetType(attachment.TypePhoto).SetPath("fixture/photo.jpg").
+		SetPrimary(true).SetEntityID(car.ID).SetThumbnailID(thumbnail.ID).Save(ctx)
+	require.NoError(t, err)
+	inventory, err := f.repos.Entities.QueryByGroup(ctx, group.ID, repo.EntityQuery{Search: q.Search, Page: -1, PageSize: -1})
+	require.NoError(t, err)
+	require.Len(t, inventory.Items, 1)
+	inventoryItem := inventory.Items[0]
+	assert.Equal(t, "Weekend car", inventoryItem.Description)
+	assert.InDelta(t, 1, inventoryItem.Quantity, 0)
+	assert.InDelta(t, 2500, inventoryItem.PurchasePrice, 0)
+	assert.True(t, inventoryItem.Insured)
+	assert.Equal(t, repo.AssetID(42), inventoryItem.AssetID)
+	assert.False(t, inventoryItem.CreatedAt.IsZero())
+	assert.False(t, inventoryItem.UpdatedAt.IsZero())
+	assert.Equal(t, "BAY-A", inventoryItem.BoxCode)
+	require.NotNil(t, inventoryItem.Parent)
+	assert.Equal(t, parent.ID, inventoryItem.Parent.ID)
+	require.NotNil(t, inventoryItem.Location)
+	assert.Equal(t, location.ID, inventoryItem.Location.ID)
+	require.Len(t, inventoryItem.Tags, 1)
+	assert.Equal(t, tag.ID, inventoryItem.Tags[0].ID)
+	assert.Equal(t, &photo.ID, inventoryItem.ImageID)
+	assert.Equal(t, &thumbnail.ID, inventoryItem.ThumbnailId)
+
+	candidates, err := f.svc.Garage.Vehicles(owner, q, true, false)
+	require.NoError(t, err)
+	require.Len(t, candidates.Vehicles, 1)
+	require.Equal(t, &inventoryItem, candidates.Vehicles[0].Item)
+	foreign, err := f.svc.Garage.Vehicles(otherOwner, q, true, false)
+	require.NoError(t, err)
+	require.Empty(t, foreign.Vehicles)
+
+	_, err = f.svc.Garage.SaveVehicle(owner, car.ID, repo.VehicleUpdate{
+		Kind: catalogAutomobile, VIN: fixtureVIN, RequestKey: "browse-fixture", ReviewIdentifiers: true,
+	}, time.Now())
+	require.NoError(t, err)
+	current, err := f.repos.Entities.QueryByGroup(ctx, group.ID, repo.EntityQuery{Search: q.Search, Page: -1, PageSize: -1})
+	require.NoError(t, err)
+	require.Len(t, current.Items, 1)
+	vehicles, err := f.svc.Garage.Vehicles(owner, q, false, false)
+	require.NoError(t, err)
+	require.Len(t, vehicles.Vehicles, 1)
+	require.Equal(t, &current.Items[0], vehicles.Vehicles[0].Item)
+	body, err := json.Marshal(vehicles)
+	require.NoError(t, err)
+	require.NotContains(t, string(body), fixtureVIN)
+	require.NotContains(t, string(body), "private-list-serial")
 }
 
 func checkVehicleRevisionRace(t *testing.T, f garageFixture, owner Context, car repo.EntityOut, saved repo.VehicleDetail, now time.Time) {

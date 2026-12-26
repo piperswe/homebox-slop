@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -29,6 +30,7 @@ type GarageCoverageTermQuery struct {
 	predicates          []predicate.GarageCoverageTerm
 	withEntity          *EntityQuery
 	withPrevious        *GarageCoverageTermQuery
+	withNext            *GarageCoverageTermQuery
 	withMeter           *UsageMeterQuery
 	withBaselineReading *UsageReadingQuery
 	withWheelSource     *GarageWheelItemQuery
@@ -104,7 +106,29 @@ func (_q *GarageCoverageTermQuery) QueryPrevious() *GarageCoverageTermQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, selector),
 			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, garagecoverageterm.PreviousTable, garagecoverageterm.PreviousColumn),
+			sqlgraph.Edge(sqlgraph.O2O, true, garagecoverageterm.PreviousTable, garagecoverageterm.PreviousColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryNext chains the current query on the "next" edge.
+func (_q *GarageCoverageTermQuery) QueryNext() *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, selector),
+			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, garagecoverageterm.NextTable, garagecoverageterm.NextColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -372,6 +396,7 @@ func (_q *GarageCoverageTermQuery) Clone() *GarageCoverageTermQuery {
 		predicates:          append([]predicate.GarageCoverageTerm{}, _q.predicates...),
 		withEntity:          _q.withEntity.Clone(),
 		withPrevious:        _q.withPrevious.Clone(),
+		withNext:            _q.withNext.Clone(),
 		withMeter:           _q.withMeter.Clone(),
 		withBaselineReading: _q.withBaselineReading.Clone(),
 		withWheelSource:     _q.withWheelSource.Clone(),
@@ -400,6 +425,17 @@ func (_q *GarageCoverageTermQuery) WithPrevious(opts ...func(*GarageCoverageTerm
 		opt(query)
 	}
 	_q.withPrevious = query
+	return _q
+}
+
+// WithNext tells the query-builder to eager-load the nodes that are connected to
+// the "next" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *GarageCoverageTermQuery) WithNext(opts ...func(*GarageCoverageTermQuery)) *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withNext = query
 	return _q
 }
 
@@ -514,9 +550,10 @@ func (_q *GarageCoverageTermQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 	var (
 		nodes       = []*GarageCoverageTerm{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [6]bool{
 			_q.withEntity != nil,
 			_q.withPrevious != nil,
+			_q.withNext != nil,
 			_q.withMeter != nil,
 			_q.withBaselineReading != nil,
 			_q.withWheelSource != nil,
@@ -549,6 +586,12 @@ func (_q *GarageCoverageTermQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 	if query := _q.withPrevious; query != nil {
 		if err := _q.loadPrevious(ctx, query, nodes, nil,
 			func(n *GarageCoverageTerm, e *GarageCoverageTerm) { n.Edges.Previous = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withNext; query != nil {
+		if err := _q.loadNext(ctx, query, nodes, nil,
+			func(n *GarageCoverageTerm, e *GarageCoverageTerm) { n.Edges.Next = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -631,6 +674,36 @@ func (_q *GarageCoverageTermQuery) loadPrevious(ctx context.Context, query *Gara
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *GarageCoverageTermQuery) loadNext(ctx context.Context, query *GarageCoverageTermQuery, nodes []*GarageCoverageTerm, init func(*GarageCoverageTerm), assign func(*GarageCoverageTerm, *GarageCoverageTerm)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*GarageCoverageTerm)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(garagecoverageterm.FieldPreviousID)
+	}
+	query.Where(predicate.GarageCoverageTerm(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(garagecoverageterm.NextColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.PreviousID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "previous_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "previous_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

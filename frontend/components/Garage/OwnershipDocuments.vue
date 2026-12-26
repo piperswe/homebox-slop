@@ -39,6 +39,7 @@
   const category = ref("");
   const search = ref("");
   const loading = ref(false);
+  const listFailed = ref(false);
   const error = ref("");
   const pending = ref(false);
   const draft = ref<GarageDocumentUpdate>();
@@ -46,6 +47,8 @@
   const originalItem = ref<{ id: string; name: string } | null>(null);
   const attachments = shallowRef<ItemAttachment[]>([]);
   const linker = ref<string>();
+  const linkedTitle = ref("");
+  const linkForm = ref<HTMLFormElement>();
   const target = ref("");
   const preview = ref<string>();
   const eventTargets = shallowRef<{ label: string; target: GarageDocumentTarget }[]>([]);
@@ -88,16 +91,20 @@
   }
 
   async function load(append = false) {
+    const group = props.tenant;
+    const item = props.itemId;
+    const user = session.value;
+    if (!current || !user || group !== activeTenant.value || readOnly.value) return;
     page?.abort();
     const ctl = new AbortController();
     page = ctl;
     loading.value = true;
-    error.value = "";
+    listFailed.value = false;
     try {
       const res = await garageRequest(
         api.garage.documents(
-          props.tenant,
-          props.itemId,
+          group,
+          item,
           {
             ...(category.value ? { category: category.value } : {}),
             ...(search.value ? { search: search.value } : {}),
@@ -107,15 +114,27 @@
         ),
         ctl.signal
       );
-      if (!res) return;
-      if (res.error || res.data.groupId !== props.tenant || res.data.itemId !== props.itemId) {
-        error.value = t("garage.ownership.load_failed");
+      if (
+        !res ||
+        group !== activeTenant.value ||
+        group !== props.tenant ||
+        item !== props.itemId ||
+        user !== session.value ||
+        readOnly.value
+      )
         return;
+      if (res.error || res.data.groupId !== group || res.data.itemId !== item) {
+        listFailed.value = true;
+        return false;
       }
       rows.value = append ? [...rows.value, ...res.data.documents] : res.data.documents;
       cursor.value = res.data.nextCursor ?? undefined;
+      return true;
     } catch {
-      if (!ctl.signal.aborted) error.value = t("garage.ownership.load_failed");
+      if (!ctl.signal.aborted) {
+        listFailed.value = true;
+        return false;
+      }
     } finally {
       if (!ctl.signal.aborted) loading.value = false;
     }
@@ -176,7 +195,6 @@
       draft.value = undefined;
       closeLinks();
       emit("changed");
-      await load();
     } catch {
       if (current) error.value = t("garage.ownership.write_failed");
     } finally {
@@ -209,20 +227,24 @@
     eventRequest?.abort();
     eventRequest = undefined;
     linker.value = undefined;
+    linkedTitle.value = "";
     target.value = "";
     eventLoading.value = false;
     eventFailed.value = false;
   }
 
-  function openLinks(id: string) {
+  async function openLinks(row: GarageDocumentView) {
     if (pending.value) return;
     closeLinks();
     error.value = "";
     draft.value = undefined;
-    linker.value = id;
+    linker.value = row.id;
+    linkedTitle.value = row.title;
     eventTargets.value = [];
     eventPage.value = undefined;
     void loadEventTargets();
+    await nextTick();
+    linkForm.value?.focus();
   }
 
   async function loadEventTargets() {
@@ -305,9 +327,10 @@
     }
   }
 
-  function saveLink(id: string) {
+  function saveLink() {
+    const id = linker.value;
     const choice = choices.value.find(row => targetKey(row.target.kind, row.target.id) === target.value);
-    if (!choice || linker.value !== id) return;
+    if (!choice || !id) return;
     void change(() =>
       api.garage.linkDocument(props.tenant, props.itemId, id, {
         target: choice.target,
@@ -339,6 +362,7 @@
     page?.abort();
     closeLinks();
   });
+  defineExpose({ refresh: () => load() });
 </script>
 
 <template>
@@ -361,8 +385,9 @@
         $t("garage.ownership.add_document")
       }}</Button>
     </div>
-    <p v-if="error" role="alert" class="text-sm text-destructive">
-      {{ error }}
+    <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+    <p v-if="listFailed" role="alert" class="text-sm text-destructive">
+      {{ $t("garage.ownership.load_failed") }}
       <Button type="button" variant="ghost" size="sm" @click="load()">{{ $t("components.overview.retry") }}</Button>
     </p>
     <p v-if="loading" role="status">{{ $t("global.loading") }}</p>
@@ -415,7 +440,58 @@
         <Button type="button" variant="outline" @click="draft = undefined">{{ $t("global.cancel") }}</Button>
       </div>
     </form>
-    <p v-if="!rows.length && !loading && !error" class="text-sm text-muted-foreground">
+    <form
+      v-if="linker"
+      ref="linkForm"
+      :aria-label="$t('garage.ownership.link_document')"
+      tabindex="-1"
+      class="grid gap-2 rounded-md border p-3"
+      @submit.prevent="saveLink"
+    >
+      <p class="break-words text-sm font-medium">
+        {{
+          $t("garage.ownership.link_document_title", {
+            title: rows.find(row => row.id === linker)?.title ?? linkedTitle,
+          })
+        }}
+      </p>
+      <p v-if="!choices.length && !eventLoading && !eventFailed" class="text-sm">
+        {{ $t("garage.ownership.no_link_targets") }}
+      </p>
+      <label v-if="choices.length" class="grid gap-1 text-sm">
+        {{ $t("garage.ownership.link_target") }}
+        <select v-model="target" required class="rounded-md border bg-background p-2">
+          <option value="" disabled>{{ $t("garage.ownership.link_target") }}</option>
+          <option
+            v-for="option in choices"
+            :key="targetKey(option.target.kind, option.target.id)"
+            :value="targetKey(option.target.kind, option.target.id)"
+          >
+            {{ option.label }}
+          </option>
+        </select>
+      </label>
+      <p v-if="eventLoading" role="status" class="text-sm">{{ $t("global.loading") }}</p>
+      <p v-if="eventFailed" role="alert" class="text-sm text-destructive">
+        {{ $t("garage.ownership.load_service_targets_failed") }}
+      </p>
+      <Button
+        v-if="moreEvents || eventFailed"
+        type="button"
+        variant="outline"
+        size="sm"
+        class="justify-self-start"
+        :disabled="eventLoading || pending"
+        @click="loadEventTargets"
+      >
+        {{ $t(eventFailed ? "components.overview.retry" : "garage.ownership.load_older_service_targets") }}
+      </Button>
+      <div class="flex gap-2">
+        <Button type="submit" :disabled="!target || pending">{{ $t("global.save") }}</Button>
+        <Button type="button" variant="outline" @click="closeLinks">{{ $t("global.cancel") }}</Button>
+      </div>
+    </form>
+    <p v-if="!rows.length && !loading && !listFailed" class="text-sm text-muted-foreground">
       {{ $t("garage.ownership.no_documents") }}
     </p>
     <article v-for="row in rows" :key="row.id" class="space-y-2 rounded-md border p-3">
@@ -465,7 +541,7 @@
         </Button>
         <template v-if="ownership.canWrite">
           <Button type="button" variant="outline" size="sm" @click="begin(row)">{{ $t("global.edit") }}</Button>
-          <Button type="button" variant="outline" size="sm" @click="openLinks(row.id)">{{
+          <Button type="button" variant="outline" size="sm" @click="openLinks(row)">{{
             $t("garage.ownership.link_document")
           }}</Button>
           <Button type="button" variant="ghost" size="sm" :disabled="pending" @click="remove(row)">{{
@@ -473,43 +549,6 @@
           }}</Button>
         </template>
       </div>
-      <form v-if="linker === row.id" class="grid gap-2" @submit.prevent="saveLink(row.id)">
-        <p v-if="!choices.length && !eventLoading && !eventFailed" class="text-sm">
-          {{ $t("garage.ownership.no_link_targets") }}
-        </p>
-        <label v-if="choices.length" class="grid gap-1 text-sm">
-          {{ $t("garage.ownership.link_target") }}
-          <select v-model="target" required class="rounded-md border bg-background p-2">
-            <option value="" disabled>{{ $t("garage.ownership.link_target") }}</option>
-            <option
-              v-for="option in choices"
-              :key="targetKey(option.target.kind, option.target.id)"
-              :value="targetKey(option.target.kind, option.target.id)"
-            >
-              {{ option.label }}
-            </option>
-          </select>
-        </label>
-        <p v-if="eventLoading" role="status" class="text-sm">{{ $t("global.loading") }}</p>
-        <p v-if="eventFailed" role="alert" class="text-sm text-destructive">
-          {{ $t("garage.ownership.load_service_targets_failed") }}
-        </p>
-        <Button
-          v-if="moreEvents || eventFailed"
-          type="button"
-          variant="outline"
-          size="sm"
-          class="justify-self-start"
-          :disabled="eventLoading || pending"
-          @click="loadEventTargets"
-        >
-          {{ $t(eventFailed ? "components.overview.retry" : "garage.ownership.load_older_service_targets") }}
-        </Button>
-        <div class="flex gap-2">
-          <Button type="submit" :disabled="!target || pending">{{ $t("global.save") }}</Button>
-          <Button type="button" variant="outline" @click="closeLinks">{{ $t("global.cancel") }}</Button>
-        </div>
-      </form>
     </article>
     <Button v-if="cursor" type="button" variant="outline" :disabled="loading" @click="load(true)">{{
       $t("garage.ownership.more")

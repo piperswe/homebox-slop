@@ -182,6 +182,25 @@ func (_c *GarageRenewalTermCreate) SetPrevious(v *GarageRenewalTerm) *GarageRene
 	return _c.SetPreviousID(v.ID)
 }
 
+// SetNextID sets the "next" edge to the GarageRenewalTerm entity by ID.
+func (_c *GarageRenewalTermCreate) SetNextID(id uuid.UUID) *GarageRenewalTermCreate {
+	_c.mutation.SetNextID(id)
+	return _c
+}
+
+// SetNillableNextID sets the "next" edge to the GarageRenewalTerm entity by ID if the given value is not nil.
+func (_c *GarageRenewalTermCreate) SetNillableNextID(id *uuid.UUID) *GarageRenewalTermCreate {
+	if id != nil {
+		_c = _c.SetNextID(*id)
+	}
+	return _c
+}
+
+// SetNext sets the "next" edge to the GarageRenewalTerm entity.
+func (_c *GarageRenewalTermCreate) SetNext(v *GarageRenewalTerm) *GarageRenewalTermCreate {
+	return _c.SetNextID(v.ID)
+}
+
 // Mutation returns the GarageRenewalTermMutation object of the builder.
 func (_c *GarageRenewalTermCreate) Mutation() *GarageRenewalTermMutation {
 	return _c.mutation
@@ -419,10 +438,10 @@ func (_c *GarageRenewalTermCreate) createSpec() (*GarageRenewalTerm, *sqlgraph.C
 	if nodes := _c.mutation.PreviousIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Inverse: true,
 			Table:   garagerenewalterm.PreviousTable,
 			Columns: []string{garagerenewalterm.PreviousColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(garagerenewalterm.FieldID, field.TypeUUID),
 			},
@@ -431,6 +450,22 @@ func (_c *GarageRenewalTermCreate) createSpec() (*GarageRenewalTerm, *sqlgraph.C
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.PreviousID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.NextIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   garagerenewalterm.NextTable,
+			Columns: []string{garagerenewalterm.NextColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerenewalterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

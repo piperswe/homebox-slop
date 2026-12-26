@@ -4210,6 +4210,18 @@ export interface VehicleIdentifiers {
   vin: string;
 }
 
+export interface VehicleListEntry {
+  entityId: string;
+  item?: EntitySummary | null;
+  kind?: string | null;
+  lifecycle: GarageLifecycle;
+  manufacturer: string;
+  model: string;
+  modelYear?: number | null;
+  name: string;
+  openIssues: number;
+}
+
 export interface VehicleLocation {
   id: string;
   name: string;
@@ -4220,7 +4232,7 @@ export interface VehiclePage {
   enabled: boolean;
   groupId: string;
   nextCursor?: string | null;
-  vehicles: VehicleSummary[];
+  vehicles: VehicleListEntry[];
 }
 
 export interface VehicleProfileData {
@@ -4245,17 +4257,6 @@ export interface VehicleProfileData {
 
 export interface VehicleReview {
   warnings: string[];
-}
-
-export interface VehicleSummary {
-  entityId: string;
-  kind?: string | null;
-  lifecycle: GarageLifecycle;
-  manufacturer: string;
-  model: string;
-  modelYear?: number | null;
-  name: string;
-  openIssues: number;
 }
 
 export interface VehicleUpdate {

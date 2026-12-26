@@ -403,6 +403,25 @@ func (_c *GarageCoverageTermCreate) SetPrevious(v *GarageCoverageTerm) *GarageCo
 	return _c.SetPreviousID(v.ID)
 }
 
+// SetNextID sets the "next" edge to the GarageCoverageTerm entity by ID.
+func (_c *GarageCoverageTermCreate) SetNextID(id uuid.UUID) *GarageCoverageTermCreate {
+	_c.mutation.SetNextID(id)
+	return _c
+}
+
+// SetNillableNextID sets the "next" edge to the GarageCoverageTerm entity by ID if the given value is not nil.
+func (_c *GarageCoverageTermCreate) SetNillableNextID(id *uuid.UUID) *GarageCoverageTermCreate {
+	if id != nil {
+		_c = _c.SetNextID(*id)
+	}
+	return _c
+}
+
+// SetNext sets the "next" edge to the GarageCoverageTerm entity.
+func (_c *GarageCoverageTermCreate) SetNext(v *GarageCoverageTerm) *GarageCoverageTermCreate {
+	return _c.SetNextID(v.ID)
+}
+
 // SetMeter sets the "meter" edge to the UsageMeter entity.
 func (_c *GarageCoverageTermCreate) SetMeter(v *UsageMeter) *GarageCoverageTermCreate {
 	return _c.SetMeterID(v.ID)
@@ -836,10 +855,10 @@ func (_c *GarageCoverageTermCreate) createSpec() (*GarageCoverageTerm, *sqlgraph
 	if nodes := _c.mutation.PreviousIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
-			Inverse: false,
+			Inverse: true,
 			Table:   garagecoverageterm.PreviousTable,
 			Columns: []string{garagecoverageterm.PreviousColumn},
-			Bidi:    true,
+			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(garagecoverageterm.FieldID, field.TypeUUID),
 			},
@@ -848,6 +867,22 @@ func (_c *GarageCoverageTermCreate) createSpec() (*GarageCoverageTerm, *sqlgraph
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.PreviousID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.NextIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   garagecoverageterm.NextTable,
+			Columns: []string{garagecoverageterm.NextColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecoverageterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.MeterIDs(); len(nodes) > 0 {

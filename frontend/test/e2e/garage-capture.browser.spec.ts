@@ -56,6 +56,15 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}`);
+  const servicePanel = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Service history", exact: true }) });
+  await servicePanel.getByRole("button", { name: "Log service visit" }).click();
+  const serviceTitle = servicePanel.getByLabel("Title", { exact: true });
+  await serviceTitle.fill("Unsaved inspection notes");
+  await page.getByRole("button", { name: "Record reading", exact: true }).click();
+  const meterValue = page.getByLabel("Value shown on the counter", { exact: true });
+  await meterValue.fill("8300");
   await page.getByRole("button", { name: "Capture documents and mileage" }).click();
   const panel = page
     .locator("section")
@@ -103,6 +112,8 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await expect(checked).toBeChecked();
   await confirm.click();
   await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
+  await expect(serviceTitle).toHaveValue("Unsaved inspection notes");
+  await expect(meterValue).toHaveValue("8300");
   const history = await (await request.get(`${root}/meters/${meter.id}`, { headers })).json();
   expect(history.readings).toHaveLength(3);
   expect(history.readings.map((reading: { rawValue: string }) => reading.rawValue).sort()).toEqual([
@@ -471,6 +482,10 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   await panel.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
   await panel.getByRole("button", { name: "Confirm selected records" }).click();
   await expect(panel.getByRole("status").filter({ hasText: "Saved 1 reviewed record(s)." })).toBeVisible();
+  const service = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Service history", exact: true }) });
+  await expect(service.getByText("Original maintenance", { exact: true })).toBeVisible();
   const index = await (await request.get(`${root}/garage-ownership/documents`, { headers })).json();
   expect(index.documents).toHaveLength(1);
   expect(index.documents[0].originalItemId).toBe(owner.id);
