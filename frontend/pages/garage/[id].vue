@@ -6,6 +6,7 @@
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
+  import CapturePanel from "~/components/Garage/CapturePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
@@ -72,11 +73,13 @@
     ]);
     if (!result || !definitionsResult || groupId !== tenant.value) return;
     loading.value = false;
-    error.value = result.error || definitionsResult.error || result.data.groupId !== groupId;
-    if (!error.value) {
-      detail.value = result.data;
-      definitions.value = definitionsResult.data;
+    if (result.error || definitionsResult.error || result.data.groupId !== groupId) {
+      if (!reset && detail.value) throw new Error(t("garage.load_error"));
+      error.value = true;
+      return;
     }
+    detail.value = result.data;
+    definitions.value = definitionsResult.data;
   }
 
   watch([tenant, session, readOnly, id], () => void load(), { immediate: true, flush: "sync" });
@@ -291,6 +294,12 @@
         @changed="item => item === id && schedulePanel?.refresh()"
       />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
+      <CapturePanel
+        v-if="detail.profile && detail.canWrite"
+        :item-id="id"
+        :currency="detail.currency"
+        @changed="runPageRefresh"
+      />
       <WheelsPanel
         v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
         :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"

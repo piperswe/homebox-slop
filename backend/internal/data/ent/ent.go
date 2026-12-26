@@ -18,6 +18,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -164,6 +166,8 @@ func checkColumn(t, c string) error {
 			attachmentexportpin.Table:         attachmentexportpin.ValidColumn,
 			authroles.Table:                   authroles.ValidColumn,
 			authtokens.Table:                  authtokens.ValidColumn,
+			capturedraft.Table:                capturedraft.ValidColumn,
+			capturesource.Table:               capturesource.ValidColumn,
 			catalogcomponentobservation.Table: catalogcomponentobservation.ValidColumn,
 			catalogobservationline.Table:      catalogobservationline.ValidColumn,
 			entity.Table:                      entity.ValidColumn,

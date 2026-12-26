@@ -53,6 +53,21 @@ func (c EmbeddingConf) WorkersAIEndpoint(model string) (endpoint, key string, er
 	}
 }
 
+// WorkersAICaptureEndpoint exposes only native, registered capture models.
+func (c EmbeddingConf) WorkersAICaptureEndpoint(model CaptureModel) (endpoint, key string, err error) {
+	account, key := c.WorkersAICredentials()
+	known, ok := captureModels[model.Model]
+	if !ok || known != model || known.Provider != WorkersAIProvider ||
+		!workersAIAccountPattern.MatchString(account) || key == "" {
+		return "", "", errors.New("workers AI capture model or credentials are unavailable")
+	}
+	route := "v1/chat/completions"
+	if known.Model == workersAICaptureText {
+		route = "run/" + known.Model
+	}
+	return fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/ai/%s", account, route), key, nil
+}
+
 func (c EmbeddingConf) WorkersAIRerankerModel() string {
 	if c.RobustRerankModel != "" {
 		return c.RobustRerankModel
