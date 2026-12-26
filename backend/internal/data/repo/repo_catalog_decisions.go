@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -53,7 +54,10 @@ func (r *GarageRepository) reconcileCatalogDecisions(ctx context.Context, tx *en
 		key.RevisionID = first.Occurrence.RevisionID
 		decision.Occurrence = key
 		if _, err := r.ApplyScheduleDecision(ctx, tx, gid, itemID, ScheduleDecisionUpdate{ServiceOccurrenceDecision: decision}, now); err != nil {
-			return fmt.Errorf("%w: the updated occurrence cannot carry this decision; review it before clearing", catalog.ErrInput)
+			if errors.Is(err, garage.ErrServiceInterval) || errors.Is(err, ErrServiceRevision) {
+				return fmt.Errorf("%w: the updated occurrence cannot carry this decision; review it before clearing", catalog.ErrInput)
+			}
+			return err
 		}
 	}
 	return nil
