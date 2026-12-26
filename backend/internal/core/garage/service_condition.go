@@ -73,7 +73,7 @@ func EvaluateServiceCondition(rule ServiceConditionRule, input ServiceIntervalIn
 	if err := rule.Validate(); err != nil {
 		return ServiceConditionProgress{}, err
 	}
-	baseline, err := latestIntervalBaseline(rule.Target, nil, input.Completions, input.Today, "")
+	baseline, err := latestIntervalBaseline(rule.Target, nil, input, "")
 	if err != nil {
 		return ServiceConditionProgress{}, err
 	}

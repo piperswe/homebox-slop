@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -45,10 +46,65 @@ func TestServiceScheduleDatabaseParity(t *testing.T) {
 			require.Equal(t, 3, preview.SchedulePlans)
 			require.Equal(t, 2, preview.ScheduleContexts)
 			verifyCancelledScheduleTasks(t, f, sc, item.ID)
+			verifySupersededChecklistStaysRemoved(t, f, sc, item.ID)
 			verifyInactiveScheduleDeletes(t, f, sc, item.ID)
 			require.NoError(t, f.repos.Entities.DeleteWithGarageConfirmation(sc, sc.GID, item.ID, true))
 		})
 	}
+}
+
+func verifySupersededChecklistStaysRemoved(t *testing.T, f garageFixture, sc Context, item uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	const firstDay = "2026-12-24"
+	firstNow := usageTestNow.Add(-24 * time.Hour)
+	plan, err := g.SaveSchedulePlan(sc, item, uuid.Nil, repo.SchedulePlanUpdate{
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Corrected ride checklist", Basis: garage.ServicePlanPreventive, Enabled: true}, RequestKey: "corrected-plan",
+	}, firstNow)
+	require.NoError(t, err)
+	definition := repo.ScheduleRuleDefinition{Name: "Initial ride check", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: "inspection_recorded"},
+		OperationRevision: 1, Mode: string(garage.ServicePreRide), Confirmed: true}
+	rule, err := g.SaveScheduleRule(sc, item, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: definition, RequestKey: "original-ride-rule"}, firstNow)
+	require.NoError(t, err)
+	ride, err := g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "old-ride", ScheduleContextSettings: repo.ScheduleContextSettings{
+		Kind: "ride", Name: "Ride after inspection", Date: firstDay, TimeZone: "America/Chicago", SessionCount: 1, SessionsOpened: 1,
+	}}, firstNow)
+	require.NoError(t, err)
+	visit := repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "wrong-ride-visit"}, Title: "First ride inspection", Date: firstDay,
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost}, Lines: []repo.ServiceLineInput{serviceLine(scheduleInspectKey, nil)},
+	}
+	first, err := g.SaveServiceVisit(sc, item, uuid.Nil, visit, false, firstNow)
+	require.NoError(t, err)
+	status := findScheduleTask(t, g, sc, item, ride.ID, garage.ServicePreRide, 0)
+	firstLink, err := g.LinkScheduleCompletion(sc, item, repo.ScheduleCompletionUpdate{
+		Occurrence: status.Occurrence, ServiceLineID: first.Lines[0].ID, RequestKey: "first-ride-link",
+	}, firstNow)
+	require.NoError(t, err)
+	definition.Name = "Renamed ride check"
+	_, err = g.SaveScheduleRule(sc, item, plan.ID, rule.ID, repo.ScheduleRuleUpdate{
+		ScheduleRuleDefinition: definition, RequestKey: "renamed-ride-rule", ExpectedRevision: 1,
+	}, usageTestNow)
+	require.NoError(t, err)
+	status = findScheduleTask(t, g, sc, item, ride.ID, garage.ServicePreRide, 0)
+	require.Equal(t, garage.ScheduleCompleted, status.State)
+	require.Equal(t, firstLink.ID, status.ChecklistLinkID)
+	visit.RequestKey, visit.Date = "correct-ride-visit", scheduleEventDay
+	actual, err := g.SaveServiceVisit(sc, item, uuid.Nil, visit, false, usageTestNow)
+	require.NoError(t, err)
+	link, err := g.LinkScheduleCompletion(sc, item, repo.ScheduleCompletionUpdate{
+		Occurrence: status.Occurrence, ServiceLineID: actual.Lines[0].ID, ExpectedLink: &firstLink.ID, RequestKey: "correct-ride-link",
+	}, usageTestNow)
+	require.NoError(t, err)
+	status = findScheduleTask(t, g, sc, item, ride.ID, garage.ServicePreRide, 0)
+	require.Equal(t, link.ID, status.ChecklistLinkID)
+	require.NoError(t, g.DeleteServiceVisit(sc, item, actual.ID, repo.ServiceCommand{RequestKey: "delete-corrected-ride-visit", ExpectedRevision: actual.Revision}, usageTestNow))
+	status = findScheduleTask(t, g, sc, item, ride.ID, garage.ServicePreRide, 0)
+	require.Equal(t, garage.ScheduleDue, status.State)
+	require.Equal(t, uuid.Nil, status.ChecklistLinkID)
+	require.Equal(t, uuid.Nil, status.CompletionID)
+	_, err = g.ServiceVisit(sc, item, first.ID)
+	require.NoError(t, err)
 }
 
 func verifyCancelledScheduleTasks(t *testing.T, f garageFixture, sc Context, item uuid.UUID) {

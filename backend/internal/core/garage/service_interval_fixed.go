@@ -5,8 +5,6 @@ import (
 	"math/big"
 	"slices"
 	"sort"
-
-	"github.com/google/uuid"
 )
 
 // The calculation uses logarithmic search, including when adopted late in an
@@ -189,7 +187,7 @@ func evaluateFixedInterval(rule ServiceIntervalRule, input ServiceIntervalInputs
 		result.review("baseline_after_today")
 		return result, nil
 	}
-	baseline, err := latestIntervalBaseline(rule.Target, rule.Start, input.Completions, input.Today, rule.EligibleFrom)
+	baseline, err := latestIntervalBaseline(rule.Target, rule.Start, input, rule.EligibleFrom)
 	if err != nil {
 		return ServiceIntervalProgress{}, err
 	}
@@ -217,8 +215,8 @@ func evaluateFixedInterval(rule ServiceIntervalRule, input ServiceIntervalInputs
 		return ServiceIntervalProgress{}, err
 	}
 	if baseline.completed && result.Usage != nil && urgency(result.Usage.State) >= urgency(ScheduleDue) {
-		completion := ServiceCompletion{At: baseline.point, Usage: baseline.usage}
-		quantity, err := fixedCompletionQuantity(completion, *limit.usage, input.Meters[limit.usage.MeterID], input.Today)
+		meter := limit.usage.MeterID
+		quantity, err := serviceLifetimeAt(baseline.point, baseline.usage[meter], input.Meters[meter], input.Today)
 		if err != nil {
 			return ServiceIntervalProgress{}, err
 		}
@@ -239,7 +237,7 @@ func completedFixedSlots(rule ServiceIntervalRule, input ServiceIntervalInputs, 
 		evidence := fixedIntervalEvidence{date: completion.At.Dates.Earliest}
 		if limit := rule.fixedUsageLimit(); limit != nil {
 			var err error
-			evidence.lifetime, err = fixedCompletionQuantity(completion, *limit, input.Meters[limit.MeterID], input.Today)
+			evidence.lifetime, err = serviceLifetimeAt(completion.At, completion.Usage[limit.MeterID], input.Meters[limit.MeterID], input.Today)
 			if err != nil {
 				return nil, err
 			}
@@ -254,26 +252,6 @@ func completedFixedSlots(rule ServiceIntervalRule, input ServiceIntervalInputs, 
 	}
 	slices.Sort(filled)
 	return slices.Compact(filled), nil
-}
-
-func fixedCompletionQuantity(completion ServiceCompletion, limit ServiceUsageLimit, history ServiceMeterHistory, today string) (*big.Rat, error) {
-	reading := completion.Usage[limit.MeterID]
-	if reading.ReadingID != uuid.Nil {
-		for _, sample := range history.asOf(today) {
-			if sample.ID != reading.ReadingID || !sample.Lifetime {
-				continue
-			}
-			bounds := completion.At.Dates
-			if bounds.Earliest == "" || (sample.Date >= bounds.Earliest && sample.Date <= bounds.Latest) {
-				return exactIntervalQuantity(sample.Known)
-			}
-		}
-		return nil, nil
-	}
-	if reading.Lifetime != "" {
-		return exactIntervalQuantity(reading.Lifetime)
-	}
-	return nil, nil
 }
 
 func nextFixedServiceSlot(next int, filled []int) (int, []ServiceSlotRange) {

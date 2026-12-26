@@ -170,7 +170,7 @@ func newServiceIntervalProgress(rule ServiceIntervalRule, baseline intervalBasel
 }
 
 func evaluateRollingInterval(rule ServiceIntervalRule, input ServiceIntervalInputs) (ServiceIntervalProgress, error) {
-	baseline, err := latestIntervalBaseline(rule.Target, rule.Start, input.Completions, input.Today, rule.EligibleFrom)
+	baseline, err := latestIntervalBaseline(rule.Target, rule.Start, input, rule.EligibleFrom)
 	if err != nil {
 		return ServiceIntervalProgress{}, err
 	}

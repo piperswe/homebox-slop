@@ -129,8 +129,9 @@ func completedIntervalBaseline(line ServiceCompletion) intervalBaseline {
 // latestIntervalBaseline accepts a later record only when it can be ordered
 // against every other candidate. The ordering does not depend on input order,
 // creation date, or UUID, including when older service is backfilled.
-func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline, lines []ServiceCompletion, today, eligibleFrom string) (intervalBaseline, error) {
+func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline, input ServiceIntervalInputs, eligibleFrom string) (intervalBaseline, error) {
 	first := startingIntervalBaseline(start)
+	today := input.Today
 	candidates := []intervalBaseline{}
 	if start != nil {
 		if err := first.point.validate(); err != nil {
@@ -142,13 +143,12 @@ func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline
 		if first.point.Dates.Latest > today {
 			return intervalBaseline{unresolved: true}, nil
 		}
-		// An undated starting assertion supplies fallback facts. It does not
-		// compete with an actual service whose effective day is known.
-		if first.point.Dates.Earliest != "" {
+		// Without any date or meter evidence the assertion is only a fallback.
+		if first.point.Dates.Earliest != "" || len(first.usage) != 0 {
 			candidates = append(candidates, first)
 		}
 	}
-	for _, line := range lines {
+	for _, line := range input.Completions {
 		if line.Target != target {
 			continue
 		}
@@ -166,38 +166,86 @@ func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline
 	if len(candidates) == 0 {
 		return first, nil
 	}
-	return mostRecentIntervalBaseline(candidates), nil
+	return mostRecentIntervalBaseline(candidates, input)
 }
 
-func mostRecentIntervalBaseline(candidates []intervalBaseline) intervalBaseline {
+func mostRecentIntervalBaseline(candidates []intervalBaseline, input ServiceIntervalInputs) (intervalBaseline, error) {
 	latest := candidates[0]
 	for _, candidate := range candidates[1:] {
-		if order, known := compareServicePoints(candidate.point, latest.point); known && order > 0 {
-			latest = candidate
-			continue
+		order, known, err := compareIntervalBaselines(candidate, latest, input)
+		if err != nil {
+			return intervalBaseline{}, err
 		}
-		// Ordering by the lower end of the bounds identifies a candidate to
-		// verify below. Overlap on its own never proves a reset.
-		if candidate.point.Dates.Earliest > latest.point.Dates.Earliest {
+		if known && order > 0 {
+			latest = candidate
+		} else if !known && candidate.point.Dates.Earliest > latest.point.Dates.Earliest {
+			// A wider date range may point to the latest candidate to verify.
+			// Choosing it here only suggests which evidence to check below.
 			latest = candidate
 		}
 	}
 	if !latest.verified || latest.id == uuid.Nil {
-		return intervalBaseline{unresolved: true}
+		return intervalBaseline{unresolved: true}, nil
 	}
 	for _, candidate := range candidates {
 		if candidate.id == latest.id {
 			continue
 		}
-		order, known := compareServicePoints(latest.point, candidate.point)
+		order, known, err := compareIntervalBaselines(latest, candidate, input)
+		if err != nil {
+			return intervalBaseline{}, err
+		}
 		if !known || order < 0 || (order == 0 && !equivalentIntervalBaselines(latest, candidate)) {
-			return intervalBaseline{unresolved: true}
+			return intervalBaseline{unresolved: true}, nil
 		}
 		if order == 0 && candidate.id.String() < latest.id.String() {
 			latest = candidate
 		}
 	}
-	return latest
+	return latest, nil
+}
+
+func compareIntervalBaselines(a, b intervalBaseline, input ServiceIntervalInputs) (int, bool, error) {
+	if order, known := compareServicePoints(a.point, b.point); known {
+		return order, true, nil
+	}
+	if a.completed && !b.completed && b.point.Dates.Earliest == "" {
+		return compareUndatedStart(a, b, input)
+	}
+	if b.completed && !a.completed && a.point.Dates.Earliest == "" {
+		order, known, err := compareUndatedStart(b, a, input)
+		return -order, known, err
+	}
+	return 0, false, nil
+}
+
+func compareUndatedStart(work, start intervalBaseline, input ServiceIntervalInputs) (int, bool, error) {
+	order := 0
+	for meterID, startAnchor := range start.usage {
+		workAnchor, ok := work.usage[meterID]
+		if !ok {
+			continue
+		}
+		history := input.Meters[meterID]
+		startValue, err := serviceLifetimeAt(start.point, startAnchor, history, input.Today)
+		if err != nil {
+			return 0, false, err
+		}
+		workValue, err := serviceLifetimeAt(work.point, workAnchor, history, input.Today)
+		if err != nil {
+			return 0, false, err
+		}
+		if startValue == nil || workValue == nil {
+			continue
+		}
+		if compared := workValue.Cmp(startValue); compared != 0 {
+			if order != 0 && order != compared {
+				return 0, false, nil
+			}
+			order = compared
+		}
+	}
+	return order, order != 0, nil
 }
 
 func equivalentIntervalBaselines(a, b intervalBaseline) bool {

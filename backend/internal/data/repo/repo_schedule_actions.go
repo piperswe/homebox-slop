@@ -13,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 )
@@ -183,17 +184,8 @@ func (r *GarageRepository) LinkScheduleCompletion(ctx context.Context, tx *ent.T
 	if err != nil {
 		return uuid.Nil, err
 	}
-	old, err := tx.ScheduleCompletion.Query().Where(schedulecompletion.ScheduleRevisionID(key.RevisionID),
-		schedulecompletion.ContextID(key.ContextID), schedulecompletion.Session(key.Session)).Only(ctx)
-	if err != nil && !ent.IsNotFound(err) {
-		return uuid.Nil, err
-	}
-	if old != nil {
-		if old.ID != status.ChecklistLinkID {
-			return uuid.Nil, ErrServiceRevision
-		}
-		// Rotate the association ID so a second edit cannot reuse the old token.
-		if err := tx.ScheduleCompletion.DeleteOneID(old.ID).Exec(ctx); err != nil {
+	if status.ChecklistLinkID != uuid.Nil {
+		if err := deleteSupersededChecklistLinks(ctx, tx, status); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -201,6 +193,20 @@ func (r *GarageRepository) LinkScheduleCompletion(ctx context.Context, tx *ent.T
 	err = tx.ScheduleCompletion.Create().SetID(id).SetScheduleRevisionID(key.RevisionID).SetContextID(key.ContextID).SetSession(key.Session).
 		SetLineID(line.ID).SetWindowFrom(window.Earliest).SetWindowThrough(window.Latest).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
 	return id, err
+}
+
+func deleteSupersededChecklistLinks(ctx context.Context, tx *ent.Tx, status garage.ServicePlanProgress) error {
+	key := status.Occurrence
+	role := schedulerulerevision.RoleIDIsNil()
+	if status.Target.RoleID != uuid.Nil {
+		role = schedulerulerevision.RoleID(status.Target.RoleID)
+	}
+	// Remove the same task's associations from any revision so a previously
+	// corrected link cannot resurface if the replacement line is deleted.
+	_, err := tx.ScheduleCompletion.Delete().Where(schedulecompletion.ContextID(key.ContextID), schedulecompletion.Session(key.Session),
+		schedulecompletion.HasScheduleRevisionWith(schedulerulerevision.RuleID(status.RuleID), schedulerulerevision.Mode(key.Phase),
+			schedulerulerevision.OperationKey(status.Target.Operation), schedulerulerevision.Effect(status.Target.Effect), role)).Exec(ctx)
+	return err
 }
 
 func scheduleCompletionWindow(status garage.ServicePlanProgress, row *ent.ScheduleContext, evidence garage.ServiceCompletion, today string, now time.Time) (garage.ServiceDateRange, error) {
@@ -214,7 +220,7 @@ func scheduleCompletionWindow(status garage.ServicePlanProgress, row *ent.Schedu
 	window := garage.ServiceDateRange{Earliest: row.Date, Latest: today}
 	if status.Window != nil {
 		window.Earliest = status.Window.Earliest
-		if status.State == garage.ScheduleCompleted || status.Occurrence.Phase == string(garage.ServiceEventPreparation) {
+		if status.Occurrence.Phase == string(garage.ServiceEventPreparation) {
 			window.Latest = status.Window.Latest
 		}
 	}

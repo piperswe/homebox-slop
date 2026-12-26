@@ -197,6 +197,46 @@ func TestServiceIntervalMissingBaselineAndMeterGap(t *testing.T) {
 	require.Equal(t, "2027-02-01", got.Calendar.Due.Earliest)
 }
 
+func TestUndatedLifetimeBaselineSurvivesOlderBackfill(t *testing.T) {
+	meter := uuid.New()
+	rule := intervalFixture(ServiceRolling, uuid.Nil)
+	rule.Subsequent = ServiceIntervalLimit{Usage: &ServiceUsageLimit{MeterID: meter, Dimension: Distance, Unit: "mi", Amount: "5000"}}
+	lifetime, err := NormalizeQuantity("50000", "mi", Distance)
+	require.NoError(t, err)
+	rule.Start = &ServiceStartingBaseline{ID: uuid.New(), Usage: map[uuid.UUID]ServiceUsageAnchor{meter: {Lifetime: lifetime}}}
+	older := observation("2019-06-01", 1, "30000", "mi")
+	later := observation("2026-11-01", 1, "51000", "mi")
+	current := observation("2026-12-01", 1, "52000", "mi")
+	input := ServiceIntervalInputs{Today: testToday, Meters: map[uuid.UUID]ServiceMeterHistory{
+		meter: serviceMeterFixture(t, Distance, Counter, true, older, later, current),
+	}}
+	before, err := EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, ScheduleUpcoming, before.State)
+	require.Equal(t, "3000", before.Usage.Remaining)
+
+	backfill := confirmedWork(rule.Target, older.At.Date)
+	backfill.Usage = map[uuid.UUID]ServiceUsageAnchor{meter: {ReadingID: older.ID}}
+	input.Completions = []ServiceCompletion{backfill}
+	after, err := EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+
+	newService := confirmedWork(rule.Target, later.At.Date)
+	newService.Usage = map[uuid.UUID]ServiceUsageAnchor{meter: {ReadingID: later.ID}}
+	input.Completions = []ServiceCompletion{newService, backfill}
+	after, err = EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, newService.ID, after.BaselineID)
+	require.Equal(t, "4000", after.Usage.Remaining)
+
+	input.Completions = []ServiceCompletion{confirmedWork(rule.Target, later.At.Date)}
+	after, err = EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, ScheduleReview, after.State)
+	require.True(t, after.Unresolved)
+}
+
 func TestServiceIntervalTripHistory(t *testing.T) {
 	trip := func(start, end UsagePoint, amount string) UsageRecord {
 		return UsageRecord{ID: uuid.New(), UsageObservation: UsageObservation{At: end, TripStart: &start, RawValue: amount, Unit: "km"}}
