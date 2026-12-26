@@ -355,6 +355,8 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
   const capturePath = `/api/v1/entities/${item.id}/capture`;
   const oldCaptureDetail = `${capturePath}/${crypto.randomUUID()}`;
   const costsPath = `/api/v1/entities/${item.id}/ownership-costs`;
+  const energyPath = `/api/v1/entities/${item.id}/energy?includeStations=true`;
+  const energySourcesPath = `/api/v1/entities/${item.id}/energy/sources?stream=fuel&at=2025-04-01T12:00:00Z`;
   const privatePaths = [
     detailPath,
     historyPath,
@@ -363,6 +365,8 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     capturePath,
     oldCaptureDetail,
     costsPath,
+    energyPath,
+    energySourcesPath,
     ...[
       "installations",
       "components",
@@ -391,7 +395,7 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
-    for (const path of [appointmentsPath, capturePath, costsPath]) {
+    for (const path of [appointmentsPath, capturePath, costsPath, energyPath, energySourcesPath]) {
       expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);
     }
     expect(await cached()).toEqual(privatePaths.map(() => false));
@@ -405,6 +409,8 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     expect((await page.request.get(host + appointmentsPath)).status()).toBe(404);
     expect((await page.request.get(host + capturePath)).status()).toBe(404);
     expect((await page.request.get(host + costsPath)).status()).toBe(404);
+    expect((await page.request.get(host + energyPath)).status()).toBe(404);
+    expect((await page.request.get(host + energySourcesPath)).status()).toBe(404);
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
     await expect(page.getByText("123,456.75 h", { exact: true })).toHaveCount(0);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
