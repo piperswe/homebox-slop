@@ -550,7 +550,7 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NoError(t, err)
 	manifest, err := readManifest(archive, newImportReadBudget(maxImportManifestBytes))
 	require.NoError(t, err)
-	require.Equal(t, appointmentArchiveVersion, manifest.SchemaVersion)
+	require.Equal(t, ExportSchemaVersion, manifest.SchemaVersion)
 	for _, file := range archive.File {
 		require.NotContains(t, []string{"garage_deadlines.json", "garage_deliveries.json", "garage_reminder_runs.json"}, file.Name)
 		if file.Name == "notifiers.json" {
@@ -597,6 +597,7 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NotEqual(t, *closed.VisitID, *copy.VisitID)
 	require.Equal(t, closed.Targets[1].Outcome, copy.Targets[1].Outcome)
 	require.NotEqual(t, closed.Targets[0].PerformedLine, copy.Targets[0].PerformedLine)
+	verifyLegacyAppointmentArchive(t, f, sc, item, data)
 
 	status, err := f.svc.Garage.ReminderStatus(dest)
 	require.NoError(t, err)
@@ -627,6 +628,22 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NoError(t, err)
 	require.False(t, status.Paused || status.RestoreReview)
 	require.NotNil(t, status.LastEvaluatedAt)
+}
+
+func verifyLegacyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item repo.EntityOut, current []byte) {
+	t.Helper()
+	legacy := garageArchiveForVersion(t, current, appointmentArchiveVersion)
+	destination, err := f.repos.Groups.GroupCreate(sc, "Restore version 8 appointments", sc.UID)
+	require.NoError(t, err)
+	dest := sc
+	dest.GID = destination.ID
+	finished := importReminderFixture(t, f, dest, legacy)
+	require.Equal(t, "completed", finished.Status, finished.Error)
+	restored, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(sc)
+	require.NoError(t, err)
+	page, err := f.svc.Garage.ServiceAppointments(dest, restored.ID, uuid.Nil, 10, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
 }
 
 func exportReminderFixture(t *testing.T, f garageFixture, sc Context) []byte {

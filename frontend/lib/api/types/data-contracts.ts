@@ -1246,7 +1246,7 @@ export interface GarageServiceConditionObservation {
 }
 
 export interface GarageServiceCost {
-  conversionSource: string;
+  conversionSource?: string | null;
   converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
@@ -2187,7 +2187,7 @@ export interface GroupUpdate {
 
 export interface HistoricalService {
   confidence: string;
-  conversionSource: string;
+  conversionSource?: string | null;
   converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
@@ -2214,7 +2214,7 @@ export interface HistoricalService {
 
 export interface HistoricalServiceInput {
   confidence: string;
-  conversionSource: string;
+  conversionSource?: string | null;
   converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
@@ -2991,7 +2991,7 @@ export interface ServiceUpcomingPage {
 }
 
 export interface ServiceVisit {
-  conversionSource: string;
+  conversionSource?: string | null;
   converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
@@ -3018,7 +3018,7 @@ export interface ServiceVisit {
 
 export interface ServiceVisitInput {
   confirmLegacyDate: boolean;
-  conversionSource: string;
+  conversionSource?: string | null;
   converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;

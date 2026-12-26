@@ -10629,7 +10629,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "conversionSource": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "converted": {
                     "allOf": [
@@ -13220,7 +13222,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "conversionSource": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "converted": {
                     "allOf": [
@@ -13327,7 +13331,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "conversionSource": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "converted": {
                     "allOf": [
@@ -15612,7 +15618,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "conversionSource": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "converted": {
                     "allOf": [
@@ -15723,7 +15731,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "conversionSource": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "converted": {
                     "allOf": [

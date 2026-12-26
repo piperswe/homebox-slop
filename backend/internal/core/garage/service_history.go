@@ -13,7 +13,7 @@ type ServiceCost struct {
 	Currency         string      `json:"currency,omitempty"         extensions:"x-nullable,x-omitempty"`
 	TotalMinor       *int64      `json:"totalMinor,omitempty"       extensions:"x-nullable,x-omitempty"`
 	Converted        *CostAmount `json:"converted,omitempty"        extensions:"x-nullable,x-omitempty"`
-	ConversionSource string      `json:"conversionSource,omitempty"`
+	ConversionSource string      `json:"conversionSource,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 func (c ServiceCost) Validate(currency string) error {

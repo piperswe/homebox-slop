@@ -7083,6 +7083,8 @@ components:
       properties:
         conversionSource:
           type: string
+          x-omitempty: true
+          nullable: true
         converted:
           allOf:
             - $ref: "#/components/schemas/garage.CostAmount"
@@ -8904,6 +8906,8 @@ components:
           type: string
         conversionSource:
           type: string
+          x-omitempty: true
+          nullable: true
         converted:
           allOf:
             - $ref: "#/components/schemas/garage.CostAmount"
@@ -8980,6 +8984,8 @@ components:
           type: string
         conversionSource:
           type: string
+          x-omitempty: true
+          nullable: true
         converted:
           allOf:
             - $ref: "#/components/schemas/garage.CostAmount"
@@ -10527,6 +10533,8 @@ components:
       properties:
         conversionSource:
           type: string
+          x-omitempty: true
+          nullable: true
         converted:
           allOf:
             - $ref: "#/components/schemas/garage.CostAmount"
@@ -10604,6 +10612,8 @@ components:
           type: boolean
         conversionSource:
           type: string
+          x-omitempty: true
+          nullable: true
         converted:
           allOf:
             - $ref: "#/components/schemas/garage.CostAmount"

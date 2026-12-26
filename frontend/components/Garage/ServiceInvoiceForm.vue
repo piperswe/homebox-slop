@@ -141,7 +141,9 @@
           payer: row.payer,
           costKind:
             row.visit?.costKind === "no_charge" && minorUnits(row.amount, priceExponent) === 0 ? "no_charge" : "actual",
-          currency: props.currency,
+          currency: props.invoice?.currency ?? props.currency,
+          converted: row.visit?.converted,
+          conversionSource: row.visit?.conversionSource,
           totalMinor: minorUnits(row.amount, priceExponent),
           requestKey: key.value,
           expectedRevision: row.visit?.revision ?? 0,
@@ -156,7 +158,7 @@
       const result = await api.garage.saveServiceInvoice(props.groupId, props.invoice?.id, {
         requestKey: key.value,
         expectedRevision: props.invoice?.revision ?? 0,
-        currency: props.currency,
+        currency: props.invoice?.currency ?? props.currency,
         totalMinor: amount,
         number: number.value,
         providerId: providerId.value || undefined,
@@ -213,7 +215,7 @@
             maxlength="200"
         /></label>
         <label class="grid gap-1"
-          >{{ t("service_log.total", { currency: currency.toUpperCase() })
+          >{{ t("service_log.total", { currency: (invoice?.currency ?? currency).toUpperCase() })
           }}<input
             v-model="total"
             class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"

@@ -11283,7 +11283,9 @@
                 "type": "object",
                 "properties": {
                     "conversionSource": {
-                        "type": "string"
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "converted": {
                         "allOf": [
@@ -13874,7 +13876,9 @@
                         "type": "string"
                     },
                     "conversionSource": {
-                        "type": "string"
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "converted": {
                         "allOf": [
@@ -13981,7 +13985,9 @@
                         "type": "string"
                     },
                     "conversionSource": {
-                        "type": "string"
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "converted": {
                         "allOf": [
@@ -16266,7 +16272,9 @@
                 "type": "object",
                 "properties": {
                     "conversionSource": {
-                        "type": "string"
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "converted": {
                         "allOf": [
@@ -16377,7 +16385,9 @@
                         "type": "boolean"
                     },
                     "conversionSource": {
-                        "type": "string"
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "converted": {
                         "allOf": [

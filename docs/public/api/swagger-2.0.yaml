@@ -1874,6 +1874,8 @@ definitions:
     properties:
       conversionSource:
         type: string
+        x-nullable: true
+        x-omitempty: true
       converted:
         allOf:
         - $ref: '#/definitions/garage.CostAmount'
@@ -3687,6 +3689,8 @@ definitions:
         type: string
       conversionSource:
         type: string
+        x-nullable: true
+        x-omitempty: true
       converted:
         allOf:
         - $ref: '#/definitions/garage.CostAmount'
@@ -3763,6 +3767,8 @@ definitions:
         type: string
       conversionSource:
         type: string
+        x-nullable: true
+        x-omitempty: true
       converted:
         allOf:
         - $ref: '#/definitions/garage.CostAmount'
@@ -5309,6 +5315,8 @@ definitions:
     properties:
       conversionSource:
         type: string
+        x-nullable: true
+        x-omitempty: true
       converted:
         allOf:
         - $ref: '#/definitions/garage.CostAmount'
@@ -5386,6 +5394,8 @@ definitions:
         type: boolean
       conversionSource:
         type: string
+        x-nullable: true
+        x-omitempty: true
       converted:
         allOf:
         - $ref: '#/definitions/garage.CostAmount'
