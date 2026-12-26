@@ -17,6 +17,7 @@ on:
       - 'frontend/**'
       - 'mcp-apps/**'
       - 'ptouch-wasm/**'
+      - 'mise.toml'
       - 'Dockerfile*'
       - '.dockerignore'
       - '.github/workflows/partial-docker.yaml'
