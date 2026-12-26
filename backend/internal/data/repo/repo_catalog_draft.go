@@ -51,8 +51,8 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	}
 	choices := map[string]CatalogLimitChoice{}
 	for _, choice := range in.Limits {
-		if _, duplicate := choices[choice.Variant]; duplicate || !slices.ContainsFunc(rule.Limits, func(limit catalog.Limit) bool { return limit.Variant == choice.Variant }) {
-			return ScheduleRuleUpdate{}, fmt.Errorf("%w: choose each published threshold at most once", catalog.ErrInput)
+		if !slices.ContainsFunc(rule.Limits, func(limit catalog.Limit) bool { return limit.Variant == choice.Variant }) {
+			return ScheduleRuleUpdate{}, fmt.Errorf("%w: choose a published interval variant for this rule", catalog.ErrInput)
 		}
 		choices[choice.Variant] = choice
 	}

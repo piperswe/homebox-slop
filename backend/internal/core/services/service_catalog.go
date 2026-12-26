@@ -40,10 +40,16 @@ func (s *GarageService) PreviewCatalog(ctx Context, itemID, _ uuid.UUID, in repo
 	if s.emergencyStop {
 		return repo.CatalogAdoptionPreview{}, repo.ErrGarageEmergencyStop
 	}
+	if err := in.ValidateSelections(); err != nil {
+		return repo.CatalogAdoptionPreview{}, err
+	}
 	return s.repos.Garage.PreviewCatalog(ctx, ctx.GID, itemID, catalogPlanID(in), s.catalog, in, now)
 }
 
 func (s *GarageService) AdoptCatalog(ctx Context, itemID, _ uuid.UUID, in repo.CatalogAdoptionInput, now time.Time) (ScheduleWriteResult, error) {
+	if err := in.ValidateSelections(); err != nil {
+		return ScheduleWriteResult{}, err
+	}
 	planID := catalogPlanID(in)
 	payload := scheduleResourceWrite[repo.CatalogAdoptionInput]{ItemID: itemID, ParentID: planID, Input: in}
 	id, err := s.usageCommand(ctx, now, "schedule_catalog_adopt", in.RequestKey, payload, func(tx *ent.Tx) (uuid.UUID, error) {

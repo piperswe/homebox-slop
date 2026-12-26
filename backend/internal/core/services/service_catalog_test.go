@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -26,6 +27,32 @@ const (
 	catalogBicycle           = "bicycle"
 	catalogAutomobile        = "automobile"
 )
+
+func TestCatalogLimitValidationBeforeDatabase(t *testing.T) {
+	// Both entry points reject malformed variants before acquiring storage.
+	var service GarageService
+	var repository repo.GarageRepository
+	ctx := Context{Context: context.Background()}
+	item, plan := uuid.New(), uuid.New()
+	variants := []repo.CatalogLimitChoice{{Variant: "initial"}, {Variant: catalogRepeat}, {Variant: "severe_initial"}, {Variant: "severe_subsequent"}}
+	valid := repo.CatalogAdoptionInput{Selections: []repo.CatalogSelection{{Limits: variants}}}
+	require.NoError(t, valid.ValidateSelections())
+	for _, limits := range [][]repo.CatalogLimitChoice{
+		append(variants, variants[0]),
+		{variants[0], variants[0]},
+		{{Variant: "unexpected"}},
+	} {
+		in := repo.CatalogAdoptionInput{Selections: []repo.CatalogSelection{{Limits: limits}}}
+		_, err := service.PreviewCatalog(ctx, item, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, catalog.ErrInput)
+		_, err = service.AdoptCatalog(ctx, item, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, catalog.ErrInput)
+		_, err = repository.PreviewCatalog(ctx, ctx.GID, item, plan, nil, in, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrServiceInterval)
+		_, err = repository.AdoptCatalog(ctx, nil, ctx.GID, item, plan, nil, in, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrServiceInterval)
+	}
+}
 
 func TestCatalogAdoptionDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
