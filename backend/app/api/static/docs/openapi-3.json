@@ -4219,6 +4219,14 @@
                         "schema": {
                             "type": "boolean"
                         }
+                    },
+                    {
+                        "description": "Include the inventory item summary for each result",
+                        "name": "includeItem",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
                     }
                 ],
                 "responses": {
@@ -16473,6 +16481,45 @@
                     }
                 }
             },
+            "repo.VehicleListEntry": {
+                "type": "object",
+                "properties": {
+                    "entityId": {
+                        "type": "string"
+                    },
+                    "item": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.EntitySummary"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "kind": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "lifecycle": {
+                        "$ref": "#/components/schemas/garage.Lifecycle"
+                    },
+                    "manufacturer": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "modelYear": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
             "repo.VehicleLocation": {
                 "type": "object",
                 "properties": {
@@ -16504,7 +16551,7 @@
                     "vehicles": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/repo.VehicleSummary"
+                            "$ref": "#/components/schemas/repo.VehicleListEntry"
                         }
                     }
                 }
@@ -16571,36 +16618,6 @@
                         "items": {
                             "type": "string"
                         }
-                    }
-                }
-            },
-            "repo.VehicleSummary": {
-                "type": "object",
-                "properties": {
-                    "entityId": {
-                        "type": "string"
-                    },
-                    "kind": {
-                        "type": "string",
-                        "x-omitempty": true,
-                        "nullable": true
-                    },
-                    "lifecycle": {
-                        "$ref": "#/components/schemas/garage.Lifecycle"
-                    },
-                    "manufacturer": {
-                        "type": "string"
-                    },
-                    "model": {
-                        "type": "string"
-                    },
-                    "modelYear": {
-                        "type": "integer",
-                        "x-omitempty": true,
-                        "nullable": true
-                    },
-                    "name": {
-                        "type": "string"
                     }
                 }
             },

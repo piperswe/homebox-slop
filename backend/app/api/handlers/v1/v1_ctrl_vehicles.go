@@ -50,6 +50,7 @@ func vehicleError(err error) error {
 //	@Param		limit		query		int		false	"Page size, 1 to 100"
 //	@Param		candidates	query		bool	false	"List eligible items without a vehicle profile"
 //	@Param		suggested	query		bool	false	"Restrict candidates to inherited vehicle tags"
+//	@Param		includeItem	query		bool	false	"Include the inventory item summary for each result"
 //	@Success	200			{object}	repo.VehiclePage
 //	@Router		/v1/garage [GET]
 //	@Security	Bearer
@@ -58,6 +59,7 @@ func (ctrl *V1Controller) HandleVehicles() errchain.HandlerFunc {
 		q := r.URL.Query()
 		filter := repo.VehicleQuery{
 			Lifecycle: garage.Lifecycle(q.Get("lifecycle")), Kind: q.Get("kind"), Search: q.Get("q"),
+			IncludeItem: q.Get("includeItem") == "true",
 		}
 		var err error
 		if raw := q.Get("cursor"); raw != "" {
