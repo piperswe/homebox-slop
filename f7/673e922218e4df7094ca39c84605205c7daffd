@@ -1,0 +1,25 @@
+Dockerfile.rootless
+  s_565e3b2f935067::t_5aab75074adf71 3
+Dockerfile.hardened
+  s_565e3b2f935067::t_00dc893ea825b2 5
+Dockerfile
+  s_565e3b2f935067::t_6aa36d26d0d85d 3
+.devcontainer/Dockerfile
+  s_565e3b2f935067::t_3817a7ff8f304c 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f7673e922218e4df7094ca39c84605205c7daffd",
+  "prompts": {},
+  "sessions": {
+    "s_565e3b2f935067": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4eeea760ffepKA7nyUKzMDDeK",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
