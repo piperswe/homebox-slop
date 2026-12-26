@@ -10,9 +10,11 @@
         autocapitalize="off"
         :placeholder="t('box_finder.picker.placeholder')"
       />
-      <Button type="submit" :disabled="!query.trim()">{{ t("box_finder.picker.find") }}</Button>
+      <Button type="submit" :disabled="!assetIdFromInput(query)">{{ t("box_finder.picker.find") }}</Button>
     </div>
-    <p class="text-xs text-muted-foreground">{{ t("box_finder.picker.hint") }}</p>
+    <p class="text-xs text-muted-foreground">
+      {{ t("box_finder.picker.hint") }}
+    </p>
     <ul v-if="matches.length > 0" class="min-h-0 overflow-y-auto rounded-md border">
       <li v-for="location in matches" :key="location.id" class="border-b last:border-b-0">
         <button
@@ -31,6 +33,7 @@
 <script setup lang="ts">
   import { computed, ref } from "vue";
   import { useI18n } from "vue-i18n";
+  import { assetIdFromInput } from "~~/lib/box-finder/target";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import { filterLocations, useFlatLocations } from "@/composables/use-location-helpers";
@@ -47,7 +50,7 @@
   const matches = computed(() => filterLocations(query.value.trim(), locations.value).slice(0, 30));
 
   function submit() {
-    const code = query.value.trim();
-    if (code) emit("select", { code });
+    const asset = assetIdFromInput(query.value);
+    if (asset) emit("select", { asset });
   }
 </script>

@@ -135,10 +135,6 @@
         >
           {{ t("scanner.bulk_move.title") }}
         </Button>
-        <Button v-if="!bulkActive" variant="outline" class="mt-3 w-full" @click="openBoxLabels">
-          <MdiQrcodeEdit class="mr-2" />
-          {{ t("box_code.labels.title") }}
-        </Button>
         <Button v-if="!bulkActive" variant="outline" class="mt-3 w-full" @click="openBoxFinder">
           <MdiCrosshairsGps class="mr-2" />
           {{ t("box_finder.title") }}
@@ -162,12 +158,10 @@
   import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
   import MdiFlashlight from "~icons/mdi/flashlight";
   import MdiFlashlightOff from "~icons/mdi/flashlight-off";
-  import MdiQrcodeEdit from "~icons/mdi/qrcode-edit";
-  import { toast } from "@/components/ui/sonner";
-  import { findBoxEntities } from "~~/lib/box-code/match";
-  import { afterLookup, createScanGuard, resolveScan } from "~~/lib/box-code/scan";
+  import { createScanGuard } from "~~/lib/scan/guard";
   import { useDocumentVisibility } from "@vueuse/core";
-  import { isProductFormat } from "@/lib/scan/classify";
+  import { isProductFormat, scanDestination, parseAssetId } from "@/lib/scan/classify";
+  import { parseScanResult } from "@/composables/utils";
   import { setTorch, torchSupported, videoTrack } from "@/lib/camera/torch";
   import { createScanSession } from "@/lib/camera/scan-session";
   import { useDialog } from "@/components/ui/dialog-provider";
@@ -192,8 +186,6 @@
   let onSelect: ((barcode: ProductBarcode) => void) | undefined;
   const torchAvailable = ref(false);
   const torchOn = ref(false);
-  const api = useUserApi();
-  const { rules, mode } = useBoxSettings();
   const guard = createScanGuard();
   const bulk = useBulkMoveScanner(() => closeDialog(DialogID.Scanner));
   const {
@@ -275,11 +267,6 @@
     detectedBarcodeType.value = barcode.symbology;
   };
 
-  const openBoxLabels = () => {
-    closeDialog(DialogID.Scanner);
-    navigateTo("/box/labels");
-  };
-
   function leaveFor(to: Parameters<typeof navigateTo>[0]) {
     closeDialog(DialogID.Scanner);
     navigateTo(to);
@@ -292,10 +279,9 @@
   }
 
   async function handleScan(raw: string, format: string) {
-    const current = guard.ticket();
     const isProduct = isProductFormat(format);
     // Someone picking a product barcode, or with a form half filled, stays put:
-    // no box lookup and no navigating away, whatever the camera sees.
+    // no navigating away, whatever the camera sees.
     if (purpose.value || draft.value) {
       if (isProduct) {
         showProduct(raw, format);
@@ -306,42 +292,22 @@
       }
       return;
     }
-    const target = resolveScan(raw, format, rules.value, { origin: window.location.origin, base: useAppBase() });
-    if (target.kind === "navigate") {
-      leaveFor(target.path);
+    if (isProduct) {
+      showProduct(raw, format);
       return;
     }
-
-    let found = 0;
-    let failed = false;
-    try {
-      const result = await findBoxEntities(api.items, { raw, codes: target.codes, format }, mode.value);
-      found = result.entries.length;
-    } catch (error) {
-      console.error(error);
-      failed = true;
+    const url = parseScanResult(raw);
+    const own = (raw.startsWith("/") && !raw.startsWith("//")) || url?.origin === window.location.origin;
+    if (own || parseAssetId(raw, format)) {
+      const path = scanDestination(raw, format, useAppBase());
+      if (path) {
+        leaveFor(path);
+        return;
+      }
     }
-    // The scanner was closed or the camera changed while the server was asked.
-    if (!current()) return;
-
-    const next = afterLookup(target, { found, isProduct });
-    if (next === "box") {
-      leaveFor({ path: "/box", query: { scan: raw, format } });
-      return;
-    }
-    if (next === "path") {
-      if (failed) toast.error(t("box_code.scan.lookup_failed"));
-      leaveFor(target.path!);
-      return;
-    }
-
-    errorMessage.value = failed ? t("box_code.scan.lookup_failed") : isProduct ? null : t("box_code.scan.no_match");
-    // The camera keeps seeing this label. Only a real answer would stay the same.
-    if (failed) guard.markFailed(raw);
-    else guard.markMissed(raw);
+    errorMessage.value = t("scanner.no_match");
+    guard.markMissed(raw);
     loading.value = false;
-    // A barcode for a new element
-    if (isProduct) showProduct(raw, format, false);
   }
 
   /** Offers, or hands on, a scanned product barcode once its check digit holds. */

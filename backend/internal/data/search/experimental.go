@@ -333,7 +333,7 @@ func exactIdentifier(row *ent.Entity, query string) bool {
 	}
 	for _, f := range row.Edges.Fields {
 		switch fold(f.Name) {
-		case "product barcode", "product barcode raw value", "barcode", "upc", "ean", "gtin", "box code", "box code raw value":
+		case "product barcode", "product barcode raw value", "barcode", "upc", "ean", "gtin":
 			if fold(f.TextValue) == q {
 				return true
 			}

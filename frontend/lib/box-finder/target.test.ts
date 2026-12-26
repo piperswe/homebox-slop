@@ -1,17 +1,18 @@
 import { describe, expect, test } from "vitest";
-import type { LabelRule } from "../box-code/rules";
 import {
   assetIdFromInput,
   assetIdFromLabel,
   emptyTarget,
-  gtinKeys,
   matchesTarget,
   normalizeAssetId,
   parseEntityUrl,
 } from "./target";
 
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
-const target = (patch: Partial<ReturnType<typeof emptyTarget>>) => ({ ...emptyTarget(), ...patch });
+const target = (patch: Partial<ReturnType<typeof emptyTarget>>) => ({
+  ...emptyTarget(),
+  ...patch,
+});
 
 describe("asset ids", () => {
   test("normalises the printed forms", () => {
@@ -38,7 +39,11 @@ describe("parseEntityUrl", () => {
   test("reads item, location and asset paths, with a subpath install", () => {
     expect(parseEntityUrl(`https://box.example/item/${ID.toUpperCase()}`)).toMatchObject({ kind: "entity", id: ID });
     expect(parseEntityUrl(`https://box.example/homebox/location/${ID}/`)).toMatchObject({ kind: "entity", id: ID });
-    expect(parseEntityUrl("/a/000-012")).toEqual({ kind: "asset", id: "000-012", sameOrigin: true });
+    expect(parseEntityUrl("/a/000-012")).toEqual({
+      kind: "asset",
+      id: "000-012",
+      sameOrigin: true,
+    });
     expect(parseEntityUrl("BOX-12")).toBeNull();
     expect(parseEntityUrl("https://box.example/tags/abc")).toBeNull();
   });
@@ -69,46 +74,12 @@ describe("matchesTarget", () => {
     expect(matchesTarget("//elsewhere.example/a/000-012", t)).toBe(true);
   });
 
-  test("matches codes ignoring case and space", () => {
-    const t = target({ codes: ["Box-12"] });
-    expect(matchesTarget("  box-12 ", t)).toBe(true);
-    expect(matchesTarget("box-13", t)).toBe(false);
-  });
-
-  test("matches UPC codes reported as EAN-13", () => {
-    expect(matchesTarget("0012345678905", target({ codes: ["012345678905"] }))).toBe(true);
-    expect(matchesTarget("0012345000065", target({ codes: ["01234565"] }))).toBe(true);
-    expect(gtinKeys("12")).toEqual([]);
-  });
-
   test("an empty target matches nothing", () => {
     expect(matchesTarget("", emptyTarget())).toBe(false);
     expect(matchesTarget("anything", emptyTarget())).toBe(false);
   });
 });
 
-describe("box labels", () => {
-  const rules: LabelRule[] = [
-    { id: "r", name: "Crates", enabled: true, pattern: { type: "affix", prefix: "CRATE:", suffix: "" }, samples: [] },
-  ];
-  const t = target({ codes: ["Bin  4"], rawValues: ["https://labels.example/x9"] });
-
-  test("compatible mode reads recorded values and label rules", () => {
-    const context = { rules, mode: "compatible" as const };
-    expect(matchesTarget("https://labels.example/x9", t, context)).toBe(true);
-    expect(matchesTarget("CRATE:bin 4", t, context)).toBe(true);
-    expect(matchesTarget("CRATE:bin 5", t, context)).toBe(false);
-  });
-
-  test("a label recorded for another box is not read by a rule", () => {
-    const other = { ...t, otherRawValues: ["CRATE:bin 4"] };
-    expect(matchesTarget("CRATE:bin 4", other, { rules, mode: "compatible" })).toBe(false);
-    expect(matchesTarget("CRATE:bin 4", other, { rules, mode: "code" })).toBe(true);
-  });
-
-  test("code mode ignores recorded values, strict mode ignores rules", () => {
-    expect(matchesTarget("https://labels.example/x9", t, { rules, mode: "code" })).toBe(false);
-    expect(matchesTarget("CRATE:bin 4", t, { rules, mode: "strict" })).toBe(false);
-    expect(matchesTarget("bin 4", t, { rules, mode: "strict" })).toBe(true);
-  });
+test("non-native labels do not match an asset", () => {
+  expect(matchesTarget("CRATE:000-012", target({ assetIds: ["12"] }))).toBe(false);
 });

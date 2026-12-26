@@ -382,7 +382,9 @@
           <DialogTitle>{{ $t("profile.api_key_token_label") }}</DialogTitle>
         </DialogHeader>
 
-        <p class="text-sm text-muted-foreground">{{ $t("profile.api_key_token_warning") }}</p>
+        <p class="text-sm text-muted-foreground">
+          {{ $t("profile.api_key_token_warning") }}
+        </p>
 
         <div class="flex items-center gap-2">
           <input
@@ -413,7 +415,9 @@
         </DialogHeader>
 
         <form id="sso-confirm-form" name="sso-confirm" method="post" @submit.prevent="submitSsoConfirm">
-          <p class="mb-2 text-sm text-muted-foreground">{{ $t("profile.sso_confirm_description") }}</p>
+          <p class="mb-2 text-sm text-muted-foreground">
+            {{ $t("profile.sso_confirm_description") }}
+          </p>
           <FormPassword
             id="sso-current-password"
             v-model="ssoConfirm.password"
@@ -480,7 +484,9 @@
           <BaseSectionHeader as="h1">
             <MdiAccount class="-mt-1 mr-2" aria-hidden="true" />
             <span> {{ $t("profile.user_profile") }} </span>
-            <template #description> {{ $t("profile.user_profile_sub") }} </template>
+            <template #description>
+              {{ $t("profile.user_profile_sub") }}
+            </template>
           </BaseSectionHeader>
         </template>
 
@@ -512,8 +518,12 @@
         </template>
 
         <div class="space-y-3 px-4 pb-4 text-sm">
-          <p>{{ ssoLinked ? $t("profile.sso_linked") : $t("profile.sso_not_linked") }}</p>
-          <p v-if="ssoLinked && !hasPassword" class="text-muted-foreground">{{ $t("profile.sso_no_password") }}</p>
+          <p>
+            {{ ssoLinked ? $t("profile.sso_linked") : $t("profile.sso_not_linked") }}
+          </p>
+          <p v-if="ssoLinked && !hasPassword" class="text-muted-foreground">
+            {{ $t("profile.sso_no_password") }}
+          </p>
           <div v-if="hasPassword">
             <Button v-if="!ssoLinked" v-write-guard variant="secondary" size="sm" @click="openSsoConfirm('link')">
               {{ $t("profile.sso_link") }}
@@ -596,20 +606,6 @@
       <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
-            <span> {{ $t("box_code.labels.title") }} </span>
-            <template #description>{{ $t("box_code.labels.description") }}</template>
-          </BaseSectionHeader>
-        </template>
-        <div class="px-4 pb-4">
-          <Button variant="secondary" size="sm" @click="navigateTo('/box/labels')">
-            {{ $t("box_code.labels.title") }}
-          </Button>
-        </div>
-      </BaseCard>
-
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
             <span> {{ $t("diagnostics.title") }} </span>
             <template #description> {{ $t("diagnostics.subtitle") }} </template>
           </BaseSectionHeader>
@@ -663,10 +659,18 @@
         <div class="px-4 pb-4">
           <div class="mb-3 flex gap-2">
             <Button variant="secondary" size="sm" @click="setDisplayHeader">
-              {{ $t("profile.display_legacy_header", { currentValue: preferences.displayLegacyHeader }) }}
+              {{
+                $t("profile.display_legacy_header", {
+                  currentValue: preferences.displayLegacyHeader,
+                })
+              }}
             </Button>
             <Button variant="secondary" size="sm" @click="setLegacyImageFit">
-              {{ $t("profile.legacy_image_fit", { currentValue: preferences.legacyImageFit }) }}
+              {{
+                $t("profile.legacy_image_fit", {
+                  currentValue: preferences.legacyImageFit,
+                })
+              }}
             </Button>
           </div>
           <ThemePicker />
@@ -678,7 +682,9 @@
           <BaseSectionHeader>
             <MdiCellphone class="mr-2" aria-hidden="true" />
             <span> {{ $t("profile.mobile_tab_bar") }} </span>
-            <template #description> {{ $t("profile.mobile_tab_bar_sub") }} </template>
+            <template #description>
+              {{ $t("profile.mobile_tab_bar_sub") }}
+            </template>
           </BaseSectionHeader>
         </template>
 
@@ -715,7 +721,9 @@
           <BaseSectionHeader>
             <MdiDelete class="-mt-1 mr-2" />
             <span> {{ $t("profile.delete_account") }} </span>
-            <template #description> {{ $t("profile.delete_account_sub") }} </template>
+            <template #description>
+              {{ $t("profile.delete_account_sub") }}
+            </template>
           </BaseSectionHeader>
         </template>
         <div class="border-t-2 p-4 px-6">

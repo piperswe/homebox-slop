@@ -5,7 +5,6 @@ import type { EntityCreate } from "../api/types/data-contracts";
 export const MAX_PHOTOS = 5;
 /** Stored data, so deliberately not translated. */
 export const FOLLOW_UP_TAG = "Quick Add";
-export const BOX_CODE_FIELD = "Box Code";
 
 export const LOOKUP_TIMEOUT_MS = 30_000;
 export const CREATE_TIMEOUT_MS = 60_000;
@@ -13,7 +12,6 @@ export const UPLOAD_TIMEOUT_MS = 120_000;
 
 /** The server limits both of these in bytes, not characters. */
 const MAX_NAME_BYTES = 255;
-const MAX_BOX_CODE_BYTES = 500;
 const MAX_NUMBER = 999_999_999;
 
 export type DraftPhoto = PhotoPreview & { id: string };
@@ -23,7 +21,6 @@ export interface SessionConfig {
   nextNumber: number;
   locationId: string;
   tagIds: string[];
-  boxCode: string;
   followUpTag: boolean;
 }
 
@@ -52,11 +49,17 @@ export interface Session {
   settled: Record<string, boolean>;
 }
 
-export type SessionProblem = "name_required" | "name_too_long" | "number" | "location" | "box_code_too_long";
+export type SessionProblem = "name_required" | "name_too_long" | "number" | "location";
 
 export const emptySession = (): Session => ({
   active: false,
-  config: { baseName: "", nextNumber: 1, locationId: "", tagIds: [], boxCode: "", followUpTag: false },
+  config: {
+    baseName: "",
+    nextNumber: 1,
+    locationId: "",
+    tagIds: [],
+    followUpTag: false,
+  },
   pending: {},
   reports: [],
   settled: {},
@@ -71,13 +74,10 @@ export function sessionProblem(config: SessionConfig): SessionProblem | null {
   if (!Number.isInteger(config.nextNumber) || config.nextNumber < 0 || config.nextNumber > MAX_NUMBER) return "number";
   if (bytes(itemName(config.baseName, config.nextNumber)) > MAX_NAME_BYTES) return "name_too_long";
   if (!config.locationId) return "location";
-  if (bytes(config.boxCode.trim()) > MAX_BOX_CODE_BYTES) return "box_code_too_long";
   return null;
 }
 
 export function buildItemPayload(config: SessionConfig, entityTypeId: string, tagIds: string[]): EntityCreate {
-  const boxCode = config.boxCode.trim();
-
   return {
     name: itemName(config.baseName, config.nextNumber),
     description: "",
@@ -85,19 +85,7 @@ export function buildItemPayload(config: SessionConfig, entityTypeId: string, ta
     parentId: config.locationId,
     entityTypeId,
     tagIds: [...new Set(tagIds)],
-    fields: boxCode
-      ? [
-          {
-            id: "00000000-0000-0000-0000-000000000000",
-            type: "text",
-            name: BOX_CODE_FIELD,
-            textValue: boxCode,
-            numberValue: 0,
-            booleanValue: false,
-            timeValue: "",
-          },
-        ]
-      : [],
+    fields: [],
   };
 }
 
@@ -213,7 +201,6 @@ export function parseSession(raw: string | null): Session {
         typeof config.nextNumber === "number" ? config.nextNumber : config.nextNumber === null ? Number.NaN : 1,
       locationId: text(config.locationId),
       tagIds: strings(config.tagIds),
-      boxCode: text(config.boxCode),
       followUpTag: config.followUpTag === true,
     };
   }
@@ -224,7 +211,11 @@ export function parseSession(raw: string | null): Session {
       const common = { name: text(value.name), number: value.number };
       if (value.stage === "creating") session.pending[saveId] = { stage: "creating", ...common };
       if (value.stage === "uploading" && text(value.itemId)) {
-        session.pending[saveId] = { stage: "uploading", ...common, itemId: text(value.itemId) };
+        session.pending[saveId] = {
+          stage: "uploading",
+          ...common,
+          itemId: text(value.itemId),
+        };
       }
     }
   }

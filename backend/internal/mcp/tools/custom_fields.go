@@ -80,7 +80,7 @@ func applyFieldValueMap(dst *repo.EntityFieldData, raw map[string]any) error {
 		if raw["textValue"] == nil {
 			dst.TextValue = ""
 		} else if s, ok := raw["textValue"].(string); ok {
-			// Preserve leading zeros verbatim for barcodes / box codes.
+			// Preserve leading zeros verbatim for barcodes and identifiers.
 			dst.TextValue = s
 		} else {
 			return NewStructuredError(errCodeValidation, fmt.Sprintf("field %q textValue must be a string or null", dst.Name))
