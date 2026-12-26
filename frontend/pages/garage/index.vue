@@ -11,7 +11,7 @@
     type GarageVehicleKind,
     type VehiclePage,
   } from "~/lib/api/types/data-contracts";
-  import { vehicleKindName } from "~/lib/garage";
+  import { garagePhotoURL, vehicleKindName } from "~/lib/garage";
 
   definePageMeta({ middleware: ["auth"] });
   const { t } = useI18n();
@@ -51,6 +51,7 @@
   const browse: ItemBrowseView = {
     href: item => `/garage/${item.id}`,
     details: item => vehicleDetails.value.get(item.id),
+    photoUrl: garagePhotoURL,
   };
 
   const lifecycleOptions = [GarageLifecycle.Active, GarageLifecycle.Former, GarageLifecycle.Archived];

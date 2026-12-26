@@ -76,6 +76,7 @@
       :table-row="!browse && preferences.quickActions.enabled ? item : undefined"
       :href="browse?.href(item.original)"
       :details="browse?.details(item.original)"
+      :photo-url="browse?.photoUrl"
       :location-flat-tree="locationFlatTree"
     />
   </div>

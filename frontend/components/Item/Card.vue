@@ -107,6 +107,7 @@
   import { Separator } from "@/components/ui/separator";
   import Markdown from "@/components/global/Markdown.vue";
   import TagChip from "@/components/Tag/Chip.vue";
+  import type { PropType } from "vue";
   import type { Row } from "@tanstack/vue-table";
   import { Checkbox } from "@/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
@@ -121,11 +122,9 @@
     if (!props.item.imageId) {
       return placeholderImage;
     }
-    if (props.item.thumbnailId) {
-      return api.authURL(`/entities/${props.item.id}/attachments/${props.item.thumbnailId}`);
-    } else {
-      return api.authURL(`/entities/${props.item.id}/attachments/${props.item.imageId}`);
-    }
+    const attachmentId = props.item.thumbnailId || props.item.imageId;
+    const url = api.authURL(`/entities/${props.item.id}/attachments/${attachmentId}`);
+    return props.photoUrl?.(url) ?? url;
   });
 
   const itemTags = computed(() => {
@@ -135,6 +134,7 @@
   const props = defineProps({
     href: { type: String, default: undefined },
     details: { type: String, default: undefined },
+    photoUrl: { type: Function as PropType<(attachmentURL: string) => string>, default: undefined },
     item: {
       type: Object as () => EntityOut | EntitySummary,
       required: true,

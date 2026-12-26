@@ -240,8 +240,17 @@ test.describe("collection recovery on a mounted Garage page", () => {
     const { session, group } = await setupGarage(request);
     const first = Array.from({ length: 12 }, (_, index) => vehicleRow(`Fixture motorcycle ${index + 1}`));
     const extra = vehicleRow("Next vehicle");
+    const thumbnailId = crypto.randomUUID();
+    const thumbnailRow = first[0]!;
+    const photoRow = first[1]!;
+    const photoId = crypto.randomUUID();
+    Object.assign(thumbnailRow.item!, { imageId: crypto.randomUUID(), thumbnailId });
+    Object.assign(photoRow.item!, { imageId: photoId });
     let failAppend = true;
 
+    await page.route(/\/api\/v1\/entities\/[^/]+\/attachments\//, route =>
+      route.fulfill({ path: "public/no-image.jpg" })
+    );
     await page.route(
       url => url.pathname === "/api/v1/garage",
       async route => {
@@ -275,6 +284,15 @@ test.describe("collection recovery on a mounted Garage page", () => {
     const more = page.getByRole("button", { name: "Load more" });
     await expect(rows).toHaveCount(12);
     await expect(rows.first().getByText("Vehicle inventory notes")).toBeVisible();
+    for (const [index, vehicle, attachmentId] of [
+      [0, thumbnailRow, thumbnailId],
+      [1, photoRow, photoId],
+    ] as const) {
+      const image = rows.nth(index).getByRole("img", { name: vehicle.name });
+      const src = new URL((await image.getAttribute("src"))!, page.url());
+      expect(src.pathname).toContain(`/entities/${vehicle.entityId}/attachments/${attachmentId}`);
+      expect(src.searchParams.get("garagePhoto")).toBe("true");
+    }
     await expect(rows.first().getByRole("link")).toHaveAttribute("href", `/garage/${first[0]!.entityId}`);
     await more.click();
     await expect(page.getByRole("alert")).toContainText("Could not load Garage");
