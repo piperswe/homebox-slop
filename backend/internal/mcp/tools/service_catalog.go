@@ -82,7 +82,7 @@ func catalogAdoptionSchema(write bool) map[string]any {
 	calendar := schemaObj(map[string]any{"months": propInt("Local calendar months", intPtr(0), intPtr(1200)), "days": propInt("Local calendar days", intPtr(0), intPtr(36600)),
 		"amount": propStr("Overridden usage amount"), "unit": propStr("Usage unit")}, "months", "days")
 	limit := schemaObj(map[string]any{"variant": propEnum("Published interval phase", "initial", "subsequent", "severe_initial", "severe_subsequent"),
-		catalogMeterID: propSafeID("Compatible meter UUID"), "baselineReadingId": propSafeID("Verified starting reading UUID"), "baselineLifetime": propStr("Verified starting lifetime amount"), "override": calendar}, "variant")
+		catalogMeterID: propSafeID("Compatible meter UUID"), "baselineReadingId": propSafeID("Verified starting reading UUID"), "baselineLifetime": propStr("Verified starting lifetime amount in the effective interval unit"), "override": calendar}, "variant")
 	selection := schemaObj(map[string]any{"key": propStr("Exact catalog rule key"), "ruleId": propSafeID("Existing adopted schedule rule UUID for updates"),
 		catalogExpectedRevision: propInt("Existing rule revision or zero", intPtr(0), nil), serviceRoleID: propSafeID("Equipment task position UUID"), "observationRoleId": propSafeID("Current assembly position UUID"),
 		"name": propStr("Local rule name"), "baseline": schemaObj(map[string]any{"earliest": propStr("Earliest local date"), "latest": propStr("Latest local date")}, "earliest", "latest"),

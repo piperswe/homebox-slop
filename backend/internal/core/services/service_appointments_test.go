@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -82,7 +83,7 @@ func seedAppointmentSchedule(t *testing.T, f garageFixture, sc Context, itemID, 
 	require.NoError(t, err)
 	err = f.client.ScheduleRuleRevision.Create().SetID(revisionID).SetRuleID(rule.ID).SetRevision(1).
 		SetName(scheduleOil).SetOperationKey(scheduleOil).SetOperationRevision(1).SetEffect("fluid_exchanged").
-		SetMode("rolling").SetConfirmed(true).SetBaselineFrom(appointmentEarlier).SetBaselineThrough(appointmentEarlier).Exec(sc)
+		SetMode(string(garage.ServiceRolling)).SetConfirmed(true).SetBaselineFrom(appointmentEarlier).SetBaselineThrough(appointmentEarlier).Exec(sc)
 	require.NoError(t, err)
 	err = f.client.ScheduleRuleLimit.Create().SetScheduleRevisionID(revisionID).SetVariant("subsequent").SetDays(24).Exec(sc)
 	require.NoError(t, err)
@@ -304,7 +305,13 @@ func verifyReminderClaims(t *testing.T, f garageFixture) {
 	claim, err := store.Claim(sc, scope, notice.Selector, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, uuid.Nil, claim.Token)
-	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false), ConfirmGarageResume: true}))
+	run, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	initialGeneration := run.DesiredGeneration
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false)}))
+	run, err = store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.Equal(t, initialGeneration+1, run.DesiredGeneration)
 	sale := repo.EntityUpdate{
 		ID: item.ID, Name: item.Name, EntityTypeID: item.EntityType.ID,
 		Quantity: 1, SoldDate: types.DateFromString(appointmentDay),
@@ -314,9 +321,16 @@ func verifyReminderClaims(t *testing.T, f garageFixture) {
 	claim, err = store.Claim(sc, scope, notice.Selector, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, uuid.Nil, claim.Token)
-	sale.SoldDate, sale.ConfirmGarageResume = types.Date{}, true
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false)}))
+	run, err = store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.Equal(t, initialGeneration+1, run.DesiredGeneration)
+	sale.SoldDate = types.Date{}
 	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, sale)
 	require.NoError(t, err)
+	run, err = store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.Equal(t, initialGeneration+2, run.DesiredGeneration)
 
 	var claims sync.WaitGroup
 	tokens := make(chan uuid.UUID, 4)
@@ -333,11 +347,25 @@ func verifyReminderClaims(t *testing.T, f garageFixture) {
 	}
 	claims.Wait()
 	require.Len(t, tokens, 1)
+	var expiryWrites atomic.Int32
+	f.client.GarageDelivery.Use(func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, mutation ent.Mutation) (ent.Value, error) {
+			if mutation.Op().Is(ent.OpUpdate) {
+				expiryWrites.Add(1)
+			}
+			return next.Mutate(ctx, mutation)
+		})
+	})
+	require.NoError(t, store.ExpireInterrupted(sc, scope.GroupID, usageTestNow))
+	require.Zero(t, expiryWrites.Load())
 	// The process can stop after the provider receives the notice and before
 	// it records the acknowledgment. Even a later worker may not assume that
 	// the abandoned claim was an unsuccessful send.
 	later := usageTestNow.Add(time.Hour)
 	require.NoError(t, store.ExpireInterrupted(sc, scope.GroupID, later))
+	require.EqualValues(t, 1, expiryWrites.Load())
+	require.NoError(t, store.ExpireInterrupted(sc, scope.GroupID, later))
+	require.EqualValues(t, 1, expiryWrites.Load())
 	claim, err = store.Claim(sc, scope, notice.Selector, later)
 	require.NoError(t, err)
 	require.Equal(t, uuid.Nil, claim.Token)
@@ -439,7 +467,7 @@ func appointmentScheduleFixture(t *testing.T, f garageFixture, sc Context, item 
 		_, err := g.SaveScheduleRule(sc, item, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
 			RequestKey: "reminder-rule-" + target.Operation + "-" + item.String(),
 			ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
-				Name: target.Operation, Target: target, OperationRevision: 1, Mode: "rolling", Confirmed: true,
+				Name: target.Operation, Target: target, OperationRevision: 1, Mode: string(garage.ServiceRolling), Confirmed: true,
 				Baseline: garage.ServiceDateRange{Earliest: appointmentEarlier, Latest: appointmentEarlier},
 				Limits:   []repo.ScheduleLimitSettings{{Variant: "subsequent", Days: 24}},
 			},
@@ -607,6 +635,8 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NoError(t, err)
 	dest := sc
 	dest.GID = destination.ID
+	store := f.repos.Garage.ReminderStore(false)
+	require.NoError(t, store.RecordRun(dest, dest.GID, 0, usageTestNow, usageTestNow.Add(time.Hour), false))
 	invalid := rewriteGarageArchive(t, data, func(name string, payload []byte) []byte {
 		if name != "service_appointment_targets.json" {
 			return payload
@@ -627,6 +657,10 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.True(t, ready)
 	finished := importReminderFixture(t, f, dest, data)
 	require.Equal(t, "completed", finished.Status, finished.Error)
+	run, err := store.RunState(dest, dest.GID)
+	require.NoError(t, err)
+	require.NotNil(t, run)
+	require.Nil(t, run.NextCalendarAt)
 	restored, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(sc)
 	require.NoError(t, err)
 	page, err := f.svc.Garage.ServiceAppointments(dest, restored.ID, uuid.Nil, 10, usageTestNow)
