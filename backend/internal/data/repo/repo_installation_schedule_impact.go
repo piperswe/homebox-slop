@@ -57,6 +57,26 @@ type installationAppointmentSnapshot struct {
 	affectedRole bool
 }
 
+func addInstallationImpactAncestors(affected map[uuid.UUID]map[uuid.UUID]bool, states map[uuid.UUID]installationState, today string) {
+	at := garage.UsagePoint{Date: today, Order: 1_000_000}
+	parents := make(map[uuid.UUID]uuid.UUID)
+	for _, state := range states {
+		if !state.Voided && garage.CompareUsagePoints(state.Start, at) <= 0 &&
+			(state.End == nil || garage.CompareUsagePoints(*state.End, at) > 0) {
+			parents[state.PartID] = state.HostID
+		}
+	}
+	for part := range affected {
+		for parent := parents[part]; parent != uuid.Nil; parent = parents[parent] {
+			if _, found := affected[parent]; found {
+				break
+			}
+			// Ancestor appointments appear when their availability changes.
+			affected[parent] = map[uuid.UUID]bool{}
+		}
+	}
+}
+
 func readInstallationScheduleImpact(ctx context.Context, db *ent.Client, collection *ent.Group, affected map[uuid.UUID]map[uuid.UUID]bool, now time.Time) ([]installationScheduleSnapshot, error) {
 	var ids []uuid.UUID
 	for id := range affected {

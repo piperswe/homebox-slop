@@ -128,7 +128,7 @@ func claimReminder(ctx context.Context, tx *ent.Tx, scope reminders.Scope, notic
 	ids := make([]uuid.UUID, 0, len(notice.Sources))
 	allowed := reminders.Notice{Selector: notice.Selector}
 	for _, source := range notice.Sources {
-		deadline, err := ensureReminderDeadline(ctx, tx, scope.ItemID, source.Key, now)
+		deadline, err := ensureReminderDeadline(ctx, tx, scope.GroupID, scope.ItemID, source.Key, now)
 		if err != nil {
 			return reminders.Notice{}, uuid.Nil, err
 		}
@@ -180,7 +180,7 @@ func reminderSourceIdentity(key reminders.Key) string {
 		occurrence.Slot, occurrence.Phase, occurrence.Session)
 }
 
-func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, itemID uuid.UUID, key reminders.Key, now time.Time) (*ent.GarageDeadline, error) {
+func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, key reminders.Key, now time.Time) (*ent.GarageDeadline, error) {
 	occurrence := key.Occurrence
 	serialized := reminderSourceIdentity(key)
 	row, err := tx.GarageDeadline.Query().Where(garagedeadline.EntityID(itemID), garagedeadline.OccurrenceKey(serialized)).Only(ctx)
@@ -201,7 +201,15 @@ func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, itemID uuid.UUID, k
 	}
 	if occurrence.ContextID != uuid.Nil {
 		if occurrence.Phase == scheduleConditionMode {
-			write.SetConditionReportID(occurrence.ContextID)
+			wheel, err := isWheelConditionReference(ctx, tx.Client(), gid, occurrence.ContextID)
+			if err != nil {
+				return nil, err
+			}
+			if wheel {
+				write.SetWheelMeasurementID(occurrence.ContextID)
+			} else {
+				write.SetConditionReportID(occurrence.ContextID)
+			}
 		} else {
 			write.SetContextID(occurrence.ContextID)
 		}

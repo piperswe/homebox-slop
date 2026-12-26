@@ -18,6 +18,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -89,7 +91,38 @@ func checkPartsSale(ctx context.Context, db *ent.Client, gid, id uuid.UUID, sold
 	if len(expected) != 0 {
 		return ErrPartsSale
 	}
+	if len(included) != 0 {
+		included, err = includedAssemblyParts(ctx, db, gid, day, included)
+		if err != nil {
+			return err
+		}
+	}
 	return checkKeptComponents(ctx, db, gid, id, included, kept)
+}
+
+func includedAssemblyParts(ctx context.Context, db *ent.Client, gid uuid.UUID, day string, roots []uuid.UUID) ([]uuid.UUID, error) {
+	states, err := readInstallationTimeline(ctx, db, gid)
+	if err != nil {
+		return nil, err
+	}
+	children := make(map[uuid.UUID][]uuid.UUID)
+	for _, state := range states {
+		if !state.Voided && state.Start.Date <= day && (state.End == nil || state.End.Date > day) {
+			children[state.HostID] = append(children[state.HostID], state.PartID)
+		}
+	}
+	seen := make(map[uuid.UUID]bool)
+	var included []uuid.UUID
+	for len(roots) != 0 {
+		part := roots[0]
+		roots = roots[1:]
+		if !seen[part] {
+			seen[part] = true
+			included = append(included, part)
+			roots = append(roots, children[part]...)
+		}
+	}
+	return included, nil
 }
 
 func checkKeptComponents(ctx context.Context, db *ent.Client, gid, host uuid.UUID, included []uuid.UUID, kept []RetainedComponent) error {
@@ -136,7 +169,21 @@ func countPartHistory(ctx context.Context, db *ent.Client, gid uuid.UUID, ids ..
 		return 0, err
 	}
 	targets, err := db.GarageServiceComponent.Query().Where(garageservicecomponent.GroupID(gid), garageservicecomponent.PartIDIn(ids...)).Count(ctx)
-	return components + installations + evidence + targets, err
+	if err != nil {
+		return 0, err
+	}
+	wheels, err := countWheelHistory(ctx, db, gid, ids)
+	return components + installations + evidence + targets + wheels, err
+}
+
+func countWheelHistory(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID) (int, error) {
+	items, err := wheelItems(db, gid).Where(garagewheelitem.ItemIDIn(ids...)).Count(ctx)
+	if err != nil {
+		return 0, err
+	}
+	readings, err := db.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(gid),
+		garagewheelmeasurement.Or(garagewheelmeasurement.ItemIDIn(ids...), garagewheelmeasurement.TireIDIn(ids...))).Count(ctx)
+	return items + readings, err
 }
 
 func hasSupplyHistory(ctx context.Context, db *ent.Client, gid uuid.UUID, ids ...uuid.UUID) (bool, error) {
@@ -172,6 +219,12 @@ func guardPartsItemDeletion(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filt
 }
 
 func removeCollectionParts(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
+	if _, err := tx.GarageWheelMeasurement.Delete().Where(garagewheelmeasurement.GroupID(gid)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.GarageWheelItem.Delete().Where(garagewheelitem.HasItemWith(entity.HasGroupWith(group.ID(gid)))).Exec(ctx); err != nil {
+		return err
+	}
 	if _, err := tx.GarageStockMovement.Delete().Where(garagestockmovement.GroupID(gid)).Exec(ctx); err != nil {
 		return err
 	}

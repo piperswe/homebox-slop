@@ -381,6 +381,30 @@ func (f GarageStockMovementFunc) Mutate(ctx context.Context, m ent.Mutation) (en
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageStockMovementMutation", m)
 }
 
+// The GarageWheelItemFunc type is an adapter to allow the use of ordinary
+// function as GarageWheelItem mutator.
+type GarageWheelItemFunc func(context.Context, *ent.GarageWheelItemMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageWheelItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageWheelItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageWheelItemMutation", m)
+}
+
+// The GarageWheelMeasurementFunc type is an adapter to allow the use of ordinary
+// function as GarageWheelMeasurement mutator.
+type GarageWheelMeasurementFunc func(context.Context, *ent.GarageWheelMeasurementMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageWheelMeasurementFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageWheelMeasurementMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageWheelMeasurementMutation", m)
+}
+
 // The GroupFunc type is an adapter to allow the use of ordinary
 // function as Group mutator.
 type GroupFunc func(context.Context, *ent.GroupMutation) (ent.Value, error)

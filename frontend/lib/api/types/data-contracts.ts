@@ -1258,6 +1258,8 @@ export interface GarageServiceConditionObservation {
   unit: string;
   value: string;
   verified: boolean;
+  wheelMeasurementId?: string | null;
+  wheelVisitId?: string | null;
 }
 
 export interface GarageServiceCost {
@@ -1317,6 +1319,7 @@ export interface GarageServicePlanProgress {
   condition: GarageServiceConditionObservation;
   conditionAgeDays: GarageServiceDayRange;
   conditionThreshold: string;
+  conditionUnit: string;
   decision: GarageServiceOccurrenceDecision;
   missed: GarageServiceSlotRange[];
   occurrence: GarageServiceOccurrenceKey;
@@ -2663,6 +2666,8 @@ export interface MountedUsageView {
   /** Exact rational amount in NormalizedUnit. */
   knownNormalized?: string | null;
   measure: string;
+  /** Date of the last confirmed observation used. */
+  measuredThrough?: string | null;
   normalizedUnit: string;
   prior?: ComponentPriorUsage | null;
   storedPeriods: GarageMountedUsageStoragePeriod[];
@@ -3391,6 +3396,44 @@ export interface TemplateTagSummary {
   name: string;
 }
 
+export interface TireSetView {
+  breakInDistance: string;
+  breakInUnit: string;
+  construction: string;
+  direction: string;
+  itemId: string;
+  kind: string;
+  layout: string;
+  lifecycle: GarageLifecycle;
+  loadRating: string;
+  manufactureCode: string;
+  manufacturedOn: string;
+  mount?: InstallationView | null;
+  name: string;
+  positions: string[];
+  rearSize: string;
+  revision: number;
+  size: string;
+  speedRating: string;
+  startingDistance?: WheelStartingDistance | null;
+  storage?: VehicleLocation | null;
+  warrantyDistance: string;
+  warrantyMonths: number;
+  warrantyNotes: string;
+  warrantyUnit: string;
+}
+
+export interface TireSetsPage {
+  canWrite: boolean;
+  groupId: string;
+  layout: string;
+  mountedSets: TireSetView[];
+  nextCursor?: string | null;
+  positions: WheelPositionView[];
+  tireSets: TireSetView[];
+  today: string;
+}
+
 export interface TotalsByOrganizer {
   id: string;
   name: string;
@@ -3614,6 +3657,175 @@ export interface VisitReading {
   meterId?: string | null;
   observation?: GarageUsageObservation | null;
   readingId?: string | null;
+}
+
+export interface WheelFitmentChange {
+  adapterId?: string | null;
+  at: GarageUsagePoint;
+  end?: GarageUsagePoint | null;
+  expectedRevision: number;
+  fitLineId?: string | null;
+  fitOdometerHost?: string | null;
+  fitReadings?: InstallationReadingInput[] | null;
+  hostId?: string | null;
+  installationId?: string | null;
+  kind: GarageInstallationActionKind;
+  observed: boolean;
+  partId: string;
+  position: string;
+  removalLineId?: string | null;
+  removalOdometerHost?: string | null;
+  removalReadings?: InstallationReadingInput[] | null;
+  roleId?: string | null;
+}
+
+export interface WheelFitmentInput {
+  changes: WheelFitmentChange[];
+  confirmWarnings: boolean;
+  odometers?: WheelOdometer[] | null;
+  reason: string;
+  requestKey: string;
+  rotate: boolean;
+}
+
+export interface WheelFitmentView {
+  changes: InstallationView[];
+  id?: string | null;
+  scheduleImpact?: InstallationScheduleImpact[] | null;
+  warnings: string[];
+}
+
+export interface WheelItemInput {
+  breakInDistance: string;
+  breakInUnit: string;
+  construction: string;
+  direction: string;
+  expectedRevision: number;
+  kind: string;
+  layout: string;
+  loadRating: string;
+  manufactureCode: string;
+  manufacturedOn: string;
+  positions: string[];
+  rearSize: string;
+  requestKey: string;
+  size: string;
+  speedRating: string;
+  startingDistance?: WheelStartingDistance | null;
+  warrantyDistance: string;
+  warrantyMonths: number;
+  warrantyNotes: string;
+  warrantyUnit: string;
+}
+
+export interface WheelItemView {
+  breakInDistance: string;
+  breakInUnit: string;
+  construction: string;
+  direction: string;
+  itemId: string;
+  kind: string;
+  layout: string;
+  lifecycle: GarageLifecycle;
+  loadRating: string;
+  manufactureCode: string;
+  manufacturedOn: string;
+  name: string;
+  positions: string[];
+  rearSize: string;
+  revision: number;
+  size: string;
+  speedRating: string;
+  startingDistance?: WheelStartingDistance | null;
+  storage?: VehicleLocation | null;
+  warrantyDistance: string;
+  warrantyMonths: number;
+  warrantyNotes: string;
+  warrantyUnit: string;
+}
+
+export interface WheelMeasurementInput {
+  at: GarageUsagePoint;
+  basis: string;
+  expectedRevision: number;
+  kind: string;
+  lineId?: string | null;
+  location: string;
+  position: string;
+  positionOnly: boolean;
+  reason: string;
+  requestKey: string;
+  tireId?: string | null;
+  unit: string;
+  value: string;
+}
+
+export interface WheelMeasurementPage {
+  measurements: WheelMeasurementView[];
+  nextCursor?: string | null;
+}
+
+export interface WheelMeasurementView {
+  at: GarageUsagePoint;
+  basis: string;
+  canonicalUnit: string;
+  canonicalValue: string;
+  id: string;
+  itemId: string;
+  kind: string;
+  lineId?: string | null;
+  location: string;
+  position: string;
+  revision: number;
+  roleId?: string | null;
+  tireId?: string | null;
+  unit: string;
+  value: string;
+  visitId?: string | null;
+}
+
+export interface WheelOdometer {
+  confirmSameDay: boolean;
+  hostId: string;
+  meterId?: string | null;
+  observation?: GarageUsageObservation | null;
+  readingId?: string | null;
+}
+
+export interface WheelPositionItemView {
+  actionId?: string | null;
+  adapterId?: string | null;
+  end?: GarageUsagePoint | null;
+  endReadings: InstallationReadingInput[];
+  fitLineId?: string | null;
+  hostId: string;
+  hostName: string;
+  id: string;
+  kind: string;
+  observed: boolean;
+  partId: string;
+  partName: string;
+  removeLineId?: string | null;
+  revision: number;
+  roleId?: string | null;
+  roleName?: string | null;
+  size: string;
+  start: GarageUsagePoint;
+  startReadings: InstallationReadingInput[];
+  undoActionId?: string | null;
+  voided: boolean;
+}
+
+export interface WheelPositionView {
+  mounted: WheelPositionItemView[];
+  position: string;
+  setId?: string | null;
+}
+
+export interface WheelStartingDistance {
+  complete: boolean;
+  unit: string;
+  value: string;
 }
 
 export interface SearchIndexCounts {

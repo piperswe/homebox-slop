@@ -3985,6 +3985,48 @@
                 }
             }
         },
+        "/v1/entities/{id}/tire-sets": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read a wheel layout, current positions and tire sets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle or wheel set item UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Next tire set cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.TireSetsPage"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/vehicle": {
             "get": {
                 "security": [
@@ -4384,6 +4426,207 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/wheel-item": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read wheel inventory specifications",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Inventory item UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelItemView"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Save specifications for an inventory wheel, tire, tube or set",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Inventory item UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Specifications and prior distance",
+                        "name": "spec",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelItemInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelItemView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/wheel-measurements": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read recorded pressure or tread depth for an item",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Inventory item UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Next measurement cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelMeasurementPage"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record a pressure or tread observation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Inventory item UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Measurement",
+                        "name": "measurement",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelMeasurementInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelMeasurementView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/wheel-measurements/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Correct a pressure or tread observation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Inventory item UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Measurement UUID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Correction and reason",
+                        "name": "measurement",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelMeasurementInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelMeasurementView"
                         }
                     }
                 }
@@ -5158,6 +5401,76 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.ServiceUpcomingPage"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/wheel-fitments": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Apply a wheel fitment, changeover, rotation or transfer",
+                "parameters": [
+                    {
+                        "description": "Wheel installation changes and optional odometers",
+                        "name": "command",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelFitmentInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelFitmentView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/wheel-fitments/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview a wheel fitment and review any warnings",
+                "parameters": [
+                    {
+                        "description": "Proposed wheel installation changes",
+                        "name": "command",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelFitmentInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.WheelFitmentView"
                         }
                     }
                 }
@@ -11070,6 +11383,16 @@
                 },
                 "verified": {
                     "type": "boolean"
+                },
+                "wheelMeasurementId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "wheelVisitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -11266,6 +11589,9 @@
                     "$ref": "#/definitions/garage.ServiceDayRange"
                 },
                 "conditionThreshold": {
+                    "type": "string"
+                },
+                "conditionUnit": {
                     "type": "string"
                 },
                 "decision": {
@@ -15087,6 +15413,12 @@
                 "measure": {
                     "type": "string"
                 },
+                "measuredThrough": {
+                    "description": "Date of the last confirmed observation used.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "normalizedUnit": {
                     "type": "string"
                 },
@@ -17299,6 +17631,144 @@
                 }
             }
         },
+        "repo.TireSetView": {
+            "type": "object",
+            "properties": {
+                "breakInDistance": {
+                    "type": "string"
+                },
+                "breakInUnit": {
+                    "type": "string"
+                },
+                "construction": {
+                    "type": "string"
+                },
+                "direction": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "layout": {
+                    "type": "string"
+                },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
+                },
+                "loadRating": {
+                    "type": "string"
+                },
+                "manufactureCode": {
+                    "type": "string"
+                },
+                "manufacturedOn": {
+                    "type": "string"
+                },
+                "mount": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.InstallationView"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "name": {
+                    "type": "string"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "rearSize": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "string"
+                },
+                "speedRating": {
+                    "type": "string"
+                },
+                "startingDistance": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.WheelStartingDistance"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "storage": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.VehicleLocation"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "warrantyDistance": {
+                    "type": "string"
+                },
+                "warrantyMonths": {
+                    "type": "integer"
+                },
+                "warrantyNotes": {
+                    "type": "string"
+                },
+                "warrantyUnit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.TireSetsPage": {
+            "type": "object",
+            "properties": {
+                "canWrite": {
+                    "type": "boolean"
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "layout": {
+                    "type": "string"
+                },
+                "mountedSets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.TireSetView"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.WheelPositionView"
+                    }
+                },
+                "tireSets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.TireSetView"
+                    }
+                },
+                "today": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.TotalsByOrganizer": {
             "type": "object",
             "properties": {
@@ -17971,6 +18441,600 @@
                     "type": "string",
                     "x-nullable": true,
                     "x-omitempty": true
+                }
+            }
+        },
+        "repo.WheelFitmentChange": {
+            "type": "object",
+            "properties": {
+                "adapterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "at": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "end": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsagePoint"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "fitLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "fitOdometerHost": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "fitReadings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationReadingInput"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "hostId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "installationId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kind": {
+                    "$ref": "#/definitions/garage.InstallationActionKind"
+                },
+                "observed": {
+                    "type": "boolean"
+                },
+                "partId": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "string"
+                },
+                "removalLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "removalOdometerHost": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "removalReadings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationReadingInput"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.WheelFitmentInput": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.WheelFitmentChange"
+                    }
+                },
+                "confirmWarnings": {
+                    "type": "boolean"
+                },
+                "odometers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.WheelOdometer"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "rotate": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "repo.WheelFitmentView": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationView"
+                    }
+                },
+                "id": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "scheduleImpact": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationScheduleImpact"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "repo.WheelItemInput": {
+            "type": "object",
+            "properties": {
+                "breakInDistance": {
+                    "type": "string"
+                },
+                "breakInUnit": {
+                    "type": "string"
+                },
+                "construction": {
+                    "type": "string"
+                },
+                "direction": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "layout": {
+                    "type": "string"
+                },
+                "loadRating": {
+                    "type": "string"
+                },
+                "manufactureCode": {
+                    "type": "string"
+                },
+                "manufacturedOn": {
+                    "type": "string"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "rearSize": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "string"
+                },
+                "speedRating": {
+                    "type": "string"
+                },
+                "startingDistance": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.WheelStartingDistance"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "warrantyDistance": {
+                    "type": "string"
+                },
+                "warrantyMonths": {
+                    "type": "integer"
+                },
+                "warrantyNotes": {
+                    "type": "string"
+                },
+                "warrantyUnit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.WheelItemView": {
+            "type": "object",
+            "properties": {
+                "breakInDistance": {
+                    "type": "string"
+                },
+                "breakInUnit": {
+                    "type": "string"
+                },
+                "construction": {
+                    "type": "string"
+                },
+                "direction": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "layout": {
+                    "type": "string"
+                },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
+                },
+                "loadRating": {
+                    "type": "string"
+                },
+                "manufactureCode": {
+                    "type": "string"
+                },
+                "manufacturedOn": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "rearSize": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "string"
+                },
+                "speedRating": {
+                    "type": "string"
+                },
+                "startingDistance": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.WheelStartingDistance"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "storage": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.VehicleLocation"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "warrantyDistance": {
+                    "type": "string"
+                },
+                "warrantyMonths": {
+                    "type": "integer"
+                },
+                "warrantyNotes": {
+                    "type": "string"
+                },
+                "warrantyUnit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.WheelMeasurementInput": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "basis": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "lineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "location": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "string"
+                },
+                "positionOnly": {
+                    "type": "boolean"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "tireId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.WheelMeasurementPage": {
+            "type": "object",
+            "properties": {
+                "measurements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.WheelMeasurementView"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.WheelMeasurementView": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "basis": {
+                    "type": "string"
+                },
+                "canonicalUnit": {
+                    "type": "string"
+                },
+                "canonicalValue": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "lineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "location": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "tireId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                },
+                "visitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.WheelOdometer": {
+            "type": "object",
+            "properties": {
+                "confirmSameDay": {
+                    "type": "boolean"
+                },
+                "hostId": {
+                    "type": "string"
+                },
+                "meterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "observation": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsageObservation"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "readingId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.WheelPositionItemView": {
+            "type": "object",
+            "properties": {
+                "actionId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "adapterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "end": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsagePoint"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "endReadings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationReadingInput"
+                    }
+                },
+                "fitLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "hostId": {
+                    "type": "string"
+                },
+                "hostName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "observed": {
+                    "type": "boolean"
+                },
+                "partId": {
+                    "type": "string"
+                },
+                "partName": {
+                    "type": "string"
+                },
+                "removeLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "roleName": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "size": {
+                    "type": "string"
+                },
+                "start": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "startReadings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationReadingInput"
+                    }
+                },
+                "undoActionId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "voided": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "repo.WheelPositionView": {
+            "type": "object",
+            "properties": {
+                "mounted": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.WheelPositionItemView"
+                    }
+                },
+                "position": {
+                    "type": "string"
+                },
+                "setId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.WheelStartingDistance": {
+            "type": "object",
+            "properties": {
+                "complete": {
+                    "type": "boolean"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
                 }
             }
         },

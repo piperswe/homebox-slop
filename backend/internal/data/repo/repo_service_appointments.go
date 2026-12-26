@@ -190,6 +190,9 @@ func appointmentOccurrence(row *ent.ServiceAppointmentTarget) (garage.ServiceOcc
 	}
 	if row.Phase == scheduleConditionMode {
 		key.ContextID = optionalScheduleID(row.ConditionReportID)
+		if row.WheelMeasurementID != nil {
+			key.ContextID = *row.WheelMeasurementID
+		}
 	}
 	intact := (row.BaselineKind != serviceappointmenttarget.BaselineKindLine || key.AnchorID != uuid.Nil) &&
 		(row.Phase == "" || key.ContextID != uuid.Nil)
@@ -258,7 +261,7 @@ func (r *GarageRepository) ApplyServiceAppointment(ctx context.Context, tx *ent.
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := writeAppointmentTargets(ctx, tx, appointment, in.Targets, seen); err != nil {
+	if err := writeAppointmentTargets(ctx, tx, gid, appointment, in.Targets, seen); err != nil {
 		return uuid.Nil, err
 	}
 	return appointment.ID, nil
@@ -313,7 +316,7 @@ func pendingAppointment(ctx context.Context, db *ent.Client, gid, itemID, id uui
 	return row, checkServiceRevision(row.Revision, revision)
 }
 
-func writeAppointmentTargets(ctx context.Context, tx *ent.Tx, appointment *ent.ServiceAppointment, keys []garage.ServiceOccurrenceKey, selected map[garage.ServiceOccurrenceKey]bool) error {
+func writeAppointmentTargets(ctx context.Context, tx *ent.Tx, gid uuid.UUID, appointment *ent.ServiceAppointment, keys []garage.ServiceOccurrenceKey, selected map[garage.ServiceOccurrenceKey]bool) error {
 	kept := make(map[garage.ServiceOccurrenceKey]bool, len(keys))
 	order := 0
 	for _, row := range appointment.Edges.Targets {
@@ -345,7 +348,15 @@ func writeAppointmentTargets(ctx context.Context, tx *ent.Tx, appointment *ent.S
 		}
 		if key.ContextID != uuid.Nil {
 			if key.Phase == scheduleConditionMode {
-				write.SetConditionReportID(key.ContextID)
+				wheel, err := isWheelConditionReference(ctx, tx.Client(), gid, key.ContextID)
+				if err != nil {
+					return err
+				}
+				if wheel {
+					write.SetWheelMeasurementID(key.ContextID)
+				} else {
+					write.SetConditionReportID(key.ContextID)
+				}
 			} else {
 				write.SetContextID(key.ContextID)
 			}
