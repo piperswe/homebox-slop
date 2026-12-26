@@ -39,7 +39,7 @@ test("categoryFor keeps only images as photos", () => {
   const image = { name: "a.heic", type: "" };
   const video = { name: "a.mp4", type: "video/mp4" };
   expect(categoryFor(image, AttachmentTypes.Photo)).toBe(AttachmentTypes.Photo);
-  expect(categoryFor(video, AttachmentTypes.Photo)).toBe(AttachmentTypes.Attachment);
+  expect(categoryFor(video, AttachmentTypes.Photo)).toBe(AttachmentTypes.Video);
   expect(categoryFor(video, AttachmentTypes.Warranty)).toBe(AttachmentTypes.Warranty);
   expect(categoryFor(image, AttachmentTypes.Receipt)).toBe(AttachmentTypes.Receipt);
 });

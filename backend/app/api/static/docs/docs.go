@@ -4346,7 +4346,14 @@ const docTemplate = `{
                 "warranty",
                 "attachment",
                 "receipt",
-                "thumbnail"
+                "thumbnail",
+                "technical_reference",
+                "service_manual",
+                "safety_regulatory",
+                "provenance",
+                "configuration",
+                "service_history",
+                "video"
             ],
             "x-enum-varnames": [
                 "DefaultType",
@@ -4355,7 +4362,14 @@ const docTemplate = `{
                 "TypeWarranty",
                 "TypeAttachment",
                 "TypeReceipt",
-                "TypeThumbnail"
+                "TypeThumbnail",
+                "TypeTechnicalReference",
+                "TypeServiceManual",
+                "TypeSafetyRegulatory",
+                "TypeProvenance",
+                "TypeConfiguration",
+                "TypeServiceHistory",
+                "TypeVideo"
             ]
         },
         "authroles.Role": {

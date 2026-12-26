@@ -103,6 +103,8 @@ func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
 			switch strings.ToLower(ext) {
 			case ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff", ".avif", ".ico", ".heic", ".jxl":
 				attachmentType = attachment.TypePhoto.String()
+			case ".mp4", ".m4v", ".mov", ".webm", ".3gp", ".3g2", ".ogv":
+				attachmentType = attachment.TypeVideo.String()
 			default:
 				attachmentType = attachment.TypeAttachment.String()
 			}

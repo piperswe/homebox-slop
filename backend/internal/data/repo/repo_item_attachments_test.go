@@ -174,7 +174,7 @@ func TestAttachmentRepo_CreateReportsEveryFailure(t *testing.T) {
 func TestAttachmentRepo_Update(t *testing.T) {
 	entity := useAttachments(t, 1)[0]
 
-	for _, typ := range []attachment.Type{"photo", "manual", "warranty", "attachment"} {
+	for _, typ := range []attachment.Type{"photo", "manual", "warranty", "attachment", "receipt", "technical_reference", "service_manual", "safety_regulatory", "provenance", "configuration", "service_history", "video"} {
 		t.Run(string(typ), func(t *testing.T) {
 			_, err := tRepos.Attachments.Update(context.Background(), tGroup.ID, entity.ID, &ItemAttachmentUpdate{
 				Type: string(typ),

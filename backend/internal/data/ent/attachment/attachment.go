@@ -110,12 +110,19 @@ const DefaultType = TypeAttachment
 
 // Type values.
 const (
-	TypePhoto      Type = "photo"
-	TypeManual     Type = "manual"
-	TypeWarranty   Type = "warranty"
-	TypeAttachment Type = "attachment"
-	TypeReceipt    Type = "receipt"
-	TypeThumbnail  Type = "thumbnail"
+	TypePhoto              Type = "photo"
+	TypeManual             Type = "manual"
+	TypeWarranty           Type = "warranty"
+	TypeAttachment         Type = "attachment"
+	TypeReceipt            Type = "receipt"
+	TypeThumbnail          Type = "thumbnail"
+	TypeTechnicalReference Type = "technical_reference"
+	TypeServiceManual      Type = "service_manual"
+	TypeSafetyRegulatory   Type = "safety_regulatory"
+	TypeProvenance         Type = "provenance"
+	TypeConfiguration      Type = "configuration"
+	TypeServiceHistory     Type = "service_history"
+	TypeVideo              Type = "video"
 )
 
 func (_type Type) String() string {
@@ -125,7 +132,7 @@ func (_type Type) String() string {
 // TypeValidator is a validator for the "type" field enum values. It is called by the builders before save.
 func TypeValidator(_type Type) error {
 	switch _type {
-	case TypePhoto, TypeManual, TypeWarranty, TypeAttachment, TypeReceipt, TypeThumbnail:
+	case TypePhoto, TypeManual, TypeWarranty, TypeAttachment, TypeReceipt, TypeThumbnail, TypeTechnicalReference, TypeServiceManual, TypeSafetyRegulatory, TypeProvenance, TypeConfiguration, TypeServiceHistory, TypeVideo:
 		return nil
 	default:
 		return fmt.Errorf("attachment: invalid enum value for type field: %q", _type)

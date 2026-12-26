@@ -2814,6 +2814,13 @@ components:
         - attachment
         - receipt
         - thumbnail
+        - technical_reference
+        - service_manual
+        - safety_regulatory
+        - provenance
+        - configuration
+        - service_history
+        - video
       x-enum-varnames:
         - DefaultType
         - TypePhoto
@@ -2822,6 +2829,13 @@ components:
         - TypeAttachment
         - TypeReceipt
         - TypeThumbnail
+        - TypeTechnicalReference
+        - TypeServiceManual
+        - TypeSafetyRegulatory
+        - TypeProvenance
+        - TypeConfiguration
+        - TypeServiceHistory
+        - TypeVideo
     authroles.Role:
       type: string
       enum:

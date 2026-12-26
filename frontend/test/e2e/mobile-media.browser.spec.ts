@@ -139,7 +139,7 @@ test.describe("mobile media", () => {
 
     const [attachment] = await attachmentsOf(request, fixture);
     expect(attachment).toMatchObject({
-      type: "attachment",
+      type: "video",
       mimeType: "video/webm",
     });
     const ranged = await request.get(

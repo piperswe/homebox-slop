@@ -21,7 +21,7 @@ func (Attachment) Mixin() []ent.Mixin {
 // Fields of the Attachment.
 func (Attachment) Fields() []ent.Field {
 	return []ent.Field{
-		field.Enum("type").Values("photo", "manual", "warranty", "attachment", "receipt", "thumbnail").Default("attachment"),
+		field.Enum("type").Values("photo", "manual", "warranty", "attachment", "receipt", "thumbnail", "technical_reference", "service_manual", "safety_regulatory", "provenance", "configuration", "service_history", "video").Default("attachment"),
 		field.Bool("primary").Default(false),
 		field.String("title").Default(""),
 		field.String("path").Default(""),

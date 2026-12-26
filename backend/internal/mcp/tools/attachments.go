@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -23,12 +24,20 @@ const (
 	defaultMaxInlineAttachmentBytes int64 = 20 * 1024 * 1024
 )
 
-var validAttachmentTypes = map[string]attachment.Type{
-	"photo":           attachment.TypePhoto,
-	"manual":          attachment.TypeManual,
-	"warranty":        attachment.TypeWarranty,
-	attTypeAttachment: attachment.TypeAttachment,
-	"receipt":         attachment.TypeReceipt,
+// User-facing categories; thumbnail is an internal implementation detail.
+var attachmentTypeValues = []string{
+	attachment.TypePhoto.String(),
+	attachment.TypeManual.String(),
+	attachment.TypeWarranty.String(),
+	attachment.TypeAttachment.String(),
+	attachment.TypeReceipt.String(),
+	attachment.TypeTechnicalReference.String(),
+	attachment.TypeServiceManual.String(),
+	attachment.TypeSafetyRegulatory.String(),
+	attachment.TypeProvenance.String(),
+	attachment.TypeConfiguration.String(),
+	attachment.TypeServiceHistory.String(),
+	attachment.TypeVideo.String(),
 }
 
 func (e *Env) maxUploadBytes() int64 {
@@ -220,11 +229,11 @@ func parseAttachmentType(raw string) (attachment.Type, error) {
 	if raw == "" {
 		return attachment.TypeAttachment, nil
 	}
-	t, ok := validAttachmentTypes[strings.ToLower(strings.TrimSpace(raw))]
-	if !ok {
-		return "", NewStructuredError(errCodeValidation, fmt.Sprintf("invalid attachment type %q (expected photo, manual, warranty, attachment, or receipt)", raw))
+	t := strings.ToLower(strings.TrimSpace(raw))
+	if !slices.Contains(attachmentTypeValues, t) {
+		return "", NewStructuredError(errCodeValidation, fmt.Sprintf("invalid attachment type %q (expected %s)", raw, strings.Join(attachmentTypeValues, ", ")))
 	}
-	return t, nil
+	return attachment.Type(t), nil
 }
 
 func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
@@ -393,7 +402,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				keyItemID:           propSafeID("Item or location UUID"),
 				"filename":          propStr("Original filename to preserve"),
 				"contentBase64":     propStr("File bytes encoded as base64 (or a data: URI)"),
-				"type":              propEnum("Attachment category (default attachment)", "photo", "manual", "warranty", attTypeAttachment, "receipt"),
+				"type":              propEnum("Attachment category (default attachment)", attachmentTypeValues...),
 				"primary":           propBool("Set as primary photo (only applies when type=photo)"),
 				"deduplicate":       propBool("Reuse an existing attachment on this item with identical content hash (default true)"),
 				"expectedSizeBytes": propInt("Optional integrity check: exact decoded byte length", intPtr(0), nil),
@@ -487,7 +496,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				keyItemID: propSafeID("Item or location UUID"),
 				"url":     propStr("External http:// or https:// URL"),
 				"title":   propStr("Display title for the link"),
-				"type":    propEnum("Attachment category (default attachment)", "photo", "manual", "warranty", attTypeAttachment, "receipt"),
+				"type":    propEnum("Attachment category (default attachment)", attachmentTypeValues...),
 			}, keyItemID, "url", "title"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -536,7 +545,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				keyItemID: propSafeID("Item or location UUID"),
 				"id":      propSafeID("Attachment UUID"),
 				"title":   propStr("New title / filename"),
-				"type":    propEnum("New attachment category", "photo", "manual", "warranty", attTypeAttachment, "receipt"),
+				"type":    propEnum("New attachment category", attachmentTypeValues...),
 				"primary": propBool("Set primary photo status (only applies when type is photo)"),
 			}, keyItemID, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -594,7 +603,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				"id":                propSafeID("Existing attachment UUID to replace"),
 				"contentBase64":     propStr("Replacement file bytes encoded as base64 (or a data: URI)"),
 				"filename":          propStr("Optional new filename (defaults to existing title)"),
-				"type":              propEnum("Optional new attachment category (defaults to existing type)", "photo", "manual", "warranty", attTypeAttachment, "receipt"),
+				"type":              propEnum("Optional new attachment category (defaults to existing type)", attachmentTypeValues...),
 				"primary":           propBool("Optional new primary photo status (defaults to existing)"),
 				"expectedSizeBytes": propInt("Optional integrity check: exact decoded byte length", intPtr(0), nil),
 				"expectedSha256":    propStr("Optional integrity check: expected hex SHA-256"),

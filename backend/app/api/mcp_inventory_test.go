@@ -649,3 +649,37 @@ func TestMCPCrossLocationParentExportAndPaths(t *testing.T) {
 	}
 	assert.Equal(t, []string{"Bin A"}, locNames)
 }
+
+func TestMCP_AdditionalAttachmentTypes(t *testing.T) {
+	o := newMCPOwner(t)
+	var item map[string]any
+	require.NoError(t, json.Unmarshal([]byte(o.ok("items_create", map[string]any{"name": "Documentation"})), &item))
+	itemID := item["id"].(string)
+	for _, typ := range []string{"technical_reference", "service_manual", "safety_regulatory", "provenance", "configuration", "service_history", "video"} {
+		t.Run(typ, func(t *testing.T) {
+			pdf := makeTestPDF(typ)
+			var uploaded map[string]any
+			require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_upload", map[string]any{
+				testKeyItemID: itemID, testKeyFilename: typ + ".pdf",
+				testKeyContentBase64: base64.StdEncoding.EncodeToString(pdf),
+				"type":               typ, "primary": true,
+			})), &uploaded))
+			att := uploaded["attachment"].(map[string]any)
+			assert.Equal(t, typ, att["type"])
+			assert.Equal(t, false, att["primary"])
+			var updated map[string]any
+			require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_update", map[string]any{
+				testKeyItemID: itemID, "id": att["id"], "type": "attachment",
+			})), &updated))
+			assert.Equal(t, "attachment", updated["attachment"].(map[string]any)["type"])
+			require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_update", map[string]any{
+				testKeyItemID: itemID, "id": att["id"], "type": typ,
+			})), &updated))
+			assert.Equal(t, typ, updated["attachment"].(map[string]any)["type"])
+			assert.Equal(t, att["id"], updated["attachment"].(map[string]any)["id"])
+			var got map[string]any
+			require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_get", map[string]any{"id": att["id"], "encoding": "base64"})), &got))
+			assert.Equal(t, sha256Hex(pdf), got["sha256"])
+		})
+	}
+}

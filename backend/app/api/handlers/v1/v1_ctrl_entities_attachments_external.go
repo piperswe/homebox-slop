@@ -126,7 +126,8 @@ func (ctrl *V1Controller) HandleEntityAttachmentExternalCreate() errchain.Handle
 		attType := attachment.Type(strings.TrimSpace(body.AttachmentType))
 		switch attType {
 		case attachment.TypePhoto, attachment.TypeManual, attachment.TypeWarranty,
-			attachment.TypeAttachment, attachment.TypeReceipt:
+			attachment.TypeAttachment, attachment.TypeReceipt,
+			attachment.TypeTechnicalReference, attachment.TypeServiceManual, attachment.TypeSafetyRegulatory, attachment.TypeProvenance, attachment.TypeConfiguration, attachment.TypeServiceHistory, attachment.TypeVideo:
 			// valid
 		default:
 			attType = attachment.TypeAttachment

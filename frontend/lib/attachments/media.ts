@@ -57,7 +57,7 @@ export function isVideoFile(file: FileLike): boolean {
 /** The category to store a file under: only images can be photos. */
 export function categoryFor(file: FileLike, chosen: AttachmentTypes): AttachmentTypes {
   if (chosen === AttachmentTypes.Photo && !isImageFile(file)) {
-    return AttachmentTypes.Attachment;
+    return isVideoFile(file) ? AttachmentTypes.Video : AttachmentTypes.Attachment;
   }
   return chosen;
 }

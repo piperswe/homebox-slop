@@ -222,8 +222,7 @@
     uploadAttachment([first], null);
   }
 
-  const dropPhoto = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Photo);
-  const dropAttachment = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Attachment);
+  const locationAttachmentTypes = Object.values(AttachmentTypes);
 
   async function pastePhotos(files: File[]) {
     for (const file of files) {
@@ -287,10 +286,9 @@
     primary: false,
   });
 
-  const attachmentOpts = Object.entries(AttachmentTypes).map(([key, value]) => ({
-    text: key[0]!.toUpperCase() + key.slice(1),
-    value,
-  }));
+  const attachmentOpts = computed(() =>
+    Object.values(AttachmentTypes).map(value => ({ text: t(`items.${value}`), value }))
+  );
 
   function openAttachmentEditDialog(attachment: ItemAttachment) {
     editState.id = attachment.id;
@@ -298,7 +296,7 @@
     editState.type = attachment.type;
     editState.primary = attachment.primary;
     openDialog(DialogID.AttachmentEdit);
-    editState.obj = attachmentOpts.find(o => o.value === attachment.type) || attachmentOpts[0]!;
+    editState.obj = attachmentOpts.value.find(o => o.value === attachment.type) || attachmentOpts.value[0]!;
   }
 
   async function updateAttachment() {
@@ -531,8 +529,13 @@
           </div>
           <div class="border-t p-4">
             <div v-if="attDropZoneActive" class="grid grid-cols-2 gap-4">
-              <DropZone @drop="dropPhoto"> {{ $t("items.photos") }} </DropZone>
-              <DropZone @drop="dropAttachment"> {{ $t("items.attachments") }} </DropZone>
+              <DropZone
+                v-for="type in locationAttachmentTypes"
+                :key="type"
+                @drop="files => uploadAttachment(files, type)"
+              >
+                {{ $t(`items.${type}`) }}
+              </DropZone>
             </div>
             <div v-else class="flex flex-col items-center gap-2">
               <button
