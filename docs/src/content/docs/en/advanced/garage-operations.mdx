@@ -1,0 +1,57 @@
+---
+title: Garage operations and recovery
+description: Pilot Garage, verify a restore, and rehearse pausing or rolling back an upgrade.
+---
+
+## Prepare a pilot collection
+
+1. Record the application build, database engine and version, blob storage location, collection currency, time zone, and enabled worker configuration. Confirm the release candidate’s supported history size with the release verification record.
+2. Restore a synthetic collection in an isolated HomeBox instance. Use a disposable database and blob root, and keep notification or extraction traffic within the fixture environment. Leave **Pause Garage reminders** enabled while inspecting the imported records.
+3. A collection owner enables Garage under **Collection Settings**. Ordinary users with inventory write permission can manage eligible records. Use inventory read scope for automation that only reads data. Give write access only to integrations that need it. Review permissions separately before authorizing callbacks, notification destinations, or document capture.
+4. Check Garage’s Active, Former vehicles, and Archived views alongside **Maintenance**, **Value**, **Warranties**, and **Insurance**. Confirm that ordinary inventory and the other collections still appear as expected. Take an archive and a database-and-blob checkpoint before expanding to the next opt-in collection.
+
+The [Garage setup and maintenance guide](./garage-foundation/) covers profile setup, meter units and corrections, calendar and usage rules, and the offline catalog. For a correction, keep the observed date, order, units, and reason. Confirm a rollover or replacement only when the evidence establishes it. An unresolved usage baseline stays unknown. Manufacturer, personal and track plans can run together. Review a catalog replacement before applying a new revision. Check vehicle and equipment history separately after a part transfer. Retain a sold vehicle in **Former vehicles** to preserve its service and cost records. Review the deletion preview and keep a tested backup before permanently removing history.
+
+## Back up a collection
+
+Create and download a collection archive from **Collection → Tools → Backups**. Keep it in storage with the same access controls as the source. It can contain identifiers, private notes, financial records and attachments. Record the application build and keep a copy of `manifest.json` with the archive’s verification record. A buyer history uses the separate redaction and attachment selection controls. Preview it, check the date range, and check each selected field and attachment before sharing.
+
+Collection backup jobs warn in the application log at 80% of the measured restore limits. The job reports a failure when the payload crosses an enforced archive limit. Keep the most recent verified export when investigating a failed job. Read the named limit and measured size before retrying. An operator can check the archive’s entry sizes and `manifest.json` row counts with `unzip -l` and `unzip -p <archive.zip> manifest.json`.
+
+| Restore constraint | Limit |
+| --- | --- |
+| Compressed upload | `HBOX_WEB_MAX_IMPORT_SIZE`, 1,024 MiB by default. Check the destination server and proxy before uploading. |
+| Expanded archive | The smaller of 2 GiB and 100 times the compressed size |
+| Individual ZIP entry | 1 GiB |
+| ZIP directory | 100,000 entries and 16 MiB of directory metadata |
+| JSON | 1 MiB manifest, 128 MiB per table, 4 MiB per row |
+| Records | 100,000 rows per table and 250,000 rows across the archive |
+
+Use a server checkpoint for instance recovery or if the collection exceeds logical restore limits. Quiesce application writers and background workers, then capture the database and blob storage at the same point. For SQLite, use the SQLite backup operation after quiescing writes. For PostgreSQL, use a database snapshot or a `pg_dump` custom-format backup. Preserve the complete blob namespace and securely retain the app configuration needed for an instance restore. Validate checkpoints by restoring a copy into an isolated instance.
+
+## Restore and verify
+
+1. Start an isolated instance with an empty database and its own blob storage. Use the candidate build and the same engine as the planned upgrade. Confirm the collection owner can sign in and can select the empty destination. Keep capture disabled unless using a stub provider.
+2. Upload the collection archive in **Backups** and follow any currency confirmation. Wait for completion. If a missing original is reported, identify the attachment by its ID and recover its bytes from the matching blob checkpoint. Retry with the repaired source or a verified earlier archive. For an older backup that omitted evidence, record the affected attachments in the verification record.
+3. Restart the app against the restored database and blob store. Compare source records and views, open a saved attachment, and check that other collections and unauthorized callers cannot see the imported records. Confirm that former vehicles are absent from active projections. Compare canonical costs and buyer history with the fixture’s expected results. Check that excluded financial categories, unconverted currencies, unknown amounts, and prior-owner work are represented correctly.
+4. Confirm that restored Garage reminders are paused. Review upcoming work and notification settings. Recreate the fixture destination in isolation, unpause reminders, and run a full evaluation. Check the stub’s delivery log for old notices. Trigger a new occurrence and verify that it arrives once. A retry applies to a confirmed failure. Review uncertain outcomes on the destination side before taking manual action.
+5. Give the second operator the archive, expected fixture results, candidate build and these steps. Record the engine and version, archive schema, build commit, verified counts and any differences. Store the owner-level export separately from the redacted history.
+
+## Pause and rehearse rollback
+
+Set `HBOX_GARAGE_EMERGENCY_STOP=true` on the isolated candidate and restart. Confirm Garage writes and reminder processing stop. Read service and usage history and take a fresh collection export. Keep the collection’s reminder pause enabled while verifying any instance-level recovery. The stop switch applies to Garage commands. Quiesce other HomeBox writers too when taking a paired database and blob checkpoint.
+
+Use a previous application build against the candidate database only after rehearsing it on a copy and verifying schema handling, archive handling, and recovery. If the build cannot use that schema safely, start it against a tested pre-upgrade database and blob checkpoint in isolation. Preserve the candidate database and blobs, reconcile records written since the checkpoint, and compare the relevant views and attachment bytes before switching workloads. Resume workers and collection writes only after the second operator confirms the comparisons.
+
+## Monitor the pilot
+
+With the server’s OpenTelemetry metrics enabled, inspect the following process-wide instruments. Garage attaches no identifying attributes to these metrics. Keep existing OpenTelemetry resource configuration under operator control.
+
+| Metric | What it measures |
+| --- | --- |
+| `homebox.garage.readings.rejected` | Reading commands rejected for validation errors or write conflicts |
+| `homebox.garage.calculation.failures` | Schedule and reminder projection failures |
+| `homebox.garage.reminders.queue.age` | Seconds past the scheduled retry time of the oldest ready reminder, sampled when the retry worker finds one |
+| `homebox.garage.reminders.retries` | Reminder source retries whose outcome was persisted |
+
+Check the reading correction audit after sustained rejections. For calculation errors, reproduce the record shape with synthetic data and confirm the server build and migration state. For rising retry age or repeated definitive failures, check worker progress and validate the notification destination with a fixture. After a failed capture, inspect model availability and collection consent, then use manual entry or a reviewed import when appropriate.

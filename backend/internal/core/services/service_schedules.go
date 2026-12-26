@@ -1,9 +1,12 @@
 package services
 
 import (
+	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
@@ -20,7 +23,9 @@ type scheduleResourceWrite[T any] struct {
 }
 
 func (s *GarageService) ServiceSchedules(ctx Context, itemID uuid.UUID, now time.Time) (repo.ServiceScheduleSnapshot, error) {
-	return s.repos.Garage.ServiceSchedules(ctx, ctx.GID, itemID, now, s.emergencyStop)
+	result, err := s.repos.Garage.ServiceSchedules(ctx, ctx.GID, itemID, now, s.emergencyStop)
+	recordGarageProjectionFailure(ctx, err)
+	return result, err
 }
 
 func (s *GarageService) ServiceUpcoming(ctx Context, cursor uuid.UUID, limit int, now time.Time) (repo.ServiceUpcomingPage, error) {
@@ -28,7 +33,15 @@ func (s *GarageService) ServiceUpcoming(ctx Context, cursor uuid.UUID, limit int
 	if err != nil {
 		return repo.ServiceUpcomingPage{}, err
 	}
-	return s.repos.Garage.ServiceUpcoming(ctx, ctx.GID, cursor, size, now, s.emergencyStop)
+	result, err := s.repos.Garage.ServiceUpcoming(ctx, ctx.GID, cursor, size, now, s.emergencyStop)
+	recordGarageProjectionFailure(ctx, err)
+	return result, err
+}
+
+func recordGarageProjectionFailure(ctx context.Context, err error) {
+	if err != nil && ctx.Err() == nil && !ent.IsNotFound(err) && !errors.Is(err, repo.ErrGarageIdentity) {
+		garage.CountCalculationFailure(ctx)
+	}
 }
 
 func (s *GarageService) SaveSchedulePlan(ctx Context, itemID, id uuid.UUID, in repo.SchedulePlanUpdate, now time.Time) (ScheduleWriteResult, error) {
