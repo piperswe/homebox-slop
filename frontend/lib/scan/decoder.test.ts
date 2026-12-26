@@ -5,7 +5,7 @@ import { prepareZXingModule as prepareReader, readBarcodes } from "zxing-wasm/re
 import { prepareZXingModule as prepareWriter, writeBarcode, type WriteInputBarcodeFormat } from "zxing-wasm/writer";
 import { parseProductBarcode } from "../product-barcode";
 import { BarcodeDecoderFatalError, createBarcodeDecoderPool, type DetectedBarcode } from "./decoder";
-import { DEFAULT_READER_OPTIONS, mapReadResults } from "./result";
+import { DEFAULT_READER_OPTIONS, mapReadResults, type ScanFrame } from "./result";
 
 const require = createRequire(import.meta.url);
 const readerWasm = readFileSync(require.resolve("zxing-wasm/reader/zxing_reader.wasm"));
@@ -23,6 +23,7 @@ prepareWriter({
 });
 
 const video = { videoWidth: 320, videoHeight: 240 } as HTMLVideoElement;
+const emptyFrame: ScanFrame = { width: 320, height: 240, barcodes: [], unreadable: [] };
 
 function fakeImageData(width = 4, height = 4): ImageData {
   return {
@@ -36,7 +37,10 @@ function fakeImageData(width = 4, height = 4): ImageData {
 interface FakeWorkerOptions {
   hasOffscreenCanvas?: boolean;
   failInit?: string;
-  onDetect?: (msg: { id: number; frame?: unknown; imageData?: unknown }, reply: (data: object) => void) => void;
+  onDetect?: (
+    msg: { id: number; bitmap?: unknown; diagnoseMiss?: boolean; imageData?: unknown },
+    reply: (data: object) => void
+  ) => void;
 }
 
 function makeFakeWorker(opts: FakeWorkerOptions = {}) {
@@ -46,10 +50,10 @@ function makeFakeWorker(opts: FakeWorkerOptions = {}) {
     onmessage: null as ((event: { data: object }) => void) | null,
     onerror: null as ((event: unknown) => void) | null,
     terminate: terminated,
-    postMessage(msg: { type: string; id?: number; frame?: unknown; imageData?: unknown }) {
+    postMessage(msg: { type: string; id?: number; bitmap?: unknown; diagnoseMiss?: boolean; imageData?: unknown }) {
       messages.push(msg);
       if (msg.type === "detect" && opts.onDetect) {
-        opts.onDetect(msg as { id: number; frame?: unknown; imageData?: unknown }, data => {
+        opts.onDetect(msg as { id: number; bitmap?: unknown; diagnoseMiss?: boolean; imageData?: unknown }, data => {
           queueMicrotask(() => worker.onmessage?.({ data }));
         });
       }
@@ -90,17 +94,46 @@ describe("createBarcodeDecoderPool", () => {
     const pool = createBarcodeDecoderPool(() => {
       created++;
       return makeFakeWorker({
-        onDetect: (msg, reply) => reply({ type: "result", id: msg.id, barcodes: [sample] }),
+        onDetect: (msg, reply) => reply({ type: "result", id: msg.id, frame: { ...emptyFrame, barcodes: [sample] } }),
       }).worker;
     });
 
     const first = pool.acquire();
-    expect(await first.decode(video)).toEqual([sample]);
+    expect(await first.decode(video)).toEqual({ ...emptyFrame, barcodes: [sample] });
     first.dispose();
 
     const second = pool.acquire();
-    expect(await second.decode(video)).toEqual([sample]);
+    expect(await second.decode(video)).toEqual({ ...emptyFrame, barcodes: [sample] });
     expect(created).toBe(1);
+    pool.shutdown();
+  });
+
+  test("requests diagnostics on alternate misses per handle and skips absent frames", async () => {
+    let capture = false;
+    const eligibility: Array<boolean | undefined> = [];
+    const pool = createBarcodeDecoderPool(
+      () =>
+        makeFakeWorker({
+          hasOffscreenCanvas: false,
+          onDetect: (message, reply) => {
+            eligibility.push(message.diagnoseMiss);
+            reply({ type: "result", id: message.id, frame: emptyFrame });
+          },
+        }).worker,
+      { captureImageData: () => (capture ? fakeImageData() : null) }
+    );
+
+    const first = pool.acquire();
+    expect(await first.decode(video)).toBeNull();
+    capture = true;
+    expect(await first.decode(video)).toEqual(emptyFrame);
+    expect(await first.decode(video)).toEqual(emptyFrame);
+    const second = pool.acquire();
+    expect(await second.decode(video)).toEqual(emptyFrame);
+    expect(await first.decode(video)).toEqual(emptyFrame);
+    expect(eligibility).toEqual([true, false, true, true]);
+    first.dispose();
+    expect(await first.decode(video)).toBeNull();
     pool.shutdown();
   });
 
@@ -112,14 +145,14 @@ describe("createBarcodeDecoderPool", () => {
           hasOffscreenCanvas: false,
           onDetect: (msg, reply) => {
             seen.push(msg);
-            reply({ type: "result", id: msg.id, barcodes: [] });
+            reply({ type: "result", id: msg.id, frame: emptyFrame });
           },
         }).worker,
       { captureImageData: () => fakeImageData() }
     );
 
     const decoder = pool.acquire();
-    expect(await decoder.decode(video)).toEqual([]);
+    expect(await decoder.decode(video)).toEqual(emptyFrame);
     expect(seen).toHaveLength(1);
     expect((seen[0] as { imageData?: ImageData }).imageData).toBeDefined();
     pool.shutdown();
@@ -135,12 +168,12 @@ describe("createBarcodeDecoderPool", () => {
           hasOffscreenCanvas: true,
           onDetect: (msg, reply) => {
             seenFallback.push(msg);
-            reply({ type: "result", id: msg.id, barcodes: [] });
+            reply({ type: "result", id: msg.id, frame: emptyFrame });
           },
         }).worker,
       { captureImageData: () => fakeImageData() }
     );
-    expect(await pool2.acquire().decode(video)).toEqual([]);
+    expect(await pool2.acquire().decode(video)).toEqual(emptyFrame);
     expect((seenFallback[0] as { imageData?: ImageData }).imageData).toBeDefined();
     pool2.shutdown();
   });
@@ -152,7 +185,7 @@ describe("createBarcodeDecoderPool", () => {
       () => {
         count++;
         return makeFakeWorker({
-          onDetect: (msg, reply) => reply({ type: "result", id: msg.id, barcodes: [], error: `boom ${count}` }),
+          onDetect: (msg, reply) => reply({ type: "result", id: msg.id, error: `boom ${count}` }),
         }).worker;
       },
       { maxRecoveries: 2 }
@@ -173,13 +206,13 @@ describe("createBarcodeDecoderPool", () => {
       attempt++;
       if (attempt === 1) return makeFakeWorker({ failInit: "wasm blocked" }).worker;
       return makeFakeWorker({
-        onDetect: (msg, reply) => reply({ type: "result", id: msg.id, barcodes: [] }),
+        onDetect: (msg, reply) => reply({ type: "result", id: msg.id, frame: emptyFrame }),
       }).worker;
     });
 
     await expect(pool.acquire().ready()).rejects.toBeInstanceOf(BarcodeDecoderFatalError);
     const retry = pool.acquire();
-    await expect(retry.decode(video)).resolves.toEqual([]);
+    await expect(retry.decode(video)).resolves.toEqual(emptyFrame);
     expect(attempt).toBe(2);
     pool.shutdown();
   });
@@ -195,7 +228,7 @@ describe("createBarcodeDecoderPool", () => {
         const fake = makeFakeWorker({
           onDetect: (msg, reply) => {
             if (attempt === 1) return; // Never answers -> hangs.
-            reply({ type: "result", id: msg.id, barcodes: [] });
+            reply({ type: "result", id: msg.id, frame: emptyFrame });
           },
         });
         terminated.push(fake.terminated);
@@ -212,12 +245,12 @@ describe("createBarcodeDecoderPool", () => {
 
     // Advance past the worker slot's frame timeout: the hung worker must be killed.
     await vi.advanceTimersByTimeAsync(600);
-    await expect(hung).resolves.toEqual([]);
+    await expect(hung).resolves.toBeNull();
     expect(terminated[0]).toHaveBeenCalledTimes(1);
 
     // Next session gets a fresh worker and succeeds.
     const second = pool.acquire();
-    await expect(second.decode(video)).resolves.toEqual([]);
+    await expect(second.decode(video)).resolves.toEqual(emptyFrame);
     expect(attempt).toBe(2);
     pool.shutdown();
   });
@@ -234,7 +267,7 @@ describe("createBarcodeDecoderPool", () => {
             maxInFlight = Math.max(maxInFlight, inFlight);
             setTimeout(() => {
               inFlight--;
-              reply({ type: "result", id: msg.id, barcodes: [] });
+              reply({ type: "result", id: msg.id, frame: emptyFrame });
             }, 5);
           },
         }).worker
@@ -243,7 +276,7 @@ describe("createBarcodeDecoderPool", () => {
     const a = pool.acquire();
     const b = pool.acquire();
     for (let i = 0; i < 4; i++) {
-      await expect(Promise.all([a.decode(video), b.decode(video)])).resolves.toEqual([[], []]);
+      await expect(Promise.all([a.decode(video), b.decode(video)])).resolves.toEqual([emptyFrame, emptyFrame]);
     }
     expect(maxInFlight).toBe(1);
     pool.shutdown();

@@ -1,7 +1,7 @@
-import type { WorkerResponse } from "../../workers/barcode-detector";
-import type { DetectedBarcode } from "./result";
+import type { DetectMessage, WorkerResponse } from "../../workers/barcode-detector";
+import type { ScanFrame } from "./result";
 
-export type { DetectedBarcode };
+export type { DetectedBarcode } from "./result";
 
 /** Generous startup timeout for cold mobile fetches of the ~959 KiB local WASM binary. */
 export const START_TIMEOUT = 20_000;
@@ -20,8 +20,8 @@ export class BarcodeDecoderFatalError extends Error {
 export interface BarcodeDecoder {
   /** Ensures the underlying worker is initialized; throws BarcodeDecoderFatalError on failure. */
   ready(): Promise<void>;
-  /** Decodes all barcodes visible in the current video frame. */
-  decode(video: HTMLVideoElement): Promise<DetectedBarcode[]>;
+  /** Returns a completed scan, or null if there was no frame to decode. */
+  decode(video: HTMLVideoElement): Promise<ScanFrame | null>;
   /** Detaches this consumer without tearing down a healthy shared worker. */
   dispose(): void;
 }
@@ -43,7 +43,7 @@ export interface DecoderPoolOptions {
 interface PendingFrame {
   id: number;
   timer: ReturnType<typeof setTimeout>;
-  resolve: (barcodes: DetectedBarcode[]) => void;
+  resolve: (frame: ScanFrame) => void;
   reject: (reason: unknown) => void;
 }
 
@@ -51,8 +51,8 @@ interface WorkerSlot {
   readonly hasOffscreenCanvas: boolean;
   readonly dead: boolean;
   readonly idle: Promise<void>;
-  detectBitmap(frame: ImageBitmap): Promise<DetectedBarcode[]>;
-  detectImageData(imageData: ImageData): Promise<DetectedBarcode[]>;
+  detectBitmap(bitmap: ImageBitmap, diagnoseMiss: boolean): Promise<ScanFrame>;
+  detectImageData(imageData: ImageData, diagnoseMiss: boolean): Promise<ScanFrame>;
   kill(reason: unknown): void;
 }
 
@@ -118,11 +118,7 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
       kill(new Error("barcode worker startup timed out"));
     }, startTimeoutMs);
 
-    const sendFrame = (
-      message:
-        { type: "detect"; id: number; frame: ImageBitmap } | { type: "detect"; id: number; imageData: ImageData },
-      transfer: Transferable[]
-    ): Promise<DetectedBarcode[]> => {
+    const sendFrame = (message: DetectMessage, transfer: Transferable[]): Promise<ScanFrame> => {
       if (dead) return Promise.reject(new Error("barcode worker is terminated"));
       if (pending) return Promise.reject(new Error("barcode worker already busy"));
 
@@ -130,7 +126,7 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
         resolveIdle = resolve;
       });
 
-      return new Promise<DetectedBarcode[]>((resolve, reject) => {
+      return new Promise<ScanFrame>((resolve, reject) => {
         const timer = setTimeout(() => {
           kill(new Error("barcode worker frame timed out"));
         }, frameTimeoutMs);
@@ -138,11 +134,11 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
         pending = {
           id: message.id,
           timer,
-          resolve: barcodes => {
+          resolve: frame => {
             clearTimeout(timer);
             pending = null;
             finishIdle();
-            resolve(barcodes);
+            resolve(frame);
           },
           reject: reason => {
             clearTimeout(timer);
@@ -170,12 +166,12 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
       get idle() {
         return idlePromise;
       },
-      detectBitmap(frame: ImageBitmap) {
-        return sendFrame({ type: "detect", id: ++nextId, frame }, [frame]);
+      detectBitmap(bitmap, diagnoseMiss) {
+        return sendFrame({ type: "detect", id: ++nextId, bitmap, diagnoseMiss }, [bitmap]);
       },
-      detectImageData(imageData: ImageData) {
+      detectImageData(imageData, diagnoseMiss) {
         const transfer = imageData.data?.buffer ? [imageData.data.buffer] : [];
-        return sendFrame({ type: "detect", id: ++nextId, imageData }, transfer);
+        return sendFrame({ type: "detect", id: ++nextId, imageData, diagnoseMiss }, transfer);
       },
       kill,
     };
@@ -196,10 +192,10 @@ function startWorkerSlot(worker: Worker, startTimeoutMs: number, frameTimeoutMs:
         kill(new Error(msg.message));
       } else if (msg.type === "result") {
         if (!pending || pending.id !== msg.id) return;
-        if (msg.error) {
+        if ("error" in msg) {
           kill(new Error(msg.error));
         } else {
-          pending.resolve(msg.barcodes);
+          pending.resolve(msg.frame);
         }
       }
     };
@@ -279,6 +275,7 @@ export function createBarcodeDecoderPool(
   function acquire(): BarcodeDecoder {
     let disposed = false;
     let consecutiveFailures = 0;
+    let diagnoseMiss = true;
 
     return {
       async ready() {
@@ -286,22 +283,22 @@ export function createBarcodeDecoderPool(
         await ensureSlot();
       },
 
-      decode(video: HTMLVideoElement): Promise<DetectedBarcode[]> {
-        if (disposed) return Promise.resolve([]);
+      decode(video: HTMLVideoElement): Promise<ScanFrame | null> {
+        if (disposed) return Promise.resolve(null);
         return withTurn(async () => {
-          if (disposed) return [];
+          if (disposed) return null;
           const slot = await ensureSlot();
-          if (disposed) return [];
+          if (disposed) return null;
 
           // Wait for any previous detached session's in-flight frame (bounded by slot's own FRAME_TIMEOUT).
           await slot.idle.catch(() => {});
-          if (disposed) return [];
+          if (disposed) return null;
           if (slot.dead) {
             clearSlot(slot);
             throw new Error("barcode worker restarted");
           }
 
-          let decodePromise: Promise<DetectedBarcode[]>;
+          let decodePromise: Promise<ScanFrame>;
           if (slot.hasOffscreenCanvas && !forceImageData && typeof createImageBitmap === "function") {
             let bitmap: ImageBitmap | null = null;
             try {
@@ -312,28 +309,29 @@ export function createBarcodeDecoderPool(
             }
             if (disposed) {
               bitmap?.close();
-              return [];
+              return null;
             }
             if (bitmap) {
-              decodePromise = slot.detectBitmap(bitmap);
+              decodePromise = slot.detectBitmap(bitmap, diagnoseMiss);
             } else {
               const imageData = captureImageData(video);
-              if (!imageData) return [];
-              decodePromise = slot.detectImageData(imageData);
+              if (!imageData) return null;
+              decodePromise = slot.detectImageData(imageData, diagnoseMiss);
             }
           } else {
             const imageData = captureImageData(video);
-            if (!imageData) return [];
-            decodePromise = slot.detectImageData(imageData);
+            if (!imageData) return null;
+            decodePromise = slot.detectImageData(imageData, diagnoseMiss);
           }
 
           try {
-            const barcodes = await decodePromise;
+            const frame = await decodePromise;
             consecutiveFailures = 0;
-            return disposed ? [] : barcodes;
+            diagnoseMiss = frame.barcodes.length > 0 || !diagnoseMiss;
+            return disposed ? null : frame;
           } catch (cause) {
             if (slot.dead) clearSlot(slot);
-            if (disposed) return [];
+            if (disposed) return null;
             consecutiveFailures++;
             if (consecutiveFailures > maxRecoveries) {
               throw new BarcodeDecoderFatalError(cause instanceof Error ? cause.message : String(cause), { cause });

@@ -3195,6 +3195,11 @@
         "torch_on": "Turn flashlight on",
         "unsupported": "Media Stream API is not supported without HTTPS",
         "barcode_find_owned": "Do I already own this?",
+        "feedback": {
+            "empty": "No barcode detected",
+            "unreadable": "Barcode detected but unreadable",
+            "read": "Barcode read"
+        },
         "bulk_move": {
             "title": "Bulk Move",
             "pick_destination": "Scan a location label or choose a location.",
