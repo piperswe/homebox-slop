@@ -280,6 +280,25 @@ type (
 	}
 )
 
+func withEntitySummaryEdges(q *ent.EntityQuery) *ent.EntityQuery {
+	return q.
+		WithTag().
+		// The parent's type tells the UI whether to link it as an item or a
+		// location; the location edge is the item's own location (#1688).
+		WithParent(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
+		WithLocation().
+		WithEntityType().
+		WithFields(boxCodeFields).
+		WithAttachments(func(aq *ent.AttachmentQuery) {
+			aq.Where(
+				attachment.Primary(true),
+			)
+			aq.WithThumbnail()
+		})
+}
+
 var mapEntitiesSummaryErr = mapTEachErrFunc(mapEntitySummary)
 
 func mapEntitySummary(e *ent.Entity) EntitySummary {
@@ -1196,22 +1215,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		Str("orderDirection", q.OrderDirection).
 		Msg("QueryByGroup order")
 
-	qb = qb.
-		WithTag().
-		// The parent's type tells the UI whether to link it as an item or a
-		// location; the location edge is the item's own location (#1688).
-		WithParent(func(eq *ent.EntityQuery) {
-			eq.WithEntityType()
-		}).
-		WithLocation().
-		WithEntityType().
-		WithFields(boxCodeFields).
-		WithAttachments(func(aq *ent.AttachmentQuery) {
-			aq.Where(
-				attachment.Primary(true),
-			)
-			aq.WithThumbnail()
-		})
+	qb = withEntitySummaryEdges(qb)
 
 	if q.Page != -1 || q.PageSize != -1 {
 		qb = qb.
