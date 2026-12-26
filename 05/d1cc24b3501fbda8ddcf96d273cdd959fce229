@@ -1,0 +1,32 @@
+frontend/lib/camera/scan-session.test.ts
+  s_f4fe3ba72e4df0::t_43d47c14f90b15 51,96,139-155
+  s_f4fe3ba72e4df0::t_333156b846b5a5 156-157
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_f4fe3ba72e4df0::t_3a503206b973ba 647-675,679
+frontend/components/App/ScannerModal.vue
+  s_f4fe3ba72e4df0::t_cbc3730886f350 46-47,130-135,198
+frontend/composables/use-bulk-move-scanner.ts
+  s_f4fe3ba72e4df0::t_ecc9844bc211aa 17,104,151-154,189-191
+frontend/lib/scan/bulk-move.test.ts
+  s_f4fe3ba72e4df0::t_146c9881cb1efc 86-101
+frontend/lib/scan/bulk-move.ts
+  s_f4fe3ba72e4df0::t_6b7a27a6b2723c 17,22-41,55,88-96,105,131,133,139-144,147
+frontend/locales/en.json
+  s_f4fe3ba72e4df0::t_b5d5e4b8ec7dc6 3006
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05d1cc24b3501fbda8ddcf96d273cdd959fce229",
+  "prompts": {},
+  "sessions": {
+    "s_f4fe3ba72e4df0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b422-33df-74c3-b65a-8e20e7c6f0c9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
