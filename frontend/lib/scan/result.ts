@@ -42,6 +42,9 @@ export function mapUnreadableResults(results: ReadResult[]): BarcodeGeometry[] {
   const candidates = results
     .filter(result => !result.isValid && result.format !== "RMQRCode")
     .map(result => readGeometry(result.position))
+    // Small error candidates commonly come from sensor noise. Thin linear codes
+    // can still have good positions, so judge the longest side.
+    .filter(({ boundingBox }) => Math.max(boundingBox.width, boundingBox.height) >= 64)
     .filter(hasBarcodeArea)
     .sort((a, b) => boxArea(b.boundingBox) - boxArea(a.boundingBox));
   const boxes: BarcodeGeometry[] = [];

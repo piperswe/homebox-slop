@@ -17,17 +17,19 @@
       vector-effect="non-scaling-stroke"
     />
   </svg>
-  <div
-    role="status"
-    class="pointer-events-none absolute left-3 max-w-[calc(100%-1.5rem)]"
-    :class="fullScreen ? 'top-1/4' : 'top-3'"
-    data-testid="scan-feedback"
-    :data-status="display?.status"
-  >
-    <span v-if="display" class="inline-block rounded-md bg-black/85 px-2.5 py-1 text-sm font-medium text-white">
-      {{ t(`scanner.feedback.${display.status}`) }}
-    </span>
-  </div>
+  <Teleport :to="statusTarget ?? 'body'" :disabled="!statusTarget">
+    <div
+      role="status"
+      class="pointer-events-none absolute left-3 max-w-[calc(100%-1.5rem)]"
+      :class="fullScreen && !statusTarget ? 'top-1/4' : 'top-3'"
+      data-testid="scan-feedback"
+      :data-status="display?.status"
+    >
+      <span v-if="display" class="inline-block rounded-md bg-black/85 px-2.5 py-1 text-sm font-medium text-white">
+        {{ t(`scanner.feedback.${display.status}`) }}
+      </span>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -36,7 +38,12 @@
   import { FEEDBACK_TIMEOUT_MS, updateScanFeedback, type ScanFeedback } from "~~/lib/scan/feedback";
   import { hasBarcodeArea, type ScanFrame } from "~~/lib/scan/result";
 
-  const props = defineProps<{ video: HTMLVideoElement | undefined; frame: ScanFrame | null; fullScreen?: boolean }>();
+  const props = defineProps<{
+    video: HTMLVideoElement | undefined;
+    frame: ScanFrame | null;
+    fullScreen?: boolean;
+    statusTarget?: HTMLElement;
+  }>();
   const { t } = useI18n();
   const display = shallowRef<ScanFeedback | null>(null);
   const fit = ref("xMidYMid meet");
@@ -118,11 +125,13 @@
     if (!current) return [];
     const codes = current.status === "read" ? current.frame.barcodes : current.frame.unreadable;
     return codes.flatMap(code => {
-      if (hasBarcodeArea(code)) return [code.cornerPoints.map(({ x, y }) => `${x},${y}`).join(" ")];
       const { x, y, width, height } = code.boundingBox;
       if (!Number.isFinite(x + y + width + height) || (!width && !height)) return [];
-      // Linear scanners may locate a code along one row of pixels.
       const padding = 3 / scale.value;
+      if (hasBarcodeArea(code) && Math.min(width, height) >= padding) {
+        return [code.cornerPoints.map(({ x, y }) => `${x},${y}`).join(" ")];
+      }
+      // A linear code can be thinner than the outline stroke in the preview.
       return [
         `${x - padding},${y - padding} ${x + width + padding},${y - padding} ${x + width + padding},${y + height + padding} ${x - padding},${y + height + padding}`,
       ];

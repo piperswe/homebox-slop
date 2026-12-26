@@ -6,7 +6,7 @@
     @click="feedback.unlockAudio()"
   >
     <video ref="videoEl" class="size-full object-cover" autoplay muted playsinline poster="data:image/gif,AAAA" />
-    <ScannerScanFeedback :video="videoEl" :frame="camera.scanFrame.value" full-screen />
+    <ScannerScanFeedback :video="videoEl" :frame="camera.scanFrame.value" :status-target="scanStatus" />
 
     <BoxFinderFlashOverlay :kind="feedback.flash.value" />
 
@@ -45,6 +45,7 @@
         </div>
       </header>
 
+      <div ref="scanStatus" class="relative" />
       <div class="grow" />
 
       <footer class="pointer-events-auto flex flex-col items-center gap-2 bg-background/80 p-3 backdrop-blur-sm">
@@ -145,6 +146,7 @@
   useHead({ title: computed(() => `HomeBox | ${t("box_finder.title")}`) });
 
   const videoEl = ref<HTMLVideoElement>();
+  const scanStatus = ref<HTMLDivElement>();
   const panel = ref<"picker" | "settings" | "match" | null>(null);
   const targetRef = shallowRef<TargetRef | null>(null);
   const options = shallowRef<TargetRef[]>([]);

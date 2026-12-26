@@ -58,6 +58,24 @@ describe("unreadable barcode geometry", () => {
     expect(mapUnreadableResults([qr])[0]).not.toHaveProperty("rawValue");
     expect(mapReadResults([qr])).toEqual([]);
   });
+
+  it("filters tiny noise candidates without dropping wide, thin bars", () => {
+    const speck = hit("DataMatrix", [
+      [35, 50],
+      [60, 50],
+      [60, 77],
+      [35, 77],
+    ]);
+    const linear = hit("Code128", [
+      [100, 80],
+      [225, 80],
+      [225, 82],
+      [100, 82],
+    ]);
+    expect(mapUnreadableResults([speck, linear]).map(code => code.boundingBox)).toEqual([
+      { x: 100, y: 80, width: 125, height: 2 },
+    ]);
+  });
 });
 
 describe("scan feedback", () => {
@@ -72,7 +90,10 @@ describe("scan feedback", () => {
     const four = updateScanFeedback(three, empty);
     expect([one, two, three, four].map(state => state.frame)).toEqual([read, read, read, read]);
     expect(updateScanFeedback(four, { ...read })).toMatchObject({ status: "read", missed: 0 });
-    expect(updateScanFeedback(four, empty)).toMatchObject({ status: "empty", frame: empty });
+    const skippedDiagnostic = updateScanFeedback(four, empty);
+    expect(skippedDiagnostic.status).toBe("read");
+    expect(updateScanFeedback(skippedDiagnostic, unreadable).status).toBe("unreadable");
+    expect(updateScanFeedback(skippedDiagnostic, empty)).toMatchObject({ status: "empty", frame: empty });
   });
 
   it("holds unreadable until the next diagnostic pass and immediately prefers a read", () => {

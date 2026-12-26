@@ -7,7 +7,8 @@ export type ScanFeedback = {
 };
 
 export const FEEDBACK_TIMEOUT_MS = 1500;
-const READ_HOLD_FRAMES = 3;
+// Four deskew angles, plus the skipped diagnostic frame before an amber read.
+const READ_HOLD_FRAMES = 4;
 const UNREADABLE_HOLD_FRAMES = 1;
 
 export function updateScanFeedback(previous: ScanFeedback | null, frame: ScanFrame): ScanFeedback {

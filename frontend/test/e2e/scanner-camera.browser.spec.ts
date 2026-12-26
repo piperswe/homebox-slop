@@ -628,6 +628,17 @@ test.describe("scanner camera", () => {
         await page.goto(path);
         const status = page.getByTestId("scan-feedback");
         await expect(status).toHaveText("No barcode detected");
+        if (path === "/box-finder") {
+          await page.setViewportSize({ width: 844, height: 340 });
+          const header = page.locator("header").filter({ has: page.getByRole("heading", { name: "Box Finder" }) });
+          await expect
+            .poll(async () => {
+              const bounds = await header.boundingBox();
+              const pill = await status.boundingBox();
+              return Boolean(bounds && pill && pill.y >= bounds.y + bounds.height);
+            })
+            .toBe(true);
+        }
         await showDamagedCode(page);
         await showReadableCode(page);
         await expect(status).toHaveText("Barcode read");
