@@ -99,9 +99,11 @@ func UpcomingService(current []ServicePlanProgress) []ServiceUpcomingGroup {
 			(reason.Decision != nil && reason.Decision.Kind == ServiceSkip) {
 			continue
 		}
-		key := serviceUpcomingKey{
-			target: reason.Target, context: reason.Occurrence.ContextID, phase: reason.Occurrence.Phase, session: reason.Occurrence.Session,
+		phase := reason.Occurrence.Phase
+		if phase == serviceIntervalReviewPhase {
+			phase = ""
 		}
+		key := serviceUpcomingKey{target: reason.Target, context: reason.Occurrence.ContextID, phase: phase, session: reason.Occurrence.Session}
 		index, ok := byWork[key]
 		if !ok {
 			index = len(groups)
