@@ -101,6 +101,36 @@ func TestServiceConditionUsesPostServiceEvidence(t *testing.T) {
 	require.Equal(t, ScheduleUpcoming, got.State)
 }
 
+func TestServiceConditionReviewKeepsDecisions(t *testing.T) {
+	rule := ServiceConditionRule{ID: uuid.New(), RevisionID: uuid.New(), Target: ServiceTarget{Operation: "brakes", Effect: "inspect"},
+		Signal: "condition", Comparison: ServiceConditionIndicator}
+	day := "2026-12-01"
+	unverified := ServiceConditionObservation{ID: uuid.New(), Signal: rule.Signal, At: serviceDate(day)}
+	for _, tc := range []struct {
+		name         string
+		observations []ServiceConditionObservation
+		completions  []ServiceCompletion
+	}{
+		{name: "unmeasured_condition"},
+		{name: "uncertain_measurement_chronology", observations: []ServiceConditionObservation{unverified}},
+		{name: "uncertain_service_chronology", completions: []ServiceCompletion{confirmedWork(rule.Target, day), confirmedWork(rule.Target, day)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			input := ServiceIntervalInputs{Today: testToday, Suppression: "plan_paused", Completions: tc.completions}
+			before, err := EvaluateServiceCondition(rule, input, tc.observations)
+			require.NoError(t, err)
+			require.Equal(t, ScheduleReview, before.State)
+			require.Equal(t, []string{tc.name}, before.Reasons)
+			decision := ServiceOccurrenceDecision{Occurrence: before.Occurrence, Kind: ServiceSkip, Reason: "Waiting for evidence"}
+			input.Decisions = map[ServiceOccurrenceKey]ServiceOccurrenceDecision{before.Occurrence: decision}
+			after, err := EvaluateServiceCondition(rule, input, tc.observations)
+			require.NoError(t, err)
+			before.Decision = &decision
+			require.Equal(t, before, after)
+		})
+	}
+}
+
 func TestServiceStorageSuspendsRidingPromptsOnly(t *testing.T) {
 	rule := ServiceContextTask{RuleID: uuid.New(), RevisionID: uuid.New(), Target: ServiceTarget{Operation: "ride_check", Effect: testInspectEffect}, Phase: ServicePreRide}
 	storage := ServiceStoragePeriod{ID: uuid.New(), From: "2026-11-01"}

@@ -80,7 +80,7 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 
 func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, limit catalog.Limit, choice CatalogLimitChoice, old *ScheduleLimitSettings) (ScheduleLimitSettings, error) {
 	out := ScheduleLimitSettings{Variant: limit.Variant, Dimension: limit.Dimension, MeterID: choice.MeterID,
-		BaselineReading: choice.BaselineReadingID, BaselineTotal: choice.BaselineLifetime}
+		BaselineReading: choice.BaselineReadingID}
 	months, days, err := limit.CalendarInterval()
 	if err != nil {
 		return out, err
@@ -126,6 +126,9 @@ func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	}
 	if err := applyCatalogThresholdOverride(&out, choice.Override); err != nil {
 		return out, err
+	}
+	if old == nil {
+		out.BaselineTotal = choice.BaselineLifetime
 	}
 	return out, nil
 }

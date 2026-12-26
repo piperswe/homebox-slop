@@ -234,7 +234,7 @@ export interface CatalogRule {
   effect: string;
   group: string;
   key: string;
-  limits: CatalogLimit[];
+  limits?: CatalogLimit[] | null;
   mode: string;
   notes: string[];
   operation: string;
@@ -1575,6 +1575,7 @@ export interface CatalogAdoptionPreview {
 }
 
 export interface CatalogLimitChoice {
+  /** BaselineLifetime uses the effective threshold unit shown in the preview. */
   baselineLifetime: string;
   baselineReadingId?: string | null;
   meterId?: string | null;
