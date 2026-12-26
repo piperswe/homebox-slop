@@ -27,6 +27,7 @@ const (
 	scheduleInspectKey    = "vehicle.inspect"
 	scheduleInspectEffect = "inspection_recorded"
 	scheduleTestZone      = "America/Chicago"
+	scheduleTestTrack     = "track"
 	scheduleBaseline      = "Corrected starting reading"
 )
 
@@ -313,12 +314,12 @@ func createScheduleEventWithCompletion(t *testing.T, f garageFixture, sc Context
 	prep, err := g.SaveScheduleRule(sc, item, track.ID, uuid.Nil, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: definition, RequestKey: "track-prep"}, usageTestNow)
 	require.NoError(t, err)
 	context := repo.ScheduleContextSettings{
-		Kind: "track", Name: "Track outing", Date: scheduleEventDay, TimeZone: scheduleTestZone, RepeatMonths: 1, SessionCount: 3, SessionsOpened: 2,
+		Kind: scheduleTestTrack, Name: "Track outing", Date: scheduleEventDay, TimeZone: scheduleTestZone, RepeatMonths: 1, SessionCount: 3, SessionsOpened: 2,
 	}
 	event, err := g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "track-event", ScheduleContextSettings: context}, usageTestNow)
 	require.NoError(t, err)
 	_, err = g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "future-occurrence", ScheduleContextSettings: repo.ScheduleContextSettings{
-		Kind: "track", SeriesID: &event.ID, Occurrence: 2,
+		Kind: scheduleTestTrack, SeriesID: &event.ID, Occurrence: 2,
 	}}, usageTestNow)
 	require.NoError(t, err)
 	visitInput := repo.ServiceVisitInput{
@@ -476,7 +477,7 @@ func verifyScheduleArchive(t *testing.T, f garageFixture, sc Context, item repo.
 		require.NotEmpty(t, rows)
 		for range extraTrackEvents {
 			row := map[string]any{
-				"id": uuid.NewString(), "entity_id": rows[0]["entity_id"], "kind": "track",
+				"id": uuid.NewString(), "entity_id": rows[0]["entity_id"], "kind": scheduleTestTrack,
 				"name": "Archived track outing", "date": scheduleEventDay, "time_zone": scheduleTestZone,
 				"session_count": 100, "occurrence": 1, "revision": 1,
 				"created_at": rows[0]["created_at"], "updated_at": rows[0]["updated_at"],

@@ -117,10 +117,21 @@ func scheduleOccurrence(ctx context.Context, db *ent.Client, gid, itemID uuid.UU
 	}
 	for _, status := range snapshot.Statuses {
 		if status.Occurrence == key || (skippedAllowed && slices.Contains(status.Skipped, key)) {
-			return status, today, nil
+			taskDay, err := scheduleOccurrenceDay(data.contexts[itemID], key, today, now)
+			return status, taskDay, err
 		}
 	}
 	return garage.ServicePlanProgress{}, "", fmt.Errorf("%w: service occurrence changed; reload the schedule", ErrServiceRevision)
+}
+
+func scheduleOccurrenceDay(contexts []*ent.ScheduleContext, key garage.ServiceOccurrenceKey, today string, now time.Time) (string, error) {
+	for _, row := range contexts {
+		if row.ID == key.ContextID && scheduleTaskUsesContext(garage.ServiceTaskPhase(key.Phase), row.Kind) &&
+			(row.Kind == scheduleRide || row.Kind == scheduleTrack) {
+			return serviceDay(row.TimeZone, now)
+		}
+	}
+	return today, nil
 }
 
 func validateScheduleDecision(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, decision garage.ServiceOccurrenceDecision, today string) error {
@@ -183,7 +194,7 @@ func (r *GarageRepository) LinkScheduleCompletion(ctx context.Context, tx *ent.T
 		return uuid.Nil, err
 	}
 	_, evidence := scheduleServiceEvidence(line)
-	window, err := scheduleCompletionWindow(status, contextRow, evidence, today, now)
+	window, err := scheduleCompletionWindow(status, contextRow, evidence, today)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -212,14 +223,7 @@ func deleteSupersededChecklistLinks(ctx context.Context, tx *ent.Tx, status gara
 	return err
 }
 
-func scheduleCompletionWindow(status garage.ServicePlanProgress, row *ent.ScheduleContext, evidence garage.ServiceCompletion, today string, now time.Time) (garage.ServiceDateRange, error) {
-	if row.Kind == scheduleTrack {
-		var err error
-		today, err = serviceDay(row.TimeZone, now)
-		if err != nil {
-			return garage.ServiceDateRange{}, err
-		}
-	}
+func scheduleCompletionWindow(status garage.ServicePlanProgress, row *ent.ScheduleContext, evidence garage.ServiceCompletion, today string) (garage.ServiceDateRange, error) {
 	window := garage.ServiceDateRange{Earliest: row.Date, Latest: today}
 	if status.Window != nil {
 		window.Earliest = status.Window.Earliest

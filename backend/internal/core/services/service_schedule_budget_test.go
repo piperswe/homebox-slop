@@ -34,7 +34,7 @@ func verifyScheduleStatusBudget(t *testing.T, f garageFixture, sc Context, item 
 	g := f.svc.Garage
 	track := func(key string, sessions int) repo.ScheduleContextUpdate {
 		return repo.ScheduleContextUpdate{RequestKey: key, ScheduleContextSettings: repo.ScheduleContextSettings{
-			Kind: "track", Name: key, Date: scheduleEventDay, TimeZone: scheduleTestZone, SessionCount: sessions,
+			Kind: scheduleTestTrack, Name: key, Date: scheduleEventDay, TimeZone: scheduleTestZone, SessionCount: sessions,
 		}}
 	}
 	rule := func(key string) repo.ScheduleRuleUpdate {
