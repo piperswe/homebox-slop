@@ -212,6 +212,7 @@
             <input v-model="garageRemindersPaused" type="checkbox" />
             {{ $t("garage.settings.pause_reminders") }}
           </label>
+          <p class="text-sm text-muted-foreground">{{ $t("garage.ownership.pause_linked_warranties") }}</p>
         </fieldset>
 
         <div class="space-y-2">

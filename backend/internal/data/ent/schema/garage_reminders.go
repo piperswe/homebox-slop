@@ -12,7 +12,7 @@ import (
 )
 
 // GarageDeadline is the local identity of a current or historical reminder
-// occurrence. Its only authoritative source is a schedule or appointment.
+// occurrence. Each occurrence belongs to exactly one authoritative source.
 type GarageDeadline struct{ ent.Schema }
 
 func (GarageDeadline) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
@@ -22,6 +22,8 @@ func (GarageDeadline) Fields() []ent.Field {
 		field.UUID("entity_id", uuid.UUID{}).Immutable(),
 		field.UUID("appointment_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("schedule_revision_id", uuid.UUID{}).Optional().Nillable().Immutable(),
+		field.UUID("renewal_term_id", uuid.UUID{}).Optional().Nillable().Immutable(),
+		field.UUID("coverage_term_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("baseline_line_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("context_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("condition_report_id", uuid.UUID{}).Optional().Nillable().Immutable(),
@@ -43,6 +45,10 @@ func (GarageDeadline) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("schedule_revision", ScheduleRuleRevision.Type).Field("schedule_revision_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("renewal_term", GarageRenewalTerm.Type).Field("renewal_term_id").Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("coverage_term", GarageCoverageTerm.Type).Field("coverage_term_id").Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("baseline_line", ServiceLine.Type).Field("baseline_line_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("context", ScheduleContext.Type).Field("context_id").Unique().Immutable().
@@ -53,12 +59,18 @@ func (GarageDeadline) Edges() []ent.Edge {
 }
 
 func (GarageDeadline) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("entity_id", "occurrence_key").Unique()}
+	return []ent.Index{
+		index.Fields("entity_id", "occurrence_key").Unique(),
+		index.Fields("renewal_term_id"), index.Fields("coverage_term_id"),
+	}
 }
 
 func (GarageDeadline) Annotations() []schema.Annotation {
 	return []schema.Annotation{entsql.Checks(map[string]string{
-		"garage_deadline_source": "((appointment_id IS NULL) <> (schedule_revision_id IS NULL))",
+		"garage_deadline_source": "(CASE WHEN appointment_id IS NULL THEN 0 ELSE 1 END) + " +
+			"(CASE WHEN schedule_revision_id IS NULL THEN 0 ELSE 1 END) + " +
+			"(CASE WHEN renewal_term_id IS NULL THEN 0 ELSE 1 END) + " +
+			"(CASE WHEN coverage_term_id IS NULL THEN 0 ELSE 1 END) = 1",
 	})}
 }
 

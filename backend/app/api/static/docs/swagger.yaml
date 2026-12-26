@@ -2237,6 +2237,23 @@ definitions:
           $ref: '#/definitions/garage.WheelLayout'
         type: array
     type: object
+  garage.WarrantyStatus:
+    properties:
+      expiresOn:
+        type: string
+      knownUsage:
+        type: string
+      measuredThrough:
+        type: string
+      reasons:
+        items:
+          type: string
+        type: array
+      state:
+        type: string
+      usageComplete:
+        type: boolean
+    type: object
   garage.WheelLayout:
     properties:
       key:
@@ -2787,6 +2804,20 @@ definitions:
       equipmentRoles:
         type: integer
       garageCorrections:
+        type: integer
+      garageCoverageTerms:
+        type: integer
+      garageDocumentOwners:
+        items:
+          $ref: '#/definitions/repo.GarageDocumentOwner'
+        type: array
+      garageDocuments:
+        type: integer
+      garagePlatePeriods:
+        type: integer
+      garageProvenance:
+        type: integer
+      garageRenewalTerms:
         type: integer
       historicalServices:
         type: integer
@@ -3555,6 +3586,408 @@ definitions:
       userId:
         type: string
     type: object
+  repo.GarageCoverageUpdate:
+    properties:
+      baselineReadingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      claimContact:
+        type: string
+      durationDays:
+        type: integer
+      durationMonths:
+        type: integer
+      exclusions:
+        type: string
+      expectedRevision:
+        type: integer
+      expiresOn:
+        type: string
+      kind:
+        type: string
+      legacyToken:
+        type: string
+      lifetime:
+        type: boolean
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      notes:
+        type: string
+      previousId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      provider:
+        type: string
+      reference:
+        type: string
+      remind:
+        type: boolean
+      requestKey:
+        type: string
+      startsOn:
+        type: string
+      usageInclusive:
+        type: boolean
+      usageLimit:
+        type: string
+      usageMode:
+        type: string
+      usageSource:
+        type: string
+      usageUnit:
+        type: string
+    type: object
+  repo.GarageCoverageView:
+    properties:
+      baselineReadingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      claimContact:
+        type: string
+      durationDays:
+        type: integer
+      durationMonths:
+        type: integer
+      exclusions:
+        type: string
+      expiresOn:
+        type: string
+      id:
+        type: string
+      kind:
+        type: string
+      legacyLinked:
+        type: boolean
+      legacyToken:
+        type: string
+      lifetime:
+        type: boolean
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      notes:
+        type: string
+      previousId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      provider:
+        type: string
+      reference:
+        type: string
+      remind:
+        type: boolean
+      reminderDelivered:
+        type: boolean
+      reminderQuiet:
+        type: boolean
+      revision:
+        type: integer
+      startsOn:
+        type: string
+      status:
+        $ref: '#/definitions/garage.WarrantyStatus'
+      superseded:
+        type: boolean
+      usageInclusive:
+        type: boolean
+      usageLimit:
+        type: string
+      usageMode:
+        type: string
+      usageSource:
+        type: string
+      usageUnit:
+        type: string
+    type: object
+  repo.GarageDocumentLink:
+    properties:
+      id:
+        type: string
+      kind:
+        type: string
+      targetId:
+        type: string
+    type: object
+  repo.GarageDocumentLinkUpdate:
+    properties:
+      requestKey:
+        type: string
+      target:
+        $ref: '#/definitions/repo.GarageDocumentTarget'
+    type: object
+  repo.GarageDocumentOwner:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  repo.GarageDocumentPage:
+    properties:
+      canWrite:
+        type: boolean
+      documents:
+        items:
+          $ref: '#/definitions/repo.GarageDocumentView'
+        type: array
+      groupId:
+        type: string
+      itemId:
+        type: string
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.GarageDocumentTarget:
+    properties:
+      expectedRevision:
+        type: integer
+      id:
+        type: string
+      kind:
+        type: string
+    type: object
+  repo.GarageDocumentUpdate:
+    properties:
+      attachmentId:
+        type: string
+      category:
+        type: string
+      documentOn:
+        type: string
+      expectedRevision:
+        type: integer
+      notes:
+        type: string
+      requestKey:
+        type: string
+      title:
+        type: string
+    type: object
+  repo.GarageDocumentView:
+    properties:
+      attachmentId:
+        type: string
+      category:
+        type: string
+      documentOn:
+        type: string
+      external:
+        type: boolean
+      id:
+        type: string
+      links:
+        items:
+          $ref: '#/definitions/repo.GarageDocumentLink'
+        type: array
+      mimeType:
+        type: string
+      notes:
+        type: string
+      originalItemId:
+        type: string
+      revision:
+        type: integer
+      thumbnailId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      title:
+        type: string
+    type: object
+  repo.GarageLegacyEnrollment:
+    properties:
+      requestKey:
+        type: string
+      reviewKey:
+        type: string
+    type: object
+  repo.GarageLegacyWarranty:
+    properties:
+      available:
+        type: boolean
+      expiresOn:
+        type: string
+      lifetime:
+        type: boolean
+      notes:
+        type: string
+      optedIn:
+        type: boolean
+      quiet:
+        type: boolean
+      reviewKey:
+        type: string
+    type: object
+  repo.GarageModelEvidenceTarget:
+    properties:
+      id:
+        type: string
+      make:
+        type: string
+      model:
+        type: string
+      observedOn:
+        type: string
+      revision:
+        type: integer
+    type: object
+  repo.GarageOwnershipSnapshot:
+    properties:
+      canWrite:
+        type: boolean
+      enabled:
+        type: boolean
+      groupId:
+        type: string
+      hasDocuments:
+        type: boolean
+      itemId:
+        type: string
+      legacy:
+        $ref: '#/definitions/repo.GarageLegacyWarranty'
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
+      modelEvidenceTargets:
+        items:
+          $ref: '#/definitions/repo.GarageModelEvidenceTarget'
+        type: array
+      plates:
+        items:
+          $ref: '#/definitions/repo.GaragePlateView'
+        type: array
+      provenance:
+        items:
+          $ref: '#/definitions/repo.GarageProvenanceView'
+        type: array
+      terms:
+        items:
+          $ref: '#/definitions/repo.GarageRenewalView'
+        type: array
+      today:
+        type: string
+      warranties:
+        items:
+          $ref: '#/definitions/repo.GarageCoverageView'
+        type: array
+    type: object
+  repo.GaragePlateFields:
+    properties:
+      effectiveOn:
+        type: string
+      jurisdiction:
+        type: string
+      plate:
+        type: string
+    type: object
+  repo.GaragePlateUpdate:
+    properties:
+      effectiveOn:
+        type: string
+      expectedRevision:
+        type: integer
+      jurisdiction:
+        type: string
+      plate:
+        type: string
+      requestKey:
+        type: string
+    type: object
+  repo.GaragePlateView:
+    properties:
+      current:
+        type: boolean
+      effectiveOn:
+        type: string
+      id:
+        type: string
+      jurisdiction:
+        type: string
+      plate:
+        type: string
+      revision:
+        type: integer
+    type: object
+  repo.GarageProvenanceUpdate:
+    properties:
+      confidence:
+        type: string
+      dateFrom:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dateTo:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      description:
+        type: string
+      expectedRevision:
+        type: integer
+      kind:
+        type: string
+      originality:
+        type: string
+      partId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      precision:
+        type: string
+      requestKey:
+        type: string
+      source:
+        type: string
+      subject:
+        type: string
+    type: object
+  repo.GarageProvenanceView:
+    properties:
+      confidence:
+        type: string
+      dateFrom:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dateTo:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      description:
+        type: string
+      id:
+        type: string
+      kind:
+        type: string
+      originality:
+        type: string
+      partId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      partName:
+        type: string
+      precision:
+        type: string
+      revision:
+        type: integer
+      source:
+        type: string
+      subject:
+        type: string
+    type: object
   repo.GarageReminderStatus:
     properties:
       groupId:
@@ -3573,6 +4006,63 @@ definitions:
         type: boolean
       uncertain:
         type: integer
+    type: object
+  repo.GarageRenewalUpdate:
+    properties:
+      effectiveOn:
+        type: string
+      expectedRevision:
+        type: integer
+      expiresOn:
+        type: string
+      jurisdiction:
+        type: string
+      kind:
+        type: string
+      notes:
+        type: string
+      plate:
+        allOf:
+        - $ref: '#/definitions/repo.GaragePlateFields'
+        x-nullable: true
+        x-omitempty: true
+      previousId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      reference:
+        type: string
+      remind:
+        type: boolean
+      requestKey:
+        type: string
+    type: object
+  repo.GarageRenewalView:
+    properties:
+      effectiveOn:
+        type: string
+      expiresOn:
+        type: string
+      id:
+        type: string
+      jurisdiction:
+        type: string
+      kind:
+        type: string
+      notes:
+        type: string
+      previousId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      reference:
+        type: string
+      remind:
+        type: boolean
+      revision:
+        type: integer
+      state:
+        type: string
     type: object
   repo.GarageSettings:
     properties:
@@ -3597,6 +4087,34 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+    type: object
+  repo.GarageWarrantyOverview:
+    properties:
+      today:
+        type: string
+      warranties:
+        items:
+          $ref: '#/definitions/repo.GarageWarrantyOverviewRow'
+        type: array
+    type: object
+  repo.GarageWarrantyOverviewRow:
+    properties:
+      expiresOn:
+        type: string
+      id:
+        type: string
+      itemId:
+        type: string
+      itemName:
+        type: string
+      kind:
+        type: string
+      legacyLinked:
+        type: boolean
+      name:
+        type: string
+      state:
+        type: string
     type: object
   repo.Group:
     properties:
@@ -6018,6 +6536,11 @@ definitions:
       text:
         $ref: '#/definitions/search.IndexCounts'
     type: object
+  services.GarageOwnershipWrite:
+    properties:
+      id:
+        type: string
+    type: object
   services.Latest:
     properties:
       date:
@@ -7448,6 +7971,479 @@ paths:
       security:
       - Bearer: []
       summary: Update Equipment Role
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.GarageOwnershipSnapshot'
+      security:
+      - Bearer: []
+      summary: Read an item's private ownership records
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/documents:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Document category
+        in: query
+        name: category
+        type: string
+      - description: Search document titles
+        in: query
+        name: search
+        type: string
+      - description: Document cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.GarageDocumentPage'
+      security:
+      - Bearer: []
+      summary: List an item's indexed documents
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageDocumentUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Index an attachment
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/documents/{recordId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Document ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: expectedRevision
+        type: integer
+      - in: query
+        name: requestKey
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Remove a document from the index
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageDocumentUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Edit indexed document metadata
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/documents/{recordId}/links:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Document ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: linkId
+        type: string
+      - in: query
+        name: requestKey
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Remove a link to a Garage ownership record
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Document ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Evidence target
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageDocumentLinkUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Link a document to a record on this item
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/plates:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GaragePlateUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Record an effective plate change
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/plates/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GaragePlateUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Correct a plate record
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/provenance:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageProvenanceUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Record a provenance claim
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/provenance/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageProvenanceUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Correct a provenance claim
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/renewals:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageRenewalUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Record a statutory term or its renewal
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/renewals/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageRenewalUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Correct a statutory term
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/warranties:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageCoverageUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Record a warranty term or its renewal
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/warranties/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Record fields
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageCoverageUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Correct a warranty term
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/warranties/legacy:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reviewed existing warranty
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageLegacyEnrollment'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Link the item's existing warranty to Garage reminders
       tags:
       - Garage
   /v1/entities/{id}/historical-services:
@@ -9472,6 +10468,20 @@ paths:
       security:
       - Bearer: []
       summary: List upcoming service across the active collection
+      tags:
+      - Garage
+  /v1/garage/warranties:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.GarageWarrantyOverview'
+      security:
+      - Bearer: []
+      summary: List structured warranties for active collection items
       tags:
       - Garage
   /v1/group/exports:

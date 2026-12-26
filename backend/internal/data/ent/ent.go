@@ -30,10 +30,16 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageplateperiod"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovenance"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -148,10 +154,16 @@ func checkColumn(t, c string) error {
 			federatedtoken.Table:              federatedtoken.ValidColumn,
 			garagecommandreceipt.Table:        garagecommandreceipt.ValidColumn,
 			garagecorrection.Table:            garagecorrection.ValidColumn,
+			garagecoverageterm.Table:          garagecoverageterm.ValidColumn,
 			garagedeadline.Table:              garagedeadline.ValidColumn,
 			garagedelivery.Table:              garagedelivery.ValidColumn,
+			garagedocument.Table:              garagedocument.ValidColumn,
+			garagedocumentevidence.Table:      garagedocumentevidence.ValidColumn,
+			garageplateperiod.Table:           garageplateperiod.ValidColumn,
+			garageprovenance.Table:            garageprovenance.ValidColumn,
 			garageprovider.Table:              garageprovider.ValidColumn,
 			garagereminderrun.Table:           garagereminderrun.ValidColumn,
+			garagerenewalterm.Table:           garagerenewalterm.ValidColumn,
 			group.Table:                       group.ValidColumn,
 			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
 			historicalevent.Table:             historicalevent.ValidColumn,

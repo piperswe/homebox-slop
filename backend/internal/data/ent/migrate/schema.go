@@ -695,6 +695,93 @@ var (
 			},
 		},
 	}
+	// GarageCoverageTermsColumns holds the columns for the "garage_coverage_terms" table.
+	GarageCoverageTermsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "legacy_linked", Type: field.TypeBool, Default: false},
+		{Name: "kind", Type: field.TypeString, Size: 20},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "starts_on", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "expires_on", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "duration_months", Type: field.TypeInt, Default: 0},
+		{Name: "duration_days", Type: field.TypeInt, Default: 0},
+		{Name: "lifetime", Type: field.TypeBool, Default: false},
+		{Name: "usage_limit", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "usage_unit", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "usage_mode", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "usage_source", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "usage_inclusive", Type: field.TypeBool, Default: false},
+		{Name: "provider", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "reference", Type: field.TypeString, Size: 160, Default: ""},
+		{Name: "claim_contact", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "exclusions", Type: field.TypeString, Size: 2500, Default: ""},
+		{Name: "notes", Type: field.TypeString, Size: 2500, Default: ""},
+		{Name: "remind", Type: field.TypeBool, Default: false},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "previous_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "meter_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "baseline_reading_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageCoverageTermsTable holds the schema information for the "garage_coverage_terms" table.
+	GarageCoverageTermsTable = &schema.Table{
+		Name:       "garage_coverage_terms",
+		Columns:    GarageCoverageTermsColumns,
+		PrimaryKey: []*schema.Column{GarageCoverageTermsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_coverage_terms_entities_entity",
+				Columns:    []*schema.Column{GarageCoverageTermsColumns[23]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_coverage_terms_garage_coverage_terms_previous",
+				Columns:    []*schema.Column{GarageCoverageTermsColumns[24]},
+				RefColumns: []*schema.Column{GarageCoverageTermsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "garage_coverage_terms_usage_meters_meter",
+				Columns:    []*schema.Column{GarageCoverageTermsColumns[25]},
+				RefColumns: []*schema.Column{UsageMetersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "garage_coverage_terms_usage_readings_baseline_reading",
+				Columns:    []*schema.Column{GarageCoverageTermsColumns[26]},
+				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagecoverageterm_entity_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageCoverageTermsColumns[23], GarageCoverageTermsColumns[0]},
+			},
+			{
+				Name:    "garagecoverageterm_entity_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageCoverageTermsColumns[23]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "legacy_linked",
+				},
+			},
+			{
+				Name:    "garagecoverageterm_meter_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageCoverageTermsColumns[25]},
+			},
+			{
+				Name:    "garagecoverageterm_baseline_reading_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageCoverageTermsColumns[26]},
+			},
+		},
+	}
 	// GarageDeadlinesColumns holds the columns for the "garage_deadlines" table.
 	GarageDeadlinesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -709,6 +796,8 @@ var (
 		{Name: "entity_id", Type: field.TypeUUID},
 		{Name: "appointment_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "schedule_revision_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "renewal_term_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "coverage_term_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "baseline_line_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "context_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "condition_report_id", Type: field.TypeUUID, Nullable: true},
@@ -738,20 +827,32 @@ var (
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "garage_deadlines_service_lines_baseline_line",
+				Symbol:     "garage_deadlines_garage_renewal_terms_renewal_term",
 				Columns:    []*schema.Column{GarageDeadlinesColumns[12]},
+				RefColumns: []*schema.Column{GarageRenewalTermsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_deadlines_garage_coverage_terms_coverage_term",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[13]},
+				RefColumns: []*schema.Column{GarageCoverageTermsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_deadlines_service_lines_baseline_line",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[14]},
 				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "garage_deadlines_schedule_contexts_context",
-				Columns:    []*schema.Column{GarageDeadlinesColumns[13]},
+				Columns:    []*schema.Column{GarageDeadlinesColumns[15]},
 				RefColumns: []*schema.Column{ScheduleContextsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "garage_deadlines_schedule_condition_reports_condition_report",
-				Columns:    []*schema.Column{GarageDeadlinesColumns[14]},
+				Columns:    []*schema.Column{GarageDeadlinesColumns[16]},
 				RefColumns: []*schema.Column{ScheduleConditionReportsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -761,6 +862,16 @@ var (
 				Name:    "garagedeadline_entity_id_occurrence_key",
 				Unique:  true,
 				Columns: []*schema.Column{GarageDeadlinesColumns[9], GarageDeadlinesColumns[7]},
+			},
+			{
+				Name:    "garagedeadline_renewal_term_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageDeadlinesColumns[12]},
+			},
+			{
+				Name:    "garagedeadline_coverage_term_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageDeadlinesColumns[13]},
 			},
 		},
 	}
@@ -811,6 +922,215 @@ var (
 				Name:    "garagedelivery_destination_id_claim_token",
 				Unique:  false,
 				Columns: []*schema.Column{GarageDeliveriesColumns[9], GarageDeliveriesColumns[5]},
+			},
+		},
+	}
+	// GarageDocumentsColumns holds the columns for the "garage_documents" table.
+	GarageDocumentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "category", Type: field.TypeString, Size: 32},
+		{Name: "title", Type: field.TypeString, Size: 255},
+		{Name: "document_on", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "notes", Type: field.TypeString, Size: 2500, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "attachment_id", Type: field.TypeUUID},
+	}
+	// GarageDocumentsTable holds the schema information for the "garage_documents" table.
+	GarageDocumentsTable = &schema.Table{
+		Name:       "garage_documents",
+		Columns:    GarageDocumentsColumns,
+		PrimaryKey: []*schema.Column{GarageDocumentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_documents_entities_entity",
+				Columns:    []*schema.Column{GarageDocumentsColumns[8]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_documents_attachments_attachment",
+				Columns:    []*schema.Column{GarageDocumentsColumns[9]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagedocument_entity_id_attachment_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageDocumentsColumns[8], GarageDocumentsColumns[9]},
+			},
+			{
+				Name:    "garagedocument_entity_id_category_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageDocumentsColumns[8], GarageDocumentsColumns[3], GarageDocumentsColumns[0]},
+			},
+			{
+				Name:    "garagedocument_attachment_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageDocumentsColumns[9]},
+			},
+		},
+	}
+	// GarageDocumentEvidencesColumns holds the columns for the "garage_document_evidences" table.
+	GarageDocumentEvidencesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "document_id", Type: field.TypeUUID},
+		{Name: "provenance_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "renewal_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "coverage_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "observation_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageDocumentEvidencesTable holds the schema information for the "garage_document_evidences" table.
+	GarageDocumentEvidencesTable = &schema.Table{
+		Name:       "garage_document_evidences",
+		Columns:    GarageDocumentEvidencesColumns,
+		PrimaryKey: []*schema.Column{GarageDocumentEvidencesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_document_evidences_garage_documents_document",
+				Columns:    []*schema.Column{GarageDocumentEvidencesColumns[3]},
+				RefColumns: []*schema.Column{GarageDocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_document_evidences_garage_provenances_provenance",
+				Columns:    []*schema.Column{GarageDocumentEvidencesColumns[4]},
+				RefColumns: []*schema.Column{GarageProvenancesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_document_evidences_garage_renewal_terms_renewal",
+				Columns:    []*schema.Column{GarageDocumentEvidencesColumns[5]},
+				RefColumns: []*schema.Column{GarageRenewalTermsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_document_evidences_garage_coverage_terms_coverage",
+				Columns:    []*schema.Column{GarageDocumentEvidencesColumns[6]},
+				RefColumns: []*schema.Column{GarageCoverageTermsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_document_evidences_catalog_component_observations_observation",
+				Columns:    []*schema.Column{GarageDocumentEvidencesColumns[7]},
+				RefColumns: []*schema.Column{CatalogComponentObservationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagedocumentevidence_provenance_id_document_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageDocumentEvidencesColumns[4], GarageDocumentEvidencesColumns[3]},
+			},
+			{
+				Name:    "garagedocumentevidence_renewal_id_document_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageDocumentEvidencesColumns[5], GarageDocumentEvidencesColumns[3]},
+			},
+			{
+				Name:    "garagedocumentevidence_coverage_id_document_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageDocumentEvidencesColumns[6], GarageDocumentEvidencesColumns[3]},
+			},
+			{
+				Name:    "garagedocumentevidence_observation_id_document_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageDocumentEvidencesColumns[7], GarageDocumentEvidencesColumns[3]},
+			},
+			{
+				Name:    "garagedocumentevidence_document_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageDocumentEvidencesColumns[3]},
+			},
+		},
+	}
+	// GaragePlatePeriodsColumns holds the columns for the "garage_plate_periods" table.
+	GaragePlatePeriodsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "jurisdiction", Type: field.TypeString, Size: 160},
+		{Name: "plate", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "effective_on", Type: field.TypeString, Size: 10},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// GaragePlatePeriodsTable holds the schema information for the "garage_plate_periods" table.
+	GaragePlatePeriodsTable = &schema.Table{
+		Name:       "garage_plate_periods",
+		Columns:    GaragePlatePeriodsColumns,
+		PrimaryKey: []*schema.Column{GaragePlatePeriodsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_plate_periods_entities_entity",
+				Columns:    []*schema.Column{GaragePlatePeriodsColumns[7]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garageplateperiod_entity_id_effective_on",
+				Unique:  true,
+				Columns: []*schema.Column{GaragePlatePeriodsColumns[7], GaragePlatePeriodsColumns[5]},
+			},
+		},
+	}
+	// GarageProvenancesColumns holds the columns for the "garage_provenances" table.
+	GarageProvenancesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "part_name", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "kind", Type: field.TypeString, Size: 32},
+		{Name: "originality", Type: field.TypeString, Size: 20},
+		{Name: "confidence", Type: field.TypeString, Size: 20},
+		{Name: "source", Type: field.TypeString, Size: 500},
+		{Name: "precision", Type: field.TypeString, Size: 10},
+		{Name: "date_from", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "date_to", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "subject", Type: field.TypeString, Size: 255},
+		{Name: "description", Type: field.TypeString, Size: 2500, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "part_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageProvenancesTable holds the schema information for the "garage_provenances" table.
+	GarageProvenancesTable = &schema.Table{
+		Name:       "garage_provenances",
+		Columns:    GarageProvenancesColumns,
+		PrimaryKey: []*schema.Column{GarageProvenancesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_provenances_entities_entity",
+				Columns:    []*schema.Column{GarageProvenancesColumns[14]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_provenances_entities_part",
+				Columns:    []*schema.Column{GarageProvenancesColumns[15]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garageprovenance_entity_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageProvenancesColumns[14], GarageProvenancesColumns[0]},
+			},
+			{
+				Name:    "garageprovenance_part_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageProvenancesColumns[15]},
 			},
 		},
 	}
@@ -880,6 +1200,49 @@ var (
 				Name:    "garagereminderrun_group_id",
 				Unique:  true,
 				Columns: []*schema.Column{GarageReminderRunsColumns[9]},
+			},
+		},
+	}
+	// GarageRenewalTermsColumns holds the columns for the "garage_renewal_terms" table.
+	GarageRenewalTermsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 20},
+		{Name: "jurisdiction", Type: field.TypeString, Size: 160},
+		{Name: "reference", Type: field.TypeString, Size: 160, Default: ""},
+		{Name: "effective_on", Type: field.TypeString, Size: 10},
+		{Name: "expires_on", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "remind", Type: field.TypeBool, Default: false},
+		{Name: "notes", Type: field.TypeString, Size: 2500, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "previous_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+	}
+	// GarageRenewalTermsTable holds the schema information for the "garage_renewal_terms" table.
+	GarageRenewalTermsTable = &schema.Table{
+		Name:       "garage_renewal_terms",
+		Columns:    GarageRenewalTermsColumns,
+		PrimaryKey: []*schema.Column{GarageRenewalTermsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_renewal_terms_entities_entity",
+				Columns:    []*schema.Column{GarageRenewalTermsColumns[11]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_renewal_terms_garage_renewal_terms_previous",
+				Columns:    []*schema.Column{GarageRenewalTermsColumns[12]},
+				RefColumns: []*schema.Column{GarageRenewalTermsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagerenewalterm_entity_id_kind_effective_on",
+				Unique:  true,
+				Columns: []*schema.Column{GarageRenewalTermsColumns[11], GarageRenewalTermsColumns[3], GarageRenewalTermsColumns[6]},
 			},
 		},
 	}
@@ -2578,10 +2941,16 @@ var (
 		FederatedTokensTable,
 		GarageCommandReceiptsTable,
 		GarageCorrectionsTable,
+		GarageCoverageTermsTable,
 		GarageDeadlinesTable,
 		GarageDeliveriesTable,
+		GarageDocumentsTable,
+		GarageDocumentEvidencesTable,
+		GaragePlatePeriodsTable,
+		GarageProvenancesTable,
 		GarageProvidersTable,
 		GarageReminderRunsTable,
+		GarageRenewalTermsTable,
 		GroupsTable,
 		GroupInvitationTokensTable,
 		HistoricalEventsTable,
@@ -2648,20 +3017,42 @@ func init() {
 	GarageCommandReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageCorrectionsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageCorrectionsTable.ForeignKeys[1].RefTable = UsersTable
+	GarageCoverageTermsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageCoverageTermsTable.ForeignKeys[1].RefTable = GarageCoverageTermsTable
+	GarageCoverageTermsTable.ForeignKeys[2].RefTable = UsageMetersTable
+	GarageCoverageTermsTable.ForeignKeys[3].RefTable = UsageReadingsTable
 	GarageDeadlinesTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageDeadlinesTable.ForeignKeys[1].RefTable = ServiceAppointmentsTable
 	GarageDeadlinesTable.ForeignKeys[2].RefTable = ScheduleRuleRevisionsTable
-	GarageDeadlinesTable.ForeignKeys[3].RefTable = ServiceLinesTable
-	GarageDeadlinesTable.ForeignKeys[4].RefTable = ScheduleContextsTable
-	GarageDeadlinesTable.ForeignKeys[5].RefTable = ScheduleConditionReportsTable
+	GarageDeadlinesTable.ForeignKeys[3].RefTable = GarageRenewalTermsTable
+	GarageDeadlinesTable.ForeignKeys[4].RefTable = GarageCoverageTermsTable
+	GarageDeadlinesTable.ForeignKeys[5].RefTable = ServiceLinesTable
+	GarageDeadlinesTable.ForeignKeys[6].RefTable = ScheduleContextsTable
+	GarageDeadlinesTable.ForeignKeys[7].RefTable = ScheduleConditionReportsTable
 	GarageDeadlinesTable.Annotation = &entsql.Annotation{}
 	GarageDeadlinesTable.Annotation.Checks = map[string]string{
-		"garage_deadline_source": "((appointment_id IS NULL) <> (schedule_revision_id IS NULL))",
+		"garage_deadline_source": "(CASE WHEN appointment_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN schedule_revision_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN renewal_term_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN coverage_term_id IS NULL THEN 0 ELSE 1 END) = 1",
 	}
 	GarageDeliveriesTable.ForeignKeys[0].RefTable = GarageDeadlinesTable
 	GarageDeliveriesTable.ForeignKeys[1].RefTable = NotifiersTable
+	GarageDocumentsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageDocumentsTable.ForeignKeys[1].RefTable = AttachmentsTable
+	GarageDocumentEvidencesTable.ForeignKeys[0].RefTable = GarageDocumentsTable
+	GarageDocumentEvidencesTable.ForeignKeys[1].RefTable = GarageProvenancesTable
+	GarageDocumentEvidencesTable.ForeignKeys[2].RefTable = GarageRenewalTermsTable
+	GarageDocumentEvidencesTable.ForeignKeys[3].RefTable = GarageCoverageTermsTable
+	GarageDocumentEvidencesTable.ForeignKeys[4].RefTable = CatalogComponentObservationsTable
+	GarageDocumentEvidencesTable.Annotation = &entsql.Annotation{}
+	GarageDocumentEvidencesTable.Annotation.Checks = map[string]string{
+		"garage_document_evidence_source": "(CASE WHEN provenance_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN renewal_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN coverage_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN observation_id IS NULL THEN 0 ELSE 1 END) = 1",
+	}
+	GaragePlatePeriodsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageProvenancesTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageProvenancesTable.ForeignKeys[1].RefTable = EntitiesTable
 	GarageProvidersTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageReminderRunsTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageRenewalTermsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageRenewalTermsTable.ForeignKeys[1].RefTable = GarageRenewalTermsTable
 	GroupInvitationTokensTable.ForeignKeys[0].RefTable = GroupsTable
 	HistoricalEventsTable.ForeignKeys[0].RefTable = GroupsTable
 	HistoricalEventsTable.ForeignKeys[1].RefTable = EntitiesTable

@@ -48,14 +48,26 @@ type Tx struct {
 	GarageCommandReceipt *GarageCommandReceiptClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageCoverageTerm is the client for interacting with the GarageCoverageTerm builders.
+	GarageCoverageTerm *GarageCoverageTermClient
 	// GarageDeadline is the client for interacting with the GarageDeadline builders.
 	GarageDeadline *GarageDeadlineClient
 	// GarageDelivery is the client for interacting with the GarageDelivery builders.
 	GarageDelivery *GarageDeliveryClient
+	// GarageDocument is the client for interacting with the GarageDocument builders.
+	GarageDocument *GarageDocumentClient
+	// GarageDocumentEvidence is the client for interacting with the GarageDocumentEvidence builders.
+	GarageDocumentEvidence *GarageDocumentEvidenceClient
+	// GaragePlatePeriod is the client for interacting with the GaragePlatePeriod builders.
+	GaragePlatePeriod *GaragePlatePeriodClient
+	// GarageProvenance is the client for interacting with the GarageProvenance builders.
+	GarageProvenance *GarageProvenanceClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
 	// GarageReminderRun is the client for interacting with the GarageReminderRun builders.
 	GarageReminderRun *GarageReminderRunClient
+	// GarageRenewalTerm is the client for interacting with the GarageRenewalTerm builders.
+	GarageRenewalTerm *GarageRenewalTermClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -277,10 +289,16 @@ func (tx *Tx) init() {
 	tx.FederatedToken = NewFederatedTokenClient(tx.config)
 	tx.GarageCommandReceipt = NewGarageCommandReceiptClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
+	tx.GarageCoverageTerm = NewGarageCoverageTermClient(tx.config)
 	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
+	tx.GarageDocument = NewGarageDocumentClient(tx.config)
+	tx.GarageDocumentEvidence = NewGarageDocumentEvidenceClient(tx.config)
+	tx.GaragePlatePeriod = NewGaragePlatePeriodClient(tx.config)
+	tx.GarageProvenance = NewGarageProvenanceClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
 	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)
+	tx.GarageRenewalTerm = NewGarageRenewalTermClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)

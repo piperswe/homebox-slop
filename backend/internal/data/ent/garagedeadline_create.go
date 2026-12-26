@@ -12,7 +12,9 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
@@ -85,6 +87,34 @@ func (_c *GarageDeadlineCreate) SetScheduleRevisionID(v uuid.UUID) *GarageDeadli
 func (_c *GarageDeadlineCreate) SetNillableScheduleRevisionID(v *uuid.UUID) *GarageDeadlineCreate {
 	if v != nil {
 		_c.SetScheduleRevisionID(*v)
+	}
+	return _c
+}
+
+// SetRenewalTermID sets the "renewal_term_id" field.
+func (_c *GarageDeadlineCreate) SetRenewalTermID(v uuid.UUID) *GarageDeadlineCreate {
+	_c.mutation.SetRenewalTermID(v)
+	return _c
+}
+
+// SetNillableRenewalTermID sets the "renewal_term_id" field if the given value is not nil.
+func (_c *GarageDeadlineCreate) SetNillableRenewalTermID(v *uuid.UUID) *GarageDeadlineCreate {
+	if v != nil {
+		_c.SetRenewalTermID(*v)
+	}
+	return _c
+}
+
+// SetCoverageTermID sets the "coverage_term_id" field.
+func (_c *GarageDeadlineCreate) SetCoverageTermID(v uuid.UUID) *GarageDeadlineCreate {
+	_c.mutation.SetCoverageTermID(v)
+	return _c
+}
+
+// SetNillableCoverageTermID sets the "coverage_term_id" field if the given value is not nil.
+func (_c *GarageDeadlineCreate) SetNillableCoverageTermID(v *uuid.UUID) *GarageDeadlineCreate {
+	if v != nil {
+		_c.SetCoverageTermID(*v)
 	}
 	return _c
 }
@@ -234,6 +264,16 @@ func (_c *GarageDeadlineCreate) SetAppointment(v *ServiceAppointment) *GarageDea
 // SetScheduleRevision sets the "schedule_revision" edge to the ScheduleRuleRevision entity.
 func (_c *GarageDeadlineCreate) SetScheduleRevision(v *ScheduleRuleRevision) *GarageDeadlineCreate {
 	return _c.SetScheduleRevisionID(v.ID)
+}
+
+// SetRenewalTerm sets the "renewal_term" edge to the GarageRenewalTerm entity.
+func (_c *GarageDeadlineCreate) SetRenewalTerm(v *GarageRenewalTerm) *GarageDeadlineCreate {
+	return _c.SetRenewalTermID(v.ID)
+}
+
+// SetCoverageTerm sets the "coverage_term" edge to the GarageCoverageTerm entity.
+func (_c *GarageDeadlineCreate) SetCoverageTerm(v *GarageCoverageTerm) *GarageDeadlineCreate {
+	return _c.SetCoverageTermID(v.ID)
 }
 
 // SetBaselineLine sets the "baseline_line" edge to the ServiceLine entity.
@@ -493,6 +533,40 @@ func (_c *GarageDeadlineCreate) createSpec() (*GarageDeadline, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ScheduleRevisionID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RenewalTermIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagedeadline.RenewalTermTable,
+			Columns: []string{garagedeadline.RenewalTermColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerenewalterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RenewalTermID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CoverageTermIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagedeadline.CoverageTermTable,
+			Columns: []string{garagedeadline.CoverageTermColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecoverageterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CoverageTermID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.BaselineLineIDs(); len(nodes) > 0 {

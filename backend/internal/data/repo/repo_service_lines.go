@@ -53,20 +53,24 @@ func writeServiceEvidence(ctx context.Context, tx *ent.Tx, gid uuid.UUID, parent
 			return fmt.Errorf("%w: invalid or duplicate evidence", garage.ErrServiceInput)
 		}
 		seen[link.AttachmentID] = true
-		found, err := tx.Attachment.Query().Where(attachment.ID(link.AttachmentID),
-			attachment.TypeNEQ(attachment.TypeThumbnail), attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Exist(ctx)
-		if err != nil {
-			return err
-		}
-		if !found {
-			return &ent.NotFoundError{}
-		}
-		if err := tx.ServiceEvidence.Create().SetNillableVisitID(parent.visit).SetNillableHistoricalEventID(parent.history).
-			SetNillableInvoiceID(parent.invoice).SetAttachmentID(link.AttachmentID).SetKind(link.Kind).Exec(ctx); err != nil {
+		if _, err := addServiceEvidence(ctx, tx, gid, parent, link); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func addServiceEvidence(ctx context.Context, tx *ent.Tx, gid uuid.UUID, parent serviceParent, link EvidenceLink) (*ent.ServiceEvidence, error) {
+	found, err := tx.Attachment.Query().Where(attachment.ID(link.AttachmentID),
+		attachment.TypeNEQ(attachment.TypeThumbnail), attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, &ent.NotFoundError{}
+	}
+	return tx.ServiceEvidence.Create().SetNillableVisitID(parent.visit).SetNillableHistoricalEventID(parent.history).
+		SetNillableInvoiceID(parent.invoice).SetAttachmentID(link.AttachmentID).SetKind(link.Kind).Save(ctx)
 }
 
 func readServiceEvidence(ctx context.Context, db *ent.Client, p serviceParent) ([]EvidenceLink, error) {
