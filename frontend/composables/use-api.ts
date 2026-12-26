@@ -30,13 +30,14 @@ export function usePublicApi(): PublicApi {
   return new PublicApi(requests);
 }
 
-export function useUserApi(): UserClient {
+export function useUserApi(tenant?: string): UserClient {
   const authCtx = useAuthContext();
   const prefs = useViewPreferences();
 
   const headers: Record<string, string> = {};
-  if (prefs?.value?.collectionId) {
-    headers["X-Tenant"] = prefs.value.collectionId;
+  const collection = tenant ?? prefs?.value?.collectionId;
+  if (collection) {
+    headers["X-Tenant"] = collection;
   }
 
   const requests = new Requests("", "", headers);

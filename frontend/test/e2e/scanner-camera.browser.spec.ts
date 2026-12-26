@@ -565,6 +565,137 @@ test.describe("scanner camera", () => {
     await expect.poll(async () => (await stubState(page)).busyRejections).toBe(0);
   });
 
+  test.describe("bulk moves", () => {
+    // Keep the browser from routing PATCHes through a service worker before Playwright can intercept them.
+    test.use({ serviceWorkers: "block" });
+
+    for (const method of ["scan", "select"] as const) {
+      test(`bulk moves items after choosing a destination by ${method}`, async ({ page }) => {
+        const types: Array<{ id: string; isLocation: boolean }> = await (
+          await page.request.get("/api/v1/entity-types", { headers: authHeaders })
+        ).json();
+        async function create(name: string, isLocation: boolean, parentId?: string) {
+          const response = await page.request.post("/api/v1/entities", {
+            headers: authHeaders,
+            data: {
+              name,
+              quantity: 1,
+              entityTypeId: types.find(type => type.isLocation === isLocation)!.id,
+              parentId,
+            },
+          });
+          expect(response.ok()).toBe(true);
+          return (await response.json()).id as string;
+        }
+        async function scan(path: string) {
+          const barcode = await renderBarcode(path);
+          await bulk.locator("video").scrollIntoViewIfNeeded();
+          await page.evaluate(value => window.__hbCameraStub?.setBarcode(value), barcode);
+        }
+
+        const targetName = `Bulk move bin ${method} ${Date.now()}`;
+        const target = await create(targetName, true);
+        const source = await create(`Bulk move source ${method}`, true);
+        const first = await create("First scanned item", false, source);
+        const second = await create("Second scanned item", false, source);
+        const patches: string[] = [];
+        page.on("request", request => {
+          if (request.method() === "PATCH" && request.url().includes("/api/v1/entities/")) patches.push(request.url());
+        });
+
+        await openScannerButton(page);
+        await scannerDialog(page).getByRole("button", { name: "Bulk Move" }).click();
+        const bulk = page.getByRole("dialog").filter({
+          has: page.getByRole("heading", { name: "Bulk Move", exact: true }),
+        });
+        if (method === "scan") {
+          // Location templates can use an item URL. The entity determines its role.
+          await scan(`/item/${target}`);
+        } else {
+          await bulk.getByRole("combobox", { name: "Parent Location" }).click();
+          await page.getByRole("option", { name: targetName, exact: true }).click();
+        }
+        await expect(bulk.getByText(`Destination: ${targetName}`)).toBeVisible({
+          timeout: 20_000,
+        });
+        expect(patches).toHaveLength(0);
+        await bulk.getByRole("button", { name: "Start moving" }).click();
+
+        if (method === "scan") {
+          // Commit the PATCH but delay and replace its response while the camera changes.
+          let committed = false;
+          let releaseResponse!: () => void;
+          const cameraChanged = new Promise<void>(resolve => {
+            releaseResponse = resolve;
+          });
+          await page.route(`**/api/v1/entities/${first}`, async route => {
+            if (route.request().method() !== "PATCH") return route.continue();
+            const response = await route.fetch();
+            expect(response.ok()).toBe(true);
+            committed = true;
+            await cameraChanged;
+            await route.fulfill({ status: 500 });
+          });
+          await scan(`/item/${first}`);
+          try {
+            await expect.poll(() => committed, { timeout: 20_000 }).toBe(true);
+            await bulk.getByRole("combobox", { name: "Pick a video source" }).click();
+            await page.getByRole("option", { name: CAMERAS.frontLabel, exact: true }).click();
+            await expect.poll(async () => (await stubState(page)).acquisitions.at(-1)?.deviceId).toBe(CAMERAS.frontId);
+          } finally {
+            releaseResponse();
+          }
+        } else {
+          await scan(`/item/${first}`);
+        }
+        await expect(bulk.getByText("Items moved: 1")).toBeVisible({
+          timeout: 20_000,
+        });
+        if (method === "select") {
+          const secondEndpoint = `**/api/v1/entities/${second}`;
+          await page.route(secondEndpoint, async route => {
+            if (route.request().method() !== "PATCH") return route.continue();
+            await route.fulfill({ status: 500 });
+          });
+          await scan(`/item/${second}`);
+          await expect(bulk.getByText(/Could not confirm the move for Second scanned item/)).toBeVisible({
+            timeout: 20_000,
+          });
+          await expect(bulk.getByText("Items moved: 1")).toBeVisible();
+          await page.unroute(secondEndpoint);
+          await scan(`/location/${second}`);
+        } else {
+          await scan(`/item/${second}`);
+        }
+        await expect(bulk.getByText("Items moved: 2")).toBeVisible({ timeout: 20_000 });
+        if (method === "select") {
+          const path = new URL(page.url()).pathname;
+          await page.evaluate(() => {
+            const key = "hb.offline.session";
+            localStorage.setItem(key, "scanner-camera-session-changed");
+            window.dispatchEvent(new StorageEvent("storage", { key, newValue: localStorage.getItem(key) }));
+          });
+          await expect(bulk).toBeHidden();
+          expect(new URL(page.url()).pathname).toBe(path);
+        } else {
+          await bulk.getByRole("button", { name: "Done" }).click();
+        }
+        await expect(bulk).toBeHidden();
+        await expect.poll(async () => (await stubState(page)).liveTracks).toBe(0);
+        expect((await stubState(page)).maxLiveStreams).toBe(1);
+        expect(patches).toHaveLength(method === "select" ? 3 : 2);
+        for (const id of [first, second]) {
+          const entity = await (
+            await page.request.get(`/api/v1/entities/${id}`, {
+              headers: authHeaders,
+            })
+          ).json();
+          expect(entity.parent.id).toBe(target);
+        }
+      });
+    }
+  });
+
   test("a Code 128 asset barcode navigates and releases the camera", async ({ page }) => {
     const locations = await (
       await page.request.get("/api/v1/entities?isLocation=true", { headers: authHeaders })

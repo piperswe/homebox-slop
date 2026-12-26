@@ -3095,7 +3095,29 @@
         "torch_off": "Turn flashlight off",
         "torch_on": "Turn flashlight on",
         "unsupported": "Media Stream API is not supported without HTTPS",
-        "barcode_find_owned": "Do I already own this?"
+        "barcode_find_owned": "Do I already own this?",
+        "bulk_move": {
+            "title": "Bulk Move",
+            "pick_destination": "Scan a location label or choose a location.",
+            "destination": "Destination: {name}",
+            "scan_items": "Point the camera at one item label at a time. Each scan moves the item immediately.",
+            "start": "Start moving",
+            "checking": "Checking inventory…",
+            "change": "Change destination",
+            "rescan": "Choose again",
+            "done": "Done",
+            "count": "Items moved: {count}",
+            "moved": "Moved {name}.",
+            "already_here": "{name} is already in this location.",
+            "invalid_item": "Scan a HomeBox label for an active item.",
+            "invalid_destination": "Choose an active HomeBox location or scan its label.",
+            "foreign": "This label points to a different HomeBox address.",
+            "ambiguous": "This label matches more than one entry or is shared. Use a unique HomeBox label or select the location manually.",
+            "lookup_failed": "Could not verify this label with the server.",
+            "move_failed": "Could not move {name}. Scan it again to retry.",
+            "unconfirmed": "Could not confirm the move for {name}. Scan it again to check and retry.",
+            "session_ended": "Bulk Move ended. Reopen it to select a destination in the current inventory."
+        }
     },
     "scanner_ar": {
         "ar_mode": "AR Mode",
