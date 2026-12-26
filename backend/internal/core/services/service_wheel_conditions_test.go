@@ -27,6 +27,7 @@ func TestWheelConditionEvidenceFollowsPhysicalTire(t *testing.T) {
 			scheduleScope, scheduleCar := usageFixture(t, f)
 			registerWheelVehicle(t, f, scheduleScope, scheduleCar.ID, wheelTestAutomobile)
 			checkWheelConditionSchedule(t, f, scheduleScope, scheduleCar)
+			checkMountedCornerCondition(t, f)
 			checkCorrectedWheelConditionRestore(t, f)
 		})
 	}
@@ -110,20 +111,82 @@ func checkWheelConditionSchedule(t *testing.T, f garageFixture, sc Context, car 
 func addWheelConditionRule(t *testing.T, f garageFixture, sc Context, car uuid.UUID, position, signal, threshold, unit string) {
 	t.Helper()
 	g := f.svc.Garage
-	role, err := g.SaveEquipmentRole(sc, car, uuid.Nil, repo.EquipmentRoleUpdate{
-		ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()}, Name: "Measured corner", Component: garage.TireKind, Position: position,
-	}, usageTestNow)
-	require.NoError(t, err)
+	var roleID uuid.UUID
+	if position != "" {
+		role, err := g.SaveEquipmentRole(sc, car, uuid.Nil, repo.EquipmentRoleUpdate{
+			ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()}, Name: "Measured corner", Component: garage.TireKind, Position: position,
+		}, usageTestNow)
+		require.NoError(t, err)
+		roleID = role.ID
+	}
 	plan, err := g.SaveSchedulePlan(sc, car, uuid.Nil, repo.SchedulePlanUpdate{RequestKey: uuid.NewString(),
 		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Tire condition", Basis: garage.ServicePlanPreventive, Enabled: true}}, usageTestNow)
 	require.NoError(t, err)
 	_, err = g.SaveScheduleRule(sc, car, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{RequestKey: uuid.NewString(),
 		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
-			Name: "Check measured tire", Target: garage.ServiceTarget{Operation: "tire.replace", RoleID: role.ID, Effect: "component_replaced"},
+			Name: "Check measured tire", Target: garage.ServiceTarget{Operation: "tire.replace", RoleID: roleID, Effect: "component_replaced"},
 			OperationRevision: 1, Mode: "condition", Confirmed: true, SourceName: "Fixture",
 			ConditionSignal: signal, ConditionCompare: garage.ServiceConditionMinimum, ConditionThreshold: threshold, ConditionUnit: unit,
 		}}, usageTestNow)
 	require.NoError(t, err)
+}
+
+func checkMountedCornerCondition(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, car := usageFixture(t, f)
+	registerWheelVehicle(t, f, sc, car.ID, wheelTestAutomobile)
+	const corner, other, unit = "front_left", "rear_left", "mm"
+	wheel := wheelFixture(t, f, sc, "Wheel with a tracked tire", garage.WheelSpec{Kind: garage.WheelKind}, nil)
+	first := wheelFixture(t, f, sc, "Original tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	second := wheelFixture(t, f, sc, "Replacement tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	mounted := saveWheelFit(t, f, sc, wheelFit(wheel.ItemID, car.ID, corner, "2025-10-01", 1),
+		wheelFit(first.ItemID, wheel.ItemID, garage.WheelNestedSlot, "2025-10-01", 1))
+	addWheelConditionRule(t, f, sc, car.ID, corner, garage.WheelTread, "3", unit)
+	addWheelConditionRule(t, f, sc, first.ItemID, "", garage.WheelTread, "3", unit)
+	g := f.svc.Garage
+	save := func(position, day, value string, positionOnly bool) repo.WheelMeasurementView {
+		t.Helper()
+		reading, err := g.SaveWheelMeasurement(sc, car.ID, uuid.Nil, repo.WheelMeasurementInput{
+			ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()}, Position: position, PositionOnly: positionOnly,
+			WheelObservation: garage.WheelObservation{At: garage.UsagePoint{Date: day, Order: 1},
+				Kind: garage.WheelTread, Value: value, Unit: unit},
+		}, usageTestNow)
+		require.NoError(t, err)
+		return reading
+	}
+	status := func(item uuid.UUID) garage.ServicePlanProgress {
+		t.Helper()
+		snapshot, err := g.ServiceSchedules(sc, item, usageTestNow)
+		require.NoError(t, err)
+		require.Len(t, snapshot.Statuses, 1)
+		return snapshot.Statuses[0]
+	}
+	linked := save(corner, "2025-10-02", "4", false)
+	require.Equal(t, &first.ItemID, linked.TireID)
+	require.Equal(t, linked.ID, status(car.ID).Occurrence.ContextID)
+	unconfirmed := save(corner, "2025-10-03", "2", true)
+	require.Nil(t, unconfirmed.TireID)
+	save(other, "2025-10-04", "5", true)
+	onCorner := status(car.ID)
+	require.Equal(t, garage.ScheduleOverdue, onCorner.State)
+	require.Equal(t, unconfirmed.ID, onCorner.Occurrence.ContextID)
+	require.Equal(t, linked.ID, status(first.ItemID).Occurrence.ContextID)
+	history, err := g.WheelMeasurements(sc, first.ItemID, uuid.Nil, 20)
+	require.NoError(t, err)
+	require.Len(t, history.Measurements, 1)
+	require.Equal(t, linked.ID, history.Measurements[0].ID)
+
+	saveWheelFit(t, f, sc, wheelRemove(wheelActionPart(t, mounted, first.ItemID), "2025-10-05", 1),
+		wheelFit(second.ItemID, wheel.ItemID, garage.WheelNestedSlot, "2025-10-05", 1))
+	require.Nil(t, status(car.ID).Condition)
+	require.Equal(t, linked.ID, status(first.ItemID).Occurrence.ContextID)
+	replacementCorner := save(corner, "2025-10-06", "3", true)
+	onCorner = status(car.ID)
+	require.Equal(t, garage.ScheduleDue, onCorner.State)
+	require.Equal(t, replacementCorner.ID, onCorner.Occurrence.ContextID)
+	linkedReplacement := save(corner, "2025-10-07", "5", false)
+	require.Equal(t, &second.ItemID, linkedReplacement.TireID)
+	require.Equal(t, linkedReplacement.ID, status(car.ID).Occurrence.ContextID)
 }
 
 func checkCorrectedWheelConditionRestore(t *testing.T, f garageFixture) {

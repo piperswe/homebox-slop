@@ -111,16 +111,20 @@ tasks:
     silent: true
 
   go:ci:with-frontend:
-      desc: Run backend with frontend in CI mode
-      dir: frontend
-      deps:
-        - ptouch:build
-      cmds:
-        - pnpm install
-        - pnpm run build
-        - cp -r ./.output/public ../backend/app/api/static/
-        - HBOX_GARAGE_CATALOG_PATH="{{.ROOT_DIR}}/frontend/test/e2e/fixtures/garage-condition-catalog.json" task go:ci
-      silent: true
+    desc: Run backend with frontend in CI mode
+    cmds:
+      - task: test:e2e:build-frontend
+      - task: go:ci
+
+  test:e2e:build-frontend:
+    internal: true
+    dir: frontend
+    deps:
+      - ptouch:build
+    cmds:
+      - pnpm install
+      - pnpm run build
+      - cp -r ./.output/public ../backend/app/api/static/
 
   go:test:
     desc: Runs all go tests using gotestsum - supports passing gotestsum args
@@ -285,15 +289,13 @@ tasks:
     silent: true
 
   test:e2e:
-    desc: Runs end-to-end test on a live server
+    desc: Runs end-to-end tests on an isolated live server
     dir: frontend
     cmds:
-      - task: go:ci:with-frontend
+      - task: test:e2e:build-frontend
       - pnpm exec playwright install-deps
       - pnpm exec playwright install
-      # Wait for the server; compiling it takes longer when the Go cache is cold
-      - curl -fsS -o /dev/null --retry 90 --retry-delay 2 --retry-connrefused http://localhost:7745/api/v1/status
-      - TEST_SHUTDOWN_API_SERVER=true E2E_GARAGE_CONDITION_CATALOG=true E2E_BASE_URL=http://localhost:7745 pnpm exec playwright test -c ./test/playwright.config.ts {{ .CLI_ARGS }}
+      - sh ./test/run-playwright.sh {{ .CLI_ARGS }}
 
   test:e2e:passkeys:
     desc: Runs Chromium WebAuthn/passkey and MCP OAuth E2E tests against a dedicated non-demo server
