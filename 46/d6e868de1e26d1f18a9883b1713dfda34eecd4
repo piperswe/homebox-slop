@@ -1,0 +1,65 @@
+backend/internal/core/services/service_garage_recovery_test.go
+  s_8a22bf3a7d1e58::t_80d9a43c52ff8a 72,82
+backend/internal/data/repo/repo_schedule_status.go
+  s_8a22bf3a7d1e58::t_81a1b1b81e32a1 6,258-265,267-288,301-310,313-318,324-326,329,334-337,344-345,347-349,352,365-370,374-386,388,391-393,399-401,409-410,413-421,424-430,433-434,436-440,446-447,449-451
+backend/internal/core/services/service_garage_multiyear_test.go
+  s_8a22bf3a7d1e58::t_b8d44776345473 326-330
+  s_8a22bf3a7d1e58::t_d746c7572b82d1 4,6,9,14,59-74,76-78,83-105,107-109,136-156,158-177
+  s_8a22bf3a7d1e58::t_2b39606eb8065b 229
+  s_8a22bf3a7d1e58::t_e13298bbadfd1a 45,323
+  s_8a22bf3a7d1e58::t_5917801359e4c5 44,189,198,201,208,322,406-409
+  s_8a22bf3a7d1e58::t_0d04f503bf919d 157,213,410-414
+  s_8a22bf3a7d1e58::t_0792cec3c1282b 419,423-424,433-434
+  s_8a22bf3a7d1e58::t_1a5ae92038df93 193-197,206,209,212,418,422,429-432,435-440
+  s_8a22bf3a7d1e58::t_45fe7634bc09d8 360-361,370
+  s_8a22bf3a7d1e58::t_1c8249827f6486 48,357-359,367-369,374-383
+  s_8a22bf3a7d1e58::t_27903ffd169b75 47,57,178,214-228,230-232,331-338,390
+  s_8a22bf3a7d1e58::t_32144b9d8c87b5 49-51,106,110-135
+  s_8a22bf3a7d1e58::t_435f2f1343fd22 46,389
+  s_8a22bf3a7d1e58::t_6c810280876dde 179
+.github/scripts/upgrade-test/garage-history.py
+  s_8a22bf3a7d1e58::t_1346ae464cf837 27
+docs/superpowers/plans/garage-m13-verification.md
+  s_8a22bf3a7d1e58::t_2d258e89e6e8f0 7,9-14,16,18,20,22,24,26,28-43,56,77
+  s_8a22bf3a7d1e58::t_acf42bd55d677e 96-114
+backend/internal/core/services/service_garage_classics_release_test.go
+  s_8a22bf3a7d1e58::t_09472c14c7ac8c 60,137-139,149,151
+  s_8a22bf3a7d1e58::t_a1366813ab31b7 1-4,6-12,15,17-19,32-48,50-58,61-64,67-86,162-174,179-194,197,199,357
+  s_8a22bf3a7d1e58::t_0c4f015b6251da 5,14,16,28
+  s_8a22bf3a7d1e58::t_8e8286bca35bf7 396-397,402-408,410-421,423-432
+  s_8a22bf3a7d1e58::t_2a42619cf0a960 13
+  s_8a22bf3a7d1e58::t_5c89a78e3c983d 150,206-207,209-225
+  s_8a22bf3a7d1e58::t_2b39606eb8065b 433-442,444-445,447-449,451-455,457-469,471-514
+  s_8a22bf3a7d1e58::t_9c1871832fe02f 258-264
+  s_8a22bf3a7d1e58::t_43ab0a662cf611 49,59,65,87-136,140-148,152-161,175-178
+  s_8a22bf3a7d1e58::t_739d39cfe35dd9 31,66,290,398-401,409,422,450,456,470
+  s_8a22bf3a7d1e58::t_90ffc1bc1488b9 443,446
+  s_8a22bf3a7d1e58::t_d8f3bd34a553c0 358-395
+  s_8a22bf3a7d1e58::t_28fc0b035f6611 20-27,29-30,226-257,265-289,291-356
+  s_8a22bf3a7d1e58::t_6121ef8b13d0af 195-196,198,200-205
+  s_8a22bf3a7d1e58::t_c382a71369bfc4 208
+docs/src/content/docs/en/advanced/garage-operations.mdx
+  s_8a22bf3a7d1e58::t_f5993d41cfffb9 13
+backend/internal/core/services/service_garage_performance_test.go
+  s_8a22bf3a7d1e58::t_b6f4507a0b8da1 254-259
+  s_8a22bf3a7d1e58::t_bed28c1ea6d1d9 184-190,207-209,211-213,217,222-223,225,232,240,264,269,277-279,294-303
+  s_8a22bf3a7d1e58::t_41317e9e4944f9 226-229,281-285,287-291
+  s_8a22bf3a7d1e58::t_3b3f5447d31d48 4,99-102,107-114
+  s_8a22bf3a7d1e58::t_fe673e1335e2f9 304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46d6e868de1e26d1f18a9883b1713dfda34eecd4",
+  "prompts": {},
+  "sessions": {
+    "s_8a22bf3a7d1e58": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1eb-e095-72c0-b392-db1fd83121f4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
