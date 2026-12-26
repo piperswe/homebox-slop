@@ -122,10 +122,13 @@ func (b *mcpBrowser) consentNonce(sessionToken string) string {
 	return meta.ConsentNonce
 }
 
-func (b *mcpBrowser) consent(sessionToken string) *httptest.ResponseRecorder {
-	nonce := b.consentNonce(sessionToken)
+func (b *mcpBrowser) consent(sessionToken string, scopes ...string) *httptest.ResponseRecorder {
+	body := map[string]any{"request": b.handle, "consentNonce": b.consentNonce(sessionToken)}
+	if len(scopes) > 0 {
+		body["scopes"] = scopes
+	}
 	return mcpJSON(b.r, http.MethodPost, "/mcp/oauth/consent",
-		map[string]any{"request": b.handle, "consentNonce": nonce},
+		body,
 		b.origin,
 		append(sessionCookies(sessionToken), b.cookies...)...)
 }

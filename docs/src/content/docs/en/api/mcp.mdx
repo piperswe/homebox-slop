@@ -18,6 +18,45 @@ Homebox embeds a native [Model Context Protocol (MCP)](https://modelcontextproto
   - `max_inline_attachment_bytes` (default `20971520` / 20 MiB): inline byte cap for `attachments_get`.
   - `rate_limit_enabled` (default `false`), `rate_limit_rpm` (default `120`), `rate_limit_burst` (default `30`): optional per-user/IP token-bucket throttle returning structured `rate_limited` errors with `retryAfterSeconds`.
 
+## Inventory skills
+
+Homebox includes ten [MCP Skills](https://skills.extensions.modelcontextprotocol.io/) for common inventory tasks. A skill gives a compatible assistant instructions, a worked tool call and a shared reference. Loading one does not run tools or grant permission to change inventory.
+
+| Skill | Example request |
+| --- | --- |
+| `inventory-intake` | Catalog this camera from the receipt and three photos. Check if I already own it. |
+| `inventory-enrichment` | Identify these receivers from their labels and find matching service manuals. |
+| `inventory-audit` | Which workshop items lack a photo or serial number? |
+| `inventory-valuation` | Estimate the resale value of these speakers from comparable sales. |
+| `inventory-search` | Where is the remote that belongs to the living room TV? |
+| `inventory-reconciliation` | Check whether these records describe one radio and preview a merge. |
+| `inventory-organization` | Move the accessories to the drawer while keeping them in their kits. |
+| `inventory-maintenance` | What service is overdue and which warranties expire next month? |
+| `inventory-insurance` | Prepare a private evidence index and flag missing replacement quotes. |
+| `inventory-import` | Resume this spreadsheet import without duplicating rows. |
+
+### Discovery and compatibility
+
+Authenticated inventory readers can use the skills even in read-only mode and with MCP Apps disabled. OAuth grants need `inventory:read` or an inventory scope that includes it. Write and destructive tools retain their own permissions. Without them, the assistant can use reads to prepare proposals. External market research, document extraction and image interpretation depend on the host's capabilities.
+
+1. Check for `io.modelcontextprotocol/skills` under `capabilities.extensions` in `server/discover`. Homebox returns the complete catalog in one `skills/list` page. For one manifest, call `skills/get` with the exact entry URI, for example `skill://homebox/inventory-search/SKILL.md`.
+2. Read the files listed in the manifest via `resources/read`. The manifest includes the YAML frontmatter and the byte length and SHA-256 digest of both `SKILL.md` and `references/conventions.md`. A skill-aware host verifies those files before activation. Directory reads are unnecessary and unsupported.
+3. Clients without skill activation can browse the Markdown via `resources/list` and `resources/read`. For hosts that package skills locally, run `task mcp-skills:export` from the repository root. This replaces the generated `build/skills` directory with ten self-contained folders. Copy the desired folders into the plugin's skills directory and configure the Homebox MCP connection separately. The export contains no inventory or credentials.
+
+The Go binary embeds the sources under `backend/internal/mcp/skills`. Edit the shared `conventions.md` there and rebuild the server or rerun the export. No separate UI build is required for skills.
+
+### Maintenance
+
+| Tool | Mode | Purpose |
+| --- | --- | --- |
+| `maintenance_query` | read | List the group's entries by `status` (`scheduled`, `completed` or default `both`). Use one-based `page` and `pageSize` (default 50, maximum 500) until `hasMore` is false. |
+| `items_maintenance_list` | read | Fetch one item's history by item `id`. |
+| `items_maintenance_create` | write | Add an entry with item `id`, name and a scheduled or completed date. |
+| `items_maintenance_complete` | write | Record an actual `completedDate` (YYYY-MM-DD through today UTC) by **entry** `id`. Preserves the original schedule, cost and notes. |
+| `items_maintenance_delete` | destructive | Delete an entry by entry `id`. |
+
+Collect all pages before completing entries because the scheduled set shrinks. Results include archived items and sort by scheduled date, undated last, then entry ID. Check `itemID` against the item details. The scheduled filter includes entries with future completion dates. Completion only fills an empty date and returns a conflict with the recorded date if one already exists. On older servers, a separately created completed entry leaves an existing schedule open.
+
 ## Valuation Semantics
 
 Consistent with Homebox's data model, **`purchasePrice` and `estimatedMarketValue` represent the whole record** (not per-unit) when `quantity > 1`. `null` (no estimate) is strictly distinguished from `0` (explicitly valued at zero).
@@ -89,7 +128,7 @@ All write bulk tools enforce `max_bulk_action_items`, support `dryRun`, and retu
 ## Example Workflow
 
 ```json
-// 1. Discover items missing manufacturer or market valuation
+// 1. Discover items missing both manufacturer and market valuation
 {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"inventory_query","arguments":{"isLocation":false,"missingFields":["manufacturer","estimatedMarketValue"],"view":"summary"}}}
 
 // 2. Read original photo bytes
