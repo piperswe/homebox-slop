@@ -1,0 +1,21 @@
+Taskfile.yml
+  s_99f8ac37aa17c2::t_d84d1a3b5f0804 114-127,292,295,298
+frontend/test/run-playwright.sh
+  s_99f8ac37aa17c2::t_d84d1a3b5f0804 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "66590d3caa33dfb6dcc1f9c56f33053f04e736a1",
+  "prompts": {},
+  "sessions": {
+    "s_99f8ac37aa17c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ad-f64d-78d1-a725-062332c31a09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
