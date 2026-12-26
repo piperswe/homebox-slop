@@ -23,6 +23,7 @@
   const { t } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
+  const route = useRoute();
   const { tenant, session, readOnly } = useGarageContext();
   const owner = session.value;
   const current = computed(
@@ -41,6 +42,14 @@
 
   function key(ref: GarageServiceOccurrenceKey) {
     return [ref.revisionId, ref.anchorId, ref.slot, ref.contextId, ref.phase, ref.session].join("/");
+  }
+
+  function completeLocation(appointment: string) {
+    const path = `/item/${props.itemId}/maintenance`;
+    if (route.path === path) {
+      return { path, query: { ...route.query, appointment }, hash: route.hash };
+    }
+    return { path, query: { appointment } };
   }
 
   const candidates = computed(() =>
@@ -297,12 +306,7 @@
           </div>
           <div v-if="row.state === 'pending' && canWrite" class="flex flex-wrap gap-2">
             <Button v-if="!projectionLimited" as-child size="sm">
-              <NuxtLink
-                :to="{
-                  path: `/item/${itemId}/maintenance`,
-                  query: { appointment: row.id },
-                }"
-              >
+              <NuxtLink :to="completeLocation(row.id)">
                 {{ t("maintenance.list.complete") }}
               </NuxtLink>
             </Button>
