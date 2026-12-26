@@ -1718,6 +1718,7 @@ export interface EntityUpdate {
   estimatedMarketValueJustification: string;
   fields: EntityFieldData[];
   garageSaleIncludes?: RetainedInstallation[] | null;
+  garageSaleKeeps?: RetainedComponent[] | null;
   id: string;
   insured: boolean;
   /** Warranty */
@@ -1988,6 +1989,7 @@ export interface InstallationView {
   roleName?: string | null;
   start: GarageUsagePoint;
   startReadings: InstallationReadingInput[];
+  undoActionId?: string | null;
   voided: boolean;
 }
 
@@ -2340,6 +2342,11 @@ export interface ReconcileServiceInput {
   requestKey: string;
 }
 
+export interface RetainedComponent {
+  partId: string;
+  revision: number;
+}
+
 export interface RetainedInstallation {
   id: string;
   revision: number;
@@ -2459,6 +2466,7 @@ export interface ServiceOperation {
 }
 
 export interface ServicePartAction {
+  adapterId?: string | null;
   expectedRevision: number;
   installationId?: string | null;
   kind: GarageInstallationActionKind;

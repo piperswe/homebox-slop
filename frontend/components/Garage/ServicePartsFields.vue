@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import FitmentReadings from "~/components/Garage/FitmentReadings.vue";
   import {
     GarageInstallationActionKind as FitAction,
     type EntitySummary,
@@ -8,7 +9,7 @@
   } from "~/lib/api/types/data-contracts";
   import type { ServiceLineDraft } from "~/lib/garage-service";
 
-  const props = defineProps<{ tenant: string; itemId: string; allowFit: boolean; current: boolean }>();
+  const props = defineProps<{ tenant: string; itemId: string; day: string; allowFit: boolean; current: boolean }>();
   const line = defineModel<ServiceLineDraft>({ required: true });
   const { t } = useI18n();
   const api = useUserApi();
@@ -20,28 +21,44 @@
   let searchVersion = 0;
 
   const existingParts = computed(() => items.value.filter(item => item.quantity === 1 && item.id !== props.itemId));
-  const active = computed(() =>
-    installed.value.filter(
-      item => item.hostId === props.itemId && !item.end && !item.voided && (item.roleId ?? "") === line.value.roleId
-    )
-  );
+  const active = computed(() => installed.value.filter(item => (item.roleId ?? "") === line.value.roleId));
 
   watch(
-    [query, expanded, () => props.current, () => props.itemId],
-    async ([text, open, allowed, itemId]) => {
+    [query, expanded, () => props.current, () => props.itemId, () => props.tenant],
+    async ([text, open, allowed, item, tenant], previous) => {
       const version = ++searchVersion;
+      if (item !== previous?.[3] || tenant !== previous?.[4]) items.value = [];
       if (!open || !allowed) return;
       loading.value = true;
-      const [inventory, history] = await Promise.all([
-        api.items.getAll({ q: text, pageSize: 40, isLocation: false, live: 1 }, props.tenant),
-        props.allowFit ? api.garage.installations(props.tenant, itemId) : null,
-      ]);
+      const inventory = await api.items.getAll({ q: text, pageSize: 40, isLocation: false, live: 1 }, tenant);
       if (version !== searchVersion || !props.current) return;
       loading.value = false;
       if (!inventory.error) items.value = inventory.data.items.filter(item => !item.archived);
-      if (history && !history.error) installed.value = history.data.installations;
     },
     { immediate: true }
+  );
+
+  watch(
+    [expanded, () => props.current, () => props.itemId, () => props.tenant, () => props.allowFit],
+    async ([open, allowed, item, tenant, allowFit], _, onCleanup) => {
+      installed.value = [];
+      if (!open || !allowed || !allowFit) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const matches: InstallationView[] = [];
+      let cursor: string | null | undefined;
+      do {
+        const page = await garageRequest(
+          api.garage.installations(tenant, item, cursor, controller.signal),
+          controller.signal
+        );
+        if (!page || page.error || !props.current || props.tenant !== tenant || props.itemId !== item) return;
+        matches.push(...page.data.installations.filter(row => row.hostId === item && !row.end && !row.voided));
+        cursor = page.data.nextCursor;
+      } while (cursor);
+      installed.value = matches;
+    },
+    { immediate: true, flush: "sync" }
   );
 
   function addStock() {
@@ -78,6 +95,7 @@
     action.kind = type === "remove" ? FitAction.RemovePart : FitAction.FitPart;
     action.newPart = type === "create" ? { name: "", manufacturer: "", modelNumber: "", serialNumber: "" } : undefined;
     action.partId = undefined;
+    action.adapterId = undefined;
     action.installationId = undefined;
     action.expectedRevision = 0;
   }
@@ -173,6 +191,21 @@
           <option v-for="item in active" :key="item.id" :value="item.id">{{ item.partName }}</option>
         </select>
       </label>
+      <label v-if="action.kind === FitAction.FitPart" class="grid gap-1 text-sm">
+        {{ t("garage_parts.adapter") }}
+        <select v-model="action.adapterId" class="rounded-md border bg-background p-2">
+          <option :value="undefined">{{ t("service_log.choose") }}</option>
+          <option
+            v-if="action.adapterId && !existingParts.some(row => row.id === action.adapterId)"
+            :value="action.adapterId"
+          >
+            {{ action.adapterId }}
+          </option>
+          <option v-for="item in existingParts.filter(row => row.id !== action.partId)" :key="item.id" :value="item.id">
+            {{ item.name }}
+          </option>
+        </select>
+      </label>
       <label class="grid gap-1 text-sm"
         >{{ t("garage_parts.event_order") }}
         <input
@@ -184,6 +217,19 @@
           required
         />
       </label>
+      <label class="grid gap-1 text-sm">
+        {{ t("garage_parts.time") }}
+        <input v-model="action.time" type="time" class="rounded-md border bg-background p-2" />
+      </label>
+      <FitmentReadings
+        v-if="current && day && action.readings"
+        v-model="action.readings"
+        :tenant="tenant"
+        :host-id="itemId"
+        :day="day"
+        :time="action.time"
+        :label="t(action.kind === FitAction.FitPart ? 'garage_parts.fit_readings' : 'garage_parts.remove_readings')"
+      />
       <Button type="button" size="sm" variant="ghost" @click="line.partActions?.splice(index, 1)">{{
         t("garage_parts.clear_action")
       }}</Button>

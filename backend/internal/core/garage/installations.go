@@ -3,6 +3,7 @@ package garage
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/google/uuid"
@@ -48,6 +49,7 @@ type installationSlot struct {
 func ValidateInstallations(installations []Installation, today string) error {
 	boundaries := make([]installationBoundary, 0, len(installations)*2)
 	ids := make(map[uuid.UUID]struct{}, len(installations))
+	assemblyParts := make(map[uuid.UUID]bool)
 	for _, installed := range installations {
 		if err := validateInstallation(installed, today); err != nil {
 			return err
@@ -59,6 +61,7 @@ func ValidateInstallations(installations []Installation, today string) error {
 		if installed.Voided {
 			continue
 		}
+		assemblyParts[installed.PartID] = true
 		boundaries = append(boundaries, installationBoundary{installed, installed.Start, true})
 		if installed.End != nil {
 			boundaries = append(boundaries, installationBoundary{installed, *installed.End, false})
@@ -67,13 +70,24 @@ func ValidateInstallations(installations []Installation, today string) error {
 	slices.SortFunc(boundaries, compareInstallationBoundaries)
 	active := make(map[uuid.UUID]Installation)
 	occupied := make(map[installationSlot]uuid.UUID)
-	var lastTimed UsagePoint
+	partClocks := make(map[uuid.UUID]UsagePoint)
+	slotClocks := make(map[installationSlot]UsagePoint)
 	for _, boundary := range boundaries {
-		if err := validateClock(&lastTimed, boundary.at); err != nil {
-			return fmt.Errorf("%w: local times disagree with installation event order", ErrInstallationInput)
-		}
 		installed := boundary.installation
 		slot := installationSlot{installed.HostID, installed.PositionID}
+		if err := validateInstallationClock(partClocks, installed.PartID, boundary.at); err != nil {
+			return err
+		}
+		if installed.PositionID != uuid.Nil {
+			if err := validateInstallationClock(slotClocks, slot, boundary.at); err != nil {
+				return err
+			}
+		}
+		for host := installed.HostID; assemblyParts[host]; host = active[host].HostID {
+			if err := validateInstallationClock(partClocks, host, boundary.at); err != nil {
+				return err
+			}
+		}
 		if !boundary.opening {
 			delete(active, installed.PartID)
 			delete(occupied, slot)
@@ -95,6 +109,15 @@ func ValidateInstallations(installations []Installation, today string) error {
 			occupied[slot] = installed.PartID
 		}
 	}
+	return nil
+}
+
+func validateInstallationClock[K comparable](clocks map[K]UsagePoint, key K, at UsagePoint) error {
+	last := clocks[key]
+	if err := validateClock(&last, at); err != nil {
+		return fmt.Errorf("%w: local times disagree with installation event order", ErrInstallationInput)
+	}
+	clocks[key] = last
 	return nil
 }
 
@@ -257,7 +280,7 @@ func PlanInstallationUndo(timeline []Installation, original []InstallationRevisi
 	changes := make([]InstallationRevision, 0, len(original))
 	for _, change := range original {
 		current, ok := findInstallation(timeline, change.After.ID)
-		if !ok || current.Revision != change.After.Revision || current.Voided {
+		if !ok || !sameInstallationState(current, change.After) || current.Voided {
 			return nil, fmt.Errorf("%w: the action was already corrected or has dependent changes", ErrInstallationConflict)
 		}
 		reversed := current
@@ -270,6 +293,13 @@ func PlanInstallationUndo(timeline []Installation, original []InstallationRevisi
 		changes = append(changes, InstallationRevision{Before: &current, After: reversed})
 	}
 	return validateInstallationChanges(timeline, changes, today)
+}
+
+// Compare the recorded relationship and evidence across revisions.
+func sameInstallationState(a, b Installation) bool {
+	return a.ID == b.ID && a.PartID == b.PartID && a.HostID == b.HostID && a.PositionID == b.PositionID &&
+		a.Start == b.Start && (a.End == nil && b.End == nil || a.End != nil && b.End != nil && *a.End == *b.End) &&
+		a.Observed == b.Observed && a.Voided == b.Voided && maps.Equal(a.StartReadings, b.StartReadings) && maps.Equal(a.EndReadings, b.EndReadings)
 }
 
 func findInstallation(timeline []Installation, id uuid.UUID) (Installation, bool) {

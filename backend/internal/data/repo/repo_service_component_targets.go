@@ -79,7 +79,7 @@ func (r *GarageRepository) ComponentWork(ctx context.Context, gid, part, cursor 
 	return page, nil
 }
 
-func writeServiceComponentTarget(ctx context.Context, tx *ent.Tx, gid, host uuid.UUID, line *ent.ServiceLine, target ServiceComponentTarget, day string, now time.Time) error {
+func writeServiceComponentTarget(ctx context.Context, tx *ent.Tx, gid, host uuid.UUID, line *ent.ServiceLine, target ServiceComponentTarget, first, last string, now time.Time) error {
 	current, err := tx.GarageServiceComponent.Query().Where(garageservicecomponent.LineID(line.ID), garageservicecomponent.GroupID(gid)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return err
@@ -89,7 +89,7 @@ func writeServiceComponentTarget(ctx context.Context, tx *ent.Tx, gid, host uuid
 			return fmt.Errorf("%w: create a replacement line when changing the physical component target", ErrServiceRevision)
 		}
 		if target.InstallationID != nil {
-			return checkComponentTargetInstallation(ctx, tx.Client(), gid, host, day, line.RoleID, target)
+			return checkComponentTargetInstallation(ctx, tx.Client(), gid, host, first, last, line.RoleID, target)
 		}
 		return nil
 	}
@@ -100,14 +100,19 @@ func writeServiceComponentTarget(ctx context.Context, tx *ent.Tx, gid, host uuid
 		if target.PartID != host {
 			return fmt.Errorf("%w: choose the installation recorded for this component", garage.ErrInstallationInput)
 		}
-	} else if err := checkComponentTargetInstallation(ctx, tx.Client(), gid, host, day, line.RoleID, target); err != nil {
-		return err
+	} else {
+		if first == "" || first != last {
+			return fmt.Errorf("%w: an exact service day is required to select a physical installation", garage.ErrInstallationInput)
+		}
+		if err := checkComponentTargetInstallation(ctx, tx.Client(), gid, host, first, last, line.RoleID, target); err != nil {
+			return err
+		}
 	}
 	return tx.GarageServiceComponent.Create().SetGroupID(gid).SetLineID(line.ID).SetPartID(target.PartID).
 		SetNillableInstallationID(target.InstallationID).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
 }
 
-func checkComponentTargetInstallation(ctx context.Context, db *ent.Client, gid, host uuid.UUID, day string, role *uuid.UUID, target ServiceComponentTarget) error {
+func checkComponentTargetInstallation(ctx context.Context, db *ent.Client, gid, host uuid.UUID, first, last string, role *uuid.UUID, target ServiceComponentTarget) error {
 	row, err := db.GarageInstallation.Query().Where(garageinstallation.ID(*target.InstallationID), garageinstallation.GroupID(gid),
 		garageinstallation.HostID(host), garageinstallation.PartID(target.PartID)).WithRevisions(func(q *ent.GarageInstallationRevisionQuery) {
 		q.Where(garageinstallationrevision.Current(true), garageinstallationrevision.Voided(false))
@@ -119,7 +124,7 @@ func checkComponentTargetInstallation(ctx context.Context, db *ent.Client, gid, 
 		return garage.ErrInstallationConflict
 	}
 	rev := row.Edges.Revisions[0]
-	if !sameRole(role, rev.RoleID) || day < rev.StartDate || (rev.EndDate != "" && day > rev.EndDate) {
+	if !sameRole(role, rev.RoleID) || !installationOverlapsDates(rev.StartDate, rev.EndDate, first, last) {
 		return fmt.Errorf("%w: choose a matching installation on the service date", garage.ErrInstallationConflict)
 	}
 	return nil
@@ -145,14 +150,14 @@ func populateComponentTargets(ctx context.Context, db *ent.Client, gid uuid.UUID
 	return nil
 }
 
-func checkComponentServiceDates(ctx context.Context, db *ent.Client, gid, host uuid.UUID, day string, filters ...predicate.ServiceLine) error {
+func checkComponentServiceDates(ctx context.Context, db *ent.Client, gid, host uuid.UUID, first, last string, filters ...predicate.ServiceLine) error {
 	rows, err := db.GarageServiceComponent.Query().Where(garageservicecomponent.GroupID(gid),
 		garageservicecomponent.InstallationIDNotNil(), garageservicecomponent.HasLineWith(filters...)).WithLine().All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range rows {
-		if err := checkComponentTargetInstallation(ctx, db, gid, host, day, row.Edges.Line.RoleID, ServiceComponentTarget{
+		if err := checkComponentTargetInstallation(ctx, db, gid, host, first, last, row.Edges.Line.RoleID, ServiceComponentTarget{
 			PartID: row.PartID, InstallationID: row.InstallationID,
 		}); err != nil {
 			return err
@@ -175,15 +180,22 @@ func checkComponentInstallations(ctx context.Context, db *ent.Client, gid uuid.U
 		if !exists || state.Voided || !sameRole(line.RoleID, state.RoleID) {
 			return fmt.Errorf("%w: this installation is the recorded target of other service work", garage.ErrInstallationConflict)
 		}
+		end := ""
+		if state.End != nil {
+			end = state.End.Date
+		}
 		if visit := line.Edges.Visit; visit != nil {
 			day := types.DateFromDBTime(visit.Edges.Entry.Date).String()
-			if day < state.Start.Date || (state.End != nil && day > state.End.Date) {
+			if !installationOverlapsDates(state.Start.Date, end, day, day) {
 				return fmt.Errorf("%w: the new fitment dates exclude a linked service operation", garage.ErrInstallationConflict)
 			}
-		} else if h := line.Edges.HistoricalEvent; h != nil && h.DateFrom != "" &&
-			(h.DateTo < state.Start.Date || (state.End != nil && h.DateFrom > state.End.Date)) {
+		} else if h := line.Edges.HistoricalEvent; h != nil && !installationOverlapsDates(state.Start.Date, end, h.DateFrom, h.DateTo) {
 			return fmt.Errorf("%w: the new fitment dates exclude a linked historical service operation", garage.ErrInstallationConflict)
 		}
 	}
 	return nil
+}
+
+func installationOverlapsDates(start, end, first, last string) bool {
+	return first == "" || (last >= start && (end == "" || first <= end))
 }

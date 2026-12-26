@@ -94,14 +94,12 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	if err := stock.apply(ctx, tx, gid, now); err != nil {
 		return uuid.Nil, err
 	}
-	if in.Precision == "day" {
-		var effects serviceVisitEffects
-		if err := effects.addParts(ctx, tx, gid, itemID, p, in.DateFrom, in.Lines, now); err != nil {
-			return uuid.Nil, err
-		}
-		if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.DateFrom, p.lines()); err != nil {
-			return uuid.Nil, err
-		}
+	var effects serviceVisitEffects
+	if err := effects.addParts(ctx, tx, gid, itemID, p, in.DateFrom, in.DateTo, in.Lines, now); err != nil {
+		return uuid.Nil, err
+	}
+	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.DateFrom, in.DateTo, p.lines()); err != nil {
+		return uuid.Nil, err
 	}
 	return id, writeServiceEvidence(ctx, tx, gid, p, in.Evidence)
 }
@@ -110,9 +108,6 @@ func validateHistoricalParts(in HistoricalServiceInput) error {
 	for _, line := range in.Lines {
 		if len(line.PartActions) != 0 {
 			return fmt.Errorf("%w: enter confirmed fitments with an exact service visit or as separate installation history", garage.ErrInstallationInput)
-		}
-		if line.PhysicalTarget != nil && in.Precision != "day" {
-			return fmt.Errorf("%w: an exact service day is required to select a physical installation", garage.ErrInstallationInput)
 		}
 	}
 	return nil
@@ -221,7 +216,7 @@ func (r *GarageRepository) ReconcileHistoricalService(ctx context.Context, tx *e
 	if err := checkInstallationLineBounds(ctx, tx.Client(), in.Date, in.Date, parent.lines()); err != nil {
 		return uuid.Nil, err
 	}
-	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.Date, parent.lines()); err != nil {
+	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.Date, in.Date, parent.lines()); err != nil {
 		return uuid.Nil, err
 	}
 	if _, err := tx.ServiceLine.Update().Where(parent.lines()).ClearHistoricalEventID().SetVisitID(visitID).Save(ctx); err != nil {

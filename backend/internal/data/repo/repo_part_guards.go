@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,7 +28,7 @@ import (
 
 var (
 	ErrPartsHistory = errors.New("this item has component or supply history; archive the item to preserve its references")
-	ErrPartsSale    = errors.New("review fitted components and confirm which parts are included in the sale")
+	ErrPartsSale    = errors.New("review fitted and retained components before recording the sale")
 )
 
 type RetainedInstallation struct {
@@ -35,7 +36,12 @@ type RetainedInstallation struct {
 	Revision int       `json:"revision"`
 }
 
-func checkPartsSale(ctx context.Context, db *ent.Client, gid, id uuid.UUID, sold time.Time, confirmed []RetainedInstallation) error {
+type RetainedComponent struct {
+	PartID   uuid.UUID `json:"partId"`
+	Revision int       `json:"revision"`
+}
+
+func checkPartsSale(ctx context.Context, db *ent.Client, gid, id uuid.UUID, sold time.Time, confirmed []RetainedInstallation, kept []RetainedComponent) error {
 	if !garage.HasInventoryDate(sold) {
 		return nil
 	}
@@ -56,6 +62,7 @@ func checkPartsSale(ctx context.Context, db *ent.Client, gid, id uuid.UUID, sold
 		return err
 	}
 	expected := make(map[uuid.UUID]int, len(confirmed))
+	included := make([]uuid.UUID, 0, len(confirmed))
 	for _, choice := range confirmed {
 		if choice.ID == uuid.Nil || choice.Revision < 1 || expected[choice.ID] != 0 {
 			return ErrPartsSale
@@ -77,9 +84,34 @@ func checkPartsSale(ctx context.Context, db *ent.Client, gid, id uuid.UUID, sold
 			return ErrPartsSale
 		}
 		delete(expected, mounted.ID)
+		included = append(included, mounted.PartID)
 	}
 	if len(expected) != 0 {
 		return ErrPartsSale
+	}
+	return checkKeptComponents(ctx, db, gid, id, included, kept)
+}
+
+func checkKeptComponents(ctx context.Context, db *ent.Client, gid, host uuid.UUID, included []uuid.UUID, kept []RetainedComponent) error {
+	components, err := db.GarageComponent.Query().Where(
+		garagecomponent.HasPartWith(entity.HasGroupWith(group.ID(gid))),
+		garagecomponent.Or(garagecomponent.OriginalHostID(host), garagecomponent.DesignatedHostID(host)),
+		garagecomponent.PartIDNotIn(included...),
+	).All(ctx)
+	if err != nil {
+		return err
+	}
+	if len(components) != len(kept) {
+		return ErrPartsSale
+	}
+	confirmed := make(map[uuid.UUID]int, len(kept))
+	for _, choice := range kept {
+		confirmed[choice.PartID] = choice.Revision
+	}
+	for _, component := range components {
+		if confirmed[component.PartID] != component.Revision {
+			return ErrPartsSale
+		}
 	}
 	return nil
 }
@@ -110,6 +142,14 @@ func countPartHistory(ctx context.Context, db *ent.Client, gid uuid.UUID, ids ..
 func hasSupplyHistory(ctx context.Context, db *ent.Client, gid uuid.UUID, ids ...uuid.UUID) (bool, error) {
 	return db.GarageStockMovement.Query().Where(garagestockmovement.GroupID(gid),
 		garagestockmovement.Or(garagestockmovement.ItemIDIn(ids...), garagestockmovement.PurchaseItemIDIn(ids...))).Exist(ctx)
+}
+
+func requirePhysicalItem(ctx context.Context, db *ent.Client, gid uuid.UUID, ids ...uuid.UUID) error {
+	tracked, err := hasSupplyHistory(ctx, db, gid, ids...)
+	if tracked {
+		return fmt.Errorf("%w: an item with supply movements cannot acquire single-item Garage history", garage.ErrStockConflict)
+	}
+	return err
 }
 
 func guardPartsItemDeletion(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filters []predicate.Entity) error {

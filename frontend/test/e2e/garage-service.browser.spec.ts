@@ -233,6 +233,128 @@ test("fits an inventory part and undoes the fit from the Garage component panel"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
+test("finds an installed service target and removal on the second history page", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request);
+  const host = await serviceFixtureItem(request, headers, "Paged service vehicle");
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Later-page fitted component", quantity: 1 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const part = await created.json();
+  const fit = await request.post("/api/v1/garage/installations", {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      changes: [{ kind: "fit", partId: part.id, hostId: host.id, at: { date: "2025-12-01", order: 1 } }],
+    },
+  });
+  expect(fit.ok(), await fit.text()).toBeTruthy();
+  const installation = (await fit.json()).changes[0];
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${host.id}`);
+  await expect(page.getByRole("link", { name: "Later-page fitted component" })).toBeVisible();
+  await page.getByRole("button", { name: "Log service visit" }).click();
+  await page.getByRole("button", { name: "Detailed mode" }).click();
+  await page.getByRole("button", { name: "Add operation" }).click();
+  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+
+  const cursor = crypto.randomUUID();
+  const closed = Array.from({ length: 30 }, () => ({
+    ...installation,
+    id: crypto.randomUUID(),
+    end: { date: "2025-12-02", order: 1 },
+  }));
+  let requests = 0;
+  await page.route(
+    url => url.pathname === `/api/v1/entities/${host.id}/installations`,
+    async route => {
+      requests++;
+      await route.fulfill({
+        json:
+          new URL(route.request().url()).searchParams.get("cursor") === cursor
+            ? { installations: [installation] }
+            : { installations: closed, nextCursor: cursor },
+      });
+    }
+  );
+  await page.getByText("Parts and supplies", { exact: true }).click();
+  const target = page.getByRole("combobox", { name: "Installed part serviced", exact: true });
+  await target.selectOption(installation.id);
+  await page.getByRole("button", { name: "Add fitment change" }).click();
+  await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("remove");
+  await page.getByRole("combobox", { name: "Part", exact: true }).selectOption(installation.id);
+  const inventory = page.waitForResponse(response => new URL(response.url()).searchParams.get("q") === "No matches");
+  await page.getByLabel("Search inventory", { exact: true }).fill("No matches");
+  await inventory;
+  await expect(target).toHaveValue(installation.id);
+  expect(requests).toBe(2);
+});
+
+test("records and corrects a fit with a confirmed host reading and adapter", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request);
+  const host = await serviceFixtureItem(request, headers, "Reading fixture vehicle");
+  const addItem = async (name: string) => {
+    const result = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1 } });
+    expect(result.ok(), await result.text()).toBeTruthy();
+    return (await result.json()).id as string;
+  };
+  const part = await addItem("Fixture amplifier");
+  const adapter = await addItem("Fixture wiring adapter");
+  const meters = `/api/v1/entities/${host.id}/meters`;
+  const meterResult = await request.post(meters, {
+    headers,
+    data: {
+      name: "Odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "mi",
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(meterResult.ok(), await meterResult.text()).toBeTruthy();
+  const meter = (await meterResult.json()).id as string;
+  const day = "2025-12-01";
+  const readingResult = await request.post(`${meters}/${meter}/readings`, {
+    headers,
+    data: { at: { date: day, time: "09:00", order: 1 }, rawValue: "1950", unit: "mi", requestKey: crypto.randomUUID() },
+  });
+  expect(readingResult.ok(), await readingResult.text()).toBeTruthy();
+  const reading = (await readingResult.json()).id as string;
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${host.id}`);
+  const panel = page.getByRole("region", { name: "Components", exact: true });
+  await panel.getByRole("button", { name: "Fit existing part", exact: true }).click();
+  await panel.getByRole("combobox", { name: "Part", exact: true }).selectOption(part);
+  await panel.getByRole("combobox", { name: "Adapter item", exact: true }).selectOption(adapter);
+  await panel.getByLabel("Event date", { exact: true }).fill(day);
+  await panel.getByLabel("Local time", { exact: true }).fill("09:00");
+  await panel.getByText("Fitment readings", { exact: true }).click();
+  await panel.getByRole("combobox", { name: "Host meter", exact: true }).selectOption(meter);
+  await panel.getByRole("combobox", { name: "Confirmed reading", exact: true }).selectOption(reading);
+  await panel.getByRole("button", { name: "Preview fitment", exact: true }).click();
+  await panel.getByRole("button", { name: "Record fitment", exact: true }).click();
+  await panel.getByRole("button", { name: "Correct fitment", exact: true }).click();
+  await expect(panel.getByRole("combobox", { name: "Adapter item", exact: true })).toHaveValue(adapter);
+  await panel.getByLabel("Same-day event order", { exact: true }).fill("2");
+  await panel.getByLabel("Correction reason", { exact: true }).fill("Corrected work order");
+  await panel.getByRole("button", { name: "Preview fitment", exact: true }).click();
+  await panel.getByRole("button", { name: "Record fitment", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Correct fitment", exact: true })).toBeVisible();
+
+  const history = await request.get(`/api/v1/entities/${host.id}/installations`, { headers });
+  expect(history.ok(), await history.text()).toBeTruthy();
+  expect((await history.json()).installations).toMatchObject([
+    {
+      partId: part,
+      adapterId: adapter,
+      start: { date: day, time: "09:00", order: 2 },
+      startReadings: [{ meterId: meter, readingId: reading }],
+    },
+  ]);
+});
+
 test("logs a detailed visit on a phone and opens the same visit from Maintenance", async ({ page, request }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 360, height: 740 });

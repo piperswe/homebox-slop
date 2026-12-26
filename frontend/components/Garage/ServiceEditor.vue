@@ -439,6 +439,7 @@
           v-model="lines"
           :group-id="groupId"
           :item-id="itemId"
+          :day="date"
           :price-lines="costKind !== 'unknown'"
           :operations="operations"
           :roles="roles"

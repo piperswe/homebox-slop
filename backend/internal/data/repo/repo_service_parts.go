@@ -21,6 +21,7 @@ type ServicePartAction struct {
 	PartID           *uuid.UUID                    `json:"partId,omitempty"         extensions:"x-nullable,x-omitempty"`
 	NewPart          *NewServicePart               `json:"newPart,omitempty"        extensions:"x-nullable,x-omitempty"`
 	InstallationID   *uuid.UUID                    `json:"installationId,omitempty" extensions:"x-nullable,x-omitempty"`
+	AdapterID        *uuid.UUID                    `json:"adapterId,omitempty"      extensions:"x-nullable,x-omitempty"`
 	ExpectedRevision int                           `json:"expectedRevision"`
 	Time             string                        `json:"time"`
 	Order            int                           `json:"order"`
@@ -35,11 +36,17 @@ type NewServicePart struct {
 }
 
 type serviceVisitEffects struct {
-	stock stockEdit
-	parts []InstallationChangeInput
+	stock    stockEdit
+	parts    []InstallationChangeInput
+	settings ServicePartSettings
 }
 
-func (effects *serviceVisitEffects) addParts(ctx context.Context, tx *ent.Tx, gid, host uuid.UUID, parent serviceParent, day string, inputs []ServiceLineInput, now time.Time) error {
+type ServicePartSettings struct {
+	Actor                string
+	AutoIncrementAssetID bool
+}
+
+func (effects *serviceVisitEffects) addParts(ctx context.Context, tx *ent.Tx, gid, host uuid.UUID, parent serviceParent, first, last string, inputs []ServiceLineInput, now time.Time) error {
 	for i, input := range inputs {
 		if len(input.PartActions) == 0 && input.PhysicalTarget == nil {
 			continue
@@ -52,12 +59,12 @@ func (effects *serviceVisitEffects) addParts(ctx context.Context, tx *ent.Tx, gi
 			return err
 		}
 		if input.PhysicalTarget != nil {
-			if err := writeServiceComponentTarget(ctx, tx, gid, host, line, *input.PhysicalTarget, day, now); err != nil {
+			if err := writeServiceComponentTarget(ctx, tx, gid, host, line, *input.PhysicalTarget, first, last, now); err != nil {
 				return err
 			}
 		}
 		for _, action := range input.PartActions {
-			change, err := serviceMountChange(ctx, tx, gid, host, day, line, action)
+			change, err := effects.serviceMountChange(ctx, tx, gid, host, first, line, action)
 			if err != nil {
 				return err
 			}
@@ -67,7 +74,7 @@ func (effects *serviceVisitEffects) addParts(ctx context.Context, tx *ent.Tx, gi
 	return nil
 }
 
-func serviceMountChange(ctx context.Context, tx *ent.Tx, gid, host uuid.UUID, day string, line *ent.ServiceLine, action ServicePartAction) (InstallationChangeInput, error) {
+func (effects *serviceVisitEffects) serviceMountChange(ctx context.Context, tx *ent.Tx, gid, host uuid.UUID, day string, line *ent.ServiceLine, action ServicePartAction) (InstallationChangeInput, error) {
 	change := InstallationChangeInput{Kind: action.Kind, PartID: optionalID(action.PartID), InstallationID: action.InstallationID,
 		ExpectedRevision: action.ExpectedRevision, At: garage.UsagePoint{Date: day, Time: action.Time, Order: action.Order}}
 	switch action.Kind {
@@ -76,16 +83,17 @@ func serviceMountChange(ctx context.Context, tx *ent.Tx, gid, host uuid.UUID, da
 			return change, fmt.Errorf("%w: select an existing part or create a new part", garage.ErrInstallationInput)
 		}
 		if action.NewPart != nil {
-			id, err := createPartFromService(ctx, tx, gid, *action.NewPart)
+			id, err := createPartFromService(ctx, tx, gid, *action.NewPart, effects.settings.AutoIncrementAssetID)
 			if err != nil {
 				return change, err
 			}
 			change.PartID = id
 		}
 		change.HostID, change.RoleID = &host, line.RoleID
+		change.AdapterID = action.AdapterID
 		change.FitLineID, change.FitReadings = &line.ID, action.Readings
 	case garage.RemovePart:
-		if action.NewPart != nil {
+		if action.NewPart != nil || action.AdapterID != nil {
 			return change, fmt.Errorf("%w: choose an existing installation to remove", garage.ErrInstallationInput)
 		}
 		change.RemovalLineID, change.RemovalReadings = &line.ID, action.Readings
@@ -95,7 +103,7 @@ func serviceMountChange(ctx context.Context, tx *ent.Tx, gid, host uuid.UUID, da
 	return change, nil
 }
 
-func createPartFromService(ctx context.Context, tx *ent.Tx, gid uuid.UUID, part NewServicePart) (uuid.UUID, error) {
+func createPartFromService(ctx context.Context, tx *ent.Tx, gid uuid.UUID, part NewServicePart, autoIncrement bool) (uuid.UUID, error) {
 	part.Name = strings.TrimSpace(part.Name)
 	if !garage.ServiceText(part.Name, 255, true) || !garage.ServiceText(part.Manufacturer, 255, false) ||
 		!garage.ServiceText(part.ModelNumber, 255, false) || !garage.ServiceText(part.SerialNumber, 255, false) {
@@ -106,8 +114,17 @@ func createPartFromService(ctx context.Context, tx *ent.Tx, gid uuid.UUID, part 
 	if err != nil {
 		return uuid.Nil, err
 	}
-	item, err := tx.Entity.Create().SetGroupID(gid).SetEntityTypeID(itemType.ID).SetName(part.Name).SetQuantity(1).
-		SetManufacturer(part.Manufacturer).SetModelNumber(part.ModelNumber).SetSerialNumber(part.SerialNumber).Save(ctx)
+	create := tx.Entity.Create().SetGroupID(gid).SetEntityTypeID(itemType.ID).SetName(part.Name).SetQuantity(1).
+		SetManufacturer(part.Manufacturer).SetModelNumber(part.ModelNumber).SetSerialNumber(part.SerialNumber)
+	if autoIncrement {
+		entities := EntityRepository{db: tx.Client()}
+		highest, err := entities.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		create.SetAssetID(int64(highest) + 1)
+	}
+	item, err := create.Save(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -121,6 +138,6 @@ func (effects *serviceVisitEffects) apply(ctx context.Context, repo *GarageRepos
 	if len(effects.parts) == 0 {
 		return nil
 	}
-	_, err := repo.ApplyInstallation(ctx, tx, gid, "Collection member", InstallationCommandInput{Changes: effects.parts}, now)
+	_, err := repo.ApplyInstallation(ctx, tx, gid, effects.settings.Actor, InstallationCommandInput{Changes: effects.parts}, now)
 	return err
 }

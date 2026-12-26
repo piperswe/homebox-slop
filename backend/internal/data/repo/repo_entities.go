@@ -164,6 +164,7 @@ type (
 		SyncChildEntityLocations bool                   `json:"syncChildEntityLocations"`
 		ConfirmGarageResume      bool                   `json:"confirmGarageResume,omitempty" extensions:"x-nullable,x-omitempty"`
 		GarageSaleIncludes       []RetainedInstallation `json:"garageSaleIncludes,omitempty"  extensions:"x-nullable,x-omitempty"`
+		GarageSaleKeeps          []RetainedComponent    `json:"garageSaleKeeps,omitempty"     extensions:"x-nullable,x-omitempty"`
 		// Warranty
 		LifetimeWarranty         bool `json:"lifetimeWarranty"`
 		NotifyWarrantyExpiration bool `json:"notifyWarrantyExpiration"`
@@ -2110,7 +2111,7 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		return err
 	}
 	soldDate := data.SoldDate.Time()
-	if err := checkPartsSale(ctx, db, gid, data.ID, soldDate, data.GarageSaleIncludes); err != nil {
+	if err := checkPartsSale(ctx, db, gid, data.ID, soldDate, data.GarageSaleIncludes, data.GarageSaleKeeps); err != nil {
 		return err
 	}
 	if err := checkVehicleResume(ctx, db, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {

@@ -94,13 +94,6 @@ func (r *GarageRepository) SaveComponent(ctx context.Context, tx *ent.Tx, gid, p
 			return uuid.Nil, err
 		}
 	}
-	tracked, err := hasSupplyHistory(ctx, tx.Client(), gid, ids...)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	if tracked {
-		return uuid.Nil, fmt.Errorf("%w: tracked stock cannot become a physical component", garage.ErrInstallationConflict)
-	}
 	old, err := tx.GarageComponent.Query().Where(garagecomponent.PartID(part)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return uuid.Nil, err

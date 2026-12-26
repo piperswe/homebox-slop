@@ -10932,6 +10932,14 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "garageSaleKeeps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.RetainedComponent"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
                 },
@@ -11699,6 +11707,11 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.InstallationReadingInput"
                     }
+                },
+                "undoActionId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "voided": {
                     "type": "boolean"
@@ -12661,6 +12674,17 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.RetainedComponent": {
+            "type": "object",
+            "properties": {
+                "partId": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.RetainedInstallation": {
             "type": "object",
             "properties": {
@@ -13084,6 +13108,11 @@ const docTemplate = `{
         "repo.ServicePartAction": {
             "type": "object",
             "properties": {
+                "adapterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "expectedRevision": {
                     "type": "integer"
                 },

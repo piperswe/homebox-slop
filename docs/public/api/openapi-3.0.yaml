@@ -7383,6 +7383,12 @@ components:
             $ref: "#/components/schemas/repo.RetainedInstallation"
           x-omitempty: true
           nullable: true
+        garageSaleKeeps:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.RetainedComponent"
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         insured:
@@ -7935,6 +7941,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.InstallationReadingInput"
+        undoActionId:
+          type: string
+          x-omitempty: true
+          nullable: true
         voided:
           type: boolean
     repo.ItemAttachment:
@@ -8580,6 +8590,13 @@ components:
           nullable: true
         requestKey:
           type: string
+    repo.RetainedComponent:
+      type: object
+      properties:
+        partId:
+          type: string
+        revision:
+          type: integer
     repo.RetainedInstallation:
       type: object
       properties:
@@ -8874,6 +8891,10 @@ components:
     repo.ServicePartAction:
       type: object
       properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
         expectedRevision:
           type: integer
         installationId:

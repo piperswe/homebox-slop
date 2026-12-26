@@ -261,9 +261,9 @@
     if ((await confirmGarageResume(id, response)) && itemId.value === id) {
       response = await api.items.update(id, { ...payload, confirmGarageResume: true }).catch(() => null);
     }
-    const saleIncludes = await confirmGarageSale(id, String(payload.soldDate ?? ""), response);
-    if (saleIncludes && itemId.value === id) {
-      response = await api.items.update(id, { ...payload, garageSaleIncludes: saleIncludes }).catch(() => null);
+    const sale = await confirmGarageSale(id, String(payload.soldDate ?? ""), response);
+    if (sale && itemId.value === id) {
+      response = await api.items.update(id, { ...payload, ...sale }).catch(() => null);
     }
 
     saving.value = false;

@@ -2,6 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import ComponentDetails from "~/components/Garage/ComponentDetails.vue";
+  import FitmentReadings from "~/components/Garage/FitmentReadings.vue";
   import {
     GarageInstallationActionKind as FitAction,
     type ComponentView,
@@ -25,6 +26,7 @@
   const loading = ref(false);
   const today = ref("");
   const draft = ref<InstallationCommandInput>();
+  const original = ref<InstallationView>();
   const preview = ref<InstallationActionView>();
   const busy = ref(false);
   const query = ref("");
@@ -34,6 +36,8 @@
   const change = computed(() => draft.value?.changes?.[0]);
   const pickingPart = computed(() => change.value?.kind === FitAction.FitPart);
   const pickingHost = computed(() => change.value?.kind === FitAction.TransferPart);
+  const correcting = computed(() => change.value?.kind === FitAction.CorrectFit);
+  const fitting = computed(() => pickingPart.value || pickingHost.value || correcting.value);
 
   function stillCurrent(group: string, user: string, item: string) {
     return tenant.value === group && session.value === user && props.itemId === item && !readOnly.value;
@@ -86,19 +90,17 @@
   );
 
   watch(
-    [query, pickingPart, pickingHost],
-    async ([text, part, host], _, cleanup) => {
+    [query, fitting, () => props.itemId],
+    async ([text, activeForm], _, cleanup) => {
       const [group, user, item] = [tenant.value, session.value, props.itemId];
-      if (!group || !user || (!part && !host) || readOnly.value) return;
+      if (!group || !user || !activeForm || readOnly.value) return;
       let active = true;
       cleanup(() => {
         active = false;
       });
       const result = await api.items.getAll({ q: text, pageSize: 40, isLocation: false, live: 1 }, group);
       if (active && stillCurrent(group, user, item) && !result.error) {
-        candidates.value = result.data.items.filter(
-          row => row.quantity === 1 && !row.archived && row.id !== (part ? item : change.value?.partId)
-        );
+        candidates.value = result.data.items.filter(row => row.quantity === 1 && !row.archived);
       }
     },
     { immediate: true }
@@ -114,7 +116,7 @@
       cleanup(() => controller.abort());
       const result = await garageRequest(api.garage.equipmentRoles(group, host, controller.signal), controller.signal);
       if (result && stillCurrent(group, user, item) && !result.error)
-        roles.value = result.data.filter(role => !role.retired);
+        roles.value = result.data.filter(role => !role.retired || role.id === original.value?.roleId);
     }
   );
 
@@ -129,6 +131,8 @@
   function edit(kind: FitAction, row?: InstallationView) {
     query.value = "";
     error.value = "";
+    original.value = row;
+    const correction = kind === FitAction.CorrectFit && row;
     draft.value = {
       requestKey: crypto.randomUUID(),
       reason: "",
@@ -136,13 +140,18 @@
         {
           kind,
           partId: row?.partId ?? "",
-          hostId: kind === FitAction.FitPart ? props.itemId : undefined,
+          hostId: kind === FitAction.FitPart ? props.itemId : correction ? row.hostId : undefined,
           installationId: row?.id,
           expectedRevision: row?.revision ?? 0,
-          at: { date: today.value, order: 1 },
-          fitReadings: [],
-          removalReadings: [],
-          observed: false,
+          at: correction ? { ...row.start } : { date: today.value, order: 1 },
+          end: correction && row.end ? { ...row.end } : undefined,
+          roleId: correction ? row.roleId : undefined,
+          adapterId: correction ? row.adapterId : undefined,
+          fitLineId: correction ? row.fitLineId : undefined,
+          removalLineId: correction ? row.removeLineId : undefined,
+          fitReadings: correction ? [...row.startReadings] : [],
+          removalReadings: correction ? [...row.endReadings] : [],
+          observed: correction ? row.observed : false,
         },
       ],
     };
@@ -150,6 +159,12 @@
 
   function undo(actionId: string) {
     draft.value = { requestKey: crypto.randomUUID(), undoOfId: actionId, reason: "", changes: [] };
+  }
+
+  function setEnd(enabled: boolean) {
+    if (!change.value) return;
+    change.value.end = enabled ? { date: today.value, order: 1 } : undefined;
+    if (!enabled) change.value.removalReadings = [];
   }
 
   async function submit(predict: boolean) {
@@ -223,7 +238,10 @@
               @click="edit(FitAction.TransferPart, row)"
               >{{ t("garage_parts.transfer_part") }}</Button
             >
-            <Button v-if="row.actionId" type="button" size="sm" variant="ghost" @click="undo(row.actionId)">{{
+            <Button type="button" size="sm" variant="ghost" @click="edit(FitAction.CorrectFit, row)">{{
+              t("garage_parts.correct_fitment")
+            }}</Button>
+            <Button v-if="row.undoActionId" type="button" size="sm" variant="ghost" @click="undo(row.undoActionId)">{{
               t("garage_parts.undo")
             }}</Button>
           </template>
@@ -252,14 +270,20 @@
     <form v-if="draft" class="grid gap-3 rounded border p-3" @submit.prevent="submit(!preview)">
       <fieldset :disabled="busy" class="grid gap-3 sm:grid-cols-2">
         <template v-if="change">
-          <label v-if="pickingPart || pickingHost" class="grid gap-1 sm:col-span-2"
+          <label v-if="fitting" class="grid gap-1 sm:col-span-2"
             >{{ t("garage_parts.find_inventory") }}<input v-model="query" class="rounded-md border bg-background p-2"
           /></label>
           <label v-if="pickingPart" class="grid gap-1"
             >{{ t("garage_parts.part") }}
             <select v-model="change.partId" class="rounded-md border bg-background p-2" required>
               <option value="">{{ t("service_log.choose") }}</option>
-              <option v-for="item in candidates" :key="item.id" :value="item.id">{{ item.name }}</option>
+              <option
+                v-for="item in candidates.filter(row => row.id !== change?.hostId)"
+                :key="item.id"
+                :value="item.id"
+              >
+                {{ item.name }}
+              </option>
             </select>
           </label>
           <label v-if="pickingHost" class="grid gap-1"
@@ -268,10 +292,38 @@
               v-model="change.hostId"
               class="rounded-md border bg-background p-2"
               required
-              @change="change.roleId = undefined"
+              @change="
+                change.roleId = undefined;
+                change.fitReadings = [];
+              "
             >
               <option value="">{{ t("service_log.choose") }}</option>
-              <option v-for="item in candidates" :key="item.id" :value="item.id">{{ item.name }}</option>
+              <option
+                v-for="item in candidates.filter(row => row.id !== change?.partId)"
+                :key="item.id"
+                :value="item.id"
+              >
+                {{ item.name }}
+              </option>
+            </select>
+          </label>
+          <label v-if="fitting" class="grid gap-1">
+            {{ t("garage_parts.adapter") }}
+            <select v-model="change.adapterId" class="rounded-md border bg-background p-2">
+              <option :value="undefined">{{ t("service_log.choose") }}</option>
+              <option
+                v-if="change.adapterId && !candidates.some(row => row.id === change?.adapterId)"
+                :value="change.adapterId"
+              >
+                {{ change.adapterId }}
+              </option>
+              <option
+                v-for="item in candidates.filter(row => row.id !== change?.partId && row.id !== change?.hostId)"
+                :key="item.id"
+                :value="item.id"
+              >
+                {{ item.name }}
+              </option>
             </select>
           </label>
           <label v-if="change.hostId && roles.length" class="grid gap-1"
@@ -304,11 +356,62 @@
               class="rounded-md border bg-background p-2"
               required
           /></label>
-          <label v-if="pickingPart" class="flex items-center gap-2"
+          <label v-if="pickingPart || correcting" class="flex items-center gap-2"
             ><input v-model="change.observed" type="checkbox" />{{ t("garage_parts.observed") }}</label
           >
+          <FitmentReadings
+            v-if="tenant && change.hostId && change.fitReadings"
+            v-model="change.fitReadings"
+            :tenant="tenant"
+            :host-id="change.hostId"
+            :day="String(change.at.date)"
+            :time="change.at.time"
+            :label="t('garage_parts.fit_readings')"
+          />
+          <label v-if="correcting" class="flex items-center gap-2 sm:col-span-2">
+            <input
+              type="checkbox"
+              :checked="!!change.end"
+              :disabled="!!change.removalLineId"
+              @change="setEnd(($event.target as HTMLInputElement).checked)"
+            />{{ t("garage_parts.has_end") }}
+          </label>
+          <template v-if="change.end">
+            <label class="grid gap-1"
+              >{{ t("garage_parts.end_at")
+              }}<input
+                v-model="change.end.date"
+                required
+                type="date"
+                class="rounded-md border bg-background p-2"
+                :max="today"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("garage_parts.end_time")
+              }}<input v-model="change.end.time" type="time" class="rounded-md border bg-background p-2"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("garage_parts.event_order")
+              }}<input
+                v-model.number="change.end.order"
+                required
+                type="number"
+                min="1"
+                max="1000000"
+                class="rounded-md border bg-background p-2"
+            /></label>
+          </template>
+          <FitmentReadings
+            v-if="tenant && original && change.removalReadings && (!correcting || change.end)"
+            v-model="change.removalReadings"
+            :tenant="tenant"
+            :host-id="original.hostId"
+            :day="String(change.end?.date ?? change.at.date)"
+            :time="(change.end ?? change.at).time"
+            :label="t('garage_parts.remove_readings')"
+          />
         </template>
-        <label v-else class="grid gap-1 sm:col-span-2"
+        <label v-if="!change || correcting" class="grid gap-1 sm:col-span-2"
           >{{ t("garage_parts.reason")
           }}<input v-model="draft.reason" class="rounded-md border bg-background p-2" maxlength="1000" required
         /></label>

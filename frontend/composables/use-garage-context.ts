@@ -1,6 +1,6 @@
 import { useI18n } from "vue-i18n";
 import { baseRoute } from "~~/lib/api/base";
-import type { InstallationView } from "~~/lib/api/types/data-contracts";
+import type { ComponentView, InstallationView } from "~~/lib/api/types/data-contracts";
 
 /** Scope transient Garage data to the active collection and signed-in session. */
 export function useGarageContext() {
@@ -81,7 +81,7 @@ export function useConfirmGarageSale() {
       !day ||
       response?.status !== 409 ||
       (response.data as { error?: string } | undefined)?.error !==
-        "review fitted components and confirm which parts are included in the sale"
+        "review fitted and retained components before recording the sale"
     )
       return;
 
@@ -98,14 +98,32 @@ export function useConfirmGarageSale() {
       cursor = result.data.nextCursor;
     } while (cursor);
 
-    if (!retained.length || retained.some(row => row.partId === id)) return;
-    const names = retained.map(row => row.partName).join(", ");
+    if (retained.some(row => row.partId === id)) return;
+    const mounted = new Set(retained.map(row => row.partId));
+    const kept: ComponentView[] = [];
+    do {
+      const result = await api.garage.components(groupId, id, cursor ?? undefined);
+      if (result.error || tenant.value !== groupId || session.value !== user) return;
+      kept.push(...result.data.components.filter(part => part.partId !== id && !mounted.has(part.partId)));
+      cursor = result.data.nextCursor;
+    } while (cursor);
+
+    if (!retained.length && !kept.length) return;
+    const message = [
+      retained.length ? t("garage_parts.sale_confirm", { names: retained.map(row => row.partName).join(", ") }) : "",
+      kept.length ? t("garage_parts.sale_keep", { names: kept.map(row => row.name).join(", ") }) : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
     const { isCanceled } = await confirm.open({
-      message: t("garage_parts.sale_confirm", { names }),
-      href: baseRoute(`/item/${id}`),
+      message,
+      href: baseRoute(`/garage/${id}`),
     });
     if (isCanceled || tenant.value !== groupId || session.value !== user) return;
-    return retained.map(row => ({ id: row.id, revision: row.revision }));
+    return {
+      garageSaleIncludes: retained.map(row => ({ id: row.id, revision: row.revision })),
+      garageSaleKeeps: kept.map(row => ({ partId: row.partId, revision: row.revision })),
+    };
   };
 }
 

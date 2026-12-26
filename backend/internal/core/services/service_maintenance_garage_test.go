@@ -15,6 +15,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -30,23 +32,23 @@ func TestServiceVisitDatabaseParity(t *testing.T) {
 			dsn := os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN")
 			var sc Context
 			var item repo.EntityOut
-			var meter repo.MeterSummary
+			var meterID uuid.UUID
 			f := newGarageFixtureFrom(t, dialect, dsn, meterMigrationID, func(f garageFixture) {
 				sc, item = usageFixture(t, f)
-				var err error
-				meter, err = f.svc.Garage.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{
-					RequestKey: "pre-m3-odometer", MeterSettings: repo.MeterSettings{
-						Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi",
-					},
-				}, usageTestNow)
+				meterID = uuid.New()
+				// Seed the M2 schema directly so future write guards need no access to uncreated tables.
+				err := f.client.UsageMeter.Create().SetID(meterID).SetEntityID(item.ID).SetName("Odometer").
+					SetDimension(usagemeter.DimensionDistance).SetMode(usagemeter.ModeCounter).SetDisplayUnit("mi").Exec(sc)
 				require.NoError(t, err)
-				_, err = f.svc.Garage.RecordReading(sc, testCounterReading(item.ID, meter.ID, "2025-01-01", "1000", "mi", "pre-m3-reading"), usageTestNow)
+				err = f.client.MeterSegment.Create().SetMeterID(meterID).SetKind(metersegment.KindInitial).Exec(sc)
+				require.NoError(t, err)
+				_, err = f.svc.Garage.RecordReading(sc, testCounterReading(item.ID, meterID, "2025-01-01", "1000", "mi", "pre-m3-reading"), usageTestNow)
 				require.NoError(t, err)
 			})
 			checkServiceVisitDateBounds(t, f, sc)
 			checkServiceOperationDefinitionSize(t, f, sc, item)
 			checkLegacyReminderCompletion(t, f, sc)
-			checkStructuredService(t, f, sc, item, meter.ID)
+			checkStructuredService(t, f, sc, item, meterID)
 			checkServiceInvoice(t, f, sc, item)
 			checkServiceArchive(t, f, sc, item)
 			checkPricedEditsAfterCurrencyOverride(t, f, sc)
@@ -116,7 +118,7 @@ func checkPricedEditsAfterCurrencyOverride(t *testing.T, f garageFixture, sc Con
 	require.NoError(t, err)
 	historyInput := repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "precision-history"}, Title: "Previous service amount",
-		HistoricalDate: garage.HistoricalDate{Precision: testServiceUnknown}, Confidence: "reported", Provenance: "invoice",
+		HistoricalDate: garage.HistoricalDate{Precision: testServiceUnknown}, Confidence: testServiceReported, Provenance: "invoice",
 		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(8251))},
 		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", new(int64(3504)))},
 	}

@@ -21,7 +21,7 @@ func invoiceAllocations(db *ent.Client, id uuid.UUID) *ent.InvoiceAllocationQuer
 		Order(ent.Asc(invoiceallocation.FieldID))
 }
 
-func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, in ServiceInvoiceInput, exponent int, now time.Time) (uuid.UUID, error) {
+func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, in ServiceInvoiceInput, exponent int, settings ServicePartSettings, now time.Time) (uuid.UUID, error) {
 	g, err := tx.Group.Get(ctx, gid)
 	if err != nil {
 		return uuid.Nil, err
@@ -47,7 +47,7 @@ func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, g
 	if err != nil {
 		return uuid.Nil, err
 	}
-	effects := new(serviceVisitEffects)
+	effects := &serviceVisitEffects{settings: settings}
 	for i, item := range in.Items {
 		visit := item.Visit
 		visit.InvoiceNumber, visit.ProviderID = in.Number, in.ProviderID

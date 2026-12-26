@@ -17,10 +17,13 @@ import (
 
 func serviceItem(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID) (*ent.Entity, error) {
 	item, err := usageItem(ctx, db, gid, itemID)
-	if err == nil && !meterEligible(item) {
-		err = ErrGarageIdentity
+	if err != nil {
+		return nil, err
 	}
-	return item, err
+	if !meterEligible(item) {
+		return nil, ErrGarageIdentity
+	}
+	return item, requirePhysicalItem(ctx, db, gid, itemID)
 }
 
 func visitByID(db *ent.Client, gid, itemID, id uuid.UUID) *ent.ServiceVisitQuery {
@@ -64,8 +67,8 @@ type visitWrite struct {
 	exponent     int
 }
 
-func (r *GarageRepository) ApplyServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time) (uuid.UUID, error) {
-	effects := new(serviceVisitEffects)
+func (r *GarageRepository) ApplyServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, settings ServicePartSettings, now time.Time) (uuid.UUID, error) {
+	effects := &serviceVisitEffects{settings: settings}
 	result, err := r.applyServiceVisit(ctx, tx, gid, itemID, id, in, exponent, now, false, effects)
 	if err != nil {
 		return uuid.Nil, err
@@ -104,14 +107,14 @@ func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gi
 		return uuid.Nil, err
 	}
 	if w.old != nil {
-		if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, w.in.Date, parent.lines()); err != nil {
+		if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, w.in.Date, w.in.Date, parent.lines()); err != nil {
 			return uuid.Nil, err
 		}
 	}
 	if err := effects.stock.add(ctx, tx, parent, w.in.Lines, w.in.Date); err != nil {
 		return uuid.Nil, err
 	}
-	if err := effects.addParts(ctx, tx, gid, itemID, parent, w.in.Date, w.in.Lines, now); err != nil {
+	if err := effects.addParts(ctx, tx, gid, itemID, parent, w.in.Date, w.in.Date, w.in.Lines, now); err != nil {
 		return uuid.Nil, err
 	}
 	if err := writeServiceEvidence(ctx, tx, gid, parent, w.in.Evidence); err != nil {
@@ -360,7 +363,7 @@ func (r *GarageRepository) DeleteServiceVisit(ctx context.Context, tx *ent.Tx, g
 	return id, tx.MaintenanceEntry.DeleteOneID(visit.EntryID).Exec(ctx)
 }
 
-func (r *GarageRepository) PreviewServiceVisit(ctx context.Context, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time) (ServiceVisit, error) {
+func (r *GarageRepository) PreviewServiceVisit(ctx context.Context, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, settings ServicePartSettings, now time.Time) (ServiceVisit, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ServiceVisit{}, err
@@ -373,7 +376,7 @@ func (r *GarageRepository) PreviewServiceVisit(ctx context.Context, gid, itemID,
 	if !g.GarageEnabled {
 		return ServiceVisit{}, ErrGarageDisabled
 	}
-	id, err = r.ApplyServiceVisit(ctx, tx, gid, itemID, id, in, exponent, now)
+	id, err = r.ApplyServiceVisit(ctx, tx, gid, itemID, id, in, exponent, settings, now)
 	if err != nil {
 		return ServiceVisit{}, err
 	}

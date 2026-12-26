@@ -2852,6 +2852,12 @@ definitions:
         type: array
         x-nullable: true
         x-omitempty: true
+      garageSaleKeeps:
+        items:
+          $ref: '#/definitions/repo.RetainedComponent'
+        type: array
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       insured:
@@ -3403,6 +3409,10 @@ definitions:
         items:
           $ref: '#/definitions/repo.InstallationReadingInput'
         type: array
+      undoActionId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       voided:
         type: boolean
     type: object
@@ -4049,6 +4059,13 @@ definitions:
       requestKey:
         type: string
     type: object
+  repo.RetainedComponent:
+    properties:
+      partId:
+        type: string
+      revision:
+        type: integer
+    type: object
   repo.RetainedInstallation:
     properties:
       id:
@@ -4342,6 +4359,10 @@ definitions:
     type: object
   repo.ServicePartAction:
     properties:
+      adapterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       expectedRevision:
         type: integer
       installationId:

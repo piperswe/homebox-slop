@@ -210,6 +210,7 @@ func (edit *stockEdit) apply(ctx context.Context, tx *ent.Tx, gid uuid.UUID, now
 func (edit *stockEdit) validateNewMovements(ctx context.Context, db *ent.Client, gid uuid.UUID, items map[uuid.UUID]*ent.Entity, movements []garage.StockMovement) error {
 	var used []uuid.UUID
 	for _, movement := range movements {
+		used = append(used, movement.ItemID)
 		if movement.Delta > 0 {
 			continue
 		}
@@ -220,7 +221,6 @@ func (edit *stockEdit) validateNewMovements(ctx context.Context, db *ent.Client,
 		if movement.PurchaseItem != uuid.Nil && item.PurchaseDate.IsZero() && item.PurchasePrice <= 0 {
 			return fmt.Errorf("%w: record the stock item's purchase before referencing it", garage.ErrStockInput)
 		}
-		used = append(used, item.ID)
 	}
 	if len(used) == 0 {
 		return nil

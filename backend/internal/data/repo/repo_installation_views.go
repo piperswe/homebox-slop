@@ -26,6 +26,7 @@ type InstallationView struct {
 	FitLineID    *uuid.UUID                 `json:"fitLineId,omitempty"    extensions:"x-nullable,x-omitempty"`
 	RemoveLineID *uuid.UUID                 `json:"removeLineId,omitempty" extensions:"x-nullable,x-omitempty"`
 	ActionID     *uuid.UUID                 `json:"actionId,omitempty"     extensions:"x-nullable,x-omitempty"`
+	UndoActionID *uuid.UUID                 `json:"undoActionId,omitempty" extensions:"x-nullable,x-omitempty"`
 	Start        garage.UsagePoint          `json:"start"`
 	End          *garage.UsagePoint         `json:"end,omitempty"          extensions:"x-nullable,x-omitempty"`
 	StartReading []InstallationReadingInput `json:"startReadings"`
@@ -81,7 +82,7 @@ func (r *GarageRepository) Installations(ctx context.Context, gid, itemID, curso
 		garageinstallation.Or(garageinstallation.PartID(itemID), garageinstallation.HostID(itemID))).
 		Order(ent.Asc(garageinstallation.FieldID)).Limit(limit + 1).
 		WithPart().WithHost().WithRevisions(func(q *ent.GarageInstallationRevisionQuery) {
-		q.Where(garageinstallationrevision.Current(true)).WithReadings().WithRole()
+		q.Where(garageinstallationrevision.Current(true)).WithReadings().WithRole().WithAction()
 	})
 	if cursor != uuid.Nil {
 		q.Where(garageinstallation.IDGT(cursor))
@@ -94,13 +95,45 @@ func (r *GarageRepository) Installations(ctx context.Context, gid, itemID, curso
 		page.NextCursor = &rows[limit-1].ID
 		rows = rows[:limit]
 	}
+	var reverted []uuid.UUID
 	for _, row := range rows {
 		if len(row.Edges.Revisions) != 1 {
 			return page, garage.ErrInstallationInput
 		}
-		page.Installations = append(page.Installations, fullInstallationView(row, row.Edges.Revisions[0]))
+		revision := row.Edges.Revisions[0]
+		view := fullInstallationView(row, revision)
+		if !view.Voided && revision.Edges.Action.Kind == "undo" {
+			reverted = append(reverted, row.ID)
+		} else if !view.Voided {
+			view.UndoActionID = &revision.ActionID
+		}
+		page.Installations = append(page.Installations, view)
+	}
+	if len(reverted) > 0 {
+		if err := previousInstallationActions(ctx, r.db, page.Installations, reverted); err != nil {
+			return page, err
+		}
 	}
 	return page, nil
+}
+
+func previousInstallationActions(ctx context.Context, db *ent.Client, views []InstallationView, ids []uuid.UUID) error {
+	revisions, err := db.GarageInstallationRevision.Query().Where(garageinstallationrevision.InstallationIDIn(ids...),
+		garageinstallationrevision.HasActionWith(garageinstallationaction.Kind("change"), garageinstallationaction.Not(garageinstallationaction.HasUndoneBy()))).
+		Order(garageinstallationrevision.ByRevision()).All(ctx)
+	if err != nil {
+		return err
+	}
+	latest := make(map[uuid.UUID]*uuid.UUID, len(ids))
+	for _, revision := range revisions {
+		latest[revision.InstallationID] = &revision.ActionID
+	}
+	for i := range views {
+		if id := latest[views[i].ID]; id != nil {
+			views[i].UndoActionID = id
+		}
+	}
+	return nil
 }
 
 func (r *GarageRepository) InstallationAction(ctx context.Context, gid, id uuid.UUID) (InstallationActionView, error) {

@@ -7,10 +7,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
 )
@@ -19,6 +21,7 @@ const (
 	garageM3MigrationID     = 20261231000007
 	testServiceCurrentOwner = "current_owner"
 	testServiceUnknown      = "unknown"
+	testServiceReported     = "reported"
 )
 
 func TestGaragePartsDatabaseParity(t *testing.T) {
@@ -30,10 +33,83 @@ func TestGaragePartsDatabaseParity(t *testing.T) {
 			supply := newGaragePartItem(t, f, sc, "Wiring supplies", 4)
 			checkPartsStockService(t, f, sc, host, supply)
 			checkPartsInstallations(t, f, sc, host, part)
+			checkSupplyHistoryExclusivity(t, f, sc, host)
+			checkHistoricalComponentBounds(t, f, sc, host, part)
 			checkPartsRoundTrip(t, f, sc, host, supply)
 			checkInstallDuringService(t, f, sc, host, supply)
+			checkRoleAndSaleReview(t, f, sc)
+			checkSupplyHistoryRace(t, f, sc, host)
 		})
 	}
+}
+
+func checkSupplyHistoryExclusivity(t *testing.T, f garageFixture, sc Context, host repo.EntityOut) {
+	t.Helper()
+	g := f.svc.Garage
+	item := newGaragePartItem(t, f, sc, "Exclusively tracked supply", 2)
+	line := serviceLine("engine_oil.replace", nil)
+	line.Stock = &[]repo.ServiceStockUse{{ItemID: item.ID, Quantity: "1"}}
+	const day = "2025-02-18"
+	visit := repo.ServiceVisitInput{ServiceCommand: repo.ServiceCommand{RequestKey: "stock-exclusive-visit"}, Title: "Use one supply unit", Date: day,
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Lines: []repo.ServiceLineInput{line}}
+	_, err := g.SaveServiceVisit(sc, host.ID, uuid.Nil, visit, false, usageTestNow)
+	require.NoError(t, err)
+	checkGarageStockBalance(t, f, sc, item.ID, 1)
+
+	meter := repo.MeterUpdate{RequestKey: "exclusive-meter", MeterSettings: repo.MeterSettings{Name: "Counter", Dimension: garage.Cycles, Mode: garage.Counter, DisplayUnit: "cycles"}}
+	_, err = g.SaveMeter(sc, item.ID, uuid.Nil, meter, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: "motorcycle", RequestKey: "exclusive-profile"}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	visit.Lines, visit.RequestKey = nil, "exclusive-service"
+	_, err = g.SaveServiceVisit(sc, item.ID, uuid.Nil, visit, false, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveHistoricalService(sc, item.ID, uuid.Nil, repo.HistoricalServiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: "exclusive-history"},
+		Title: "Conflicting history", ServiceCost: visit.ServiceCost, HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: day, DateTo: day},
+		Confidence: testServiceReported, Provenance: "seller"}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveEquipmentRole(sc, item.ID, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: "exclusive-role"},
+		Component: "filter", Name: "Conflicting role"}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveComponent(sc, item.ID, repo.ComponentInput{ServiceCommand: repo.ServiceCommand{RequestKey: "exclusive-component"},
+		Kind: "part", Origin: garage.OriginUnknown, Confidence: testServiceUnknown}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	role, err := g.SaveEquipmentRole(sc, host.ID, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: "stock-test-slot"},
+		Component: "speaker", Name: "Stock exclusion test slot"}, usageTestNow)
+	require.NoError(t, err)
+	comp := repo.CompatibilityInput{ServiceCommand: repo.ServiceCommand{RequestKey: "exclusive-compatibility-part"}, HostID: host.ID,
+		RoleID: role.ID, State: garage.FitCompatible, Source: "owner"}
+	_, err = g.SaveCompatibility(sc, item.ID, uuid.Nil, comp, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	comp.RequestKey, comp.AdapterID = "exclusive-compatibility-adapter", &item.ID
+	component := newGaragePartItem(t, f, sc, "Physical compatibility example", 1)
+	_, err = g.SaveCompatibility(sc, component.ID, uuid.Nil, comp, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, _, err = f.repos.Garage.Command(sc, sc.GID, false, usageTestNow, repo.GarageCommand{Caller: "test", Name: "test-correction", Key: "exclusive", Digest: "same"},
+		func(tx *ent.Tx) (string, error) {
+			_, err := repo.NewCorrection(sc, tx, sc.GID, item.ID, uuid.Nil, "Test", "Test correction", "old", "new", usageTestNow)
+			return "", err
+		})
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+
+	physical := newGaragePartItem(t, f, sc, "Single part with history", 1)
+	meter.RequestKey = "physical-meter"
+	_, err = g.SaveMeter(sc, physical.ID, uuid.Nil, meter, usageTestNow)
+	require.NoError(t, err)
+	visit.RequestKey = "physical-as-stock"
+	line.Stock = &[]repo.ServiceStockUse{{ItemID: physical.ID, Quantity: "1"}}
+	visit.Lines = []repo.ServiceLineInput{line}
+	_, err = g.SaveServiceVisit(sc, host.ID, uuid.Nil, visit, false, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	checkGarageStockBalance(t, f, sc, physical.ID, 1)
+
+	conflict := newGaragePartItem(t, f, sc, "Cannot install and consume together", 2)
+	line.Stock = &[]repo.ServiceStockUse{{ItemID: conflict.ID, Quantity: "1"}}
+	line.PartActions = []repo.ServicePartAction{{Kind: garage.FitPart, Order: 1, PartID: &conflict.ID}}
+	visit.Lines, visit.RequestKey = []repo.ServiceLineInput{line}, "same-transaction-stock-and-fit"
+	_, err = g.SaveServiceVisit(sc, host.ID, uuid.Nil, visit, false, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	checkGarageStockBalance(t, f, sc, conflict.ID, 2)
 }
 
 func checkInstallDuringService(t *testing.T, f garageFixture, sc Context, host, supply repo.EntityOut) {
@@ -60,10 +136,14 @@ func checkInstallDuringService(t *testing.T, f garageFixture, sc Context, host, 
 	checkGarageStockBalance(t, f, sc, supply.ID, 3)
 	part, err := f.client.Entity.Query().Where(entity.Name("Service-created front pads")).Only(sc)
 	require.NoError(t, err)
+	require.Positive(t, part.AssetID)
 	page, err := g.Installations(sc, part.ID, uuid.Nil, 10)
 	require.NoError(t, err)
 	require.Len(t, page.Installations, 1)
 	require.Equal(t, saved.Lines[0].ID, *page.Installations[0].FitLineID)
+	audit, err := f.client.GarageInstallationAction.Get(sc, *page.Installations[0].ActionID)
+	require.NoError(t, err)
+	require.Equal(t, sc.User.Name, audit.ActorLabel)
 	removal := repo.ServiceCommand{RequestKey: "remove-service-with-installation", ExpectedRevision: saved.Revision}
 	require.ErrorIs(t, g.DeleteServiceVisit(sc, host.ID, saved.ID, removal, usageTestNow), garage.ErrInstallationConflict)
 	checkGarageStockBalance(t, f, sc, supply.ID, 3)
@@ -198,11 +278,113 @@ func checkPartsInstallations(t *testing.T, f garageFixture, sc Context, host, pa
 		if installed.HostID == host.ID {
 			require.Nil(t, installed.End)
 			require.False(t, installed.Voided)
+			require.Equal(t, result.ID, installed.UndoActionID)
 		} else {
 			require.True(t, installed.Voided)
+			require.Nil(t, installed.UndoActionID)
 		}
 	}
 	require.ErrorIs(t, f.repos.Entities.DeleteWithGarageConfirmation(sc, sc.GID, part.ID, true), repo.ErrPartsHistory)
+}
+
+func checkHistoricalComponentBounds(t *testing.T, f garageFixture, sc Context, host, part repo.EntityOut) {
+	t.Helper()
+	g := f.svc.Garage
+	page, err := g.Installations(sc, host.ID, uuid.Nil, 20)
+	require.NoError(t, err)
+	var partFit uuid.UUID
+	for _, row := range page.Installations {
+		if row.PartID == part.ID {
+			partFit = row.ID
+		}
+	}
+	require.NotEqual(t, uuid.Nil, partFit)
+	oil := serviceLine("engine_oil.replace", nil)
+	oil.PhysicalTarget = &repo.ServiceComponentTarget{PartID: part.ID, InstallationID: &partFit}
+	input := repo.HistoricalServiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: "component-reported-work"},
+		Title: "Service on the installed component", HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2025-02-11", DateTo: "2025-02-11"},
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Confidence: testServiceReported, Provenance: "invoice", Lines: []repo.ServiceLineInput{oil}}
+	work, err := g.SaveHistoricalService(sc, host.ID, uuid.Nil, input, usageTestNow)
+	require.NoError(t, err)
+	input.ServiceCommand = repo.ServiceCommand{RequestKey: "exclude-installation-from-reported-work", ExpectedRevision: work.Revision}
+	input.Lines[0].LineID = &work.Lines[0].ID
+	input.Lines[0].PhysicalTarget = nil
+	input.HistoricalDate = garage.HistoricalDate{Precision: "year", DateFrom: "2024-01-01", DateTo: "2024-12-31"}
+	_, err = g.SaveHistoricalService(sc, host.ID, work.ID, input, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrInstallationConflict)
+	input.RequestKey = "component-reported-work-overlap"
+	input.HistoricalDate = garage.HistoricalDate{Precision: "year", DateFrom: "2025-01-01", DateTo: "2025-12-31"}
+	changed, err := g.SaveHistoricalService(sc, host.ID, work.ID, input, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, &repo.ServiceComponentTarget{PartID: part.ID, InstallationID: &partFit}, changed.Lines[0].PhysicalTarget)
+}
+
+func checkRoleAndSaleReview(t *testing.T, f garageFixture, sc Context) {
+	t.Helper()
+	g := f.svc.Garage
+	car := newGaragePartItem(t, f, sc, "Sale checklist vehicle", 1)
+	factory := newGaragePartItem(t, f, sc, "Factory speaker in storage", 1)
+	spare := newGaragePartItem(t, f, sc, "Spare key", 1)
+	for _, input := range []struct {
+		part repo.EntityOut
+		data repo.ComponentInput
+	}{
+		{factory, repo.ComponentInput{ServiceCommand: repo.ServiceCommand{RequestKey: "original-for-sale"}, Kind: "part", Origin: garage.OriginFactory, Confidence: "confirmed", Source: "Factory receipts", OriginalHostID: &car.ID}},
+		{spare, repo.ComponentInput{ServiceCommand: repo.ServiceCommand{RequestKey: "key-for-sale"}, Kind: "key", Origin: garage.OriginUnknown, Confidence: testServiceUnknown, DesignatedHostID: &car.ID}},
+	} {
+		_, err := g.SaveComponent(sc, input.part.ID, input.data, usageTestNow)
+		require.NoError(t, err)
+	}
+	record, err := car.AsUpdate()
+	require.NoError(t, err)
+	record.SoldDate = types.DateFromString("2025-04-01")
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, record)
+	require.ErrorIs(t, err, repo.ErrPartsSale)
+	record.GarageSaleKeeps = []repo.RetainedComponent{{PartID: factory.ID, Revision: 1}, {PartID: spare.ID, Revision: 1}}
+	for index, name := range []string{"Left speaker", "Right speaker"} {
+		role, err := g.SaveEquipmentRole(sc, car.ID, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: name}, Name: name, Component: "speaker"}, usageTestNow)
+		require.NoError(t, err)
+		part := newGaragePartItem(t, f, sc, name, 1)
+		installed, err := g.ChangeInstallations(sc, repo.InstallationCommandInput{RequestKey: "fit-" + name, Changes: []repo.InstallationChangeInput{
+			{Kind: garage.FitPart, PartID: part.ID, HostID: &car.ID, RoleID: &role.ID, At: garage.UsagePoint{Date: "2025-03-03", Order: index + 1}},
+		}}, false, usageTestNow)
+		require.NoError(t, err)
+		record.GarageSaleIncludes = append(record.GarageSaleIncludes, repo.RetainedInstallation{ID: installed.Changes[0].ID, Revision: 1})
+	}
+	record.GarageSaleKeeps[0].Revision = 2
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, record)
+	require.ErrorIs(t, err, repo.ErrPartsSale)
+	record.GarageSaleKeeps[0].Revision = 1
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, record)
+	require.NoError(t, err)
+}
+
+func checkSupplyHistoryRace(t *testing.T, f garageFixture, sc Context, host repo.EntityOut) {
+	t.Helper()
+	item := newGaragePartItem(t, f, sc, "Concurrent type claim", 1)
+	line := serviceLine("engine_oil.replace", nil)
+	line.Stock = &[]repo.ServiceStockUse{{ItemID: item.ID, Quantity: "0.5"}}
+	visit := repo.ServiceVisitInput{ServiceCommand: repo.ServiceCommand{RequestKey: "race-stock"}, Title: "Use half a supply unit", Date: "2025-02-18",
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Lines: []repo.ServiceLineInput{line}}
+	meter := repo.MeterUpdate{RequestKey: "race-meter", MeterSettings: repo.MeterSettings{Name: "Counter", Dimension: garage.Cycles, Mode: garage.Counter, DisplayUnit: "cycles"}}
+	stockResult, meterResult := make(chan error, 1), make(chan error, 1)
+	go func() {
+		_, err := f.svc.Garage.SaveServiceVisit(sc, host.ID, uuid.Nil, visit, false, usageTestNow)
+		stockResult <- err
+	}()
+	go func() {
+		_, err := f.svc.Garage.SaveMeter(sc, item.ID, uuid.Nil, meter, usageTestNow)
+		meterResult <- err
+	}()
+	stockErr, meterErr := <-stockResult, <-meterResult
+	if stockErr == nil {
+		require.ErrorIs(t, meterErr, repo.ErrGarageIdentity)
+		checkGarageStockBalance(t, f, sc, item.ID, 0.5)
+	} else {
+		require.NoError(t, meterErr)
+		require.ErrorIs(t, stockErr, garage.ErrStockConflict)
+		checkGarageStockBalance(t, f, sc, item.ID, 1)
+	}
 }
 
 func checkPartsRoundTrip(t *testing.T, f garageFixture, sc Context, host, supply repo.EntityOut) {
@@ -237,7 +419,7 @@ func checkPartsRoundTrip(t *testing.T, f garageFixture, sc Context, host, supply
 	require.NoError(t, err)
 	require.Len(t, page.Installations, 1)
 	require.Equal(t, copyOfHost.ID, page.Installations[0].HostID)
-	ledger, err := f.client.GarageStockMovement.Query().Where(garagestockmovement.GroupID(dst.ID)).All(sc)
+	ledger, err := f.client.GarageStockMovement.Query().Where(garagestockmovement.GroupID(dst.ID), garagestockmovement.ItemID(copyOfSupply.ID)).All(sc)
 	require.NoError(t, err)
 	require.Len(t, ledger, 4)
 	for _, row := range ledger {

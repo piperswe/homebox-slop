@@ -44,6 +44,10 @@ func TestInstallationBatchReplaceTransferAndUndo(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, undo[0].After.End)
 	require.True(t, undo[1].After.Voided)
+	replaceUndo, err := PlanInstallationUndo([]Installation{installed[0], undo[0].After, undo[1].After}, changes, installationToday)
+	require.NoError(t, err)
+	require.True(t, replaceUndo[0].After.Voided)
+	require.Nil(t, replaceUndo[1].After.End)
 	_, err = PlanInstallationUndo([]Installation{installed[0], undo[0].After, undo[1].After}, transfer, installationToday)
 	require.ErrorIs(t, err, ErrInstallationConflict)
 
@@ -82,6 +86,13 @@ func TestInstallationTemporalCyclesAndLocalClock(t *testing.T) {
 	require.ErrorIs(t, ValidateInstallations([]Installation{second, first}, installationToday), ErrInstallationInput)
 	second.Start.Time = "17:01"
 	require.NoError(t, ValidateInstallations([]Installation{second, first}, installationToday))
+	unrelated := Installation{ID: uuid.New(), PartID: uuid.New(), HostID: uuid.New(), Start: mountPoint("10", "09:00", 1), Revision: 1}
+	require.NoError(t, ValidateInstallations([]Installation{second, unrelated, first}, installationToday))
+	child, assembly := installed[0], installed[1]
+	child.Start, assembly.Start = mountPoint("05", "09:00", 1), mountPoint("05", "10:00", 1)
+	require.ErrorIs(t, ValidateInstallations([]Installation{child, assembly}, installationToday), ErrInstallationInput)
+	assembly.Start.Order++
+	require.NoError(t, ValidateInstallations([]Installation{child, assembly}, installationToday))
 	_, err = PlanInstallationBatch([]Installation{second, first}, []InstallationAction{{Kind: CorrectFit, InstallationID: first.ID,
 		PartID: hub, ExpectedRevision: 1, At: first.Start}}, installationToday)
 	require.ErrorIs(t, err, ErrInstallationConflict)

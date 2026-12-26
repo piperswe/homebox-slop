@@ -155,7 +155,7 @@ func planInstallationBatch(ctx context.Context, tx *ent.Tx, gid uuid.UUID, in In
 		batch.changes, err = planInstallationChanges(timeline, states, in, today)
 	} else {
 		batch.undoOf = in.UndoOfID
-		batch.changes, err = planInstallationUndo(ctx, tx.Client(), gid, timeline, *in.UndoOfID, today)
+		batch.changes, err = planInstallationUndo(ctx, tx.Client(), gid, timeline, states, *in.UndoOfID, today)
 	}
 	if err != nil {
 		return installationBatch{}, err
@@ -201,19 +201,24 @@ func planInstallationChanges(timeline []garage.Installation, state map[uuid.UUID
 	return changes, nil
 }
 
-func planInstallationUndo(ctx context.Context, db *ent.Client, gid uuid.UUID, timeline []garage.Installation, id uuid.UUID, today string) ([]installationState, error) {
+func planInstallationUndo(ctx context.Context, db *ent.Client, gid uuid.UUID, timeline []garage.Installation, states map[uuid.UUID]installationState, id uuid.UUID, today string) ([]installationState, error) {
 	action, err := db.GarageInstallationAction.Query().Where(garageinstallationaction.GroupID(gid), garageinstallationaction.ID(id)).
-		WithRevisions(func(q *ent.GarageInstallationRevisionQuery) { q.WithReadings().WithInstallation() }).Only(ctx)
+		WithUndoneBy().WithRevisions(func(q *ent.GarageInstallationRevisionQuery) { q.WithReadings().WithInstallation() }).Only(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if action.Kind == "undo" {
-		return nil, fmt.Errorf("%w: enter a correction to change a previously undone installation", garage.ErrInstallationConflict)
+	if action.Kind == "undo" || action.Edges.UndoneBy != nil {
+		return nil, fmt.Errorf("%w: choose an installation change that has not been undone", garage.ErrInstallationConflict)
 	}
 	previous := make(map[uuid.UUID]installationState)
 	original := make([]garage.InstallationRevision, 0, len(action.Edges.Revisions))
 	for _, rev := range action.Edges.Revisions {
 		state := readInstallationState(rev.Edges.Installation, rev)
+		current := states[state.ID]
+		if optionalID(state.AdapterID) != optionalID(current.AdapterID) || optionalID(state.FitLineID) != optionalID(current.FitLineID) ||
+			optionalID(state.RemovalLineID) != optionalID(current.RemovalLineID) {
+			return nil, fmt.Errorf("%w: the installation has dependent changes", garage.ErrInstallationConflict)
+		}
 		change := garage.InstallationRevision{After: state.Installation}
 		if rev.Revision > 1 {
 			before, err := db.GarageInstallationRevision.Query().Where(garageinstallationrevision.InstallationID(state.ID),

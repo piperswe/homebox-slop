@@ -57,6 +57,10 @@ func validateInstallationPositions(ctx context.Context, db *ent.Client, states m
 	canonical := make(map[positionKey]uuid.UUID)
 	slots := make(map[uuid.UUID]uuid.UUID)
 	for _, role := range roles {
+		if role.Position == "" {
+			slots[role.ID] = role.ID
+			continue
+		}
 		key := positionKey{role.EntityID, role.Component, role.Position}
 		if canonical[key] == uuid.Nil {
 			canonical[key] = role.ID
@@ -89,13 +93,6 @@ func validateFitmentIdentity(ctx context.Context, db *ent.Client, gid uuid.UUID,
 		if (item.Archived && isNewFit && state.End == nil) || (!item.SoldDate.IsZero() && state.Start.Date > types.DateFromDBTime(item.SoldDate).String()) {
 			return fmt.Errorf("%w: fit the part while the item is available", garage.ErrInstallationConflict)
 		}
-	}
-	stock, err := hasSupplyHistory(ctx, db, gid, ids...)
-	if err != nil {
-		return err
-	}
-	if stock {
-		return fmt.Errorf("%w: a tracked supply cannot be fitted as a physical component", garage.ErrInstallationConflict)
 	}
 	if state.RoleID != nil {
 		role, err := db.EquipmentRole.Query().Where(equipmentrole.ID(*state.RoleID), equipmentrole.EntityID(state.HostID)).Only(ctx)

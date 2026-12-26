@@ -75,14 +75,19 @@ func (s *GarageService) SaveComponent(ctx Context, part uuid.UUID, in repo.Compo
 	return s.repos.Garage.Component(ctx, ctx.GID, part)
 }
 
+func installationActor(ctx Context) string {
+	if IsWorkloadIdentityAuth(ctx) {
+		return "Workload identity"
+	}
+	if ctx.User != nil && strings.TrimSpace(ctx.User.Name) != "" {
+		return ctx.User.Name
+	}
+	return "Collection member"
+}
+
 func (s *GarageService) ChangeInstallations(ctx Context, in repo.InstallationCommandInput, preview bool, now time.Time) (repo.InstallationActionView, error) {
 	in.Reason = strings.TrimSpace(in.Reason)
-	actor := "Collection member"
-	if IsWorkloadIdentityAuth(ctx) {
-		actor = "Workload identity"
-	} else if ctx.User != nil && strings.TrimSpace(ctx.User.Name) != "" {
-		actor = ctx.User.Name
-	}
+	actor := installationActor(ctx)
 	if preview {
 		if s.emergencyStop {
 			return repo.InstallationActionView{}, repo.ErrGarageEmergencyStop

@@ -8,6 +8,7 @@
   const props = defineProps<{
     groupId: string;
     itemId: string;
+    day: string;
     priceLines: boolean;
     operations?: ServiceOperation[];
     roles?: ServiceRole[];
@@ -273,6 +274,7 @@
         :model-value="line"
         :tenant="groupId"
         :item-id="itemId"
+        :day="day"
         :current="current"
         :allow-fit="!historical"
         @update:model-value="lines[index] = $event"

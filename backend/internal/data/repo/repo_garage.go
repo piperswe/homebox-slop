@@ -148,6 +148,9 @@ func NewCorrection(ctx context.Context, tx *ent.Tx, gid, entityID, actorID uuid.
 	if !owned {
 		return nil, errors.New("correction parent must be a single item in this collection")
 	}
+	if err := requirePhysicalItem(ctx, tx.Client(), gid, entityID); err != nil {
+		return nil, err
+	}
 	b := tx.GarageCorrection.Create().SetEntityID(entityID).SetCreatedAt(now).SetUpdatedAt(now).
 		SetActorLabel(strings.TrimSpace(actorLabel)).SetReason(strings.TrimSpace(reason)).
 		SetOldValue(oldValue).SetNewValue(newValue)
