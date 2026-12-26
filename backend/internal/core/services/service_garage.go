@@ -19,6 +19,7 @@ type GarageService struct {
 	currencies           *currencies.CurrencyRegistry
 	autoIncrementAssetID bool
 	catalog              *catalog.Catalog
+	capture              *garageCapture
 }
 
 func (s *GarageService) Command(ctx context.Context, gid uuid.UUID, now time.Time, command repo.GarageCommand, apply func(*ent.Tx) (string, error)) (string, bool, error) {

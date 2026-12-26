@@ -292,7 +292,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
   }
 });
 
-test("Garage profiles, readings and appointments bypass cached responses even after an account change", async ({
+test("Garage profiles, readings, appointments and capture drafts bypass caches even after an account change", async ({
   page,
   request,
   baseURL,
@@ -352,11 +352,15 @@ test("Garage profiles, readings and appointments bypass cached responses even af
   const detailPath = `/api/v1/entities/${item.id}/vehicle?identifiers=true`;
   const appointmentsPath = `/api/v1/entities/${item.id}/appointments`;
   const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
+  const capturePath = `/api/v1/entities/${item.id}/capture`;
+  const oldCaptureDetail = `${capturePath}/${crypto.randomUUID()}`;
   const privatePaths = [
     detailPath,
     historyPath,
     appointmentsPath,
     oldAppointmentDetail,
+    capturePath,
+    oldCaptureDetail,
     ...[
       "installations",
       "components",
@@ -384,7 +388,9 @@ test("Garage profiles, readings and appointments bypass cached responses even af
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
-    expect(await page.evaluate(async path => (await fetch(path)).ok, appointmentsPath)).toBe(true);
+    for (const path of [appointmentsPath, capturePath]) {
+      expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);
+    }
     expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await setSessionCookies(page, second, host);
@@ -394,6 +400,7 @@ test("Garage profiles, readings and appointments bypass cached responses even af
     const otherUsage = await page.request.get(host + historyPath);
     expect(otherUsage.status()).toBe(404);
     expect((await page.request.get(host + appointmentsPath)).status()).toBe(404);
+    expect((await page.request.get(host + capturePath)).status()).toBe(404);
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
     await expect(page.getByText("123,456.75 h", { exact: true })).toHaveCount(0);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);

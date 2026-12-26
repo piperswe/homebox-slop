@@ -130,6 +130,9 @@ type EmbeddingEngine struct {
 // serialized background index worker, and subscribes to entity/tag mutations.
 // Initial indexing failures log a warning and fall back to DatabaseEngine with
 // automatic backoff retry.
+// InferenceLimits lets capture share provider quota and backoff with indexing.
+func (e *EmbeddingEngine) InferenceLimits() *embed.InferenceLimits { return e.inference }
+
 func NewEmbeddingEngine(cfg config.EmbeddingConf, db *ent.Client, bus *eventbus.EventBus) (*EmbeddingEngine, error) {
 	prov, err := embed.NewProvider(cfg)
 	if err != nil {

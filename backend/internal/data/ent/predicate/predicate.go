@@ -24,6 +24,12 @@ type AuthRoles func(*sql.Selector)
 // AuthTokens is the predicate function for authtokens builders.
 type AuthTokens func(*sql.Selector)
 
+// CaptureDraft is the predicate function for capturedraft builders.
+type CaptureDraft func(*sql.Selector)
+
+// CaptureSource is the predicate function for capturesource builders.
+type CaptureSource func(*sql.Selector)
+
 // CatalogComponentObservation is the predicate function for catalogcomponentobservation builders.
 type CatalogComponentObservation func(*sql.Selector)
 
