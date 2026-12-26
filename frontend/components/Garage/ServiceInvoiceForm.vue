@@ -37,7 +37,8 @@
   const current = computed(
     () => !!owner && owner === session.value && tenant.value === props.groupId && !readOnly.value
   );
-  const total = ref(decimalAmount(props.invoice?.totalMinor, props.exponent));
+  const priceExponent = props.invoice?.currencyExponent ?? props.exponent;
+  const total = ref(decimalAmount(props.invoice?.totalMinor, priceExponent));
   const number = ref(props.invoice?.number ?? "");
   const providerId = ref(props.invoice?.providerId ?? "");
   const evidence = ref<EvidenceLink[]>(props.invoice?.evidence?.map(link => ({ ...link })) ?? []);
@@ -76,7 +77,7 @@
       title: visit.title,
       day: String(visit.date),
       payer: visit.payer,
-      amount: decimalAmount(visit.totalMinor, props.exponent),
+      amount: decimalAmount(visit.totalMinor, visit.currencyExponent),
       visit,
     })) ?? [blank(props.itemId), blank()]
   );
@@ -102,10 +103,10 @@
 
   const remainder = computed(() => {
     try {
-      const paid = minorUnits(total.value, props.exponent);
+      const paid = minorUnits(total.value, priceExponent);
       if (paid == null) return "";
-      const allocated = allocations.value.reduce((sum, row) => sum + (minorUnits(row.amount, props.exponent) ?? 0), 0);
-      return decimalAmount(paid - allocated, props.exponent);
+      const allocated = allocations.value.reduce((sum, row) => sum + (minorUnits(row.amount, priceExponent) ?? 0), 0);
+      return decimalAmount(paid - allocated, priceExponent);
     } catch {
       return "";
     }
@@ -129,7 +130,7 @@
     busy.value = true;
     error.value = "";
     try {
-      const amount = minorUnits(total.value, props.exponent);
+      const amount = minorUnits(total.value, priceExponent);
       if (amount == null) throw new Error(t("service_log.invoice_total_required"));
       const rows = allocations.value.map(row => ({
         itemId: row.item,
@@ -139,15 +140,13 @@
           date: row.day,
           payer: row.payer,
           costKind:
-            row.visit?.costKind === "no_charge" && minorUnits(row.amount, props.exponent) === 0
-              ? "no_charge"
-              : "actual",
+            row.visit?.costKind === "no_charge" && minorUnits(row.amount, priceExponent) === 0 ? "no_charge" : "actual",
           currency: props.currency,
-          totalMinor: minorUnits(row.amount, props.exponent),
+          totalMinor: minorUnits(row.amount, priceExponent),
           requestKey: key.value,
           expectedRevision: row.visit?.revision ?? 0,
           notes: row.visit?.notes ?? "",
-          lines: serviceLinePayloads(row.lines, props.exponent, t("service_log.operation_required")),
+          lines: serviceLinePayloads(row.lines, priceExponent, t("service_log.operation_required")),
           evidence: row.visit?.evidence ?? [],
           invoiceNumber: number.value,
           confirmLegacyDate: false,

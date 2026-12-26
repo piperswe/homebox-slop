@@ -5,6 +5,7 @@
   import ServiceInvoiceForm from "~/components/Garage/ServiceInvoiceForm.vue";
   import { Button } from "~/components/ui/button";
   import { GarageLifecycle } from "~/lib/api/types/data-contracts";
+  import { formattedServiceAmount } from "~/lib/garage-service";
   import type {
     HistoricalService,
     ItemAttachment,
@@ -213,9 +214,7 @@
 
   function reportedAmount(record: ServiceVisit | HistoricalService) {
     if (record.totalMinor == null || !record.currency) return "";
-    return new Intl.NumberFormat(locale.value, { style: "currency", currency: record.currency }).format(
-      record.totalMinor / 10 ** record.currencyExponent
-    );
+    return formattedServiceAmount(record.totalMinor, record.currencyExponent, record.currency, locale.value);
   }
   async function openVisit(id: string) {
     if (!canWrite.value) return openReadOnly(id, true);
