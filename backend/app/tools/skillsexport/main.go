@@ -36,6 +36,9 @@ func exportSkills(build string) error {
 			}
 		}
 	}
+	if err := os.Chmod(stage, 0o755); err != nil {
+		return err
+	}
 	dest := filepath.Join(build, "skills")
 	if err := os.RemoveAll(dest); err != nil {
 		return err

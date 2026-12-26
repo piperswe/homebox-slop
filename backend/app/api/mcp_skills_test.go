@@ -77,7 +77,16 @@ func TestMCPSkillDiscovery(t *testing.T) {
 	expected, err := json.Marshal(skills.Catalog())
 	require.NoError(t, err)
 	require.JSONEq(t, string(expected), string(list["skills"]))
+	listed := skillRPC(t, r, token, "resources/list", "")
+	var resources []sdkmcp.Resource
+	require.NoError(t, json.Unmarshal(listed["resources"], &resources))
+	byURI := map[string]sdkmcp.Resource{}
+	for _, file := range resources {
+		byURI[file.URI] = file
+	}
 	for _, entry := range entries {
+		require.Equal(t, entry.Frontmatter.Name, byURI[entry.URI].Name)
+		require.Equal(t, entry.Frontmatter.Description, byURI[entry.URI].Description)
 		one := skillRPC(t, r, token, skillsGet, entry.URI)
 		want, err := json.Marshal(entry)
 		require.NoError(t, err)

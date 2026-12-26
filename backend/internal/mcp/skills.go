@@ -77,12 +77,12 @@ func registerSkills(server *sdkmcp.Server) {
 	}
 	for _, skill := range skills.Catalog() {
 		for _, file := range skill.Resources {
-			desc := "Shared Homebox inventory conventions"
+			name, desc := file.Path, "Shared Homebox inventory conventions"
 			if file.URI == skill.URI {
-				desc = skill.Frontmatter.Description
+				name, desc = skill.Frontmatter.Name, skill.Frontmatter.Description
 			}
 			server.AddResource(&sdkmcp.Resource{
-				URI: file.URI, Name: file.Path, Description: desc, MIMEType: "text/markdown", Size: int64(file.Size),
+				URI: file.URI, Name: name, Description: desc, MIMEType: "text/markdown", Size: int64(file.Size),
 			}, func(context.Context, *sdkmcp.ReadResourceRequest) (*sdkmcp.ReadResourceResult, error) {
 				// The SDK annotates the result and contents in place.
 				return &sdkmcp.ReadResourceResult{
