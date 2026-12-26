@@ -200,6 +200,78 @@ test("syncs a preference changed offline without undoing its sibling changed els
   }
 });
 
+test("Garage fitment and component reads are purged on worker upgrade and bypass offline caches", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  test.setTimeout(150_000);
+  const session = await signUp(request);
+  const headers = { Authorization: session.token };
+  const groupResponse = await request.get("/api/v1/groups", { headers });
+  expect(groupResponse.ok()).toBeTruthy();
+  const group = await groupResponse.json();
+  const enabled = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+  });
+  expect(enabled.ok()).toBeTruthy();
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Offline parts fixture", quantity: 1 },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const inventoryPath = `/api/v1/entities/${id}`;
+  const paths = [
+    `${inventoryPath}/installations`,
+    `${inventoryPath}/installations/usage?dimension=distance&unit=mi`,
+    `${inventoryPath}/components`,
+    `${inventoryPath}/components/work`,
+    `${inventoryPath}/components/compatibility`,
+  ];
+  const ordinary = `${inventoryPath}?legacy-inventory-fixture`;
+  const proxy = outage(baseURL!);
+  const host = await proxy.start();
+  const seed = (legacy: string[]) =>
+    page.evaluate(async paths => {
+      const old = await caches.open("hb-api-v1");
+      await Promise.all(paths.map(path => old.put(path, new Response('{"legacy":true}'))));
+    }, legacy);
+  const cached = (candidates: string[]) =>
+    page.evaluate(async paths => (await Promise.all(paths.map(path => caches.match(path)))).map(Boolean), candidates);
+  const fetchStatuses = () =>
+    page.evaluate(
+      ({ paths, headers }) =>
+        Promise.all(
+          paths.map(path =>
+            fetch(path, { headers }).then(
+              r => r.status,
+              () => 0
+            )
+          )
+        ),
+      { paths, headers }
+    );
+  try {
+    await page.goto(host + "/api/v1/status");
+    await seed([...paths, ordinary]);
+    // Register from a plain API document so account initialization cannot clear the fixture cache.
+    await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    expect(await cached(paths)).toEqual(paths.map(() => false));
+    expect(await cached([ordinary])).toEqual([true]);
+    expect(await fetchStatuses()).toEqual(paths.map(() => 200));
+    expect(await cached(paths)).toEqual(paths.map(() => false));
+
+    await seed(paths);
+    proxy.cut();
+    expect(await fetchStatuses()).toEqual(paths.map(() => 0));
+  } finally {
+    await proxy.stop();
+  }
+});
+
 test("Garage profiles and readings bypass cached responses even after an account change", async ({
   page,
   request,
