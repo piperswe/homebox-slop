@@ -177,13 +177,14 @@ func (r *EntityRepository) scanPhotoVectors(ctx context.Context, gid uuid.UUID, 
 func (s photoVectorScan) run(ctx context.Context, rows []*ent.Entity, minScore float32, warm bool) ([]photoVectorResult, error) {
 	var scores []photoVectorResult
 	var scanErr error
-	concurrency := 1
+	concurrency, waveSize := 1, 1
 	if warm {
 		concurrency = s.engine.PhotoIndexConcurrency(s.local)
+		waveSize = 4 * concurrency
 	}
 	remaining := maxVisualCandidates
 	for len(rows) != 0 && remaining > 0 && scanErr == nil && ctx.Err() == nil {
-		jobs, consumed := s.planJobs(rows, remaining, concurrency)
+		jobs, consumed := s.planJobs(rows, remaining, waveSize)
 		rows = rows[consumed:]
 		search.RunIndexJobs(ctx, concurrency, len(jobs), func(i int) photoVectorResult {
 			return s.fillEntity(ctx, jobs[i], warm)
@@ -207,8 +208,8 @@ func (s photoVectorScan) run(ctx context.Context, rows []*ent.Entity, minScore f
 
 // Reserve one potential text fallback per joint job. If a job might use the
 // rest of the budget, let earlier jobs finish before deciding its exact limit.
-func (s photoVectorScan) planJobs(rows []*ent.Entity, budget, concurrency int) ([]photoVectorJob, int) {
-	jobs := make([]photoVectorJob, 0, concurrency)
+func (s photoVectorScan) planJobs(rows []*ent.Entity, budget, waveSize int) ([]photoVectorJob, int) {
+	jobs := make([]photoVectorJob, 0, waveSize)
 	consumed := 0
 	for _, row := range rows {
 		paths := photoVectorPaths(row)
@@ -225,7 +226,7 @@ func (s photoVectorScan) planJobs(rows []*ent.Entity, budget, concurrency int) (
 		}
 		jobs = append(jobs, photoVectorJob{id: row.ID, paths: paths, budget: min(cost, budget)})
 		budget -= cost
-		if len(jobs) == concurrency || budget <= 0 {
+		if len(jobs) == waveSize || budget <= 0 {
 			break
 		}
 	}
@@ -254,11 +255,12 @@ func (s photoVectorScan) fillEntity(ctx context.Context, job photoVectorJob, war
 	for _, path := range job.paths[:min(len(job.paths), job.budget)] {
 		result.processed++
 		vectors, err := s.fillPhoto(ctx, job.id, path)
-		if ctx.Err() != nil || errors.Is(err, embed.ErrImageProvider) || (warm && (embed.IsRateLimited(err) || !embed.RetryAt(err).IsZero())) {
+		if ctx.Err() != nil {
+			result.err = ctx.Err()
+			return result
+		}
+		if photoScanFailed(err, warm) {
 			result.err = err
-			if ctx.Err() != nil {
-				result.err = ctx.Err()
-			}
 			return result
 		}
 		if err == nil {
@@ -274,13 +276,23 @@ func (s photoVectorScan) fillEntity(ctx context.Context, job photoVectorJob, war
 		switch {
 		case ctx.Err() != nil:
 			result.err = ctx.Err()
-		case warm && (embed.IsRateLimited(err) || !embed.RetryAt(err).IsZero()):
+		case warm && embed.IsRateLimited(err):
 			result.err = err
 		case err == nil && !warm:
 			result.score = embed.BestRegionScore(s.query, vectors)
 		}
 	}
 	return result
+}
+
+func photoScanFailed(err error, warm bool) bool {
+	if warm && embed.IsRateLimited(err) {
+		return true
+	}
+	if warm && (errors.Is(err, context.DeadlineExceeded) || embed.InferenceSuppressed(err)) {
+		return false
+	}
+	return errors.Is(err, embed.ErrImageProvider)
 }
 
 func (s photoVectorScan) fillPhoto(ctx context.Context, id uuid.UUID, path string) ([][]float32, error) {

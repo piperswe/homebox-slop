@@ -64,6 +64,25 @@ func TestInference429EpochAndRecovery(t *testing.T) {
 	require.Equal(t, 2, state.limit)
 }
 
+func TestInferenceTimeoutSlowsTheModelWithoutRetryingTheInput(t *testing.T) {
+	limits := NewInferenceLimits(4)
+	ctx := limits.Context(t.Context(), true)
+	const endpoint = "http://localhost/embeddings"
+	calls := 0
+	_, err := runInference(ctx, endpoint, "", "text", ErrImageProvider, func() (int, error) {
+		calls++
+		return 0, context.DeadlineExceeded
+	})
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.Equal(t, 1, calls)
+	require.False(t, IsRateLimited(err))
+	require.True(t, RetryAt(err).IsZero())
+	state := limits.domains[inferenceKey(endpoint, "", "text")]
+	require.Equal(t, 1, state.limit)
+	require.True(t, state.until.After(time.Now()))
+	require.Zero(t, state.active)
+}
+
 func TestInferenceForegroundAndModelIsolation(t *testing.T) {
 	limits := NewInferenceLimits(4)
 	foreground := limits.Context(t.Context(), false)

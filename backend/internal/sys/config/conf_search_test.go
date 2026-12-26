@@ -85,6 +85,7 @@ func Test_EmbeddingConf_Defaults(t *testing.T) {
 	assert.Equal(t, "Homebox", cfg.Search.Embedding.Title)
 	assert.Equal(t, "2s", cfg.Search.Embedding.QueryTimeout.String())
 	assert.Equal(t, "30s", cfg.Search.Embedding.IndexTimeout.String())
+	assert.Equal(t, 4, cfg.Search.Embedding.IndexConcurrency)
 	assert.Equal(t, "30s", cfg.Search.Embedding.CircuitCooldown.String())
 }
 
@@ -105,6 +106,10 @@ func Test_EmbeddingConf_Validate(t *testing.T) {
 		wantErr bool
 	}{
 		{"valid openrouter", func(_ *EmbeddingConf) {}, false},
+		{"serial indexing", func(c *EmbeddingConf) { c.IndexConcurrency = 1 }, false},
+		{"maximum indexing concurrency", func(c *EmbeddingConf) { c.IndexConcurrency = 8 }, false},
+		{"negative indexing concurrency", func(c *EmbeddingConf) { c.IndexConcurrency = -1 }, true},
+		{"excessive indexing concurrency", func(c *EmbeddingConf) { c.IndexConcurrency = 9 }, true},
 		{"valid cloudflare", func(c *EmbeddingConf) { c.Provider = "cloudflare"; c.AccountID = "acct-1" }, false},
 		{"cloudflare missing account_id", func(c *EmbeddingConf) { c.Provider = "cloudflare" }, true},
 		{"valid openai local http no key", func(c *EmbeddingConf) {

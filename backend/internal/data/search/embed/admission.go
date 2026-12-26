@@ -72,14 +72,14 @@ func BackgroundInference(ctx context.Context) bool {
 	return inferenceFrom(ctx).background
 }
 
-// OnInferenceWait lets cache fills expose a background wait to foreground
-// callers that would otherwise wait on the same result.
 func SignalInferenceWait(ctx context.Context, err error) {
 	if notify := inferenceFrom(ctx).wait; notify != nil {
 		notify(err)
 	}
 }
 
+// OnInferenceWait lets cache fills expose a background wait to foreground
+// callers that would otherwise wait on the same result.
 func OnInferenceWait(ctx context.Context, notify func(error)) context.Context {
 	value := inferenceFrom(ctx)
 	previous := value.wait
@@ -106,7 +106,7 @@ func (e *inferenceDelay) Unwrap() error { return e.cause }
 
 func RetryAt(err error) time.Time {
 	var delay *inferenceDelay
-	if errors.As(err, &delay) {
+	if errors.As(err, &delay) && delay.rateLimit {
 		return delay.at
 	}
 	return time.Time{}
@@ -194,7 +194,7 @@ func runInference[T any](ctx context.Context, endpoint, key, model string, cause
 		value, err := attempt()
 		err = settings.limits.finish(settings.background, domain, epoch, ctx, err)
 		var delay *inferenceDelay
-		if !settings.background || tries >= 2 || !errors.As(err, &delay) || delay.hard || delay.at.IsZero() {
+		if !settings.background || tries >= 2 || !errors.As(err, &delay) || !delay.rateLimit || delay.hard || delay.at.IsZero() {
 			return value, err
 		}
 	}
@@ -309,14 +309,15 @@ func (l *InferenceLimits) finish(background bool, domain inferenceDomain, epoch 
 
 	var delay *inferenceDelay
 	if !errors.As(err, &delay) {
-		if background && ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded) {
-			delay = &inferenceDelay{cause: err}
-		} else {
-			if background && err == nil && epoch == state.epoch && !time.Now().Before(state.until) {
-				state.recover(l.capacity)
-			}
-			return err
+		switch {
+		case background && ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded):
+			// Slow attempts lower pressure on the provider. The caller can
+			// skip this input and let the remaining jobs try after backoff.
+			_ = state.throttle(epoch, &inferenceDelay{cause: err}, time.Now())
+		case background && err == nil && epoch == state.epoch && !time.Now().Before(state.until):
+			state.recover(l.capacity)
 		}
+		return err
 	}
 	if delay.hard {
 		if !delay.dailyQuota {

@@ -3,10 +3,14 @@ package search
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,6 +25,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/migrations"
 	_ "github.com/sysadminsmedia/homebox/backend/internal/data/migrations/sqlite3"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	_ "github.com/sysadminsmedia/homebox/backend/pkgs/cgofreesqlite"
 )
@@ -174,6 +179,61 @@ func TestEmbeddingEngineParallelIndexKeepsSuccessfulBatches(t *testing.T) {
 	require.Equal(t, []float32{1, 0}, cache.byID[alphaID])
 	require.Equal(t, []float32{0, 1}, cache.byID[betaID])
 	require.NotContains(t, cache.byID, failedID)
+}
+
+func TestEmbeddingEngineSlowBatchKeepsLaterBatchesAndGroupsMoving(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+	defer cancel()
+	db := openMigratedTestDB(t)
+	groups := [2]*ent.Group{}
+	healthyGroupItems := [2]uuid.UUID{}
+	slowItem := uuid.MustParse("00000000-0000-4000-8000-000000000001")
+	for i, id := range []string{"10000000-0000-4000-8000-000000000001", "10000000-0000-4000-8000-000000000002"} {
+		group, err := db.Group.Create().SetID(uuid.MustParse(id)).SetName("Home").Save(ctx)
+		require.NoError(t, err)
+		groups[i] = group
+		kind, err := db.EntityType.Create().SetGroup(group).SetName("Item").Save(ctx)
+		require.NoError(t, err)
+		if i == 0 {
+			_, err = db.Entity.Create().SetID(slowItem).SetName("Slow fixture").SetGroup(group).SetEntityType(kind).Save(ctx)
+			require.NoError(t, err)
+		}
+		item, err := db.Entity.Create().SetID(uuid.MustParse(id)).SetName("Healthy fixture").SetGroup(group).SetEntityType(kind).Save(ctx)
+		require.NoError(t, err)
+		healthyGroupItems[i] = item.ID
+	}
+	var slowCalls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct{ Input []string }
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || len(request.Input) != 1 {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if strings.Contains(request.Input[0], "Slow fixture") {
+			slowCalls.Add(1)
+			<-r.Context().Done()
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":[{"index":0,"embedding":[1,0]}]}`))
+	}))
+	defer server.Close()
+	cfg := config.EmbeddingConf{Provider: embed.ProviderOpenAI, BaseURL: server.URL, Model: "test", Dimensions: 2, BatchSize: 1, IndexConcurrency: 1, IndexTimeout: 250 * time.Millisecond}
+	provider, err := embed.NewProvider(cfg)
+	require.NoError(t, err)
+	engine := newEmbeddingEngineWithProvider(provider, cfg, db, nil, false)
+	defer func() { _ = engine.Close() }()
+
+	err = engine.ReindexAll(ctx)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.False(t, embed.IsRateLimited(err))
+	require.True(t, embed.RetryAt(err).IsZero())
+	require.EqualValues(t, 1, slowCalls.Load(), "a provider timeout is not retried inline")
+	for i, group := range groups {
+		cache, err := engine.loadGroupCache(ctx, group.ID)
+		require.NoError(t, err)
+		require.Contains(t, cache.byID, healthyGroupItems[i])
+		require.Equal(t, i == 1, cache.ready, "the group containing the failed batch remains pending")
+	}
 }
 
 func TestEmbeddingEngine_ReindexHashCacheAndCascade(t *testing.T) {

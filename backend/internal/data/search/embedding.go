@@ -571,7 +571,7 @@ func (e *EmbeddingEngine) runWorker() {
 		if doAll {
 			if err := e.ReindexAll(e.ctx); err != nil {
 				retryAt = embed.RetryAt(err)
-				log.Warn().Err(err).Dur("retry_in", backoff).Msg("embedding search: initial reindex failed; falling back to database search until retry succeeds")
+				log.Warn().Err(err).Msg("embedding search: initial reindex failed; falling back to database search until retry succeeds")
 				e.workMu.Lock()
 				e.pendingAll = true
 				e.workMu.Unlock()
@@ -583,7 +583,7 @@ func (e *EmbeddingEngine) runWorker() {
 					if at := embed.RetryAt(err); at.After(retryAt) {
 						retryAt = at
 					}
-					log.Warn().Err(err).Str("group_id", gid.String()).Dur("retry_in", backoff).Msg("embedding search: group reindex failed; will retry")
+					log.Warn().Err(err).Str("group_id", gid.String()).Msg("embedding search: group reindex failed")
 					e.workMu.Lock()
 					e.pendingGroups[gid] = struct{}{}
 					e.workMu.Unlock()
@@ -598,6 +598,7 @@ func (e *EmbeddingEngine) runWorker() {
 			if retryAt.After(nextRetryAt) {
 				nextRetryAt = retryAt
 			}
+			log.Info().Time("retry_at", nextRetryAt).Msg("embedding search: scheduled reindex retry")
 			retryTimer = time.NewTimer(time.Until(nextRetryAt))
 			retryCh = retryTimer.C
 			backoff *= 2
@@ -614,7 +615,7 @@ func (e *EmbeddingEngine) runWorker() {
 
 // ReindexAll embeds all changed/missing entities across every group.
 func (e *EmbeddingEngine) ReindexAll(ctx context.Context) error {
-	groups, err := e.db.Group.Query().IDs(ctx)
+	groups, err := e.db.Group.Query().Order(ent.Asc(group.FieldID)).IDs(ctx)
 	if err != nil {
 		return fmt.Errorf("embedding reindex: loading groups: %w", err)
 	}
@@ -623,8 +624,9 @@ func (e *EmbeddingEngine) ReindexAll(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		firstErr = preferIndexError(firstErr, e.ReindexGroup(ctx, gid))
-		if embed.RetryAt(firstErr).After(time.Now()) {
+		err := e.ReindexGroup(ctx, gid)
+		firstErr = preferIndexError(firstErr, err)
+		if indexRateLimited(err) {
 			break
 		}
 	}
@@ -695,7 +697,7 @@ func (e *EmbeddingEngine) ReindexGroup(ctx context.Context, gid uuid.UUID) error
 		if batch.err != nil {
 			log.Warn().Err(batch.err).Str("group_id", gid.String()).Int("batch_start", batch.start).Int("batch_size", len(batch.chunk)).Msg("embedding reindex: batch failed")
 			firstErr = preferIndexError(firstErr, batch.err)
-			return !embed.RetryAt(batch.err).After(time.Now())
+			return !indexRateLimited(batch.err)
 		}
 		firstErr = preferIndexError(firstErr, e.storeIndexBatch(ctx, gid, batch))
 		return true
@@ -719,6 +721,10 @@ type indexBatch struct {
 	vectors [][]float32
 	start   int
 	err     error
+}
+
+func indexRateLimited(err error) bool {
+	return embed.IsRateLimited(err) && embed.RetryAt(err).After(time.Now())
 }
 
 func preferIndexError(current, next error) error {
