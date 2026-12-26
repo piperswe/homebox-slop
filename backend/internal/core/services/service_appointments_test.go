@@ -83,7 +83,7 @@ func seedAppointmentSchedule(t *testing.T, f garageFixture, sc Context, itemID, 
 	require.NoError(t, err)
 	err = f.client.ScheduleRuleRevision.Create().SetID(revisionID).SetRuleID(rule.ID).SetRevision(1).
 		SetName(scheduleOil).SetOperationKey(scheduleOil).SetOperationRevision(1).SetEffect("fluid_exchanged").
-		SetMode(testRollingSchedule).SetConfirmed(true).SetBaselineFrom(appointmentEarlier).SetBaselineThrough(appointmentEarlier).Exec(sc)
+		SetMode(string(garage.ServiceRolling)).SetConfirmed(true).SetBaselineFrom(appointmentEarlier).SetBaselineThrough(appointmentEarlier).Exec(sc)
 	require.NoError(t, err)
 	err = f.client.ScheduleRuleLimit.Create().SetScheduleRevisionID(revisionID).SetVariant("subsequent").SetDays(24).Exec(sc)
 	require.NoError(t, err)
@@ -467,7 +467,7 @@ func appointmentScheduleFixture(t *testing.T, f garageFixture, sc Context, item 
 		_, err := g.SaveScheduleRule(sc, item, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
 			RequestKey: "reminder-rule-" + target.Operation + "-" + item.String(),
 			ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
-				Name: target.Operation, Target: target, OperationRevision: 1, Mode: testRollingSchedule, Confirmed: true,
+				Name: target.Operation, Target: target, OperationRevision: 1, Mode: string(garage.ServiceRolling), Confirmed: true,
 				Baseline: garage.ServiceDateRange{Earliest: appointmentEarlier, Latest: appointmentEarlier},
 				Limits:   []repo.ScheduleLimitSettings{{Variant: "subsequent", Days: 24}},
 			},

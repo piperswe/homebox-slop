@@ -39,7 +39,7 @@ func TestServiceVisitDatabaseParity(t *testing.T) {
 				sc, item = usageFixture(t, f)
 				meterID = uuid.New()
 				// Seed the M2 schema directly so future write guards need no access to uncreated tables.
-				err := f.client.UsageMeter.Create().SetID(meterID).SetEntityID(item.ID).SetName("Odometer").
+				err := f.client.UsageMeter.Create().SetID(meterID).SetEntityID(item.ID).SetName(testOdometerLabel).
 					SetDimension(usagemeter.DimensionDistance).SetMode(usagemeter.ModeCounter).SetDisplayUnit("mi").Exec(sc)
 				require.NoError(t, err)
 				err = f.client.MeterSegment.Create().SetMeterID(meterID).SetKind(metersegment.KindInitial).Exec(sc)

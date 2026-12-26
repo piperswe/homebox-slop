@@ -23,6 +23,8 @@ import (
 	"gocloud.dev/blob"
 )
 
+const testFactoryCoverage = "factory"
+
 const (
 	reportedClaim      = "reported"
 	unknownOriginality = "unknown"
@@ -98,6 +100,7 @@ func TestGarageOwnershipDatabaseParity(t *testing.T) {
 		t.Run(dialect, func(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			t.Run("overlapping warranties and statutory renewal", func(t *testing.T) { verifyGarageOwnershipTerms(t, f) })
+			t.Run("absolute warranty limits after counter replacement", func(t *testing.T) { verifyAbsoluteWarrantyAfterReplacement(t, f) })
 			t.Run("indexed originals and restore", func(t *testing.T) { verifyGarageOwnershipDocuments(t, f) })
 			t.Run("single reminder owner and destinations", func(t *testing.T) { verifyOwnershipReminders(t, f) })
 			t.Run("legacy corrections and concurrent renewal", func(t *testing.T) { verifyLegacyWarrantyRenewal(t, f) })
@@ -132,9 +135,18 @@ func verifyLegacyWarrantyRenewal(t *testing.T, f garageFixture) {
 			WarrantyTerms: garage.WarrantyTerms{ExpiresOn: "2028-02-28"},
 		},
 	}
+	store := f.repos.Garage.ReminderStore(false)
+	require.NoError(t, store.RecordRun(sc, sc.GID, 0, now, now.AddDate(0, 0, 1), false))
+	beforeEdit, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.NotNil(t, beforeEdit)
 	edit.WarrantyExpires = types.DateFromString("2027-02-20")
+	edit.ConfirmGarageResume = true
 	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, edit)
 	require.NoError(t, err)
+	afterEdit, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.Equal(t, beforeEdit.DesiredGeneration+1, afterEdit.DesiredGeneration)
 	_, err = g.SaveGarageCoverage(sc, item.ID, uuid.Nil, prepared, now)
 	require.ErrorIs(t, err, repo.ErrOwnershipRevision)
 	afterCorrection, err := g.GarageOwnership(sc, item.ID, now)
@@ -184,6 +196,21 @@ func verifyLegacyWarrantyRenewal(t *testing.T, f garageFixture) {
 			require.Equal(t, "2028-02-28", term.ExpiresOn)
 		}
 	}
+	_, err = g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{
+		RequestKey:           "unprofiled-reminder-plan",
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Independent stock item", Basis: garage.ServicePlanPreventive, Enabled: true},
+	}, now)
+	require.NoError(t, err)
+	setupReleaseReminder(t, f, sc, item.ID)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(true)}))
+	beforeResume, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.NotNil(t, beforeResume)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false)}))
+	resumed, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.NotNil(t, resumed)
+	require.Equal(t, beforeResume.DesiredGeneration+1, resumed.DesiredGeneration)
 }
 
 func verifyGarageOwnershipTerms(t *testing.T, f garageFixture) {
@@ -206,7 +233,7 @@ func verifyGarageOwnershipTerms(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	lifetime, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "lifetime"}, GarageCoverageFields: repo.GarageCoverageFields{
-			Kind: "factory", Name: "Frame", WarrantyTerms: garage.WarrantyTerms{Lifetime: true},
+			Kind: testFactoryCoverage, Name: "Frame", WarrantyTerms: garage.WarrantyTerms{Lifetime: true},
 		},
 	}, usageTestNow)
 	require.NoError(t, err)
@@ -244,6 +271,73 @@ func verifyGarageOwnershipTerms(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	require.Equal(t, "superseded", after.Terms[1].State)
 	require.True(t, after.Plates[0].Current)
+}
+
+func verifyAbsoluteWarrantyAfterReplacement(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, item := usageFixture(t, f)
+	g := f.svc.Garage
+	meter, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "odometer", MeterSettings: repo.MeterSettings{
+		Name: testOdometerLabel, Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", PriorKnown: true,
+	}}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.RecordReading(sc, testCounterReading(item.ID, meter.ID, "2026-12-01", "100", "mi", "original-odometer"), usageTestNow)
+	require.NoError(t, err)
+	replacement := testCounterReading(item.ID, meter.ID, "2026-12-02", "5", "mi", "replacement-odometer")
+	replacement.Update.Transition = &garage.CounterTransition{Kind: garage.Replacement, Unit: "mi"}
+	_, err = g.RecordReading(sc, replacement, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.RecordReading(sc, testCounterReading(item.ID, meter.ID, "2026-12-24", "15", "mi", "current-odometer"), usageTestNow)
+	require.NoError(t, err)
+
+	expected := make(map[uuid.UUID]string)
+	var wantNotices []uuid.UUID
+	for _, tc := range []struct {
+		name      string
+		limit     string
+		inclusive bool
+		want      string
+	}{
+		{"above limit before replacement", "95", true, garage.CoverageExpired},
+		{"below limit", "115", false, garage.CoverageUncertain},
+		{"equal inclusive", "110", true, garage.CoverageUncertain},
+		{"equal exclusive", "110", false, garage.CoverageExpired},
+	} {
+		term, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
+			ServiceCommand: repo.ServiceCommand{RequestKey: tc.name},
+			GarageCoverageFields: repo.GarageCoverageFields{
+				Kind: testFactoryCoverage, Name: tc.name, MeterID: &meter.ID, Remind: true,
+				WarrantyTerms: garage.WarrantyTerms{ExpiresOn: "2027-01-05", UsageLimit: tc.limit,
+					UsageMode: garage.UsageAbsolute, UsageSource: garage.UsageMeter, UsageUnit: "mi", UsageInclusive: tc.inclusive},
+			},
+		}, usageTestNow)
+		require.NoError(t, err)
+		expected[term.ID] = tc.want
+		if tc.want == garage.CoverageUncertain {
+			wantNotices = append(wantNotices, term.ID)
+		}
+	}
+	view, err := g.GarageOwnership(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, view.Warranties, len(expected))
+	for _, term := range view.Warranties {
+		require.Equal(t, expected[term.ID], term.Status.State, term.Name)
+		require.Equal(t, "110", term.Status.KnownUsage)
+		require.Equal(t, "2026-12-24", term.Status.MeasuredThrough)
+		require.False(t, term.Status.UsageComplete)
+	}
+
+	setupReleaseReminder(t, f, sc, item.ID)
+	var sent []uuid.UUID
+	fakeSend := func(_ context.Context, dispatch reminders.Dispatch) reminders.Result {
+		for _, source := range dispatch.Sources {
+			sent = append(sent, source.CoverageID)
+		}
+		return reminders.Accepted
+	}
+	worker := BackgroundService{repos: f.repos}
+	require.NoError(t, worker.sweepGarageReminders(sc, func() time.Time { return usageTestNow }, fakeSend, false))
+	require.ElementsMatch(t, wantNotices, sent)
 }
 
 func verifyGarageOwnershipDocuments(t *testing.T, f garageFixture) {
@@ -356,7 +450,7 @@ func verifyOwnershipReminders(t *testing.T, f garageFixture) {
 	require.Empty(t, legacy)
 	plain, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "regular"}, GarageCoverageFields: repo.GarageCoverageFields{
-			Kind: "factory", Name: "Private contract title", ClaimContact: "Private contact", Remind: true,
+			Kind: testFactoryCoverage, Name: "Private contract title", ClaimContact: "Private contact", Remind: true,
 			WarrantyTerms: garage.WarrantyTerms{ExpiresOn: "2027-01-05"},
 		},
 	}, now)

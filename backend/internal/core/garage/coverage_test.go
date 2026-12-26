@@ -62,7 +62,12 @@ func TestWarrantyDurationAndMeasuredBaselines(t *testing.T) {
 		{Date: "2028-02-01", Known: "100"},
 		{Date: "2028-02-29", Known: "200", Continuity: 1},
 	}}
-	require.Empty(t, WarrantyMeterEvidence(history, -1, UsageAbsolute, "", "2028-02-29").Known)
+	absolute := WarrantyMeterEvidence(history, -1, UsageAbsolute, "", "2028-02-29")
+	require.Equal(t, "200", absolute.Known)
+	require.False(t, absolute.Complete)
+	require.Equal(t, "2028-02-29", absolute.MeasuredThrough)
+	require.Empty(t, WarrantyMeterEvidence(history, -1, UsageAbsolute, "2028-03-01", "2028-03-01").Known)
+	require.Empty(t, WarrantyMeterEvidence(UsageHistory{}, -1, UsageAbsolute, "", "2028-02-29").Known)
 	require.Empty(t, WarrantyMeterEvidence(history, -1, UsageRelative, "", "2028-02-29").Known)
 	require.Empty(t, WarrantyMeterEvidence(history, 0, UsageRelative, "2028-02-02", "2028-02-29").Known)
 	got := WarrantyMeterEvidence(history, 0, UsageRelative, "2028-02-01", "2028-02-29")

@@ -58,7 +58,7 @@ func TestGarageCaptureDatabaseParity(t *testing.T) {
 			require.NoError(t, err)
 			meter, err := f.svc.Garage.SaveMeter(ctx, item.ID, uuid.Nil, repo.MeterUpdate{
 				RequestKey: "capture-fixture-meter", MeterSettings: repo.MeterSettings{
-					Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", Primary: true,
+					Name: testOdometerLabel, Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", Primary: true,
 				},
 			}, usageTestNow)
 			require.NoError(t, err)

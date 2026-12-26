@@ -103,7 +103,7 @@ func seedReleaseVehicle(t *testing.T, f garageFixture, sc Context, index int) (r
 	var limits []repo.CatalogLimitChoice
 	if model.kind != catalogBicycle {
 		meter, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "first-release-meter-" + model.kind, MeterSettings: repo.MeterSettings{
-			Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", PriorKnown: true, Primary: true,
+			Name: testOdometerLabel, Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", PriorKnown: true, Primary: true,
 		}}, usageTestNow)
 		require.NoError(t, err)
 		_, err = g.RecordReading(sc, testCounterReading(item.ID, meter.ID, appointmentDay, "1300", "mi", "first-release-reading-"+model.kind), usageTestNow)
