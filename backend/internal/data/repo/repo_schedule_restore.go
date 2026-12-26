@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
@@ -48,9 +49,12 @@ var scheduleRestoreChecks = []serviceRestoreCheck{
 		WHERE e.group_entities = ? AND ((target.id IS NOT NULL AND target.entity_id <> e.id) OR (v.id IS NOT NULL AND v.entity_id <> e.id))`},
 	{"schedule decision references", `SELECT count(*) ` + archiveRuleOwner + `
 		JOIN schedule_decisions d ON d.schedule_revision_id = r.id LEFT JOIN schedule_contexts c ON c.id = d.context_id
-		LEFT JOIN schedule_condition_reports o ON o.id = d.condition_report_id LEFT JOIN usage_meters m ON m.id = d.until_meter_id
+		LEFT JOIN schedule_condition_reports o ON o.id = d.condition_report_id
+		LEFT JOIN garage_wheel_measurements wheel ON wheel.id = d.wheel_measurement_id
+		LEFT JOIN garage_wheel_items wheel_source ON wheel_source.item_id = wheel.item_id LEFT JOIN usage_meters m ON m.id = d.until_meter_id
 		LEFT JOIN service_lines l ON l.id = d.baseline_line_id LEFT JOIN service_visits v ON v.id = l.visit_id
 		LEFT JOIN historical_events h ON h.id = l.historical_event_id WHERE e.group_entities = ? AND (
+		(` + restoredWheelConditionMismatch + `) OR
 		(c.id IS NOT NULL AND c.entity_id <> e.id) OR (o.id IS NOT NULL AND o.entity_id <> e.id) OR (m.id IS NOT NULL AND m.entity_id <> e.id) OR
 		(l.id IS NOT NULL AND (COALESCE(v.entity_id,h.entity_id) <> e.id OR l.operation_key <> r.operation_key OR l.effect <> r.effect OR
 		(l.role_id IS NULL) <> (r.role_id IS NULL) OR l.role_id <> r.role_id)))`},
@@ -69,7 +73,7 @@ var scheduleRestoreChecks = []serviceRestoreCheck{
 func ValidateRestoredSchedules(ctx context.Context, tx *sql.Tx, dbDialect string, gid uuid.UUID) error {
 	for _, check := range scheduleRestoreChecks {
 		query := check.sql
-		if dbDialect == "postgres" {
+		if dbDialect == dialect.Postgres {
 			query = strings.ReplaceAll(query, "?", "$1")
 		}
 		var bad int

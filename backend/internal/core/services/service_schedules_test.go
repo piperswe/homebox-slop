@@ -11,7 +11,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
 )
@@ -221,21 +224,33 @@ func verifyInactiveScheduleDeletes(t *testing.T, f garageFixture, sc Context, it
 func seedScheduleVisit(t *testing.T, f garageFixture, sc Context, item uuid.UUID) repo.MeterSummary {
 	t.Helper()
 	g := f.svc.Garage
-	meter, err := g.SaveMeter(sc, item, uuid.Nil, repo.MeterUpdate{
-		RequestKey: "generator-meter", MeterSettings: repo.MeterSettings{Name: "Engine hours", Dimension: garage.Duration, Mode: garage.Counter, DisplayUnit: "h"},
-	}, usageTestNow)
+	meterID := uuid.New()
+	err := f.client.UsageMeter.Create().SetID(meterID).SetEntityID(item).SetName("Engine hours").
+		SetDimension(usagemeter.DimensionDuration).SetMode(usagemeter.ModeCounter).SetDisplayUnit("h").Exec(sc)
 	require.NoError(t, err)
-	_, err = g.SaveServiceVisit(sc, item, uuid.Nil, repo.ServiceVisitInput{
-		ServiceCommand: repo.ServiceCommand{RequestKey: "generator-oil"}, Title: "Engine oil", Date: "2026-01-01",
-		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
-		Reading: &repo.VisitReading{MeterID: &meter.ID, Observation: &garage.UsageObservation{
-			At: garage.UsagePoint{Date: "2026-01-01", Order: 1}, RawValue: "100", Unit: "h",
-		}}, Lines: []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
-	}, false, usageTestNow)
+	err = f.client.MeterSegment.Create().SetMeterID(meterID).SetKind(metersegment.KindInitial).Exec(sc)
 	require.NoError(t, err)
-	_, err = g.RecordReading(sc, testCounterReading(item, meter.ID, "2026-12-20", "147.5", "h", "engine-hours"), usageTestNow)
+	const visitDay = "2026-01-01"
+	reading, err := g.RecordReading(sc, testCounterReading(item, meterID, visitDay, "100", "h", "generator-oil"), usageTestNow)
 	require.NoError(t, err)
-	return meter
+	// Seed the M3 rows directly. Current visit writes use the M6 stock and installation tables.
+	entry, err := f.client.MaintenanceEntry.Create().SetEntityID(item).SetName("Engine oil").
+		SetDate(types.DateFromString(visitDay).Time()).Save(sc)
+	require.NoError(t, err)
+	visit, err := f.client.ServiceVisit.Create().SetEntityID(item).SetEntryID(entry.ID).SetGroupID(sc.GID).
+		SetPayer(scheduleTestPayer).SetCostKind(scheduleTestCost).SetReadingID(reading.ID).Save(sc)
+	require.NoError(t, err)
+	def, ok := garage.BuiltinOperation(scheduleOil)
+	require.True(t, ok)
+	definition, err := json.Marshal(def)
+	require.NoError(t, err)
+	err = f.client.ServiceLine.Create().SetVisitID(visit.ID).SetLineOrder(0).SetOperationKey(def.Key).
+		SetOperationRevision(def.Revision).SetDefinition(string(definition)).SetAnswers("{}").
+		SetCategory(def.Category).SetAction(def.Action).SetEffect(def.Effect).Exec(sc)
+	require.NoError(t, err)
+	_, err = g.RecordReading(sc, testCounterReading(item, meterID, "2026-12-20", "147.5", "h", "engine-hours"), usageTestNow)
+	require.NoError(t, err)
+	return repo.MeterSummary{ID: meterID}
 }
 
 func verifyScheduleCalculation(t *testing.T, f garageFixture, sc Context, item uuid.UUID, meter repo.MeterSummary) {

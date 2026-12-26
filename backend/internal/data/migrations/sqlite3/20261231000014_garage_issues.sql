@@ -172,32 +172,56 @@ CREATE TABLE garage_issue_evidences (
 );
 CREATE INDEX garage_issue_evidences_attachment ON garage_issue_evidences(attachment_id);
 
+CREATE TABLE garage_work_documents (
+    id uuid PRIMARY KEY NOT NULL,
+    created_at datetime NOT NULL,
+    updated_at datetime NOT NULL,
+    issue_id uuid REFERENCES garage_issues(id) ON DELETE CASCADE,
+    project_id uuid REFERENCES garage_restoration_projects(id) ON DELETE CASCADE,
+    document_id uuid NOT NULL REFERENCES garage_documents(id) ON DELETE RESTRICT,
+    CONSTRAINT garage_work_document_owner CHECK ((CASE WHEN issue_id IS NOT NULL THEN 1 ELSE 0 END) + (CASE WHEN project_id IS NOT NULL THEN 1 ELSE 0 END) = 1),
+    UNIQUE (issue_id, document_id),
+    UNIQUE (project_id, document_id)
+);
+CREATE INDEX garageworkdocument_document_id ON garage_work_documents(document_id);
+
+-- Copy typed deadline sources and their delivery rows before dropping the old tables.
 CREATE TABLE garage_deadlines_m9 (
     id uuid PRIMARY KEY NOT NULL,
     created_at datetime NOT NULL,
     updated_at datetime NOT NULL,
     entity_id uuid NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
-    issue_followup_id uuid REFERENCES garage_issue_followups(id) ON DELETE CASCADE,
     appointment_id uuid REFERENCES service_appointments(id) ON DELETE CASCADE,
     schedule_revision_id uuid REFERENCES schedule_rule_revisions(id) ON DELETE CASCADE,
+    renewal_term_id uuid REFERENCES garage_renewal_terms(id) ON DELETE CASCADE,
+    coverage_term_id uuid REFERENCES garage_coverage_terms(id) ON DELETE CASCADE,
     baseline_line_id uuid REFERENCES service_lines(id) ON DELETE CASCADE,
     context_id uuid REFERENCES schedule_contexts(id) ON DELETE CASCADE,
     condition_report_id uuid REFERENCES schedule_condition_reports(id) ON DELETE CASCADE,
+    wheel_measurement_id uuid REFERENCES garage_wheel_measurements(id) ON DELETE CASCADE
+        CHECK (wheel_measurement_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition'
+               AND condition_report_id IS NULL AND context_id IS NULL)),
+    issue_followup_id uuid REFERENCES garage_issue_followups(id) ON DELETE CASCADE,
     starting_baseline boolean NOT NULL DEFAULT false,
     slot integer NOT NULL DEFAULT 0 CHECK (slot >= 0),
     phase varchar(24) NOT NULL DEFAULT '',
     session integer NOT NULL DEFAULT 0 CHECK (session >= 0),
     occurrence_key varchar(160) NOT NULL,
     quiet_through_stage varchar(16) NOT NULL DEFAULT '' CHECK (quiet_through_stage IN ('','check_reading','approaching','due')),
-    CONSTRAINT garage_deadline_source CHECK ((CASE WHEN appointment_id IS NOT NULL THEN 1 ELSE 0 END) +
-        (CASE WHEN schedule_revision_id IS NOT NULL THEN 1 ELSE 0 END) +
-        (CASE WHEN issue_followup_id IS NOT NULL THEN 1 ELSE 0 END) = 1),
+    CONSTRAINT garage_deadline_source CHECK (
+        (CASE WHEN appointment_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN schedule_revision_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN renewal_term_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN coverage_term_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN issue_followup_id IS NOT NULL THEN 1 ELSE 0 END) = 1
+    ),
     CHECK ((schedule_revision_id IS NULL AND slot = 0) OR (schedule_revision_id IS NOT NULL AND slot > 0)),
     CHECK (NOT starting_baseline OR (schedule_revision_id IS NOT NULL AND baseline_line_id IS NULL)),
     CHECK (context_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase NOT IN ('','condition'))),
     CHECK (condition_report_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition')),
     CHECK (baseline_line_id IS NULL OR schedule_revision_id IS NOT NULL)
 );
+
 CREATE TABLE garage_deliveries_m9 (
     id uuid PRIMARY KEY NOT NULL,
     created_at datetime NOT NULL,
@@ -213,20 +237,26 @@ CREATE TABLE garage_deliveries_m9 (
     CHECK (state <> 'sending' OR claim_token IS NOT NULL),
     CHECK (claim_token IS NULL OR state IN ('sending','uncertain'))
 );
-INSERT INTO garage_deadlines_m9 (id, created_at, updated_at, entity_id, appointment_id, schedule_revision_id, baseline_line_id, context_id, condition_report_id, starting_baseline, slot, phase, session, occurrence_key, quiet_through_stage)
-SELECT id, created_at, updated_at, entity_id, appointment_id, schedule_revision_id, baseline_line_id, context_id, condition_report_id, starting_baseline, slot, phase, session, occurrence_key, quiet_through_stage FROM garage_deadlines;
+
+INSERT INTO garage_deadlines_m9 (id, created_at, updated_at, entity_id, appointment_id, schedule_revision_id, renewal_term_id, coverage_term_id, baseline_line_id, context_id, condition_report_id, wheel_measurement_id, starting_baseline, slot, phase, session, occurrence_key, quiet_through_stage)
+SELECT id, created_at, updated_at, entity_id, appointment_id, schedule_revision_id, renewal_term_id, coverage_term_id, baseline_line_id, context_id, condition_report_id, wheel_measurement_id, starting_baseline, slot, phase, session, occurrence_key, quiet_through_stage
+FROM garage_deadlines;
+
 INSERT INTO garage_deliveries_m9 (id, created_at, updated_at, deadline_id, destination_id, stage, state, claim_token, attempts, next_at)
-SELECT id, created_at, updated_at, deadline_id, destination_id, stage, state, claim_token, attempts, next_at FROM garage_deliveries;
+SELECT id, created_at, updated_at, deadline_id, destination_id, stage, state, claim_token, attempts, next_at
+FROM garage_deliveries;
+
 DROP TABLE garage_deliveries;
 DROP TABLE garage_deadlines;
 ALTER TABLE garage_deadlines_m9 RENAME TO garage_deadlines;
 ALTER TABLE garage_deliveries_m9 RENAME TO garage_deliveries;
 CREATE UNIQUE INDEX garagedeadline_entity_id_occurrence_key ON garage_deadlines(entity_id, occurrence_key);
-
+CREATE INDEX garagedeadline_wheel_measurement_id ON garage_deadlines(wheel_measurement_id);
 CREATE UNIQUE INDEX garagedelivery_deadline_id_destination_id_stage ON garage_deliveries(deadline_id, destination_id, stage);
 CREATE INDEX garagedelivery_state_next_at ON garage_deliveries(state, next_at);
 CREATE INDEX garagedelivery_destination_id_claim_token ON garage_deliveries(destination_id, claim_token);
-
+CREATE INDEX garagedeadline_renewal_term_id ON garage_deadlines(renewal_term_id);
+CREATE INDEX garagedeadline_coverage_term_id ON garage_deadlines(coverage_term_id);
 CREATE INDEX garagedeadline_issue_followup_id ON garage_deadlines(issue_followup_id);
 
 -- +goose Down
@@ -237,22 +267,32 @@ CREATE TABLE garage_deadlines_m9 (
     entity_id uuid NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
     appointment_id uuid REFERENCES service_appointments(id) ON DELETE CASCADE,
     schedule_revision_id uuid REFERENCES schedule_rule_revisions(id) ON DELETE CASCADE,
+    renewal_term_id uuid REFERENCES garage_renewal_terms(id) ON DELETE CASCADE,
+    coverage_term_id uuid REFERENCES garage_coverage_terms(id) ON DELETE CASCADE,
     baseline_line_id uuid REFERENCES service_lines(id) ON DELETE CASCADE,
     context_id uuid REFERENCES schedule_contexts(id) ON DELETE CASCADE,
     condition_report_id uuid REFERENCES schedule_condition_reports(id) ON DELETE CASCADE,
+    wheel_measurement_id uuid REFERENCES garage_wheel_measurements(id) ON DELETE CASCADE
+        CHECK (wheel_measurement_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition'
+               AND condition_report_id IS NULL AND context_id IS NULL)),
     starting_baseline boolean NOT NULL DEFAULT false,
     slot integer NOT NULL DEFAULT 0 CHECK (slot >= 0),
     phase varchar(24) NOT NULL DEFAULT '',
     session integer NOT NULL DEFAULT 0 CHECK (session >= 0),
     occurrence_key varchar(160) NOT NULL,
     quiet_through_stage varchar(16) NOT NULL DEFAULT '' CHECK (quiet_through_stage IN ('','check_reading','approaching','due')),
-    CONSTRAINT garage_deadline_source CHECK ((appointment_id IS NULL) <> (schedule_revision_id IS NULL)),
+    CONSTRAINT garage_deadline_source CHECK (
+        (CASE WHEN appointment_id IS NULL THEN 0 ELSE 1 END)
+      + (CASE WHEN schedule_revision_id IS NULL THEN 0 ELSE 1 END)
+      + (CASE WHEN renewal_term_id IS NULL THEN 0 ELSE 1 END)
+      + (CASE WHEN coverage_term_id IS NULL THEN 0 ELSE 1 END) = 1),
     CHECK ((schedule_revision_id IS NULL AND slot = 0) OR (schedule_revision_id IS NOT NULL AND slot > 0)),
     CHECK (NOT starting_baseline OR (schedule_revision_id IS NOT NULL AND baseline_line_id IS NULL)),
     CHECK (context_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase NOT IN ('','condition'))),
     CHECK (condition_report_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition')),
     CHECK (baseline_line_id IS NULL OR schedule_revision_id IS NOT NULL)
 );
+
 CREATE TABLE garage_deliveries_m9 (
     id uuid PRIMARY KEY NOT NULL,
     created_at datetime NOT NULL,
@@ -268,20 +308,28 @@ CREATE TABLE garage_deliveries_m9 (
     CHECK (state <> 'sending' OR claim_token IS NOT NULL),
     CHECK (claim_token IS NULL OR state IN ('sending','uncertain'))
 );
-INSERT INTO garage_deadlines_m9 (id, created_at, updated_at, entity_id, appointment_id, schedule_revision_id, baseline_line_id, context_id, condition_report_id, starting_baseline, slot, phase, session, occurrence_key, quiet_through_stage)
-SELECT id, created_at, updated_at, entity_id, appointment_id, schedule_revision_id, baseline_line_id, context_id, condition_report_id, starting_baseline, slot, phase, session, occurrence_key, quiet_through_stage FROM garage_deadlines WHERE issue_followup_id IS NULL;
+
+INSERT INTO garage_deadlines_m9 (id, created_at, updated_at, entity_id, appointment_id, schedule_revision_id, renewal_term_id, coverage_term_id, baseline_line_id, context_id, condition_report_id, wheel_measurement_id, starting_baseline, slot, phase, session, occurrence_key, quiet_through_stage)
+SELECT id, created_at, updated_at, entity_id, appointment_id, schedule_revision_id, renewal_term_id, coverage_term_id, baseline_line_id, context_id, condition_report_id, wheel_measurement_id, starting_baseline, slot, phase, session, occurrence_key, quiet_through_stage
+FROM garage_deadlines WHERE issue_followup_id IS NULL;
+
 INSERT INTO garage_deliveries_m9 (id, created_at, updated_at, deadline_id, destination_id, stage, state, claim_token, attempts, next_at)
-SELECT id, created_at, updated_at, deadline_id, destination_id, stage, state, claim_token, attempts, next_at FROM garage_deliveries WHERE deadline_id IN (SELECT id FROM garage_deadlines_m9);
+SELECT id, created_at, updated_at, deadline_id, destination_id, stage, state, claim_token, attempts, next_at
+FROM garage_deliveries WHERE deadline_id IN (SELECT id FROM garage_deadlines_m9);
+
 DROP TABLE garage_deliveries;
 DROP TABLE garage_deadlines;
 ALTER TABLE garage_deadlines_m9 RENAME TO garage_deadlines;
 ALTER TABLE garage_deliveries_m9 RENAME TO garage_deliveries;
 CREATE UNIQUE INDEX garagedeadline_entity_id_occurrence_key ON garage_deadlines(entity_id, occurrence_key);
-
+CREATE INDEX garagedeadline_wheel_measurement_id ON garage_deadlines(wheel_measurement_id);
 CREATE UNIQUE INDEX garagedelivery_deadline_id_destination_id_stage ON garage_deliveries(deadline_id, destination_id, stage);
 CREATE INDEX garagedelivery_state_next_at ON garage_deliveries(state, next_at);
 CREATE INDEX garagedelivery_destination_id_claim_token ON garage_deliveries(destination_id, claim_token);
+CREATE INDEX garagedeadline_renewal_term_id ON garage_deadlines(renewal_term_id);
+CREATE INDEX garagedeadline_coverage_term_id ON garage_deadlines(coverage_term_id);
 
+DROP TABLE garage_work_documents;
 DROP TABLE garage_issue_evidences;
 DROP TABLE garage_restoration_tasks;
 DROP TABLE garage_restoration_projects;

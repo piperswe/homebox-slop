@@ -78,13 +78,16 @@ type EvidenceLink struct {
 }
 
 type ServiceLineInput struct {
-	LineID            *uuid.UUID                      `json:"lineId,omitempty"  extensions:"x-nullable,x-omitempty"`
+	LineID            *uuid.UUID                      `json:"lineId,omitempty"         extensions:"x-nullable,x-omitempty"`
 	OperationKey      string                          `json:"operationKey"`
 	OperationRevision int                             `json:"operationRevision"`
-	RoleID            *uuid.UUID                      `json:"roleId,omitempty"  extensions:"x-nullable,x-omitempty"`
+	RoleID            *uuid.UUID                      `json:"roleId,omitempty"         extensions:"x-nullable,x-omitempty"`
 	Answers           map[string]garage.ServiceAnswer `json:"answers"`
 	FollowUp          bool                            `json:"followUp"`
 	Notes             string                          `json:"notes"`
+	Stock             *[]ServiceStockUse              `json:"stock,omitempty"          extensions:"x-nullable,x-omitempty"`
+	PartActions       []ServicePartAction             `json:"partActions,omitempty"    extensions:"x-nullable,x-omitempty"`
+	PhysicalTarget    *ServiceComponentTarget         `json:"physicalTarget,omitempty" extensions:"x-nullable,x-omitempty"`
 	garage.ServiceBreakdown
 }
 

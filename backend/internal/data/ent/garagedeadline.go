@@ -11,8 +11,11 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuefollowup"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
@@ -37,12 +40,18 @@ type GarageDeadline struct {
 	IssueFollowupID *uuid.UUID `json:"issue_followup_id,omitempty"`
 	// ScheduleRevisionID holds the value of the "schedule_revision_id" field.
 	ScheduleRevisionID *uuid.UUID `json:"schedule_revision_id,omitempty"`
+	// RenewalTermID holds the value of the "renewal_term_id" field.
+	RenewalTermID *uuid.UUID `json:"renewal_term_id,omitempty"`
+	// CoverageTermID holds the value of the "coverage_term_id" field.
+	CoverageTermID *uuid.UUID `json:"coverage_term_id,omitempty"`
 	// BaselineLineID holds the value of the "baseline_line_id" field.
 	BaselineLineID *uuid.UUID `json:"baseline_line_id,omitempty"`
 	// ContextID holds the value of the "context_id" field.
 	ContextID *uuid.UUID `json:"context_id,omitempty"`
 	// ConditionReportID holds the value of the "condition_report_id" field.
 	ConditionReportID *uuid.UUID `json:"condition_report_id,omitempty"`
+	// WheelMeasurementID holds the value of the "wheel_measurement_id" field.
+	WheelMeasurementID *uuid.UUID `json:"wheel_measurement_id,omitempty"`
 	// StartingBaseline holds the value of the "starting_baseline" field.
 	StartingBaseline bool `json:"starting_baseline,omitempty"`
 	// Slot holds the value of the "slot" field.
@@ -71,15 +80,21 @@ type GarageDeadlineEdges struct {
 	IssueFollowup *GarageIssueFollowup `json:"issue_followup,omitempty"`
 	// ScheduleRevision holds the value of the schedule_revision edge.
 	ScheduleRevision *ScheduleRuleRevision `json:"schedule_revision,omitempty"`
+	// RenewalTerm holds the value of the renewal_term edge.
+	RenewalTerm *GarageRenewalTerm `json:"renewal_term,omitempty"`
+	// CoverageTerm holds the value of the coverage_term edge.
+	CoverageTerm *GarageCoverageTerm `json:"coverage_term,omitempty"`
 	// BaselineLine holds the value of the baseline_line edge.
 	BaselineLine *ServiceLine `json:"baseline_line,omitempty"`
 	// Context holds the value of the context edge.
 	Context *ScheduleContext `json:"context,omitempty"`
 	// ConditionReport holds the value of the condition_report edge.
 	ConditionReport *ScheduleConditionReport `json:"condition_report,omitempty"`
+	// WheelMeasurement holds the value of the wheel_measurement edge.
+	WheelMeasurement *GarageWheelMeasurement `json:"wheel_measurement,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [7]bool
+	loadedTypes [10]bool
 }
 
 // EntityOrErr returns the Entity value or an error if the edge
@@ -126,12 +141,34 @@ func (e GarageDeadlineEdges) ScheduleRevisionOrErr() (*ScheduleRuleRevision, err
 	return nil, &NotLoadedError{edge: "schedule_revision"}
 }
 
+// RenewalTermOrErr returns the RenewalTerm value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageDeadlineEdges) RenewalTermOrErr() (*GarageRenewalTerm, error) {
+	if e.RenewalTerm != nil {
+		return e.RenewalTerm, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: garagerenewalterm.Label}
+	}
+	return nil, &NotLoadedError{edge: "renewal_term"}
+}
+
+// CoverageTermOrErr returns the CoverageTerm value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageDeadlineEdges) CoverageTermOrErr() (*GarageCoverageTerm, error) {
+	if e.CoverageTerm != nil {
+		return e.CoverageTerm, nil
+	} else if e.loadedTypes[5] {
+		return nil, &NotFoundError{label: garagecoverageterm.Label}
+	}
+	return nil, &NotLoadedError{edge: "coverage_term"}
+}
+
 // BaselineLineOrErr returns the BaselineLine value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e GarageDeadlineEdges) BaselineLineOrErr() (*ServiceLine, error) {
 	if e.BaselineLine != nil {
 		return e.BaselineLine, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[6] {
 		return nil, &NotFoundError{label: serviceline.Label}
 	}
 	return nil, &NotLoadedError{edge: "baseline_line"}
@@ -142,7 +179,7 @@ func (e GarageDeadlineEdges) BaselineLineOrErr() (*ServiceLine, error) {
 func (e GarageDeadlineEdges) ContextOrErr() (*ScheduleContext, error) {
 	if e.Context != nil {
 		return e.Context, nil
-	} else if e.loadedTypes[5] {
+	} else if e.loadedTypes[7] {
 		return nil, &NotFoundError{label: schedulecontext.Label}
 	}
 	return nil, &NotLoadedError{edge: "context"}
@@ -153,10 +190,21 @@ func (e GarageDeadlineEdges) ContextOrErr() (*ScheduleContext, error) {
 func (e GarageDeadlineEdges) ConditionReportOrErr() (*ScheduleConditionReport, error) {
 	if e.ConditionReport != nil {
 		return e.ConditionReport, nil
-	} else if e.loadedTypes[6] {
+	} else if e.loadedTypes[8] {
 		return nil, &NotFoundError{label: scheduleconditionreport.Label}
 	}
 	return nil, &NotLoadedError{edge: "condition_report"}
+}
+
+// WheelMeasurementOrErr returns the WheelMeasurement value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageDeadlineEdges) WheelMeasurementOrErr() (*GarageWheelMeasurement, error) {
+	if e.WheelMeasurement != nil {
+		return e.WheelMeasurement, nil
+	} else if e.loadedTypes[9] {
+		return nil, &NotFoundError{label: garagewheelmeasurement.Label}
+	}
+	return nil, &NotLoadedError{edge: "wheel_measurement"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -164,7 +212,7 @@ func (*GarageDeadline) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case garagedeadline.FieldAppointmentID, garagedeadline.FieldIssueFollowupID, garagedeadline.FieldScheduleRevisionID, garagedeadline.FieldBaselineLineID, garagedeadline.FieldContextID, garagedeadline.FieldConditionReportID:
+		case garagedeadline.FieldAppointmentID, garagedeadline.FieldIssueFollowupID, garagedeadline.FieldScheduleRevisionID, garagedeadline.FieldRenewalTermID, garagedeadline.FieldCoverageTermID, garagedeadline.FieldBaselineLineID, garagedeadline.FieldContextID, garagedeadline.FieldConditionReportID, garagedeadline.FieldWheelMeasurementID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case garagedeadline.FieldStartingBaseline:
 			values[i] = new(sql.NullBool)
@@ -236,6 +284,20 @@ func (_m *GarageDeadline) assignValues(columns []string, values []any) error {
 				_m.ScheduleRevisionID = new(uuid.UUID)
 				*_m.ScheduleRevisionID = *value.S.(*uuid.UUID)
 			}
+		case garagedeadline.FieldRenewalTermID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field renewal_term_id", values[i])
+			} else if value.Valid {
+				_m.RenewalTermID = new(uuid.UUID)
+				*_m.RenewalTermID = *value.S.(*uuid.UUID)
+			}
+		case garagedeadline.FieldCoverageTermID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field coverage_term_id", values[i])
+			} else if value.Valid {
+				_m.CoverageTermID = new(uuid.UUID)
+				*_m.CoverageTermID = *value.S.(*uuid.UUID)
+			}
 		case garagedeadline.FieldBaselineLineID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field baseline_line_id", values[i])
@@ -256,6 +318,13 @@ func (_m *GarageDeadline) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ConditionReportID = new(uuid.UUID)
 				*_m.ConditionReportID = *value.S.(*uuid.UUID)
+			}
+		case garagedeadline.FieldWheelMeasurementID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field wheel_measurement_id", values[i])
+			} else if value.Valid {
+				_m.WheelMeasurementID = new(uuid.UUID)
+				*_m.WheelMeasurementID = *value.S.(*uuid.UUID)
 			}
 		case garagedeadline.FieldStartingBaseline:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -326,6 +395,16 @@ func (_m *GarageDeadline) QueryScheduleRevision() *ScheduleRuleRevisionQuery {
 	return NewGarageDeadlineClient(_m.config).QueryScheduleRevision(_m)
 }
 
+// QueryRenewalTerm queries the "renewal_term" edge of the GarageDeadline entity.
+func (_m *GarageDeadline) QueryRenewalTerm() *GarageRenewalTermQuery {
+	return NewGarageDeadlineClient(_m.config).QueryRenewalTerm(_m)
+}
+
+// QueryCoverageTerm queries the "coverage_term" edge of the GarageDeadline entity.
+func (_m *GarageDeadline) QueryCoverageTerm() *GarageCoverageTermQuery {
+	return NewGarageDeadlineClient(_m.config).QueryCoverageTerm(_m)
+}
+
 // QueryBaselineLine queries the "baseline_line" edge of the GarageDeadline entity.
 func (_m *GarageDeadline) QueryBaselineLine() *ServiceLineQuery {
 	return NewGarageDeadlineClient(_m.config).QueryBaselineLine(_m)
@@ -339,6 +418,11 @@ func (_m *GarageDeadline) QueryContext() *ScheduleContextQuery {
 // QueryConditionReport queries the "condition_report" edge of the GarageDeadline entity.
 func (_m *GarageDeadline) QueryConditionReport() *ScheduleConditionReportQuery {
 	return NewGarageDeadlineClient(_m.config).QueryConditionReport(_m)
+}
+
+// QueryWheelMeasurement queries the "wheel_measurement" edge of the GarageDeadline entity.
+func (_m *GarageDeadline) QueryWheelMeasurement() *GarageWheelMeasurementQuery {
+	return NewGarageDeadlineClient(_m.config).QueryWheelMeasurement(_m)
 }
 
 // Update returns a builder for updating this GarageDeadline.
@@ -388,6 +472,16 @@ func (_m *GarageDeadline) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
+	if v := _m.RenewalTermID; v != nil {
+		builder.WriteString("renewal_term_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.CoverageTermID; v != nil {
+		builder.WriteString("coverage_term_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	if v := _m.BaselineLineID; v != nil {
 		builder.WriteString("baseline_line_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
@@ -400,6 +494,11 @@ func (_m *GarageDeadline) String() string {
 	builder.WriteString(", ")
 	if v := _m.ConditionReportID; v != nil {
 		builder.WriteString("condition_report_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.WheelMeasurementID; v != nil {
+		builder.WriteString("wheel_measurement_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

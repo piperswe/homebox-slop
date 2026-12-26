@@ -26,7 +26,7 @@ type ServiceAppointmentCompletion struct {
 	RequestKey       string                     `json:"requestKey"`
 }
 
-func (r *GarageRepository) PreviewAppointmentCompletion(ctx context.Context, gid, itemID, id uuid.UUID, in ServiceAppointmentCompletion, exponent int, now time.Time) (ServiceVisit, error) {
+func (r *GarageRepository) PreviewAppointmentCompletion(ctx context.Context, gid, itemID, id uuid.UUID, in ServiceAppointmentCompletion, exponent int, settings ServicePartSettings, now time.Time) (ServiceVisit, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ServiceVisit{}, err
@@ -39,14 +39,14 @@ func (r *GarageRepository) PreviewAppointmentCompletion(ctx context.Context, gid
 	if !collection.GarageEnabled {
 		return ServiceVisit{}, ErrGarageDisabled
 	}
-	visit, err := r.ApplyAppointmentCompletion(ctx, tx, gid, itemID, id, in, exponent, now)
+	visit, err := r.ApplyAppointmentCompletion(ctx, tx, gid, itemID, id, in, exponent, settings, now)
 	if err != nil {
 		return ServiceVisit{}, err
 	}
 	return serviceVisitView(ctx, tx.Client(), gid, itemID, visit, true)
 }
 
-func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceAppointmentCompletion, exponent int, now time.Time) (uuid.UUID, error) {
+func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceAppointmentCompletion, exponent int, settings ServicePartSettings, now time.Time) (uuid.UUID, error) {
 	if in.Visit.LegacyEntryID != nil || len(in.Performed) > maxAppointmentTargets || len(in.Visit.Lines) == 0 {
 		return uuid.Nil, fmt.Errorf("%w: record at least one actual service line to complete an appointment", garage.ErrServiceInput)
 	}
@@ -61,7 +61,7 @@ func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *e
 	if garage.ItemLifecycle(w.item.Archived, w.item.SoldDate) != garage.Active {
 		return uuid.Nil, ErrVehicleIneligible
 	}
-	snapshot, err := appointmentSchedule(ctx, tx.Client(), w.group, w.item, now, false)
+	snapshot, err := appointmentSchedule(ctx, tx.Client(), w.group, w.item, now, false, true)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -69,15 +69,21 @@ func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *e
 		return uuid.Nil, err
 	}
 	w.appointmentEntry = appointment.EntryID
-	visitID, err := writePlannedVisit(ctx, tx, gid, itemID, uuid.Nil, w, now)
+	effects := &serviceVisitEffects{settings: settings}
+	visitID, err := writePlannedVisit(ctx, tx, gid, itemID, uuid.Nil, w, effects, now)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	after, err := appointmentSchedule(ctx, tx.Client(), w.group, w.item, now, false)
+	// Verify that the service line actually advances the occurrence. A review
+	// triggered by a replacement can hide a still-unsatisfied occurrence.
+	after, err := appointmentSchedule(ctx, tx.Client(), w.group, w.item, now, false, false)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	if err := r.finishAppointmentTargets(ctx, tx, appointment, gid, itemID, visitID, in.Performed, appointmentStatuses(after.Statuses), now); err != nil {
+		return uuid.Nil, err
+	}
+	if err := effects.apply(ctx, r, tx, gid, now); err != nil {
 		return uuid.Nil, err
 	}
 	return visitID, tx.ServiceAppointment.UpdateOneID(appointment.ID).

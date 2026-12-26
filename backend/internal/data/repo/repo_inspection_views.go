@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissueevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageworkdocument"
 )
 
 type IssueChecklistView struct {
@@ -160,6 +161,7 @@ type RestorationProjectView struct {
 	GroupID      uuid.UUID             `json:"groupId"`
 	PrivateNotes string                `json:"privateNotes"`
 	Tasks        []RestorationTaskView `json:"tasks"`
+	Documents    []WorkDocumentView    `json:"documents"`
 }
 
 type RestorationTaskView struct {
@@ -235,6 +237,10 @@ func (r *GarageRepository) RestorationProject(ctx context.Context, gid, itemID, 
 	}
 	out := RestorationProjectView{RestorationProjectSummary: summarizeRestoration(project),
 		GroupID: gid, PrivateNotes: project.PrivateNotes, Tasks: []RestorationTaskView{}}
+	out.Documents, err = workDocuments(ctx, tx.Client(), gid, itemID, garageworkdocument.ProjectID(id))
+	if err != nil {
+		return RestorationProjectView{}, err
+	}
 	if len(tasks) == 0 {
 		return out, nil
 	}

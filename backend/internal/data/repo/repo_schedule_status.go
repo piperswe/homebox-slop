@@ -12,7 +12,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
@@ -63,6 +62,7 @@ type scheduleData struct {
 	byItem     map[uuid.UUID][]garage.ServiceCompletion
 	meters     map[uuid.UUID]garage.ServiceMeterHistory
 	catalog    catalogStatusData
+	wheels     wheelConditionSource
 }
 
 func (r *GarageRepository) ServiceSchedules(ctx context.Context, gid, itemID uuid.UUID, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
@@ -156,19 +156,19 @@ func (r *GarageRepository) ServiceUpcoming(ctx context.Context, gid, cursor uuid
 	return page, nil
 }
 
-func scheduledCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uuid.UUID, limit int, extra ...predicate.Entity) ([]*ent.Entity, error) {
-	hasActivePlan := func(sel *entsql.Selector) {
-		plans := entsql.Table(scheduleplan.Table)
-		sel.Where(entsql.Exists(entsql.Select(plans.C(scheduleplan.FieldID)).From(plans).Where(entsql.And(
-			entsql.ColumnsEQ(plans.C(scheduleplan.FieldEntityID), sel.C(entity.FieldID)), entsql.EQ(plans.C(scheduleplan.FieldEnabled), true),
-		))))
-	}
-	sources := append([]predicate.Entity{hasActivePlan}, extra...)
-	query := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate(), entity.Or(sources...))
+func scheduledCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uuid.UUID, limit int) ([]*ent.Entity, error) {
+	query := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate(), hasEnabledSchedulePlan)
 	if cursor != uuid.Nil {
 		query.Where(entity.IDGT(cursor))
 	}
 	return query.Order(ent.Asc(entity.FieldID)).Limit(limit).All(ctx)
+}
+
+func hasEnabledSchedulePlan(sel *entsql.Selector) {
+	plans := entsql.Table(scheduleplan.Table)
+	sel.Where(entsql.Exists(entsql.Select(plans.C(scheduleplan.FieldID)).From(plans).Where(entsql.And(
+		entsql.ColumnsEQ(plans.C(scheduleplan.FieldEntityID), sel.C(entity.FieldID)), entsql.EQ(plans.C(scheduleplan.FieldEnabled), true),
+	))))
 }
 
 func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) (scheduleData, error) {
@@ -247,6 +247,14 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 	}
 	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool { return catalogSource(row) != nil }) {
 		d.catalog, err = loadCatalogStatus(ctx, db, gid, ids)
+		if err != nil {
+			return err
+		}
+	}
+	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool {
+		return row.Mode == scheduleConditionMode && wheelConditionKind(row.ConditionSignal) != "" && row.ConditionUnit != ""
+	}) {
+		d.wheels, err = loadWheelConditionSource(ctx, db, gid, ids, garage.UsagePoint{Date: today, Order: 1_000_000})
 		if err != nil {
 			return err
 		}

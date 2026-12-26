@@ -163,6 +163,10 @@ func garageReminderMessage(dispatch reminders.Dispatch) string {
 			fmt.Fprintf(&body, "Appointment on %s — %s\n", source.Day, strings.Join(strings.Fields(source.Name), " "))
 			continue
 		}
+		if source.RenewalID != uuid.Nil || source.CoverageID != uuid.Nil {
+			fmt.Fprintf(&body, "%s (%s)\n", source.Name, source.Day)
+			continue
+		}
 		previous, exists := shown[source.Work]
 		if !exists {
 			order = append(order, source.Work)

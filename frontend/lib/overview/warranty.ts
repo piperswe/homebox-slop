@@ -1,4 +1,4 @@
-import type { CoverageItem } from "../api/types/data-contracts";
+import type { CoverageItem, GarageWarrantyOverview } from "../api/types/data-contracts";
 import { dateOrEmpty, daysBetween } from "./dates";
 
 export const WARRANTY_KINDS = ["expiring", "active", "lifetime", "expired"] as const;
@@ -33,5 +33,80 @@ export function groupWarranties(
   groups.active.sort(soonest);
   groups.lifetime.sort(byName);
   groups.expired.sort((a, b) => b.days! - a.days! || byName(a, b));
+  return groups;
+}
+
+export type OverviewWarrantyKind = WarrantyKind | "uncertain" | "future";
+export type OverviewWarrantyRow = {
+  id: string;
+  name: string;
+  detail?: string;
+  href?: string;
+  kind: OverviewWarrantyKind;
+  days: number | null;
+  expires: string;
+};
+
+export function groupOverviewWarranties(
+  items: CoverageItem[],
+  structured: GarageWarrantyOverview | null,
+  today: string,
+  windowDays: number
+): Record<OverviewWarrantyKind, OverviewWarrantyRow[]> {
+  const enrolled = new Set(structured?.warranties.filter(row => row.legacyLinked).map(row => row.itemId));
+  const legacy = groupWarranties(
+    items.filter(item => !enrolled.has(item.id)),
+    today,
+    windowDays
+  );
+  const groups: Record<OverviewWarrantyKind, OverviewWarrantyRow[]> = {
+    expiring: [],
+    active: [],
+    lifetime: [],
+    expired: [],
+    uncertain: [],
+    future: [],
+  };
+  for (const kind of WARRANTY_KINDS) {
+    groups[kind] = legacy[kind].map(({ item, expires, days }) => ({
+      id: item.id,
+      name: item.name,
+      kind,
+      expires,
+      days,
+    }));
+  }
+  if (!structured) return groups;
+  for (const row of structured.warranties) {
+    const days = daysBetween(structured.today, row.expiresOn);
+    let kind: OverviewWarrantyKind;
+    switch (row.state) {
+      case "active":
+        kind = days !== null && days <= windowDays ? "expiring" : "active";
+        break;
+      case "expired":
+      case "lifetime":
+      case "future":
+        kind = row.state;
+        break;
+      default:
+        kind = "uncertain";
+    }
+    groups[kind].push({
+      id: row.id,
+      name: row.itemName,
+      detail: row.name,
+      href: `/item/${row.itemId}#garage-ownership`,
+      kind,
+      days,
+      expires: row.expiresOn,
+    });
+  }
+  const compareName = (a: OverviewWarrantyRow, b: OverviewWarrantyRow) => a.name.localeCompare(b.name);
+  const byExpiry = (a: OverviewWarrantyRow, b: OverviewWarrantyRow) =>
+    (a.days ?? Infinity) - (b.days ?? Infinity) || compareName(a, b);
+  for (const kind of ["expiring", "active"] as const) groups[kind].sort(byExpiry);
+  groups.expired.sort((a, b) => (b.days ?? -Infinity) - (a.days ?? -Infinity) || compareName(a, b));
+  for (const kind of ["lifetime", "uncertain", "future"] as const) groups[kind].sort(compareName);
   return groups;
 }
