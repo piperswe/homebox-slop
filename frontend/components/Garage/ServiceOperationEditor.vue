@@ -2,7 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import ServicePartsFields from "~/components/Garage/ServicePartsFields.vue";
-  import type { ServiceLineDraft } from "~/lib/garage-service";
+  import { serviceLinePriceFields, type ServiceLineDraft } from "~/lib/garage-service";
   import type { ServiceOperation, ServiceRole } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -227,7 +227,7 @@
           </label>
         </template>
         <template v-if="priceLines">
-          <label v-for="field in ['amount', 'parts', 'labor', 'discount'] as const" :key="field" class="grid gap-1"
+          <label v-for="field in serviceLinePriceFields" :key="field" class="grid gap-1"
             >{{ t(`service_log.${field}`)
             }}<input
               v-model="line[field]"

@@ -32,7 +32,7 @@
   const maintenanceFilterStatus = ref(MaintenanceFilterStatus.MaintenanceFilterStatusScheduled);
 
   const api = useUserApi();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const confirm = useConfirm();
   const { openDialog } = useDialog();
 
@@ -322,7 +322,7 @@
                       e.serviceCost.totalMinor,
                       e.currencyExponent ?? 0,
                       e.serviceCost.currency || "USD",
-                      locale
+                      getLocaleCode()
                     )
                   }}
                 </span>
@@ -336,7 +336,7 @@
                           e.serviceCost.totalMinor,
                           e.currencyExponent ?? 0,
                           e.serviceCost.currency,
-                          locale
+                          getLocaleCode()
                         )
                       }}</span>
                       <Currency v-else :amount="e.cost" />

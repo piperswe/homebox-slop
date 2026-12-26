@@ -1,8 +1,13 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import type { MaintenanceEntryWithDetails, ServiceInvoiceView, ServiceVisit } from "../../lib/api/types/data-contracts";
+import type {
+  HistoricalService,
+  MaintenanceEntryWithDetails,
+  ServiceInvoiceView,
+  ServiceVisit,
+} from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
-async function serviceSession(request: APIRequestContext, enabled = true) {
+async function serviceSession(request: APIRequestContext, enabled = true, currency?: string) {
   const email = `garage-service-${crypto.randomUUID()}@example.com`;
   const password = "Garage service browser fixture";
   const registration = await request.post("/api/v1/users/register", {
@@ -16,12 +21,160 @@ async function serviceSession(request: APIRequestContext, enabled = true) {
     (
       await request.put("/api/v1/groups", {
         headers,
-        data: { name: collection.name, currency: collection.currency, garage: { enabled } },
+        data: { name: collection.name, currency: currency ?? collection.currency, garage: { enabled } },
       })
     ).ok()
   ).toBeTruthy();
 
   return { session, headers };
+}
+
+test("displays structured Maintenance prices in a built-in four-letter currency", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request, true, "slsh");
+  const item = await serviceFixtureItem(request, headers, "Somaliland shilling fixture");
+  const itemPath = `/api/v1/entities/${item.id}`;
+  const legacy = await request.post(`${itemPath}/maintenance`, {
+    headers,
+    data: { name: "Original entry", completedDate: "2025-12-01", cost: "12.50" },
+  });
+  expect(legacy.ok(), await legacy.text()).toBeTruthy();
+  for (const [costKind, totalMinor] of [
+    ["actual", 8251],
+    ["estimate", 1520],
+  ] as const) {
+    const saved = await request.post(`${itemPath}/visits`, {
+      headers,
+      data: {
+        requestKey: crypto.randomUUID(),
+        title: `${costKind} maintenance`,
+        date: "2025-12-01",
+        payer: "current_owner",
+        costKind,
+        currency: "slsh",
+        totalMinor,
+      },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+  }
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${item.id}/maintenance`);
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  await expect(page.getByText("Original entry", { exact: true })).toBeVisible();
+  await expect(page.getByText("82.51 SLSH", { exact: true })).toBeVisible();
+  await expect(page.getByText("15.20 SLSH", { exact: true })).toBeVisible();
+});
+
+for (const recordKind of ["visit", "history"] as const) {
+  test(`confirms clearing incompatible line prices from an existing ${recordKind}`, async ({ page, request }) => {
+    const { session, headers } = await serviceSession(request);
+    const item = await serviceFixtureItem(request, headers, "Clear line price fixture");
+    const historical = recordKind === "history";
+    const newItem = async (name: string, quantity: number) => {
+      const response = await request.post("/api/v1/entities", { headers, data: { name, quantity } });
+      expect(response.ok(), await response.text()).toBeTruthy();
+      return (await response.json()).id as string;
+    };
+    const supply = await newItem("Oil for price clearing", 4);
+    let physicalTarget: { partId: string; installationId: string } | undefined;
+    if (!historical) {
+      const partId = await newItem("Oil filter housing", 1);
+      const fit = await request.post("/api/v1/garage/installations", {
+        headers,
+        data: {
+          requestKey: crypto.randomUUID(),
+          changes: [{ kind: "fit", hostId: item.id, partId, at: { date: "2025-11-01", order: 1 } }],
+        },
+      });
+      expect(fit.ok(), await fit.text()).toBeTruthy();
+      physicalTarget = { partId, installationId: (await fit.json()).changes[0].id };
+    }
+    const path = `/api/v1/entities/${item.id}/${historical ? "historical-services" : "visits"}`;
+    const creation = await request.post(path, {
+      headers,
+      data: {
+        requestKey: crypto.randomUUID(),
+        title: "Keep priced operation details",
+        ...(historical
+          ? { precision: "unknown", confidence: "reported", provenance: "invoice" }
+          : { date: "2025-12-01" }),
+        payer: "current_owner",
+        costKind: "actual",
+        currency: "usd",
+        totalMinor: 8251,
+        lines: [
+          {
+            operationKey: "engine_oil.replace",
+            operationRevision: 1,
+            amountMinor: 3504,
+            notes: "Keep these notes",
+            followUp: true,
+            answers: { product: { value: "Fixture oil" } },
+            stock: [{ itemId: supply, quantity: "1.125", existingPurchase: false }],
+          },
+          {
+            operationKey: "engine_oil_filter.replace",
+            operationRevision: 1,
+            answers: {},
+            partsMinor: 1000,
+            laborMinor: 1500,
+            discountMinor: -250,
+            physicalTarget,
+          },
+        ],
+      },
+    });
+    expect(creation.ok(), await creation.text()).toBeTruthy();
+    const before: HistoricalService | ServiceVisit = await creation.json();
+    const recordPath = `${path}/${before.id}`;
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${item.id}`);
+    await page.getByRole("button", { name: "Service details" }).click();
+    const cost = page.getByRole("combobox", { name: "Cost status", exact: true });
+    const dialog = page.getByRole("alertdialog");
+    await cost.selectOption("unknown");
+    await expect(dialog).toContainText("clear all operation prices");
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(cost).toHaveValue("actual");
+    await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
+    await expect(page.getByLabel("Amount", { exact: true }).first()).toHaveValue("35.04");
+    await expect(page.getByLabel("Parts", { exact: true }).last()).toHaveValue("10.00");
+    await expect(page.getByLabel("Labor", { exact: true }).last()).toHaveValue("15.00");
+    await expect(page.getByLabel("Discount (negative amount)", { exact: true }).last()).toHaveValue("-2.50");
+    await expect(page.getByRole("textbox", { name: "Quantity used", exact: true })).toHaveValue("1.125");
+    await cost.selectOption("unknown");
+    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(cost).toHaveValue("unknown");
+    await expect(page.getByLabel("Amount", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Quantity used", exact: true })).toHaveValue("1.125");
+
+    if (!historical) {
+      const preview = page.waitForResponse(response => response.url().endsWith(`${recordPath}/preview`));
+      await page.getByRole("button", { name: "Preview effects" }).click();
+      const response = await preview;
+      expect(response.ok(), await response.text()).toBeTruthy();
+      const checked: ServiceVisit = await response.json();
+      expect(checked.costKind).toBe("unknown");
+      expect(checked.lines[0]?.stock).toEqual(before.lines[0]?.stock);
+      expect(checked.lines[1]?.physicalTarget).toEqual(physicalTarget);
+      expect((await (await request.get(recordPath, { headers })).json()).costKind).toBe("actual");
+    }
+
+    const saving = page.waitForResponse(r => r.url().endsWith(recordPath) && r.request().method() === "PUT");
+    await page.getByRole("button", { name: "Save service record" }).click();
+    const saved = await saving;
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+    await page.getByRole("button", { name: "Service details" }).click();
+    await expect(cost).toHaveValue("unknown");
+    await expect(page.getByLabel("Line notes", { exact: true }).first()).toHaveValue("Keep these notes");
+    const reopened = await request.get(recordPath, { headers });
+    const after: HistoricalService | ServiceVisit = await reopened.json();
+    expect(after.totalMinor ?? null).toBeNull();
+    expect(after.costKind).toBe("unknown");
+    expect(after.lines).toEqual(
+      before.lines.map(({ amountMinor, partsMinor, laborMinor, discountMinor, ...line }) => line)
+    );
+    expect((await (await request.get(`/api/v1/entities/${supply}`, { headers })).json()).quantity).toBe(2.875);
+  });
 }
 
 async function serviceFixtureItem(request: APIRequestContext, headers: Record<string, string>, name: string) {

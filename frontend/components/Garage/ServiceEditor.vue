@@ -8,6 +8,7 @@
     minorUnits,
     serviceLineDrafts,
     serviceLinePayloads,
+    serviceLinePriceFields,
   } from "~/lib/garage-service";
   import type {
     EvidenceLink,
@@ -42,6 +43,7 @@
   const emit = defineEmits<{ close: []; saved: [] }>();
   const { t } = useI18n();
   const api = useUserApi();
+  const confirm = useConfirm();
   const { tenant, session, readOnly } = useGarageContext();
   const owner = session.value;
   const current = computed(
@@ -90,8 +92,22 @@
     precision.value === "year" ? "text" : precision.value === "month" ? "month" : "date"
   );
 
+  async function changeCostKind(select: HTMLSelectElement) {
+    const next = select.value;
+    select.value = costKind.value;
+    if (!current.value || busy.value || next === costKind.value) return;
+    if (next === "unknown" && lines.value.some(line => serviceLinePriceFields.some(field => line[field] !== ""))) {
+      const result = await confirm.open(t("service_log.clear_line_prices_confirm"));
+      if (result.isCanceled || !current.value) return;
+      for (const line of lines.value) {
+        for (const field of serviceLinePriceFields) line[field] = "";
+      }
+    }
+    costKind.value = next;
+  }
+
   async function unlink(index: number) {
-    const result = await useConfirm().open(t("service_log.unlink_confirm"));
+    const result = await confirm.open(t("service_log.unlink_confirm"));
     if (!result.isCanceled && current.value) evidence.value.splice(index, 1);
   }
 
@@ -308,7 +324,11 @@
         </label>
         <label class="grid gap-1"
           >{{ t("service_log.cost_kind") }}
-          <select v-model="costKind" class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground">
+          <select
+            :value="costKind"
+            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+            @change="changeCostKind($event.target as HTMLSelectElement)"
+          >
             <option v-for="value in ['unknown', 'actual', 'no_charge', 'estimate']" :key="value" :value="value">
               {{ t(`service_log.costs.${value}`) }}
             </option>

@@ -19,9 +19,11 @@
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
 
-  const props = defineProps<{ itemId?: string; maintenance?: boolean; showHistory?: boolean }>();
+  const props = withDefaults(defineProps<{ itemId?: string; maintenance?: boolean; showHistory?: boolean }>(), {
+    showHistory: true,
+  });
   const emit = defineEmits<{ changed: [] }>();
-  const { t, te, locale } = useI18n();
+  const { t, te } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
   const route = useRoute();
@@ -60,7 +62,7 @@
             source: undefined,
           }))
         : []),
-      ...(props.showHistory === false
+      ...(!props.showHistory
         ? []
         : (history.value?.historical ?? []).map(source => ({
             id: source.id,
@@ -214,7 +216,7 @@
 
   function reportedAmount(record: ServiceVisit | HistoricalService) {
     if (record.totalMinor == null || !record.currency) return "";
-    return formattedServiceAmount(record.totalMinor, record.currencyExponent, record.currency, locale.value);
+    return formattedServiceAmount(record.totalMinor, record.currencyExponent, record.currency, getLocaleCode());
   }
   async function openVisit(id: string) {
     if (!canWrite.value) return openReadOnly(id, true);

@@ -3093,6 +3093,7 @@
         "link_file": "Link file",
         "unlink": "Unlink",
         "unlink_confirm": "Remove the evidence link? The original file stays attached to its item.",
+        "clear_line_prices_confirm": "Switch to unknown cost and clear all operation prices? The operations and their details will be kept.",
         "effects": "Service effects",
         "unallocated": "Unallocated amount: {amount}",
         "save": "Save service record",

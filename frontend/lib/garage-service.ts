@@ -24,12 +24,12 @@ export function decimalAmount(amount: number | null | undefined, exponent: numbe
 }
 
 export function formattedServiceAmount(amount: number, exponent: number, currency: string, locale?: string): string {
-  return (amount / 10 ** exponent).toLocaleString(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: exponent,
-    maximumFractionDigits: exponent,
-  });
+  const value = amount / 10 ** exponent;
+  const code = currency.toUpperCase();
+  const digits = { minimumFractionDigits: exponent, maximumFractionDigits: exponent };
+  return /^[A-Z]{3}$/.test(code)
+    ? value.toLocaleString(locale, { ...digits, style: "currency", currency: code })
+    : `${value.toLocaleString(locale, digits)} ${code}`;
 }
 
 export function historicalBounds(precision: string, date: string, end: string) {
@@ -62,6 +62,8 @@ export type ServiceLineDraft = {
   partActions?: ServicePartAction[];
   physicalTarget?: ServiceComponentTarget;
 };
+
+export const serviceLinePriceFields = ["amount", "parts", "labor", "discount"] as const;
 
 export function serviceLineDrafts(lines: ServiceLineView[] | undefined, exponent: number): ServiceLineDraft[] {
   return (lines ?? []).map(line => ({
