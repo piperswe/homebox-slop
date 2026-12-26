@@ -3,7 +3,7 @@ import { setSessionCookies } from "./session";
 
 const fixtureVIN = "PRE-STANDARD-7";
 
-async function setupGarage(request: APIRequestContext) {
+async function setupGarage(request: APIRequestContext, timeZone?: string) {
   const email = `garage-vehicle-${crypto.randomUUID()}@example.com`;
   const password = "Garage fixture password";
   await expect(async () => {
@@ -19,7 +19,7 @@ async function setupGarage(request: APIRequestContext) {
     (
       await request.put("/api/v1/groups", {
         headers,
-        data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+        data: { name: group.name, currency: group.currency, garage: { enabled: true, timeZone } },
       })
     ).ok()
   ).toBeTruthy();
@@ -199,7 +199,7 @@ test("reviews BMW access, keeps the grant secret transient, and revokes it", asy
 test("reviews stored OBD-II codes on an existing issue", async ({ page, request }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 360, height: 760 });
-  const { session, headers } = await setupGarage(request);
+  const { session, headers } = await setupGarage(request, "UTC");
   const vehicle = await request.post("/api/v1/entities", {
     headers,
     data: { name: "Diagnostic fixture", quantity: 1 },
@@ -283,10 +283,21 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await expect(issues.getByText("P0133", { exact: true })).toBeVisible();
   await expect(issues.getByText("Existing same-day finding", { exact: true })).toBeVisible();
   await expect(finding).toHaveValue("Unsaved manual finding");
-  const after = await (await request.get(issuePath, { headers })).json();
-  expect(after.state).toBe(before.state);
-  expect(after.timeline.filter((event: { codes?: string[] }) => event.codes?.includes("P0133"))).toEqual([
-    expect.objectContaining({ source: "OBD-II (ELM327)", codes: ["P0133"] }),
+  const newest = await request.get(issuePath, { headers, params: { limit: 1 } });
+  expect(newest.ok(), await newest.text()).toBeTruthy();
+  const firstPage = await newest.json();
+  expect(firstPage.state).toBe(before.state);
+  expect(firstPage.timeline).toEqual([
+    expect.objectContaining({ date: firstDate, source: "OBD-II (ELM327)", codes: ["P0133"] }),
+  ]);
+  expect(firstPage.nextTimeline).toEqual({ id: firstPage.timeline[0].id, date: firstDate });
+  const older = await request.get(issuePath, {
+    headers,
+    params: { limit: 1, cursor: firstPage.nextTimeline.id, beforeDate: firstPage.nextTimeline.date },
+  });
+  expect(older.ok(), await older.text()).toBeTruthy();
+  expect((await older.json()).timeline).toEqual([
+    expect.objectContaining({ date: firstDate, finding: "Existing same-day finding" }),
   ]);
 });
 

@@ -83,7 +83,7 @@ func planningCurrency(ctx context.Context, db *ent.Client, gid uuid.UUID, old st
 }
 
 func (r *GarageRepository) SaveRestorationProject(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in RestorationProjectInput, now time.Time) (uuid.UUID, error) {
-	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
 		return uuid.Nil, err
 	}
 	if err := errors.Join(garage.IssueText("project name", in.Name, 200, true),
@@ -132,7 +132,7 @@ func (r *GarageRepository) SaveRestorationProject(ctx context.Context, tx *ent.T
 }
 
 func (r *GarageRepository) SaveRestorationTask(ctx context.Context, tx *ent.Tx, gid, itemID, projectID, id uuid.UUID, in RestorationTaskInput, now time.Time) (uuid.UUID, error) {
-	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
 		return uuid.Nil, err
 	}
 	if _, err := restorationProject(ctx, tx.Client(), gid, itemID, projectID); err != nil {

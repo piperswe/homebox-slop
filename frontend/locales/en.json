@@ -1256,7 +1256,7 @@
       "task_position": "Service position",
       "observed_assembly": "Fitted assembly",
       "baseline_day": "Verified starting date",
-      "baseline_amount": "Verified starting lifetime amount in the selected unit",
+      "baseline_amount": "Verified starting lifetime amount ({unit})",
       "occurrence_decisions": "Existing schedule decisions",
       "carry_decisions": "Carry decisions for the same occurrence",
       "clear_decisions": "Clear decisions when applying the update",
@@ -1688,7 +1688,7 @@
         "create_item": "Create an item",
         "delete": {
             "bulk_preview": "Items with Garage history in this selection: {count}. Archive them to keep their history.",
-            "preview": "Permanently delete this item? This also removes {vehicleProfiles} vehicle profiles, {garageCorrections} Garage corrections, {usageMeters} meters, {usageReadings} readings, {maintenanceEntries} maintenance entries, {schedulePlans} service plans, {scheduleContexts} events or storage records, {scheduleConditions} condition reports, and {attachments} attachments. Archive the item to keep its history."
+            "preview": "Permanently delete this item? This also removes {vehicleProfiles} vehicle profiles, {garageCorrections} Garage corrections, {usageMeters} meters, {usageReadings} readings, {maintenanceEntries} maintenance entries, {schedulePlans} service plans, {scheduleContexts} events or storage records, {scheduleConditions} condition reports, {issues} issues, {inspectionChecklists} inspection checklists, {inspections} inspection results, {restorationProjects} restoration projects, and {attachments} attachments. Archive the item to keep its history."
         },
         "usage": {
             "title": "Usage",

@@ -1,10 +1,11 @@
 package repo
 
 import (
-	"bytes"
+	"cmp"
 	"context"
 	"slices"
-	"strings"
+
+	entsql "entgo.io/ent/dialect/sql"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
@@ -43,6 +44,7 @@ type IssueTimelineCursor struct {
 
 type IssueTimelineEvent struct {
 	IssueTimelineCursor
+	sequence     int
 	Kind         string            `json:"kind"`
 	State        garage.IssueState `json:"state,omitempty"        extensions:"x-nullable,x-omitempty"`
 	Title        string            `json:"title,omitempty"        extensions:"x-nullable,x-omitempty"`
@@ -236,28 +238,33 @@ func issueTimeline(ctx context.Context, db *ent.Client, issueID uuid.UUID, befor
 	observations := db.GarageObservation.Query().Where(garageobservation.IssueID(issueID)).WithReading()
 	visits := db.GarageIssueVisit.Query().Where(garageissuevisit.IssueID(issueID))
 	if before != nil {
-		transitions.Where(garageissuetransition.Or(garageissuetransition.DateLT(before.Date),
-			garageissuetransition.And(garageissuetransition.DateEQ(before.Date), garageissuetransition.IDLT(before.ID))))
-		observations.Where(garageobservation.Or(garageobservation.DateLT(before.Date),
-			garageobservation.And(garageobservation.DateEQ(before.Date), garageobservation.IDLT(before.ID))))
-		visits.Where(garageissuevisit.Or(garageissuevisit.DateLT(before.Date),
-			garageissuevisit.And(garageissuevisit.DateEQ(before.Date), garageissuevisit.IDLT(before.ID))))
+		sequence, err := issueTimelineSequence(ctx, db, issueID, *before)
+		if err != nil {
+			return nil, err
+		}
+		filter := func(s *entsql.Selector) {
+			date, order := s.C("date"), s.C("timeline_sequence")
+			s.Where(entsql.Or(entsql.LT(date, before.Date), entsql.And(entsql.EQ(date, before.Date), entsql.LT(order, sequence))))
+		}
+		transitions.Where(filter)
+		observations.Where(filter)
+		visits.Where(filter)
 	}
-	t, err := transitions.Order(ent.Desc(garageissuetransition.FieldDate, garageissuetransition.FieldID)).Limit(limit).All(ctx)
+	t, err := transitions.Order(ent.Desc(garageissuetransition.FieldDate, garageissuetransition.FieldTimelineSequence)).Limit(limit).All(ctx)
 	if err != nil {
 		return nil, err
 	}
-	o, err := observations.Order(ent.Desc(garageobservation.FieldDate, garageobservation.FieldID)).Limit(limit).All(ctx)
+	o, err := observations.Order(ent.Desc(garageobservation.FieldDate, garageobservation.FieldTimelineSequence)).Limit(limit).All(ctx)
 	if err != nil {
 		return nil, err
 	}
-	v, err := visits.Order(ent.Desc(garageissuevisit.FieldDate, garageissuevisit.FieldID)).Limit(limit).All(ctx)
+	v, err := visits.Order(ent.Desc(garageissuevisit.FieldDate, garageissuevisit.FieldTimelineSequence)).Limit(limit).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	items := make([]IssueTimelineEvent, 0, len(t)+len(o)+len(v))
 	for _, row := range t {
-		items = append(items, IssueTimelineEvent{IssueTimelineCursor: IssueTimelineCursor{Date: row.Date, ID: row.ID},
+		items = append(items, IssueTimelineEvent{IssueTimelineCursor: IssueTimelineCursor{Date: row.Date, ID: row.ID}, sequence: row.TimelineSequence,
 			Kind: "state", State: garage.IssueState(row.State), PrivateNotes: row.Notes})
 	}
 	oIDs := make([]uuid.UUID, 0, len(o))
@@ -275,7 +282,7 @@ func issueTimeline(ctx context.Context, db *ent.Client, issueID uuid.UUID, befor
 		}
 	}
 	for _, row := range o {
-		event := IssueTimelineEvent{IssueTimelineCursor: IssueTimelineCursor{Date: row.Date, ID: row.ID}, Kind: "observation",
+		event := IssueTimelineEvent{IssueTimelineCursor: IssueTimelineCursor{Date: row.Date, ID: row.ID}, sequence: row.TimelineSequence, Kind: "observation",
 			Source: row.Source, Symptoms: row.Symptoms, Finding: row.Finding, PrivateNotes: row.PrivateNotes,
 			Codes: row.Codes, ReadingID: row.ReadingID, Evidence: evidence[row.ID]}
 		if reading := row.Edges.Reading; reading != nil {
@@ -284,14 +291,43 @@ func issueTimeline(ctx context.Context, db *ent.Client, issueID uuid.UUID, befor
 		items = append(items, event)
 	}
 	for _, row := range v {
-		items = append(items, IssueTimelineEvent{IssueTimelineCursor: IssueTimelineCursor{Date: row.Date, ID: row.ID},
+		items = append(items, IssueTimelineEvent{IssueTimelineCursor: IssueTimelineCursor{Date: row.Date, ID: row.ID}, sequence: row.TimelineSequence,
 			Kind: "visit", Title: row.Title, PrivateNotes: row.Notes, VisitID: row.VisitID})
 	}
 	slices.SortFunc(items, func(a, b IssueTimelineEvent) int {
-		if a.Date != b.Date {
-			return strings.Compare(b.Date, a.Date)
+		if byDate := cmp.Compare(b.Date, a.Date); byDate != 0 {
+			return byDate
 		}
-		return bytes.Compare(b.ID[:], a.ID[:])
+		return cmp.Compare(b.sequence, a.sequence)
 	})
 	return items[:min(limit, len(items))], nil
+}
+
+// Resolve the cursor in the current issue so the public token stays date + ID.
+func issueTimelineSequence(ctx context.Context, db *ent.Client, issueID uuid.UUID, before IssueTimelineCursor) (int, error) {
+	filter := func(s *entsql.Selector) {
+		s.Where(entsql.And(entsql.EQ(s.C("issue_id"), issueID), entsql.EQ(s.C("date"), before.Date), entsql.EQ(s.C("id"), before.ID)))
+	}
+	t, err := db.GarageIssueTransition.Query().Where(filter).Select(garageissuetransition.FieldTimelineSequence).Only(ctx)
+	if !ent.IsNotFound(err) {
+		if err != nil {
+			return 0, err
+		}
+		return t.TimelineSequence, nil
+	}
+	o, err := db.GarageObservation.Query().Where(filter).Select(garageobservation.FieldTimelineSequence).Only(ctx)
+	if !ent.IsNotFound(err) {
+		if err != nil {
+			return 0, err
+		}
+		return o.TimelineSequence, nil
+	}
+	v, err := db.GarageIssueVisit.Query().Where(filter).Select(garageissuevisit.FieldTimelineSequence).Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return 0, garage.ErrIssueInput
+		}
+		return 0, err
+	}
+	return v.TimelineSequence, nil
 }

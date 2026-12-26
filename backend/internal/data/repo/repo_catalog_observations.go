@@ -34,19 +34,25 @@ type CatalogObservationUpdate struct {
 }
 
 type CatalogObservationView struct {
-	ID               uuid.UUID   `json:"id"`
-	RoleID           uuid.UUID   `json:"roleId"`
-	Revision         int         `json:"revision"`
-	ObservedOn       string      `json:"observedOn"`
-	Make             string      `json:"make"`
-	Model            string      `json:"model"`
-	Confidence       string      `json:"confidence"`
-	Evidence         string      `json:"evidence"`
-	AccountedLineID  *uuid.UUID  `json:"accountedLineId,omitempty" extensions:"x-nullable,x-omitempty"`
-	AccountedLineIDs []uuid.UUID `json:"accountedLineIds"`
-	ReconfirmLineIDs []uuid.UUID `json:"reconfirmLineIds"`
-	ReconfirmLineID  *uuid.UUID  `json:"reconfirmLineId,omitempty" extensions:"x-nullable,x-omitempty"`
-	Current          bool        `json:"current"`
+	ID               uuid.UUID                     `json:"id"`
+	RoleID           uuid.UUID                     `json:"roleId"`
+	Revision         int                           `json:"revision"`
+	ObservedOn       string                        `json:"observedOn"`
+	Make             string                        `json:"make"`
+	Model            string                        `json:"model"`
+	Confidence       string                        `json:"confidence"`
+	Evidence         string                        `json:"evidence"`
+	AccountedLineID  *uuid.UUID                    `json:"accountedLineId,omitempty" extensions:"x-nullable,x-omitempty"`
+	AccountedLineIDs []uuid.UUID                   `json:"accountedLineIds"`
+	ReconfirmLineIDs []uuid.UUID                   `json:"reconfirmLineIds"`
+	ReconfirmLineID  *uuid.UUID                    `json:"reconfirmLineId,omitempty" extensions:"x-nullable,x-omitempty"`
+	ConfirmableLines []CatalogReplacementCandidate `json:"confirmableLines"`
+	Current          bool                          `json:"current"`
+}
+
+type CatalogReplacementCandidate struct {
+	LineID     uuid.UUID `json:"lineId"`
+	LatestDate string    `json:"latestDate"`
 }
 
 type catalogReplacement struct {
@@ -146,19 +152,27 @@ func (d catalogStatusData) observationView(row *ent.CatalogComponentObservation)
 	}
 	view.AccountedLineIDs = sortedCatalogLineIDs(accounted)
 	view.ReconfirmLineIDs = []uuid.UUID{}
+	view.ConfirmableLines = []CatalogReplacementCandidate{}
 	for _, replacement := range d.replacements[row.Edges.Role.EntityID] {
 		if !replacement.covers(row.Edges.Role) {
 			continue
 		}
-		id := replacement.completion.ID
-		if _, linked := accounted[id]; linked {
+		id, day := replacement.completion.ID, replacement.completion.At.Dates.Latest
+		_, linked := accounted[id]
+		if linked {
 			accounted[id] = replacement.supportsObservation(row.ObservedOn)
 		}
-		if day := replacement.completion.At.Dates.Latest; replacement.completion.Verified && (day == "" || day >= row.ObservedOn) {
+		if !replacement.completion.Verified {
+			continue
+		}
+		if day == "" || day >= row.ObservedOn {
 			view.Current = view.Current && accounted[id]
 			if day != "" {
 				view.ReconfirmLineIDs = append(view.ReconfirmLineIDs, id)
 			}
+		}
+		if day != "" && (linked || day >= row.ObservedOn) {
+			view.ConfirmableLines = append(view.ConfirmableLines, CatalogReplacementCandidate{LineID: id, LatestDate: day})
 		}
 	}
 	for _, valid := range accounted {
@@ -167,6 +181,7 @@ func (d catalogStatusData) observationView(row *ent.CatalogComponentObservation)
 	if view.Current {
 		view.ReconfirmLineIDs = view.ReconfirmLineIDs[:0]
 	}
+	slices.SortFunc(view.ConfirmableLines, func(a, b CatalogReplacementCandidate) int { return compareCatalogLineIDs(a.LineID, b.LineID) })
 	slices.SortFunc(view.ReconfirmLineIDs, compareCatalogLineIDs)
 	if len(view.ReconfirmLineIDs) > 0 {
 		view.ReconfirmLineID = &view.ReconfirmLineIDs[0]

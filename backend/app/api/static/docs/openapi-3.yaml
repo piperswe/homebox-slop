@@ -8759,6 +8759,10 @@ components:
             type: string
         confidence:
           type: string
+        confirmableLines:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CatalogReplacementCandidate"
         current:
           type: boolean
         evidence:
@@ -8782,6 +8786,13 @@ components:
         revision:
           type: integer
         roleId:
+          type: string
+    repo.CatalogReplacementCandidate:
+      type: object
+      properties:
+        latestDate:
+          type: string
+        lineId:
           type: string
     repo.CatalogRuleChange:
       type: object
@@ -12677,6 +12688,8 @@ components:
           nullable: true
         groupId:
           type: string
+        hasIssueHistory:
+          type: boolean
         itemSerial:
           type: string
           x-omitempty: true

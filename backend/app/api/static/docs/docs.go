@@ -13145,6 +13145,12 @@ const docTemplate = `{
                 "confidence": {
                     "type": "string"
                 },
+                "confirmableLines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogReplacementCandidate"
+                    }
+                },
                 "current": {
                     "type": "boolean"
                 },
@@ -13178,6 +13184,17 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "roleId": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogReplacementCandidate": {
+            "type": "object",
+            "properties": {
+                "latestDate": {
+                    "type": "string"
+                },
+                "lineId": {
                     "type": "string"
                 }
             }
@@ -18814,6 +18831,9 @@ const docTemplate = `{
                 },
                 "groupId": {
                     "type": "string"
+                },
+                "hasIssueHistory": {
+                    "type": "boolean"
                 },
                 "itemSerial": {
                     "type": "string",

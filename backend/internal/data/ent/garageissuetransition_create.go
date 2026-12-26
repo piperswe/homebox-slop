@@ -74,6 +74,12 @@ func (_c *GarageIssueTransitionCreate) SetDate(v string) *GarageIssueTransitionC
 	return _c
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (_c *GarageIssueTransitionCreate) SetTimelineSequence(v int) *GarageIssueTransitionCreate {
+	_c.mutation.SetTimelineSequence(v)
+	return _c
+}
+
 // SetNotes sets the "notes" field.
 func (_c *GarageIssueTransitionCreate) SetNotes(v string) *GarageIssueTransitionCreate {
 	_c.mutation.SetNotes(v)
@@ -195,6 +201,14 @@ func (_c *GarageIssueTransitionCreate) check() error {
 			return &ValidationError{Name: "date", err: fmt.Errorf(`ent: validator failed for field "GarageIssueTransition.date": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.TimelineSequence(); !ok {
+		return &ValidationError{Name: "timeline_sequence", err: errors.New(`ent: missing required field "GarageIssueTransition.timeline_sequence"`)}
+	}
+	if v, ok := _c.mutation.TimelineSequence(); ok {
+		if err := garageissuetransition.TimelineSequenceValidator(v); err != nil {
+			return &ValidationError{Name: "timeline_sequence", err: fmt.Errorf(`ent: validator failed for field "GarageIssueTransition.timeline_sequence": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Notes(); !ok {
 		return &ValidationError{Name: "notes", err: errors.New(`ent: missing required field "GarageIssueTransition.notes"`)}
 	}
@@ -260,6 +274,10 @@ func (_c *GarageIssueTransitionCreate) createSpec() (*GarageIssueTransition, *sq
 	if value, ok := _c.mutation.Date(); ok {
 		_spec.SetField(garageissuetransition.FieldDate, field.TypeString, value)
 		_node.Date = value
+	}
+	if value, ok := _c.mutation.TimelineSequence(); ok {
+		_spec.SetField(garageissuetransition.FieldTimelineSequence, field.TypeInt, value)
+		_node.TimelineSequence = value
 	}
 	if value, ok := _c.mutation.Notes(); ok {
 		_spec.SetField(garageissuetransition.FieldNotes, field.TypeString, value)

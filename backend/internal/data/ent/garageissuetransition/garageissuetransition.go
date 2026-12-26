@@ -27,6 +27,8 @@ const (
 	FieldState = "state"
 	// FieldDate holds the string denoting the date field in the database.
 	FieldDate = "date"
+	// FieldTimelineSequence holds the string denoting the timeline_sequence field in the database.
+	FieldTimelineSequence = "timeline_sequence"
 	// FieldNotes holds the string denoting the notes field in the database.
 	FieldNotes = "notes"
 	// EdgeIssue holds the string denoting the issue edge name in mutations.
@@ -51,6 +53,7 @@ var Columns = []string{
 	FieldRevision,
 	FieldState,
 	FieldDate,
+	FieldTimelineSequence,
 	FieldNotes,
 }
 
@@ -77,6 +80,8 @@ var (
 	StateValidator func(string) error
 	// DateValidator is a validator for the "date" field. It is called by the builders before save.
 	DateValidator func(string) error
+	// TimelineSequenceValidator is a validator for the "timeline_sequence" field. It is called by the builders before save.
+	TimelineSequenceValidator func(int) error
 	// DefaultNotes holds the default value on creation for the "notes" field.
 	DefaultNotes string
 	// NotesValidator is a validator for the "notes" field. It is called by the builders before save.
@@ -121,6 +126,11 @@ func ByState(opts ...sql.OrderTermOption) OrderOption {
 // ByDate orders the results by the date field.
 func ByDate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDate, opts...).ToFunc()
+}
+
+// ByTimelineSequence orders the results by the timeline_sequence field.
+func ByTimelineSequence(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimelineSequence, opts...).ToFunc()
 }
 
 // ByNotes orders the results by the notes field.

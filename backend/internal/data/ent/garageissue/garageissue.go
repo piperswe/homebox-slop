@@ -37,6 +37,8 @@ const (
 	FieldFirstDate = "first_date"
 	// FieldRevision holds the string denoting the revision field in the database.
 	FieldRevision = "revision"
+	// FieldTimelineSequence holds the string denoting the timeline_sequence field in the database.
+	FieldTimelineSequence = "timeline_sequence"
 	// EdgeEntity holds the string denoting the entity edge name in mutations.
 	EdgeEntity = "entity"
 	// EdgeInspection holds the string denoting the inspection edge name in mutations.
@@ -73,6 +75,7 @@ var Columns = []string{
 	FieldState,
 	FieldFirstDate,
 	FieldRevision,
+	FieldTimelineSequence,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -114,6 +117,10 @@ var (
 	DefaultRevision int
 	// RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
 	RevisionValidator func(int) error
+	// DefaultTimelineSequence holds the default value on creation for the "timeline_sequence" field.
+	DefaultTimelineSequence int
+	// TimelineSequenceValidator is a validator for the "timeline_sequence" field. It is called by the builders before save.
+	TimelineSequenceValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -179,6 +186,11 @@ func ByFirstDate(opts ...sql.OrderTermOption) OrderOption {
 // ByRevision orders the results by the revision field.
 func ByRevision(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRevision, opts...).ToFunc()
+}
+
+// ByTimelineSequence orders the results by the timeline_sequence field.
+func ByTimelineSequence(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimelineSequence, opts...).ToFunc()
 }
 
 // ByEntityField orders the results by entity field.

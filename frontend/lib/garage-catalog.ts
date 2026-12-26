@@ -20,9 +20,13 @@ export function catalogLimitLabel(limit: CatalogLimit) {
   return [catalogValues(limit.calendar), catalogValues(limit.usage)].filter(Boolean).join(" · ");
 }
 
+export function catalogUsageValue(limit: CatalogLimit, preferredUnit: string) {
+  return limit.usage?.find(value => value.unit === preferredUnit) ?? limit.usage?.[0];
+}
+
 export function catalogOverride(limit: CatalogLimit, preferredUnit: string): CatalogLimitOverride {
   const calendar = limit.calendar?.[0];
-  const usage = limit.usage?.find(value => value.unit === preferredUnit) ?? limit.usage?.[0];
+  const usage = catalogUsageValue(limit, preferredUnit);
   const count = Number(calendar?.amount || 0);
   return {
     months: calendar?.unit === "year" ? count * 12 : calendar?.unit === "month" ? count : 0,

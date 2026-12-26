@@ -60,7 +60,7 @@ func (GarageInspection) Edges() []ent.Edge {
 	}
 }
 func (GarageInspection) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("entity_id", "id"), index.Fields("checklist_id"), index.Fields("visit_id")}
+	return []ent.Index{index.Fields("entity_id", "date", "created_at", "id"), index.Fields("checklist_id"), index.Fields("visit_id")}
 }
 
 func (GarageIssueEvidence) Fields() []ent.Field {

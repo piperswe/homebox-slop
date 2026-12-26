@@ -1654,6 +1654,7 @@ export interface CatalogObservationView {
   accountedLineId?: string | null;
   accountedLineIds: string[];
   confidence: string;
+  confirmableLines: CatalogReplacementCandidate[];
   current: boolean;
   evidence: string;
   id: string;
@@ -1664,6 +1665,11 @@ export interface CatalogObservationView {
   reconfirmLineIds: string[];
   revision: number;
   roleId: string;
+}
+
+export interface CatalogReplacementCandidate {
+  latestDate: string;
+  lineId: string;
 }
 
 export interface CatalogRuleChange {
@@ -3591,6 +3597,7 @@ export interface VehicleDetail {
   entityId: string;
   estimatedMarketValue?: number | null;
   groupId: string;
+  hasIssueHistory: boolean;
   itemSerial?: string | null;
   kind?: string | null;
   lifecycle: GarageLifecycle;

@@ -77,6 +77,12 @@ func (_c *GarageIssueVisitCreate) SetDate(v string) *GarageIssueVisitCreate {
 	return _c
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (_c *GarageIssueVisitCreate) SetTimelineSequence(v int) *GarageIssueVisitCreate {
+	_c.mutation.SetTimelineSequence(v)
+	return _c
+}
+
 // SetTitle sets the "title" field.
 func (_c *GarageIssueVisitCreate) SetTitle(v string) *GarageIssueVisitCreate {
 	_c.mutation.SetTitle(v)
@@ -193,6 +199,14 @@ func (_c *GarageIssueVisitCreate) check() error {
 			return &ValidationError{Name: "date", err: fmt.Errorf(`ent: validator failed for field "GarageIssueVisit.date": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.TimelineSequence(); !ok {
+		return &ValidationError{Name: "timeline_sequence", err: errors.New(`ent: missing required field "GarageIssueVisit.timeline_sequence"`)}
+	}
+	if v, ok := _c.mutation.TimelineSequence(); ok {
+		if err := garageissuevisit.TimelineSequenceValidator(v); err != nil {
+			return &ValidationError{Name: "timeline_sequence", err: fmt.Errorf(`ent: validator failed for field "GarageIssueVisit.timeline_sequence": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "GarageIssueVisit.title"`)}
 	}
@@ -258,6 +272,10 @@ func (_c *GarageIssueVisitCreate) createSpec() (*GarageIssueVisit, *sqlgraph.Cre
 	if value, ok := _c.mutation.Date(); ok {
 		_spec.SetField(garageissuevisit.FieldDate, field.TypeString, value)
 		_node.Date = value
+	}
+	if value, ok := _c.mutation.TimelineSequence(); ok {
+		_spec.SetField(garageissuevisit.FieldTimelineSequence, field.TypeInt, value)
+		_node.TimelineSequence = value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(garageissuevisit.FieldTitle, field.TypeString, value)

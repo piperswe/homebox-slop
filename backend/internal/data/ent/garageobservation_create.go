@@ -77,6 +77,12 @@ func (_c *GarageObservationCreate) SetDate(v string) *GarageObservationCreate {
 	return _c
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (_c *GarageObservationCreate) SetTimelineSequence(v int) *GarageObservationCreate {
+	_c.mutation.SetTimelineSequence(v)
+	return _c
+}
+
 // SetSource sets the "source" field.
 func (_c *GarageObservationCreate) SetSource(v string) *GarageObservationCreate {
 	_c.mutation.SetSource(v)
@@ -235,6 +241,14 @@ func (_c *GarageObservationCreate) check() error {
 			return &ValidationError{Name: "date", err: fmt.Errorf(`ent: validator failed for field "GarageObservation.date": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.TimelineSequence(); !ok {
+		return &ValidationError{Name: "timeline_sequence", err: errors.New(`ent: missing required field "GarageObservation.timeline_sequence"`)}
+	}
+	if v, ok := _c.mutation.TimelineSequence(); ok {
+		if err := garageobservation.TimelineSequenceValidator(v); err != nil {
+			return &ValidationError{Name: "timeline_sequence", err: fmt.Errorf(`ent: validator failed for field "GarageObservation.timeline_sequence": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Source(); !ok {
 		return &ValidationError{Name: "source", err: errors.New(`ent: missing required field "GarageObservation.source"`)}
 	}
@@ -319,6 +333,10 @@ func (_c *GarageObservationCreate) createSpec() (*GarageObservation, *sqlgraph.C
 	if value, ok := _c.mutation.Date(); ok {
 		_spec.SetField(garageobservation.FieldDate, field.TypeString, value)
 		_node.Date = value
+	}
+	if value, ok := _c.mutation.TimelineSequence(); ok {
+		_spec.SetField(garageobservation.FieldTimelineSequence, field.TypeInt, value)
+		_node.TimelineSequence = value
 	}
 	if value, ok := _c.mutation.Source(); ok {
 		_spec.SetField(garageobservation.FieldSource, field.TypeString, value)

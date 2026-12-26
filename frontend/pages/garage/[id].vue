@@ -146,7 +146,9 @@
     <template v-else-if="detail">
       <header class="space-y-2">
         <h1 class="break-words text-2xl font-semibold">{{ detail.name }}</h1>
-        <p v-if="detail.profile" class="text-sm font-medium">{{ $t(`garage.lifecycle.${detail.lifecycle}`) }}</p>
+        <p v-if="detail.profile || detail.hasIssueHistory" class="text-sm font-medium">
+          {{ $t(`garage.lifecycle.${detail.lifecycle}`) }}
+        </p>
         <p class="text-muted-foreground">
           {{
             [
@@ -263,12 +265,12 @@
           <dd class="break-words">{{ identifiers.itemSerial || $t("garage.missing") }}</dd>
         </dl>
       </section>
-      <p v-else-if="!editDetail" class="rounded-lg border bg-card p-4">
+      <p v-else-if="!editDetail && (detail.canEnable || !detail.hasIssueHistory)" class="rounded-lg border bg-card p-4">
         {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
       </p>
 
       <IssueWorkspace
-        v-if="detail.profile || detail.canEnable"
+        v-if="detail.profile || detail.canEnable || detail.hasIssueHistory"
         ref="issueWorkspace"
         :key="`${detail.groupId}-${id}`"
         :group-id="detail.groupId"

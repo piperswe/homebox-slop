@@ -86,6 +86,11 @@ func Date(v string) predicate.GarageIssueTransition {
 	return predicate.GarageIssueTransition(sql.FieldEQ(FieldDate, v))
 }
 
+// TimelineSequence applies equality check predicate on the "timeline_sequence" field. It's identical to TimelineSequenceEQ.
+func TimelineSequence(v int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldEQ(FieldTimelineSequence, v))
+}
+
 // Notes applies equality check predicate on the "notes" field. It's identical to NotesEQ.
 func Notes(v string) predicate.GarageIssueTransition {
 	return predicate.GarageIssueTransition(sql.FieldEQ(FieldNotes, v))
@@ -359,6 +364,46 @@ func DateEqualFold(v string) predicate.GarageIssueTransition {
 // DateContainsFold applies the ContainsFold predicate on the "date" field.
 func DateContainsFold(v string) predicate.GarageIssueTransition {
 	return predicate.GarageIssueTransition(sql.FieldContainsFold(FieldDate, v))
+}
+
+// TimelineSequenceEQ applies the EQ predicate on the "timeline_sequence" field.
+func TimelineSequenceEQ(v int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldEQ(FieldTimelineSequence, v))
+}
+
+// TimelineSequenceNEQ applies the NEQ predicate on the "timeline_sequence" field.
+func TimelineSequenceNEQ(v int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldNEQ(FieldTimelineSequence, v))
+}
+
+// TimelineSequenceIn applies the In predicate on the "timeline_sequence" field.
+func TimelineSequenceIn(vs ...int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldIn(FieldTimelineSequence, vs...))
+}
+
+// TimelineSequenceNotIn applies the NotIn predicate on the "timeline_sequence" field.
+func TimelineSequenceNotIn(vs ...int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldNotIn(FieldTimelineSequence, vs...))
+}
+
+// TimelineSequenceGT applies the GT predicate on the "timeline_sequence" field.
+func TimelineSequenceGT(v int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldGT(FieldTimelineSequence, v))
+}
+
+// TimelineSequenceGTE applies the GTE predicate on the "timeline_sequence" field.
+func TimelineSequenceGTE(v int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldGTE(FieldTimelineSequence, v))
+}
+
+// TimelineSequenceLT applies the LT predicate on the "timeline_sequence" field.
+func TimelineSequenceLT(v int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldLT(FieldTimelineSequence, v))
+}
+
+// TimelineSequenceLTE applies the LTE predicate on the "timeline_sequence" field.
+func TimelineSequenceLTE(v int) predicate.GarageIssueTransition {
+	return predicate.GarageIssueTransition(sql.FieldLTE(FieldTimelineSequence, v))
 }
 
 // NotesEQ applies the EQ predicate on the "notes" field.

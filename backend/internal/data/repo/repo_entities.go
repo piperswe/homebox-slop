@@ -2054,7 +2054,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		return EntityOut{}, err
 	}
 	if data.ConfirmGarageResume {
-		if err := markGarageReminderResume(ctx, tx, gid); err != nil {
+		if err := markActiveGarageRemindersDirty(ctx, tx, gid); err != nil {
 			return EntityOut{}, err
 		}
 	}
@@ -2125,6 +2125,11 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	}
 	soldDate := data.SoldDate.Time()
 	if err := checkVehicleResume(ctx, db, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	if err := refreshResumedIssueFollowups(ctx, tx, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2527,6 +2532,11 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		return err
 	}
 
+	if err := refreshResumedIssueFollowups(ctx, tx, gid, id, data.Archived, nil, data.ConfirmGarageResume); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
 	q := tx.Entity.Update().
 		Where(
 			entity.ID(id),
@@ -2633,7 +2643,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	// to this entity and follow it through the ancestor chain (#1591).
 
 	if data.ConfirmGarageResume {
-		if err := markGarageReminderResume(ctx, tx, gid); err != nil {
+		if err := markActiveGarageRemindersDirty(ctx, tx, gid); err != nil {
 			return err
 		}
 	}

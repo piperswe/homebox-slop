@@ -9,6 +9,22 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 )
 
+func TestNextCalendarDayAtOffsetTransitions(t *testing.T) {
+	for _, test := range []struct{ zone, from, want string }{
+		{"America/Los_Angeles", "2026-03-08T08:30:00Z", "2026-03-09T07:00:00Z"},
+		{"America/Los_Angeles", "2026-11-01T07:30:00Z", "2026-11-02T08:00:00Z"},
+		{"Pacific/Apia", "2011-12-30T09:59:00Z", "2011-12-30T10:00:00Z"},
+	} {
+		t.Run(test.from, func(t *testing.T) {
+			zone, err := time.LoadLocation(test.zone)
+			require.NoError(t, err)
+			now, err := time.Parse(time.RFC3339, test.from)
+			require.NoError(t, err)
+			require.Equal(t, test.want, NextCalendarDay(now, zone).Format(time.RFC3339))
+		})
+	}
+}
+
 const replaceEffect = "replace"
 
 func dueStatus(target garage.ServiceTarget) garage.ServicePlanProgress {

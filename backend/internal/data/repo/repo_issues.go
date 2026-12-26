@@ -79,6 +79,17 @@ func checkedIssue(ctx context.Context, db *ent.Client, gid, itemID, issueID uuid
 	return issuesForItem(db, gid, itemID).Where(garageissue.ID(issueID)).Only(ctx)
 }
 
+func checkIssueWritable(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID) error {
+	item, err := serviceItem(ctx, db, gid, itemID)
+	if err != nil {
+		return err
+	}
+	if garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
+		return fmt.Errorf("%w: resume tracking before changing issue or restoration history", ErrVehicleIneligible)
+	}
+	return nil
+}
+
 func garageIssueDay(ctx context.Context, db *ent.Client, gid uuid.UUID, now time.Time) (string, error) {
 	g, err := db.Group.Get(ctx, gid)
 	if err != nil {
@@ -88,6 +99,9 @@ func garageIssueDay(ctx context.Context, db *ent.Client, gid uuid.UUID, now time
 }
 
 func (r *GarageRepository) SaveIssue(ctx context.Context, tx *ent.Tx, gid, itemID, issueID uuid.UUID, in IssueEdit, now time.Time) (uuid.UUID, error) {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
+	}
 	if err := errors.Join(
 		garage.IssueText("issue title", in.Title, 200, true),
 		garage.IssueText("symptoms", in.Symptoms, 4000, false),
@@ -121,9 +135,6 @@ func (r *GarageRepository) SaveIssue(ctx context.Context, tx *ent.Tx, gid, itemI
 		return issueID, tx.GarageIssue.UpdateOne(row).SetTitle(in.Title).SetSymptoms(in.Symptoms).
 			SetSeverity(in.Severity).SetFirstDate(in.FirstDate).AddRevision(1).SetUpdatedAt(now).Exec(ctx)
 	}
-	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
-		return uuid.Nil, err
-	}
 	if err := checkServiceRevision(0, in.ExpectedRevision); err != nil {
 		return uuid.Nil, err
 	}
@@ -137,7 +148,7 @@ func (r *GarageRepository) SaveIssue(ctx context.Context, tx *ent.Tx, gid, itemI
 		return uuid.Nil, err
 	}
 	return row.ID, tx.GarageIssueTransition.Create().SetIssueID(row.ID).SetRevision(row.Revision).
-		SetState(row.State).SetDate(day).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
+		SetState(row.State).SetDate(day).SetTimelineSequence(row.TimelineSequence).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
 }
 
 func checkInspectionProposal(ctx context.Context, db *ent.Client, itemID uuid.UUID, in *IssueEdit) error {
@@ -171,6 +182,9 @@ func checkInspectionProposal(ctx context.Context, db *ent.Client, itemID uuid.UU
 var ErrIssueAlreadyConfirmed = errors.New("this failed check already has a confirmed issue")
 
 func (r *GarageRepository) TransitionIssue(ctx context.Context, tx *ent.Tx, gid, itemID, issueID uuid.UUID, in IssueTransitionInput, now time.Time) (uuid.UUID, error) {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
+	}
 	row, err := checkedIssue(ctx, tx.Client(), gid, itemID, issueID)
 	if err != nil {
 		return uuid.Nil, err
@@ -181,11 +195,6 @@ func (r *GarageRepository) TransitionIssue(ctx context.Context, tx *ent.Tx, gid,
 	if !garage.IssueState(row.State).CanTransition(in.State) {
 		return uuid.Nil, fmt.Errorf("%w: cannot change issue from %s to %s", garage.ErrIssueInput, row.State, in.State)
 	}
-	if in.State == garage.IssueReopened {
-		if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
-			return uuid.Nil, err
-		}
-	}
 	if err := garage.IssueText("transition notes", in.Notes, 4000,
 		in.State == garage.IssueResolved || in.State == garage.IssueReopened); err != nil {
 		return uuid.Nil, err
@@ -194,11 +203,13 @@ func (r *GarageRepository) TransitionIssue(ctx context.Context, tx *ent.Tx, gid,
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := tx.GarageIssue.UpdateOne(row).SetState(string(in.State)).AddRevision(1).SetUpdatedAt(now).Exec(ctx); err != nil {
+	updated, err := tx.GarageIssue.UpdateOne(row).SetState(string(in.State)).AddRevision(1).
+		AddTimelineSequence(1).SetUpdatedAt(now).Save(ctx)
+	if err != nil {
 		return uuid.Nil, err
 	}
 	if err := tx.GarageIssueTransition.Create().SetIssueID(row.ID).SetRevision(row.Revision + 1).
-		SetState(string(in.State)).SetDate(day).SetNotes(in.Notes).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx); err != nil {
+		SetState(string(in.State)).SetDate(day).SetTimelineSequence(updated.TimelineSequence).SetNotes(in.Notes).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx); err != nil {
 		return uuid.Nil, err
 	}
 	if in.State == garage.IssueResolved {
@@ -211,6 +222,9 @@ func (r *GarageRepository) TransitionIssue(ctx context.Context, tx *ent.Tx, gid,
 }
 
 func (r *GarageRepository) RecordIssueObservation(ctx context.Context, tx *ent.Tx, gid, itemID, issueID uuid.UUID, in IssueObservationInput, now time.Time) (uuid.UUID, error) {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
+	}
 	if _, err := checkedIssue(ctx, tx.Client(), gid, itemID, issueID); err != nil {
 		return uuid.Nil, err
 	}
@@ -227,21 +241,12 @@ func (r *GarageRepository) RecordIssueObservation(ctx context.Context, tx *ent.T
 	); err != nil {
 		return uuid.Nil, err
 	}
-	if len(in.Codes) > 30 {
-		return uuid.Nil, fmt.Errorf("%w: supply at most 30 diagnostic codes", garage.ErrIssueInput)
-	}
 	if strings.TrimSpace(in.Symptoms+in.Finding+in.PrivateNotes) == "" && in.ReadingID == nil && len(in.Codes)+len(in.Evidence) == 0 {
 		return uuid.Nil, fmt.Errorf("%w: add an observation, reading, code, or evidence", garage.ErrIssueInput)
 	}
-	codes := make([]string, 0, len(in.Codes))
-	for _, code := range in.Codes {
-		if err := garage.IssueText("diagnostic code", code, 50, true); err != nil {
-			return uuid.Nil, err
-		}
-		code = strings.TrimSpace(code)
-		if !slices.Contains(codes, code) {
-			codes = append(codes, code)
-		}
+	codes, err := issueObservationCodes(in.Codes)
+	if err != nil {
+		return uuid.Nil, err
 	}
 	if in.ReadingID != nil {
 		found, err := tx.UsageReading.Query().Where(usagereading.ID(*in.ReadingID),
@@ -253,7 +258,11 @@ func (r *GarageRepository) RecordIssueObservation(ctx context.Context, tx *ent.T
 			return uuid.Nil, &ent.NotFoundError{}
 		}
 	}
-	row, err := tx.GarageObservation.Create().SetIssueID(issueID).SetDate(in.Date).
+	issue, err := tx.GarageIssue.UpdateOneID(issueID).AddTimelineSequence(1).SetUpdatedAt(now).Save(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	row, err := tx.GarageObservation.Create().SetIssueID(issueID).SetDate(in.Date).SetTimelineSequence(issue.TimelineSequence).
 		SetSource(strings.TrimSpace(in.Source)).SetSymptoms(in.Symptoms).SetFinding(in.Finding).
 		SetPrivateNotes(in.PrivateNotes).SetCodes(codes).SetNillableReadingID(in.ReadingID).
 		SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
@@ -263,7 +272,27 @@ func (r *GarageRepository) RecordIssueObservation(ctx context.Context, tx *ent.T
 	return row.ID, writeIssueEvidence(ctx, tx, gid, issueEvidenceParent{observation: &row.ID}, in.Evidence)
 }
 
+func issueObservationCodes(input []string) ([]string, error) {
+	if len(input) > 30 {
+		return nil, fmt.Errorf("%w: supply at most 30 diagnostic codes", garage.ErrIssueInput)
+	}
+	codes := make([]string, 0, len(input))
+	for _, code := range input {
+		if err := garage.IssueText("diagnostic code", code, 50, true); err != nil {
+			return nil, err
+		}
+		code = strings.TrimSpace(code)
+		if !slices.Contains(codes, code) {
+			codes = append(codes, code)
+		}
+	}
+	return codes, nil
+}
+
 func (r *GarageRepository) LinkIssueVisit(ctx context.Context, tx *ent.Tx, gid, itemID, issueID uuid.UUID, in IssueVisitInput, now time.Time) (uuid.UUID, error) {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
+	}
 	if _, err := checkedIssue(ctx, tx.Client(), gid, itemID, issueID); err != nil {
 		return uuid.Nil, err
 	}
@@ -284,8 +313,12 @@ func (r *GarageRepository) LinkIssueVisit(ctx context.Context, tx *ent.Tx, gid, 
 	if !ent.IsNotFound(err) {
 		return uuid.Nil, err
 	}
+	issue, err := tx.GarageIssue.UpdateOneID(issueID).AddTimelineSequence(1).SetUpdatedAt(now).Save(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
 	entry := visit.Edges.Entry
-	row, err := tx.GarageIssueVisit.Create().SetIssueID(issueID).SetVisitID(visit.ID).
+	row, err := tx.GarageIssueVisit.Create().SetIssueID(issueID).SetVisitID(visit.ID).SetTimelineSequence(issue.TimelineSequence).
 		SetDate(types.DateFromDBTime(entry.Date).String()).SetTitle(entry.Name).SetNotes(in.Notes).
 		SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 	if err != nil {
@@ -295,6 +328,9 @@ func (r *GarageRepository) LinkIssueVisit(ctx context.Context, tx *ent.Tx, gid, 
 }
 
 func (r *GarageRepository) SaveIssueFollowup(ctx context.Context, tx *ent.Tx, gid, itemID, issueID, id uuid.UUID, in IssueFollowupInput, now time.Time) (uuid.UUID, error) {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
+	}
 	issue, err := checkedIssue(ctx, tx.Client(), gid, itemID, issueID)
 	if err != nil {
 		return uuid.Nil, err

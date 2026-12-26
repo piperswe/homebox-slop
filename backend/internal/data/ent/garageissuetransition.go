@@ -31,6 +31,8 @@ type GarageIssueTransition struct {
 	State string `json:"state,omitempty"`
 	// Date holds the value of the "date" field.
 	Date string `json:"date,omitempty"`
+	// TimelineSequence holds the value of the "timeline_sequence" field.
+	TimelineSequence int `json:"timeline_sequence,omitempty"`
 	// Notes holds the value of the "notes" field.
 	Notes string `json:"notes,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -64,7 +66,7 @@ func (*GarageIssueTransition) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case garageissuetransition.FieldRevision:
+		case garageissuetransition.FieldRevision, garageissuetransition.FieldTimelineSequence:
 			values[i] = new(sql.NullInt64)
 		case garageissuetransition.FieldState, garageissuetransition.FieldDate, garageissuetransition.FieldNotes:
 			values[i] = new(sql.NullString)
@@ -128,6 +130,12 @@ func (_m *GarageIssueTransition) assignValues(columns []string, values []any) er
 				return fmt.Errorf("unexpected type %T for field date", values[i])
 			} else if value.Valid {
 				_m.Date = value.String
+			}
+		case garageissuetransition.FieldTimelineSequence:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field timeline_sequence", values[i])
+			} else if value.Valid {
+				_m.TimelineSequence = int(value.Int64)
 			}
 		case garageissuetransition.FieldNotes:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -193,6 +201,9 @@ func (_m *GarageIssueTransition) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("date=")
 	builder.WriteString(_m.Date)
+	builder.WriteString(", ")
+	builder.WriteString("timeline_sequence=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TimelineSequence))
 	builder.WriteString(", ")
 	builder.WriteString("notes=")
 	builder.WriteString(_m.Notes)

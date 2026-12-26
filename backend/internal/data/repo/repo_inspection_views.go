@@ -59,13 +59,24 @@ func (r *GarageRepository) IssueInspections(ctx context.Context, gid, itemID, ch
 		list.Where(garageinspectionchecklist.IDGT(checklistCursor))
 	}
 	if reportCursor != uuid.Nil {
-		reports.Where(garageinspection.IDLT(reportCursor))
+		anchor, err := reports.Clone().Where(garageinspection.ID(reportCursor)).
+			Select(garageinspection.FieldDate, garageinspection.FieldCreatedAt).Only(ctx)
+		if err != nil {
+			return IssueInspectionsPage{}, err
+		}
+		reports.Where(garageinspection.Or(
+			garageinspection.DateLT(anchor.Date),
+			garageinspection.And(garageinspection.DateEQ(anchor.Date), garageinspection.Or(
+				garageinspection.CreatedAtLT(anchor.CreatedAt),
+				garageinspection.And(garageinspection.CreatedAtEQ(anchor.CreatedAt), garageinspection.IDLT(reportCursor)),
+			)),
+		))
 	}
 	checklists, err := list.Order(ent.Asc(garageinspectionchecklist.FieldID)).Limit(limit + 1).All(ctx)
 	if err != nil {
 		return IssueInspectionsPage{}, err
 	}
-	reportRows, err := reports.Order(ent.Desc(garageinspection.FieldID)).Limit(limit + 1).All(ctx)
+	reportRows, err := reports.Order(ent.Desc(garageinspection.FieldDate, garageinspection.FieldCreatedAt, garageinspection.FieldID)).Limit(limit + 1).All(ctx)
 	if err != nil {
 		return IssueInspectionsPage{}, err
 	}

@@ -25,6 +25,8 @@ const (
 	FieldVisitID = "visit_id"
 	// FieldDate holds the string denoting the date field in the database.
 	FieldDate = "date"
+	// FieldTimelineSequence holds the string denoting the timeline_sequence field in the database.
+	FieldTimelineSequence = "timeline_sequence"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldNotes holds the string denoting the notes field in the database.
@@ -59,6 +61,7 @@ var Columns = []string{
 	FieldIssueID,
 	FieldVisitID,
 	FieldDate,
+	FieldTimelineSequence,
 	FieldTitle,
 	FieldNotes,
 }
@@ -82,6 +85,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DateValidator is a validator for the "date" field. It is called by the builders before save.
 	DateValidator func(string) error
+	// TimelineSequenceValidator is a validator for the "timeline_sequence" field. It is called by the builders before save.
+	TimelineSequenceValidator func(int) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// DefaultNotes holds the default value on creation for the "notes" field.
@@ -123,6 +128,11 @@ func ByVisitID(opts ...sql.OrderTermOption) OrderOption {
 // ByDate orders the results by the date field.
 func ByDate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDate, opts...).ToFunc()
+}
+
+// ByTimelineSequence orders the results by the timeline_sequence field.
+func ByTimelineSequence(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimelineSequence, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.

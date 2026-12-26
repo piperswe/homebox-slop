@@ -23,7 +23,7 @@ CREATE TABLE garage_inspections (
     private_notes varchar(4000) NOT NULL DEFAULT '',
     results json NOT NULL
 );
-CREATE INDEX garage_inspections_owner ON garage_inspections(entity_id, id);
+CREATE INDEX garage_inspections_owner ON garage_inspections(entity_id, date, created_at, id);
 CREATE INDEX garage_inspections_checklist ON garage_inspections(checklist_id);
 CREATE INDEX garage_inspections_visit ON garage_inspections(visit_id);
 
@@ -40,6 +40,7 @@ CREATE TABLE garage_issues (
     state varchar(16) NOT NULL DEFAULT 'open' CHECK (state IN ('open', 'investigating', 'monitoring', 'resolved', 'reopened')),
     first_date varchar(10) NOT NULL DEFAULT '',
     revision integer NOT NULL DEFAULT 1 CHECK (revision > 0),
+    timeline_sequence integer NOT NULL DEFAULT 1 CHECK (timeline_sequence > 0),
     CHECK ((inspection_id IS NULL) = (inspection_check IS NULL)),
     UNIQUE (inspection_id, inspection_check)
 );
@@ -54,10 +55,11 @@ CREATE TABLE garage_issue_transitions (
     revision integer NOT NULL CHECK (revision > 0),
     state varchar(16) NOT NULL CHECK (state IN ('open', 'investigating', 'monitoring', 'resolved', 'reopened')),
     date varchar(10) NOT NULL,
+    timeline_sequence integer NOT NULL CHECK (timeline_sequence > 0),
     notes varchar(4000) NOT NULL DEFAULT '',
     UNIQUE (issue_id, revision)
 );
-CREATE INDEX garage_issue_transitions_timeline ON garage_issue_transitions(issue_id, date, id);
+CREATE INDEX garage_issue_transitions_timeline ON garage_issue_transitions(issue_id, date, timeline_sequence);
 
 CREATE TABLE garage_observations (
     id uuid PRIMARY KEY NOT NULL,
@@ -66,13 +68,14 @@ CREATE TABLE garage_observations (
     issue_id uuid NOT NULL REFERENCES garage_issues(id) ON DELETE CASCADE,
     reading_id uuid REFERENCES usage_readings(id) ON DELETE SET NULL,
     date varchar(10) NOT NULL,
+    timeline_sequence integer NOT NULL CHECK (timeline_sequence > 0),
     source varchar(100) NOT NULL,
     symptoms varchar(4000) NOT NULL DEFAULT '',
     finding varchar(4000) NOT NULL DEFAULT '',
     private_notes varchar(4000) NOT NULL DEFAULT '',
     codes json NOT NULL
 );
-CREATE INDEX garage_observations_timeline ON garage_observations(issue_id, date, id);
+CREATE INDEX garage_observations_timeline ON garage_observations(issue_id, date, timeline_sequence);
 CREATE INDEX garage_observations_reading ON garage_observations(reading_id);
 
 CREATE TABLE garage_issue_visits (
@@ -82,12 +85,13 @@ CREATE TABLE garage_issue_visits (
     issue_id uuid NOT NULL REFERENCES garage_issues(id) ON DELETE CASCADE,
     visit_id uuid REFERENCES service_visits(id) ON DELETE SET NULL,
     date varchar(10) NOT NULL,
+    timeline_sequence integer NOT NULL CHECK (timeline_sequence > 0),
     title varchar(255) NOT NULL,
     notes varchar(4000) NOT NULL DEFAULT '',
     UNIQUE (issue_id, visit_id)
 );
 CREATE INDEX garage_issue_visits_visit ON garage_issue_visits(visit_id);
-CREATE INDEX garage_issue_visits_timeline ON garage_issue_visits(issue_id, date, id);
+CREATE INDEX garage_issue_visits_timeline ON garage_issue_visits(issue_id, date, timeline_sequence);
 
 CREATE TABLE garage_issue_followups (
     id uuid PRIMARY KEY NOT NULL,

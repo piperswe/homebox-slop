@@ -25,6 +25,8 @@ const (
 	FieldReadingID = "reading_id"
 	// FieldDate holds the string denoting the date field in the database.
 	FieldDate = "date"
+	// FieldTimelineSequence holds the string denoting the timeline_sequence field in the database.
+	FieldTimelineSequence = "timeline_sequence"
 	// FieldSource holds the string denoting the source field in the database.
 	FieldSource = "source"
 	// FieldSymptoms holds the string denoting the symptoms field in the database.
@@ -65,6 +67,7 @@ var Columns = []string{
 	FieldIssueID,
 	FieldReadingID,
 	FieldDate,
+	FieldTimelineSequence,
 	FieldSource,
 	FieldSymptoms,
 	FieldFinding,
@@ -91,6 +94,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DateValidator is a validator for the "date" field. It is called by the builders before save.
 	DateValidator func(string) error
+	// TimelineSequenceValidator is a validator for the "timeline_sequence" field. It is called by the builders before save.
+	TimelineSequenceValidator func(int) error
 	// SourceValidator is a validator for the "source" field. It is called by the builders before save.
 	SourceValidator func(string) error
 	// DefaultSymptoms holds the default value on creation for the "symptoms" field.
@@ -140,6 +145,11 @@ func ByReadingID(opts ...sql.OrderTermOption) OrderOption {
 // ByDate orders the results by the date field.
 func ByDate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDate, opts...).ToFunc()
+}
+
+// ByTimelineSequence orders the results by the timeline_sequence field.
+func ByTimelineSequence(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimelineSequence, opts...).ToFunc()
 }
 
 // BySource orders the results by the source field.

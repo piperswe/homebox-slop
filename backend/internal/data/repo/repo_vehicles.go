@@ -97,6 +97,7 @@ type VehicleDetail struct {
 	Enabled              bool                `json:"enabled"`
 	CanWrite             bool                `json:"canWrite"`
 	CanEnable            bool                `json:"canEnable"`
+	HasIssueHistory      bool                `json:"hasIssueHistory"`
 	Profile              *VehicleProfileData `json:"profile,omitempty"              extensions:"x-nullable,x-omitempty"`
 	ItemSerial           *string             `json:"itemSerial,omitempty"           extensions:"x-nullable,x-omitempty"`
 	PhotoID              *uuid.UUID          `json:"photoId,omitempty"              extensions:"x-nullable,x-omitempty"`
@@ -230,6 +231,11 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 	out := VehicleDetail{VehicleSummary: summarizeVehicle(item), GroupID: gid, CanEnable: eligibleVehicle(item),
 		PhotoID: itemDetails.ImageID, PurchasePrice: item.PurchasePrice, EstimatedMarketValue: item.EstimatedMarketValue,
 		Activity: []VehicleActivity{}}
+	records, err := countIssueInventory(ctx, r.db, gid, id)
+	if err != nil {
+		return VehicleDetail{}, err
+	}
+	out.HasIssueHistory = records.total() > 0
 	if itemDetails.Location != nil {
 		out.Location = &VehicleLocation{ID: itemDetails.Location.ID, Name: itemDetails.Location.Name}
 	}
@@ -398,16 +404,21 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 	return id.String(), q.Exec(ctx)
 }
 
-func checkVehicleResume(ctx context.Context, db *ent.Client, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
-	if archived == nil || *archived || confirmed || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
+func retiredVehicleForResume(archived *bool, soldDate *time.Time) predicate.Entity {
+	if archived == nil || *archived || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
 		return nil
 	}
-	retired := entity.Archived(true)
 	if soldDate != nil {
-		retired = entity.Or(retired, vehicleSalePredicate())
-	} else {
-		// A patch that only unarchives a sold vehicle keeps it in Former.
-		retired = entity.And(retired, entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
+		return entity.Or(entity.Archived(true), vehicleSalePredicate())
+	}
+	// A patch that only unarchives a sold vehicle keeps it in Former.
+	return entity.And(entity.Archived(true), entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
+}
+
+func checkVehicleResume(ctx context.Context, db *ent.Client, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
+	retired := retiredVehicleForResume(archived, soldDate)
+	if retired == nil || confirmed {
+		return nil
 	}
 	exists, err := db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)),
 		entity.HasVehicleProfile(), retired).Exist(ctx)

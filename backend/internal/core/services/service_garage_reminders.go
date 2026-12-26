@@ -12,7 +12,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/reminders"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
@@ -57,10 +56,7 @@ func (svc *BackgroundService) sweepGarageCollection(ctx context.Context, store r
 	if err != nil {
 		return err
 	}
-	fullPass, err := garageReminderFullPass(run, group.Garage.TimeZone, now, startup)
-	if err != nil {
-		return err
-	}
+	fullPass := startup || run == nil || run.NextCalendarAt == nil || run.DesiredGeneration != run.EvaluatedGeneration || !now.Before(*run.NextCalendarAt)
 	notifiers, err := svc.repos.Notifiers.GetActiveByGroup(ctx, group.ID)
 	if err != nil {
 		return err
@@ -75,6 +71,7 @@ func (svc *BackgroundService) sweepGarageCollection(ctx context.Context, store r
 	}
 	var failures []error
 	evaluated := fullPass
+	zones := map[string]struct{}{group.Garage.TimeZone: {}}
 	cursor := uuid.Nil
 	if len(destinations) != 0 {
 		for {
@@ -85,6 +82,9 @@ func (svc *BackgroundService) sweepGarageCollection(ctx context.Context, store r
 				break
 			}
 			for _, item := range items {
+				for _, zone := range item.EventTimeZones {
+					zones[zone] = struct{}{}
+				}
 				if err := engine.Deliver(ctx, group.ID, item.ID, item.Notices, destinations); err != nil {
 					failures = append(failures, err)
 					evaluated = false
@@ -96,27 +96,39 @@ func (svc *BackgroundService) sweepGarageCollection(ctx context.Context, store r
 			cursor = next
 		}
 	}
-	if evaluated || len(failures) != 0 {
+	var nextCalendar time.Time
+	if evaluated && ctx.Err() == nil {
+		next, err := nextGarageReminderCalendar(now, zones)
+		if err != nil {
+			failures = append(failures, err)
+		} else {
+			nextCalendar = next
+		}
+	}
+	if !nextCalendar.IsZero() || len(failures) != 0 {
 		var generation int64
 		if run != nil {
 			generation = run.DesiredGeneration
 		}
-		if err := store.RecordRun(ctx, group.ID, generation, evaluated && ctx.Err() == nil, len(failures) != 0, now); err != nil {
+		if err := store.RecordRun(ctx, group.ID, generation, now, nextCalendar, len(failures) != 0); err != nil {
 			failures = append(failures, err)
 		}
 	}
 	return errors.Join(failures...)
 }
 
-func garageReminderFullPass(run *ent.GarageReminderRun, zoneName string, now time.Time, startup bool) (bool, error) {
-	if startup || run == nil || run.LastEvaluatedAt == nil || run.DesiredGeneration != run.EvaluatedGeneration {
-		return true, nil
+func nextGarageReminderCalendar(now time.Time, zones map[string]struct{}) (time.Time, error) {
+	var next time.Time
+	for name := range zones {
+		zone, err := time.LoadLocation(name)
+		if err != nil {
+			return time.Time{}, err
+		}
+		if midnight := reminders.NextCalendarDay(now, zone); next.IsZero() || midnight.Before(next) {
+			next = midnight
+		}
 	}
-	zone, err := time.LoadLocation(zoneName)
-	if err != nil {
-		return false, err
-	}
-	return now.In(zone).Format(time.DateOnly) != run.LastEvaluatedAt.In(zone).Format(time.DateOnly), nil
+	return next, nil
 }
 
 func (svc *BackgroundService) sendGarageReminder(ctx context.Context, dispatch reminders.Dispatch) reminders.Result {
