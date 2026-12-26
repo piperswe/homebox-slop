@@ -485,6 +485,17 @@
 
   usePasteImage(pastePhotos);
 
+  const additionalAttachmentTypes = Object.values(AttachmentTypes).filter(
+    type =>
+      ![
+        AttachmentTypes.Photo,
+        AttachmentTypes.Attachment,
+        AttachmentTypes.Warranty,
+        AttachmentTypes.Manual,
+        AttachmentTypes.Receipt,
+      ].includes(type)
+  );
+
   const dropManual = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Manual);
   const dropReceipt = (files: File[] | null) => uploadAttachment(files, AttachmentTypes.Receipt);
 
@@ -646,10 +657,9 @@
     primary: false,
   });
 
-  const attachmentOpts = Object.entries(AttachmentTypes).map(([key, value]) => ({
-    text: key[0]!.toUpperCase() + key.slice(1),
-    value,
-  }));
+  const attachmentOpts = computed(() =>
+    Object.values(AttachmentTypes).map(value => ({ text: t(`items.${value}`), value }))
+  );
 
   function openAttachmentEditDialog(attachment: ItemAttachment) {
     editState.id = attachment.id;
@@ -658,7 +668,7 @@
     editState.primary = attachment.primary;
     openDialog(DialogID.AttachmentEdit);
 
-    editState.obj = attachmentOpts.find(o => o.value === attachment.type) || attachmentOpts[0]!;
+    editState.obj = attachmentOpts.value.find(o => o.value === attachment.type) || attachmentOpts.value[0]!;
   }
 
   async function updateAttachment() {
@@ -1078,6 +1088,14 @@
               </DropZone>
               <DropZone data-link-type="receipt" @drop="dropReceipt">
                 {{ $t("items.receipts") }}
+              </DropZone>
+              <DropZone
+                v-for="type in additionalAttachmentTypes"
+                :key="type"
+                :data-link-type="type"
+                @drop="files => uploadAttachment(files, type)"
+              >
+                {{ $t(`items.${type}`) }}
               </DropZone>
             </div>
             <!-- v-show: dragging over the card must not destroy the chosen category -->

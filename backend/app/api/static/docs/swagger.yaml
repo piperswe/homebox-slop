@@ -9,6 +9,13 @@ definitions:
     - attachment
     - receipt
     - thumbnail
+    - technical_reference
+    - service_manual
+    - safety_regulatory
+    - provenance
+    - configuration
+    - service_history
+    - video
     type: string
     x-enum-varnames:
     - DefaultType
@@ -18,6 +25,13 @@ definitions:
     - TypeAttachment
     - TypeReceipt
     - TypeThumbnail
+    - TypeTechnicalReference
+    - TypeServiceManual
+    - TypeSafetyRegulatory
+    - TypeProvenance
+    - TypeConfiguration
+    - TypeServiceHistory
+    - TypeVideo
   authroles.Role:
     enum:
     - user

@@ -29,7 +29,7 @@
   const duration = ref<number | null>(null);
   const metadataPending = ref(false);
   const options = shallowReactive<{ category: AttachmentTypes; form?: symbol }>({
-    category: AttachmentTypes.Attachment,
+    category: AttachmentTypes.Video,
   });
 
   const recordInput = ref<HTMLInputElement>();

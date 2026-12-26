@@ -95,6 +95,13 @@ export enum AttachmentType {
   TypeAttachment = "attachment",
   TypeReceipt = "receipt",
   TypeThumbnail = "thumbnail",
+  TypeTechnicalReference = "technical_reference",
+  TypeServiceManual = "service_manual",
+  TypeSafetyRegulatory = "safety_regulatory",
+  TypeProvenance = "provenance",
+  TypeConfiguration = "configuration",
+  TypeServiceHistory = "service_history",
+  TypeVideo = "video",
 }
 
 export interface CurrenciesCurrency {

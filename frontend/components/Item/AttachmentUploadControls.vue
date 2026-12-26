@@ -38,7 +38,10 @@
 
   function recordVideo() {
     openDialog(DialogID.ItemVideoUpload, {
-      params: { category: category.value, form: props.form },
+      params: {
+        category: category.value === AttachmentTypes.Photo ? AttachmentTypes.Video : category.value,
+        form: props.form,
+      },
     });
   }
 </script>

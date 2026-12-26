@@ -1,10 +1,10 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
-  import type { AnyDetail, Detail, Details } from "~~/components/global/DetailsSection/types";
+  import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { itemWrites } from "~~/lib/serial-queue";
-  import type { EntityOut, ItemAttachment } from "~~/lib/api/types/data-contracts";
+  import type { EntityOut } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -56,6 +56,7 @@
   import { isManagedName, splitManaged } from "~~/lib/box-code/fields";
   import CopyText from "@/components/global/CopyText.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
+  import { groupAttachments } from "~/lib/attachments/groups";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
 
@@ -213,13 +214,6 @@
     toast.success(t(archived ? "items.toast.item_archived" : "items.toast.item_restored"));
   }
 
-  type FilteredAttachments = {
-    attachments: ItemAttachment[];
-    warranty: ItemAttachment[];
-    manuals: ItemAttachment[];
-    receipts: ItemAttachment[];
-  };
-
   type Photo = {
     thumbnailSrc?: string;
     originalSrc: string;
@@ -255,41 +249,7 @@
     );
   });
 
-  const attachments = computed<FilteredAttachments>(() => {
-    if (!item.value) {
-      return {
-        attachments: [],
-        manuals: [],
-        warranty: [],
-        receipts: [],
-      };
-    }
-
-    return item.value.attachments.reduce(
-      (acc, attachment) => {
-        // A video filed as a photo is listed here, where it can be played.
-        if (attachment.type === "photo" && !isVideoAttachment(attachment)) {
-          return acc;
-        }
-        if (attachment.type === "warranty") {
-          acc.warranty.push(attachment);
-        } else if (attachment.type === "manual") {
-          acc.manuals.push(attachment);
-        } else if (attachment.type === "receipt") {
-          acc.receipts.push(attachment);
-        } else {
-          acc.attachments.push(attachment);
-        }
-        return acc;
-      },
-      {
-        attachments: [] as ItemAttachment[],
-        warranty: [] as ItemAttachment[],
-        manuals: [] as ItemAttachment[],
-        receipts: [] as ItemAttachment[],
-      }
-    );
-  });
+  const attachmentGroups = computed(() => groupAttachments(item.value?.attachments ?? []));
 
   const assetID = computed<Details>(() => {
     if (!item.value) {
@@ -391,48 +351,11 @@
     return ret;
   });
 
-  const showAttachments = computed(() => {
-    if (preferences.value?.showEmpty) {
-      return true;
-    }
+  const showAttachments = computed(() => preferences.value?.showEmpty || attachmentGroups.value.length > 0);
 
-    return (
-      attachments.value.attachments.length > 0 ||
-      attachments.value.warranty.length > 0 ||
-      attachments.value.manuals.length > 0 ||
-      attachments.value.receipts.length > 0
-    );
-  });
-
-  const attachmentDetails = computed(() => {
-    const details: Detail[] = [];
-
-    const push = (name: string, slot: string) => {
-      details.push({
-        name,
-        text: "",
-        slot,
-      });
-    };
-
-    if (attachments.value.attachments.length > 0) {
-      push("items.attachments", "attachments");
-    }
-
-    if (attachments.value.warranty.length > 0) {
-      push("items.warranty", "warranty");
-    }
-
-    if (attachments.value.manuals.length > 0) {
-      push("items.manuals", "manuals");
-    }
-
-    if (attachments.value.receipts.length > 0) {
-      push("items.receipts", "receipts");
-    }
-
-    return details;
-  });
+  const attachmentDetails = computed(() =>
+    attachmentGroups.value.map(group => ({ name: group.label, text: "", slot: group.type }))
+  );
 
   const showWarranty = computed(() => {
     if (preferences.value.showEmpty) {
@@ -1108,37 +1031,8 @@
           <BaseCard v-if="showAttachments" collapsable>
             <template #title> {{ $t("items.attachments") }} </template>
             <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
-              <template #manuals>
-                <ItemAttachmentsList
-                  v-if="attachments.manuals.length > 0"
-                  :attachments="attachments.manuals"
-                  :item-id="item.id"
-                  @deleted="removeAttachment"
-                />
-              </template>
-              <template #attachments>
-                <ItemAttachmentsList
-                  v-if="attachments.attachments.length > 0"
-                  :attachments="attachments.attachments"
-                  :item-id="item.id"
-                  @deleted="removeAttachment"
-                />
-              </template>
-              <template #warranty>
-                <ItemAttachmentsList
-                  v-if="attachments.warranty.length > 0"
-                  :attachments="attachments.warranty"
-                  :item-id="item.id"
-                  @deleted="removeAttachment"
-                />
-              </template>
-              <template #receipts>
-                <ItemAttachmentsList
-                  v-if="attachments.receipts.length > 0"
-                  :attachments="attachments.receipts"
-                  :item-id="item.id"
-                  @deleted="removeAttachment"
-                />
+              <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
+                <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id" @deleted="removeAttachment" />
               </template>
             </DetailsSection>
             <div v-else>

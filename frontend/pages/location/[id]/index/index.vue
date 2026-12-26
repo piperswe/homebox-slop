@@ -3,7 +3,8 @@
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
-  import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
+  import { groupAttachments } from "~/lib/attachments/groups";
+  import { isVideoAttachment } from "~/lib/attachments/media";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiPencil from "~icons/mdi/pencil";
@@ -121,7 +122,7 @@
       return [];
     }
     return location.value.attachments.reduce((acc, cur) => {
-      if (cur.type === "photo") {
+      if (cur.type === "photo" && !isVideoAttachment(cur)) {
         const photo: Photo = {
           originalSrc: api.authURL(`/entities/${location.value!.id}/attachments/${cur.id}`),
           originalType: cur.mimeType,
@@ -167,32 +168,8 @@
   }
 
   // Attachments (non-photo)
-  const nonPhotoAttachments = computed(() => {
-    if (!location.value?.attachments) {
-      return { attachments: [], warranty: [], manuals: [], receipts: [] };
-    }
-    return location.value.attachments.reduce(
-      (acc, attachment) => {
-        if (attachment.type === "photo") return acc;
-        if (attachment.type === "warranty") acc.warranty.push(attachment);
-        else if (attachment.type === "manual") acc.manuals.push(attachment);
-        else if (attachment.type === "receipt") acc.receipts.push(attachment);
-        else acc.attachments.push(attachment);
-        return acc;
-      },
-      {
-        attachments: [] as ItemAttachment[],
-        warranty: [] as ItemAttachment[],
-        manuals: [] as ItemAttachment[],
-        receipts: [] as ItemAttachment[],
-      }
-    );
-  });
-
-  const hasNonPhotoAttachments = computed(() => {
-    const a = nonPhotoAttachments.value;
-    return a.attachments.length > 0 || a.warranty.length > 0 || a.manuals.length > 0 || a.receipts.length > 0;
-  });
+  const nonPhotoAttachments = computed(() => groupAttachments(location.value?.attachments ?? []));
+  const hasNonPhotoAttachments = computed(() => nonPhotoAttachments.value.length > 0);
 
   // Details
   const box = computed(() => splitManaged(location.value?.fields));
@@ -394,30 +371,10 @@
       <BaseCard v-if="hasNonPhotoAttachments" class="mt-4">
         <template #title> {{ $t("items.attachments") }} </template>
         <div class="border-t px-4 py-2">
-          <ItemAttachmentsList
-            v-if="nonPhotoAttachments.attachments.length > 0"
-            :attachments="nonPhotoAttachments.attachments"
-            :item-id="location.id"
-            @deleted="removeAttachment"
-          />
-          <ItemAttachmentsList
-            v-if="nonPhotoAttachments.warranty.length > 0"
-            :attachments="nonPhotoAttachments.warranty"
-            :item-id="location.id"
-            @deleted="removeAttachment"
-          />
-          <ItemAttachmentsList
-            v-if="nonPhotoAttachments.manuals.length > 0"
-            :attachments="nonPhotoAttachments.manuals"
-            :item-id="location.id"
-            @deleted="removeAttachment"
-          />
-          <ItemAttachmentsList
-            v-if="nonPhotoAttachments.receipts.length > 0"
-            :attachments="nonPhotoAttachments.receipts"
-            :item-id="location.id"
-            @deleted="removeAttachment"
-          />
+          <div v-for="group in nonPhotoAttachments" :key="group.type" class="mb-3">
+            <h3 class="mb-1 text-sm font-medium">{{ $t(group.label) }}</h3>
+            <ItemAttachmentsList :attachments="group.attachments" :item-id="location.id" @deleted="removeAttachment" />
+          </div>
         </div>
       </BaseCard>
 
