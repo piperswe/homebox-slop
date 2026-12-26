@@ -130,7 +130,7 @@ func (s wheelConditionSource) observations(item uuid.UUID, position, signal, uni
 	}
 	tire := s.mountedTire(item, position)
 	var lastChange garage.UsagePoint
-	if tire == uuid.Nil {
+	if position != "" {
 		lastChange = s.lastCornerChange(item, position)
 	}
 	unitSize, _ := new(big.Rat).SetString(factor)
@@ -141,12 +141,10 @@ func (s wheelConditionSource) observations(item uuid.UUID, position, signal, uni
 			garage.CompareUsagePoints(at, s.at) > 0 || (at.Date == s.at.Date && s.at.Time != "" && at.Time > s.at.Time) {
 			continue
 		}
-		if tire != uuid.Nil {
-			if row.ItemID != tire && optionalID(row.TireID) != tire {
-				continue
-			}
-		} else if row.ItemID != item || row.TireID != nil || row.Edges.Role == nil || row.Edges.Role.Position != position ||
-			garage.CompareUsagePoints(at, lastChange) < 0 {
+		onTire := tire != uuid.Nil && (row.ItemID == tire || optionalID(row.TireID) == tire)
+		onCorner := position != "" && row.ItemID == item && row.TireID == nil && row.Edges.Role != nil &&
+			row.Edges.Role.Position == position && garage.CompareUsagePoints(at, lastChange) >= 0
+		if !onTire && !onCorner {
 			continue
 		}
 		measurement, err := wheelMeasurementView(row)
