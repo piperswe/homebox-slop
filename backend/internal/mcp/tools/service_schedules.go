@@ -167,7 +167,7 @@ func scheduleWriteSchema(props map[string]any, required ...string) map[string]an
 func scheduleRuleSchema() map[string]any {
 	return scheduleWriteSchema(map[string]any{
 		"name": propStr("Rule name"), "operationRevision": propInt("Selected operation revision", intPtr(1), nil),
-		"target": schemaObj(map[string]any{"roleId": propStr("Role UUID; omit for the whole item"), "operation": propStr("Stable operation key"),
+		"target": schemaObj(map[string]any{serviceRoleID: propStr("Role UUID; omit for the whole item"), "operation": propStr("Stable operation key"),
 			"effect": propStr("Explicit effect from the operation catalog")}, "operation", "effect"),
 		"mode":      propStr("rolling, once, fixed, condition, pre_ride, preparation, pre_session, post_event, storage_prep or storage_return"),
 		"confirmed": propBool("The owner confirmed the values"), "retired": propBool("Retire an existing rule without deleting history"),
@@ -211,8 +211,8 @@ func scheduleContextSchema() map[string]any {
 
 func scheduleConditionSchema() map[string]any {
 	return scheduleWriteSchema(map[string]any{
-		"roleId": propSafeID("Optional equipment role UUID"), "visitId": propSafeID("Visit UUID for independent before or after evidence"),
-		"signal": propStr("Condition or measurement key"), "date": propStr("Local date observed"), "order": propInt("Same-day order where known", intPtr(0), nil),
+		serviceRoleID: propSafeID("Optional equipment role UUID"), "visitId": propSafeID("Visit UUID for independent before or after evidence"),
+		"signal": propStr("Condition or measurement key"), "date": propStr("Local date observed"), serviceDayOrder: propInt("Same-day order where known", intPtr(0), nil),
 		"value": propStr("Exact observation when numeric"), "unit": propStr("Measurement unit"), "method": propStr("How the condition was checked"),
 		"source": propStr("Observation source"), "indicatedDue": propBool("Indicator reports service is due"),
 		"afterService": propBool("This observation came after the linked service"), "verified": propBool("Confirm this observation"),

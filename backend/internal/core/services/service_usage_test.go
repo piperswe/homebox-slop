@@ -86,9 +86,16 @@ func usageMigrationFixture(t *testing.T, dialect, dsn string, upgrade bool) gara
 		var item repo.EntityOut
 		priorContext, item = usageFixture(t, f)
 		itemID = item.ID
-		_, err := f.svc.Garage.SaveVehicle(priorContext, itemID, repo.VehicleUpdate{
-			Kind: "motorcycle", VIN: "1M8GDM9AXKP042788", RequestKey: "pre-usage-profile",
-		}, usageTestNow)
+		// Seed a profile using the schema available to M1 before running later migrations.
+		kind, _ := garage.Definitions().Kind("motorcycle")
+		capabilities := kind.Defaults
+		err := f.client.VehicleProfile.Create().SetEntityID(itemID).SetKind(kind.Key).
+			SetDefinitionVersion(kind.Version).SetRevision(1).SetVin("1M8GDM9AXKP042788").
+			SetIdentifierFormat(capabilities.IdentifierFormat).SetWheelLayout(capabilities.WheelLayout).
+			SetPropulsion(capabilities.Propulsion).SetFinalDrive(capabilities.FinalDrive).
+			SetSuspension(capabilities.Suspension).SetBattery(capabilities.Battery).
+			SetRegistration(capabilities.Registration).SetDistanceUnit(capabilities.DistanceUnit).
+			SetRidingHours(capabilities.RidingHours).Exec(priorContext)
 		require.NoError(t, err)
 	})
 	profile, err := fixture.svc.Garage.Vehicle(priorContext, itemID, true, true)

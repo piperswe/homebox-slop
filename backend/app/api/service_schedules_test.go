@@ -171,7 +171,7 @@ func TestScheduleRuleLimitValidationRESTAndMCP(t *testing.T) {
 		"id": item, testScheduleSettings: map[string]any{"name": "Intervals", "basis": string(garage.ServicePlanManufacturer), "enabled": true, testServiceRequestKey: "limit-plan"},
 	})
 	meter := o.create("meters_save", map[string]any{"id": item, testScheduleSettings: map[string]any{
-		"name": "Engine hours", "dimension": "duration", "mode": "counter", "displayUnit": "h", testServiceRequestKey: "limit-meter",
+		"name": "Engine hours", testUsageDimension: "duration", "mode": "counter", "displayUnit": "h", testServiceRequestKey: "limit-meter",
 	}})
 	root := "/api/v1/entities/" + item.String() + "/schedules"
 	rules := root + "/" + plan.String() + "/rules"

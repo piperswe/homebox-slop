@@ -21,7 +21,7 @@ func invoiceAllocations(db *ent.Client, id uuid.UUID) *ent.InvoiceAllocationQuer
 		Order(ent.Asc(invoiceallocation.FieldID))
 }
 
-func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, in ServiceInvoiceInput, exponent int, now time.Time) (uuid.UUID, error) {
+func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, in ServiceInvoiceInput, exponent int, settings ServicePartSettings, now time.Time) (uuid.UUID, error) {
 	g, err := tx.Group.Get(ctx, gid)
 	if err != nil {
 		return uuid.Nil, err
@@ -47,6 +47,7 @@ func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, g
 	if err != nil {
 		return uuid.Nil, err
 	}
+	effects := &serviceVisitEffects{settings: settings}
 	for i, item := range in.Items {
 		visit := item.Visit
 		visit.InvoiceNumber, visit.ProviderID = in.Number, in.ProviderID
@@ -57,13 +58,16 @@ func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, g
 				return uuid.Nil, ErrServiceInvoice
 			}
 		}
-		result, err := r.applyServiceVisit(ctx, tx, gid, item.ItemID, visitID, visit, exponent, now, true)
+		result, err := r.applyServiceVisit(ctx, tx, gid, item.ItemID, visitID, visit, exponent, now, true, effects)
 		if err != nil {
 			return uuid.Nil, fmt.Errorf("allocation %d: %w", i+1, err)
 		}
 		if err := writeAllocation(ctx, tx, id, result, *visit.TotalMinor, old != nil); err != nil {
 			return uuid.Nil, err
 		}
+	}
+	if err := effects.apply(ctx, r, tx, gid, now); err != nil {
+		return uuid.Nil, err
 	}
 	return id, writeServiceEvidence(ctx, tx, gid, serviceParent{invoice: &id}, in.Evidence)
 }
@@ -151,7 +155,7 @@ func writeAllocation(ctx context.Context, tx *ent.Tx, invoiceID, visitID uuid.UU
 	return tx.InvoiceAllocation.Create().SetInvoiceID(invoiceID).SetVisitID(visitID).SetAmountMinor(amount).Exec(ctx)
 }
 
-func (r *GarageRepository) DeleteServiceInvoice(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, revision int) (uuid.UUID, error) {
+func (r *GarageRepository) DeleteServiceInvoice(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, revision int, now time.Time) (uuid.UUID, error) {
 	invoice, err := invoiceByID(tx.Client(), gid, id).Only(ctx)
 	if err != nil {
 		return uuid.Nil, err
@@ -161,6 +165,13 @@ func (r *GarageRepository) DeleteServiceInvoice(ctx context.Context, tx *ent.Tx,
 	}
 	allocations, err := invoiceAllocations(tx.Client(), id).All(ctx)
 	if err != nil {
+		return uuid.Nil, err
+	}
+	parents := make([]serviceParent, 0, len(allocations))
+	for _, allocation := range allocations {
+		parents = append(parents, serviceParent{visit: &allocation.VisitID})
+	}
+	if err := deleteServiceLineEffects(ctx, tx, gid, now, parents...); err != nil {
 		return uuid.Nil, err
 	}
 	if err := tx.ServiceInvoice.DeleteOneID(id).Exec(ctx); err != nil {

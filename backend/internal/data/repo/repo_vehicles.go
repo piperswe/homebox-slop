@@ -245,6 +245,13 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 	out := VehicleDetail{VehicleSummary: summarizeVehicle(item), GroupID: gid, CanEnable: eligibleVehicle(item),
 		PhotoID: itemDetails.ImageID, PurchasePrice: item.PurchasePrice, EstimatedMarketValue: item.EstimatedMarketValue,
 		Activity: []VehicleActivity{}}
+	if out.CanEnable {
+		stock, err := hasSupplyHistory(ctx, r.db, gid, id)
+		if err != nil {
+			return VehicleDetail{}, err
+		}
+		out.CanEnable = !stock
+	}
 	if itemDetails.Location != nil {
 		out.Location = &VehicleLocation{ID: itemDetails.Location.ID, Name: itemDetails.Location.Name}
 	}
@@ -330,6 +337,9 @@ func reviewVehicle(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent
 	existing := item.Edges.VehicleProfile
 	if existing == nil && !eligibleVehicle(item) {
 		return VehicleReview{}, ErrVehicleIneligible
+	}
+	if err := requirePhysicalItem(ctx, db, gid, item.ID); err != nil {
+		return VehicleReview{}, err
 	}
 	if existing != nil && !profileData(existing, definitions).Editable {
 		return VehicleReview{}, ErrVehicleKind

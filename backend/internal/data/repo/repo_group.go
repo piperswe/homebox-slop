@@ -443,6 +443,9 @@ func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	if err := removeCollectionParts(ctx, tx, id); err != nil {
+		return nil, err
+	}
 	if _, err := deleteEntities(ctx, tx, id); err != nil {
 		return nil, err
 	}

@@ -106,7 +106,7 @@ func (r *GarageRepository) ServiceAppointments(ctx context.Context, gid, itemID,
 	if err != nil {
 		return page, err
 	}
-	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, paused)
+	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, paused, true)
 	if err != nil {
 		return page, err
 	}
@@ -196,7 +196,7 @@ func appointmentOccurrence(row *ent.ServiceAppointmentTarget) (garage.ServiceOcc
 	return key, intact
 }
 
-func appointmentSchedule(ctx context.Context, db *ent.Client, collection *ent.Group, item *ent.Entity, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
+func appointmentSchedule(ctx context.Context, db *ent.Client, collection *ent.Group, item *ent.Entity, now time.Time, paused, checkApplicability bool) (ServiceScheduleSnapshot, error) {
 	today, err := serviceDay(collection.GarageTimeZone, now)
 	if err != nil {
 		return ServiceScheduleSnapshot{}, err
@@ -205,7 +205,7 @@ func appointmentSchedule(ctx context.Context, db *ent.Client, collection *ent.Gr
 	if err != nil {
 		return ServiceScheduleSnapshot{}, err
 	}
-	return data.snapshot(item, collection, today, now, paused)
+	return data.projectSnapshot(item, collection, today, now, paused, checkApplicability)
 }
 
 func appointmentStatuses(statuses []garage.ServicePlanProgress) map[garage.ServiceOccurrenceKey]garage.ServicePlanProgress {
@@ -235,7 +235,7 @@ func (r *GarageRepository) ApplyServiceAppointment(ctx context.Context, tx *ent.
 	if err != nil {
 		return uuid.Nil, err
 	}
-	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, false)
+	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, false, true)
 	if err != nil {
 		return uuid.Nil, err
 	}

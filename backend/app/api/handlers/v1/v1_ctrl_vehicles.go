@@ -29,7 +29,7 @@ func vehicleError(err error) error {
 		return validate.NewRequestError(err, http.StatusForbidden)
 	case errors.Is(err, repo.ErrGarageDisabled), errors.Is(err, repo.ErrGarageEmergencyStop),
 		errors.Is(err, repo.ErrGarageRequestConflict), errors.Is(err, repo.ErrVehicleRevision),
-		errors.Is(err, repo.ErrVehicleIneligible), errors.Is(err, repo.ErrVehicleReview), errors.Is(err, repo.ErrVehicleKind):
+		errors.Is(err, repo.ErrVehicleIneligible), errors.Is(err, repo.ErrVehicleReview), errors.Is(err, repo.ErrVehicleKind), errors.Is(err, garage.ErrStockConflict):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case errors.Is(err, services.ErrVehicleInput):
 		return validate.NewRequestError(err, http.StatusBadRequest)

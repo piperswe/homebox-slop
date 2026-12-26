@@ -1000,6 +1000,187 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.CatalogAdoptionPreview"
+  "/v1/entities/{id}/components":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List component provenance, spares and physical locations
+      parameters:
+        - description: Host or component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ComponentPage"
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record physical component provenance
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.ComponentInput"
+        description: Component details and prior measured usage
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ComponentView"
+  "/v1/entities/{id}/components/compatibility":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List directional compatibility evidence for a component
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.CompatibilityPage"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record directional compatibility evidence
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CompatibilityInput"
+        description: Destination and evidence
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.CompatibilityView"
+  "/v1/entities/{id}/components/compatibility/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Correct directional compatibility evidence
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Evidence UUID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CompatibilityInput"
+        description: Corrected evidence
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.CompatibilityView"
+  "/v1/entities/{id}/components/work":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Read a physical component's service operations across hosts
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ComponentWorkPage"
   "/v1/entities/{id}/deletion-preview":
     get:
       security:
@@ -1299,6 +1480,75 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.HistoricalService"
+  "/v1/entities/{id}/installations":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Item installation history
+      parameters:
+        - description: Host or component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.InstallationPage"
+  "/v1/entities/{id}/installations/usage":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Calculate confirmed usage while a component was mounted
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Usage dimension
+          name: dimension
+          in: query
+          required: true
+          schema:
+            type: string
+        - description: Display unit
+          name: unit
+          in: query
+          required: true
+          schema:
+            type: string
+        - description: Exact meter name when several meters share a dimension
+          name: measure
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.MountedUsageView"
   "/v1/entities/{id}/maintenance":
     get:
       security:
@@ -2819,6 +3069,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/garage.VehicleDefinitions"
+  /v1/garage/installations:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Apply an installation change
+      requestBody:
+        $ref: "#/components/requestBodies/repo.InstallationCommandInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.InstallationActionView"
+  /v1/garage/installations/preview:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Preview an installation change
+      requestBody:
+        $ref: "#/components/requestBodies/repo.InstallationCommandInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.InstallationActionView"
   /v1/garage/operations:
     get:
       security:
@@ -5114,6 +5396,13 @@ components:
             $ref: "#/components/schemas/repo.EquipmentRoleUpdate"
       description: Command input
       required: true
+    repo.InstallationCommandInput:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.InstallationCommandInput"
+      description: Single change, batch, or undo
+      required: true
     repo.ServiceVisitInput:
       content:
         application/json:
@@ -6899,6 +7188,28 @@ components:
         - StatusRunning
         - StatusCompleted
         - StatusFailed
+    garage.CompatibilityState:
+      type: string
+      enum:
+        - unknown
+        - compatible
+        - incompatible
+        - conditional
+      x-enum-varnames:
+        - FitUnknown
+        - FitCompatible
+        - FitIncompatible
+        - FitConditional
+    garage.ComponentOrigin:
+      type: string
+      enum:
+        - unknown
+        - factory
+        - replacement
+      x-enum-varnames:
+        - OriginUnknown
+        - OriginFactory
+        - OriginReplacement
     garage.CounterTransition:
       type: object
       properties:
@@ -6935,6 +7246,18 @@ components:
         - Duration
         - Cycles
         - Volume
+    garage.InstallationActionKind:
+      type: string
+      enum:
+        - fit
+        - remove
+        - transfer
+        - correct
+      x-enum-varnames:
+        - FitPart
+        - RemovePart
+        - TransferPart
+        - CorrectFit
     garage.Lifecycle:
       type: string
       enum:
@@ -6960,6 +7283,13 @@ components:
           $ref: "#/components/schemas/garage.Dimension"
         key:
           type: string
+    garage.MountedUsageStoragePeriod:
+      type: object
+      properties:
+        end:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        start:
+          $ref: "#/components/schemas/garage.UsagePoint"
     garage.OperationDefinition:
       type: object
       properties:
@@ -7914,6 +8244,202 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+    repo.CompatibilityInput:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        constraints:
+          type: string
+        expectedRevision:
+          type: integer
+        hostId:
+          type: string
+        reference:
+          type: string
+        requestKey:
+          type: string
+        roleId:
+          type: string
+        source:
+          type: string
+        state:
+          $ref: "#/components/schemas/garage.CompatibilityState"
+    repo.CompatibilityPage:
+      type: object
+      properties:
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CompatibilityView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.CompatibilityView:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        constraints:
+          type: string
+        expectedRevision:
+          type: integer
+        hostId:
+          type: string
+        id:
+          type: string
+        partId:
+          type: string
+        reference:
+          type: string
+        requestKey:
+          type: string
+        revision:
+          type: integer
+        roleId:
+          type: string
+        source:
+          type: string
+        state:
+          $ref: "#/components/schemas/garage.CompatibilityState"
+    repo.ComponentInput:
+      type: object
+      properties:
+        confidence:
+          type: string
+        designatedHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        expectedRevision:
+          type: integer
+        kind:
+          type: string
+        origin:
+          $ref: "#/components/schemas/garage.ComponentOrigin"
+        originalHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        priorUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ComponentPriorUsage"
+        requestKey:
+          type: string
+        source:
+          type: string
+    repo.ComponentPage:
+      type: object
+      properties:
+        components:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ComponentView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ComponentPriorUsage:
+      type: object
+      properties:
+        complete:
+          type: boolean
+        dimension:
+          $ref: "#/components/schemas/garage.Dimension"
+        measure:
+          type: string
+        unit:
+          type: string
+        value:
+          type: string
+    repo.ComponentView:
+      type: object
+      properties:
+        confidence:
+          type: string
+        currentHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        designatedHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          type: string
+        location:
+          allOf:
+            - $ref: "#/components/schemas/repo.VehicleLocation"
+          x-omitempty: true
+          nullable: true
+        name:
+          type: string
+        origin:
+          $ref: "#/components/schemas/garage.ComponentOrigin"
+        originalHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        partId:
+          type: string
+        priorUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ComponentPriorUsage"
+        revision:
+          type: integer
+        source:
+          type: string
+    repo.ComponentWork:
+      type: object
+      properties:
+        dateFrom:
+          type: string
+        dateTo:
+          type: string
+        definitionRevision:
+          type: integer
+        effect:
+          type: string
+        historicalId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        hostId:
+          type: string
+        id:
+          type: string
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        lineId:
+          type: string
+        operation:
+          type: string
+        title:
+          type: string
+        visitId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ComponentWorkPage:
+      type: object
+      properties:
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+        work:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ComponentWork"
     repo.CoverageItem:
       type: object
       properties:
@@ -8602,6 +9128,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.EntityFieldData"
+        garageSaleIncludes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.RetainedInstallation"
+          x-omitempty: true
+          nullable: true
+        garageSaleKeeps:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.RetainedComponent"
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         insured:
@@ -9017,6 +9555,234 @@ components:
           type: integer
           x-omitempty: true
           nullable: true
+    repo.InstallationActionView:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationView"
+        id:
+          type: string
+          x-omitempty: true
+          nullable: true
+        scheduleImpact:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationScheduleImpact"
+          x-omitempty: true
+          nullable: true
+    repo.InstallationAppointmentImpact:
+      type: object
+      properties:
+        appointmentId:
+          type: string
+        available:
+          type: boolean
+        date:
+          type: string
+        name:
+          type: string
+        targetId:
+          type: string
+        targetName:
+          type: string
+        wasAvailable:
+          type: boolean
+    repo.InstallationChangeInput:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        at:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        end:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsagePoint"
+          x-omitempty: true
+          nullable: true
+        expectedRevision:
+          type: integer
+        fitLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        fitReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+          x-omitempty: true
+          nullable: true
+        hostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          $ref: "#/components/schemas/garage.InstallationActionKind"
+        observed:
+          type: boolean
+        partId:
+          type: string
+        removalLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        removalReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+          x-omitempty: true
+          nullable: true
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.InstallationCommandInput:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationChangeInput"
+          x-omitempty: true
+          nullable: true
+        reason:
+          type: string
+        requestKey:
+          type: string
+        undoOfId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.InstallationDeadlineImpact:
+      type: object
+      properties:
+        after:
+          allOf:
+            - $ref: "#/components/schemas/repo.InstallationDeadlineState"
+          x-omitempty: true
+          nullable: true
+        before:
+          allOf:
+            - $ref: "#/components/schemas/repo.InstallationDeadlineState"
+          x-omitempty: true
+          nullable: true
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        ruleName:
+          type: string
+    repo.InstallationDeadlineState:
+      type: object
+      properties:
+        due:
+          type: string
+        review:
+          type: boolean
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
+    repo.InstallationPage:
+      type: object
+      properties:
+        installations:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.InstallationReadingInput:
+      type: object
+      properties:
+        meterId:
+          type: string
+        readingId:
+          type: string
+    repo.InstallationScheduleImpact:
+      type: object
+      properties:
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationAppointmentImpact"
+        deadlines:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationDeadlineImpact"
+        itemId:
+          type: string
+        itemName:
+          type: string
+        projectionLimited:
+          type: boolean
+    repo.InstallationView:
+      type: object
+      properties:
+        actionId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        end:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsagePoint"
+          x-omitempty: true
+          nullable: true
+        endReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+        fitLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        hostId:
+          type: string
+        hostName:
+          type: string
+        id:
+          type: string
+        observed:
+          type: boolean
+        partId:
+          type: string
+        partName:
+          type: string
+        removeLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        revision:
+          type: integer
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        roleName:
+          type: string
+          x-omitempty: true
+          nullable: true
+        start:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        startReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+        undoActionId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        voided:
+          type: boolean
     repo.ItemAttachment:
       type: object
       properties:
@@ -9404,6 +10170,68 @@ components:
           type: boolean
         requestKey:
           type: string
+    repo.MountedUsageGapView:
+      type: object
+      properties:
+        end:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        reason:
+          type: string
+        start:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsagePoint"
+          x-omitempty: true
+          nullable: true
+    repo.MountedUsageView:
+      type: object
+      properties:
+        dimension:
+          $ref: "#/components/schemas/garage.Dimension"
+        gapPeriods:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.MountedUsageGapView"
+        gaps:
+          type: array
+          items:
+            type: string
+        known:
+          type: string
+          x-omitempty: true
+          nullable: true
+        knownNormalized:
+          description: Exact rational amount in NormalizedUnit.
+          type: string
+          x-omitempty: true
+          nullable: true
+        measure:
+          type: string
+        normalizedUnit:
+          type: string
+        prior:
+          allOf:
+            - $ref: "#/components/schemas/repo.ComponentPriorUsage"
+          x-omitempty: true
+          nullable: true
+        storedPeriods:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.MountedUsageStoragePeriod"
+        through:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        unit:
+          type: string
+    repo.NewServicePart:
+      type: object
+      properties:
+        manufacturer:
+          type: string
+        modelNumber:
+          type: string
+        name:
+          type: string
+        serialNumber:
+          type: string
     repo.NotifierCreate:
       type: object
       required:
@@ -9629,6 +10457,20 @@ components:
           nullable: true
         requestKey:
           type: string
+    repo.RetainedComponent:
+      type: object
+      properties:
+        partId:
+          type: string
+        revision:
+          type: integer
+    repo.RetainedInstallation:
+      type: object
+      properties:
+        id:
+          type: string
+        revision:
+          type: integer
     repo.ScheduleCompletionUpdate:
       type: object
       properties:
@@ -10159,6 +11001,15 @@ components:
           type: integer
         requestKey:
           type: string
+    repo.ServiceComponentTarget:
+      type: object
+      properties:
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        partId:
+          type: string
     repo.ServiceHistoryPage:
       type: object
       properties:
@@ -10292,12 +11143,29 @@ components:
           type: string
         operationRevision:
           type: integer
+        partActions:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServicePartAction"
+          x-omitempty: true
+          nullable: true
         partsMinor:
           type: integer
           x-omitempty: true
           nullable: true
+        physicalTarget:
+          allOf:
+            - $ref: "#/components/schemas/repo.ServiceComponentTarget"
+          x-omitempty: true
+          nullable: true
         roleId:
           type: string
+          x-omitempty: true
+          nullable: true
+        stock:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceStockUse"
           x-omitempty: true
           nullable: true
     repo.ServiceLineView:
@@ -10337,12 +11205,29 @@ components:
           type: integer
         order:
           type: integer
+        partActions:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServicePartAction"
+          x-omitempty: true
+          nullable: true
         partsMinor:
           type: integer
           x-omitempty: true
           nullable: true
+        physicalTarget:
+          allOf:
+            - $ref: "#/components/schemas/repo.ServiceComponentTarget"
+          x-omitempty: true
+          nullable: true
         roleId:
           type: string
+          x-omitempty: true
+          nullable: true
+        stock:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceStockUse"
           x-omitempty: true
           nullable: true
     repo.ServiceOperation:
@@ -10384,6 +11269,40 @@ components:
           type: integer
         suggested:
           type: boolean
+    repo.ServicePartAction:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        expectedRevision:
+          type: integer
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          $ref: "#/components/schemas/garage.InstallationActionKind"
+        newPart:
+          allOf:
+            - $ref: "#/components/schemas/repo.NewServicePart"
+          x-omitempty: true
+          nullable: true
+        order:
+          type: integer
+        partId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        readings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+          x-omitempty: true
+          nullable: true
+        time:
+          type: string
     repo.ServiceProvider:
       type: object
       properties:
@@ -10478,6 +11397,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/garage.ServiceUpcomingGroup"
+    repo.ServiceStockUse:
+      type: object
+      properties:
+        existingPurchase:
+          type: boolean
+        itemId:
+          type: string
+        quantity:
+          type: string
     repo.ServiceUpcomingItem:
       type: object
       properties:

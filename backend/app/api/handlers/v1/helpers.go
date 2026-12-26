@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
@@ -209,7 +210,7 @@ func stripPathFromURL(rawURL string) string {
 func inventoryConflict(err error) error {
 	for _, reason := range []error{
 		repo.ErrGarageIdentity, repo.ErrGarageReview, repo.ErrGarageDelete,
-		repo.ErrGarageMerge, repo.ErrGarageResume, repo.ErrAttachmentReferenced,
+		repo.ErrGarageMerge, repo.ErrGarageResume, repo.ErrAttachmentReferenced, repo.ErrPartsHistory, repo.ErrPartsSale, garage.ErrInstallationConflict, garage.ErrStockConflict,
 	} {
 		if errors.Is(err, reason) {
 			return validate.NewRequestError(reason, http.StatusConflict)
