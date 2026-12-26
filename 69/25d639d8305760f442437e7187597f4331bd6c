@@ -1,0 +1,19 @@
+backend/internal/data/search/embedding_test.go
+  s_36c9f84e955676::t_9026b787ad1835 124,153-155,177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6925d639d8305760f442437e7187597f4331bd6c",
+  "prompts": {},
+  "sessions": {
+    "s_36c9f84e955676": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c3-d86f-7313-a197-09a3a0fc54f3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
