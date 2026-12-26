@@ -1,0 +1,30 @@
+backend/internal/core/garage/energy_test.go
+  s_530c812e1b27ea::t_b419e5e0f64b5e 178-258
+backend/internal/core/garage/energy_trends.go
+  s_530c812e1b27ea::t_18d0d17a78fc1e 165-168,170,180,208,216-223,227,231,240-255
+  s_54b4dea6db94d1::t_bfba17204298d8 256-257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "be4e02f7067e1acc4a06439b8c7f38c71a522654",
+  "prompts": {},
+  "sessions": {
+    "s_530c812e1b27ea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c8-a87c-7320-bf22-dcc8e28fb5d9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
