@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { formatVehicleDate, vehicleKindName } from "./garage";
 import { isGarageRequest } from "./offline/garage";
 
+it.each([
+  "/api/v1/entities/item/garage-ownership",
+  "/api/v1/entities/item/garage-ownership/documents?category=title",
+  "/api/v1/entities/item/attachments/file?garageEvidence=true",
+  "/api/v1/garage/warranties",
+])("keeps private ownership data out of the service worker cache: %s", path => {
+  expect(isGarageRequest({ url: new URL(path, "http://localhost") })).toBe(true);
+});
+
 describe("Garage presentation", () => {
   it("preserves the calendar day of a dated inventory observation", () => {
     expect(formatVehicleDate({ kind: "sold", at: "2020-04-16T00:00:00Z" }, "en-US", "America/Chicago")).toBe(

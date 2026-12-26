@@ -2,7 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
-  import type { GarageBuyerHistory, GarageBuyerHistorySelection, ItemAttachment } from "~/lib/api/types/data-contracts";
+  import type { GarageBuyerHistory, GarageBuyerHistorySelection } from "~/lib/api/types/data-contracts";
   import { downloadBlob } from "~/lib/share";
 
   const props = defineProps<{ itemId: string; groupId: string }>();
@@ -39,7 +39,7 @@
     attachmentIds: [],
   });
   const preview = ref<GarageBuyerHistory>();
-  const files = ref<ItemAttachment[]>([]);
+  const files = ref<{ id: string; title: string; itemId: string }[]>([]);
   const showFiles = ref(false);
   const busy = ref(false);
   const error = ref(false);
@@ -66,11 +66,30 @@
     const result = await api.items.getLive(itemId, groupId);
     if (!scopeMatches() || filesRequest.signal.aborted) return;
     error.value = result.error;
-    files.value = result.error
-      ? []
-      : (result.data.attachments ?? []).filter(
-          file => file.type !== "thumbnail" && !file.mimeType.includes("uri-list")
-        );
+    const available = new Map<string, (typeof files.value)[number]>();
+    if (!result.error) {
+      for (const file of result.data.attachments ?? []) {
+        if (file.type !== "thumbnail" && !file.mimeType.includes("uri-list")) {
+          available.set(file.id, { id: file.id, title: file.title, itemId });
+        }
+      }
+    }
+    let cursor: string | null | undefined;
+    do {
+      const response = await api.garage.documents(groupId, itemId, cursor ? { cursor } : {}, filesRequest.signal);
+      if (!scopeMatches() || filesRequest.signal.aborted) return;
+      if (response.error) {
+        error.value = true;
+        break;
+      }
+      for (const doc of response.data.documents) {
+        if (!doc.external && !available.has(doc.attachmentId)) {
+          available.set(doc.attachmentId, { id: doc.attachmentId, title: doc.title, itemId: doc.originalItemId });
+        }
+      }
+      cursor = response.data.nextCursor;
+    } while (cursor);
+    files.value = [...available.values()];
   }
 
   function selectFile(id: string, checked: boolean) {
@@ -167,7 +186,7 @@
             {{ file.title }}
           </label>
           <a
-            :href="api.garage.serviceEvidenceURL(groupId, itemId, file.id)"
+            :href="api.garage.serviceEvidenceURL(groupId, file.itemId, file.id)"
             target="_blank"
             rel="noopener noreferrer"
             class="shrink-0 text-sm underline"

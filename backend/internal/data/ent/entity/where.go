@@ -1840,6 +1840,52 @@ func HasVehicleProfileWith(preds ...predicate.VehicleProfile) predicate.Entity {
 	})
 }
 
+// HasGarageCoverageTerms applies the HasEdge predicate on the "garage_coverage_terms" edge.
+func HasGarageCoverageTerms() predicate.Entity {
+	return predicate.Entity(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, GarageCoverageTermsTable, GarageCoverageTermsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGarageCoverageTermsWith applies the HasEdge predicate on the "garage_coverage_terms" edge with a given conditions (other predicates).
+func HasGarageCoverageTermsWith(preds ...predicate.GarageCoverageTerm) predicate.Entity {
+	return predicate.Entity(func(s *sql.Selector) {
+		step := newGarageCoverageTermsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasGarageRenewalTerms applies the HasEdge predicate on the "garage_renewal_terms" edge.
+func HasGarageRenewalTerms() predicate.Entity {
+	return predicate.Entity(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, GarageRenewalTermsTable, GarageRenewalTermsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGarageRenewalTermsWith applies the HasEdge predicate on the "garage_renewal_terms" edge with a given conditions (other predicates).
+func HasGarageRenewalTermsWith(preds ...predicate.GarageRenewalTerm) predicate.Entity {
+	return predicate.Entity(func(s *sql.Selector) {
+		step := newGarageRenewalTermsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasFields applies the HasEdge predicate on the "fields" edge.
 func HasFields() predicate.Entity {
 	return predicate.Entity(func(s *sql.Selector) {

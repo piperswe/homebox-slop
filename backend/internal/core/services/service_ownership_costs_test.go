@@ -97,10 +97,17 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 	stock.Title = "Changed retry"
 	_, err = g.SaveGarageExpense(ctx, item.ID, uuid.Nil, stock, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrGarageRequestConflict)
-	credit := repo.GarageExpenseInput{Date: ownershipTestDay, Title: "Warranty reimbursement", Category: garage.CostRepair,
-		Kind: garage.ExpenseCredit, AmountMinor: new(int64(20_000)), CreditVisitID: &visitID, RequestKey: "warranty-credit"}
-	_, err = g.SaveGarageExpense(ctx, item.ID, uuid.Nil, credit, usageTestNow)
+	coverage, err := g.SaveGarageCoverage(ctx, originalPart.ID, uuid.Nil, repo.GarageCoverageUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "cost-warranty"},
+		GarageCoverageFields: repo.GarageCoverageFields{Kind: "factory", Name: "Original component",
+			WarrantyTerms: garage.WarrantyTerms{Lifetime: true}},
+	}, usageTestNow)
 	require.NoError(t, err)
+	credit := repo.GarageExpenseInput{Date: ownershipTestDay, Title: "Warranty reimbursement", Category: garage.CostRepair,
+		Kind: garage.ExpenseCredit, AmountMinor: new(int64(20_000)), CreditVisitID: &visitID, CoverageTermID: &coverage.ID, RequestKey: "warranty-credit"}
+	reimbursement, err := g.SaveGarageExpense(ctx, item.ID, uuid.Nil, credit, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, &coverage.ID, reimbursement.CoverageTermID)
 	before, err := g.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{Year: 2025}, usageTestNow)
 	require.NoError(t, err)
 	require.Len(t, before.Events, 3)
@@ -136,6 +143,24 @@ func checkOwnershipBuyerAndCSV(t *testing.T, f garageFixture, ctx Context, item 
 	require.NoError(t, err)
 	require.Len(t, itemData.Attachments, 1)
 	selected := itemData.Attachments[0].ID
+	itemWithProof := newGaragePartItem(t, f, ctx, "Part holding indexed proof", 1)
+	otherFile, err := f.repos.Attachments.Create(ctx, itemWithProof.ID, repo.ItemCreateAttachment{
+		Title: "Build proof.txt", Content: bytes.NewBufferString("selected indexed proof"),
+	}, attachment.TypeReceipt, false)
+	require.NoError(t, err)
+	_, err = g.SaveGarageDocument(ctx, item.ID, uuid.Nil, repo.GarageDocumentUpdate{
+		ServiceCommand:       repo.ServiceCommand{RequestKey: "buyer-indexed-proof"},
+		GarageDocumentFields: repo.GarageDocumentFields{AttachmentID: otherFile.ID, Category: "other", Title: "Indexed proof"},
+	}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveGarageProvenance(ctx, item.ID, uuid.Nil, repo.GarageProvenanceUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "buyer-provenance"},
+		GarageProvenanceFields: repo.GarageProvenanceFields{HistoricalDate: garage.HistoricalDate{
+			Precision: "year", DateFrom: "1980-01-01", DateTo: "1980-12-31"},
+			Kind: "matching_numbers", Subject: "Prior owner reference", Source: "Private proof source",
+			Confidence: reportedClaim, Originality: unknownOriginality},
+	}, usageTestNow)
+	require.NoError(t, err)
 	_, err = f.svc.Entities.AttachmentAdd(ctx, item.ID, "Unselected receipt.txt", attachment.TypeReceipt, false, bytes.NewBufferString("private original"))
 	require.NoError(t, err)
 	selection := garage.BuyerHistorySelection{}
@@ -155,7 +180,13 @@ func checkOwnershipBuyerAndCSV(t *testing.T, f garageFixture, ctx Context, item 
 	require.Equal(t, "service-history.html", name)
 	require.NotContains(t, string(data), "555")
 	require.NotContains(t, string(data), "Private")
-	selection.AttachmentIDs = []uuid.UUID{selected}
+	selectedProvenance, err := g.GarageBuyerHistory(ctx, item.ID, garage.BuyerHistorySelection{Provenance: true}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, "provenance", selectedProvenance.Entries[0].Kind)
+	require.Contains(t, selectedProvenance.Entries[0].Provenance, reportedClaim)
+	require.Empty(t, selectedProvenance.Entries[0].Notes)
+	require.Empty(t, selectedProvenance.Files)
+	selection.AttachmentIDs = []uuid.UUID{selected, otherFile.ID}
 	unexpected, _, _, err := g.GarageBuyerExport(ctx, item.ID, GarageBuyerDownload{BuyerHistorySelection: selection, PreviewToken: preview.PreviewToken}, usageTestNow)
 	require.Empty(t, unexpected)
 	require.ErrorIs(t, err, repo.ErrServiceRevision)
@@ -166,13 +197,15 @@ func checkOwnershipBuyerAndCSV(t *testing.T, f garageFixture, ctx Context, item 
 	require.Equal(t, "service-history.zip", name)
 	zipped, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))
 	require.NoError(t, err)
-	require.Len(t, zipped.File, 2)
-	original, err := zipped.File[1].Open()
-	require.NoError(t, err)
-	content, err := io.ReadAll(original)
-	require.NoError(t, err)
-	require.NoError(t, original.Close())
-	require.Equal(t, "selected original", string(content))
+	require.Len(t, zipped.File, 3)
+	for i, expected := range []string{"selected original", "selected indexed proof"} {
+		original, err := zipped.File[i+1].Open()
+		require.NoError(t, err)
+		content, err := io.ReadAll(original)
+		require.NoError(t, err)
+		require.NoError(t, original.Close())
+		require.Equal(t, expected, string(content))
+	}
 }
 
 func checkOwnershipRestore(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {

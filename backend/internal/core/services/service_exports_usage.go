@@ -3,12 +3,13 @@ package services
 import "github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 
 const usageArchiveVersion = 4
+const usageReadingsArchiveTable = "usage_readings"
 
 const scopedUsageMeters = "SELECT id FROM usage_meters WHERE entity_id IN (SELECT id FROM entities WHERE group_entities = ?)"
 
 var usageArchiveTables = []tableSpec{
 	{
-		name:         "usage_meters",
+		name:         scheduleMeterTable,
 		firstVersion: usageArchiveVersion,
 		scope:        "entity_id IN (SELECT id FROM entities WHERE group_entities = ?)",
 		pkCol:        "id",
@@ -19,20 +20,20 @@ var usageArchiveTables = []tableSpec{
 		firstVersion: usageArchiveVersion,
 		scope:        "meter_id IN (" + scopedUsageMeters + ")",
 		pkCol:        "id",
-		fkCols:       map[string]string{"meter_id": "usage_meters"},
+		fkCols:       map[string]string{archiveMeterColumn: scheduleMeterTable},
 	},
 	{
-		name:         "usage_readings",
+		name:         usageReadingsArchiveTable,
 		firstVersion: usageArchiveVersion,
 		scope:        "meter_id IN (" + scopedUsageMeters + ")",
 		pkCol:        "id",
-		fkCols:       map[string]string{"meter_id": "usage_meters", "segment_id": "meter_segments"},
+		fkCols:       map[string]string{archiveMeterColumn: scheduleMeterTable, "segment_id": "meter_segments"},
 	},
 	{
 		name:         "usage_correction_links",
 		firstVersion: usageArchiveVersion,
 		scope:        "reading_id IN (SELECT id FROM usage_readings WHERE meter_id IN (" + scopedUsageMeters + "))",
 		pkCol:        "id",
-		fkCols:       map[string]string{"reading_id": "usage_readings", "correction_id": "garage_corrections"},
+		fkCols:       map[string]string{"reading_id": usageReadingsArchiveTable, "correction_id": "garage_corrections"},
 	},
 }

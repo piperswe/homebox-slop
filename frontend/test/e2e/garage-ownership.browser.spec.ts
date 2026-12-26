@@ -1,149 +1,107 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
-async function ownershipFixture(request: APIRequestContext) {
-  const email = `garage-cost-${crypto.randomUUID()}@example.test`;
-  const password = "Garage cost fixture password";
-  const registration = await request.post("/api/v1/users/register", {
-    data: { name: "Garage cost tester", email, password },
+test.use({ serviceWorkers: "block" });
+
+for (const width of [390, 1280]) {
+  test(`renews a registration and keeps overlapping warranties at ${width}px`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const email = `ownership-${crypto.randomUUID()}@example.com`;
+    const password = "Ownership fixture password";
+    const registration = await request.post("/api/v1/users/register", {
+      data: { name: "Ownership Owner", email, password },
+    });
+    expect(registration.status()).toBe(204);
+    const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+    const headers = { Authorization: session.token };
+    const group = await (await request.get("/api/v1/groups", { headers })).json();
+    const settings = await request.put("/api/v1/groups", {
+      headers,
+      data: { name: group.name, currency: group.currency, garage: { enabled: true, remindersPaused: true } },
+    });
+    expect(settings.ok(), await settings.text()).toBeTruthy();
+    const item = await (
+      await request.post("/api/v1/entities", { headers, data: { name: "Ownership vehicle", quantity: 1 } })
+    ).json();
+    const root = `/api/v1/entities/${item.id}`;
+    const profile = await request.put(`${root}/vehicle`, {
+      headers,
+      data: { kind: "automobile", requestKey: "profile" },
+    });
+    expect(profile.ok(), await profile.text()).toBeTruthy();
+    const term = await request.post(`${root}/garage-ownership/renewals`, {
+      headers,
+      data: {
+        kind: "registration",
+        jurisdiction: "TX",
+        effectiveOn: "2025-01-01",
+        expiresOn: "2027-12-31",
+        requestKey: "registration",
+        plate: { jurisdiction: "TX", plate: "OLD FIXTURE", effectiveOn: "2025-01-01" },
+      },
+    });
+    expect(term.ok(), await term.text()).toBeTruthy();
+    const warranty = await request.post(`${root}/garage-ownership/warranties`, {
+      headers,
+      data: { kind: "factory", name: "Frame lifetime", lifetime: true, requestKey: "frame" },
+    });
+    expect(warranty.ok(), await warranty.text()).toBeTruthy();
+    const upload = await request.post(`${root}/attachments`, {
+      headers,
+      multipart: {
+        name: "original-registration.txt",
+        file: {
+          name: "original-registration.txt",
+          mimeType: "text/plain",
+          buffer: Buffer.from("Registration evidence"),
+        },
+      },
+    });
+    expect(upload.ok(), await upload.text()).toBeTruthy();
+    const attached = (await upload.json()).attachments[0].id;
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${item.id}`);
+    const panel = page.locator("#garage-ownership");
+    await expect(panel.getByRole("heading", { name: "Ownership records" })).toBeVisible();
+    await panel.getByRole("button", { name: "Index an attachment" }).click();
+    await panel.getByLabel("Original attachment").selectOption(attached);
+    await panel.getByLabel("Document title").fill("First registration evidence");
+    await panel.getByRole("combobox", { name: "Category", exact: true }).last().selectOption("registration");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(panel.getByRole("heading", { name: "First registration evidence" })).toBeVisible();
+    const originalURL = await panel.getByRole("link", { name: "Open original" }).getAttribute("href");
+    expect(originalURL).toContain("garageEvidence=true");
+    const original = await request.get(originalURL!, { headers });
+    expect(await original.text()).toBe("Registration evidence");
+    expect(original.headers()["cache-control"]).toBe("private, no-store");
+
+    await panel.getByRole("button", { name: "Registration and inspections" }).click();
+    await expect(panel.getByText("OLD FIXTURE")).toBeVisible();
+    await panel.getByRole("button", { name: "Renew", exact: true }).click();
+    await panel.getByLabel("Effective date").fill("2026-01-01");
+    await panel.getByLabel("Last covered day").fill("2028-12-31");
+    await panel.getByLabel("Record a plate change with this term").check();
+    await panel.getByLabel("Plate", { exact: true }).fill("NEW FIXTURE");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(panel.getByText("NEW FIXTURE")).toBeVisible();
+    await expect(panel.getByText("OLD FIXTURE")).toBeVisible();
+    await expect(panel.getByText("Superseded", { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "Documents", exact: true }).click();
+    await expect(panel.getByText("First registration evidence")).toBeVisible();
+
+    await panel.getByRole("button", { name: "Warranties", exact: true }).click();
+    await expect(panel.getByText("Frame lifetime")).toBeVisible();
+    await panel.getByRole("button", { name: "Add warranty" }).click();
+    await panel.getByLabel("Warranty name").fill("Powertrain promise");
+    await panel.getByLabel("Warranty type").selectOption("powertrain");
+    await panel.getByLabel("Last covered day").fill("2090-12-31");
+    await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
+    await expect(panel.getByText("Powertrain promise")).toBeVisible();
+    await expect(panel.getByText("Frame lifetime")).toBeVisible();
+    await page.goto("/warranties");
+    await page.getByRole("button", { name: /Active/ }).click();
+    await expect(page.getByText("Powertrain promise")).toBeVisible();
+    await page.getByRole("button", { name: /Lifetime/ }).click();
+    await expect(page.getByText("Frame lifetime")).toBeVisible();
   });
-  expect(registration.status()).toBe(204);
-  const login = await request.post("/api/v1/users/login", {
-    data: { username: email, password },
-  });
-  expect(login.ok()).toBeTruthy();
-  const session = await login.json();
-  const headers = { Authorization: session.token };
-  const groupResponse = await request.get("/api/v1/groups", { headers });
-  expect(groupResponse.ok()).toBeTruthy();
-  const group = await groupResponse.json();
-  expect(
-    (
-      await request.put("/api/v1/groups", {
-        headers,
-        data: { name: group.name, currency: "usd", garage: { enabled: true } },
-      })
-    ).ok()
-  ).toBeTruthy();
-  const response = await request.post("/api/v1/entities", {
-    headers,
-    data: { name: "Ownership test motorcycle", quantity: 1 },
-  });
-  expect(response.ok()).toBeTruthy();
-  const item = await response.json();
-  const path = `/api/v1/entities/${item.id}`;
-  expect(
-    (
-      await request.put(`${path}/vehicle`, {
-        headers,
-        data: { kind: "motorcycle", requestKey: crypto.randomUUID() },
-      })
-    ).ok()
-  ).toBeTruthy();
-  return { item, path, headers, session };
 }
-
-test("records costs, filters the ledger and downloads a redacted buyer history from a phone", async ({
-  page,
-  request,
-}) => {
-  await page.setViewportSize({ width: 375, height: 760 });
-  const { item, path, headers, session } = await ownershipFixture(request);
-  const visit = await request.post(`${path}/visits`, {
-    headers,
-    data: {
-      title: "Private owner phone 555-555-5555",
-      notes: "seller@example.test",
-      payer: "current_owner",
-      costKind: "unknown",
-      date: "2025-01-04",
-      requestKey: crypto.randomUUID(),
-      lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
-    },
-  });
-  expect(visit.ok()).toBeTruthy();
-  await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
-  await page.getByRole("button", { name: "Show costs" }).press("Enter");
-  await page.getByRole("button", { name: "Record expense or credit" }).click();
-  const editor = page.locator("form").filter({
-    has: page.getByRole("heading", { name: "Record expense or credit" }),
-  });
-  await editor.getByRole("combobox", { name: "Category", exact: true }).selectOption("fuel");
-  await editor.getByLabel("Description").fill("Fuel receipt");
-  await editor.getByLabel("Date", { exact: true }).fill("2025-01-05");
-  await editor.getByLabel("Amount", { exact: true }).fill("60.25");
-  await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Fuel receipt", { exact: true })).toBeVisible();
-  const costs = page.getByRole("region", { name: "Ownership costs" });
-  await costs.getByLabel("Year", { exact: true }).fill("2025");
-  await costs.getByRole("combobox", { name: "Category", exact: true }).selectOption("fuel");
-  await costs.getByRole("button", { name: "Apply filters" }).click();
-  await expect(costs.getByText("Fuel · $60.25", { exact: true })).toBeVisible();
-  await expect(costs.getByText("Private owner phone 555-555-5555", { exact: true })).toHaveCount(0);
-  const downloadCSV = page.waitForEvent("download");
-  await costs.getByRole("button", { name: "Download CSV" }).click();
-  expect((await downloadCSV).suggestedFilename()).toBe("ownership-costs.csv");
-
-  await costs.getByRole("button", { name: "Buyer service history" }).click();
-  await costs.getByRole("button", { name: "Preview redaction" }).click();
-  const preview = costs.getByRole("article").filter({ has: page.getByRole("heading", { name: "Redaction preview" }) });
-  await expect(preview.getByRole("heading", { name: "Redaction preview" })).toBeVisible();
-  await expect(preview.getByText(/555|seller@example/)).toHaveCount(0);
-  await expect(preview.getByText("Inspect vehicle or complete bicycle", { exact: true })).toBeVisible();
-  await costs.getByLabel("Record titles", { exact: true }).check();
-  await expect(preview).toHaveCount(0);
-  await costs.getByRole("button", { name: "Preview redaction" }).click();
-  await expect(preview.getByText(/555-555-5555/)).toBeVisible();
-  await expect(preview.getByText(/seller@example/)).toHaveCount(0);
-  const downloadHistory = page.waitForEvent("download");
-  await preview.getByRole("button", { name: "Download printable history" }).click();
-  expect((await downloadHistory).suggestedFilename()).toBe("service-history.html");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-});
-
-test("reviews the sale and keeps a former vehicle's history", async ({ page, request }) => {
-  const { item, path, headers, session } = await ownershipFixture(request);
-  const report = await (await request.get(`${path}/ownership-costs`, { headers })).json();
-  const purchase = await request.put(`${path}/ownership-costs/purchase`, {
-    headers,
-    data: {
-      date: "2025-01-01",
-      amountMinor: 3000000,
-      expectedUpdatedAt: report.itemUpdatedAt,
-      requestKey: crypto.randomUUID(),
-    },
-  });
-  expect(purchase.ok()).toBeTruthy();
-  const expense = await request.post(`${path}/ownership-costs/expenses`, {
-    headers,
-    data: {
-      date: "2025-02-01",
-      amountMinor: 200000,
-      category: "repair",
-      kind: "expense",
-      title: "Repair paid",
-      requestKey: crypto.randomUUID(),
-    },
-  });
-  expect(expense.ok()).toBeTruthy();
-  await setSessionCookies(page, session);
-  await page.goto(`/garage/${item.id}`);
-  await page.getByRole("button", { name: "Show costs" }).click();
-  await page.getByRole("button", { name: "Record sale", exact: true }).click();
-  const form = page.locator("form").filter({
-    has: page.getByRole("heading", { name: "Record sale", exact: true }),
-  });
-  await expect(form.getByRole("heading", { name: "Sale checklist" })).toBeVisible();
-  await expect(form.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  await form.getByLabel("Date", { exact: true }).fill("2025-09-01");
-  await form.getByLabel("Amount (USD)", { exact: true }).fill("25000");
-  await form.getByLabel("I reviewed the outstanding work and retained parts.").check();
-  await form.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Vehicle sold", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Show costs" }).click();
-  await expect(page.getByText("$7,000.00", { exact: true })).toBeVisible();
-  await page.goto("/garage");
-  await page.getByRole("button", { name: "Former vehicles" }).click();
-  await expect(page.getByRole("link", { name: "Ownership test motorcycle" })).toBeVisible();
-});

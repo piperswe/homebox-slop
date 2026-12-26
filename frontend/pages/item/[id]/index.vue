@@ -4,6 +4,7 @@
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
+  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
@@ -695,6 +696,14 @@
       toast.error(t("items.toast.failed_delete_item"));
       return;
     }
+    if (preview.data.garageDocumentOwners?.length) {
+      toast.error(
+        t("garage.ownership.original_in_use", {
+          items: preview.data.garageDocumentOwners.map(owner => owner.name).join(", "),
+        })
+      );
+      return;
+    }
     const garageHistory = hasGarageDeletionHistory(preview.data);
     const message = garageHistory ? t("garage.delete.preview", { ...preview.data }) : t("items.delete_item_confirm");
     const confirmed = await confirm.open(message);
@@ -1112,6 +1121,12 @@
       class="mt-6"
       :item-id="itemId"
       :can-register="garageNavigation.enabled.value"
+    />
+    <OwnershipPanel
+      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+      class="mt-6"
+      :item-id="itemId"
+      :show-offline="garageNavigation.enabled.value"
     />
     <section v-if="items && items.length > 0" class="mt-6">
       <ItemViewSelectable :items="items" @refresh="refreshItemList" />

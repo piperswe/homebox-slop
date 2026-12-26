@@ -28,7 +28,7 @@ var scheduleArchiveTables = []tableSpec{
 		"rule_id": scheduleRuleTable, "role_id": serviceRoleTable, "operation_revision_id": serviceOperationTable,
 	}),
 	scheduleArchiveTable("schedule_rule_limits", "schedule_revision_id IN ("+scheduleRevisionScope+")", map[string]string{
-		"schedule_revision_id": scheduleRevisionTable, "meter_id": scheduleMeterTable, "baseline_reading_id": "usage_readings",
+		"schedule_revision_id": scheduleRevisionTable, archiveMeterColumn: scheduleMeterTable, "baseline_reading_id": "usage_readings",
 	}),
 	{
 		name: scheduleContextTable, scope: scheduleItemScope, firstVersion: scheduleArchiveVersion, pkCol: "id",

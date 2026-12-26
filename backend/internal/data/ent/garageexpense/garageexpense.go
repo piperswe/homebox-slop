@@ -53,6 +53,10 @@ const (
 	FieldCreditVisitID = "credit_visit_id"
 	// FieldPurchaseItemID holds the string denoting the purchase_item_id field in the database.
 	FieldPurchaseItemID = "purchase_item_id"
+	// FieldRenewalTermID holds the string denoting the renewal_term_id field in the database.
+	FieldRenewalTermID = "renewal_term_id"
+	// FieldCoverageTermID holds the string denoting the coverage_term_id field in the database.
+	FieldCoverageTermID = "coverage_term_id"
 	// FieldRevision holds the string denoting the revision field in the database.
 	FieldRevision = "revision"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
@@ -65,6 +69,10 @@ const (
 	EdgeCreditVisit = "credit_visit"
 	// EdgePurchaseItem holds the string denoting the purchase_item edge name in mutations.
 	EdgePurchaseItem = "purchase_item"
+	// EdgeRenewalTerm holds the string denoting the renewal_term edge name in mutations.
+	EdgeRenewalTerm = "renewal_term"
+	// EdgeCoverageTerm holds the string denoting the coverage_term edge name in mutations.
+	EdgeCoverageTerm = "coverage_term"
 	// Table holds the table name of the garageexpense in the database.
 	Table = "garage_expenses"
 	// GroupTable is the table that holds the group relation/edge.
@@ -102,6 +110,20 @@ const (
 	PurchaseItemInverseTable = "entities"
 	// PurchaseItemColumn is the table column denoting the purchase_item relation/edge.
 	PurchaseItemColumn = "purchase_item_id"
+	// RenewalTermTable is the table that holds the renewal_term relation/edge.
+	RenewalTermTable = "garage_expenses"
+	// RenewalTermInverseTable is the table name for the GarageRenewalTerm entity.
+	// It exists in this package in order to avoid circular dependency with the "garagerenewalterm" package.
+	RenewalTermInverseTable = "garage_renewal_terms"
+	// RenewalTermColumn is the table column denoting the renewal_term relation/edge.
+	RenewalTermColumn = "renewal_term_id"
+	// CoverageTermTable is the table that holds the coverage_term relation/edge.
+	CoverageTermTable = "garage_expenses"
+	// CoverageTermInverseTable is the table name for the GarageCoverageTerm entity.
+	// It exists in this package in order to avoid circular dependency with the "garagecoverageterm" package.
+	CoverageTermInverseTable = "garage_coverage_terms"
+	// CoverageTermColumn is the table column denoting the coverage_term relation/edge.
+	CoverageTermColumn = "coverage_term_id"
 )
 
 // Columns holds all SQL columns for garageexpense fields.
@@ -126,6 +148,8 @@ var Columns = []string{
 	FieldAttachmentID,
 	FieldCreditVisitID,
 	FieldPurchaseItemID,
+	FieldRenewalTermID,
+	FieldCoverageTermID,
 	FieldRevision,
 }
 
@@ -279,6 +303,16 @@ func ByPurchaseItemID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPurchaseItemID, opts...).ToFunc()
 }
 
+// ByRenewalTermID orders the results by the renewal_term_id field.
+func ByRenewalTermID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRenewalTermID, opts...).ToFunc()
+}
+
+// ByCoverageTermID orders the results by the coverage_term_id field.
+func ByCoverageTermID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCoverageTermID, opts...).ToFunc()
+}
+
 // ByRevision orders the results by the revision field.
 func ByRevision(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRevision, opts...).ToFunc()
@@ -318,6 +352,20 @@ func ByPurchaseItemField(field string, opts ...sql.OrderTermOption) OrderOption 
 		sqlgraph.OrderByNeighborTerms(s, newPurchaseItemStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByRenewalTermField orders the results by renewal_term field.
+func ByRenewalTermField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRenewalTermStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByCoverageTermField orders the results by coverage_term field.
+func ByCoverageTermField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCoverageTermStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newGroupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -351,5 +399,19 @@ func newPurchaseItemStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(PurchaseItemInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, PurchaseItemTable, PurchaseItemColumn),
+	)
+}
+func newRenewalTermStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RenewalTermInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, RenewalTermTable, RenewalTermColumn),
+	)
+}
+func newCoverageTermStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CoverageTermInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, CoverageTermTable, CoverageTermColumn),
 	)
 }

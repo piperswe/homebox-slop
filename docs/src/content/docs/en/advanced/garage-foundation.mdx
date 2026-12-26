@@ -78,6 +78,19 @@ Use **Record sale** to review open work and retained parts and enter the sale da
 Open **Buyer service history** to select dates and fields, then review the redaction preview. Built-in operations and service dates are included by default. Full identifiers, provider names, record titles, private notes and attachments require selection. Selected originals are included as-is. Open each file for review before including it. The private download is a printable HTML file, or a ZIP with the HTML and selected originals. Open the HTML in a browser and use its print dialog to save a PDF. No public sharing link is created.
 
 REST clients can use `/api/v1/garage/ownership-costs` or `/api/v1/entities/{id}/ownership-costs` with the same filters. Add `/csv` for itemized data. For buyer history, POST the selection to `/api/v1/entities/{id}/buyer-history/preview` and submit the same selection and preview token to `/download` under the same buyer history resource. MCP provides `vehicles_ownership_costs` and `vehicles_export_service_history` under the selected collection's inventory read scope.
+## Track documents and ownership
+
+Open **Ownership records** on the Garage vehicle or on a single inventory item. **Documents** indexes attachment originals already stored in HomeBox. Choose a category such as title, build sheet, registration, invoice, or service literature. A document can be indexed on a different item in the same collection, such as a car with a photo stored on a removed part. Opening an original uses its attachment permissions. Remove the index entries on surviving items before replacing or deleting their originals.
+
+Link documents to statutory terms, warranties, component observations, provenance claims, or existing service evidence. Visits, historical events, and invoices use the same evidence links as Service history. Record previous-owner testimony and matching-number claims with their source, confidence, and date precision. Originality is a recorded classification and can remain unknown.
+
+**Registration and inspections** retains registration, inspection, and emissions terms by effective date. A renewal adds a term and preserves the predecessor and its evidence. Record plate changes independently or with a registration renewal. A future effective date leaves the earlier term or plate visible until the change takes effect.
+
+**Warranties** supports several overlapping terms on a vehicle or part. Use an explicit last covered date or a duration from a recorded start. Duration applies calendar months first, clamping short months, then days. The last day counts as covered. For usage, choose an absolute counter limit or a relative limit with a starting observation. The contract can cover the exact limit. A confirmed exhausted limit ends the term even when other evidence is incomplete. Missing starts, stale readings and gaps remain visible.
+
+**Link existing item warranty** enrolls the original item fields with Garage reminders. The item editor continues to own the expiration date, lifetime flag, details and notification preference. A correction keeps the same reminder occurrence. Use **Renew** when a new term begins so HomeBox retains the previous values and assigns a new occurrence. If the former reminder's 30-day trigger has already arrived, the enrollment preview explains that the current reminder is treated as used. Disabling Garage or pausing reminders suspends delivery for linked terms.
+
+The **Warranties** overview lists Garage terms and unenrolled item warranties. The read-only MCP lookup `vehicles_coverage_lookup` returns status, dates and measured usage boundaries for one scoped item. The private ownership view is where collection members can see plates, provider contacts, notes and linked documents.
 
 ## Restore an archive
 

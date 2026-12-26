@@ -11,7 +11,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
@@ -27,6 +29,8 @@ type GarageExpenseInput struct {
 	ConversionSource string              `json:"conversionSource,omitempty"`
 	AttachmentID     *uuid.UUID          `json:"attachmentId,omitempty"     extensions:"x-nullable,x-omitempty"`
 	CreditVisitID    *uuid.UUID          `json:"creditVisitId,omitempty"    extensions:"x-nullable,x-omitempty"`
+	RenewalTermID    *uuid.UUID          `json:"renewalTermId,omitempty"    extensions:"x-nullable,x-omitempty"`
+	CoverageTermID   *uuid.UUID          `json:"coverageTermId,omitempty"   extensions:"x-nullable,x-omitempty"`
 	PurchaseItemID   *uuid.UUID          `json:"purchaseItemId,omitempty"   extensions:"x-nullable,x-omitempty"`
 	ExpectedRevision int                 `json:"expectedRevision"`
 	RequestKey       string              `json:"requestKey"`
@@ -151,6 +155,9 @@ func validateGarageExpenseReferences(ctx context.Context, db *ent.Client, gid, i
 			return fmt.Errorf("%w: this purchase already has an expense", garage.ErrOwnershipCost)
 		}
 	}
+	if err := validateExpenseTerms(ctx, db, gid, in); err != nil {
+		return err
+	}
 	if in.AttachmentID != nil {
 		_, err := db.Attachment.Query().Where(attachment.ID(*in.AttachmentID),
 			attachment.HasEntityWith(entity.ID(itemID), entity.HasGroupWith(group.ID(gid)))).OnlyID(ctx)
@@ -167,7 +174,9 @@ func writeGarageExpense(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UU
 			SetNillableAmountMinor(in.AmountMinor).SetCurrency(in.Currency).SetCurrencyExponent(in.CurrencyExponent).
 			SetNillableCollectionCurrency(collectionCurrency).SetNillableConvertedMinor(in.ConvertedMinor).
 			SetConvertedExponent(in.CollectionExponent).SetConversionSource(in.ConversionSource).
-			SetNillableAttachmentID(in.AttachmentID).SetNillableCreditVisitID(in.CreditVisitID).SetNillablePurchaseItemID(in.PurchaseItemID).Exec(ctx)
+			SetNillableAttachmentID(in.AttachmentID).SetNillableCreditVisitID(in.CreditVisitID).SetNillableRenewalTermID(in.RenewalTermID).
+			SetNillableCoverageTermID(in.CoverageTermID).
+			SetNillablePurchaseItemID(in.PurchaseItemID).Exec(ctx)
 	}
 	update := tx.GarageExpense.UpdateOneID(id).SetDate(in.Date).SetCategory(string(in.Category)).SetKind(in.Kind).
 		SetTitle(in.Title).SetNotes(in.Notes).SetCurrency(in.Currency).SetCurrencyExponent(in.CurrencyExponent).
@@ -202,6 +211,16 @@ func writeGarageExpense(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UU
 	} else {
 		update.SetPurchaseItemID(*in.PurchaseItemID)
 	}
+	if in.RenewalTermID != nil {
+		update.SetRenewalTermID(*in.RenewalTermID)
+	} else {
+		update.ClearRenewalTermID()
+	}
+	if in.CoverageTermID != nil {
+		update.SetCoverageTermID(*in.CoverageTermID)
+	} else {
+		update.ClearCoverageTermID()
+	}
 	return id, update.Exec(ctx)
 }
 
@@ -218,4 +237,23 @@ func (r *GarageRepository) DeleteGarageExpense(ctx context.Context, tx *ent.Tx, 
 
 func (r *GarageRepository) GarageExpense(ctx context.Context, gid, itemID, id uuid.UUID) (*ent.GarageExpense, error) {
 	return ResolveGarageExpense(ctx, r.db, gid, itemID, id)
+}
+
+func validateExpenseTerms(ctx context.Context, db *ent.Client, gid uuid.UUID, in GarageExpenseInput) error {
+	scope := entity.HasGroupWith(group.ID(gid))
+	if in.RenewalTermID != nil {
+		if in.Category != garage.CostRegistration {
+			return fmt.Errorf("%w: link a statutory term to a registration cost", garage.ErrOwnershipCost)
+		}
+		if _, err := db.GarageRenewalTerm.Query().Where(garagerenewalterm.ID(*in.RenewalTermID),
+			garagerenewalterm.HasEntityWith(scope)).OnlyID(ctx); err != nil {
+			return err
+		}
+	}
+	if in.CoverageTermID != nil {
+		_, err := db.GarageCoverageTerm.Query().Where(garagecoverageterm.ID(*in.CoverageTermID),
+			garagecoverageterm.HasEntityWith(scope)).OnlyID(ctx)
+		return err
+	}
+	return nil
 }

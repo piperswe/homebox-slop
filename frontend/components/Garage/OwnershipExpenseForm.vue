@@ -39,6 +39,10 @@
   const attachmentId = ref(props.expense?.attachmentId ?? "");
   const creditVisit = ref(props.expense?.creditVisitId ?? "");
   const stockItem = ref(props.expense?.purchaseItemId ?? "");
+  const renewalTerm = ref(props.expense?.renewalTermId ?? "");
+  const coverageTerm = ref(props.expense?.coverageTermId ?? "");
+  const renewals = ref<{ id: string; jurisdiction: string; expiresOn: string }[]>([]);
+  const warranties = ref<{ id: string; name: string }[]>([]);
   const error = ref("");
   const saving = ref(false);
   const currencyChoices = ref<{ code: string; decimals: number }[]>([]);
@@ -58,15 +62,20 @@
   });
 
   onMounted(async () => {
-    const [registry, item, history] = await Promise.all([
+    const [registry, item, history, ownership] = await Promise.all([
       api.group.currencies(),
       api.items.getLive(itemId, groupId),
       api.garage.serviceHistory(groupId, itemId, {}, request.signal),
+      api.garage.ownership(groupId, itemId, request.signal),
     ]);
     if (!current() || request.signal.aborted) return;
     if (!registry.error) currencyChoices.value = registry.data;
     if (!item.error) attachments.value = item.data.attachments ?? [];
     if (!history.error) visits.value = history.data.visits;
+    if (!ownership.error) {
+      renewals.value = ownership.data.terms;
+      warranties.value = ownership.data.warranties;
+    }
   });
   onBeforeUnmount(() => request.abort());
 
@@ -102,6 +111,8 @@
           attachmentId: attachmentId.value || null,
           creditVisitId: kind.value === "credit" ? creditVisit.value || null : null,
           purchaseItemId: kind.value === "expense" ? stockItem.value || null : null,
+          renewalTermId: category.value === GarageCostCategory.CostRegistration ? renewalTerm.value || null : null,
+          coverageTermId: coverageTerm.value || null,
           expectedRevision: props.expense?.revision ?? 0,
           requestKey: key,
         },
@@ -229,6 +240,28 @@
             <option v-for="file in attachments" :key="file.id" :value="file.id">
               {{ file.title }}
             </option>
+          </select>
+        </label>
+        <label v-if="category === GarageCostCategory.CostRegistration" class="grid gap-1 text-sm">
+          {{ t("ownership.renewal_term") }}
+          <select v-model="renewalTerm" class="min-h-10 rounded border bg-background px-2">
+            <option value="">{{ t("ownership.none") }}</option>
+            <option v-if="renewalTerm && !renewals.some(term => term.id === renewalTerm)" :value="renewalTerm">
+              {{ t("ownership.current_link") }}
+            </option>
+            <option v-for="term in renewals" :key="term.id" :value="term.id">
+              {{ [term.jurisdiction, term.expiresOn].filter(Boolean).join(" · ") }}
+            </option>
+          </select>
+        </label>
+        <label class="grid gap-1 text-sm">
+          {{ t("ownership.coverage_term") }}
+          <select v-model="coverageTerm" class="min-h-10 rounded border bg-background px-2">
+            <option value="">{{ t("ownership.none") }}</option>
+            <option v-if="coverageTerm && !warranties.some(term => term.id === coverageTerm)" :value="coverageTerm">
+              {{ t("ownership.current_link") }}
+            </option>
+            <option v-for="term in warranties" :key="term.id" :value="term.id">{{ term.name }}</option>
           </select>
         </label>
         <label v-if="kind === 'credit'" class="grid gap-1 text-sm"

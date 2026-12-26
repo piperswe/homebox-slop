@@ -23,6 +23,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -485,6 +486,7 @@ func (r *EntityRepository) GetWarrantyExpiringOn(ctx context.Context, gid uuid.U
 			entity.LifetimeWarranty(false),
 			entity.WarrantyExpiresGTE(start),
 			entity.WarrantyExpiresLT(end),
+			entity.Not(entity.HasGarageCoverageTermsWith(garagecoverageterm.LegacyLinked(true))),
 		).
 		All(ctx)
 	if err != nil {
@@ -1867,12 +1869,14 @@ type EntityDeletionPreview struct {
 	OwnershipRecords int `json:"ownershipRecords"`
 	serviceInventoryCount
 	scheduleInventoryCount
-	GarageCorrections  int `json:"garageCorrections"`
-	VehicleProfiles    int `json:"vehicleProfiles"`
-	UsageMeters        int `json:"usageMeters"`
-	UsageReadings      int `json:"usageReadings"`
-	MaintenanceEntries int `json:"maintenanceEntries"`
-	Attachments        int `json:"attachments"`
+	garageOwnershipInventoryCount
+	GarageDocumentOwners []GarageDocumentOwner `json:"garageDocumentOwners"`
+	GarageCorrections    int                   `json:"garageCorrections"`
+	VehicleProfiles      int                   `json:"vehicleProfiles"`
+	UsageMeters          int                   `json:"usageMeters"`
+	UsageReadings        int                   `json:"usageReadings"`
+	MaintenanceEntries   int                   `json:"maintenanceEntries"`
+	Attachments          int                   `json:"attachments"`
 }
 
 func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUID) (EntityDeletionPreview, error) {
@@ -1916,6 +1920,14 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	result.OwnershipRecords, err = countOwnershipHistory(ctx, r.db, gid, []uuid.UUID{id})
+	if err != nil {
+		return result, err
+	}
+	result.garageOwnershipInventoryCount, err = countOwnershipInventory(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
+	result.GarageDocumentOwners, err = garageDocumentOwners(ctx, r.db, gid, id)
 	return result, err
 }
 
@@ -1954,6 +1966,9 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 
 func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filters ...predicate.Entity) (int, error) {
 	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
+	if err := removeGarageOwnership(ctx, tx, filters); err != nil {
+		return 0, err
+	}
 	if err := removeItemSchedules(ctx, tx, filters); err != nil {
 		return 0, err
 	}
@@ -2062,6 +2077,8 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		if err := markActiveGarageRemindersDirty(ctx, tx, gid); err != nil {
 			return EntityOut{}, err
 		}
+	} else if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, data.ID); err != nil {
+		return EntityOut{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
@@ -2644,6 +2661,8 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		if err := markActiveGarageRemindersDirty(ctx, tx, gid); err != nil {
 			return err
 		}
+	} else if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, id); err != nil {
+		return err
 	}
 
 	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
@@ -2739,7 +2758,12 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
-	q := r.db.Entity.Query().Where(
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	q := tx.Entity.Query().Where(
 		entity.HasGroupWith(group.ID(gid)),
 		entity.Or(
 			entity.PurchaseDateNotNil(),
@@ -2780,7 +2804,7 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 	updated := 0
 
 	for _, e := range entities {
-		updateQ := r.db.Entity.Update().Where(entity.ID(e.ID))
+		updateQ := tx.Entity.Update().Where(entity.ID(e.ID))
 
 		if !e.PurchaseDate.IsZero() {
 			switch {
@@ -2820,10 +2844,16 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 			wrapped := fmt.Errorf("ZeroOutTimeFields() -> failed to update entity: %w", err)
 			recordSpanError(updateSpan, wrapped)
 			recordSpanError(span, wrapped)
-			return updated, wrapped
+			return 0, wrapped
 		}
 
 		updated++
+	}
+	if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, uuid.Nil); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
 	}
 
 	updateSpan.SetAttributes(attribute.Int("entities.updated.count", updated))

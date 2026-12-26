@@ -91,6 +91,10 @@ const (
 	EdgeEntityType = "entity_type"
 	// EdgeVehicleProfile holds the string denoting the vehicle_profile edge name in mutations.
 	EdgeVehicleProfile = "vehicle_profile"
+	// EdgeGarageCoverageTerms holds the string denoting the garage_coverage_terms edge name in mutations.
+	EdgeGarageCoverageTerms = "garage_coverage_terms"
+	// EdgeGarageRenewalTerms holds the string denoting the garage_renewal_terms edge name in mutations.
+	EdgeGarageRenewalTerms = "garage_renewal_terms"
 	// EdgeFields holds the string denoting the fields edge name in mutations.
 	EdgeFields = "fields"
 	// EdgeMaintenanceEntries holds the string denoting the maintenance_entries edge name in mutations.
@@ -141,6 +145,20 @@ const (
 	VehicleProfileInverseTable = "vehicle_profiles"
 	// VehicleProfileColumn is the table column denoting the vehicle_profile relation/edge.
 	VehicleProfileColumn = "entity_id"
+	// GarageCoverageTermsTable is the table that holds the garage_coverage_terms relation/edge.
+	GarageCoverageTermsTable = "garage_coverage_terms"
+	// GarageCoverageTermsInverseTable is the table name for the GarageCoverageTerm entity.
+	// It exists in this package in order to avoid circular dependency with the "garagecoverageterm" package.
+	GarageCoverageTermsInverseTable = "garage_coverage_terms"
+	// GarageCoverageTermsColumn is the table column denoting the garage_coverage_terms relation/edge.
+	GarageCoverageTermsColumn = "entity_id"
+	// GarageRenewalTermsTable is the table that holds the garage_renewal_terms relation/edge.
+	GarageRenewalTermsTable = "garage_renewal_terms"
+	// GarageRenewalTermsInverseTable is the table name for the GarageRenewalTerm entity.
+	// It exists in this package in order to avoid circular dependency with the "garagerenewalterm" package.
+	GarageRenewalTermsInverseTable = "garage_renewal_terms"
+	// GarageRenewalTermsColumn is the table column denoting the garage_renewal_terms relation/edge.
+	GarageRenewalTermsColumn = "entity_id"
 	// FieldsTable is the table that holds the fields relation/edge.
 	FieldsTable = "entity_fields"
 	// FieldsInverseTable is the table name for the EntityField entity.
@@ -517,6 +535,34 @@ func ByVehicleProfileField(field string, opts ...sql.OrderTermOption) OrderOptio
 	}
 }
 
+// ByGarageCoverageTermsCount orders the results by garage_coverage_terms count.
+func ByGarageCoverageTermsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newGarageCoverageTermsStep(), opts...)
+	}
+}
+
+// ByGarageCoverageTerms orders the results by garage_coverage_terms terms.
+func ByGarageCoverageTerms(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGarageCoverageTermsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByGarageRenewalTermsCount orders the results by garage_renewal_terms count.
+func ByGarageRenewalTermsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newGarageRenewalTermsStep(), opts...)
+	}
+}
+
+// ByGarageRenewalTerms orders the results by garage_renewal_terms terms.
+func ByGarageRenewalTerms(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGarageRenewalTermsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByFieldsCount orders the results by fields count.
 func ByFieldsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -612,6 +658,20 @@ func newVehicleProfileStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(VehicleProfileInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2O, false, VehicleProfileTable, VehicleProfileColumn),
+	)
+}
+func newGarageCoverageTermsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GarageCoverageTermsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, true, GarageCoverageTermsTable, GarageCoverageTermsColumn),
+	)
+}
+func newGarageRenewalTermsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GarageRenewalTermsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, true, GarageRenewalTermsTable, GarageRenewalTermsColumn),
 	)
 }
 func newFieldsStep() *sqlgraph.Step {

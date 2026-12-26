@@ -1570,6 +1570,15 @@ export interface GarageVehicleOptions {
   wheelLayouts: GarageWheelLayout[];
 }
 
+export interface GarageWarrantyStatus {
+  expiresOn: string;
+  knownUsage: string;
+  measuredThrough: string;
+  reasons: string[];
+  state: string;
+  usageComplete: boolean;
+}
+
 export interface GarageWheelLayout {
   key: string;
   positions: string[];
@@ -1959,6 +1968,12 @@ export interface EntityDeletionPreview {
   attachments: number;
   equipmentRoles: number;
   garageCorrections: number;
+  garageCoverageTerms: number;
+  garageDocumentOwners: GarageDocumentOwner[];
+  garageDocuments: number;
+  garagePlatePeriods: number;
+  garageProvenance: number;
+  garageRenewalTerms: number;
   historicalServices: number;
   maintenanceEntries: number;
   ownershipRecords: number;
@@ -2370,12 +2385,127 @@ export interface FederatedCredentialOut {
   userId: string;
 }
 
+export interface GarageCoverageUpdate {
+  baselineReadingId?: string | null;
+  claimContact: string;
+  durationDays: number;
+  durationMonths: number;
+  exclusions: string;
+  expectedRevision: number;
+  expiresOn: string;
+  kind: string;
+  legacyToken: string;
+  lifetime: boolean;
+  meterId?: string | null;
+  name: string;
+  notes: string;
+  previousId?: string | null;
+  provider: string;
+  reference: string;
+  remind: boolean;
+  requestKey: string;
+  startsOn: string;
+  usageInclusive: boolean;
+  usageLimit: string;
+  usageMode: string;
+  usageSource: string;
+  usageUnit: string;
+}
+
+export interface GarageCoverageView {
+  baselineReadingId?: string | null;
+  claimContact: string;
+  durationDays: number;
+  durationMonths: number;
+  exclusions: string;
+  expiresOn: string;
+  id: string;
+  kind: string;
+  legacyLinked: boolean;
+  legacyToken: string;
+  lifetime: boolean;
+  meterId?: string | null;
+  name: string;
+  notes: string;
+  previousId?: string | null;
+  provider: string;
+  reference: string;
+  remind: boolean;
+  reminderDelivered: boolean;
+  reminderQuiet: boolean;
+  revision: number;
+  startsOn: string;
+  status: GarageWarrantyStatus;
+  superseded: boolean;
+  usageInclusive: boolean;
+  usageLimit: string;
+  usageMode: string;
+  usageSource: string;
+  usageUnit: string;
+}
+
+export interface GarageDocumentLink {
+  id: string;
+  kind: string;
+  targetId: string;
+}
+
+export interface GarageDocumentLinkUpdate {
+  requestKey: string;
+  target: GarageDocumentTarget;
+}
+
+export interface GarageDocumentOwner {
+  id: string;
+  name: string;
+}
+
+export interface GarageDocumentPage {
+  canWrite: boolean;
+  documents: GarageDocumentView[];
+  groupId: string;
+  itemId: string;
+  nextCursor?: string | null;
+}
+
+export interface GarageDocumentTarget {
+  expectedRevision: number;
+  id: string;
+  kind: string;
+}
+
+export interface GarageDocumentUpdate {
+  attachmentId: string;
+  category: string;
+  documentOn: string;
+  expectedRevision: number;
+  notes: string;
+  requestKey: string;
+  title: string;
+}
+
+export interface GarageDocumentView {
+  attachmentId: string;
+  category: string;
+  documentOn: string;
+  external: boolean;
+  id: string;
+  links: GarageDocumentLink[];
+  mimeType: string;
+  notes: string;
+  originalItemId: string;
+  revision: number;
+  thumbnailId?: string | null;
+  title: string;
+}
+
 export interface GarageExpenseInput {
   amountMinor?: number | null;
   attachmentId?: string | null;
   category: GarageCostCategory;
   conversionSource: string;
   convertedMinor?: number | null;
+  coverageTermId?: string | null;
   creditVisitId?: string | null;
   currency: string;
   date: Date | string;
@@ -2383,8 +2513,102 @@ export interface GarageExpenseInput {
   kind: string;
   notes: string;
   purchaseItemId?: string | null;
+  renewalTermId?: string | null;
   requestKey: string;
   title: string;
+}
+
+export interface GarageLegacyEnrollment {
+  requestKey: string;
+  reviewKey: string;
+}
+
+export interface GarageLegacyWarranty {
+  available: boolean;
+  expiresOn: string;
+  lifetime: boolean;
+  notes: string;
+  optedIn: boolean;
+  quiet: boolean;
+  reviewKey: string;
+}
+
+export interface GarageModelEvidenceTarget {
+  id: string;
+  make: string;
+  model: string;
+  observedOn: string;
+  revision: number;
+}
+
+export interface GarageOwnershipSnapshot {
+  canWrite: boolean;
+  enabled: boolean;
+  groupId: string;
+  hasDocuments: boolean;
+  itemId: string;
+  legacy: GarageLegacyWarranty;
+  lifecycle: GarageLifecycle;
+  modelEvidenceTargets: GarageModelEvidenceTarget[];
+  plates: GaragePlateView[];
+  provenance: GarageProvenanceView[];
+  terms: GarageRenewalView[];
+  today: string;
+  warranties: GarageCoverageView[];
+}
+
+export interface GaragePlateFields {
+  effectiveOn: string;
+  jurisdiction: string;
+  plate: string;
+}
+
+export interface GaragePlateUpdate {
+  effectiveOn: string;
+  expectedRevision: number;
+  jurisdiction: string;
+  plate: string;
+  requestKey: string;
+}
+
+export interface GaragePlateView {
+  current: boolean;
+  effectiveOn: string;
+  id: string;
+  jurisdiction: string;
+  plate: string;
+  revision: number;
+}
+
+export interface GarageProvenanceUpdate {
+  confidence: string;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  description: string;
+  expectedRevision: number;
+  kind: string;
+  originality: string;
+  partId?: string | null;
+  precision: string;
+  requestKey: string;
+  source: string;
+  subject: string;
+}
+
+export interface GarageProvenanceView {
+  confidence: string;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  description: string;
+  id: string;
+  kind: string;
+  originality: string;
+  partId?: string | null;
+  partName: string;
+  precision: string;
+  revision: number;
+  source: string;
+  subject: string;
 }
 
 export interface GarageReminderStatus {
@@ -2394,6 +2618,34 @@ export interface GarageReminderStatus {
   paused: boolean;
   restoreReview: boolean;
   uncertain: number;
+}
+
+export interface GarageRenewalUpdate {
+  effectiveOn: string;
+  expectedRevision: number;
+  expiresOn: string;
+  jurisdiction: string;
+  kind: string;
+  notes: string;
+  plate?: GaragePlateFields | null;
+  previousId?: string | null;
+  reference: string;
+  remind: boolean;
+  requestKey: string;
+}
+
+export interface GarageRenewalView {
+  effectiveOn: string;
+  expiresOn: string;
+  id: string;
+  jurisdiction: string;
+  kind: string;
+  notes: string;
+  previousId?: string | null;
+  reference: string;
+  remind: boolean;
+  revision: number;
+  state: string;
 }
 
 export interface GarageSaleChecklist {
@@ -2415,6 +2667,22 @@ export interface GarageSettingsUpdate {
   enabled?: boolean | null;
   remindersPaused?: boolean | null;
   timeZone?: string | null;
+}
+
+export interface GarageWarrantyOverview {
+  today: string;
+  warranties: GarageWarrantyOverviewRow[];
+}
+
+export interface GarageWarrantyOverviewRow {
+  expiresOn: string;
+  id: string;
+  itemId: string;
+  itemName: string;
+  kind: string;
+  legacyLinked: boolean;
+  name: string;
+  state: string;
 }
 
 export interface Group {
@@ -4084,6 +4352,7 @@ export interface GarageExpenseView {
   category: GarageCostCategory;
   conversionSource: string;
   converted?: GarageCostAmount | null;
+  coverageTermId?: string | null;
   creditVisitId?: string | null;
   currency: string;
   currencyExponent: number;
@@ -4093,8 +4362,13 @@ export interface GarageExpenseView {
   kind: string;
   notes: string;
   purchaseItemId?: string | null;
+  renewalTermId?: string | null;
   revision: number;
   title: string;
+}
+
+export interface GarageOwnershipWrite {
+  id: string;
 }
 
 export interface Latest {

@@ -35,6 +35,8 @@ import (
 const ExportSchemaVersion = costArchiveVersion
 
 const garageExportGroupScope = "group_id = ?"
+const archivePartColumn = "part_id"
+const archiveMeterColumn = "meter_id"
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -149,7 +151,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append(append(append(append(append(append(append(append([]tableSpec{
+var exportTables = append(append(append(append(append(append(append(append(append([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -256,7 +258,7 @@ var exportTables = append(append(append(append(append(append(append(append([]tab
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...), serviceArchiveTables...), wheelsArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...), partsArchiveTables...), costArchiveTables...)
+}, usageArchiveTables...), serviceArchiveTables...), wheelsArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...), partsArchiveTables...), ownershipArchiveTables...), costArchiveTables...)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1087,6 +1089,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if mf.SchemaVersion >= partsArchiveVersion {
 		if err := repo.ValidateRestoredParts(ctx, tx, s.dialect, gid); err != nil {
 			return fmt.Errorf("restore part and stock history: %w", err)
+		}
+	}
+	if mf.SchemaVersion >= ownershipArchiveVersion {
+		if err := repo.ValidateRestoredOwnership(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore Garage ownership: %w", err)
 		}
 	}
 

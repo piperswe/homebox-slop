@@ -13,7 +13,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 )
@@ -235,6 +237,34 @@ func (_c *GarageExpenseCreate) SetNillablePurchaseItemID(v *uuid.UUID) *GarageEx
 	return _c
 }
 
+// SetRenewalTermID sets the "renewal_term_id" field.
+func (_c *GarageExpenseCreate) SetRenewalTermID(v uuid.UUID) *GarageExpenseCreate {
+	_c.mutation.SetRenewalTermID(v)
+	return _c
+}
+
+// SetNillableRenewalTermID sets the "renewal_term_id" field if the given value is not nil.
+func (_c *GarageExpenseCreate) SetNillableRenewalTermID(v *uuid.UUID) *GarageExpenseCreate {
+	if v != nil {
+		_c.SetRenewalTermID(*v)
+	}
+	return _c
+}
+
+// SetCoverageTermID sets the "coverage_term_id" field.
+func (_c *GarageExpenseCreate) SetCoverageTermID(v uuid.UUID) *GarageExpenseCreate {
+	_c.mutation.SetCoverageTermID(v)
+	return _c
+}
+
+// SetNillableCoverageTermID sets the "coverage_term_id" field if the given value is not nil.
+func (_c *GarageExpenseCreate) SetNillableCoverageTermID(v *uuid.UUID) *GarageExpenseCreate {
+	if v != nil {
+		_c.SetCoverageTermID(*v)
+	}
+	return _c
+}
+
 // SetRevision sets the "revision" field.
 func (_c *GarageExpenseCreate) SetRevision(v int) *GarageExpenseCreate {
 	_c.mutation.SetRevision(v)
@@ -286,6 +316,16 @@ func (_c *GarageExpenseCreate) SetCreditVisit(v *ServiceVisit) *GarageExpenseCre
 // SetPurchaseItem sets the "purchase_item" edge to the Entity entity.
 func (_c *GarageExpenseCreate) SetPurchaseItem(v *Entity) *GarageExpenseCreate {
 	return _c.SetPurchaseItemID(v.ID)
+}
+
+// SetRenewalTerm sets the "renewal_term" edge to the GarageRenewalTerm entity.
+func (_c *GarageExpenseCreate) SetRenewalTerm(v *GarageRenewalTerm) *GarageExpenseCreate {
+	return _c.SetRenewalTermID(v.ID)
+}
+
+// SetCoverageTerm sets the "coverage_term" edge to the GarageCoverageTerm entity.
+func (_c *GarageExpenseCreate) SetCoverageTerm(v *GarageCoverageTerm) *GarageExpenseCreate {
+	return _c.SetCoverageTermID(v.ID)
 }
 
 // Mutation returns the GarageExpenseMutation object of the builder.
@@ -625,6 +665,40 @@ func (_c *GarageExpenseCreate) createSpec() (*GarageExpense, *sqlgraph.CreateSpe
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.PurchaseItemID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RenewalTermIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garageexpense.RenewalTermTable,
+			Columns: []string{garageexpense.RenewalTermColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerenewalterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RenewalTermID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CoverageTermIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garageexpense.CoverageTermTable,
+			Columns: []string{garageexpense.CoverageTermColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecoverageterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CoverageTermID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

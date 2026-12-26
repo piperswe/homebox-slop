@@ -4,6 +4,7 @@
   import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
@@ -274,6 +275,7 @@
       </p>
 
       <SchedulePanel v-if="detail.profile" ref="schedulePanel" :item-id="id" />
+      <OwnershipPanel v-if="detail.profile" :item-id="id" show-offline />
       <MeterPanel
         v-if="detail.profile"
         :key="`${id}:${detail.lifecycle}`"

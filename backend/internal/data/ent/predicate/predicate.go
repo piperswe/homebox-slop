@@ -69,11 +69,20 @@ type GarageComponentPriorUsage func(*sql.Selector)
 // GarageCorrection is the predicate function for garagecorrection builders.
 type GarageCorrection func(*sql.Selector)
 
+// GarageCoverageTerm is the predicate function for garagecoverageterm builders.
+type GarageCoverageTerm func(*sql.Selector)
+
 // GarageDeadline is the predicate function for garagedeadline builders.
 type GarageDeadline func(*sql.Selector)
 
 // GarageDelivery is the predicate function for garagedelivery builders.
 type GarageDelivery func(*sql.Selector)
+
+// GarageDocument is the predicate function for garagedocument builders.
+type GarageDocument func(*sql.Selector)
+
+// GarageDocumentEvidence is the predicate function for garagedocumentevidence builders.
+type GarageDocumentEvidence func(*sql.Selector)
 
 // GarageExpense is the predicate function for garageexpense builders.
 type GarageExpense func(*sql.Selector)
@@ -90,11 +99,20 @@ type GarageInstallationReading func(*sql.Selector)
 // GarageInstallationRevision is the predicate function for garageinstallationrevision builders.
 type GarageInstallationRevision func(*sql.Selector)
 
+// GaragePlatePeriod is the predicate function for garageplateperiod builders.
+type GaragePlatePeriod func(*sql.Selector)
+
+// GarageProvenance is the predicate function for garageprovenance builders.
+type GarageProvenance func(*sql.Selector)
+
 // GarageProvider is the predicate function for garageprovider builders.
 type GarageProvider func(*sql.Selector)
 
 // GarageReminderRun is the predicate function for garagereminderrun builders.
 type GarageReminderRun func(*sql.Selector)
+
+// GarageRenewalTerm is the predicate function for garagerenewalterm builders.
+type GarageRenewalTerm func(*sql.Selector)
 
 // GarageServiceComponent is the predicate function for garageservicecomponent builders.
 type GarageServiceComponent func(*sql.Selector)

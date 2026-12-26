@@ -139,6 +139,8 @@ func (Entity) Edges() []ent.Edge {
 			Unique().
 			Required(),
 		edge.To("vehicle_profile", VehicleProfile.Type).Unique().StructTag(`json:"-"`).Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.From("garage_coverage_terms", GarageCoverageTerm.Type).Ref("entity").StructTag(`json:"-"`),
+		edge.From("garage_renewal_terms", GarageRenewalTerm.Type).Ref("entity").StructTag(`json:"-"`),
 		owned("fields", EntityField.Type),
 		owned("maintenance_entries", MaintenanceEntry.Type),
 		owned("attachments", Attachment.Type),

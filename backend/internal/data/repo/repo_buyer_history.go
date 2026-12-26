@@ -8,8 +8,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
@@ -66,22 +64,17 @@ func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UU
 	if err != nil {
 		return out, nil, err
 	}
-	if len(out.Entries)+len(parts) > buyerHistoryMaxRows {
-		return out, nil, fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
-	}
-	out.Entries = append(out.Entries, parts...)
-	if len(fields.AttachmentIDs) == 0 {
-		return out, nil, nil
-	}
-	files, err := db.Attachment.Query().Where(attachment.IDIn(fields.AttachmentIDs...), attachment.TypeNEQ(attachment.TypeThumbnail),
-		attachment.HasEntityWith(entity.ID(itemID))).All(ctx)
+	provenance, err := buyerProvenanceEntries(ctx, db, gid, itemID, fields)
 	if err != nil {
 		return out, nil, err
 	}
-	if len(files) != len(fields.AttachmentIDs) {
-		return out, nil, &ent.NotFoundError{}
+	if len(out.Entries)+len(parts)+len(provenance) > buyerHistoryMaxRows {
+		return out, nil, fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
 	}
-	return out, files, nil
+	out.Entries = append(out.Entries, parts...)
+	out.Entries = append(out.Entries, provenance...)
+	files, err := buyerHistoryOriginals(ctx, db, gid, itemID, fields.AttachmentIDs)
+	return out, files, err
 }
 
 func buyerServiceEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, fields garage.BuyerHistorySelection, today string) ([]garage.BuyerHistoryEntry, error) {

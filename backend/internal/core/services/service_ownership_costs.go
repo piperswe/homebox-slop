@@ -28,6 +28,8 @@ type GarageExpenseView struct {
 	ConversionSource string              `json:"conversionSource,omitempty"`
 	AttachmentID     *uuid.UUID          `json:"attachmentId,omitempty"     extensions:"x-nullable,x-omitempty"`
 	CreditVisitID    *uuid.UUID          `json:"creditVisitId,omitempty"    extensions:"x-nullable,x-omitempty"`
+	RenewalTermID    *uuid.UUID          `json:"renewalTermId,omitempty"    extensions:"x-nullable,x-omitempty"`
+	CoverageTermID   *uuid.UUID          `json:"coverageTermId,omitempty"   extensions:"x-nullable,x-omitempty"`
 	PurchaseItemID   *uuid.UUID          `json:"purchaseItemId,omitempty"   extensions:"x-nullable,x-omitempty"`
 }
 
@@ -51,7 +53,7 @@ func (s *GarageService) GarageExpense(ctx Context, itemID, id uuid.UUID) (Garage
 	out := GarageExpenseView{ID: row.ID, ItemID: row.EntityID, Revision: row.Revision, Date: row.Date,
 		Category: garage.CostCategory(row.Category), Kind: row.Kind, Title: row.Title, Notes: row.Notes,
 		Currency: row.Currency, AmountMinor: row.AmountMinor, CurrencyExponent: row.CurrencyExponent, ConversionSource: row.ConversionSource,
-		AttachmentID: row.AttachmentID, CreditVisitID: row.CreditVisitID, PurchaseItemID: row.PurchaseItemID}
+		AttachmentID: row.AttachmentID, CreditVisitID: row.CreditVisitID, RenewalTermID: row.RenewalTermID, CoverageTermID: row.CoverageTermID, PurchaseItemID: row.PurchaseItemID}
 	if row.ConvertedMinor != nil && row.CollectionCurrency != nil {
 		out.Converted = &garage.CostAmount{Currency: *row.CollectionCurrency, Exponent: row.ConvertedExponent, Minor: *row.ConvertedMinor}
 	}

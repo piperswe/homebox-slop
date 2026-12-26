@@ -12,7 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 )
@@ -60,6 +62,10 @@ type GarageExpense struct {
 	CreditVisitID *uuid.UUID `json:"credit_visit_id,omitempty"`
 	// PurchaseItemID holds the value of the "purchase_item_id" field.
 	PurchaseItemID *uuid.UUID `json:"purchase_item_id,omitempty"`
+	// RenewalTermID holds the value of the "renewal_term_id" field.
+	RenewalTermID *uuid.UUID `json:"renewal_term_id,omitempty"`
+	// CoverageTermID holds the value of the "coverage_term_id" field.
+	CoverageTermID *uuid.UUID `json:"coverage_term_id,omitempty"`
 	// Revision holds the value of the "revision" field.
 	Revision int `json:"revision,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -80,9 +86,13 @@ type GarageExpenseEdges struct {
 	CreditVisit *ServiceVisit `json:"credit_visit,omitempty"`
 	// PurchaseItem holds the value of the purchase_item edge.
 	PurchaseItem *Entity `json:"purchase_item,omitempty"`
+	// RenewalTerm holds the value of the renewal_term edge.
+	RenewalTerm *GarageRenewalTerm `json:"renewal_term,omitempty"`
+	// CoverageTerm holds the value of the coverage_term edge.
+	CoverageTerm *GarageCoverageTerm `json:"coverage_term,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [7]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -140,12 +150,34 @@ func (e GarageExpenseEdges) PurchaseItemOrErr() (*Entity, error) {
 	return nil, &NotLoadedError{edge: "purchase_item"}
 }
 
+// RenewalTermOrErr returns the RenewalTerm value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageExpenseEdges) RenewalTermOrErr() (*GarageRenewalTerm, error) {
+	if e.RenewalTerm != nil {
+		return e.RenewalTerm, nil
+	} else if e.loadedTypes[5] {
+		return nil, &NotFoundError{label: garagerenewalterm.Label}
+	}
+	return nil, &NotLoadedError{edge: "renewal_term"}
+}
+
+// CoverageTermOrErr returns the CoverageTerm value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageExpenseEdges) CoverageTermOrErr() (*GarageCoverageTerm, error) {
+	if e.CoverageTerm != nil {
+		return e.CoverageTerm, nil
+	} else if e.loadedTypes[6] {
+		return nil, &NotFoundError{label: garagecoverageterm.Label}
+	}
+	return nil, &NotLoadedError{edge: "coverage_term"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*GarageExpense) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case garageexpense.FieldAttachmentID, garageexpense.FieldCreditVisitID, garageexpense.FieldPurchaseItemID:
+		case garageexpense.FieldAttachmentID, garageexpense.FieldCreditVisitID, garageexpense.FieldPurchaseItemID, garageexpense.FieldRenewalTermID, garageexpense.FieldCoverageTermID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case garageexpense.FieldAmountMinor, garageexpense.FieldCurrencyExponent, garageexpense.FieldConvertedMinor, garageexpense.FieldConvertedExponent, garageexpense.FieldRevision:
 			values[i] = new(sql.NullInt64)
@@ -296,6 +328,20 @@ func (_m *GarageExpense) assignValues(columns []string, values []any) error {
 				_m.PurchaseItemID = new(uuid.UUID)
 				*_m.PurchaseItemID = *value.S.(*uuid.UUID)
 			}
+		case garageexpense.FieldRenewalTermID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field renewal_term_id", values[i])
+			} else if value.Valid {
+				_m.RenewalTermID = new(uuid.UUID)
+				*_m.RenewalTermID = *value.S.(*uuid.UUID)
+			}
+		case garageexpense.FieldCoverageTermID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field coverage_term_id", values[i])
+			} else if value.Valid {
+				_m.CoverageTermID = new(uuid.UUID)
+				*_m.CoverageTermID = *value.S.(*uuid.UUID)
+			}
 		case garageexpense.FieldRevision:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field revision", values[i])
@@ -338,6 +384,16 @@ func (_m *GarageExpense) QueryCreditVisit() *ServiceVisitQuery {
 // QueryPurchaseItem queries the "purchase_item" edge of the GarageExpense entity.
 func (_m *GarageExpense) QueryPurchaseItem() *EntityQuery {
 	return NewGarageExpenseClient(_m.config).QueryPurchaseItem(_m)
+}
+
+// QueryRenewalTerm queries the "renewal_term" edge of the GarageExpense entity.
+func (_m *GarageExpense) QueryRenewalTerm() *GarageRenewalTermQuery {
+	return NewGarageExpenseClient(_m.config).QueryRenewalTerm(_m)
+}
+
+// QueryCoverageTerm queries the "coverage_term" edge of the GarageExpense entity.
+func (_m *GarageExpense) QueryCoverageTerm() *GarageCoverageTermQuery {
+	return NewGarageExpenseClient(_m.config).QueryCoverageTerm(_m)
 }
 
 // Update returns a builder for updating this GarageExpense.
@@ -429,6 +485,16 @@ func (_m *GarageExpense) String() string {
 	builder.WriteString(", ")
 	if v := _m.PurchaseItemID; v != nil {
 		builder.WriteString("purchase_item_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RenewalTermID; v != nil {
+		builder.WriteString("renewal_term_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.CoverageTermID; v != nil {
+		builder.WriteString("coverage_term_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

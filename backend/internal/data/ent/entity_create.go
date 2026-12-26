@@ -15,6 +15,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
@@ -578,6 +580,36 @@ func (_c *EntityCreate) SetVehicleProfile(v *VehicleProfile) *EntityCreate {
 	return _c.SetVehicleProfileID(v.ID)
 }
 
+// AddGarageCoverageTermIDs adds the "garage_coverage_terms" edge to the GarageCoverageTerm entity by IDs.
+func (_c *EntityCreate) AddGarageCoverageTermIDs(ids ...uuid.UUID) *EntityCreate {
+	_c.mutation.AddGarageCoverageTermIDs(ids...)
+	return _c
+}
+
+// AddGarageCoverageTerms adds the "garage_coverage_terms" edges to the GarageCoverageTerm entity.
+func (_c *EntityCreate) AddGarageCoverageTerms(v ...*GarageCoverageTerm) *EntityCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddGarageCoverageTermIDs(ids...)
+}
+
+// AddGarageRenewalTermIDs adds the "garage_renewal_terms" edge to the GarageRenewalTerm entity by IDs.
+func (_c *EntityCreate) AddGarageRenewalTermIDs(ids ...uuid.UUID) *EntityCreate {
+	_c.mutation.AddGarageRenewalTermIDs(ids...)
+	return _c
+}
+
+// AddGarageRenewalTerms adds the "garage_renewal_terms" edges to the GarageRenewalTerm entity.
+func (_c *EntityCreate) AddGarageRenewalTerms(v ...*GarageRenewalTerm) *EntityCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddGarageRenewalTermIDs(ids...)
+}
+
 // AddFieldIDs adds the "fields" edge to the EntityField entity by IDs.
 func (_c *EntityCreate) AddFieldIDs(ids ...uuid.UUID) *EntityCreate {
 	_c.mutation.AddFieldIDs(ids...)
@@ -1096,6 +1128,38 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(vehicleprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.GarageCoverageTermsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   entity.GarageCoverageTermsTable,
+			Columns: []string{entity.GarageCoverageTermsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecoverageterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.GarageRenewalTermsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   entity.GarageRenewalTermsTable,
+			Columns: []string{entity.GarageRenewalTermsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerenewalterm.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

@@ -30,6 +30,8 @@ CREATE TABLE garage_expenses (
     attachment_id uuid REFERENCES attachments(id) ON DELETE SET NULL,
     credit_visit_id uuid REFERENCES service_visits(id) ON DELETE SET NULL,
     purchase_item_id uuid UNIQUE REFERENCES entities(id) ON DELETE SET NULL,
+    renewal_term_id uuid REFERENCES garage_renewal_terms(id) ON DELETE SET NULL,
+    coverage_term_id uuid REFERENCES garage_coverage_terms(id) ON DELETE SET NULL,
     revision integer NOT NULL DEFAULT 1 CHECK (revision > 0),
     CHECK ((amount_minor IS NULL) = (collection_currency IS NULL)),
     CHECK (amount_minor IS NOT NULL OR currency_exponent = 0),

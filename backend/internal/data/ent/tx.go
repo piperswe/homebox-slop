@@ -54,10 +54,16 @@ type Tx struct {
 	GarageComponentPriorUsage *GarageComponentPriorUsageClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageCoverageTerm is the client for interacting with the GarageCoverageTerm builders.
+	GarageCoverageTerm *GarageCoverageTermClient
 	// GarageDeadline is the client for interacting with the GarageDeadline builders.
 	GarageDeadline *GarageDeadlineClient
 	// GarageDelivery is the client for interacting with the GarageDelivery builders.
 	GarageDelivery *GarageDeliveryClient
+	// GarageDocument is the client for interacting with the GarageDocument builders.
+	GarageDocument *GarageDocumentClient
+	// GarageDocumentEvidence is the client for interacting with the GarageDocumentEvidence builders.
+	GarageDocumentEvidence *GarageDocumentEvidenceClient
 	// GarageExpense is the client for interacting with the GarageExpense builders.
 	GarageExpense *GarageExpenseClient
 	// GarageInstallation is the client for interacting with the GarageInstallation builders.
@@ -68,10 +74,16 @@ type Tx struct {
 	GarageInstallationReading *GarageInstallationReadingClient
 	// GarageInstallationRevision is the client for interacting with the GarageInstallationRevision builders.
 	GarageInstallationRevision *GarageInstallationRevisionClient
+	// GaragePlatePeriod is the client for interacting with the GaragePlatePeriod builders.
+	GaragePlatePeriod *GaragePlatePeriodClient
+	// GarageProvenance is the client for interacting with the GarageProvenance builders.
+	GarageProvenance *GarageProvenanceClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
 	// GarageReminderRun is the client for interacting with the GarageReminderRun builders.
 	GarageReminderRun *GarageReminderRunClient
+	// GarageRenewalTerm is the client for interacting with the GarageRenewalTerm builders.
+	GarageRenewalTerm *GarageRenewalTermClient
 	// GarageServiceComponent is the client for interacting with the GarageServiceComponent builders.
 	GarageServiceComponent *GarageServiceComponentClient
 	// GarageStockMovement is the client for interacting with the GarageStockMovement builders.
@@ -306,15 +318,21 @@ func (tx *Tx) init() {
 	tx.GarageComponent = NewGarageComponentClient(tx.config)
 	tx.GarageComponentPriorUsage = NewGarageComponentPriorUsageClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
+	tx.GarageCoverageTerm = NewGarageCoverageTermClient(tx.config)
 	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
+	tx.GarageDocument = NewGarageDocumentClient(tx.config)
+	tx.GarageDocumentEvidence = NewGarageDocumentEvidenceClient(tx.config)
 	tx.GarageExpense = NewGarageExpenseClient(tx.config)
 	tx.GarageInstallation = NewGarageInstallationClient(tx.config)
 	tx.GarageInstallationAction = NewGarageInstallationActionClient(tx.config)
 	tx.GarageInstallationReading = NewGarageInstallationReadingClient(tx.config)
 	tx.GarageInstallationRevision = NewGarageInstallationRevisionClient(tx.config)
+	tx.GaragePlatePeriod = NewGaragePlatePeriodClient(tx.config)
+	tx.GarageProvenance = NewGarageProvenanceClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
 	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)
+	tx.GarageRenewalTerm = NewGarageRenewalTermClient(tx.config)
 	tx.GarageServiceComponent = NewGarageServiceComponentClient(tx.config)
 	tx.GarageStockMovement = NewGarageStockMovementClient(tx.config)
 	tx.GarageValuationPoint = NewGarageValuationPointClient(tx.config)

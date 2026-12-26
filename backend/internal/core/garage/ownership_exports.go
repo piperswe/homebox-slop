@@ -165,7 +165,7 @@ func RedactBuyerHistory(in BuyerHistoryInput, fields BuyerHistorySelection) (Buy
 	out.Redacted = append(out.Redacted, "unselected_attachments")
 	for _, entry := range in.Entries {
 		if !fields.Includes(entry.Date, entry.DateTo) || (entry.Kind == "build" && !fields.Build) ||
-			(entry.Kind == "retained_part" && !fields.RetainedParts) {
+			(entry.Kind == "retained_part" && !fields.RetainedParts) || (entry.Kind == "provenance" && !fields.Provenance) {
 			continue
 		}
 		out.Entries = append(out.Entries, redactBuyerEntry(entry, fields))
@@ -241,7 +241,7 @@ p,ul,h3{margin:.35rem 0} .notes{white-space:pre-wrap} @media print{body{margin:0
 {{if .From}}<p>From {{.From}}</p>{{end}}{{if .To}}<p>Through {{.To}}</p>{{end}}
 {{range .Entries}}<article>
 <h3>{{if .Date}}{{.Date}}{{if and .DateTo (ne .Date .DateTo)}} – {{.DateTo}}{{end}}{{else}}Date unknown{{end}}</h3>
-<p>{{if eq .Kind "build"}}Build history{{else if eq .Kind "retained_part"}}Retained part{{else if eq .Kind "historical"}}Historical service{{else}}Service{{end}}{{if .Title}} · {{.Title}}{{end}}</p>
+<p>{{if eq .Kind "build"}}Build history{{else if eq .Kind "retained_part"}}Retained part{{else if eq .Kind "provenance"}}Provenance{{else if eq .Kind "historical"}}Historical service{{else}}Service{{end}}{{if .Title}} · {{.Title}}{{end}}</p>
 {{if .Operations}}<ul>{{range .Operations}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{if .Reading}}<p>{{.Reading}}</p>{{end}}{{if .Provider}}<p>{{.Provider}}</p>{{end}}
 {{if .Provenance}}<p>{{.Provenance}}</p>{{end}}{{if .Notes}}<p class="notes">{{.Notes}}</p>{{end}}
