@@ -39,7 +39,7 @@ func TestGarageOwnershipDeadlineUpgrade(t *testing.T) {
 			f := newGarageFixtureFrom(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), priorMigration, func(prior garageFixture) {
 				var item repo.EntityOut
 				sc, item = usageFixture(t, prior)
-				occurrence := appointmentScheduleFixture(t, prior, sc, item.ID, false)[0]
+				previous := seedWheelUpgradeDeadlines(t, prior.client, sc, item.ID)[0]
 				destination, err := prior.repos.Notifiers.Create(sc, sc.GID, sc.UID, repo.NotifierCreate{
 					Name: "Persisted destination", URL: "fixture", IsActive: true,
 				})
@@ -48,7 +48,7 @@ func TestGarageOwnershipDeadlineUpgrade(t *testing.T) {
 				q := rebindPlaceholders(`INSERT INTO garage_deadlines (id, created_at, updated_at, entity_id,
 					schedule_revision_id, slot, occurrence_key, quiet_through_stage) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, dialect)
 				_, err = prior.client.Sql().ExecContext(sc, q, deadlineID, usageTestNow, usageTestNow, item.ID,
-					occurrence.RevisionID, 1, "persisted M5 occurrence", "check_reading")
+					*previous.ScheduleRevisionID, 1, "persisted M5 occurrence", "check_reading")
 				require.NoError(t, err)
 				q = rebindPlaceholders(`INSERT INTO garage_deliveries (id, created_at, updated_at, deadline_id,
 					destination_id, stage, state, claim_token, attempts, next_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, dialect)

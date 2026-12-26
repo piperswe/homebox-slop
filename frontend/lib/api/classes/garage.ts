@@ -23,6 +23,17 @@ import type {
   EquipmentRoleUpdate,
   HistoricalService,
   HistoricalServiceInput,
+  CompatibilityInput,
+  CompatibilityPage,
+  CompatibilityView,
+  ComponentInput,
+  ComponentPage,
+  ComponentView,
+  ComponentWorkPage,
+  InstallationActionView,
+  InstallationCommandInput,
+  InstallationPage,
+  MountedUsageView,
   OperationUpdate,
   ProviderUpdate,
   ReconcileServiceInput,
@@ -51,7 +62,16 @@ import type {
   ServiceAppointmentView,
   ServiceScheduleSnapshot,
   ServiceUpcomingPage,
+  TireSetsPage,
+  WheelFitmentInput,
+  WheelFitmentView,
+  WheelItemInput,
+  WheelItemView,
+  WheelMeasurementInput,
+  WheelMeasurementPage,
+  WheelMeasurementView,
   GarageCoverageUpdate,
+  GarageWheelWarrantyAdoption,
   GarageDocumentLinkUpdate,
   GarageDocumentPage,
   GarageDocumentUpdate,
@@ -72,6 +92,55 @@ type OwnershipUpdates = {
 };
 
 export class GarageAPI extends BaseAPI {
+  tireSets(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<TireSetsPage>({
+      url: route(`/entities/${id}/tire-sets`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  wheelItem(tenant: string, id: string, signal?: AbortSignal) {
+    return this.http.get<WheelItemView | null>({
+      url: route(`/entities/${id}/wheel-item`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveWheelItem(tenant: string, id: string, body: WheelItemInput) {
+    return this.http.put<WheelItemInput, WheelItemView>({
+      url: route(`/entities/${id}/wheel-item`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  wheelMeasurements(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<WheelMeasurementPage>({
+      url: route(`/entities/${id}/wheel-measurements`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveWheelMeasurement(tenant: string, id: string, body: WheelMeasurementInput, recordId?: string) {
+    const path = `/entities/${id}/wheel-measurements`;
+    const headers = { "X-Tenant": tenant };
+    return recordId
+      ? this.http.put<WheelMeasurementInput, WheelMeasurementView>({ url: route(`${path}/${recordId}`), headers, body })
+      : this.http.post<WheelMeasurementInput, WheelMeasurementView>({ url: route(path), headers, body });
+  }
+
+  changeWheelFitment(tenant: string, body: WheelFitmentInput, preview: boolean, signal?: AbortSignal) {
+    return this.http.post<WheelFitmentInput, WheelFitmentView>({
+      url: route(preview ? "/garage/wheel-fitments/preview" : "/garage/wheel-fitments"),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
   ownership(tenant: string, itemId: string, signal?: AbortSignal) {
     return this.http.get<GarageOwnershipSnapshot>({
       url: route(`/entities/${itemId}/garage-ownership`),
@@ -101,6 +170,15 @@ export class GarageAPI extends BaseAPI {
     return id
       ? this.http.put<OwnershipUpdates[K], GarageOwnershipWrite>({ url: route(`${path}/${id}`), headers, body, signal })
       : this.http.post<OwnershipUpdates[K], GarageOwnershipWrite>({ url: route(path), headers, body, signal });
+  }
+
+  adoptWheelWarranty(tenant: string, itemId: string, body: GarageWheelWarrantyAdoption, signal?: AbortSignal) {
+    return this.http.post<GarageWheelWarrantyAdoption, GarageOwnershipWrite>({
+      url: route(`/entities/${itemId}/garage-ownership/warranties/adopt-wheel`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
   }
 
   enrollLegacyWarranty(tenant: string, itemId: string, body: GarageLegacyEnrollment, signal?: AbortSignal) {
@@ -202,6 +280,71 @@ export class GarageAPI extends BaseAPI {
       url: route(`/entities/${item}/appointments/${id}/complete${preview ? "/preview" : ""}`),
       headers: { "X-Tenant": tenant },
       body,
+    });
+  }
+
+  components(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<ComponentPage>({
+      url: route(`/entities/${id}/components`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  componentWork(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<ComponentWorkPage>({
+      url: route(`/entities/${id}/components/work`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveComponent(tenant: string, id: string, body: ComponentInput) {
+    return this.http.put<ComponentInput, ComponentView>({
+      url: route(`/entities/${id}/components`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  componentUsage(tenant: string, id: string, dimension: string, unit: string, measure?: string, signal?: AbortSignal) {
+    return this.http.get<MountedUsageView>({
+      url: route(`/entities/${id}/installations/usage`, { dimension, unit, measure }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  compatibility(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<CompatibilityPage>({
+      url: route(`/entities/${id}/components/compatibility`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveCompatibility(tenant: string, id: string, body: CompatibilityInput, recordId?: string) {
+    const headers = { "X-Tenant": tenant };
+    const url = `/entities/${id}/components/compatibility`;
+    return recordId
+      ? this.http.put<CompatibilityInput, CompatibilityView>({ url: route(`${url}/${recordId}`), headers, body })
+      : this.http.post<CompatibilityInput, CompatibilityView>({ url: route(url), headers, body });
+  }
+
+  installations(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<InstallationPage>({
+      url: route(`/entities/${id}/installations`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  changeInstallations(tenant: string, body: InstallationCommandInput, preview = false, signal?: AbortSignal) {
+    return this.http.post<InstallationCommandInput, InstallationActionView>({
+      url: route(preview ? "/garage/installations/preview" : "/garage/installations"),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
     });
   }
 

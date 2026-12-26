@@ -18,6 +18,7 @@ import (
 
 const serviceTestTitleKey = "title"
 const testServiceRequestKey = "requestKey"
+const serviceTestUnknownCost = "unknown"
 
 func TestGarageServiceRESTAndMCP(t *testing.T) {
 	o := newContactOwner(t)
@@ -38,7 +39,7 @@ func TestGarageServiceRESTAndMCP(t *testing.T) {
 	}
 	in := repo.ServiceVisitInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "service-rest-mcp"},
-		Title:          "First visit", Date: "2025-12-01", ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: "unknown"},
+		Title:          "First visit", Date: "2025-12-01", ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: serviceTestUnknownCost},
 		Lines: []repo.ServiceLineInput{{OperationKey: "vehicle.inspect", OperationRevision: 1}},
 	}
 	preview := do(http.MethodPost, path+"/visits/preview", in, o.gid)
@@ -49,7 +50,7 @@ func TestGarageServiceRESTAndMCP(t *testing.T) {
 	var visit repo.ServiceVisit
 	require.NoError(t, json.Unmarshal(saved.Body.Bytes(), &visit))
 	args := map[string]any{"id": item.String(), "visit": map[string]any{
-		serviceTestTitleKey: "First visit", "date": "2025-12-01", "payer": "current_owner", "costKind": "unknown", testServiceRequestKey: "service-rest-mcp",
+		serviceTestTitleKey: "First visit", "date": "2025-12-01", "payer": "current_owner", "costKind": serviceTestUnknownCost, testServiceRequestKey: "service-rest-mcp",
 		"lines": []map[string]any{{"operationKey": "vehicle.inspect", "operationRevision": 1}},
 	}}
 	require.Contains(t, o.ok("vehicles_log_service", args), visit.ID.String())
@@ -100,7 +101,7 @@ func TestGarageServiceDeleteOAuthScopes(t *testing.T) {
 	newVisit := func(key string) repo.ServiceVisit {
 		t.Helper()
 		out, failed := o.callAs(writer, garageLogTool, map[string]any{"id": item, "visit": map[string]any{
-			serviceTestTitleKey: "OAuth fixture", "date": "2025-12-01", "payer": "current_owner", "costKind": "unknown", testServiceRequestKey: key,
+			serviceTestTitleKey: "OAuth fixture", "date": "2025-12-01", "payer": "current_owner", "costKind": serviceTestUnknownCost, testServiceRequestKey: key,
 		}})
 		require.False(t, failed, out)
 		var v repo.ServiceVisit

@@ -13,6 +13,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
@@ -64,6 +66,24 @@ type catalogStatusData struct {
 	profiles     map[uuid.UUID]*ent.VehicleProfile
 	observed     map[uuid.UUID]*ent.CatalogComponentObservation
 	replacements map[uuid.UUID][]catalogReplacement
+	fitments     map[catalogFitmentRole]catalogFitmentEvent
+}
+
+type catalogFitmentRole struct {
+	host, role          uuid.UUID
+	component, position string
+}
+
+type catalogFitmentEvent struct {
+	day        string
+	recordedAt time.Time
+}
+
+func observedFitmentRole(role *ent.EquipmentRole) catalogFitmentRole {
+	if role.Position != "" {
+		return catalogFitmentRole{host: role.EntityID, component: role.Component, position: role.Position}
+	}
+	return catalogFitmentRole{host: role.EntityID, role: role.ID}
 }
 
 func catalogVehicle(item *ent.Entity, profile *ent.VehicleProfile) catalog.Vehicle {
@@ -118,7 +138,26 @@ func loadCatalogStatus(ctx context.Context, db *ent.Client, gid uuid.UUID, ids [
 			data.replacements[itemID] = append(data.replacements[itemID], replacement)
 		}
 	}
-	return data, nil
+	data.fitments, err = loadCatalogFitments(ctx, db, gid, ids)
+	return data, err
+}
+
+func loadCatalogFitments(ctx context.Context, db *ent.Client, gid uuid.UUID, hosts []uuid.UUID) (map[catalogFitmentRole]catalogFitmentEvent, error) {
+	rows, err := db.GarageInstallationRevision.Query().Where(garageinstallationrevision.Current(true), garageinstallationrevision.Voided(false),
+		garageinstallationrevision.RoleIDNotNil(), garageinstallationrevision.HasInstallationWith(garageinstallation.GroupID(gid), garageinstallation.HostIDIn(hosts...))).WithRole().All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	events := make(map[catalogFitmentRole]catalogFitmentEvent)
+	for _, revision := range rows {
+		key := observedFitmentRole(revision.Edges.Role)
+		day := max(revision.StartDate, revision.EndDate)
+		previous := events[key]
+		if day > previous.day || (day == previous.day && revision.CreatedAt.After(previous.recordedAt)) {
+			events[key] = catalogFitmentEvent{day: day, recordedAt: revision.CreatedAt}
+		}
+	}
+	return events, nil
 }
 
 func catalogReplacementFromLine(line *ent.ServiceLine) (uuid.UUID, catalogReplacement, error) {
@@ -177,6 +216,10 @@ func (d catalogStatusData) observationView(row *ent.CatalogComponentObservation)
 	}
 	for _, valid := range accounted {
 		view.Current = view.Current && valid
+	}
+	if fitment := d.fitments[observedFitmentRole(row.Edges.Role)]; fitment.day > row.ObservedOn ||
+		(fitment.day == row.ObservedOn && fitment.recordedAt.After(row.CreatedAt)) {
+		view.Current = false
 	}
 	if view.Current {
 		view.ReconfirmLineIDs = view.ReconfirmLineIDs[:0]

@@ -87,6 +87,13 @@ func (s *GarageService) SaveGarageCoverage(ctx Context, itemID, id uuid.UUID, in
 	return ownershipWrite(s, ctx, itemID, id, "coverage_save", in.RequestKey, in, now, s.repos.Garage.SaveGarageCoverage)
 }
 
+func (s *GarageService) AdoptGarageWheelWarranty(ctx Context, itemID uuid.UUID, in repo.GarageWheelWarrantyAdoption, now time.Time) (GarageOwnershipWrite, error) {
+	return ownershipWrite(s, ctx, itemID, uuid.Nil, "coverage_wheel_adopt", in.RequestKey, in, now,
+		func(ctx context.Context, tx *ent.Tx, gid, item, _ uuid.UUID, input repo.GarageWheelWarrantyAdoption, now time.Time) (uuid.UUID, error) {
+			return s.repos.Garage.AdoptGarageWheelWarranty(ctx, tx, gid, item, input, now)
+		})
+}
+
 func (s *GarageService) EnrollGarageLegacy(ctx Context, itemID uuid.UUID, in repo.GarageLegacyEnrollment, now time.Time) (GarageOwnershipWrite, error) {
 	return ownershipWrite(s, ctx, itemID, uuid.Nil, "coverage_legacy_enroll", in.RequestKey, in, now,
 		func(ctx context.Context, tx *ent.Tx, gid, item, _ uuid.UUID, input repo.GarageLegacyEnrollment, now time.Time) (uuid.UUID, error) {

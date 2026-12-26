@@ -86,6 +86,11 @@ func BaselineReadingID(v uuid.UUID) predicate.GarageCoverageTerm {
 	return predicate.GarageCoverageTerm(sql.FieldEQ(FieldBaselineReadingID, v))
 }
 
+// WheelSourceID applies equality check predicate on the "wheel_source_id" field. It's identical to WheelSourceIDEQ.
+func WheelSourceID(v uuid.UUID) predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(sql.FieldEQ(FieldWheelSourceID, v))
+}
+
 // LegacyLinked applies equality check predicate on the "legacy_linked" field. It's identical to LegacyLinkedEQ.
 func LegacyLinked(v bool) predicate.GarageCoverageTerm {
 	return predicate.GarageCoverageTerm(sql.FieldEQ(FieldLegacyLinked, v))
@@ -374,6 +379,36 @@ func BaselineReadingIDIsNil() predicate.GarageCoverageTerm {
 // BaselineReadingIDNotNil applies the NotNil predicate on the "baseline_reading_id" field.
 func BaselineReadingIDNotNil() predicate.GarageCoverageTerm {
 	return predicate.GarageCoverageTerm(sql.FieldNotNull(FieldBaselineReadingID))
+}
+
+// WheelSourceIDEQ applies the EQ predicate on the "wheel_source_id" field.
+func WheelSourceIDEQ(v uuid.UUID) predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(sql.FieldEQ(FieldWheelSourceID, v))
+}
+
+// WheelSourceIDNEQ applies the NEQ predicate on the "wheel_source_id" field.
+func WheelSourceIDNEQ(v uuid.UUID) predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(sql.FieldNEQ(FieldWheelSourceID, v))
+}
+
+// WheelSourceIDIn applies the In predicate on the "wheel_source_id" field.
+func WheelSourceIDIn(vs ...uuid.UUID) predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(sql.FieldIn(FieldWheelSourceID, vs...))
+}
+
+// WheelSourceIDNotIn applies the NotIn predicate on the "wheel_source_id" field.
+func WheelSourceIDNotIn(vs ...uuid.UUID) predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(sql.FieldNotIn(FieldWheelSourceID, vs...))
+}
+
+// WheelSourceIDIsNil applies the IsNil predicate on the "wheel_source_id" field.
+func WheelSourceIDIsNil() predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(sql.FieldIsNull(FieldWheelSourceID))
+}
+
+// WheelSourceIDNotNil applies the NotNil predicate on the "wheel_source_id" field.
+func WheelSourceIDNotNil() predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(sql.FieldNotNull(FieldWheelSourceID))
 }
 
 // LegacyLinkedEQ applies the EQ predicate on the "legacy_linked" field.
@@ -1465,6 +1500,29 @@ func HasBaselineReading() predicate.GarageCoverageTerm {
 func HasBaselineReadingWith(preds ...predicate.UsageReading) predicate.GarageCoverageTerm {
 	return predicate.GarageCoverageTerm(func(s *sql.Selector) {
 		step := newBaselineReadingStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasWheelSource applies the HasEdge predicate on the "wheel_source" edge.
+func HasWheelSource() predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, WheelSourceTable, WheelSourceColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasWheelSourceWith applies the HasEdge predicate on the "wheel_source" edge with a given conditions (other predicates).
+func HasWheelSourceWith(preds ...predicate.GarageWheelItem) predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(func(s *sql.Selector) {
+		step := newWheelSourceStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

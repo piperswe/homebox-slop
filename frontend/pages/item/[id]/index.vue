@@ -3,6 +3,8 @@
   import { itemMeterRevision } from "~/lib/garage-usage";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
+  import PartsPanel from "~/components/Garage/PartsPanel.vue";
+  import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
@@ -1105,6 +1107,20 @@
       :item-id="itemId"
       :show-offline="garageNavigation.enabled.value"
       @changed="meterChanged"
+    />
+    <PartsPanel
+      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+      :key="`parts-${itemId}`"
+      class="mt-6"
+      :item-id="itemId"
+      :show-empty="garageNavigation.enabled.value"
+    />
+    <WheelsPanel
+      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+      :key="`wheels-${itemId}-${item.archived}-${item.soldDate}`"
+      class="mt-6"
+      :item-id="itemId"
+      :can-register="garageNavigation.enabled.value"
     />
     <OwnershipPanel
       v-if="item?.quantity === 1 && !item.entityType?.isLocation"

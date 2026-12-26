@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
@@ -161,6 +162,20 @@ func (_c *GarageDeadlineCreate) SetNillableConditionReportID(v *uuid.UUID) *Gara
 	return _c
 }
 
+// SetWheelMeasurementID sets the "wheel_measurement_id" field.
+func (_c *GarageDeadlineCreate) SetWheelMeasurementID(v uuid.UUID) *GarageDeadlineCreate {
+	_c.mutation.SetWheelMeasurementID(v)
+	return _c
+}
+
+// SetNillableWheelMeasurementID sets the "wheel_measurement_id" field if the given value is not nil.
+func (_c *GarageDeadlineCreate) SetNillableWheelMeasurementID(v *uuid.UUID) *GarageDeadlineCreate {
+	if v != nil {
+		_c.SetWheelMeasurementID(*v)
+	}
+	return _c
+}
+
 // SetStartingBaseline sets the "starting_baseline" field.
 func (_c *GarageDeadlineCreate) SetStartingBaseline(v bool) *GarageDeadlineCreate {
 	_c.mutation.SetStartingBaseline(v)
@@ -289,6 +304,11 @@ func (_c *GarageDeadlineCreate) SetContext(v *ScheduleContext) *GarageDeadlineCr
 // SetConditionReport sets the "condition_report" edge to the ScheduleConditionReport entity.
 func (_c *GarageDeadlineCreate) SetConditionReport(v *ScheduleConditionReport) *GarageDeadlineCreate {
 	return _c.SetConditionReportID(v.ID)
+}
+
+// SetWheelMeasurement sets the "wheel_measurement" edge to the GarageWheelMeasurement entity.
+func (_c *GarageDeadlineCreate) SetWheelMeasurement(v *GarageWheelMeasurement) *GarageDeadlineCreate {
+	return _c.SetWheelMeasurementID(v.ID)
 }
 
 // Mutation returns the GarageDeadlineMutation object of the builder.
@@ -618,6 +638,23 @@ func (_c *GarageDeadlineCreate) createSpec() (*GarageDeadline, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ConditionReportID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WheelMeasurementIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagedeadline.WheelMeasurementTable,
+			Columns: []string{garagedeadline.WheelMeasurementColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagewheelmeasurement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.WheelMeasurementID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

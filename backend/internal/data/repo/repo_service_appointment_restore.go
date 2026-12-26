@@ -30,11 +30,14 @@ var appointmentRestoreChecks = []serviceRestoreCheck{
 		JOIN schedule_plans p ON p.id = q.plan_id
 		LEFT JOIN schedule_contexts c ON c.id = w.context_id
 		LEFT JOIN schedule_condition_reports o ON o.id = w.condition_report_id
+		LEFT JOIN garage_wheel_measurements wheel ON wheel.id = w.wheel_measurement_id
+		LEFT JOIN garage_wheel_items wheel_source ON wheel_source.item_id = wheel.item_id
 		LEFT JOIN service_lines b ON b.id = w.baseline_line_id LEFT JOIN service_visits bv ON bv.id = b.visit_id
 		LEFT JOIN historical_events bh ON bh.id = b.historical_event_id
 		LEFT JOIN service_lines l ON l.id = w.performed_line_id LEFT JOIN service_visits v ON v.id = l.visit_id
 		WHERE e.group_entities = ? AND (
 			p.entity_id <> e.id OR (c.id IS NOT NULL AND c.entity_id <> e.id) OR (o.id IS NOT NULL AND o.entity_id <> e.id) OR
+			(` + restoredWheelConditionMismatch + `) OR
 			(w.phase = '') <> (r.mode IN ('fixed','rolling','once')) OR (w.phase <> '' AND w.phase <> r.mode) OR
 			(w.phase = 'pre_session') <> (w.session > 0) OR
 			(b.id IS NOT NULL AND (COALESCE(bv.entity_id,bh.entity_id) <> e.id OR b.operation_key <> r.operation_key OR

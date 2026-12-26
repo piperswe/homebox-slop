@@ -14,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -229,6 +230,13 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 	out := VehicleDetail{VehicleSummary: summarizeVehicle(item), GroupID: gid, CanEnable: eligibleVehicle(item),
 		PhotoID: itemDetails.ImageID, PurchasePrice: item.PurchasePrice, EstimatedMarketValue: item.EstimatedMarketValue,
 		Activity: []VehicleActivity{}}
+	if out.CanEnable {
+		stock, err := hasSupplyHistory(ctx, r.db, gid, id)
+		if err != nil {
+			return VehicleDetail{}, err
+		}
+		out.CanEnable = !stock
+	}
 	if itemDetails.Location != nil {
 		out.Location = &VehicleLocation{ID: itemDetails.Location.ID, Name: itemDetails.Location.Name}
 	}
@@ -315,6 +323,9 @@ func reviewVehicle(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent
 	if existing == nil && !eligibleVehicle(item) {
 		return VehicleReview{}, ErrVehicleIneligible
 	}
+	if err := requirePhysicalItem(ctx, db, gid, item.ID); err != nil {
+		return VehicleReview{}, err
+	}
 	if existing != nil && !profileData(existing, definitions).Editable {
 		return VehicleReview{}, ErrVehicleKind
 	}
@@ -368,7 +379,19 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 		return "", ErrVehicleKind
 	}
 	p := item.Edges.VehicleProfile
+	if p == nil || p.WheelLayout != update.Capabilities.WheelLayout {
+		if err := checkVehicleWheelLayout(ctx, tx.Client(), gid, id, update.Capabilities.WheelLayout); err != nil {
+			return "", err
+		}
+	}
 	if p == nil {
+		tracked, err := wheelItems(tx.Client(), gid).Where(garagewheelitem.ItemID(id)).Exist(ctx)
+		if err != nil {
+			return "", err
+		}
+		if tracked {
+			return "", ErrVehicleIneligible
+		}
 		return id.String(), tx.VehicleProfile.Create().SetEntityID(id).SetCreatedAt(now).SetUpdatedAt(now).
 			SetRevision(1).SetKind(kind.Key).SetDefinitionVersion(kind.Version).
 			SetNillableModelYear(update.ModelYear).SetMarket(update.Market).SetGeneration(update.Generation).

@@ -122,12 +122,12 @@ func (r *GarageRepository) EnrollGarageLegacy(ctx context.Context, tx *ent.Tx, g
 	}
 	id, err := createGarageCoverage(ctx, tx, itemID, GarageCoverageUpdate{GarageCoverageFields: GarageCoverageFields{
 		Kind: legacyCoverageKind, Name: "Item warranty",
-	}}, true, now)
+	}}, true, nil, now)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	if review.Quiet {
-		deadline, err := ensureReminderDeadline(ctx, tx, itemID, reminders.Key{CoverageID: id}, now)
+		deadline, err := ensureReminderDeadline(ctx, tx, gid, itemID, reminders.Key{CoverageID: id}, now)
 		if err != nil {
 			return uuid.Nil, err
 		}

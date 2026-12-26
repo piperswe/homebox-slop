@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
@@ -30,6 +31,7 @@ type GarageCoverageTermQuery struct {
 	withPrevious        *GarageCoverageTermQuery
 	withMeter           *UsageMeterQuery
 	withBaselineReading *UsageReadingQuery
+	withWheelSource     *GarageWheelItemQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -147,6 +149,28 @@ func (_q *GarageCoverageTermQuery) QueryBaselineReading() *UsageReadingQuery {
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, selector),
 			sqlgraph.To(usagereading.Table, usagereading.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, garagecoverageterm.BaselineReadingTable, garagecoverageterm.BaselineReadingColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryWheelSource chains the current query on the "wheel_source" edge.
+func (_q *GarageCoverageTermQuery) QueryWheelSource() *GarageWheelItemQuery {
+	query := (&GarageWheelItemClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, selector),
+			sqlgraph.To(garagewheelitem.Table, garagewheelitem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecoverageterm.WheelSourceTable, garagecoverageterm.WheelSourceColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -350,6 +374,7 @@ func (_q *GarageCoverageTermQuery) Clone() *GarageCoverageTermQuery {
 		withPrevious:        _q.withPrevious.Clone(),
 		withMeter:           _q.withMeter.Clone(),
 		withBaselineReading: _q.withBaselineReading.Clone(),
+		withWheelSource:     _q.withWheelSource.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -397,6 +422,17 @@ func (_q *GarageCoverageTermQuery) WithBaselineReading(opts ...func(*UsageReadin
 		opt(query)
 	}
 	_q.withBaselineReading = query
+	return _q
+}
+
+// WithWheelSource tells the query-builder to eager-load the nodes that are connected to
+// the "wheel_source" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *GarageCoverageTermQuery) WithWheelSource(opts ...func(*GarageWheelItemQuery)) *GarageCoverageTermQuery {
+	query := (&GarageWheelItemClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withWheelSource = query
 	return _q
 }
 
@@ -478,11 +514,12 @@ func (_q *GarageCoverageTermQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 	var (
 		nodes       = []*GarageCoverageTerm{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withEntity != nil,
 			_q.withPrevious != nil,
 			_q.withMeter != nil,
 			_q.withBaselineReading != nil,
+			_q.withWheelSource != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -524,6 +561,12 @@ func (_q *GarageCoverageTermQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 	if query := _q.withBaselineReading; query != nil {
 		if err := _q.loadBaselineReading(ctx, query, nodes, nil,
 			func(n *GarageCoverageTerm, e *UsageReading) { n.Edges.BaselineReading = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withWheelSource; query != nil {
+		if err := _q.loadWheelSource(ctx, query, nodes, nil,
+			func(n *GarageCoverageTerm, e *GarageWheelItem) { n.Edges.WheelSource = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -655,6 +698,38 @@ func (_q *GarageCoverageTermQuery) loadBaselineReading(ctx context.Context, quer
 	}
 	return nil
 }
+func (_q *GarageCoverageTermQuery) loadWheelSource(ctx context.Context, query *GarageWheelItemQuery, nodes []*GarageCoverageTerm, init func(*GarageCoverageTerm), assign func(*GarageCoverageTerm, *GarageWheelItem)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*GarageCoverageTerm)
+	for i := range nodes {
+		if nodes[i].WheelSourceID == nil {
+			continue
+		}
+		fk := *nodes[i].WheelSourceID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(garagewheelitem.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "wheel_source_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *GarageCoverageTermQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -692,6 +767,9 @@ func (_q *GarageCoverageTermQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withBaselineReading != nil {
 			_spec.Node.AddColumnOnce(garagecoverageterm.FieldBaselineReadingID)
+		}
+		if _q.withWheelSource != nil {
+			_spec.Node.AddColumnOnce(garagecoverageterm.FieldWheelSourceID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

@@ -17,6 +17,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
@@ -48,7 +49,8 @@ type GarageCoverageView struct {
 	GarageCoverageFields
 	ID                uuid.UUID             `json:"id"`
 	Revision          int                   `json:"revision"`
-	PreviousID        *uuid.UUID            `json:"previousId,omitempty" extensions:"x-nullable,x-omitempty"`
+	WheelSourceID     *uuid.UUID            `json:"wheelSourceId,omitempty" extensions:"x-nullable,x-omitempty"`
+	PreviousID        *uuid.UUID            `json:"previousId,omitempty"    extensions:"x-nullable,x-omitempty"`
 	LegacyLinked      bool                  `json:"legacyLinked"`
 	LegacyToken       string                `json:"legacyToken"`
 	Status            garage.WarrantyStatus `json:"status"`
@@ -131,9 +133,6 @@ func validateGarageCoverage(in GarageCoverageFields, allowLegacy bool) (garage.D
 	if err := in.Validate(); err != nil {
 		return "", err
 	}
-	if in.UsageSource == garage.UsageMounted {
-		return "", fmt.Errorf("%w: select an item meter for a usage-limited warranty", garage.ErrOwnershipInput)
-	}
 	if in.MeterID != nil && in.UsageSource != garage.UsageMeter ||
 		in.BaselineReadingID != nil && (in.MeterID == nil || in.UsageMode != garage.UsageRelative) {
 		return "", fmt.Errorf("%w: the baseline belongs to the warranty meter", garage.ErrOwnershipInput)
@@ -158,7 +157,16 @@ func garageCoverageDimension(in GarageCoverageFields) (garage.Dimension, error) 
 	return "", fmt.Errorf("%w: choose a unit for the usage limit", garage.ErrOwnershipInput)
 }
 
-func validateGarageWarrantyMeter(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, in GarageCoverageFields, dimension garage.Dimension) error {
+func validateGarageWarrantyUsage(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, in GarageCoverageFields, dimension garage.Dimension) error {
+	if in.UsageSource == garage.UsageMounted {
+		tracked, err := wheelItems(db, gid).Where(garagewheelitem.ItemID(itemID)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if !tracked {
+			return fmt.Errorf("%w: choose a tracked tire or wheel set for mounted distance", garage.ErrOwnershipInput)
+		}
+	}
 	if in.MeterID == nil {
 		return nil
 	}
@@ -202,7 +210,7 @@ func garageCoverageViews(ctx context.Context, db *ent.Client, gid uuid.UUID, ite
 			return nil, err
 		}
 		entry := GarageCoverageView{GarageCoverageFields: fields, ID: row.ID, Revision: row.Revision,
-			PreviousID: row.PreviousID, LegacyLinked: row.LegacyLinked, Status: status,
+			PreviousID: row.PreviousID, WheelSourceID: row.WheelSourceID, LegacyLinked: row.LegacyLinked, Status: status,
 			Superseded:    coverageSuccessorEffective(successors[row.ID], today),
 			ReminderQuiet: quiet[row.ID], ReminderDelivered: delivered[row.ID]}
 		if row.LegacyLinked {
@@ -250,6 +258,12 @@ func garageWarrantyStatus(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	normalized, err := garage.NormalizeQuantity(fields.UsageLimit, fields.UsageUnit, dimension)
 	if err != nil {
 		return garage.WarrantyStatus{}, err
+	}
+	if fields.UsageSource == garage.UsageMounted {
+		usage, err = garageMountedWarrantyEvidence(ctx, db, gid, itemID, today, fields)
+		if err != nil {
+			return garage.WarrantyStatus{}, err
+		}
 	}
 	if fields.UsageSource == garage.UsageMeter && fields.MeterID != nil {
 		history, ok := histories[*fields.MeterID]
@@ -300,11 +314,11 @@ func (r *GarageRepository) SaveGarageCoverage(ctx context.Context, tx *ent.Tx, g
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := validateGarageWarrantyMeter(ctx, tx.Client(), gid, itemID, in.GarageCoverageFields, dimension); err != nil {
+	if err := validateGarageWarrantyUsage(ctx, tx.Client(), gid, itemID, in.GarageCoverageFields, dimension); err != nil {
 		return uuid.Nil, err
 	}
 	if id == uuid.Nil {
-		return createGarageCoverage(ctx, tx, itemID, in, isLinked, now)
+		return createGarageCoverage(ctx, tx, itemID, in, isLinked, nil, now)
 	}
 	return id, updateGarageCoverage(ctx, tx, id, in.GarageCoverageFields, now)
 }
@@ -420,9 +434,9 @@ func applyLinkedWarrantyEdit(ctx context.Context, tx *ent.Tx, item *ent.Entity, 
 	return nil
 }
 
-func createGarageCoverage(ctx context.Context, tx *ent.Tx, itemID uuid.UUID, in GarageCoverageUpdate, legacy bool, now time.Time) (uuid.UUID, error) {
+func createGarageCoverage(ctx context.Context, tx *ent.Tx, itemID uuid.UUID, in GarageCoverageUpdate, legacy bool, wheelSource *uuid.UUID, now time.Time) (uuid.UUID, error) {
 	row, err := tx.GarageCoverageTerm.Create().SetEntityID(itemID).SetNillablePreviousID(in.PreviousID).
-		SetNillableMeterID(in.MeterID).SetNillableBaselineReadingID(in.BaselineReadingID).
+		SetNillableMeterID(in.MeterID).SetNillableBaselineReadingID(in.BaselineReadingID).SetNillableWheelSourceID(wheelSource).
 		SetLegacyLinked(legacy).SetKind(in.Kind).SetName(in.Name).SetStartsOn(in.StartsOn).SetExpiresOn(in.ExpiresOn).
 		SetDurationMonths(in.DurationMonths).SetDurationDays(in.DurationDays).SetLifetime(in.Lifetime).
 		SetUsageLimit(in.UsageLimit).SetUsageUnit(in.UsageUnit).SetUsageMode(in.UsageMode).SetUsageSource(in.UsageSource).

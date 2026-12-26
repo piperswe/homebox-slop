@@ -29,17 +29,28 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponentpriorusage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationaction"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationreading"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageplateperiod"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovenance"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -153,17 +164,28 @@ func checkColumn(t, c string) error {
 			federatedcredential.Table:         federatedcredential.ValidColumn,
 			federatedtoken.Table:              federatedtoken.ValidColumn,
 			garagecommandreceipt.Table:        garagecommandreceipt.ValidColumn,
+			garagecompatibilityevidence.Table: garagecompatibilityevidence.ValidColumn,
+			garagecomponent.Table:             garagecomponent.ValidColumn,
+			garagecomponentpriorusage.Table:   garagecomponentpriorusage.ValidColumn,
 			garagecorrection.Table:            garagecorrection.ValidColumn,
 			garagecoverageterm.Table:          garagecoverageterm.ValidColumn,
 			garagedeadline.Table:              garagedeadline.ValidColumn,
 			garagedelivery.Table:              garagedelivery.ValidColumn,
 			garagedocument.Table:              garagedocument.ValidColumn,
 			garagedocumentevidence.Table:      garagedocumentevidence.ValidColumn,
+			garageinstallation.Table:          garageinstallation.ValidColumn,
+			garageinstallationaction.Table:    garageinstallationaction.ValidColumn,
+			garageinstallationreading.Table:   garageinstallationreading.ValidColumn,
+			garageinstallationrevision.Table:  garageinstallationrevision.ValidColumn,
 			garageplateperiod.Table:           garageplateperiod.ValidColumn,
 			garageprovenance.Table:            garageprovenance.ValidColumn,
 			garageprovider.Table:              garageprovider.ValidColumn,
 			garagereminderrun.Table:           garagereminderrun.ValidColumn,
 			garagerenewalterm.Table:           garagerenewalterm.ValidColumn,
+			garageservicecomponent.Table:      garageservicecomponent.ValidColumn,
+			garagestockmovement.Table:         garagestockmovement.ValidColumn,
+			garagewheelitem.Table:             garagewheelitem.ValidColumn,
+			garagewheelmeasurement.Table:      garagewheelmeasurement.ValidColumn,
 			group.Table:                       group.ValidColumn,
 			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
 			historicalevent.Table:             historicalevent.ValidColumn,

@@ -18,6 +18,7 @@
   const confirm = useConfirm();
   const draft = ref<GarageCoverageUpdate>();
   const recordId = ref<string>();
+  const sourceId = ref<string>();
   const meters = shallowRef<MeterList>();
   const readings = shallowRef<ReadingView[]>([]);
   const readingCursor = ref<string>();
@@ -88,6 +89,7 @@
   function begin(row?: GarageCoverageView, renew = false) {
     error.value = "";
     recordId.value = renew ? undefined : row?.id;
+    sourceId.value = undefined;
     draft.value = {
       name: row?.name ?? "",
       kind: row?.kind ?? "factory",
@@ -118,6 +120,25 @@
     void loadReadings();
   }
 
+  function beginWheelAdoption() {
+    const source = props.ownership.wheelWarrantySource;
+    if (!source) return;
+    begin();
+    if (!draft.value) return;
+    sourceId.value = source.id;
+    Object.assign(draft.value, {
+      kind: "tire",
+      name: t("garage.ownership.earlier_wheel_warranty"),
+      durationMonths: source.months,
+      usageLimit: source.distance,
+      usageUnit: source.unit,
+      usageSource: source.distance ? "mounted" : "",
+      usageMode: source.distance ? "relative" : "",
+      notes: source.notes,
+      expectedRevision: source.revision,
+    });
+  }
+
   function changeSource() {
     if (!draft.value) return;
     draft.value.meterId = draft.value.baselineReadingId = null;
@@ -146,8 +167,11 @@
     } else if (body.usageMode === "absolute") {
       body.baselineReadingId = null;
     }
+    const source = sourceId.value;
     void save(signal =>
-      api.garage.saveOwnership(props.tenant, props.itemId, "warranties", recordId.value, body, signal)
+      source
+        ? api.garage.adoptWheelWarranty(props.tenant, props.itemId, { ...body, sourceId: source }, signal)
+        : api.garage.saveOwnership(props.tenant, props.itemId, "warranties", recordId.value, body, signal)
     );
   }
 
@@ -182,15 +206,31 @@
         {{ $t("garage.ownership.link_legacy") }}
       </Button>
     </div>
+    <div v-if="ownership.wheelWarrantySource" class="space-y-2 rounded-md border p-3">
+      <h4 class="font-medium">{{ $t("garage.ownership.earlier_wheel_warranty") }}</h4>
+      <p v-if="ownership.wheelWarrantySource.distance" class="text-sm">
+        {{ ownership.wheelWarrantySource.distance }} {{ ownership.wheelWarrantySource.unit }}
+      </p>
+      <p v-if="ownership.wheelWarrantySource.months" class="text-sm">
+        {{ $t("garage.ownership.recorded_wheel_months", { months: ownership.wheelWarrantySource.months }) }}
+      </p>
+      <p v-if="ownership.wheelWarrantySource.notes" class="whitespace-pre-wrap break-words text-sm">
+        {{ ownership.wheelWarrantySource.notes }}
+      </p>
+      <Button v-if="ownership.canWrite" type="button" variant="outline" :disabled="pending" @click="beginWheelAdoption">
+        {{ $t("garage.ownership.review_wheel_warranty") }}
+      </Button>
+    </div>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
     <form v-if="draft" class="space-y-3 rounded-md border p-3" @submit.prevent="submit">
+      <p v-if="sourceId" class="text-sm text-muted-foreground">{{ $t("garage.ownership.wheel_adoption_help") }}</p>
       <fieldset :disabled="pending || !ownership.canWrite" class="grid gap-3 md:grid-cols-2">
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.ownership.warranty_name") }}<Input v-model="draft.name" maxlength="255" required
         /></label>
         <label v-if="!linkedRenewal" class="grid gap-1 text-sm">
           {{ $t("garage.ownership.warranty_kind") }}
-          <select v-model="draft.kind" class="rounded-md border bg-background p-2">
+          <select v-model="draft.kind" :disabled="Boolean(sourceId)" class="rounded-md border bg-background p-2">
             <option v-for="kind in kinds" :key="kind" :value="kind">
               {{ $t(`garage.ownership.coverage_kinds.${kind}`) }}
             </option>
@@ -220,6 +260,9 @@
               <select v-model="draft.usageSource" class="rounded-md border bg-background p-2" @change="changeSource">
                 <option value="">{{ $t("garage.ownership.no_usage_limit") }}</option>
                 <option value="meter">{{ $t("garage.ownership.usage_meter") }}</option>
+                <option v-if="ownership.mountedDistanceAllowed" value="mounted">
+                  {{ $t("garage.ownership.usage_mounted") }}
+                </option>
               </select>
             </label>
             <template v-if="draft.usageSource">
@@ -311,7 +354,8 @@
         <DateTime :date="row.status.expiresOn" format="human" datetime-type="date" />
       </p>
       <p v-if="row.usageLimit" class="text-sm">
-        {{ $t(`garage.ownership.usage_${row.usageMode}`) }} · {{ row.usageLimit }} {{ row.usageUnit }}
+        {{ $t(`garage.ownership.usage_${row.usageSource === "mounted" ? "mounted" : row.usageMode}`) }}
+        · {{ row.usageLimit }} {{ row.usageUnit }}
       </p>
       <p v-if="row.status.knownUsage" class="text-sm">
         {{ $t("garage.ownership.known_usage", { value: row.status.knownUsage, unit: row.usageUnit }) }}

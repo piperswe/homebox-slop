@@ -13,6 +13,23 @@ import (
 
 const garageOwnershipPath = "/entities/{id}/garage-ownership"
 
+// HandleAdoptGarageWheelWarranty godoc
+//
+//	@Summary	Adopt a saved wheel warranty as a structured term
+//	@Tags		Garage
+//	@Produce	json
+//	@Param		id		path		string								true	"Item ID"	Format(uuid)
+//	@Param		update	body		repo.GarageWheelWarrantyAdoption	true	"Reviewed wheel warranty"
+//	@Success	201		{object}	services.GarageOwnershipWrite
+//	@Router		/v1/entities/{id}/garage-ownership/warranties/adopt-wheel [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleAdoptGarageWheelWarranty() errchain.HandlerFunc {
+	return serviceEndpoint(garageOwnershipPath+"/warranties/adopt-wheel", true, http.StatusCreated,
+		func(auth services.Context, item, _ uuid.UUID, in repo.GarageWheelWarrantyAdoption, now time.Time) (services.GarageOwnershipWrite, error) {
+			return ctrl.svc.Garage.AdoptGarageWheelWarranty(auth, item, in, now)
+		})
+}
+
 // HandleEnrollGarageLegacy godoc
 //
 //	@Summary	Link the item's existing warranty to Garage reminders

@@ -9,21 +9,24 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 )
 
 type GarageOwnershipSnapshot struct {
 	GarageRenewals
-	GroupID              uuid.UUID                   `json:"groupId"`
-	ItemID               uuid.UUID                   `json:"itemId"`
-	CanWrite             bool                        `json:"canWrite"`
-	Enabled              bool                        `json:"enabled"`
-	HasDocuments         bool                        `json:"hasDocuments"`
-	Today                string                      `json:"today"`
-	Lifecycle            garage.Lifecycle            `json:"lifecycle"`
-	Warranties           []GarageCoverageView        `json:"warranties"`
-	Legacy               GarageLegacyWarranty        `json:"legacy"`
-	Provenance           []GarageProvenanceView      `json:"provenance"`
-	ModelEvidenceTargets []GarageModelEvidenceTarget `json:"modelEvidenceTargets"`
+	MountedDistanceAllowed bool                        `json:"mountedDistanceAllowed"`
+	GroupID                uuid.UUID                   `json:"groupId"`
+	ItemID                 uuid.UUID                   `json:"itemId"`
+	CanWrite               bool                        `json:"canWrite"`
+	Enabled                bool                        `json:"enabled"`
+	HasDocuments           bool                        `json:"hasDocuments"`
+	Today                  string                      `json:"today"`
+	Lifecycle              garage.Lifecycle            `json:"lifecycle"`
+	WheelWarrantySource    *GarageWheelWarrantySource  `json:"wheelWarrantySource,omitempty" extensions:"x-nullable,x-omitempty"`
+	Warranties             []GarageCoverageView        `json:"warranties"`
+	Legacy                 GarageLegacyWarranty        `json:"legacy"`
+	Provenance             []GarageProvenanceView      `json:"provenance"`
+	ModelEvidenceTargets   []GarageModelEvidenceTarget `json:"modelEvidenceTargets"`
 }
 
 type GarageModelEvidenceTarget struct {
@@ -64,6 +67,15 @@ func (r *GarageRepository) GarageOwnership(ctx context.Context, gid, itemID uuid
 		return GarageOwnershipSnapshot{}, err
 	}
 	out.Warranties, err = garageCoverageViews(ctx, tx.Client(), gid, item, out.Today)
+	if err != nil {
+		return GarageOwnershipSnapshot{}, err
+	}
+	wheel, err := wheelItems(tx.Client(), gid).Where(garagewheelitem.ItemID(itemID)).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return GarageOwnershipSnapshot{}, err
+	}
+	out.MountedDistanceAllowed = wheel != nil
+	out.WheelWarrantySource, err = garageWheelWarrantySource(ctx, tx.Client(), gid, itemID, wheel)
 	if err != nil {
 		return GarageOwnershipSnapshot{}, err
 	}

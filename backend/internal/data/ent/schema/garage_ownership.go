@@ -147,6 +147,7 @@ func (GarageCoverageTerm) Fields() []ent.Field {
 		field.UUID("previous_id", uuid.UUID{}).Optional().Nillable().Unique().Immutable(),
 		field.UUID("meter_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("baseline_reading_id", uuid.UUID{}).Optional().Nillable(),
+		field.UUID("wheel_source_id", uuid.UUID{}).Optional().Nillable().Unique().Immutable(),
 		field.Bool("legacy_linked").Default(false),
 		field.String("kind").MaxLen(20),
 		field.String("name").MaxLen(255).NotEmpty(),
@@ -180,6 +181,8 @@ func (GarageCoverageTerm) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("baseline_reading", UsageReading.Type).Field("baseline_reading_id").Unique().
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("wheel_source", GarageWheelItem.Type).Field("wheel_source_id").Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.Restrict}),
 	}
 }
 

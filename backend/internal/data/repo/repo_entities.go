@@ -157,13 +157,15 @@ type (
 		ParentID             uuid.UUID         `json:"parentId"             extensions:"x-nullable,x-omitempty"`
 		// Only needed when ParentID is another item and this lives elsewhere (#1688).
 		// Otherwise ParentID carries the location. See resolveLocationOverride.
-		LocationID               uuid.UUID `json:"locationId"                    extensions:"x-nullable,x-omitempty"`
-		ID                       uuid.UUID `json:"id"`
-		EntityTypeID             uuid.UUID `json:"entityTypeId"                  extensions:"x-nullable,x-omitempty"`
-		Insured                  bool      `json:"insured"`
-		Archived                 bool      `json:"archived"`
-		SyncChildEntityLocations bool      `json:"syncChildEntityLocations"`
-		ConfirmGarageResume      bool      `json:"confirmGarageResume,omitempty" extensions:"x-nullable,x-omitempty"`
+		LocationID               uuid.UUID              `json:"locationId"                    extensions:"x-nullable,x-omitempty"`
+		ID                       uuid.UUID              `json:"id"`
+		EntityTypeID             uuid.UUID              `json:"entityTypeId"                  extensions:"x-nullable,x-omitempty"`
+		Insured                  bool                   `json:"insured"`
+		Archived                 bool                   `json:"archived"`
+		SyncChildEntityLocations bool                   `json:"syncChildEntityLocations"`
+		ConfirmGarageResume      bool                   `json:"confirmGarageResume,omitempty" extensions:"x-nullable,x-omitempty"`
+		GarageSaleIncludes       []RetainedInstallation `json:"garageSaleIncludes,omitempty"  extensions:"x-nullable,x-omitempty"`
+		GarageSaleKeeps          []RetainedComponent    `json:"garageSaleKeeps,omitempty"     extensions:"x-nullable,x-omitempty"`
 		// Warranty
 		LifetimeWarranty         bool `json:"lifetimeWarranty"`
 		NotifyWarrantyExpiration bool `json:"notifyWarrantyExpiration"`
@@ -1934,6 +1936,9 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 	if err := assertEntityInGroup(ctx, tx.Entity, gid, id); err != nil {
 		return err
 	}
+	if err := guardPartsItemDeletion(ctx, tx, gid, []predicate.Entity{entity.ID(id), entity.HasGroupWith(group.ID(gid))}); err != nil {
+		return err
+	}
 	if !confirmed {
 		count, err := garageHistoryCount(ctx, tx.Client(), gid, id)
 		if err != nil {
@@ -1999,6 +2004,9 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 	var filters []predicate.Entity
 	if !wipeContainers {
 		filters = append(filters, entity.HasEntityTypeWith(entitytype.IsLocation(false)))
+	}
+	if err := removeCollectionParts(ctx, tx, gid); err != nil {
+		return 0, err
 	}
 	n, err := deleteEntities(ctx, tx, gid, filters...)
 	if err != nil {
@@ -2133,6 +2141,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		return err
 	}
 	soldDate := data.SoldDate.Time()
+	if err := checkPartsSale(ctx, db, gid, data.ID, soldDate, data.GarageSaleIncludes, data.GarageSaleKeeps); err != nil {
+		return err
+	}
 	if err := checkVehicleResume(ctx, db, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
 		recordSpanError(span, err)
 		return err

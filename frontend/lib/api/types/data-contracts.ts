@@ -109,11 +109,31 @@ export enum GarageLifecycle {
   Archived = "archived",
 }
 
+export enum GarageInstallationActionKind {
+  FitPart = "fit",
+  RemovePart = "remove",
+  TransferPart = "transfer",
+  CorrectFit = "correct",
+}
+
 export enum GarageDimension {
   Distance = "distance",
   Duration = "duration",
   Cycles = "cycles",
   Volume = "volume",
+}
+
+export enum GarageComponentOrigin {
+  OriginUnknown = "unknown",
+  OriginFactory = "factory",
+  OriginReplacement = "replacement",
+}
+
+export enum GarageCompatibilityState {
+  FitUnknown = "unknown",
+  FitCompatible = "compatible",
+  FitIncompatible = "incompatible",
+  FitConditional = "conditional",
 }
 
 export enum ExportStatus {
@@ -1195,6 +1215,11 @@ export interface GarageMeterUnit {
   key: string;
 }
 
+export interface GarageMountedUsageStoragePeriod {
+  end: GarageUsagePoint;
+  start: GarageUsagePoint;
+}
+
 export interface GarageOperationDefinition {
   action: string;
   category: string;
@@ -1233,6 +1258,8 @@ export interface GarageServiceConditionObservation {
   unit: string;
   value: string;
   verified: boolean;
+  wheelMeasurementId?: string | null;
+  wheelVisitId?: string | null;
 }
 
 export interface GarageServiceCost {
@@ -1292,6 +1319,7 @@ export interface GarageServicePlanProgress {
   condition: GarageServiceConditionObservation;
   conditionAgeDays: GarageServiceDayRange;
   conditionThreshold: string;
+  conditionUnit: string;
   decision: GarageServiceOccurrenceDecision;
   missed: GarageServiceSlotRange[];
   occurrence: GarageServiceOccurrenceKey;
@@ -1667,6 +1695,98 @@ export interface CatalogSelection {
   ruleId?: string | null;
 }
 
+export interface CompatibilityInput {
+  adapterId?: string | null;
+  constraints: string;
+  expectedRevision: number;
+  hostId: string;
+  reference: string;
+  requestKey: string;
+  roleId: string;
+  source: string;
+  state: GarageCompatibilityState;
+}
+
+export interface CompatibilityPage {
+  evidence: CompatibilityView[];
+  nextCursor?: string | null;
+}
+
+export interface CompatibilityView {
+  adapterId?: string | null;
+  constraints: string;
+  expectedRevision: number;
+  hostId: string;
+  id: string;
+  partId: string;
+  reference: string;
+  requestKey: string;
+  revision: number;
+  roleId: string;
+  source: string;
+  state: GarageCompatibilityState;
+}
+
+export interface ComponentInput {
+  confidence: string;
+  designatedHostId?: string | null;
+  expectedRevision: number;
+  kind: string;
+  origin: GarageComponentOrigin;
+  originalHostId?: string | null;
+  priorUsage: ComponentPriorUsage[];
+  requestKey: string;
+  source: string;
+}
+
+export interface ComponentPage {
+  components: ComponentView[];
+  nextCursor?: string | null;
+}
+
+export interface ComponentPriorUsage {
+  complete: boolean;
+  dimension: GarageDimension;
+  measure: string;
+  unit: string;
+  value: string;
+}
+
+export interface ComponentView {
+  confidence: string;
+  currentHostId?: string | null;
+  designatedHostId?: string | null;
+  kind: string;
+  location?: VehicleLocation | null;
+  name: string;
+  origin: GarageComponentOrigin;
+  originalHostId?: string | null;
+  partId: string;
+  priorUsage: ComponentPriorUsage[];
+  revision: number;
+  source: string;
+}
+
+export interface ComponentWork {
+  dateFrom: string;
+  dateTo: string;
+  definitionRevision: number;
+  effect: string;
+  historicalId?: string | null;
+  hostId: string;
+  id: string;
+  installationId?: string | null;
+  lineId: string;
+  operation: string;
+  title: string;
+  visitId?: string | null;
+}
+
+export interface ComponentWorkPage {
+  nextCursor?: string | null;
+  work: ComponentWork[];
+}
+
 export interface CoverageItem {
   id: string;
   insured: boolean;
@@ -2018,6 +2138,8 @@ export interface EntityUpdate {
   /** @maxLength 1000 */
   estimatedMarketValueJustification: string;
   fields: EntityFieldData[];
+  garageSaleIncludes?: RetainedInstallation[] | null;
+  garageSaleKeeps?: RetainedComponent[] | null;
   id: string;
   insured: boolean;
   /** Warranty */
@@ -2189,6 +2311,7 @@ export interface GarageCoverageView {
   usageMode: string;
   usageSource: string;
   usageUnit: string;
+  wheelSourceId?: string | null;
 }
 
 export interface GarageDocumentLink {
@@ -2278,11 +2401,13 @@ export interface GarageOwnershipSnapshot {
   legacy: GarageLegacyWarranty;
   lifecycle: GarageLifecycle;
   modelEvidenceTargets: GarageModelEvidenceTarget[];
+  mountedDistanceAllowed: boolean;
   plates: GaragePlateView[];
   provenance: GarageProvenanceView[];
   terms: GarageRenewalView[];
   today: string;
   warranties: GarageCoverageView[];
+  wheelWarrantySource?: GarageWheelWarrantySource | null;
 }
 
 export interface GaragePlateFields {
@@ -2404,6 +2529,41 @@ export interface GarageWarrantyOverviewRow {
   state: string;
 }
 
+export interface GarageWheelWarrantyAdoption {
+  baselineReadingId?: string | null;
+  claimContact: string;
+  durationDays: number;
+  durationMonths: number;
+  exclusions: string;
+  expectedRevision: number;
+  expiresOn: string;
+  kind: string;
+  lifetime: boolean;
+  meterId?: string | null;
+  name: string;
+  notes: string;
+  provider: string;
+  reference: string;
+  remind: boolean;
+  requestKey: string;
+  sourceId: string;
+  startsOn: string;
+  usageInclusive: boolean;
+  usageLimit: string;
+  usageMode: string;
+  usageSource: string;
+  usageUnit: string;
+}
+
+export interface GarageWheelWarrantySource {
+  distance: string;
+  id: string;
+  months: number;
+  notes: string;
+  revision: number;
+  unit: string;
+}
+
 export interface Group {
   contactDetails: string;
   contactMessage: string;
@@ -2489,6 +2649,98 @@ export interface HistoricalServiceInput {
   requestKey: string;
   title: string;
   totalMinor?: number | null;
+}
+
+export interface InstallationActionView {
+  changes: InstallationView[];
+  id?: string | null;
+  scheduleImpact?: InstallationScheduleImpact[] | null;
+}
+
+export interface InstallationAppointmentImpact {
+  appointmentId: string;
+  available: boolean;
+  date: Date | string;
+  name: string;
+  targetId: string;
+  targetName: string;
+  wasAvailable: boolean;
+}
+
+export interface InstallationChangeInput {
+  adapterId?: string | null;
+  at: GarageUsagePoint;
+  end?: GarageUsagePoint | null;
+  expectedRevision: number;
+  fitLineId?: string | null;
+  fitReadings?: InstallationReadingInput[] | null;
+  hostId?: string | null;
+  installationId?: string | null;
+  kind: GarageInstallationActionKind;
+  observed: boolean;
+  partId: string;
+  removalLineId?: string | null;
+  removalReadings?: InstallationReadingInput[] | null;
+  roleId?: string | null;
+}
+
+export interface InstallationCommandInput {
+  changes?: InstallationChangeInput[] | null;
+  reason: string;
+  requestKey: string;
+  undoOfId?: string | null;
+}
+
+export interface InstallationDeadlineImpact {
+  after?: InstallationDeadlineState | null;
+  before?: InstallationDeadlineState | null;
+  occurrence: GarageServiceOccurrenceKey;
+  ruleName: string;
+}
+
+export interface InstallationDeadlineState {
+  due: string;
+  review: boolean;
+  state: GarageScheduleState;
+}
+
+export interface InstallationPage {
+  installations: InstallationView[];
+  nextCursor?: string | null;
+}
+
+export interface InstallationReadingInput {
+  meterId: string;
+  readingId: string;
+}
+
+export interface InstallationScheduleImpact {
+  appointments: InstallationAppointmentImpact[];
+  deadlines: InstallationDeadlineImpact[];
+  itemId: string;
+  itemName: string;
+}
+
+export interface InstallationView {
+  actionId?: string | null;
+  adapterId?: string | null;
+  end?: GarageUsagePoint | null;
+  endReadings: InstallationReadingInput[];
+  fitLineId?: string | null;
+  hostId: string;
+  hostName: string;
+  id: string;
+  observed: boolean;
+  partId: string;
+  partName: string;
+  removeLineId?: string | null;
+  revision: number;
+  roleId?: string | null;
+  roleName?: string | null;
+  start: GarageUsagePoint;
+  startReadings: InstallationReadingInput[];
+  undoActionId?: string | null;
+  voided: boolean;
 }
 
 export interface ItemAttachment {
@@ -2702,6 +2954,36 @@ export interface MeterUpdate {
   requestKey: string;
 }
 
+export interface MountedUsageGapView {
+  end: GarageUsagePoint;
+  reason: string;
+  start?: GarageUsagePoint | null;
+}
+
+export interface MountedUsageView {
+  dimension: GarageDimension;
+  gapPeriods: MountedUsageGapView[];
+  gaps: string[];
+  known?: string | null;
+  /** Exact rational amount in NormalizedUnit. */
+  knownNormalized?: string | null;
+  measure: string;
+  /** Date of the last confirmed observation used. */
+  measuredThrough?: string | null;
+  normalizedUnit: string;
+  prior?: ComponentPriorUsage | null;
+  storedPeriods: GarageMountedUsageStoragePeriod[];
+  through: GarageUsagePoint;
+  unit: string;
+}
+
+export interface NewServicePart {
+  manufacturer: string;
+  modelNumber: string;
+  name: string;
+  serialNumber: string;
+}
+
 export interface NotifierCreate {
   isActive: boolean;
   /**
@@ -2822,6 +3104,16 @@ export interface ReconcileServiceInput {
   expectedRevision: number;
   reading?: VisitReading | null;
   requestKey: string;
+}
+
+export interface RetainedComponent {
+  partId: string;
+  revision: number;
+}
+
+export interface RetainedInstallation {
+  id: string;
+  revision: number;
 }
 
 export interface ScheduleCompletionUpdate {
@@ -3096,6 +3388,11 @@ export interface ServiceCommand {
   requestKey: string;
 }
 
+export interface ServiceComponentTarget {
+  installationId?: string | null;
+  partId: string;
+}
+
 export interface ServiceHistoryPage {
   canWrite: boolean;
   currency: string;
@@ -3151,8 +3448,11 @@ export interface ServiceLineInput {
   notes: string;
   operationKey: string;
   operationRevision: number;
+  partActions?: ServicePartAction[] | null;
   partsMinor?: number | null;
+  physicalTarget?: ServiceComponentTarget | null;
   roleId?: string | null;
+  stock?: ServiceStockUse[] | null;
 }
 
 export interface ServiceLineView {
@@ -3168,8 +3468,11 @@ export interface ServiceLineView {
   operationKey: string;
   operationRevision: number;
   order: number;
+  partActions?: ServicePartAction[] | null;
   partsMinor?: number | null;
+  physicalTarget?: ServiceComponentTarget | null;
   roleId?: string | null;
+  stock?: ServiceStockUse[] | null;
 }
 
 export interface ServiceOperation {
@@ -3186,6 +3489,18 @@ export interface ServiceOperation {
   retired: boolean;
   revision: number;
   suggested: boolean;
+}
+
+export interface ServicePartAction {
+  adapterId?: string | null;
+  expectedRevision: number;
+  installationId?: string | null;
+  kind: GarageInstallationActionKind;
+  newPart?: NewServicePart | null;
+  order: number;
+  partId?: string | null;
+  readings?: InstallationReadingInput[] | null;
+  time: string;
 }
 
 export interface ServiceProvider {
@@ -3229,6 +3544,12 @@ export interface ServiceScheduleSnapshot {
   timeZone: string;
   today: string;
   upcoming: GarageServiceUpcomingGroup[];
+}
+
+export interface ServiceStockUse {
+  existingPurchase: boolean;
+  itemId: string;
+  quantity: string;
 }
 
 export interface ServiceUpcomingItem {
@@ -3373,6 +3694,44 @@ export interface TemplateLocationSummary {
 export interface TemplateTagSummary {
   id: string;
   name: string;
+}
+
+export interface TireSetView {
+  breakInDistance: string;
+  breakInUnit: string;
+  construction: string;
+  direction: string;
+  itemId: string;
+  kind: string;
+  layout: string;
+  lifecycle: GarageLifecycle;
+  loadRating: string;
+  manufactureCode: string;
+  manufacturedOn: string;
+  mount?: InstallationView | null;
+  name: string;
+  positions: string[];
+  rearSize: string;
+  revision: number;
+  size: string;
+  speedRating: string;
+  startingDistance?: WheelStartingDistance | null;
+  storage?: VehicleLocation | null;
+  warrantyDistance: string;
+  warrantyMonths: number;
+  warrantyNotes: string;
+  warrantyUnit: string;
+}
+
+export interface TireSetsPage {
+  canWrite: boolean;
+  groupId: string;
+  layout: string;
+  mountedSets: TireSetView[];
+  nextCursor?: string | null;
+  positions: WheelPositionView[];
+  tireSets: TireSetView[];
+  today: string;
 }
 
 export interface TotalsByOrganizer {
@@ -3597,6 +3956,179 @@ export interface VisitReading {
   meterId?: string | null;
   observation?: GarageUsageObservation | null;
   readingId?: string | null;
+}
+
+export interface WheelFitmentChange {
+  adapterId?: string | null;
+  at: GarageUsagePoint;
+  end?: GarageUsagePoint | null;
+  expectedRevision: number;
+  fitLineId?: string | null;
+  fitOdometerHost?: string | null;
+  fitReadings?: InstallationReadingInput[] | null;
+  hostId?: string | null;
+  installationId?: string | null;
+  kind: GarageInstallationActionKind;
+  observed: boolean;
+  partId: string;
+  position: string;
+  removalLineId?: string | null;
+  removalOdometerHost?: string | null;
+  removalReadings?: InstallationReadingInput[] | null;
+  roleId?: string | null;
+}
+
+export interface WheelFitmentInput {
+  changes: WheelFitmentChange[];
+  confirmWarnings: boolean;
+  odometers?: WheelOdometer[] | null;
+  reason: string;
+  requestKey: string;
+  rotate: boolean;
+}
+
+export interface WheelFitmentView {
+  changes: InstallationView[];
+  id?: string | null;
+  scheduleImpact?: InstallationScheduleImpact[] | null;
+  warnings: string[];
+}
+
+export interface WheelItemInput {
+  breakInDistance: string;
+  breakInUnit: string;
+  construction: string;
+  direction: string;
+  expectedRevision: number;
+  kind: string;
+  layout: string;
+  loadRating: string;
+  manufactureCode: string;
+  manufacturedOn: string;
+  positions: string[];
+  rearSize: string;
+  requestKey: string;
+  size: string;
+  speedRating: string;
+  startingDistance?: WheelStartingDistance | null;
+  /**
+   * Older clients may echo recorded warranty facts. Only coverage commands can
+   * introduce new warranty terms.
+   */
+  warrantyDistance?: string | null;
+  warrantyMonths?: number | null;
+  warrantyNotes?: string | null;
+  warrantyUnit?: string | null;
+}
+
+export interface WheelItemView {
+  breakInDistance: string;
+  breakInUnit: string;
+  construction: string;
+  direction: string;
+  itemId: string;
+  kind: string;
+  layout: string;
+  lifecycle: GarageLifecycle;
+  loadRating: string;
+  manufactureCode: string;
+  manufacturedOn: string;
+  name: string;
+  positions: string[];
+  rearSize: string;
+  revision: number;
+  size: string;
+  speedRating: string;
+  startingDistance?: WheelStartingDistance | null;
+  storage?: VehicleLocation | null;
+  warrantyDistance: string;
+  warrantyMonths: number;
+  warrantyNotes: string;
+  warrantyUnit: string;
+}
+
+export interface WheelMeasurementInput {
+  at: GarageUsagePoint;
+  basis: string;
+  expectedRevision: number;
+  kind: string;
+  lineId?: string | null;
+  location: string;
+  position: string;
+  positionOnly: boolean;
+  reason: string;
+  requestKey: string;
+  tireId?: string | null;
+  unit: string;
+  value: string;
+}
+
+export interface WheelMeasurementPage {
+  measurements: WheelMeasurementView[];
+  nextCursor?: string | null;
+}
+
+export interface WheelMeasurementView {
+  at: GarageUsagePoint;
+  basis: string;
+  canonicalUnit: string;
+  canonicalValue: string;
+  id: string;
+  itemId: string;
+  kind: string;
+  lineId?: string | null;
+  location: string;
+  position: string;
+  revision: number;
+  roleId?: string | null;
+  tireId?: string | null;
+  unit: string;
+  value: string;
+  visitId?: string | null;
+}
+
+export interface WheelOdometer {
+  confirmSameDay: boolean;
+  hostId: string;
+  meterId?: string | null;
+  observation?: GarageUsageObservation | null;
+  readingId?: string | null;
+}
+
+export interface WheelPositionItemView {
+  actionId?: string | null;
+  adapterId?: string | null;
+  end?: GarageUsagePoint | null;
+  endReadings: InstallationReadingInput[];
+  fitLineId?: string | null;
+  hostId: string;
+  hostName: string;
+  id: string;
+  kind: string;
+  observed: boolean;
+  partId: string;
+  partName: string;
+  removeLineId?: string | null;
+  revision: number;
+  roleId?: string | null;
+  roleName?: string | null;
+  size: string;
+  start: GarageUsagePoint;
+  startReadings: InstallationReadingInput[];
+  undoActionId?: string | null;
+  voided: boolean;
+}
+
+export interface WheelPositionView {
+  mounted: WheelPositionItemView[];
+  position: string;
+  setId?: string | null;
+}
+
+export interface WheelStartingDistance {
+  complete: boolean;
+  unit: string;
+  value: string;
 }
 
 export interface SearchIndexCounts {
