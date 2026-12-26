@@ -12,20 +12,6 @@ on:
 jobs:
   Go:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: homebox
-          POSTGRES_PASSWORD: homebox
-          POSTGRES_DB: homebox
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U homebox"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
 
@@ -35,7 +21,7 @@ jobs:
           install_args: go node pnpm task golangci-lint
 
       - name: Cache Go modules and build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/go/pkg/mod
@@ -56,7 +42,112 @@ jobs:
       - name: Build API
         run: task go:build
 
-      - name: Test
+  go-tests:
+    name: Go tests (${{ matrix.shard && format('services {0}/3', matrix.shard) || matrix.suite }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: app
+          - suite: packages
+          - suite: services
+            shard: 1
+          - suite: services
+            shard: 2
+          - suite: services
+            shard: 3
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: homebox
+          POSTGRES_PASSWORD: homebox
+          POSTGRES_DB: homebox
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U homebox"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+
+      - name: Set up mise
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: go node pnpm task
+
+      - name: Restore Go modules and build cache
+        id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-${{ hashFiles('backend/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Build MCP Apps
+        run: task mcp-apps:build
+
+      - name: Install Poppler for PDF capture tests
+        if: matrix.suite == 'packages'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+
+      - name: Test with race detection and coverage
+        shell: bash
+        working-directory: backend
         env:
           HOMEBOX_TEST_GARAGE_POSTGRES_DSN: postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable
-        run: task go:coverage
+          GO_TEST_SUITE: ${{ matrix.suite }}
+          GO_TEST_SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          services=./internal/core/services
+          coverage_flags=(-race -timeout=15m -covermode=atomic)
+          test_flags=("${coverage_flags[@]}" -coverprofile=coverage.out -v)
+          case "$GO_TEST_SUITE" in
+            app)
+              packages=(./app/...)
+              ;;
+            packages)
+              services_path=$(go list "$services")
+              package_list=$(go list ./internal/... ./pkgs/... | grep -vxF "$services_path")
+              packages=()
+              while IFS= read -r package; do
+                packages+=("$package")
+              done <<< "$package_list"
+              ;;
+            services)
+              # Assign whole top-level tests round-robin so subtests stay together.
+              tests=$(go test "${coverage_flags[@]}" -cover -list . "$services")
+              pattern=$(printf '%s\n' "$tests" | grep -E '^(Test|Example|Fuzz)[[:alnum:]_]*$' |
+                LC_ALL=C sort | awk -v shard="$GO_TEST_SHARD" '(NR-1)%3 == shard-1' | paste -sd '|' -)
+              if [[ -z "$pattern" ]]; then
+                echo "No tests selected for the services shard" >&2
+                exit 1
+              fi
+              test_flags+=(-run "^($pattern)$")
+              packages=("$services")
+              ;;
+            *)
+              echo "Unknown Go test suite: $GO_TEST_SUITE" >&2
+              exit 1
+              ;;
+          esac
+          go test "${test_flags[@]}" "${packages[@]}"
+
+      # Let one race-enabled job populate the shared cache on a miss.
+      - name: Save Go modules and build cache
+        if: matrix.suite == 'packages' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}

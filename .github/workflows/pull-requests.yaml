@@ -21,6 +21,7 @@ on:
       - 'ptouch-wasm/**'
       - 'mise.toml'
       - 'mise.lock'
+      - 'Taskfile.yml'
       - 'Dockerfile*'
       - '.dockerignore'
       - '.github/workflows/partial-docker.yaml'
