@@ -1,6 +1,6 @@
 # Base image with mise. Build stages use Debian (glibc) so the mise-installed
 # Go, Node.js, and Rust toolchains run natively.
-FROM mirror.gcr.io/library/debian:bookworm-slim AS mise
+FROM mirror.gcr.io/library/debian:trixie-slim AS mise
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git xz-utils \
     && rm -rf /var/lib/apt/lists/*
