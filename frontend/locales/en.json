@@ -227,6 +227,10 @@
                     "please_select_file": "Please select a file to import."
                 }
             },
+            "history_navigation": {
+                "back": "Go back",
+                "forward": "Go forward"
+            },
             "outdated": {
                 "current_version": "Current Version",
                 "dismiss": "Dismiss",
