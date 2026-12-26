@@ -1,0 +1,23 @@
+backend/internal/core/garage/coverage.go
+  s_36c9f84e955676::t_88e3d30dbb6cac 180
+backend/internal/core/garage/coverage_test.go
+  s_36c9f84e955676::t_cbce19eb3e5188 65-70
+backend/internal/core/services/service_garage_ownership_test.go
+  s_36c9f84e955676::t_03754e65d95c4a 101,250-316
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4f474db7580a1184338f1a5e37f93bab77efcc1a",
+  "prompts": {},
+  "sessions": {
+    "s_36c9f84e955676": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c3-d86f-7313-a197-09a3a0fc54f3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
