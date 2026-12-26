@@ -1,0 +1,19 @@
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_1ac9f4b0d9ec2c::t_20b94b63ecf444 33,42,108-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4f1524813a0f8c2041190efce9caa58227370f51",
+  "prompts": {},
+  "sessions": {
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
