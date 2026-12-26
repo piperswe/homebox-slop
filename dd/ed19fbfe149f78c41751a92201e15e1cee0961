@@ -1,0 +1,41 @@
+frontend/pages/garage/[id].vue
+  s_36c9f84e955676::t_452fbf1cb55c4b 50,55-58,82,143,146
+docs/superpowers/plans/garage-m7-handoff.md
+  s_36c9f84e955676::t_4c9f435add589a 28-29
+frontend/components/Garage/OwnershipDocuments.vue
+  s_36c9f84e955676::t_692d3627f983f4 13,21,52-56,59,141,143,177,204-220,224-263,265-286,288-297,299-304,309-310,325-333,340,437,477-480,484-488,493-507,510
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_36c9f84e955676::t_452fbf1cb55c4b 2,36,48,64-88,93-101,165-186,190,196
+frontend/locales/en.json
+  s_36c9f84e955676::t_692d3627f983f4 1211-1212
+frontend/components/Garage/WheelsPanel.vue
+  s_36c9f84e955676::t_452fbf1cb55c4b 45,76-79,314-319,369-374,407
+frontend/lib/api/classes/garage.ts
+  s_36c9f84e955676::t_452fbf1cb55c4b 312
+backend/internal/data/repo/repo_wheel_measurements.go
+  s_36c9f84e955676::t_4c9f435add589a 49-59,268-269,284-290,294-296
+frontend/components/Garage/WheelDistance.vue
+  s_36c9f84e955676::t_452fbf1cb55c4b 5,14
+backend/internal/core/services/service_wheel_correction_test.go
+  s_36c9f84e955676::t_4c9f435add589a 1-123
+backend/internal/core/services/service_garage_coverage_wheels_test.go
+  s_36c9f84e955676::t_31f51fa0443552 169-172,185-192
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_36c9f84e955676::t_e66867c9558f09 129-274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dded19fbfe149f78c41751a92201e15e1cee0961",
+  "prompts": {},
+  "sessions": {
+    "s_36c9f84e955676": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c3-d86f-7313-a197-09a3a0fc54f3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
