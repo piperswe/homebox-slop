@@ -1,0 +1,149 @@
+backend/internal/data/migrations/sqlite3/20261231000014_garage_issues.sql
+  s_763ebb2ce78595::t_0817fa36e4013b 26
+  s_763ebb2ce78595::t_e1598594224e68 43,58,62,71,78,88,94
+docs/public/api/openapi-3.0.json
+  s_763ebb2ce78595::t_1289cd58675ce7 18993-18995
+docs/superpowers/plans/garage-m9-handoff.md
+  s_763ebb2ce78595::t_8657339becfdba 3
+backend/internal/core/services/service_issues_test.go
+  s_763ebb2ce78595::t_dba51a7e323bb5 335
+  s_763ebb2ce78595::t_7bbbc9f260c059 40,144,156,171-203,205-206,208-247,343,353,355,357,361,383,418,427,443-446,503,513,516,519,523,526
+  s_763ebb2ce78595::t_cef2bd8b6bad2b 204,207
+  s_1ac9f4b0d9ec2c::t_1d12d94ba5f6cb 23,248,327-334,336-342,344-352,354,356,358-360,408-417,419-426,428-442,447,497-502,504-505,508-512,514-515,517-518,520-522,524-525
+docs/public/api/openapi-3.0.yaml
+  s_763ebb2ce78595::t_1289cd58675ce7 12313-12314
+docs/public/api/swagger-2.0.yaml
+  s_763ebb2ce78595::t_1289cd58675ce7 6432-6433
+frontend/locales/en.json
+  s_763ebb2ce78595::t_0817fa36e4013b 1644
+frontend/pages/garage/[id].vue
+  s_763ebb2ce78595::t_8657339becfdba 147
+  s_f3f04e0c3929f7::t_4390092da84a49 148-149,266,271
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_763ebb2ce78595::t_c9c1de39971713 209
+  s_763ebb2ce78595::t_cef2bd8b6bad2b 44-50,146,151,153-193,204-208,210-227,290
+  s_763ebb2ce78595::t_63d6c552b0240a 4,20-42,147-150,152,194-203,228-232,234-289,291
+  s_1ac9f4b0d9ec2c::t_369c5b444eff51 233
+backend/app/api/handlers/v1/v1_ctrl_service_visits.go
+  s_763ebb2ce78595::t_0817fa36e4013b 24
+backend/internal/data/repo/repo_vehicles.go
+  s_763ebb2ce78595::t_e1598594224e68 100,234-238
+  s_763ebb2ce78595::t_a27f4b8fcc24e5 407-408,412-421
+backend/internal/data/repo/repo_issues.go
+  s_763ebb2ce78595::t_0817fa36e4013b 247-249,275-289
+  s_763ebb2ce78595::t_8657339becfdba 261,316
+  s_763ebb2ce78595::t_e1598594224e68 82-92,102-104,151,185-187,206-208,212,225-227,262-265,290,293-295,317-319,321,331-333
+  s_763ebb2ce78595::t_5c2d2998160b9b 291
+backend/internal/data/repo/repo_inspection_views.go
+  s_763ebb2ce78595::t_0817fa36e4013b 62-73,79
+backend/internal/data/migrations/postgres/20261231000014_garage_issues.sql
+  s_763ebb2ce78595::t_0817fa36e4013b 26
+  s_763ebb2ce78595::t_e1598594224e68 43,58,62,71,78,88,94
+backend/internal/data/repo/repo_issue_restore.go
+  s_763ebb2ce78595::t_0817fa36e4013b 6,8,38,42-53,64-65,69-70,95-97,102-153
+  s_763ebb2ce78595::t_5b26a3bd3d0946 154-155
+docs/public/api/swagger-2.0.json
+  s_763ebb2ce78595::t_1289cd58675ce7 18255-18257
+backend/internal/data/repo/repo_restoration.go
+  s_763ebb2ce78595::t_e1598594224e68 86,135
+backend/internal/data/repo/repo_inspections.go
+  s_763ebb2ce78595::t_e1598594224e68 39,74
+frontend/lib/garage.ts
+  s_763ebb2ce78595::t_0817fa36e4013b 31-35
+backend/internal/data/repo/repo_issue_reminders.go
+  s_763ebb2ce78595::t_a27f4b8fcc24e5 5,31-40
+  s_763ebb2ce78595::t_3fbb01d094f452 41-42
+backend/internal/data/repo/repo_entities.go
+  s_763ebb2ce78595::t_a27f4b8fcc24e5 2132-2136,2535-2538
+  s_763ebb2ce78595::t_5e2ee148560935 2539
+backend/app/api/static/docs/docs.go
+  s_d7c0dc5520e3d1::t_e678e733a2d840 18258-18260
+backend/app/api/static/docs/openapi-3.json
+  s_763ebb2ce78595::t_5db2ee9ee7810a 18993-18995
+backend/app/api/static/docs/openapi-3.yaml
+  s_0fcf0a7e29690d::t_d7f85c793b7dba 12313-12314
+backend/app/api/static/docs/swagger.json
+  s_d7c0dc5520e3d1::t_b687c37679b82c 18255-18257
+backend/app/api/static/docs/swagger.yaml
+  s_d7c0dc5520e3d1::t_6e65814e079005 6432-6433
+backend/internal/data/ent/garageissue/garageissue.go
+  s_1ac9f4b0d9ec2c::t_a4c1d5e31addbf 40-41,78,120-123,191-195
+backend/internal/data/ent/garageissue/where.go
+  s_a9cb544c8c1594::t_efe567580bbfa1 114-118,664-703
+backend/internal/data/ent/garageissuetransition/garageissuetransition.go
+  s_1ac9f4b0d9ec2c::t_71746b0b0950a0 30-31,56,83-84,131-135
+backend/internal/data/ent/garageissuetransition/where.go
+  s_1ac9f4b0d9ec2c::t_f10c2eca8c326d 89-93,369-408
+backend/internal/data/ent/garageissuevisit/garageissuevisit.go
+  s_d7c0dc5520e3d1::t_6fa97741d6f08b 28-29,64,88-89,133-137
+backend/internal/data/ent/garageissuevisit/where.go
+  s_1ac9f4b0d9ec2c::t_5044645a165ea4 84-88,294-333
+backend/internal/data/ent/garageobservation/garageobservation.go
+  s_1ac9f4b0d9ec2c::t_46c34e163f572a 28-29,70,97-98,150-154
+backend/internal/data/ent/garageobservation/where.go
+  s_d7c0dc5520e3d1::t_7107c8bc471eb9 84-88,304-343
+backend/internal/data/ent/migrate/schema.go
+  s_1ac9f4b0d9ec2c::t_90df5645010311 870,872,929,941,947,956,961,966,1075,1087,1096-1101,1111,1125,1131,1140,1145-1150,1160,1177,1183,1190,1192,1197
+backend/internal/data/ent/schema/garage_inspections.go
+  s_763ebb2ce78595::t_3d966d614daf09 63
+backend/internal/data/ent/schema/garage_issues.go
+  s_763ebb2ce78595::t_34b6570cbfff72 36,60,71,79,96,104,118
+backend/internal/data/repo/repo_issue_views.go
+  s_763ebb2ce78595::t_35a9fd8d52fd95 4,7-8,47,241-253,257,261,267,285,294,298-299,301,305-333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b772bf254b017541bb7da1524879ff51b194ec63",
+  "prompts": {},
+  "sessions": {
+    "s_0fcf0a7e29690d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-5726-7d81-ad52-5559a9b6fa30",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_763ebb2ce78595": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-17bd-7041-b19e-a8439caf7d14",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_a9cb544c8c1594": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-90f0-7483-84d8-3f8229b2404c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d7c0dc5520e3d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-df2f-7bf2-a107-d5455c158d18",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
