@@ -1,0 +1,48 @@
+frontend/pages/maintenance.vue
+  s_74a3efa75254fd::t_a715f355c37d01 9,23-24
+frontend/components/Maintenance/ListView.vue
+  s_74a3efa75254fd::t_a715f355c37d01 47,93-97,267
+frontend/pages/garage/[id].vue
+  s_74a3efa75254fd::t_a715f355c37d01 23,267,275
+frontend/components/Garage/SchedulePanel.vue
+  s_74a3efa75254fd::t_9edc35e48a1d22 154,176
+  s_74a3efa75254fd::t_cad2b9d0bbaf75 88-97,100-102,106-108,191-198,204-207,221-222,230-237,551-552,554-557,563-568
+  s_74a3efa75254fd::t_20733df9a7b004 46-47,112-113,126,128-139,141-145,162-167,170-172,174,182-190,199-203,208-220,223-229,238-248,435,548-550,559-561
+  s_5375d2b6915b62::t_6fc885e51ec822 562
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_74a3efa75254fd::t_b5114c60d77b71 1,123,128-140,142-175,180-207,210-216,220,222-229,231-242,246-254,259-283,287-296,301-302
+  s_74a3efa75254fd::t_cad2b9d0bbaf75 124-127,141,176-179,208-209,243-245,255-258,284-286,297-300
+  s_74a3efa75254fd::t_db5b0409b3f6d2 217-219,221,230
+frontend/pages/item/[id]/index/maintenance.vue
+  s_74a3efa75254fd::t_a715f355c37d01 10,15-16
+frontend/locales/en.json
+  s_74a3efa75254fd::t_a715f355c37d01 1286
+docs/superpowers/plans/garage-m4-handoff.md
+  s_74a3efa75254fd::t_b95ce9edefecab 19
+frontend/components/Garage/UpcomingServicePanel.vue
+  s_74a3efa75254fd::t_a715f355c37d01 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a49dd2418954b3bef70448dec29f7d17f2c01efe",
+  "prompts": {},
+  "sessions": {
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
