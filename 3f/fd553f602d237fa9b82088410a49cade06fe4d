@@ -1,0 +1,77 @@
+frontend/components/Garage/AppointmentsPanel.vue
+  s_763ebb2ce78595::t_1202f805eab379 47,49-54,311,330
+frontend/components/Garage/SchedulePanel.vue
+  s_763ebb2ce78595::t_1202f805eab379 307-311,670-672
+backend/internal/data/repo/repo_issue_views.go
+  s_763ebb2ce78595::t_c36eb11f37f4f7 6,329-330,337-338
+  s_763ebb2ce78595::t_08c275d09736cd 339
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_763ebb2ce78595::t_1202f805eab379 196-210,230,248-251,253-257,283-312,316
+backend/internal/core/services/service_issue_reference_types_test.go
+  s_763ebb2ce78595::t_0ea352120f42ab 46-52
+docs/superpowers/plans/garage-m9-handoff.md
+  s_763ebb2ce78595::t_1df91d7a60af87 5-6
+backend/internal/data/repo/repo_service_visit.go
+  s_763ebb2ce78595::t_c36eb11f37f4f7 11,125-132
+backend/internal/core/services/service_wheel_conditions_test.go
+  s_763ebb2ce78595::t_1202f805eab379 73-75,117-121,144-198
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_763ebb2ce78595::t_1202f805eab379 248-253,269-276
+backend/internal/data/repo/repo_wheel_condition_evidence.go
+  s_763ebb2ce78595::t_1202f805eab379 5,12,29-34,48-50,55-56,71-76,79-80,82-86,88,99-126,137,292-308
+frontend/components/Garage/IssuePanel.vue
+  s_763ebb2ce78595::t_9690cf36e1e488 33,84,98-102,449-457
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_763ebb2ce78595::t_1202f805eab379 170-182,199-204
+frontend/components/Garage/MeterPanel.vue
+  s_763ebb2ce78595::t_1202f805eab379 197-200
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_763ebb2ce78595::t_1202f805eab379 236-294
+frontend/components/Garage/ServicePanel.vue
+  s_763ebb2ce78595::t_1202f805eab379 101,104,158-163,342,361,386,389-392,445,459,473,521,540
+backend/internal/data/repo/repo_garage.go
+  s_763ebb2ce78595::t_151b8e7a049f67 6,252,264-270
+backend/internal/data/repo/repo_schedule_status.go
+  s_763ebb2ce78595::t_1202f805eab379 271,273,276,279,298,308,313-316,334-335
+backend/internal/data/repo/repo_issue_inventory.go
+  s_763ebb2ce78595::t_bffd084baf7b5e 66-73
+backend/internal/data/repo/repo_entity_merge.go
+  s_763ebb2ce78595::t_151b8e7a049f67 81
+frontend/components/Garage/WheelMeasurements.vue
+  s_763ebb2ce78595::t_1202f805eab379 69
+backend/internal/core/services/service_issue_visit_correction_test.go
+  s_763ebb2ce78595::t_c6cca31dd8bab7 1-39,41-85,87-172
+  s_763ebb2ce78595::t_7261837540a4ed 40
+  s_763ebb2ce78595::t_7307ccacc15346 86
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_763ebb2ce78595::t_7261837540a4ed 131
+  s_763ebb2ce78595::t_7307ccacc15346 120,138-146
+  s_763ebb2ce78595::t_1df91d7a60af87 119,121-130,132-137,147-178
+frontend/pages/garage/[id].vue
+  s_763ebb2ce78595::t_1202f805eab379 54,57-60,62-63,68,144
+frontend/locales/en.json
+  s_763ebb2ce78595::t_bffd084baf7b5e 1474
+  s_763ebb2ce78595::t_1202f805eab379 1628-1629
+frontend/components/Garage/PartsPanel.vue
+  s_763ebb2ce78595::t_1202f805eab379 112-118
+docs/superpowers/plans/garage-m7-handoff.md
+  s_763ebb2ce78595::t_1202f805eab379 30
+backend/internal/data/ent/schema/garage_issues.go
+  s_763ebb2ce78595::t_5d979755e5a53f 103,105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3ffd553f602d237fa9b82088410a49cade06fe4d",
+  "prompts": {},
+  "sessions": {
+    "s_763ebb2ce78595": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-17bd-7041-b19e-a8439caf7d14",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
