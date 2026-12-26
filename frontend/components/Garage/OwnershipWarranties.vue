@@ -192,6 +192,8 @@
   function submit() {
     if (!draft.value) return;
     const body = { ...draft.value };
+    body.durationMonths = Number(body.durationMonths);
+    body.durationDays = Number(body.durationDays);
     if (body.lifetime) {
       body.expiresOn = body.usageSource = "";
       body.durationMonths = body.durationDays = 0;

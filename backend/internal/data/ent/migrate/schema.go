@@ -878,7 +878,7 @@ var (
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "garage_coverage_terms_garage_coverage_terms_previous",
+				Symbol:     "garage_coverage_terms_garage_coverage_terms_next",
 				Columns:    []*schema.Column{GarageCoverageTermsColumns[24]},
 				RefColumns: []*schema.Column{GarageCoverageTermsColumns[0]},
 				OnDelete:   schema.NoAction,
@@ -1624,7 +1624,7 @@ var (
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "garage_renewal_terms_garage_renewal_terms_previous",
+				Symbol:     "garage_renewal_terms_garage_renewal_terms_next",
 				Columns:    []*schema.Column{GarageRenewalTermsColumns[12]},
 				RefColumns: []*schema.Column{GarageRenewalTermsColumns[0]},
 				OnDelete:   schema.NoAction,

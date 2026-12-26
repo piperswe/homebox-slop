@@ -4531,7 +4531,23 @@ func (c *GarageCoverageTermClient) QueryPrevious(_m *GarageCoverageTerm) *Garage
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
 			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, garagecoverageterm.PreviousTable, garagecoverageterm.PreviousColumn),
+			sqlgraph.Edge(sqlgraph.O2O, true, garagecoverageterm.PreviousTable, garagecoverageterm.PreviousColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryNext queries the next edge of a GarageCoverageTerm.
+func (c *GarageCoverageTermClient) QueryNext(_m *GarageCoverageTerm) *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
+			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, garagecoverageterm.NextTable, garagecoverageterm.NextColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -7012,7 +7028,23 @@ func (c *GarageRenewalTermClient) QueryPrevious(_m *GarageRenewalTerm) *GarageRe
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerenewalterm.Table, garagerenewalterm.FieldID, id),
 			sqlgraph.To(garagerenewalterm.Table, garagerenewalterm.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, garagerenewalterm.PreviousTable, garagerenewalterm.PreviousColumn),
+			sqlgraph.Edge(sqlgraph.O2O, true, garagerenewalterm.PreviousTable, garagerenewalterm.PreviousColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryNext queries the next edge of a GarageRenewalTerm.
+func (c *GarageRenewalTermClient) QueryNext(_m *GarageRenewalTerm) *GarageRenewalTermQuery {
+	query := (&GarageRenewalTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagerenewalterm.Table, garagerenewalterm.FieldID, id),
+			sqlgraph.To(garagerenewalterm.Table, garagerenewalterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, garagerenewalterm.NextTable, garagerenewalterm.NextColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
