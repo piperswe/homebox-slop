@@ -2705,6 +2705,7 @@
       "reference": "Reference",
       "constraints": "Fit conditions",
       "service_target": "Installed part serviced",
+      "target_outside_visit": "This part was not installed in the selected position on the service date.",
       "component_service": "Work recorded on this component"
     },
     "service_log": {

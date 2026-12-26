@@ -88,7 +88,7 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	if err := writeServiceLines(ctx, tx, gid, itemID, p, in.Lines, in.TotalMinor); err != nil {
 		return uuid.Nil, err
 	}
-	if err := stock.add(ctx, tx, p, in.Lines, in.DateFrom); err != nil {
+	if err := stock.add(ctx, tx, p, in.Lines, in.DateFrom, old != nil && old.DateFrom != in.DateFrom); err != nil {
 		return uuid.Nil, err
 	}
 	if err := stock.apply(ctx, tx, gid, now); err != nil {
@@ -203,6 +203,12 @@ func (r *GarageRepository) ReconcileHistoricalService(ctx context.Context, tx *e
 	if err != nil {
 		return uuid.Nil, err
 	}
+	parent := serviceParent{history: &id}
+	if in.Date != h.DateFrom {
+		if err := checkReconciledStockDay(ctx, tx, gid, parent, in.Date); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	w.in.ProviderID, w.providerName = h.ProviderID, h.ProviderName
 	entryID, err := w.writeEntry(ctx, tx, now)
 	if err != nil {
@@ -212,7 +218,6 @@ func (r *GarageRepository) ReconcileHistoricalService(ctx context.Context, tx *e
 	if err := w.create(ctx, tx, visitID, entryID); err != nil {
 		return uuid.Nil, err
 	}
-	parent := serviceParent{history: &id}
 	if err := checkInstallationLineBounds(ctx, tx.Client(), in.Date, in.Date, parent.lines()); err != nil {
 		return uuid.Nil, err
 	}

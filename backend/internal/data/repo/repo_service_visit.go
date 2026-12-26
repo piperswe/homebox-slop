@@ -111,7 +111,8 @@ func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gi
 			return uuid.Nil, err
 		}
 	}
-	if err := effects.stock.add(ctx, tx, parent, w.in.Lines, w.in.Date); err != nil {
+	dateChanged := w.old != nil && w.in.Date != types.DateFromDBTime(w.old.Edges.Entry.Date).String()
+	if err := effects.stock.add(ctx, tx, parent, w.in.Lines, w.in.Date, dateChanged); err != nil {
 		return uuid.Nil, err
 	}
 	if err := effects.addParts(ctx, tx, gid, itemID, parent, w.in.Date, w.in.Date, w.in.Lines, now); err != nil {

@@ -97,3 +97,16 @@ func TestInstallationTemporalCyclesAndLocalClock(t *testing.T) {
 		PartID: hub, ExpectedRevision: 1, At: first.Start}}, installationToday)
 	require.ErrorIs(t, err, ErrInstallationConflict)
 }
+
+func TestInstallationSiblingsHaveIndependentClocks(t *testing.T) {
+	wheel, bike := uuid.New(), uuid.New()
+	rotor := Installation{ID: uuid.New(), PartID: uuid.New(), HostID: wheel, PositionID: uuid.New(), Start: mountPoint("05", "09:00", 1), Revision: 1}
+	tire := Installation{ID: uuid.New(), PartID: uuid.New(), HostID: wheel, PositionID: uuid.New(), Start: mountPoint("05", "10:00", 1), Revision: 1}
+	mount := Installation{ID: uuid.New(), PartID: wheel, HostID: bike, Start: mountPoint("09", "14:00", 1), Revision: 1}
+	require.NoError(t, ValidateInstallations([]Installation{rotor, tire}, installationToday))
+	require.NoError(t, ValidateInstallations([]Installation{rotor, tire, mount}, installationToday))
+	mount.Start.Date = mountPoint("03", "", 1).Date
+	require.NoError(t, ValidateInstallations([]Installation{rotor, tire, mount}, installationToday))
+	mount.Start = mountPoint("05", "09:30", 1)
+	require.ErrorIs(t, ValidateInstallations([]Installation{rotor, tire, mount}, installationToday), ErrInstallationInput)
+}

@@ -163,6 +163,7 @@ func serviceVisitSchema() map[string]any {
 	partAction := schemaObj(map[string]any{
 		"kind": propEnum("Installation effect on this operation", "fit", "remove"), "partId": propSafeID("Existing physical part UUID"),
 		"newPart": newPart, "installationId": propSafeID("Existing installation for removal"),
+		"adapterId":             propSafeID("Optional adapter item UUID for a fit"),
 		serviceExpectedRevision: propInt("Current installation revision for removal", intPtr(0), nil),
 		"order":                 propInt("Same-day installation order", intPtr(1), intPtr(1000000)), "time": propStr("Local event time HH:MM"),
 		"readings": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{

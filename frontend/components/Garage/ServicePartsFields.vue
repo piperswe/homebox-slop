@@ -6,6 +6,7 @@
     GarageInstallationActionKind as FitAction,
     type EntitySummary,
     type InstallationView,
+    type ServicePartAction,
   } from "~/lib/api/types/data-contracts";
   import type { ServiceLineDraft } from "~/lib/garage-service";
 
@@ -18,10 +19,33 @@
   const installed = ref<InstallationView[]>([]);
   const expanded = ref(!!line.value.stock?.length);
   const loading = ref(false);
+  const historyLoaded = ref(false);
   let searchVersion = 0;
 
   const existingParts = computed(() => items.value.filter(item => item.quantity === 1 && item.id !== props.itemId));
-  const active = computed(() => installed.value.filter(item => (item.roleId ?? "") === line.value.roleId));
+  const roleHistory = computed(() => installed.value.filter(item => (item.roleId ?? "") === line.value.roleId));
+  const targets = computed(() =>
+    roleHistory.value.filter(
+      row => props.day && String(row.start.date) <= props.day && (!row.end || String(row.end.date) >= props.day)
+    )
+  );
+  const selectedTarget = computed(() => line.value.physicalTarget?.installationId ?? "");
+  const unavailableTarget = computed(
+    () => !!selectedTarget.value && !targets.value.some(row => row.id === selectedTarget.value)
+  );
+
+  function removals(action: ServicePartAction) {
+    return roleHistory.value.filter(row => {
+      if (row.end || !props.day) return false;
+      const start = String(row.start.date);
+      return (
+        start < props.day ||
+        (start === props.day &&
+          row.start.order < action.order &&
+          (!row.start.time || !action.time || row.start.time <= action.time))
+      );
+    });
+  }
 
   watch(
     [query, expanded, () => props.current, () => props.itemId, () => props.tenant],
@@ -42,6 +66,7 @@
     [expanded, () => props.current, () => props.itemId, () => props.tenant, () => props.allowFit],
     async ([open, allowed, item, tenant, allowFit], _, onCleanup) => {
       installed.value = [];
+      historyLoaded.value = false;
       if (!open || !allowed || !allowFit) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
@@ -53,10 +78,11 @@
           controller.signal
         );
         if (!page || page.error || !props.current || props.tenant !== tenant || props.itemId !== item) return;
-        matches.push(...page.data.installations.filter(row => row.hostId === item && !row.end && !row.voided));
+        matches.push(...page.data.installations.filter(row => row.hostId === item && !row.voided));
         cursor = page.data.nextCursor;
       } while (cursor);
       installed.value = matches;
+      historyLoaded.value = true;
     },
     { immediate: true, flush: "sync" }
   );
@@ -76,16 +102,16 @@
   }
 
   function chooseRemoval(index: number, id: string) {
-    const selection = active.value.find(item => item.id === id);
     const action = line.value.partActions?.[index];
     if (!action) return;
+    const selection = removals(action).find(item => item.id === id);
     action.installationId = selection?.id;
     action.partId = selection?.partId;
     action.expectedRevision = selection?.revision ?? 0;
   }
 
   function chooseTarget(id: string) {
-    const selection = active.value.find(item => item.id === id);
+    const selection = targets.value.find(item => item.id === id);
     line.value.physicalTarget = selection ? { partId: selection.partId, installationId: selection.id } : undefined;
   }
 
@@ -113,25 +139,23 @@
       <input v-model="query" class="rounded-md border bg-background px-3 py-2" />
     </label>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
-    <label v-if="allowFit && (active.length || line.physicalTarget)" class="grid gap-1 text-sm"
+    <label v-if="allowFit && (targets.length || line.physicalTarget)" class="grid gap-1 text-sm"
       >{{ t("garage_parts.service_target") }}
       <select
-        :value="line.physicalTarget?.installationId"
+        :value="selectedTarget"
         :disabled="!!line.savedId && !!line.physicalTarget"
         class="rounded-md border bg-background p-2"
         @change="chooseTarget(($event.target as HTMLSelectElement).value)"
       >
         <option value="">{{ t("service_log.choose") }}</option>
-        <option
-          v-if="
-            line.physicalTarget?.installationId && !active.some(row => row.id === line.physicalTarget?.installationId)
-          "
-          :value="line.physicalTarget.installationId"
-        >
-          {{ line.physicalTarget.partId }}
+        <option v-if="unavailableTarget" :value="selectedTarget" disabled>
+          {{ installed.find(row => row.id === selectedTarget)?.partName ?? line.physicalTarget?.partId }}
         </option>
-        <option v-for="item in active" :key="item.id" :value="item.id">{{ item.partName }}</option>
+        <option v-for="item in targets" :key="item.id" :value="item.id">{{ item.partName }}</option>
       </select>
+      <span v-if="historyLoaded && unavailableTarget" class="text-destructive">{{
+        t("garage_parts.target_outside_visit")
+      }}</span>
     </label>
     <div v-for="(stock, index) in line.stock" :key="index" class="grid gap-2 rounded border p-2 sm:grid-cols-2">
       <label class="grid gap-1 text-sm"
@@ -188,7 +212,7 @@
           @change="chooseRemoval(index, ($event.target as HTMLSelectElement).value)"
         >
           <option value="">{{ t("service_log.choose") }}</option>
-          <option v-for="item in active" :key="item.id" :value="item.id">{{ item.partName }}</option>
+          <option v-for="item in removals(action)" :key="item.id" :value="item.id">{{ item.partName }}</option>
         </select>
       </label>
       <label v-if="action.kind === FitAction.FitPart" class="grid gap-1 text-sm">

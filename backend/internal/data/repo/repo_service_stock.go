@@ -85,7 +85,12 @@ type ServiceStockUse struct {
 type stockEdit struct {
 	active  []*ent.GarageStockMovement
 	desired []garage.StockUse
-	days    map[uuid.UUID]string
+	days    map[uuid.UUID]stockServiceDay
+}
+
+type stockServiceDay struct {
+	value   string
+	changed bool
 }
 
 func activeServiceStock(ctx context.Context, db *ent.Client, gid uuid.UUID, lines []uuid.UUID) ([]*ent.GarageStockMovement, error) {
@@ -119,7 +124,7 @@ func (edit *stockEdit) capture(ctx context.Context, tx *ent.Tx, gid uuid.UUID, p
 	return nil
 }
 
-func (edit *stockEdit) add(ctx context.Context, tx *ent.Tx, p serviceParent, inputs []ServiceLineInput, day string) error {
+func (edit *stockEdit) add(ctx context.Context, tx *ent.Tx, p serviceParent, inputs []ServiceLineInput, day string, dateChanged bool) error {
 	if len(edit.active) == 0 && !slices.ContainsFunc(inputs, func(line ServiceLineInput) bool { return line.Stock != nil }) {
 		return nil
 	}
@@ -132,9 +137,9 @@ func (edit *stockEdit) add(ctx context.Context, tx *ent.Tx, p serviceParent, inp
 			return fmt.Errorf("line %d: %w", i+1, err)
 		}
 		if edit.days == nil {
-			edit.days = make(map[uuid.UUID]string)
+			edit.days = make(map[uuid.UUID]stockServiceDay)
 		}
-		edit.days[lines[i].ID] = day
+		edit.days[lines[i].ID] = stockServiceDay{value: day, changed: dateChanged}
 	}
 	return nil
 }
@@ -195,6 +200,13 @@ func (edit *stockEdit) apply(ctx context.Context, tx *ent.Tx, gid uuid.UUID, now
 	if err := edit.validateNewMovements(ctx, tx.Client(), gid, items, plan.Movements); err != nil {
 		return err
 	}
+	for _, use := range edit.desired {
+		if day := edit.days[use.LineID]; day.changed {
+			if err := validateStockDay(items[use.ItemID], day.value); err != nil {
+				return err
+			}
+		}
+	}
 	for id, balance := range plan.Balances {
 		quantity, err := balance.InventoryQuantity()
 		if err != nil {
@@ -215,8 +227,10 @@ func (edit *stockEdit) validateNewMovements(ctx context.Context, db *ent.Client,
 			continue
 		}
 		item := items[movement.ItemID]
-		if item.Archived || (!item.SoldDate.IsZero() && (edit.days[movement.LineID] == "" || edit.days[movement.LineID] > types.DateFromDBTime(item.SoldDate).String())) {
-			return fmt.Errorf("%w: stock must be available on the service date", garage.ErrStockConflict)
+		if day := edit.days[movement.LineID]; !day.changed {
+			if err := validateStockDay(item, day.value); err != nil {
+				return err
+			}
 		}
 		if movement.PurchaseItem != uuid.Nil && item.PurchaseDate.IsZero() && item.PurchasePrice <= 0 {
 			return fmt.Errorf("%w: record the stock item's purchase before referencing it", garage.ErrStockInput)
@@ -230,6 +244,33 @@ func (edit *stockEdit) validateNewMovements(ctx context.Context, db *ent.Client,
 		return fmt.Errorf("%w: a tracked physical item cannot be used as disposable stock", garage.ErrStockConflict)
 	}
 	return err
+}
+
+func validateStockDay(item *ent.Entity, day string) error {
+	if item.Archived || (garage.HasInventoryDate(item.SoldDate) && (day == "" || day > types.DateFromDBTime(item.SoldDate).String())) {
+		return fmt.Errorf("%w: stock must be available on the service date", garage.ErrStockConflict)
+	}
+	return nil
+}
+
+func checkReconciledStockDay(ctx context.Context, tx *ent.Tx, gid uuid.UUID, p serviceParent, day string) error {
+	stock := new(stockEdit)
+	if err := stock.capture(ctx, tx, gid, p); err != nil {
+		return err
+	}
+	if len(stock.active) == 0 {
+		return nil
+	}
+	_, items, err := stock.loadStockItems(ctx, tx, gid)
+	if err != nil {
+		return err
+	}
+	for _, item := range items {
+		if err := validateStockDay(item, day); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (edit *stockEdit) loadStockItems(ctx context.Context, tx *ent.Tx, gid uuid.UUID) ([]garage.StockMovement, map[uuid.UUID]*ent.Entity, error) {

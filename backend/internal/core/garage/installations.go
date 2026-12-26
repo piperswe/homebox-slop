@@ -43,13 +43,17 @@ type installationSlot struct {
 	host, position uuid.UUID
 }
 
+type installationPartDay struct {
+	part uuid.UUID
+	day  string
+}
+
 // ValidateInstallations checks the graph at every boundary, including backdated
 // relationships and assemblies that move as one unit. Touching intervals may
 // release and claim the same part or slot at one event.
 func ValidateInstallations(installations []Installation, today string) error {
 	boundaries := make([]installationBoundary, 0, len(installations)*2)
 	ids := make(map[uuid.UUID]struct{}, len(installations))
-	assemblyParts := make(map[uuid.UUID]bool)
 	for _, installed := range installations {
 		if err := validateInstallation(installed, today); err != nil {
 			return err
@@ -61,13 +65,19 @@ func ValidateInstallations(installations []Installation, today string) error {
 		if installed.Voided {
 			continue
 		}
-		assemblyParts[installed.PartID] = true
 		boundaries = append(boundaries, installationBoundary{installed, installed.Start, true})
 		if installed.End != nil {
 			boundaries = append(boundaries, installationBoundary{installed, *installed.End, false})
 		}
 	}
 	slices.SortFunc(boundaries, compareInstallationBoundaries)
+	partEvents := make(map[installationPartDay][]UsagePoint)
+	for _, boundary := range boundaries {
+		if boundary.at.Time != "" {
+			key := installationPartDay{boundary.installation.PartID, boundary.at.Date}
+			partEvents[key] = append(partEvents[key], boundary.at)
+		}
+	}
 	active := make(map[uuid.UUID]Installation)
 	occupied := make(map[installationSlot]uuid.UUID)
 	partClocks := make(map[uuid.UUID]UsagePoint)
@@ -83,10 +93,8 @@ func ValidateInstallations(installations []Installation, today string) error {
 				return err
 			}
 		}
-		for host := installed.HostID; assemblyParts[host]; host = active[host].HostID {
-			if err := validateInstallationClock(partClocks, host, boundary.at); err != nil {
-				return err
-			}
+		if err := validateAssemblyClock(boundary.at, installed.HostID, active, partEvents); err != nil {
+			return err
 		}
 		if !boundary.opening {
 			delete(active, installed.PartID)
@@ -107,6 +115,25 @@ func ValidateInstallations(installations []Installation, today string) error {
 		active[installed.PartID] = installed
 		if installed.PositionID != uuid.Nil {
 			occupied[slot] = installed.PartID
+		}
+	}
+	return nil
+}
+
+// Child events share chronology with an assembly's own fitment events.
+func validateAssemblyClock(at UsagePoint, host uuid.UUID, active map[uuid.UUID]Installation, partEvents map[installationPartDay][]UsagePoint) error {
+	if at.Time == "" {
+		return nil
+	}
+	for ; host != uuid.Nil; host = active[host].HostID {
+		for _, event := range partEvents[installationPartDay{host, at.Date}] {
+			first, second := event, at
+			if first.Order > second.Order {
+				first, second = second, first
+			}
+			if err := validateClock(&first, second); err != nil {
+				return fmt.Errorf("%w: local times disagree with the assembly's installation event order", ErrInstallationInput)
+			}
 		}
 	}
 	return nil

@@ -6,10 +6,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 )
@@ -69,4 +71,85 @@ func TestGarageInstallationsRESTAndOAuth(t *testing.T) {
 	foreign, err := o.a.repos.Groups.GroupCreate(t.Context(), "Other fitment collection", o.uid)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusNotFound, read(foreign.ID).Code)
+}
+
+func TestGarageSaleConfirmationsMCPAndCodeMode(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	browser := newMCPBrowser(t, o.r)
+	writer := browser.tokens(browser.consent(o.token, oauth.ScopeInventoryWrite)).AccessToken
+	foreign, err := o.a.repos.Groups.GroupCreate(t.Context(), "Separate Garage fixtures", uuid.Nil)
+	require.NoError(t, err)
+	foreignItem, err := o.a.repos.Entities.Create(t.Context(), foreign.ID, repo.EntityCreate{Name: "Foreign component", Quantity: 1})
+	require.NoError(t, err)
+	for _, mode := range []string{"direct", "code mode"} {
+		t.Run(mode, func(t *testing.T) {
+			checkMCPSaleConfirmations(t, o, writer, foreignItem.ID, mode == "code mode")
+		})
+	}
+}
+
+func checkMCPSaleConfirmations(t *testing.T, o *mcpOwner, writer string, foreign uuid.UUID, codeMode bool) {
+	t.Helper()
+	const (
+		tool     = "items_update"
+		includes = "garageSaleIncludes"
+		keeps    = "garageSaleKeeps"
+		soldDate = "2025-12-20"
+	)
+	host := o.create("items_create", map[string]any{"name": "Vehicle sale check"})
+	fitted := o.create("items_create", map[string]any{"name": "Fitted accessory"})
+	kept := o.create("items_create", map[string]any{"name": "Spare key in storage"})
+	sc := services.Context{Context: t.Context(), GID: o.gid, UID: o.uid}
+	component, err := o.a.services.Garage.SaveComponent(sc, kept, repo.ComponentInput{ServiceCommand: repo.ServiceCommand{RequestKey: "designate-" + host.String()},
+		DesignatedHostID: &host, Kind: "key", Origin: garage.OriginUnknown, Confidence: "unknown"}, time.Now())
+	require.NoError(t, err)
+	var fit repo.InstallationActionView
+	logged := o.ok(changeInstallationsTool, map[string]any{"command": repo.InstallationCommandInput{RequestKey: "fit-" + host.String(),
+		Changes: []repo.InstallationChangeInput{{Kind: garage.FitPart, PartID: fitted, HostID: &host, At: garage.UsagePoint{Date: "2025-12-08", Order: 1}}}}})
+	require.NoError(t, json.Unmarshal([]byte(logged), &fit))
+	require.Len(t, fit.Changes, 1)
+
+	call := func(id uuid.UUID, installed []repo.RetainedInstallation, kept []repo.RetainedComponent) (string, bool) {
+		t.Helper()
+		args := map[string]any{"id": id, "soldDate": soldDate}
+		if installed != nil {
+			args[includes] = installed
+		}
+		if kept != nil {
+			args[keeps] = kept
+		}
+		if !codeMode {
+			return o.callAs(writer, tool, args)
+		}
+		encoded, err := json.Marshal(args)
+		require.NoError(t, err)
+		return o.callAs(writer, garageCodeWrite, map[string]any{"code": fmt.Sprintf("return call('%s', %s);", tool, encoded)})
+	}
+	installed := []repo.RetainedInstallation{{ID: fit.Changes[0].ID, Revision: fit.Changes[0].Revision}}
+	keptParts := []repo.RetainedComponent{{PartID: kept, Revision: component.Revision}}
+
+	for _, attempt := range []struct {
+		installed []repo.RetainedInstallation
+		kept      []repo.RetainedComponent
+	}{
+		{nil, keptParts}, {installed, nil},
+		{[]repo.RetainedInstallation{{ID: installed[0].ID, Revision: installed[0].Revision + 1}}, keptParts},
+		{installed, []repo.RetainedComponent{{PartID: kept, Revision: component.Revision + 1}}},
+		{installed, []repo.RetainedComponent{{PartID: foreign, Revision: component.Revision}}},
+	} {
+		out, failed := call(host, attempt.installed, attempt.kept)
+		require.True(t, failed, out)
+		require.Contains(t, out, repo.ErrPartsSale.Error())
+	}
+	out, failed := call(foreign, installed, keptParts)
+	require.True(t, failed, out)
+	state, err := o.a.repos.Entities.GetOneByGroup(sc, o.gid, host)
+	require.NoError(t, err)
+	require.True(t, state.SoldDate.Time().IsZero())
+	out, failed = call(host, installed, keptParts)
+	require.False(t, failed, out)
+	state, err = o.a.repos.Entities.GetOneByGroup(sc, o.gid, host)
+	require.NoError(t, err)
+	require.Equal(t, soldDate, state.SoldDate.String())
 }

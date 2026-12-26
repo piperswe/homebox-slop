@@ -233,62 +233,66 @@ test("fits an inventory part and undoes the fit from the Garage component panel"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
-test("finds an installed service target and removal on the second history page", async ({ page, request }) => {
-  const { session, headers } = await serviceSession(request);
-  const host = await serviceFixtureItem(request, headers, "Paged service vehicle");
-  const created = await request.post("/api/v1/entities", {
-    headers,
-    data: { name: "Later-page fitted component", quantity: 1 },
-  });
-  expect(created.ok(), await created.text()).toBeTruthy();
-  const part = await created.json();
-  const fit = await request.post("/api/v1/garage/installations", {
-    headers,
-    data: {
-      requestKey: crypto.randomUUID(),
-      changes: [{ kind: "fit", partId: part.id, hostId: host.id, at: { date: "2025-12-01", order: 1 } }],
-    },
-  });
-  expect(fit.ok(), await fit.text()).toBeTruthy();
-  const installation = (await fit.json()).changes[0];
-  await setSessionCookies(page, session);
-  await page.goto(`/garage/${host.id}`);
-  await expect(page.getByRole("link", { name: "Later-page fitted component" })).toBeVisible();
-  await page.getByRole("button", { name: "Log service visit" }).click();
-  await page.getByRole("button", { name: "Detailed mode" }).click();
-  await page.getByRole("button", { name: "Add operation" }).click();
-  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+test.describe("installation pagination", () => {
+  test.use({ serviceWorkers: "block" });
 
-  const cursor = crypto.randomUUID();
-  const closed = Array.from({ length: 30 }, () => ({
-    ...installation,
-    id: crypto.randomUUID(),
-    end: { date: "2025-12-02", order: 1 },
-  }));
-  let requests = 0;
-  await page.route(
-    url => url.pathname === `/api/v1/entities/${host.id}/installations`,
-    async route => {
-      requests++;
-      await route.fulfill({
-        json:
-          new URL(route.request().url()).searchParams.get("cursor") === cursor
-            ? { installations: [installation] }
-            : { installations: closed, nextCursor: cursor },
-      });
-    }
-  );
-  await page.getByText("Parts and supplies", { exact: true }).click();
-  const target = page.getByRole("combobox", { name: "Installed part serviced", exact: true });
-  await target.selectOption(installation.id);
-  await page.getByRole("button", { name: "Add fitment change" }).click();
-  await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("remove");
-  await page.getByRole("combobox", { name: "Part", exact: true }).selectOption(installation.id);
-  const inventory = page.waitForResponse(response => new URL(response.url()).searchParams.get("q") === "No matches");
-  await page.getByLabel("Search inventory", { exact: true }).fill("No matches");
-  await inventory;
-  await expect(target).toHaveValue(installation.id);
-  expect(requests).toBe(2);
+  test("finds an installed service target and removal on the second history page", async ({ page, request }) => {
+    const { session, headers } = await serviceSession(request);
+    const host = await serviceFixtureItem(request, headers, "Paged service vehicle");
+    const created = await request.post("/api/v1/entities", {
+      headers,
+      data: { name: "Later-page fitted component", quantity: 1 },
+    });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const part = await created.json();
+    const fit = await request.post("/api/v1/garage/installations", {
+      headers,
+      data: {
+        requestKey: crypto.randomUUID(),
+        changes: [{ kind: "fit", partId: part.id, hostId: host.id, at: { date: "2025-12-01", order: 1 } }],
+      },
+    });
+    expect(fit.ok(), await fit.text()).toBeTruthy();
+    const installation = (await fit.json()).changes[0];
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${host.id}`);
+    await expect(page.getByRole("link", { name: "Later-page fitted component" })).toBeVisible();
+    await page.getByRole("button", { name: "Log service visit" }).click();
+    await page.getByRole("button", { name: "Detailed mode" }).click();
+    await page.getByRole("button", { name: "Add operation" }).click();
+    await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+
+    const cursor = crypto.randomUUID();
+    const closed = Array.from({ length: 30 }, () => ({
+      ...installation,
+      id: crypto.randomUUID(),
+      end: { date: "2025-12-02", order: 1 },
+    }));
+    let requests = 0;
+    await page.route(
+      url => url.pathname === `/api/v1/entities/${host.id}/installations`,
+      async route => {
+        requests++;
+        await route.fulfill({
+          json:
+            new URL(route.request().url()).searchParams.get("cursor") === cursor
+              ? { installations: [installation] }
+              : { installations: closed, nextCursor: cursor },
+        });
+      }
+    );
+    await page.getByText("Parts and supplies", { exact: true }).click();
+    const target = page.getByRole("combobox", { name: "Installed part serviced", exact: true });
+    await target.selectOption(installation.id);
+    await page.getByRole("button", { name: "Add fitment change" }).click();
+    await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("remove");
+    await page.getByRole("combobox", { name: "Part", exact: true }).selectOption(installation.id);
+    const inventory = page.waitForResponse(response => new URL(response.url()).searchParams.get("q") === "No matches");
+    await page.getByLabel("Search inventory", { exact: true }).fill("No matches");
+    await inventory;
+    await expect(target).toHaveValue(installation.id);
+    expect(requests).toBe(2);
+  });
 });
 
 test("records and corrects a fit with a confirmed host reading and adapter", async ({ page, request }) => {
@@ -353,6 +357,79 @@ test("records and corrects a fit with a confirmed host reading and adapter", asy
       startReadings: [{ meterId: meter, readingId: reading }],
     },
   ]);
+});
+
+test("attributes backdated work to a transferred part on the original host", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request);
+  const host = await serviceFixtureItem(request, headers, "Original host");
+  const destination = await serviceFixtureItem(request, headers, "Transfer destination");
+  const addPart = async (name: string) => {
+    const result = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1 } });
+    expect(result.ok(), await result.text()).toBeTruthy();
+    return (await result.json()).id as string;
+  };
+  const part = await addPart("Transferred amplifier");
+  const voided = await addPart("Mistaken component");
+  const change = async (body: object) => {
+    const result = await request.post("/api/v1/garage/installations", {
+      headers,
+      data: { requestKey: crypto.randomUUID(), ...body },
+    });
+    expect(result.ok(), await result.text()).toBeTruthy();
+    return result.json();
+  };
+  const fitDay = { date: "2025-12-01", order: 1 };
+  const fit = await change({ changes: [{ kind: "fit", partId: part, hostId: host.id, at: fitDay }] });
+  const previous = fit.changes[0];
+  await change({
+    changes: [
+      {
+        kind: "transfer",
+        partId: part,
+        hostId: destination.id,
+        installationId: previous.id,
+        expectedRevision: previous.revision,
+        at: { date: "2025-12-10", order: 1 },
+      },
+    ],
+  });
+  const wrongHost = await change({ changes: [{ kind: "fit", partId: host.id, hostId: destination.id, at: fitDay }] });
+  const mistake = await change({ changes: [{ kind: "fit", partId: voided, hostId: host.id, at: fitDay }] });
+  await change({ undoOfId: mistake.id, reason: "Part never mounted" });
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${host.id}`);
+  await page.getByRole("button", { name: "Log service visit" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Amplifier inspection before transfer");
+  await page.getByRole("button", { name: "Detailed mode" }).click();
+  await page.getByRole("button", { name: "Add operation" }).click();
+  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+  const day = page.getByLabel("Completed date", { exact: true });
+  await day.fill("2025-12-05");
+  await page.getByText("Parts and supplies", { exact: true }).click();
+  const target = page.getByRole("combobox", { name: "Installed part serviced", exact: true });
+  await target.selectOption(previous.id);
+  await expect(target.locator(`option[value="${wrongHost.changes[0].id}"]`)).toHaveCount(0);
+  await expect(target.locator(`option[value="${mistake.changes[0].id}"]`)).toHaveCount(0);
+  await day.fill("2025-12-11");
+  await expect(
+    page.getByText("This part was not installed in the selected position on the service date.")
+  ).toBeVisible();
+  await day.fill("2025-12-10");
+  await expect(
+    page.getByText("This part was not installed in the selected position on the service date.")
+  ).toBeHidden();
+  await expect(target).toHaveValue(previous.id);
+  await page.getByRole("button", { name: "Add fitment change" }).click();
+  await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("remove");
+  await expect(page.getByRole("combobox", { name: "Part", exact: true }).locator("option")).toHaveCount(1);
+  await page.getByRole("button", { name: "Remove fitment change" }).click();
+  const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
+  await page.getByRole("button", { name: "Preview effects" }).click();
+  expect((await preview).ok()).toBeTruthy();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(target).toHaveCount(0);
+  await expect(page.getByText("Amplifier inspection before transfer", { exact: true })).toHaveCount(0);
 });
 
 test("logs a detailed visit on a phone and opens the same visit from Maintenance", async ({ page, request }) => {

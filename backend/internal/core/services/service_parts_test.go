@@ -39,8 +39,114 @@ func TestGaragePartsDatabaseParity(t *testing.T) {
 			checkInstallDuringService(t, f, sc, host, supply)
 			checkRoleAndSaleReview(t, f, sc)
 			checkSupplyHistoryRace(t, f, sc, host)
+			checkStockDateCorrections(t, f, sc, host)
+			checkReconcileStockDate(t, f, sc, host)
 		})
 	}
+}
+
+func checkReconcileStockDate(t *testing.T, f garageFixture, sc Context, host repo.EntityOut) {
+	t.Helper()
+	g := f.svc.Garage
+	supply := newGaragePartItem(t, f, sc, "Supply with reported use", 2)
+	line := serviceLine("engine_oil.replace", nil)
+	line.Stock = &[]repo.ServiceStockUse{{ItemID: supply.ID, Quantity: "1"}}
+	const from = "2025-02-18"
+	record := repo.HistoricalServiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: "reported-stock-use"},
+		Title: "Reported use", HistoricalDate: garage.HistoricalDate{Precision: "range", DateFrom: from, DateTo: "2025-02-25"},
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Confidence: testServiceReported,
+		Provenance: "invoice", Lines: []repo.ServiceLineInput{line}}
+	stored, err := g.SaveHistoricalService(sc, host.ID, uuid.Nil, record, usageTestNow)
+	require.NoError(t, err)
+	item, err := f.repos.Entities.GetOneByGroup(sc, sc.GID, supply.ID)
+	require.NoError(t, err)
+	update, err := item.AsUpdate()
+	require.NoError(t, err)
+	update.SoldDate = types.DateFromString("2025-02-20")
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
+	require.NoError(t, err)
+
+	record.ServiceCommand = repo.ServiceCommand{RequestKey: "move-reported-stock-use", ExpectedRevision: stored.Revision}
+	record.DateFrom = "2025-02-21"
+	record.Lines[0].LineID, record.Lines[0].Stock = &stored.Lines[0].ID, nil
+	_, err = g.SaveHistoricalService(sc, host.ID, stored.ID, record, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	reconcile := repo.ReconcileServiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: "reconcile-stock-after-sale", ExpectedRevision: stored.Revision}, Date: "2025-02-21"}
+	_, err = g.ReconcileHistoricalService(sc, host.ID, stored.ID, reconcile, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	unchanged, err := g.HistoricalService(sc, host.ID, stored.ID)
+	require.NoError(t, err)
+	require.Nil(t, unchanged.ReconciledVisitID)
+	require.Equal(t, from, unchanged.DateFrom)
+	reconcile.RequestKey, reconcile.Date = "reconcile-stock-before-sale", "2025-02-19"
+	visit, err := g.ReconcileHistoricalService(sc, host.ID, stored.ID, reconcile, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, stored.Lines[0].Stock, visit.Lines[0].Stock)
+	checkGarageStockBalance(t, f, sc, supply.ID, 1)
+}
+
+func checkStockDateCorrections(t *testing.T, f garageFixture, sc Context, host repo.EntityOut) {
+	t.Helper()
+	g := f.svc.Garage
+	supply := newGaragePartItem(t, f, sc, "Supply sold after its first use", 2)
+	line := serviceLine("engine_oil.replace", nil)
+	uses := []repo.ServiceStockUse{{ItemID: supply.ID, Quantity: "1"}}
+	line.Stock = &uses
+	in := repo.ServiceVisitInput{ServiceCommand: repo.ServiceCommand{RequestKey: "first-dated-stock-use"},
+		Title: "First stock use", Date: "2025-02-18", ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown},
+		Lines: []repo.ServiceLineInput{line}}
+	before, err := g.SaveServiceVisit(sc, host.ID, uuid.Nil, in, false, usageTestNow)
+	require.NoError(t, err)
+	storedSupply, err := f.repos.Entities.GetOneByGroup(sc, sc.GID, supply.ID)
+	require.NoError(t, err)
+	update, err := storedSupply.AsUpdate()
+	require.NoError(t, err)
+	update.SoldDate = types.DateFromString("2025-02-20")
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
+	require.NoError(t, err)
+
+	in.Date = "2025-02-21"
+	in.ExpectedRevision = before.Revision
+	in.Lines[0].LineID = &before.Lines[0].ID
+	for _, stock := range []*[]repo.ServiceStockUse{nil, &uses} {
+		in.RequestKey = uuid.NewString()
+		in.Lines[0].Stock = stock
+		for _, preview := range []bool{true, false} {
+			_, err := g.SaveServiceVisit(sc, host.ID, before.ID, in, preview, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrStockConflict)
+		}
+	}
+	checkGarageStockBalance(t, f, sc, supply.ID, 1)
+	stored, err := g.ServiceVisit(sc, host.ID, before.ID)
+	require.NoError(t, err)
+	require.Equal(t, before.Revision, stored.Revision)
+	require.Equal(t, before.Date, stored.Date)
+
+	in.Date, in.RequestKey = "2025-02-17", "correct-stock-use-day"
+	_, err = g.SaveServiceVisit(sc, host.ID, before.ID, in, true, usageTestNow)
+	require.NoError(t, err)
+	corrected, err := g.SaveServiceVisit(sc, host.ID, before.ID, in, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, in.Date, corrected.Date)
+	checkGarageStockBalance(t, f, sc, supply.ID, 1)
+
+	update.Archived = true
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
+	require.NoError(t, err)
+	in.RequestKey, in.ExpectedRevision, in.Title = "edit-old-stock-note", corrected.Revision, "Clarify earlier work"
+	edited, err := g.SaveServiceVisit(sc, host.ID, before.ID, in, false, usageTestNow)
+	require.NoError(t, err)
+	in.RequestKey, in.ExpectedRevision, in.Date = "undo-old-stock-use", edited.Revision, "2025-02-21"
+	in.Lines[0].Stock = &[]repo.ServiceStockUse{}
+	_, err = g.SaveServiceVisit(sc, host.ID, before.ID, in, true, usageTestNow)
+	require.NoError(t, err)
+	checkGarageStockBalance(t, f, sc, supply.ID, 1)
+	_, err = g.SaveServiceVisit(sc, host.ID, before.ID, in, false, usageTestNow)
+	require.NoError(t, err)
+	checkGarageStockBalance(t, f, sc, supply.ID, 2)
+	ledger, err := f.client.GarageStockMovement.Query().Where(garagestockmovement.ItemID(supply.ID)).Count(sc)
+	require.NoError(t, err)
+	require.Equal(t, 2, ledger)
 }
 
 func checkSupplyHistoryExclusivity(t *testing.T, f garageFixture, sc Context, host repo.EntityOut) {

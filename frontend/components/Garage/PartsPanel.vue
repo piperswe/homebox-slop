@@ -20,6 +20,7 @@
   const api = useUserApi();
   const entries = ref<InstallationView[]>([]);
   const components = ref<ComponentView[]>([]);
+  const componentProfilesLoaded = ref(false);
   const cursor = ref<string | null>(null);
   const canWrite = ref(false);
   const error = ref("");
@@ -43,13 +44,30 @@
     return tenant.value === group && session.value === user && props.itemId === item && !readOnly.value;
   }
 
+  async function loadComponentProfiles(group: string, user: string, item: string, signal?: AbortSignal) {
+    const results: ComponentView[] = [];
+    let next: string | null | undefined;
+    do {
+      const result = await api.garage.components(group, item, next, signal);
+      if (signal?.aborted || !stillCurrent(group, user, item)) return;
+      if (result.error) {
+        error.value = t("garage_parts.load_error");
+        return;
+      }
+      results.push(...result.data.components);
+      next = result.data.nextCursor;
+    } while (next);
+    components.value = results;
+    componentProfilesLoaded.value = true;
+  }
+
   async function load(next?: string | null, signal?: AbortSignal) {
     const [group, user, item] = [tenant.value, session.value, props.itemId];
     if (!group || !user || readOnly.value) return;
     loading.value = true;
-    const [response, profiles] = await Promise.all([
+    const [response] = await Promise.all([
       api.garage.installations(group, item, next, signal),
-      next ? null : api.garage.components(group, item, undefined, signal),
+      next ? null : loadComponentProfiles(group, user, item, signal),
     ]);
     if (signal?.aborted || !stillCurrent(group, user, item)) return;
     loading.value = false;
@@ -59,7 +77,6 @@
     }
     entries.value = next ? [...entries.value, ...response.data.installations] : response.data.installations;
     cursor.value = response.data.nextCursor ?? null;
-    if (profiles && !profiles.error) components.value = profiles.data.components;
   }
 
   watch(
@@ -67,6 +84,7 @@
     async ([group, user, item, offline], _, cleanup) => {
       entries.value = [];
       components.value = [];
+      componentProfilesLoaded.value = false;
       cursor.value = null;
       canWrite.value = false;
       draft.value = undefined;
@@ -438,7 +456,7 @@
       :tenant="tenant"
       :item-id="itemId"
       :component="components.find(part => part.partId === itemId)"
-      :can-write="canWrite"
+      :can-write="canWrite && componentProfilesLoaded"
       :mounted-history="entries.some(row => row.partId === itemId && !row.voided)"
       @saved="load()"
     />

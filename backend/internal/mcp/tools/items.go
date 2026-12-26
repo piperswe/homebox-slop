@@ -204,11 +204,8 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"soldTo":                             propStr(""),
 				"soldPrice":                          propNum(""),
 				"soldNotes":                          propStr(""),
-				"garageSaleIncludes": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
-					"id": propSafeID("Retained installation ID"), "revision": propInt("Current revision", intPtr(1), nil),
-				}, "id", "revision")},
-				"importRef": propStr("Optional stable import/idempotency reference"),
-				keyTagIDs:   propStrArray("Tag UUIDs", 0),
+				"importRef":                          propStr("Optional stable import/idempotency reference"),
+				keyTagIDs:                            propStrArray("Tag UUIDs", 0),
 				"fields": map[string]any{
 					"type":   schemaTypeArray,
 					keyItems: map[string]any{"type": schemaTypeObject},
@@ -255,10 +252,16 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"soldTo":                             propStr(""),
 				"soldPrice":                          propNum(""),
 				"soldNotes":                          propStr(""),
-				keyParentID:                          propSafeID(""),
-				keyLocationID:                        propSafeID(""),
-				keyEntityTypeID:                      propSafeID(""),
-				keyTagIDs:                            propStrArray("Tag UUIDs", 0),
+				"garageSaleIncludes": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
+					"id": propSafeID("Installation included in the sale"), "revision": propInt("Current installation revision", intPtr(1), nil),
+				}, "id", "revision")},
+				"garageSaleKeeps": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
+					"partId": propSafeID("Registered component kept outside the sale"), "revision": propInt("Current component revision", intPtr(1), nil),
+				}, "partId", "revision")},
+				keyParentID:     propSafeID(""),
+				keyLocationID:   propSafeID(""),
+				keyEntityTypeID: propSafeID(""),
+				keyTagIDs:       propStrArray("Tag UUIDs", 0),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -284,12 +287,6 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				delete(clean, keyIfUpdatedAt)
 				if err := applyItemUpdate(clean, existing, &upd); err != nil {
 					return nil, err
-				}
-				if _, exists := args["garageSaleIncludes"]; exists {
-					upd.GarageSaleIncludes, err = decodeUsagePayload[[]repo.RetainedInstallation](args, "garageSaleIncludes")
-					if err != nil {
-						return nil, err
-					}
 				}
 				return env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
 			},
