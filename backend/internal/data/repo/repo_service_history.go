@@ -39,14 +39,15 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	if err := validateHistorical(in, today, g.Currency); err != nil {
 		return uuid.Nil, err
 	}
-	if in.DateFrom != "" && garage.HasInventoryDate(item.SoldDate) && in.DateFrom > types.DateFromDBTime(item.SoldDate).String() {
-		return uuid.Nil, fmt.Errorf("%w: the reported work follows the item's sale date", garage.ErrServiceInput)
-	}
-
 	old, err := existingHistorical(ctx, tx.Client(), gid, itemID, id, in.ExpectedRevision)
 	if err != nil {
 		return uuid.Nil, err
 	}
+	dateChanged := old == nil || old.Precision != in.Precision || old.DateFrom != in.DateFrom || old.DateTo != in.DateTo
+	if dateChanged && in.DateFrom != "" && garage.HasInventoryDate(item.SoldDate) && in.DateFrom > types.DateFromDBTime(item.SoldDate).String() {
+		return uuid.Nil, fmt.Errorf("%w: the reported work follows the item's sale date", garage.ErrServiceInput)
+	}
+
 	var oldID *uuid.UUID
 	var oldName string
 	if old != nil {

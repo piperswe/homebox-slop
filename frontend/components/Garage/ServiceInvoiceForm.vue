@@ -1,7 +1,14 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
-  import { decimalAmount, minorUnits } from "~/lib/garage-service";
+  import {
+    decimalAmount,
+    minorUnits,
+    serviceLineDrafts,
+    serviceLinePayloads,
+    type ServiceLineDraft,
+  } from "~/lib/garage-service";
   import type {
     EntitySummary,
     EvidenceLink,
@@ -42,11 +49,30 @@
   const error = ref("");
   const busy = ref(false);
 
-  type Allocation = { item: string; title: string; day: string; payer: string; amount: string; visit?: ServiceVisit };
-  const blank = (item = ""): Allocation => ({ item, title: "", day: props.today, payer: "current_owner", amount: "" });
+  type Allocation = {
+    key: string;
+    item: string;
+    title: string;
+    day: string;
+    payer: string;
+    amount: string;
+    lines: ServiceLineDraft[];
+    visit?: ServiceVisit;
+  };
+  const blank = (item = ""): Allocation => ({
+    key: crypto.randomUUID(),
+    item,
+    title: "",
+    day: props.today,
+    payer: "current_owner",
+    amount: "",
+    lines: [],
+  });
   const allocations = ref<Allocation[]>(
     props.invoice?.visits.map(visit => ({
+      key: visit.id,
       item: visit.itemId,
+      lines: serviceLineDrafts(visit.lines, visit.currencyExponent),
       title: visit.title,
       day: String(visit.date),
       payer: visit.payer,
@@ -58,7 +84,10 @@
   watch(search, () => void searchItems(), { immediate: true });
   async function searchItems() {
     const query = search.value;
-    const response = await api.items.getAll({ q: query || undefined, pageSize: 40, isLocation: false, live: 1 });
+    const response = await api.items.getAll(
+      { ...(query ? { q: query } : {}), pageSize: 40, isLocation: false, live: 1 },
+      props.groupId
+    );
     if (!current.value || search.value !== query || response.error) return;
     items.value = response.data.items.filter(item => item.quantity === 1 && !item.archived);
     for (const item of items.value) itemNames.value[item.id] = item.name;
@@ -66,7 +95,7 @@
 
   onMounted(async () => {
     const ids = [...new Set(allocations.value.map(row => row.item).filter(Boolean))];
-    const result = await Promise.all(ids.map(async id => [id, await api.items.getLive(id)] as const));
+    const result = await Promise.all(ids.map(async id => [id, await api.items.getLive(id, props.groupId)] as const));
     if (!current.value) return;
     for (const [id, response] of result) if (!response.error) itemNames.value[id] = response.data.name;
   });
@@ -81,6 +110,19 @@
       return "";
     }
   });
+
+  async function changeItem(row: Allocation, select: HTMLSelectElement) {
+    const item = select.value;
+    const previous = row.item;
+    select.value = previous;
+    if (!current.value || previous === item) return;
+    if (row.lines.length) {
+      const answer = await confirm.open(t("service_log.change_allocation_item"));
+      if (answer.isCanceled || !current.value || row.item !== previous) return;
+    }
+    row.lines = [];
+    row.item = item;
+  }
 
   async function save() {
     if (!current.value || busy.value) return;
@@ -105,7 +147,7 @@
           requestKey: key.value,
           expectedRevision: row.visit?.revision ?? 0,
           notes: row.visit?.notes ?? "",
-          lines: row.visit?.lines.map(line => ({ ...line, lineId: line.id })) ?? [],
+          lines: serviceLinePayloads(row.lines, props.exponent, t("service_log.operation_required")),
           evidence: row.visit?.evidence ?? [],
           invoiceNumber: number.value,
           confirmLegacyDate: false,
@@ -199,15 +241,20 @@
             type="search"
         /></label>
       </div>
-      <fieldset v-for="(row, i) in allocations" :key="i" class="grid min-w-0 gap-3 rounded border p-3 sm:grid-cols-2">
+      <fieldset
+        v-for="(row, i) in allocations"
+        :key="row.key"
+        class="grid min-w-0 gap-3 rounded border p-3 sm:grid-cols-2"
+      >
         <legend class="px-1">{{ t("service_log.allocation", { number: i + 1 }) }}</legend>
         <label class="grid min-w-0 gap-1"
           >{{ t("service_log.item") }}
           <select
-            v-model="row.item"
+            :value="row.item"
             class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
             required
             :disabled="!!invoice"
+            @change="changeItem(row, $event.target as HTMLSelectElement)"
           >
             <option value="">{{ t("service_log.choose") }}</option>
             <option v-if="row.item && !items.some(item => item.id === row.item)" :value="row.item">
@@ -249,6 +296,15 @@
             </option>
           </select>
         </label>
+        <ServiceOperationEditor
+          v-if="row.item"
+          :key="row.item"
+          v-model="row.lines"
+          :item-id="row.item"
+          :group-id="groupId"
+          price-lines
+          class="sm:col-span-2"
+        />
         <Button
           v-if="!invoice && allocations.length > 2"
           type="button"

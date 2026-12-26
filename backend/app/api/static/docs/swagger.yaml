@@ -5976,6 +5976,14 @@ paths:
         type: string
         x-nullable: true
         x-omitempty: true
+      - description: |-
+          LocalDate lets browser clients filter date-only entries on their own day
+          when the collection calendar is disabled.
+        in: query
+        name: localDate
+        type: string
+        x-nullable: true
+        x-omitempty: true
       - in: query
         name: mileageMax
         type: string
@@ -7968,6 +7976,14 @@ paths:
         x-omitempty: true
       - in: query
         name: dateTo
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - description: |-
+          LocalDate lets browser clients filter date-only entries on their own day
+          when the collection calendar is disabled.
+        in: query
+        name: localDate
         type: string
         x-nullable: true
         x-omitempty: true

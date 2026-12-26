@@ -8,6 +8,7 @@ import type {
 
 export interface MaintenanceFilters {
   status?: MaintenanceFilterStatus;
+  localDate?: string;
   operation?: string;
   providerId?: string;
   dateFrom?: string;

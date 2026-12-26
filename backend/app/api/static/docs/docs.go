@@ -1521,6 +1521,14 @@ const docTemplate = `{
                         "type": "string",
                         "x-nullable": true,
                         "x-omitempty": true,
+                        "description": "LocalDate lets browser clients filter date-only entries on their own day\nwhen the collection calendar is disabled.",
+                        "name": "localDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
                         "name": "mileageMax",
                         "in": "query"
                     },
@@ -4571,6 +4579,14 @@ const docTemplate = `{
                         "x-nullable": true,
                         "x-omitempty": true,
                         "name": "dateTo",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "description": "LocalDate lets browser clients filter date-only entries on their own day\nwhen the collection calendar is disabled.",
+                        "name": "localDate",
                         "in": "query"
                     },
                     {

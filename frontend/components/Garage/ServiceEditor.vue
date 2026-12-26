@@ -1,16 +1,20 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
-  import { decimalAmount, historicalBounds, minorUnits } from "~/lib/garage-service";
+  import {
+    decimalAmount,
+    historicalBounds,
+    minorUnits,
+    serviceLineDrafts,
+    serviceLinePayloads,
+  } from "~/lib/garage-service";
   import type {
     EvidenceLink,
-    GarageOperationDefinition,
-    GarageServiceAnswer,
     HistoricalService,
     ItemAttachment,
     MaintenanceEntryWithDetails,
     MeterSummary,
-    ServiceLineInput,
     ServiceOperation,
     ServiceProvider,
     ServiceRole,
@@ -36,7 +40,7 @@
     historical: boolean;
   }>();
   const emit = defineEmits<{ close: []; saved: [] }>();
-  const { t, te } = useI18n();
+  const { t } = useI18n();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const owner = session.value;
@@ -73,101 +77,17 @@
   const evidence = ref<EvidenceLink[]>(existing?.evidence?.map(link => ({ ...link })) ?? []);
   const attachmentId = ref("");
   const evidenceKind = ref("receipt");
-  const includeAll = ref(false);
   const error = ref("");
   const busy = ref(false);
   const preview = ref<ServiceVisit>();
   const key = ref(crypto.randomUUID());
 
-  type DraftLine = {
-    id: string;
-    savedId?: string;
-    suggested?: Record<string, GarageServiceAnswer>;
-    definition?: GarageOperationDefinition;
-    roleId: string;
-    answers: Record<string, GarageServiceAnswer>;
-    notes: string;
-    followUp: boolean;
-    amount: string;
-    parts: string;
-    labor: string;
-    discount: string;
-  };
-  const lines = ref<DraftLine[]>(
-    (existing?.lines ?? []).map(line => ({
-      id: line.id,
-      savedId: line.id,
-      definition: line.definition,
-      roleId: line.roleId ?? "",
-      answers: Object.fromEntries(Object.entries(line.answers ?? {}).map(([id, answer]) => [id, { ...answer }])),
-      notes: line.notes,
-      followUp: line.followUp,
-      amount:
-        line.partsMinor == null && line.laborMinor == null && line.discountMinor == null
-          ? decimalAmount(line.amountMinor, props.exponent)
-          : "",
-      parts: decimalAmount(line.partsMinor, props.exponent),
-      labor: decimalAmount(line.laborMinor, props.exponent),
-      discount: decimalAmount(line.discountMinor, props.exponent),
-    }))
-  );
+  const lines = ref(serviceLineDrafts(existing?.lines, props.exponent));
 
-  const catalog = computed(() => props.operations.filter(op => !op.retired && (includeAll.value || op.suggested)));
   const meter = computed(() => props.meters.find(m => m.id === meterId.value));
   const dateType = computed(() =>
     precision.value === "year" ? "text" : precision.value === "month" ? "month" : "date"
   );
-  const effects = computed(() => lines.value.flatMap(line => (line.definition ? [line.definition.effect] : [])));
-
-  function addLine() {
-    lines.value.push({
-      id: crypto.randomUUID(),
-      roleId: "",
-      answers: {},
-      notes: "",
-      followUp: false,
-      amount: "",
-      parts: "",
-      labor: "",
-      discount: "",
-    });
-  }
-
-  function moveLine(index: number, step: number) {
-    const entry = lines.value[index];
-    lines.value.splice(index, 1);
-    lines.value.splice(index + step, 0, entry!);
-  }
-
-  function selectOperation(line: DraftLine, key: string) {
-    line.savedId = undefined;
-    line.definition = props.operations.find(op => op.key === key);
-    line.roleId = "";
-    line.answers = {};
-  }
-
-  function catalogLabel(key: string, name: string) {
-    const label = `service_log.catalog.${key}`;
-    return te(label) ? t(label) : name;
-  }
-
-  async function suggestAnswers(line: DraftLine) {
-    const op = line.definition;
-    if (!op || !current.value) return;
-    const role = line.roleId;
-    const result = await api.garage.serviceAnswerSuggestion(
-      props.groupId,
-      props.itemId,
-      op.key,
-      op.revision,
-      role || undefined
-    );
-    if (!current.value || result.error || line.definition?.key !== op.key || line.roleId !== role) return;
-    line.suggested = result.data.answers;
-  }
-  function setAnswer(line: DraftLine, id: string, value: string, unit?: string) {
-    line.answers[id] = { value, unit };
-  }
 
   async function unlink(index: number) {
     const result = await useConfirm().open(t("service_log.unlink_confirm"));
@@ -179,23 +99,6 @@
       evidence.value.push({ attachmentId: attachmentId.value, kind: evidenceKind.value });
       attachmentId.value = "";
     }
-  }
-
-  function linePayload(line: DraftLine): ServiceLineInput {
-    if (!line.definition) throw new Error(t("service_log.operation_required"));
-    return {
-      lineId: line.savedId,
-      operationKey: line.definition.key,
-      operationRevision: line.definition.revision,
-      roleId: line.roleId || undefined,
-      answers: Object.fromEntries(Object.entries(line.answers).filter(([, answer]) => answer.value !== "")),
-      notes: line.notes,
-      followUp: line.followUp,
-      amountMinor: minorUnits(line.amount, props.exponent),
-      partsMinor: minorUnits(line.parts, props.exponent),
-      laborMinor: minorUnits(line.labor, props.exponent),
-      discountMinor: minorUnits(line.discount, props.exponent),
-    };
   }
 
   function readingPayload(): VisitReading | undefined {
@@ -236,7 +139,7 @@
         currency: total == null ? undefined : props.currency,
         totalMinor: total,
         providerId: providerId.value || undefined,
-        lines: lines.value.map(linePayload),
+        lines: serviceLinePayloads(lines.value, props.exponent, t("service_log.operation_required")),
         evidence: evidence.value,
       };
       const result = props.historical
@@ -511,166 +414,14 @@
             ><input v-model="preserveReading" type="checkbox" />{{ t("service_log.keep_reading") }}</label
           >
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h4 class="font-medium">{{ t("service_log.operations") }}</h4>
-          <label class="flex gap-2 text-sm"
-            ><input v-model="includeAll" type="checkbox" />{{ t("service_log.all_operations") }}</label
-          >
-        </div>
-        <fieldset v-for="(line, index) in lines" :key="line.id" class="min-w-0 space-y-3 rounded border p-3">
-          <legend class="px-1 text-sm">{{ t("service_log.line", { number: index + 1 }) }}</legend>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="grid min-w-0 gap-1"
-              >{{ t("service_log.operation") }}
-              <select
-                :value="line.definition?.key"
-                class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                required
-                @change="selectOperation(line, ($event.target as HTMLSelectElement).value)"
-              >
-                <option value="">{{ t("service_log.choose") }}</option>
-                <option
-                  v-if="line.definition && !catalog.some(op => op.key === line.definition?.key)"
-                  :value="line.definition.key"
-                >
-                  {{ catalogLabel(line.definition.key, line.definition.label) }}
-                </option>
-                <option v-for="operation in catalog" :key="operation.key" :value="operation.key">
-                  {{ catalogLabel(operation.key, operation.label) }}
-                </option>
-              </select>
-            </label>
-            <label v-if="line.definition" class="grid min-w-0 gap-1"
-              >{{ t("service_log.role") }}
-              <select
-                v-model="line.roleId"
-                class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                @change="
-                  line.savedId = undefined;
-                  line.suggested = undefined;
-                "
-              >
-                <option value="">{{ t("service_log.whole_item") }}</option>
-                <option
-                  v-for="role in roles.filter(
-                    r => r.component === line.definition?.component && (!r.retired || r.id === line.roleId)
-                  )"
-                  :key="role.id"
-                  :value="role.id"
-                >
-                  {{ role.name }}
-                </option>
-              </select>
-            </label>
-            <template v-for="field in line.definition?.fields" :key="field.id">
-              <label class="grid min-w-0 gap-1"
-                >{{ field.label }}
-                <select
-                  v-if="field.type === 'enum' || field.type === 'boolean'"
-                  :required="field.required ?? false"
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                  :value="line.answers[field.id]?.value ?? ''"
-                  @change="setAnswer(line, field.id, ($event.target as HTMLSelectElement).value)"
-                >
-                  <option value="">{{ t("service_log.unknown") }}</option>
-                  <option v-for="choice in field.choices ?? ['true', 'false']" :key="choice">{{ choice }}</option>
-                </select>
-                <input
-                  v-else
-                  :type="field.type === 'date' ? 'date' : 'text'"
-                  :inputmode="['integer', 'number'].includes(field.type) ? 'decimal' : 'text'"
-                  :required="field.required ?? false"
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                  :value="line.answers[field.id]?.value ?? ''"
-                  @input="
-                    setAnswer(
-                      line,
-                      field.id,
-                      ($event.target as HTMLInputElement).value,
-                      line.answers[field.id]?.unit ?? field.units?.[0]
-                    )
-                  "
-                />
-              </label>
-              <label v-if="field.units?.length" class="grid gap-1"
-                >{{ t("service_log.unit_for", { field: field.label }) }}
-                <select
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                  :value="line.answers[field.id]?.unit ?? field.units[0]"
-                  @change="
-                    setAnswer(
-                      line,
-                      field.id,
-                      line.answers[field.id]?.value ?? '',
-                      ($event.target as HTMLSelectElement).value
-                    )
-                  "
-                >
-                  <option v-for="unit in field.units" :key="unit">{{ unit }}</option>
-                </select>
-              </label>
-            </template>
-            <template v-if="costKind !== 'unknown'">
-              <label v-for="field in ['amount', 'parts', 'labor', 'discount'] as const" :key="field" class="grid gap-1"
-                >{{ t(`service_log.${field}`)
-                }}<input
-                  v-model="line[field]"
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                  inputmode="decimal"
-              /></label>
-            </template>
-          </div>
-
-          <div v-if="line.definition?.fields.length" class="space-y-2">
-            <Button type="button" size="sm" variant="outline" @click="suggestAnswers(line)">{{
-              t("service_log.suggest_answers")
-            }}</Button>
-            <p v-if="line.suggested && !Object.keys(line.suggested).length" class="text-sm">
-              {{ t("service_log.no_answers") }}
-            </p>
-            <ul v-else-if="line.suggested" class="space-y-1 text-sm">
-              <li v-for="(answer, id) in line.suggested" :key="id">
-                {{ line.definition.fields.find(field => field.id === id)?.label ?? id }}: {{ answer.value }}
-                {{ answer.unit }}
-              </li>
-            </ul>
-            <Button
-              v-if="line.suggested && Object.keys(line.suggested).length"
-              type="button"
-              size="sm"
-              variant="outline"
-              @click="line.answers = { ...line.suggested, ...line.answers }"
-              >{{ t("service_log.use_answers") }}</Button
-            >
-          </div>
-          <label class="grid gap-1"
-            >{{ t("service_log.line_notes")
-            }}<input
-              v-model="line.notes"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              maxlength="1500"
-          /></label>
-          <label class="flex items-center gap-2"
-            ><input v-model="line.followUp" type="checkbox" />{{ t("service_log.follow_up") }}</label
-          >
-          <div class="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" :disabled="index === 0" @click="moveLine(index, -1)">{{
-              t("service_log.move_up")
-            }}</Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              :disabled="index + 1 === lines.length"
-              @click="moveLine(index, 1)"
-              >{{ t("service_log.move_down") }}</Button
-            >
-            <Button type="button" variant="outline" size="sm" @click="lines.splice(index, 1)">{{
-              t("service_log.remove_line")
-            }}</Button>
-          </div>
-        </fieldset>
-        <Button type="button" variant="outline" @click="addLine">{{ t("service_log.add_line") }}</Button>
+        <ServiceOperationEditor
+          v-model="lines"
+          :group-id="groupId"
+          :item-id="itemId"
+          :price-lines="costKind !== 'unknown'"
+          :operations="operations"
+          :roles="roles"
+        />
         <div class="space-y-2">
           <h4 class="font-medium">{{ t("service_log.evidence") }}</h4>
           <ul v-if="evidence.length" class="space-y-2">
@@ -713,12 +464,9 @@
           </div>
         </div>
       </template>
-      <section v-if="effects.length || preview" class="space-y-1 rounded bg-muted p-3" aria-live="polite">
+      <section v-if="preview?.unallocatedMinor != null" class="space-y-1 rounded bg-muted p-3" aria-live="polite">
         <h4 class="font-medium">{{ t("service_log.effects") }}</h4>
-        <ul class="list-inside list-disc">
-          <li v-for="(effect, i) in effects" :key="i">{{ effect.replaceAll("_", " ") }}</li>
-        </ul>
-        <p v-if="preview?.unallocatedMinor != null">
+        <p>
           {{ t("service_log.unallocated", { amount: decimalAmount(preview.unallocatedMinor, exponent) }) }}
         </p>
       </section>

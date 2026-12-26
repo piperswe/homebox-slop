@@ -174,3 +174,31 @@ func TestMaintenanceNullCompletionRemainsScheduled(t *testing.T) {
 	require.Len(t, due, 1)
 	require.Equal(t, entry.ID, due[0].ID)
 }
+
+func TestLegacyMaintenanceUsesSuppliedBrowserDay(t *testing.T) {
+	ctx := t.Context()
+	g, err := tRepos.Groups.GroupCreate(ctx, "Legacy browser calendar", uuid.Nil)
+	require.NoError(t, err)
+	item, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Legacy local date", Quantity: 1})
+	require.NoError(t, err)
+	_, err = tRepos.MaintEntry.Create(ctx, g.ID, item.ID, MaintenanceEntryCreate{
+		Name: "Completed in Sydney", CompletedDate: types.DateFromString("2026-12-26"),
+	})
+	require.NoError(t, err)
+	utc := time.Date(2026, 12, 25, 21, 0, 0, 0, time.UTC)
+	filter := MaintenanceFilters{Status: MaintenanceFilterStatusCompleted, LocalDate: "2026-12-26"}
+	rows, err := tRepos.MaintEntry.listMaintenance(ctx, g.ID, &item.ID, filter, utc)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.Empty(t, rows[0].Today)
+	require.Equal(t, MaintenanceFilterStatusCompleted, rows[0].EffectiveStatus)
+
+	// Enabling the collection calendar makes browser time irrelevant.
+	_, err = tRepos.Groups.GroupUpdate(ctx, g.ID, GroupUpdate{
+		Name: g.Name, Currency: g.Currency, Garage: &GarageSettingsUpdate{Enabled: new(true), TimeZone: new("UTC")},
+	})
+	require.NoError(t, err)
+	rows, err = tRepos.MaintEntry.listMaintenance(ctx, g.ID, &item.ID, filter, utc)
+	require.NoError(t, err)
+	require.Empty(t, rows)
+}

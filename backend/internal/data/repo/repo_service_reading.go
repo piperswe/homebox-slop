@@ -20,9 +20,15 @@ func visitReading(ctx context.Context, r *GarageRepository, tx *ent.Tx, gid, ite
 		if in.MeterID != nil || in.Observation != nil {
 			return nil, garage.ErrServiceInput
 		}
-		_, err := tx.UsageReading.Query().Where(usagereading.ID(*in.ReadingID), usagereading.ObservedDate(date),
+		reading, err := tx.UsageReading.Query().Where(usagereading.ID(*in.ReadingID),
 			usagereading.HasMeterWith(usagemeter.EntityID(itemID), usagemeter.ModeEQ(usagemeter.ModeCounter))).Only(ctx)
-		return in.ReadingID, err
+		if err != nil {
+			return nil, err
+		}
+		if reading.ObservedDate != date {
+			return nil, fmt.Errorf("%w: the selected reading is on a different calendar day", ErrServiceReading)
+		}
+		return in.ReadingID, nil
 	}
 	if in.MeterID == nil || in.Observation == nil || in.Observation.At.Date != date || in.Observation.TripStart != nil || in.Observation.Transition != nil {
 		return nil, fmt.Errorf("%w: enter an observation on the visit date or select an existing reading", garage.ErrServiceInput)

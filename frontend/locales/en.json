@@ -3049,6 +3049,7 @@
         "find_item": "Find an item",
         "item": "Item",
         "allocation": "Allocation {number}",
+        "change_allocation_item": "Change this item and clear the operations entered for it?",
         "add_allocation": "Add item allocation",
         "invoice_total_required": "Enter the paid invoice total.",
         "delete_invoice": "Delete invoice and visits",
