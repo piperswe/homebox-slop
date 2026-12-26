@@ -1,0 +1,38 @@
+backend/internal/core/garage/service_intervals.go
+  s_74a3efa75254fd::t_9b4bcd3762750d 173
+backend/internal/core/garage/service_interval_usage.go
+  s_74a3efa75254fd::t_9b4bcd3762750d 92-110
+backend/internal/core/garage/service_interval_history.go
+  s_74a3efa75254fd::t_9b4bcd3762750d 132,134,146-147,151,169,172,175-177,179-183,188,194-197,199,205-248
+backend/internal/core/garage/service_condition.go
+  s_74a3efa75254fd::t_9b4bcd3762750d 76
+backend/internal/core/garage/service_interval_fixed.go
+  s_74a3efa75254fd::t_05381cbe4bcdef 218-219
+  s_74a3efa75254fd::t_9b4bcd3762750d 190,240
+docs/superpowers/plans/garage-m4-handoff.md
+  s_74a3efa75254fd::t_94fb09b70bb68b 17
+backend/internal/data/repo/repo_schedule_actions.go
+  s_74a3efa75254fd::t_94c33e391b6152 16,187-188,198-211,223
+backend/internal/core/garage/service_intervals_test.go
+  s_74a3efa75254fd::t_21dce9b423fe9f 206
+  s_74a3efa75254fd::t_1bd963ad01dc87 200-205,207-239
+backend/internal/core/services/service_schedules_test.go
+  s_74a3efa75254fd::t_d073927d94d39a 7,49,56-107
+  s_74a3efa75254fd::t_5daa301d2c27c9 108-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b9485922b319d5d898fe18f35d0e280b19812305",
+  "prompts": {},
+  "sessions": {
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
