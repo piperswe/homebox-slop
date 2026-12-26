@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -57,6 +58,8 @@ type Client struct {
 	Attachment *AttachmentClient
 	// AttachmentCleanupJob is the client for interacting with the AttachmentCleanupJob builders.
 	AttachmentCleanupJob *AttachmentCleanupJobClient
+	// AttachmentExportPin is the client for interacting with the AttachmentExportPin builders.
+	AttachmentExportPin *AttachmentExportPinClient
 	// AuthRoles is the client for interacting with the AuthRoles builders.
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
@@ -121,6 +124,7 @@ func (c *Client) init() {
 	c.APIKey = NewAPIKeyClient(c.config)
 	c.Attachment = NewAttachmentClient(c.config)
 	c.AttachmentCleanupJob = NewAttachmentCleanupJobClient(c.config)
+	c.AttachmentExportPin = NewAttachmentExportPinClient(c.config)
 	c.AuthRoles = NewAuthRolesClient(c.config)
 	c.AuthTokens = NewAuthTokensClient(c.config)
 	c.Entity = NewEntityClient(c.config)
@@ -241,6 +245,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		APIKey:               NewAPIKeyClient(cfg),
 		Attachment:           NewAttachmentClient(cfg),
 		AttachmentCleanupJob: NewAttachmentCleanupJobClient(cfg),
+		AttachmentExportPin:  NewAttachmentExportPinClient(cfg),
 		AuthRoles:            NewAuthRolesClient(cfg),
 		AuthTokens:           NewAuthTokensClient(cfg),
 		Entity:               NewEntityClient(cfg),
@@ -288,6 +293,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		APIKey:               NewAPIKeyClient(cfg),
 		Attachment:           NewAttachmentClient(cfg),
 		AttachmentCleanupJob: NewAttachmentCleanupJobClient(cfg),
+		AttachmentExportPin:  NewAttachmentExportPinClient(cfg),
 		AuthRoles:            NewAuthRolesClient(cfg),
 		AuthTokens:           NewAuthTokensClient(cfg),
 		Entity:               NewEntityClient(cfg),
@@ -342,13 +348,13 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AuthRoles, c.AuthTokens,
-		c.Entity, c.EntityField, c.EntityTemplate, c.EntityType, c.Export,
-		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCorrection, c.Group, c.GroupInvitationToken, c.LabelTemplate,
-		c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
-		c.PasswordResetTokens, c.Tag, c.TemplateField, c.User, c.UserGroup,
-		c.ValueSnapshot, c.VehicleProfile,
+		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
+		c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField, c.EntityTemplate,
+		c.EntityType, c.Export, c.FederatedCredential, c.FederatedToken,
+		c.GarageCommandReceipt, c.GarageCorrection, c.Group, c.GroupInvitationToken,
+		c.LabelTemplate, c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge,
+		c.PasskeyCredential, c.PasswordResetTokens, c.Tag, c.TemplateField, c.User,
+		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
 	}
@@ -358,13 +364,13 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AuthRoles, c.AuthTokens,
-		c.Entity, c.EntityField, c.EntityTemplate, c.EntityType, c.Export,
-		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCorrection, c.Group, c.GroupInvitationToken, c.LabelTemplate,
-		c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
-		c.PasswordResetTokens, c.Tag, c.TemplateField, c.User, c.UserGroup,
-		c.ValueSnapshot, c.VehicleProfile,
+		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
+		c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField, c.EntityTemplate,
+		c.EntityType, c.Export, c.FederatedCredential, c.FederatedToken,
+		c.GarageCommandReceipt, c.GarageCorrection, c.Group, c.GroupInvitationToken,
+		c.LabelTemplate, c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge,
+		c.PasskeyCredential, c.PasswordResetTokens, c.Tag, c.TemplateField, c.User,
+		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -379,6 +385,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Attachment.mutate(ctx, m)
 	case *AttachmentCleanupJobMutation:
 		return c.AttachmentCleanupJob.mutate(ctx, m)
+	case *AttachmentExportPinMutation:
+		return c.AttachmentExportPin.mutate(ctx, m)
 	case *AuthRolesMutation:
 		return c.AuthRoles.mutate(ctx, m)
 	case *AuthTokensMutation:
@@ -878,6 +886,139 @@ func (c *AttachmentCleanupJobClient) mutate(ctx context.Context, m *AttachmentCl
 		return (&AttachmentCleanupJobDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AttachmentCleanupJob mutation op: %q", m.Op())
+	}
+}
+
+// AttachmentExportPinClient is a client for the AttachmentExportPin schema.
+type AttachmentExportPinClient struct {
+	config
+}
+
+// NewAttachmentExportPinClient returns a client for the AttachmentExportPin from the given config.
+func NewAttachmentExportPinClient(c config) *AttachmentExportPinClient {
+	return &AttachmentExportPinClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `attachmentexportpin.Hooks(f(g(h())))`.
+func (c *AttachmentExportPinClient) Use(hooks ...Hook) {
+	c.hooks.AttachmentExportPin = append(c.hooks.AttachmentExportPin, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `attachmentexportpin.Intercept(f(g(h())))`.
+func (c *AttachmentExportPinClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AttachmentExportPin = append(c.inters.AttachmentExportPin, interceptors...)
+}
+
+// Create returns a builder for creating a AttachmentExportPin entity.
+func (c *AttachmentExportPinClient) Create() *AttachmentExportPinCreate {
+	mutation := newAttachmentExportPinMutation(c.config, OpCreate)
+	return &AttachmentExportPinCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AttachmentExportPin entities.
+func (c *AttachmentExportPinClient) CreateBulk(builders ...*AttachmentExportPinCreate) *AttachmentExportPinCreateBulk {
+	return &AttachmentExportPinCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AttachmentExportPinClient) MapCreateBulk(slice any, setFunc func(*AttachmentExportPinCreate, int)) *AttachmentExportPinCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AttachmentExportPinCreateBulk{err: fmt.Errorf("calling to AttachmentExportPinClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AttachmentExportPinCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AttachmentExportPinCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AttachmentExportPin.
+func (c *AttachmentExportPinClient) Update() *AttachmentExportPinUpdate {
+	mutation := newAttachmentExportPinMutation(c.config, OpUpdate)
+	return &AttachmentExportPinUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AttachmentExportPinClient) UpdateOne(_m *AttachmentExportPin) *AttachmentExportPinUpdateOne {
+	mutation := newAttachmentExportPinMutation(c.config, OpUpdateOne, withAttachmentExportPin(_m))
+	return &AttachmentExportPinUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AttachmentExportPinClient) UpdateOneID(id uuid.UUID) *AttachmentExportPinUpdateOne {
+	mutation := newAttachmentExportPinMutation(c.config, OpUpdateOne, withAttachmentExportPinID(id))
+	return &AttachmentExportPinUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AttachmentExportPin.
+func (c *AttachmentExportPinClient) Delete() *AttachmentExportPinDelete {
+	mutation := newAttachmentExportPinMutation(c.config, OpDelete)
+	return &AttachmentExportPinDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AttachmentExportPinClient) DeleteOne(_m *AttachmentExportPin) *AttachmentExportPinDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AttachmentExportPinClient) DeleteOneID(id uuid.UUID) *AttachmentExportPinDeleteOne {
+	builder := c.Delete().Where(attachmentexportpin.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AttachmentExportPinDeleteOne{builder}
+}
+
+// Query returns a query builder for AttachmentExportPin.
+func (c *AttachmentExportPinClient) Query() *AttachmentExportPinQuery {
+	return &AttachmentExportPinQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAttachmentExportPin},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AttachmentExportPin entity by its id.
+func (c *AttachmentExportPinClient) Get(ctx context.Context, id uuid.UUID) (*AttachmentExportPin, error) {
+	return c.Query().Where(attachmentexportpin.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AttachmentExportPinClient) GetX(ctx context.Context, id uuid.UUID) *AttachmentExportPin {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *AttachmentExportPinClient) Hooks() []Hook {
+	return c.hooks.AttachmentExportPin
+}
+
+// Interceptors returns the client interceptors.
+func (c *AttachmentExportPinClient) Interceptors() []Interceptor {
+	return c.inters.AttachmentExportPin
+}
+
+func (c *AttachmentExportPinClient) mutate(ctx context.Context, m *AttachmentExportPinMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AttachmentExportPinCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AttachmentExportPinUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AttachmentExportPinUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AttachmentExportPinDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AttachmentExportPin mutation op: %q", m.Op())
 	}
 }
 
@@ -5248,18 +5389,18 @@ func (c *VehicleProfileClient) mutate(ctx context.Context, m *VehicleProfileMuta
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		APIKey, Attachment, AttachmentCleanupJob, AuthRoles, AuthTokens, Entity,
-		EntityField, EntityTemplate, EntityType, Export, FederatedCredential,
-		FederatedToken, GarageCommandReceipt, GarageCorrection, Group,
-		GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
+		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
+		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, Export,
+		FederatedCredential, FederatedToken, GarageCommandReceipt, GarageCorrection,
+		Group, GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
 		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag, TemplateField,
 		User, UserGroup, ValueSnapshot, VehicleProfile []ent.Hook
 	}
 	inters struct {
-		APIKey, Attachment, AttachmentCleanupJob, AuthRoles, AuthTokens, Entity,
-		EntityField, EntityTemplate, EntityType, Export, FederatedCredential,
-		FederatedToken, GarageCommandReceipt, GarageCorrection, Group,
-		GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
+		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
+		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, Export,
+		FederatedCredential, FederatedToken, GarageCommandReceipt, GarageCorrection,
+		Group, GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
 		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag, TemplateField,
 		User, UserGroup, ValueSnapshot, VehicleProfile []ent.Interceptor
 	}

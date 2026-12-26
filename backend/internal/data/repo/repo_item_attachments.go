@@ -88,10 +88,6 @@ type (
 
 const MimeTypeLinkURL = "link/url"
 
-var externalLinkMimeTypes = []string{
-	MimeTypeLinkURL,
-}
-
 func MimeTypeForSourceType(sourceType string) (string, bool) {
 	switch sourceType {
 	case "link":
@@ -105,12 +101,8 @@ func MimeTypeForSourceType(sourceType string) (string, bool) {
 func IsExternalAttachment(mimeType string) bool { return isExternalLink(mimeType) }
 
 func isExternalLink(mimeType string) bool {
-	for _, m := range externalLinkMimeTypes {
-		if m == mimeType {
-			return true
-		}
-	}
-	return false
+	mediaType, _, _ := strings.Cut(mimeType, ";")
+	return strings.EqualFold(strings.TrimSpace(mediaType), MimeTypeLinkURL)
 }
 
 func ToItemAttachment(attachment *ent.Attachment) ItemAttachment {
@@ -500,6 +492,11 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 		attType = attachment.TypeAttachment
 	}
 
+	u, ok := ParseExternalAttachmentURL(externalID)
+	if !ok || !IsExternalAttachment(mimeType) || attType == attachment.TypeThumbnail {
+		return nil, ErrInvalidAttachmentReference
+	}
+
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -512,8 +509,8 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 		SetType(attType).
 		SetEntityID(entityID).
 		SetTitle(title).
-		SetPath(externalID).
-		SetMimeType(mimeType).
+		SetPath(u.String()).
+		SetMimeType(MimeTypeLinkURL).
 		SetPrimary(false).
 		Save(ctx)
 	if err != nil {
@@ -524,34 +521,6 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 		return nil, err
 	}
 	return att, nil
-}
-
-func (r *AttachmentRepo) Get(ctx context.Context, gid uuid.UUID, id uuid.UUID) (*ent.Attachment, error) {
-	first, err := r.db.Attachment.Query().Where(attachment.ID(id)).Only(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if first.Type == attachment.TypeThumbnail {
-		// If the attachment is a thumbnail, get the parent attachment and check if it belongs to the specified group
-		return r.db.Attachment.
-			Query().
-			Where(attachment.ID(id),
-				attachment.HasThumbnailWith(attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))),
-			).
-			WithEntity().
-			WithThumbnail().
-			Only(ctx)
-	} else {
-		// For regular attachments, check if the attachment's item belongs to the specified group
-		return r.db.Attachment.
-			Query().
-			Where(attachment.ID(id),
-				attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
-			).
-			WithEntity().
-			WithThumbnail().
-			Only(ctx)
-	}
 }
 
 func (r *AttachmentRepo) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID, data *ItemAttachmentUpdate) (*ent.Attachment, error) {
@@ -651,7 +620,11 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, gid, attachmentID 
 	if err != nil || original.Edges.Thumbnail != nil {
 		return err
 	}
-	img, orientation, err := r.readThumbnailSource(ctx, title, path)
+	key, err := r.AttachmentBlobKey(gid, original.Path, original.MimeType)
+	if err != nil {
+		return err
+	}
+	img, orientation, err := r.readThumbnailSource(ctx, title, key)
 	if err != nil {
 		return err
 	}
@@ -701,13 +674,13 @@ func attachmentForThumbnail(ctx context.Context, attachments *ent.AttachmentClie
 	if err != nil {
 		return nil, err
 	}
-	if a.Path != path {
-		return nil, errors.New("attachment changed before thumbnail creation")
+	if a.Path != path || a.Type == attachment.TypeThumbnail || IsExternalAttachment(a.MimeType) {
+		return nil, ErrInvalidAttachmentReference
 	}
 	return a, nil
 }
 
-func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, path string) (image.Image, uint16, error) {
+func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, key string) (image.Image, uint16, error) {
 	log.Debug().Msg("opening original file")
 	bucket, err := blob.OpenBucket(ctx, r.GetConnString())
 	if err != nil {
@@ -721,7 +694,7 @@ func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, path st
 		}
 	}(bucket)
 
-	origFile, err := bucket.Open(r.fullPath(path))
+	origFile, err := bucket.Open(key)
 	if err != nil {
 		return nil, 0, err
 	}

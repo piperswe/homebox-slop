@@ -609,6 +609,18 @@ paths:
               schema:
                 type: string
                 format: binary
+        "404":
+          description: Not Found
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     put:
       security:
         - Bearer: []

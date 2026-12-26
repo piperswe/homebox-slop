@@ -87,7 +87,7 @@ func appHelperTools(env *Env) []ToolDef {
 						},
 					}, nil
 				}
-				att, err := env.Services.Entities.AttachmentPath(ctx, sc.GID, attID)
+				att, err := env.Repos.Attachments.GetForEntity(ctx, sc.GID, id, attID)
 				if err != nil {
 					return nil, err
 				}
@@ -98,13 +98,18 @@ func appHelperTools(env *Env) []ToolDef {
 				if mimeType == "image/jpg" {
 					mimeType = "image/jpeg"
 				}
+				key, err := env.Repos.Attachments.AttachmentBlobKey(sc.GID, att.Path, att.MimeType)
+				if err != nil {
+					return nil, err
+				}
+
 				bucket, err := blob.OpenBucket(ctx, env.Repos.Attachments.GetConnString())
 				if err != nil {
 					return nil, err
 				}
 				defer func() { _ = bucket.Close() }()
 
-				reader, err := bucket.NewReader(ctx, env.Repos.Attachments.GetFullPath(att.Path), nil)
+				reader, err := bucket.NewReader(ctx, key, nil)
 				if err != nil {
 					return nil, err
 				}

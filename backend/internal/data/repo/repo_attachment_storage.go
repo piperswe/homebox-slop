@@ -3,9 +3,9 @@ package repo
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
@@ -55,50 +56,28 @@ func beginStorageMutation(ctx context.Context, db *ent.Client) (*ent.Tx, error) 
 	return tx, nil
 }
 
-// AttachmentSnapshot pins attachment and thumbnail keys until closeSnapshot.
-// PostgreSQL obtains the shared lock before the repeatable-read snapshot
-// begins. SQLite uses a write reservation to pin a read snapshot even in WAL
-// mode and with a one-connection pool.
-func AttachmentSnapshot(ctx context.Context, db *sql.DB, dbDialect string) (tx *sql.Tx, closeSnapshot func(), err error) {
-	if dbDialect != dialect.Postgres {
-		tx, err = db.BeginTx(ctx, nil)
-		if err == nil {
-			err = LockAttachmentStorage(ctx, tx, dbDialect)
-		}
-		if err != nil {
-			if tx != nil {
-				_ = tx.Rollback()
-			}
-			return nil, nil, err
-		}
-		return tx, func() { _ = tx.Rollback() }, nil
-	}
-
-	conn, err := db.Conn(ctx)
+// PinExportAttachments prevents cleanup for this collection while a caller
+// reads a database snapshot and streams the immutable keys from that snapshot.
+// The database write locks are released before either operation starts.
+func (r *AttachmentRepo) PinExportAttachments(ctx context.Context, gid uuid.UUID, expiresAt time.Time) (func(), error) {
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	release := func() {
-		unlockCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer func() { _ = tx.Rollback() }()
+	pin, err := tx.AttachmentExportPin.Create().SetGroupID(gid).SetExpiresAt(expiresAt).Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return func() {
+		releaseCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
-		if _, err := conn.ExecContext(unlockCtx, "SELECT pg_advisory_unlock_shared("+pgStorageLockKey+")"); err != nil {
-			// Never return a session that might still own a lock to the pool.
-			_ = conn.Raw(func(any) error { return driver.ErrBadConn })
+		if err := r.db.AttachmentExportPin.DeleteOneID(pin.ID).Exec(releaseCtx); err != nil && !ent.IsNotFound(err) {
+			log.Err(err).Stringer("pin_id", pin.ID).Msg("could not release attachment export pin")
 		}
-		_ = conn.Close()
-	}
-	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock_shared("+pgStorageLockKey+")"); err != nil {
-		release()
-		return nil, nil, err
-	}
-	tx, err = conn.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
-	if err != nil {
-		release()
-		return nil, nil, err
-	}
-	return tx, func() {
-		_ = tx.Rollback()
-		release()
 	}, nil
 }
 
@@ -174,6 +153,9 @@ func queueAttachmentCleanup(ctx context.Context, tx *ent.Tx, path string) error 
 // CleanupFiles tries each ready job once. Jobs survive collection deletion,
 // process restarts and a failed blob delete. A reused key keeps its blob.
 func (r *AttachmentRepo) CleanupFiles(ctx context.Context, now time.Time) error {
+	if _, err := r.db.AttachmentExportPin.Delete().Where(attachmentexportpin.ExpiresAtLTE(now)).Exec(ctx); err != nil {
+		return err
+	}
 	jobs, err := r.db.AttachmentCleanupJob.Query().Where(attachmentcleanupjob.RunAfterLTE(now)).
 		Order(ent.Asc(attachmentcleanupjob.FieldRunAfter)).Limit(100).IDs(ctx)
 	if err != nil {
@@ -203,12 +185,29 @@ func (r *AttachmentRepo) cleanupFile(ctx context.Context, id uuid.UUID, now time
 		return err
 	}
 
-	// The lock spans the final reference check, external deletion and
-	// commit. Upload and restore hold the same lock through row commit.
+	// The lock spans the final reference and pin checks, external deletion,
+	// and commit. Publishers register their protection under the same lock.
 	referenced, err := tx.Attachment.Query().Where(attachment.Path(job.Path)).Exist(ctx)
 	if err != nil {
 		return err
 	}
+	if !referenced {
+		owner, _, _ := strings.Cut(normalizePath(job.Path), "/")
+		if gid, err := uuid.Parse(owner); err == nil {
+			pinned, err := tx.AttachmentExportPin.Query().Where(
+				attachmentexportpin.GroupID(gid), attachmentexportpin.ExpiresAtGT(now)).Exist(ctx)
+			if err != nil {
+				return err
+			}
+			if pinned {
+				if err := tx.AttachmentCleanupJob.UpdateOneID(id).SetRunAfter(now.Add(time.Minute)).Exec(ctx); err != nil {
+					return err
+				}
+				return tx.Commit()
+			}
+		}
+	}
+
 	if !referenced {
 		bucket, deleteErr := blob.OpenBucket(ctx, r.GetConnString())
 		if deleteErr == nil {
@@ -279,4 +278,38 @@ func (r *AttachmentRepo) closeAttachmentWrite(ctx context.Context, tx *ent.Tx, s
 	if err := r.ScheduleFileCleanup(cleanupCtx, []string{stagedPath}); err != nil {
 		log.Err(err).Msg("could not queue uncommitted attachment for cleanup")
 	}
+}
+
+// ReserveStagedFiles records cleanup before an import can upload anything.
+// Staging keys are unique to the attempt. After expiration an abandoned
+// upload is reclaimed even if its collection or job was deleted.
+func (r *AttachmentRepo) ReserveStagedFiles(ctx context.Context, paths []string, runAfter time.Time) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	for batch := range slices.Chunk(paths, 128) {
+		jobs := make([]*ent.AttachmentCleanupJobCreate, 0, len(batch))
+		for _, path := range batch {
+			jobs = append(jobs, tx.AttachmentCleanupJob.Create().SetPath(path).SetRunAfter(runAfter))
+		}
+		if err := tx.AttachmentCleanupJob.CreateBulk(jobs...).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// FinishStagedFiles makes cleanup eligible immediately. If the import
+// committed, the cleanup worker sees the live references and keeps the bytes.
+func (r *AttachmentRepo) FinishStagedFiles(ctx context.Context, paths []string) error {
+	now := time.Now()
+	for batch := range slices.Chunk(paths, 128) {
+		if _, err := r.db.AttachmentCleanupJob.Update().Where(attachmentcleanupjob.PathIn(batch...)).
+			SetRunAfter(now).Save(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
 }

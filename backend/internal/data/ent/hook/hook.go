@@ -45,6 +45,18 @@ func (f AttachmentCleanupJobFunc) Mutate(ctx context.Context, m ent.Mutation) (e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentCleanupJobMutation", m)
 }
 
+// The AttachmentExportPinFunc type is an adapter to allow the use of ordinary
+// function as AttachmentExportPin mutator.
+type AttachmentExportPinFunc func(context.Context, *ent.AttachmentExportPinMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AttachmentExportPinFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AttachmentExportPinMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentExportPinMutation", m)
+}
+
 // The AuthRolesFunc type is an adapter to allow the use of ordinary
 // function as AuthRoles mutator.
 type AuthRolesFunc func(context.Context, *ent.AuthRolesMutation) (ent.Value, error)

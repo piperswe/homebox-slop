@@ -18,6 +18,8 @@ type Tx struct {
 	Attachment *AttachmentClient
 	// AttachmentCleanupJob is the client for interacting with the AttachmentCleanupJob builders.
 	AttachmentCleanupJob *AttachmentCleanupJobClient
+	// AttachmentExportPin is the client for interacting with the AttachmentExportPin builders.
+	AttachmentExportPin *AttachmentExportPinClient
 	// AuthRoles is the client for interacting with the AuthRoles builders.
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
@@ -202,6 +204,7 @@ func (tx *Tx) init() {
 	tx.APIKey = NewAPIKeyClient(tx.config)
 	tx.Attachment = NewAttachmentClient(tx.config)
 	tx.AttachmentCleanupJob = NewAttachmentCleanupJobClient(tx.config)
+	tx.AttachmentExportPin = NewAttachmentExportPinClient(tx.config)
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)

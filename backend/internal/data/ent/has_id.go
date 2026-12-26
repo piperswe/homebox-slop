@@ -16,6 +16,10 @@ func (_m *AttachmentCleanupJob) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *AttachmentExportPin) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *AuthRoles) GetID() int {
 	return _m.ID
 }
