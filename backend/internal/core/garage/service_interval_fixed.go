@@ -184,7 +184,7 @@ func evaluateFixedInterval(rule ServiceIntervalRule, input ServiceIntervalInputs
 	}
 	if anchor.point.Dates.Latest > input.Today {
 		result := newServiceIntervalProgress(rule, anchor, input.Suppression)
-		result.review("baseline_after_today")
+		result.reviewUndeterminedInterval("baseline_after_today", input)
 		return result, nil
 	}
 	baseline, err := latestIntervalBaseline(rule.Target, rule.Start, input, rule.EligibleFrom)
@@ -194,11 +194,11 @@ func evaluateFixedInterval(rule ServiceIntervalRule, input ServiceIntervalInputs
 	result := newServiceIntervalProgress(rule, baseline, input.Suppression)
 	result.Occurrence.AnchorID = anchor.id
 	if rule.FixedFirstSlot == 0 {
-		result.review("unknown_fixed_adoption_slot")
+		result.reviewUndeterminedInterval("unknown_fixed_adoption_slot", input)
 		return result, nil
 	}
 	if baseline.unresolved {
-		result.review("uncertain_service_chronology")
+		result.reviewUndeterminedInterval("uncertain_service_chronology", input)
 		return result, nil
 	}
 	filled, err := completedFixedSlots(rule, input, anchor.point.Dates)

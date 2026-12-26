@@ -133,9 +133,18 @@ func verifyLegacyWarrantyRenewal(t *testing.T, f garageFixture) {
 			WarrantyTerms: garage.WarrantyTerms{ExpiresOn: "2028-02-28"},
 		},
 	}
+	store := f.repos.Garage.ReminderStore(false)
+	require.NoError(t, store.RecordRun(sc, sc.GID, 0, now, now.AddDate(0, 0, 1), false))
+	beforeEdit, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.NotNil(t, beforeEdit)
 	edit.WarrantyExpires = types.DateFromString("2027-02-20")
+	edit.ConfirmGarageResume = true
 	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, edit)
 	require.NoError(t, err)
+	afterEdit, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.Equal(t, beforeEdit.DesiredGeneration+1, afterEdit.DesiredGeneration)
 	_, err = g.SaveGarageCoverage(sc, item.ID, uuid.Nil, prepared, now)
 	require.ErrorIs(t, err, repo.ErrOwnershipRevision)
 	afterCorrection, err := g.GarageOwnership(sc, item.ID, now)
@@ -185,6 +194,21 @@ func verifyLegacyWarrantyRenewal(t *testing.T, f garageFixture) {
 			require.Equal(t, "2028-02-28", term.ExpiresOn)
 		}
 	}
+	_, err = g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{
+		RequestKey:           "unprofiled-reminder-plan",
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Independent stock item", Basis: garage.ServicePlanPreventive, Enabled: true},
+	}, now)
+	require.NoError(t, err)
+	setupReleaseReminder(t, f, sc, item.ID)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(true)}))
+	beforeResume, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.NotNil(t, beforeResume)
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false)}))
+	resumed, err := store.RunState(sc, sc.GID)
+	require.NoError(t, err)
+	require.NotNil(t, resumed)
+	require.Equal(t, beforeResume.DesiredGeneration+1, resumed.DesiredGeneration)
 }
 
 func verifyGarageOwnershipTerms(t *testing.T, f garageFixture) {

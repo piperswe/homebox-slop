@@ -2068,13 +2068,6 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
 		return EntityOut{}, err
 	}
-	if data.ConfirmGarageResume {
-		if err := markActiveGarageRemindersDirty(ctx, tx, gid); err != nil {
-			return EntityOut{}, err
-		}
-	} else if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, data.ID); err != nil {
-		return EntityOut{}, err
-	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
 	}
@@ -2144,7 +2137,7 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	if err := checkPartsSale(ctx, db, gid, data.ID, soldDate, data.GarageSaleIncludes, data.GarageSaleKeeps); err != nil {
 		return err
 	}
-	if err := checkVehicleResume(ctx, db, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
+	if err := prepareGarageResume(ctx, tx, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2489,7 +2482,8 @@ func patchSyncTags(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, want []uu
 	return nil
 }
 
-func validateEntityPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID, data EntityPatch) error {
+func validateEntityPatch(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data EntityPatch) error {
+	db := tx.Client()
 	if id == uuid.Nil {
 		return &ent.NotFoundError{}
 	}
@@ -2511,7 +2505,7 @@ func validateEntityPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 	if err := validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID); err != nil {
 		return err
 	}
-	return checkVehicleResume(ctx, db, gid, id, data.Archived, nil, data.ConfirmGarageResume)
+	return prepareGarageResume(ctx, tx, gid, id, data.Archived, nil, data.ConfirmGarageResume)
 }
 
 func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data EntityPatch) error {
@@ -2542,7 +2536,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}()
 
-	if err := validateEntityPatch(ctx, tx.Client(), gid, id, data); err != nil {
+	if err := validateEntityPatch(ctx, tx, gid, id, data); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2651,14 +2645,6 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 
 	// A parent change deliberately leaves children alone: they stay attached
 	// to this entity and follow it through the ancestor chain (#1591).
-
-	if data.ConfirmGarageResume {
-		if err := markActiveGarageRemindersDirty(ctx, tx, gid); err != nil {
-			return err
-		}
-	} else if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, id); err != nil {
-		return err
-	}
 
 	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
 	if err := tx.Commit(); err != nil {

@@ -69,46 +69,53 @@ func loadWheelConditionSource(ctx context.Context, db *ent.Client, gid uuid.UUID
 	return source, err
 }
 
-type wheelObservationPoint struct {
-	item, tire, wheelMount, setMount uuid.UUID
-	position                         string
-}
-
-func (s wheelConditionSource) observationPoint(item uuid.UUID, position string, at garage.UsagePoint) wheelObservationPoint {
-	point := wheelObservationPoint{item: item, position: position}
+func (s wheelConditionSource) mountedTire(item uuid.UUID, position string) uuid.UUID {
 	if position == "" && s.timeline.specs[item].Kind == garage.TireKind {
-		point.tire = item
-		return point
+		return item
 	}
 	for part, spec := range s.timeline.specs {
-		mount := s.timeline.mountAt(part, at, true)
-		if spec.Kind == garage.WheelSetKind && mount.HostID == item && slices.Contains(spec.Positions, position) {
-			point.setMount = mount.ID
-			continue
-		}
-		if spec.Kind != garage.TireKind && spec.Kind != garage.WheelKind {
-			continue
-		}
-		corner, found := s.timeline.positionOf(part, item, at, true)
-		if found && corner == position {
-			if spec.Kind == garage.TireKind {
-				point.tire = part
-			} else {
-				point.wheelMount = mount.ID
+		if spec.Kind == garage.TireKind {
+			if corner, found := s.timeline.positionOf(part, item, s.at, true); found && corner == position {
+				return part
 			}
 		}
 	}
-	return point
+	return uuid.Nil
 }
 
-func (s wheelConditionSource) matches(row *ent.GarageWheelMeasurement, point wheelObservationPoint, at garage.UsagePoint) bool {
-	if point.tire != uuid.Nil {
-		return row.ItemID == point.tire || optionalID(row.TireID) == point.tire
+func (s wheelConditionSource) lastCornerChange(item uuid.UUID, position string) garage.UsagePoint {
+	var latest garage.UsagePoint
+	consider := func(mount installationState, at garage.UsagePoint, opening bool) {
+		if garage.CompareUsagePoints(at, latest) <= 0 || garage.CompareUsagePoints(at, s.at) > 0 {
+			return
+		}
+		spec := s.timeline.specs[mount.PartID]
+		if spec.Kind == garage.WheelSetKind {
+			if mount.HostID == item && slices.Contains(spec.Positions, position) {
+				latest = at
+			}
+			return
+		}
+		role := s.timeline.role(mount)
+		if role == nil {
+			return
+		}
+		isNestedTire := spec.Kind == garage.TireKind && role.Position == garage.WheelNestedSlot
+		if isWheelCornerRole(role) || isNestedTire {
+			if corner, found := s.timeline.positionOf(mount.PartID, item, at, opening); found && corner == position {
+				latest = at
+			}
+		}
 	}
-	if row.ItemID != point.item || row.TireID != nil || row.Edges.Role == nil || row.Edges.Role.Position != point.position {
-		return false
+	for _, mounts := range s.timeline.byPart {
+		for _, mount := range mounts {
+			consider(mount, mount.Start, true)
+			if mount.End != nil {
+				consider(mount, *mount.End, false)
+			}
+		}
 	}
-	return s.observationPoint(point.item, point.position, at) == point
+	return latest
 }
 
 func (s wheelConditionSource) observations(item uuid.UUID, position, signal, unit string) ([]WheelConditionEvidence, error) {
@@ -121,14 +128,25 @@ func (s wheelConditionSource) observations(item uuid.UUID, position, signal, uni
 	if err != nil {
 		return out, nil
 	}
-	point := s.observationPoint(item, position, s.at)
+	tire := s.mountedTire(item, position)
+	var lastChange garage.UsagePoint
+	if tire == uuid.Nil {
+		lastChange = s.lastCornerChange(item, position)
+	}
 	unitSize, _ := new(big.Rat).SetString(factor)
 	treadAt := make(map[garage.UsagePoint]int)
 	for _, row := range s.rows {
 		at := readWheelObservation(row).At
 		if row.Kind != kind || (kind == garage.WheelPressure && row.Basis != "cold") ||
-			garage.CompareUsagePoints(at, s.at) > 0 || (at.Date == s.at.Date && s.at.Time != "" && at.Time > s.at.Time) ||
-			!s.matches(row, point, at) {
+			garage.CompareUsagePoints(at, s.at) > 0 || (at.Date == s.at.Date && s.at.Time != "" && at.Time > s.at.Time) {
+			continue
+		}
+		if tire != uuid.Nil {
+			if row.ItemID != tire && optionalID(row.TireID) != tire {
+				continue
+			}
+		} else if row.ItemID != item || row.TireID != nil || row.Edges.Role == nil || row.Edges.Role.Position != position ||
+			garage.CompareUsagePoints(at, lastChange) < 0 {
 			continue
 		}
 		measurement, err := wheelMeasurementView(row)
@@ -199,10 +217,11 @@ func wheelConditionKind(signal string) string {
 	}
 }
 
-// A typed reference can survive a transfer. Only evidence associated with a
-// physical tire can originate on another item in the same collection.
+// Decisions and bookings preserve which observation backed an occurrence at
+// the time. Corrections can later change its basis, position or tire link.
+// Current eligibility is checked by projection. Restore validates the stable
+// collection boundary, source kind and rule revision.
 const restoredWheelConditionMismatch = `wheel.id IS NOT NULL AND (
 	wheel.group_id <> e.group_entities OR r.mode <> 'condition' OR
-	(r.condition_signal <> 'tread_depth' OR wheel.kind <> 'tread_depth') AND
-	(r.condition_signal <> 'cold_pressure' OR wheel.kind <> 'pressure' OR wheel.basis <> 'cold') OR
-	(wheel.item_id <> e.id AND wheel.tire_id IS NULL AND COALESCE(wheel_source.kind, '') <> 'tire'))`
+	NOT ((r.condition_signal = 'tread_depth' AND wheel.kind = 'tread_depth') OR
+	     (r.condition_signal = 'cold_pressure' AND wheel.kind = 'pressure')))`

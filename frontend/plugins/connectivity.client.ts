@@ -131,7 +131,7 @@ async function registerServiceWorker(base: string, onFirstControl: () => void) {
     }
   });
   try {
-    await navigator.serviceWorker.register(`${base}sw.js`, { scope: base });
+    await navigator.serviceWorker.register(`${base}sw.js`, { scope: base, updateViaCache: "none" });
   } catch (e) {
     console.warn("service worker registration failed", e);
   }

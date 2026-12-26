@@ -33,9 +33,10 @@ func TestCatalogRESTAndMCP(t *testing.T) {
 		o.r.ServeHTTP(response, req)
 		return response
 	}
-	profile := do(http.MethodPut, root+"/vehicle", map[string]any{"kind": "bicycle", "modelYear": 2024, "market": "US", testServiceRequestKey: "bike-profile", "capabilities": map[string]any{
+	profileInput := map[string]any{"kind": "bicycle", "modelYear": 2024, "market": "US", "trim": "Original trim", testServiceRequestKey: "bike-profile", "capabilities": map[string]any{
 		"identifierFormat": "frame", "wheelLayout": "inline", "propulsion": "electric_assist", "finalDrive": "chain", "suspension": "none", "battery": "none", "distanceUnit": "none", "ridingHours": true,
-	}}, o.gid)
+	}}
+	profile := do(http.MethodPut, root+"/vehicle", profileInput, o.gid)
 	require.Equal(t, http.StatusOK, profile.Code, profile.Body.String())
 	match := map[string]any{"duty": "normal"}
 	response := do(http.MethodPost, root+"/catalog/matches", match, o.gid)
@@ -71,4 +72,23 @@ func TestCatalogRESTAndMCP(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, wrong.Code, wrong.Body.String())
 	applied := do(http.MethodPost, root+"/catalog/adopt", settings, o.gid)
 	require.Equal(t, http.StatusOK, applied.Code, applied.Body.String())
+
+	var vehicle repo.VehicleDetail
+	require.NoError(t, json.Unmarshal(profile.Body.Bytes(), &vehicle))
+	profileInput["trim"], profileInput["expectedRevision"], profileInput[testServiceRequestKey] = "Corrected trim", vehicle.Profile.Revision, "correct-bike-profile"
+	corrected := do(http.MethodPut, root+"/vehicle", profileInput, o.gid)
+	require.Equal(t, http.StatusOK, corrected.Code, corrected.Body.String())
+	current := do(http.MethodGet, root+"/schedules", nil, o.gid)
+	require.Equal(t, http.StatusOK, current.Code, current.Body.String())
+	var paused repo.ServiceScheduleSnapshot
+	require.NoError(t, json.Unmarshal(current.Body.Bytes(), &paused))
+	require.Len(t, paused.Statuses, 1)
+	require.True(t, paused.Statuses[0].ApplicabilityReview)
+	decision := map[string]any{"occurrence": paused.Statuses[0].Occurrence, "kind": "skip", "reason": "Owner decision", testServiceRequestKey: "skip-review-rest"}
+	rejected := do(http.MethodPost, root+"/schedules/decisions", decision, o.gid)
+	require.Equal(t, http.StatusBadRequest, rejected.Code, rejected.Body.String())
+	require.Contains(t, rejected.Body.String(), "confirm catalog applicability")
+	decision[testServiceRequestKey] = "skip-review-mcp"
+	out, failed := o.callAs(o.token, "vehicles_service_decision_apply", map[string]any{"id": item.String(), catalogToolSettings: decision})
+	require.True(t, failed, out)
 }

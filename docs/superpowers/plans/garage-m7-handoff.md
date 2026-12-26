@@ -23,4 +23,12 @@ Migration `20261231000012` adds `garage_deadlines.wheel_measurement_id`, a nulla
 
 `schedule_decisions.wheel_measurement_id` uses `ON DELETE CASCADE` and `scheduledecision_wheel_measurement_id`. `service_appointment_targets.wheel_measurement_id` uses `ON DELETE SET NULL` and `serviceappointmenttarget_wheel_measurement_id` so booking history remains readable after loss of the associated observation. Both columns require `phase = 'condition'` and null `context_id` and `condition_report_id` when populated. Collection archive version 10 remaps those two references to the restored measurement. Restore wheel measurements before their dependent decisions and appointment targets.
 
+Corrections preserve the measurement ID in historical decisions and bookings. Current conditions recalculate from the corrected basis, tire and position. Position-only observations expire at the next recorded fitment change at that corner, including a fit and dismount inside an assembly. Fitment previews include affected schedules and bookings on ancestor hosts.
+
 Keep every existing deadline UUID, lookup key, typed source, and `quiet_through_stage` during a SQLite table rebuild. Include `wheel_measurement_id` in the explicit column copy. Preserve delivery IDs, deadline and destination FKs, stages, states, claim tokens, attempt counts, and `next_at`. The unique delivery key stays `(deadline_id, destination_id, stage)`. Deadlines and deliveries remain local and are excluded from archives. Deleting a wheel measurement removes its local deadlines and associated deliveries through the existing cascade, while an archive restore retains the historical appointment target with its remapped source.
+
+## Private reads in the offline worker
+
+Add each new private Garage API path to `homeboxGarageRequest` in `frontend/public/garage-cache-upgrade.js`. The activation cleanup and the Workbox `NetworkOnly` rule in `frontend/lib/offline/garage.ts` call this same predicate. Routes under `/api/v1/garage` already match. Add new entity subresources to the entity branch and keep the segment boundary so ordinary inventory routes still use their existing cache policy.
+
+Run the built-worker tests in `frontend/test/e2e/offline.browser.spec.ts`. The upgrade test seeds the earlier `hb-api-v1` cache before registering the current worker. It verifies private entries are removed, an ordinary inventory entry survives, online reads stay out of caches, and stale entries remain unreadable during an outage. The account-switch test separately checks that one account's Garage reads stay private.

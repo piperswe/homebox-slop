@@ -200,7 +200,96 @@ test("syncs a preference changed offline without undoing its sibling changed els
   }
 });
 
-test("Garage profiles and readings bypass cached responses even after an account change", async ({
+test("Garage private reads are purged on worker upgrade and bypass offline caches", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  test.setTimeout(150_000);
+  const session = await signUp(request);
+  const headers = { Authorization: session.token };
+  const groupResponse = await request.get("/api/v1/groups", { headers });
+  expect(groupResponse.ok()).toBeTruthy();
+  const group = await groupResponse.json();
+  const enabled = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+  });
+  expect(enabled.ok()).toBeTruthy();
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Offline parts fixture", quantity: 1 },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const inventoryPath = `/api/v1/entities/${id}`;
+  const uploaded = await request.post(`${inventoryPath}/attachments`, {
+    headers,
+    multipart: {
+      name: "ownership-fixture.txt",
+      file: { name: "ownership-fixture.txt", mimeType: "text/plain", buffer: Buffer.from("Ownership evidence") },
+    },
+  });
+  expect(uploaded.ok()).toBeTruthy();
+  const attachmentPath = `${inventoryPath}/attachments/${(await uploaded.json()).attachments[0].id}`;
+  const paths = [
+    `${inventoryPath}/installations`,
+    `${inventoryPath}/installations/usage?dimension=distance&unit=mi`,
+    `${inventoryPath}/components`,
+    `${inventoryPath}/components/work`,
+    `${inventoryPath}/components/compatibility`,
+    `${inventoryPath}/appointments`,
+    `${inventoryPath}/tire-sets`,
+    `${inventoryPath}/wheel-item`,
+    `${inventoryPath}/wheel-measurements`,
+    `${inventoryPath}/garage-ownership`,
+    `${inventoryPath}/garage-ownership/documents?category=title`,
+    `${attachmentPath}?garageEvidence=true`,
+    "/api/v1/garage/warranties",
+  ];
+  const ordinary = [`${inventoryPath}?legacy-inventory-fixture`, attachmentPath];
+  const proxy = outage(baseURL!);
+  const host = await proxy.start();
+  const seed = (legacy: string[]) =>
+    page.evaluate(async paths => {
+      const old = await caches.open("hb-api-v1");
+      await Promise.all(paths.map(path => old.put(path, new Response('{"legacy":true}'))));
+    }, legacy);
+  const cached = (candidates: string[]) =>
+    page.evaluate(async paths => (await Promise.all(paths.map(path => caches.match(path)))).map(Boolean), candidates);
+  const fetchStatuses = () =>
+    page.evaluate(
+      ({ paths, headers }) =>
+        Promise.all(
+          paths.map(path =>
+            fetch(path, { headers }).then(
+              r => r.status,
+              () => 0
+            )
+          )
+        ),
+      { paths, headers }
+    );
+  try {
+    await page.goto(host + "/api/v1/status");
+    await seed([...paths, ...ordinary]);
+    // Register from a plain API document so account initialization cannot clear the fixture cache.
+    await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    expect(await cached(paths)).toEqual(paths.map(() => false));
+    expect(await cached(ordinary)).toEqual([true, true]);
+    expect(await fetchStatuses()).toEqual(paths.map(() => 200));
+    expect(await cached(paths)).toEqual(paths.map(() => false));
+
+    await seed(paths);
+    proxy.cut();
+    expect(await fetchStatuses()).toEqual(paths.map(() => 0));
+  } finally {
+    await proxy.stop();
+  }
+});
+
+test("Garage profiles, readings and appointments bypass cached responses even after an account change", async ({
   page,
   request,
   baseURL,
@@ -258,31 +347,35 @@ test("Garage profiles and readings bypass cached responses even after an account
   const proxy = outage(baseURL!);
   const host = await proxy.start();
   const detailPath = `/api/v1/entities/${item.id}/vehicle?identifiers=true`;
-  const wheelPaths = ["tire-sets", "wheel-item", "wheel-measurements"].map(
-    path => `/api/v1/entities/${item.id}/${path}`
-  );
+  const appointmentsPath = `/api/v1/entities/${item.id}/appointments`;
+  const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
+  const privatePaths = [
+    detailPath,
+    historyPath,
+    appointmentsPath,
+    oldAppointmentDetail,
+    ...["installations", "components", "tire-sets", "wheel-item", "wheel-measurements"].map(
+      route => `/api/v1/entities/${item.id}/${route}`
+    ),
+  ];
+  const cached = () =>
+    page.evaluate(async paths => (await Promise.all(paths.map(path => caches.match(path)))).map(Boolean), privatePaths);
   try {
     await page.goto(host + "/api/v1/status");
-    await page.evaluate(
-      async paths => {
-        const old = await caches.open("hb-api-v1");
-        await Promise.all(paths.map(path => old.put(path, new Response('{"legacy":"garage data"}'))));
-      },
-      [detailPath, historyPath, ...wheelPaths]
-    );
+    await page.evaluate(async paths => {
+      const old = await caches.open("hb-api-v1");
+      await Promise.all(paths.map(path => old.put(path, new Response('{"legacy":"garage data"}'))));
+    }, privatePaths);
     await setSessionCookies(page, first, host);
     await throughWorker(page, host + `/garage/${item.id}`);
-    expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
+    expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await expect(page.getByRole("heading", { name: "Private offline vehicle" })).toBeVisible();
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
-    expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
-    expect(await page.evaluate(async path => !!(await caches.match(path)), historyPath)).toBe(false);
-    for (const path of wheelPaths) {
-      expect(await page.evaluate(async value => !!(await caches.match(value)), path)).toBe(false);
-    }
+    expect(await page.evaluate(async path => (await fetch(path)).ok, appointmentsPath)).toBe(true);
+    expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await setSessionCookies(page, second, host);
     await page.reload();
@@ -290,29 +383,12 @@ test("Garage profiles and readings bypass cached responses even after an account
     expect(otherAccountRead.status()).toBe(404);
     const otherUsage = await page.request.get(host + historyPath);
     expect(otherUsage.status()).toBe(404);
+    expect((await page.request.get(host + appointmentsPath)).status()).toBe(404);
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
     await expect(page.getByText("123,456.75 h", { exact: true })).toHaveCount(0);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     proxy.cut();
-    const result = await page.evaluate(
-      path =>
-        fetch(path).then(
-          response => response.ok,
-          () => false
-        ),
-      detailPath
-    );
-    expect(result).toBe(false);
-    const offlineUsage = await page.evaluate(
-      path =>
-        fetch(path).then(
-          response => response.ok,
-          () => false
-        ),
-      historyPath
-    );
-    expect(offlineUsage).toBe(false);
-    const offlineWheels = await page.evaluate(
+    const offlinePrivateReads = await page.evaluate(
       paths =>
         Promise.all(
           paths.map(path =>
@@ -322,9 +398,9 @@ test("Garage profiles and readings bypass cached responses even after an account
             )
           )
         ),
-      wheelPaths
+      privatePaths
     );
-    expect(offlineWheels).toEqual([false, false, false]);
+    expect(offlinePrivateReads).toEqual(privatePaths.map(() => false));
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
   } finally {
     await proxy.stop();

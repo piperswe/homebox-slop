@@ -405,6 +405,40 @@ func TestServiceFixedSlotsAndDecisionRevision(t *testing.T) {
 	require.Equal(t, 6, got.Occurrence.Slot)
 }
 
+func TestUndeterminedIntervalDecisionDoesNotSkipEstablishedSlot(t *testing.T) {
+	for _, mode := range []ServiceIntervalMode{ServiceRolling, ServiceFixed} {
+		t.Run(string(mode), func(t *testing.T) {
+			rule := intervalFixture(mode, uuid.Nil)
+			rule.Start = &ServiceStartingBaseline{ID: rule.RevisionID, At: serviceDate("2026-01-01"), Phase: ServicePhaseSubsequent}
+			rule.FixedFirstSlot = 1
+			work := confirmedWork(rule.Target, "2026-01-15")
+			input := ServiceIntervalInputs{Today: testToday, Completions: []ServiceCompletion{work, confirmedWork(rule.Target, "2026-01-15")}}
+			unknown, err := EvaluateServiceInterval(rule, input)
+			require.NoError(t, err)
+			require.Equal(t, ScheduleReview, unknown.State)
+			decision := ServiceOccurrenceDecision{Occurrence: unknown.Occurrence, Kind: ServiceSkip, Reason: "Resolve the service date"}
+			input.Decisions = map[ServiceOccurrenceKey]ServiceOccurrenceDecision{unknown.Occurrence: decision}
+			skipped, err := EvaluateServiceInterval(rule, input)
+			require.NoError(t, err)
+			require.Equal(t, &decision, skipped.Decision)
+			require.Empty(t, skipped.Skipped)
+			input.Completions = []ServiceCompletion{work}
+			confirmed, err := EvaluateServiceInterval(rule, input)
+			require.NoError(t, err)
+			require.Equal(t, 1, confirmed.Occurrence.Slot)
+			require.Empty(t, confirmed.Skipped)
+			require.Nil(t, confirmed.Decision)
+			require.NotEqual(t, skipped.Occurrence, confirmed.Occurrence)
+			grouped := UpcomingService([]ServicePlanProgress{
+				{PlanID: uuid.New(), ServiceIntervalProgress: unknown},
+				{PlanID: uuid.New(), ServiceIntervalProgress: confirmed},
+			})
+			require.Len(t, grouped, 1)
+			require.Len(t, grouped[0].Reasons, 2)
+		})
+	}
+}
+
 func TestServiceIntervalInitialUsedAndSkip(t *testing.T) {
 	rule := intervalFixture(ServiceRolling, uuid.Nil)
 	rule.Initial = &ServiceIntervalLimit{Calendar: &ServiceCalendarInterval{Months: 1}}

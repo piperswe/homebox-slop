@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 )
 
 const maxCatalogSelections = 20
@@ -29,11 +30,12 @@ type CatalogSelection struct {
 }
 
 type CatalogLimitChoice struct {
-	Variant           string                `json:"variant"`
-	MeterID           *uuid.UUID            `json:"meterId,omitempty"           extensions:"x-nullable,x-omitempty"`
-	BaselineReadingID *uuid.UUID            `json:"baselineReadingId,omitempty" extensions:"x-nullable,x-omitempty"`
-	BaselineLifetime  string                `json:"baselineLifetime,omitempty"`
-	Override          *CatalogLimitOverride `json:"override,omitempty"          extensions:"x-nullable,x-omitempty"`
+	Variant           string     `json:"variant"`
+	MeterID           *uuid.UUID `json:"meterId,omitempty"           extensions:"x-nullable,x-omitempty"`
+	BaselineReadingID *uuid.UUID `json:"baselineReadingId,omitempty" extensions:"x-nullable,x-omitempty"`
+	// BaselineLifetime uses the effective threshold unit shown in the preview.
+	BaselineLifetime string                `json:"baselineLifetime,omitempty"`
+	Override         *CatalogLimitOverride `json:"override,omitempty"         extensions:"x-nullable,x-omitempty"`
 }
 
 type CatalogLimitOverride struct {
@@ -52,6 +54,19 @@ type CatalogAdoptionInput struct {
 	Selections           []CatalogSelection `json:"selections"`
 	PreviewToken         string             `json:"previewToken,omitempty"`
 	RequestKey           string             `json:"requestKey,omitempty"`
+}
+
+// ValidateSelections checks the bounded request shape before catalog or storage access.
+func (in CatalogAdoptionInput) ValidateSelections() error {
+	if len(in.Selections) == 0 || len(in.Selections) > maxCatalogSelections {
+		return catalog.ErrInput
+	}
+	for _, selection := range in.Selections {
+		if err := validateScheduleLimitVariants(selection.Limits, func(limit CatalogLimitChoice) string { return limit.Variant }); err != nil {
+			return fmt.Errorf("%w: %w", catalog.ErrInput, err)
+		}
+	}
+	return nil
 }
 
 type CatalogRuleChange struct {
@@ -88,6 +103,9 @@ type catalogAdoption struct {
 }
 
 func (r *GarageRepository) PreviewCatalog(ctx context.Context, gid, itemID, planID uuid.UUID, index *catalog.Catalog, in CatalogAdoptionInput, now time.Time) (CatalogAdoptionPreview, error) {
+	if err := in.ValidateSelections(); err != nil {
+		return CatalogAdoptionPreview{}, err
+	}
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return CatalogAdoptionPreview{}, err
@@ -97,6 +115,9 @@ func (r *GarageRepository) PreviewCatalog(ctx context.Context, gid, itemID, plan
 }
 
 func (r *GarageRepository) AdoptCatalog(ctx context.Context, tx *ent.Tx, gid, itemID, planID uuid.UUID, index *catalog.Catalog, in CatalogAdoptionInput, now time.Time) (uuid.UUID, error) {
+	if err := in.ValidateSelections(); err != nil {
+		return uuid.Nil, err
+	}
 	out, err := r.applyCatalog(ctx, tx, gid, itemID, planID, index, in, now, true)
 	return out.PlanID, err
 }
@@ -106,7 +127,7 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if in.CatalogHash != index.Digest() {
 		return out, fmt.Errorf("%w: catalog changed; preview the current revision", ErrServiceRevision)
 	}
-	if len(in.Selections) == 0 || len(in.Selections) > maxCatalogSelections || (in.Duty != catalog.Normal && in.Duty != catalog.Severe) {
+	if in.Duty != catalog.Normal && in.Duty != catalog.Severe {
 		return out, catalog.ErrInput
 	}
 	if err := catalog.CheckAnswers(in.Answers); err != nil {
@@ -155,15 +176,7 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if err != nil {
 		return out, err
 	}
-	meterIDs := map[uuid.UUID]bool{}
-	for _, action := range out.actions {
-		for _, limit := range action.draft.Limits {
-			if limit.MeterID != nil {
-				meterIDs[*limit.MeterID] = true
-			}
-		}
-	}
-	meters, err := loadScheduleMeters(ctx, db, gid, []uuid.UUID{itemID}, meterIDs, today)
+	evidence, err := loadCatalogPreviewEvidence(ctx, db, gid, itemID, out.actions, out.before.conditions[itemID], today)
 	if err != nil {
 		return out, err
 	}
@@ -184,10 +197,52 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 		GroupID, ItemID, PlanID uuid.UUID
 		ProfileRevision         int
 		Before                  ServiceScheduleSnapshot
-		Meters                  map[uuid.UUID]garage.ServiceMeterHistory
+		Evidence                catalogPreviewEvidence
 		Input                   CatalogAdoptionInput
 		SourceHashes            []string
-	}{gid, itemID, planID, revision, before, meters, in, scopeHashes})
+	}{gid, itemID, planID, revision, before, evidence, in, scopeHashes})
+	return out, nil
+}
+
+type catalogPreviewEvidence struct {
+	Meters      map[uuid.UUID]garage.ServiceMeterHistory
+	Completions map[uuid.UUID]garage.ServiceCompletion
+	Conditions  []garage.ServiceConditionObservation
+}
+
+func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, actions []catalogAction, conditions []*ent.ScheduleConditionReport, today string) (catalogPreviewEvidence, error) {
+	out := catalogPreviewEvidence{Completions: map[uuid.UUID]garage.ServiceCompletion{}}
+	meterIDs := map[uuid.UUID]bool{}
+	targets := map[garage.ServiceTarget]bool{}
+	var operations []string
+	for _, action := range actions {
+		targets[action.draft.Target] = true
+		operations = append(operations, action.draft.Target.Operation)
+		for _, limit := range action.draft.Limits {
+			if limit.MeterID != nil {
+				meterIDs[*limit.MeterID] = true
+			}
+		}
+	}
+	var err error
+	out.Meters, err = loadScheduleMeters(ctx, db, gid, []uuid.UUID{itemID}, meterIDs, today)
+	if err != nil {
+		return out, err
+	}
+	// A selected task can have qualifying history before there is a saved rule.
+	lines, err := scheduleServiceLines(db, gid, itemID).Where(serviceline.OperationKeyIn(operations...)).All(ctx)
+	if err != nil {
+		return out, err
+	}
+	for _, line := range lines {
+		_, completion := scheduleServiceEvidence(line)
+		if targets[completion.Target] {
+			out.Completions[completion.ID] = completion
+		}
+	}
+	for _, condition := range conditions {
+		out.Conditions = append(out.Conditions, scheduleConditionEvidence(condition, scheduleConditionView(condition)))
+	}
 	return out, nil
 }
 

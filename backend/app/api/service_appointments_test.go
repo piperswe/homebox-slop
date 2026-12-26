@@ -66,6 +66,10 @@ func TestServiceAppointmentsRESTAndMCP(t *testing.T) {
 	out, failed := o.callAs(o.token, "items_maintenance_complete", map[string]any{"id": booked.EntryID, "completedDate": testAppointmentDay})
 	require.True(t, failed, out)
 	require.Contains(t, out, "open the Garage appointment")
+	out, failed = o.callAs(o.token, "items_maintenance_delete", map[string]any{"id": booked.EntryID})
+	require.True(t, failed, out)
+	require.Contains(t, out, "open the Garage appointment")
+	require.Contains(t, out, `"code":"conflict"`)
 
 	completedOn := time.Now().UTC().AddDate(0, 0, -1).Format(time.DateOnly)
 	complete := repo.ServiceAppointmentCompletion{
