@@ -961,6 +961,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if err != nil {
 		return err
 	}
+	if !strings.EqualFold(currency, destinationCurrency) {
+		if err := checkRestoreCurrencyHistory(ctx, tx, s.dialect, gid, destinationCurrency); err != nil {
+			return err
+		}
+	}
 	ready, err := s.isGroupReadyForImport(ctx, tx, gid)
 	if err != nil {
 		return fmt.Errorf("recheck destination collection: %w", err)
@@ -1005,6 +1010,18 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 		return fmt.Errorf("commit import: %w", err)
 	}
 	staged = nil
+	return nil
+}
+
+func checkRestoreCurrencyHistory(ctx context.Context, tx *sql.Tx, dialect string, gid uuid.UUID, currency string) error {
+	q := rebindPlaceholders("SELECT EXISTS (SELECT 1 FROM value_snapshots WHERE group_id = ?)", dialect)
+	var hasHistory bool
+	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&hasHistory); err != nil {
+		return err
+	}
+	if hasHistory {
+		return fmt.Errorf("destination has valuation history in %s; restore into a collection without valuation history to change currency", strings.ToUpper(currency))
+	}
 	return nil
 }
 
@@ -1879,6 +1896,19 @@ func specFKCols(spec tableSpec) map[string]struct{} {
 	return out
 }
 
+type archiveRowIDs map[string]map[string]string
+
+func (ids archiveRowIDs) remember(table, oldID, newID string) error {
+	if ids[table] == nil {
+		ids[table] = make(map[string]string)
+	}
+	if _, exists := ids[table][oldID]; exists {
+		return fmt.Errorf("duplicate %s archive ID %q", table, oldID)
+	}
+	ids[table][oldID] = newID
+	return nil
+}
+
 // replayImportRows reads each table file from the zip, regenerates every PK,
 // remaps group/user/FK columns, rewrites attachment blob paths from the source
 // gid prefix to the destination, and inserts the row into tx. Self-referential
@@ -1887,13 +1917,7 @@ func specFKCols(spec tableSpec) map[string]struct{} {
 // idMap[table][oldID]=newID so the blob restore can resolve
 // attachment file names back to the just-inserted rows.
 func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zip.Reader, readBudget *importReadBudget, gid, userID uuid.UUID, mf Manifest) (map[string]map[string]string, error) {
-	idMap := make(map[string]map[string]string)
-	rememberID := func(table, oldID, newID string) {
-		if _, ok := idMap[table]; !ok {
-			idMap[table] = make(map[string]string)
-		}
-		idMap[table][oldID] = newID
-	}
+	idMap := make(archiveRowIDs)
 
 	// remapFK substitutes an old FK value with its remapped new value. A
 	// value that is not in the id map is a hard error: every row an export
@@ -1962,7 +1986,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
-			newID, err := remapImportRow(row, spec, gid, userID, mf.GroupID, remapFK, rememberID)
+			newID, err := remapImportRow(row, spec, gid, userID, mf.GroupID, remapFK, idMap.remember)
 			if err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
@@ -2068,7 +2092,7 @@ func remapImportRow(
 	spec tableSpec,
 	gid, userID, srcGroupID uuid.UUID,
 	remapFK func(target string, v any) (any, error),
-	rememberID func(table, oldID, newID string),
+	rememberID func(table, oldID, newID string) error,
 ) (string, error) {
 	var newID string
 	if spec.pkCol != "" {
@@ -2079,7 +2103,9 @@ func remapImportRow(
 			}
 			newID = uuid.NewString()
 			row[spec.pkCol] = newID
-			rememberID(spec.name, old, newID)
+			if err := rememberID(spec.name, old, newID); err != nil {
+				return "", err
+			}
 		}
 	}
 	for _, col := range spec.groupCols {

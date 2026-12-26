@@ -127,7 +127,10 @@
       );
 
       if (res.error || !res.data) {
-        const msg = t("profile.toast.failed_update_group");
+        const body = res.data;
+        const serverError = body && typeof body === "object" && "error" in body ? body.error : undefined;
+        const msg =
+          typeof serverError === "string" && serverError ? serverError : t("profile.toast.failed_update_group");
         error.value = msg;
         toast.error(msg);
         return;

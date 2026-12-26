@@ -46,8 +46,8 @@ func newGarageFixture(t *testing.T, dialect, pgDSN string, upgrade bool) garageF
 	t.Helper()
 	ctx := context.Background()
 	root := t.TempDir()
-	driver, dsn := "sqlite3", "file:"+filepath.Join(root, "test.db")+"?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite"
-	if dialect == "postgres" {
+	driver, dsn := config.DriverSqlite3, "file:"+filepath.Join(root, "test.db")+"?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite"
+	if dialect == config.DriverPostgres {
 		if pgDSN == "" {
 			t.Skip("set HOMEBOX_TEST_GARAGE_POSTGRES_DSN to a disposable PostgreSQL server with a CREATEDB role")
 		}
@@ -70,7 +70,7 @@ func newGarageFixture(t *testing.T, dialect, pgDSN string, upgrade bool) garageF
 	db, err := sql.Open(driver, dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
-	if dialect == "sqlite3" {
+	if dialect == config.DriverSqlite3 {
 		// Export and import must work even when this pool has one connection.
 		db.SetMaxOpenConns(1)
 	}
@@ -105,10 +105,10 @@ func TestGarageArchiveDatabaseParity(t *testing.T) {
 		name, dialect string
 		upgrade       bool
 	}{
-		{"sqlite-fresh", "sqlite3", false},
-		{"sqlite-upgrade", "sqlite3", true},
-		{"postgres-fresh", "postgres", false},
-		{"postgres-upgrade", "postgres", true},
+		{"sqlite-fresh", config.DriverSqlite3, false},
+		{"sqlite-upgrade", config.DriverSqlite3, true},
+		{"postgres-fresh", config.DriverPostgres, false},
+		{"postgres-upgrade", config.DriverPostgres, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -298,6 +298,28 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 		return data
 	})
 	assert.Contains(t, run(dst.ID, invalidParent, "EUR").Error, "not part of this export")
+	duplicate := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
+		switch name {
+		case manifestFile:
+			var mf Manifest
+			require.NoError(t, json.Unmarshal(data, &mf))
+			mf.Counts["attachments"]++
+			out, err := json.Marshal(mf)
+			require.NoError(t, err)
+			return out
+		case "attachments.json":
+			var rows []map[string]any
+			require.NoError(t, json.Unmarshal(data, &rows))
+			require.NotEmpty(t, rows)
+			out, err := json.Marshal(append(rows, rows[0]))
+			require.NoError(t, err)
+			return out
+		default:
+			return data
+		}
+	})
+	assert.Contains(t, run(dst.ID, duplicate, "EUR").Error, "duplicate attachments archive ID")
+
 	missingEvidence := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
 		if strings.HasPrefix(name, attachmentsDir) {
 			return nil
@@ -311,6 +333,22 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	ready, err := f.svc.Exports.IsGroupReadyForImport(ctx, dst.ID)
 	require.NoError(t, err)
 	assert.True(t, ready)
+
+	withHistory, err := f.repos.Groups.GroupCreate(ctx, "Foreign valuation history", owner.ID)
+	require.NoError(t, err)
+	require.NoError(t, f.repos.Value.ImportSnapshot(ctx, withHistory.ID,
+		repo.ValueSnapshot{Date: "2026-12-25", Total: 42, ItemCount: 1}))
+	rejected := run(withHistory.ID, raw, "EUR")
+	assert.Equal(t, "failed", rejected.Status)
+	assert.Contains(t, rejected.Error, "destination has valuation history in USD")
+	historyGroup, err := f.repos.Groups.GroupByID(ctx, withHistory.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "USD", historyGroup.Currency)
+	report, err := f.repos.Value.Report(ctx, withHistory.ID)
+	require.NoError(t, err)
+	require.Len(t, report.History, 1)
+	assert.InDelta(t, 42, report.History[0].Total, 0.0001)
+	assert.Empty(t, report.Items)
 
 	restored := run(dst.ID, raw, "EUR")
 	require.Equal(t, "completed", restored.Status, restored.Error)
@@ -433,14 +471,20 @@ func rewriteGarageArchive(t *testing.T, raw []byte, rewrite func(string, []byte)
 // Restrictive FKs model the exact contracts that priced records and document
 // links will use without introducing those records into M0.
 func TestGarageFutureReferenceContracts(t *testing.T) {
-	f := newGarageFixture(t, "sqlite3", "", false)
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) { checkGarageCurrencyReference(t, dialect) })
+	}
+}
+
+func checkGarageCurrencyReference(t *testing.T, dialect string) {
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
 	ctx := context.Background()
 	g, err := f.repos.Groups.GroupCreate(ctx, "Fixture", uuid.Nil)
 	require.NoError(t, err)
 	q := "CREATE TABLE fixture_price (group_id uuid NOT NULL, currency text NOT NULL, FOREIGN KEY(group_id, currency) REFERENCES groups(id, currency) ON UPDATE RESTRICT)"
 	_, err = f.client.Sql().ExecContext(ctx, q)
 	require.NoError(t, err)
-	_, err = f.client.Sql().ExecContext(ctx, "INSERT INTO fixture_price VALUES (?, 'usd')", g.ID.String())
+	_, err = f.client.Sql().ExecContext(ctx, rebindPlaceholders("INSERT INTO fixture_price VALUES (?, 'usd')", dialect), g.ID.String())
 	require.NoError(t, err)
 	_, err = f.repos.Groups.GroupUpdate(ctx, g.ID, repo.GroupUpdate{Name: "Attempt", Currency: "EUR"})
 	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
@@ -452,7 +496,13 @@ func TestGarageFutureReferenceContracts(t *testing.T) {
 }
 
 func TestGarageAttachmentRollbackAndCleanup(t *testing.T) {
-	f := newGarageFixture(t, "sqlite3", "", false)
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) { checkGarageAttachmentRollback(t, dialect) })
+	}
+}
+
+func checkGarageAttachmentRollback(t *testing.T, dialect string) {
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
 	ctx := context.Background()
 	g, err := f.repos.Groups.GroupCreate(ctx, "Files", uuid.Nil)
 	require.NoError(t, err)
@@ -481,7 +531,7 @@ func TestGarageAttachmentRollbackAndCleanup(t *testing.T) {
 	require.NoError(t, f.client.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(ctx))
 	_, err = f.client.Sql().ExecContext(ctx, "CREATE TABLE fixture_link (attachment_id uuid NOT NULL REFERENCES attachments(id) ON DELETE RESTRICT)")
 	require.NoError(t, err)
-	_, err = f.client.Sql().ExecContext(ctx, "INSERT INTO fixture_link VALUES (?)", thumb.ID.String())
+	_, err = f.client.Sql().ExecContext(ctx, rebindPlaceholders("INSERT INTO fixture_link VALUES (?)", dialect), thumb.ID.String())
 	require.NoError(t, err)
 
 	assertPresent := func(a *ent.Attachment) {
@@ -518,8 +568,14 @@ func TestGarageAttachmentRollbackAndCleanup(t *testing.T) {
 	assertPresent(original)
 	assertPresent(thumb)
 
-	_, err = f.client.Sql().ExecContext(ctx, `CREATE TRIGGER reject_attachment_insert BEFORE INSERT ON attachments
-		WHEN NEW.title = 'database-failure' BEGIN SELECT RAISE(ABORT, 'injected insertion failure'); END`)
+	const sqliteFailure = `CREATE TRIGGER reject_attachment_insert BEFORE INSERT ON attachments
+		WHEN NEW.title = 'database-failure' BEGIN SELECT RAISE(ABORT, 'injected insertion failure'); END`
+	const postgresFailure = `ALTER TABLE attachments ADD CONSTRAINT reject_attachment_insert CHECK (title <> 'database-failure')`
+	failure := sqliteFailure
+	if dialect == config.DriverPostgres {
+		failure = postgresFailure
+	}
+	_, err = f.client.Sql().ExecContext(ctx, failure)
 	require.NoError(t, err)
 	_, err = f.repos.Attachments.Replace(ctx, g.ID, item.ID, original.ID, repo.ItemCreateAttachment{
 		Title: "database-failure", Content: strings.NewReader("staged before database rejected it"),
@@ -558,7 +614,7 @@ func TestGarageAttachmentRollbackAndCleanup(t *testing.T) {
 }
 
 func TestGarageInventoryGuardsLeaveRowsUnchanged(t *testing.T) {
-	f := newGarageFixture(t, "sqlite3", "", false)
+	f := newGarageFixture(t, config.DriverSqlite3, "", false)
 	ctx := context.Background()
 	g, err := f.repos.Groups.GroupCreate(ctx, "Garage inventory", uuid.Nil)
 	require.NoError(t, err)
@@ -584,8 +640,10 @@ func TestGarageInventoryGuardsLeaveRowsUnchanged(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.ErrorIs(t, f.repos.Entities.CheckGarageMerge(ctx, g.ID, item.ID, ordinary.ID), repo.ErrGarageMerge)
-	require.ErrorIs(t, f.repos.Entities.CheckGarageMerge(ctx, g.ID, ordinary.ID, item.ID), repo.ErrGarageMerge)
+	for _, pair := range [][2]uuid.UUID{{item.ID, ordinary.ID}, {ordinary.ID, item.ID}} {
+		_, err = f.repos.Entities.Merge(ctx, g.ID, repo.EntityMerge{SourceID: pair[0], TargetID: pair[1], DryRun: true})
+		require.ErrorIs(t, err, repo.ErrGarageMerge)
+	}
 	require.ErrorIs(t, f.repos.Entities.Patch(ctx, g.ID, item.ID, repo.EntityPatch{Quantity: new(2.0)}), repo.ErrGarageIdentity)
 	require.ErrorIs(t, f.repos.Entities.Patch(ctx, g.ID, item.ID, repo.EntityPatch{EntityTypeID: locationType.ID}), repo.ErrGarageIdentity)
 	_, err = f.repos.Entities.UpdateByGroup(ctx, g.ID, repo.EntityUpdate{ID: item.ID, Name: "bad change", Quantity: 1, EntityTypeID: locationType.ID})
@@ -632,4 +690,81 @@ func TestGarageArchiveTimestampsUseUTC(t *testing.T) {
 	data, err = json.Marshal(normalizeScan(time.Date(2024, 4, 3, 0, 0, 0, 0, time.UTC).In(chicago)))
 	require.NoError(t, err)
 	assert.JSONEq(t, `"2024-04-03T00:00:00Z"`, string(data))
+}
+
+func TestGarageMergeObservesConcurrentCorrection(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			g, err := f.repos.Groups.GroupCreate(ctx, "Merge guard", uuid.Nil)
+			require.NoError(t, err)
+			enabled := true
+			_, err = f.repos.Groups.GroupUpdate(ctx, g.ID, repo.GroupUpdate{
+				Name: g.Name, Currency: g.Currency, Garage: &repo.GarageSettingsUpdate{Enabled: &enabled},
+			})
+			require.NoError(t, err)
+			source, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Source", Quantity: 1})
+			require.NoError(t, err)
+			target, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Target", Quantity: 1})
+			require.NoError(t, err)
+
+			inserted, release := make(chan struct{}), make(chan struct{})
+			commandDone, mergeDone := make(chan error, 1), make(chan error, 1)
+			now := time.Now()
+			go func() {
+				_, _, err := f.svc.Garage.Command(ctx, g.ID, now,
+					repo.GarageCommand{Caller: "fixture", Name: "correction", Key: "merge-race", Digest: "1"},
+					func(tx *ent.Tx) (string, error) {
+						c, err := repo.NewCorrection(ctx, tx, g.ID, source.ID, uuid.Nil, "Fixture", "Correction", "x", "y", now)
+						if err != nil {
+							return "", err
+						}
+						close(inserted)
+						select {
+						case <-release:
+							return c.ID.String(), nil
+						case <-ctx.Done():
+							return "", ctx.Err()
+						}
+					})
+				commandDone <- err
+			}()
+			select {
+			case <-inserted:
+			case err := <-commandDone:
+				t.Fatalf("Garage command ended before beginning the merge: %v", err)
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
+			waited := f.client.Sql().Stats().WaitCount
+			go func() {
+				_, err := f.repos.Entities.Merge(ctx, g.ID, repo.EntityMerge{
+					SourceID: source.ID, TargetID: target.ID, SourceDisposition: "archive",
+				})
+				mergeDone <- err
+			}()
+
+			ready := func() bool {
+				if dialect == config.DriverSqlite3 {
+					return f.client.Sql().Stats().WaitCount > waited
+				}
+				var blocked bool
+				const query = `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+					AND database = (SELECT oid FROM pg_database WHERE datname = current_database()))`
+				err := f.client.Sql().QueryRowContext(ctx, query).Scan(&blocked)
+				return err == nil && blocked
+			}
+			// Record that the merge waited for the write already in progress
+			// before releasing it to make the newly tracked item visible.
+			assert.Eventually(t, ready, 3*time.Second, 10*time.Millisecond)
+			close(release)
+			require.NoError(t, <-commandDone)
+			require.ErrorIs(t, <-mergeDone, repo.ErrGarageMerge)
+			got, err := f.repos.Entities.GetOneByGroup(ctx, g.ID, source.ID)
+			require.NoError(t, err)
+			assert.False(t, got.Archived)
+		})
+	}
 }

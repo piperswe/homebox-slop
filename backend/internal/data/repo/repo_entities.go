@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -1865,7 +1866,7 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	var err error
-	result.GarageCorrections, err = garageHistoryCount(ctx, r.db, id)
+	result.GarageCorrections, err = garageHistoryCount(ctx, r.db, gid, id)
 	if err != nil {
 		return result, err
 	}
@@ -1888,7 +1889,7 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 		return err
 	}
 	if !confirmed {
-		count, err := garageHistoryCount(ctx, tx.Client(), id)
+		count, err := garageHistoryCount(ctx, tx.Client(), gid, id)
 		if err != nil {
 			return err
 		}
@@ -1966,7 +1967,48 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 	return deleted, nil
 }
 
-func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) { //nolint:gocyclo // updates all entity fields, edges, and custom fields
+// AsUpdate preserves current field values when constructing a partial change.
+func (existing EntityOut) AsUpdate() (EntityUpdate, error) {
+	var upd EntityUpdate
+	raw, err := json.Marshal(existing)
+	if err != nil {
+		return upd, fmt.Errorf("encode current entity: %w", err)
+	}
+	// LocationID round-trips here as the explicit override only. The resolved
+	// Location must not be copied in: that would pin an inherited location.
+	if err := json.Unmarshal(raw, &upd); err != nil {
+		return upd, fmt.Errorf("decode current entity: %w", err)
+	}
+	if existing.Parent != nil {
+		upd.ParentID = existing.Parent.ID
+	}
+	if existing.EntityType != nil {
+		upd.EntityTypeID = existing.EntityType.ID
+	}
+	upd.TagIDs = make([]uuid.UUID, 0, len(existing.Tags))
+	for _, t := range existing.Tags {
+		upd.TagIDs = append(upd.TagIDs, t.ID)
+	}
+	return upd, nil
+}
+
+func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
+		return EntityOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, err
+	}
+	r.publishMutationEvent(gid)
+	return r.GetOneByGroup(ctx, gid, data.ID)
+}
+
+func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityUpdate) error { //nolint:gocyclo // updates all entity fields, edges, and custom fields
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -1984,14 +2026,8 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 
 	if err := validateQuantity("update entity", data.Quantity); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
-
-	tx, err := beginStorageMutation(ctx, r.db)
-	if err != nil {
-		return EntityOut{}, err
-	}
-	defer func() { _ = tx.Rollback() }()
 	db := tx.Client()
 
 	// The entity being updated must itself live in the caller's group. The
@@ -2004,11 +2040,11 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	if data.ID == uuid.Nil {
 		err := &ent.NotFoundError{}
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ID); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 
 	// See EntityRepository.Create for the rationale on these cross-group
@@ -2016,26 +2052,26 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	// mutates the row.
 	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ParentID); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 	if err := assertEntityTypeInGroup(ctx, db.EntityType, gid, data.EntityTypeID); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 	if err := assertTagsInGroup(ctx, db.Tag, gid, data.TagIDs); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 
 	if err := validateGarageShape(ctx, db, gid, data.ID, &data.Quantity, data.EntityTypeID); err != nil {
-		return EntityOut{}, err
+		return err
 	}
 
 	// parentID may come back rewritten; see repo_entity_location.go.
 	parentID, locationOverride, err := resolveMove(ctx, db.Entity, gid, data.ID, data.ParentID, data.LocationID)
 	if err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 	span.SetAttributes(attribute.Bool("entity.location_override.set", locationOverride != uuid.Nil))
 
@@ -2102,7 +2138,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		recordSpanError(tagsSpan, err)
 		tagsSpan.End()
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 
 	set := newIDSet(currentTags)
@@ -2145,7 +2181,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		recordSpanError(execSpan, err)
 		execSpan.End()
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 	execSpan.End()
 
@@ -2159,7 +2195,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 			recordSpanError(syncSpan, err)
 			syncSpan.End()
 			recordSpanError(span, err)
-			return EntityOut{}, err
+			return err
 		}
 		syncSpan.SetAttributes(attribute.Int("children.location_overrides.cleared", cleared))
 		syncSpan.End()
@@ -2174,7 +2210,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		recordSpanError(fieldsSpan, err)
 		fieldsSpan.End()
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 
 	fieldIds := newIDSet(fields)
@@ -2202,7 +2238,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 				recordSpanError(fieldsSpan, err)
 				fieldsSpan.End()
 				recordSpanError(span, err)
-				return EntityOut{}, err
+				return err
 			}
 			createdFields++
 			continue
@@ -2229,7 +2265,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 			recordSpanError(fieldsSpan, err)
 			fieldsSpan.End()
 			recordSpanError(span, err)
-			return EntityOut{}, err
+			return err
 		}
 		updatedFields++
 
@@ -2247,7 +2283,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 			recordSpanError(fieldsSpan, err)
 			fieldsSpan.End()
 			recordSpanError(span, err)
-			return EntityOut{}, err
+			return err
 		}
 	}
 	fieldsSpan.SetAttributes(
@@ -2256,18 +2292,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		attribute.Int("fields.deleted.count", deletedFields),
 	)
 	fieldsSpan.End()
-
-	if err := tx.Commit(); err != nil {
-		return EntityOut{}, err
-	}
-	r.publishMutationEvent(gid)
-	// Fetch the returned record scoped to the caller's group. The update above is
-	// group-scoped and a no-op across tenants, so an unscoped GetOne would return
-	// another group's entity in the response body. GetOneByGroup returns not-found
-	// for a foreign entity, matching the 404 behavior of GET/DELETE.
-	out, err := r.GetOneByGroup(ctx, gid, data.ID)
-	recordSpanError(span, err)
-	return out, err
+	return nil
 }
 
 // ErrOptimisticConflict is returned when an atomic updated_at precondition fails.
@@ -2382,6 +2407,28 @@ func patchSyncTags(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, want []uu
 	return nil
 }
 
+func validateEntityPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID, data EntityPatch) error {
+	if id == uuid.Nil {
+		return &ent.NotFoundError{}
+	}
+	if err := assertEntityInGroup(ctx, db.Entity, gid, id); err != nil {
+		return err
+	}
+	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ParentID); err != nil {
+		return err
+	}
+	if err := assertEntityTypeInGroup(ctx, db.EntityType, gid, data.EntityTypeID); err != nil {
+		return err
+	}
+	// Nil leaves tags alone, while an empty slice explicitly clears them.
+	if data.TagIDs != nil {
+		if err := assertTagsInGroup(ctx, db.Tag, gid, data.TagIDs); err != nil {
+			return err
+		}
+	}
+	return validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID)
+}
+
 func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data EntityPatch) error {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Patch",
 		trace.WithAttributes(
@@ -2395,25 +2442,6 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 			attribute.Bool("patch.archived.set", data.Archived != nil),
 		))
 	defer span.End()
-
-	// See EntityRepository.Create for the rationale on these cross-group
-	// reference checks. data.TagIDs == nil means "leave tags alone"; a non-nil
-	// (possibly empty) slice means "set tags to this exact list", and only the
-	// latter needs validation.
-	if err := assertEntityInGroup(ctx, r.db.Entity, gid, data.ParentID); err != nil {
-		recordSpanError(span, err)
-		return err
-	}
-	if err := assertEntityTypeInGroup(ctx, r.db.EntityType, gid, data.EntityTypeID); err != nil {
-		recordSpanError(span, err)
-		return err
-	}
-	if data.TagIDs != nil {
-		if err := assertTagsInGroup(ctx, r.db.Tag, gid, data.TagIDs); err != nil {
-			recordSpanError(span, err)
-			return err
-		}
-	}
 
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
@@ -2429,7 +2457,8 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}()
 
-	if err := validateGarageShape(ctx, tx.Client(), gid, id, data.Quantity, data.EntityTypeID); err != nil {
+	if err := validateEntityPatch(ctx, tx.Client(), gid, id, data); err != nil {
+		recordSpanError(span, err)
 		return err
 	}
 
@@ -2822,7 +2851,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		return EntityOut{}, err
 	}
 
-	history, err := garageHistoryCount(ctx, tx.Client(), id)
+	history, err := garageHistoryCount(ctx, tx.Client(), gid, id)
 	if err != nil {
 		return EntityOut{}, err
 	}

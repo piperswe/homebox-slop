@@ -171,6 +171,7 @@ func (ctrl *V1Controller) HandleEntityAttachmentGet() errchain.HandlerFunc {
 //	@Param		id				path	string	true	"Entity ID"
 //	@Param		attachment_id	path	string	true	"Attachment ID"
 //	@Success	204
+//	@Failure	409	{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id}/attachments/{attachment_id} [DELETE]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentDelete() errchain.HandlerFunc {
@@ -313,8 +314,8 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 
 	case http.MethodDelete:
 		err = ctrl.svc.Entities.AttachmentDelete(spanCtx, ctx.GID, attachmentID)
-		if errors.Is(err, repo.ErrAttachmentReferenced) {
-			return validate.NewRequestError(repo.ErrAttachmentReferenced, http.StatusConflict)
+		if conflict := inventoryConflict(err); conflict != nil {
+			return conflict
 		}
 		if err != nil {
 			recordCtrlSpanError(span, err)

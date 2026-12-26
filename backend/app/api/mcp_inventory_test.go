@@ -21,6 +21,8 @@ import (
 )
 
 const (
+	testMergeSourceID    = "sourceId"
+	testMergeTargetID    = "targetId"
 	testKeyItemID        = "itemId"
 	testKeyFilename      = "filename"
 	testKeyContentBase64 = "contentBase64"
@@ -425,13 +427,13 @@ func TestMCP_ExportSyncBulkHierarchyValuationLifecycle(t *testing.T) {
 
 	// Merge Spare Cables back into Cable Pack (delete requires confirmDeleteSource=true)
 	_, isErr = o.callAs(o.token, "items_merge", map[string]any{
-		"sourceId": splitID, "targetId": cableID, "sourceDisposition": "delete",
+		testMergeSourceID: splitID, testMergeTargetID: cableID, "sourceDisposition": "delete",
 	})
 	assert.True(t, isErr)
 
 	var mergeRes map[string]any
 	require.NoError(t, json.Unmarshal([]byte(o.ok("items_merge", map[string]any{
-		"sourceId": splitID, "targetId": cableID, "attachmentMode": "move", "sourceDisposition": "delete", "confirmDeleteSource": true,
+		testMergeSourceID: splitID, testMergeTargetID: cableID, "attachmentMode": "move", "sourceDisposition": "delete", "confirmDeleteSource": true,
 	})), &mergeRes))
 	assert.InDelta(t, float64(5), mergeRes["target"].(map[string]any)["quantity"], 0)
 	assert.InDelta(t, float64(50), mergeRes["target"].(map[string]any)[testKeyPurchasePrice], 0)

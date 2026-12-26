@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
 // allowSlowResponse clears the server's write deadline for the current
@@ -200,4 +202,18 @@ func stripPathFromURL(rawURL string) string {
 	strippedURL := url.URL{Scheme: parsedURL.Scheme, Host: parsedURL.Host}
 
 	return strippedURL.String()
+}
+
+// inventoryConflict exposes the actionable message without leaking the SQL
+// error that can be joined to a restrictive attachment foreign-key failure.
+func inventoryConflict(err error) error {
+	for _, reason := range []error{
+		repo.ErrGarageIdentity, repo.ErrGarageReview, repo.ErrGarageDelete,
+		repo.ErrGarageMerge, repo.ErrAttachmentReferenced,
+	} {
+		if errors.Is(err, reason) {
+			return validate.NewRequestError(reason, http.StatusConflict)
+		}
+	}
+	return nil
 }

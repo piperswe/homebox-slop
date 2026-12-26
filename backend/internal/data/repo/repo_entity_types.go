@@ -147,7 +147,7 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 		if err != nil {
 			return EntityTypeSummary{}, err
 		}
-		count, err := garageHistoryCount(ctx, tx.Client(), ids...)
+		count, err := garageHistoryCount(ctx, tx.Client(), gid, ids...)
 		if err != nil {
 			return EntityTypeSummary{}, err
 		}

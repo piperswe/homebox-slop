@@ -155,6 +155,7 @@ func (ctrl *V1Controller) HandleGroupCreate() errchain.HandlerFunc {
 //	@Tags		Group
 //	@Produce	json
 //	@Success	204
+//	@Failure	409	{object}	validate.ErrorResponse
 //	@Router		/v1/groups [Delete]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGroupDelete() errchain.HandlerFunc {
@@ -169,6 +170,9 @@ func (ctrl *V1Controller) HandleGroupDelete() errchain.HandlerFunc {
 		// DeleteGroup reassigns every member's default group (the caller's
 		// included) in the same transaction as the delete.
 		err := ctrl.svc.Group.DeleteGroup(auth)
+		if conflict := inventoryConflict(err); conflict != nil {
+			err = conflict
+		}
 		return nil, err
 	}
 

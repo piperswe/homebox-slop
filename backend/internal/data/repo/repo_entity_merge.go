@@ -1,0 +1,322 @@
+package repo
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"gocloud.dev/blob"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+)
+
+type EntityMerge struct {
+	SourceID, TargetID                                   uuid.UUID
+	DryRun, CombineQuantity, CombineValues, MoveChildren bool
+	AttachmentMode, FieldMode, SourceDisposition         string
+	MaxAttachmentBytes                                   int64
+}
+
+type EntityMergePreview struct {
+	DryRun               bool      `json:"dryRun"`
+	SourceID             uuid.UUID `json:"sourceId"`
+	TargetID             uuid.UUID `json:"targetId"`
+	NewTargetQuantity    float64   `json:"newTargetQuantity"`
+	CombineValues        bool      `json:"combineValues"`
+	NewTargetPurchase    float64   `json:"newTargetPurchase"`
+	NewTargetMarketValue *float64  `json:"newTargetMarketValue"`
+	NewTargetSoldPrice   float64   `json:"newTargetSoldPrice"`
+	AttachmentMode       string    `json:"attachmentMode"`
+	MergeCustomFields    string    `json:"mergeCustomFields"`
+	MoveChildren         bool      `json:"moveChildren"`
+	SourceDisposition    string    `json:"sourceDisposition"`
+	SourceAttachments    int       `json:"sourceAttachments"`
+	SourceFields         int       `json:"sourceFields"`
+}
+
+type EntityMergeResult struct {
+	Preview           EntityMergePreview
+	Target            EntityOut
+	CopiedAttachments int
+	MovedChildren     int
+}
+
+// Merge holds the same transaction lock as Garage commands, attachment
+// replacement and cleanup. Any failure rolls back all changes to the items.
+func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts EntityMerge) (EntityMergeResult, error) {
+	var result EntityMergeResult
+	if opts.SourceID == opts.TargetID {
+		return result, errors.New("the source and target must be different items")
+	}
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return result, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	scope := entity.HasGroupWith(group.ID(gid))
+	source, err := r.getOneTx(ctx, tx, entity.ID(opts.SourceID), scope)
+	if err != nil {
+		return result, err
+	}
+	target, err := r.getOneTx(ctx, tx, entity.ID(opts.TargetID), scope)
+	if err != nil {
+		return result, err
+	}
+	if err := checkGarageMerge(ctx, tx.Client(), gid, source.ID, target.ID); err != nil {
+		return result, err
+	}
+	if opts.MoveChildren || opts.SourceDisposition == "delete" {
+		inside, err := isPlacedInside(ctx, tx.Entity, gid, target.ID, source.ID)
+		if err != nil {
+			return result, err
+		}
+		if inside {
+			return result, errors.New("cannot merge source into one of its own descendant items")
+		}
+	}
+	result.Preview = previewEntityMerge(source, target, opts)
+
+	documents, err := tx.Entity.Query().Where(entity.ID(source.ID), scope).
+		QueryAttachments().WithThumbnail().All(ctx)
+	if err != nil {
+		return result, err
+	}
+	if opts.DryRun {
+		if opts.AttachmentMode == "move" || opts.SourceDisposition == "delete" {
+			err = deleteAttachmentRows(ctx, tx, gid, documents)
+		}
+		return result, err
+	}
+
+	if opts.AttachmentMode == "copy" || opts.AttachmentMode == "move" {
+		result.CopiedAttachments, err = r.attachments.copyMergeAttachments(ctx, tx, gid, target.ID, documents, opts.MaxAttachmentBytes)
+		if err != nil {
+			return result, err
+		}
+	}
+	if opts.AttachmentMode == "move" {
+		if err := deleteAttachmentRows(ctx, tx, gid, documents); err != nil {
+			return result, err
+		}
+	}
+
+	updated, err := mergeEntityUpdate(source, target, result.Preview)
+	if err != nil {
+		return result, err
+	}
+	if err := updateEntityByGroup(ctx, tx, gid, updated); err != nil {
+		return result, err
+	}
+	if opts.MoveChildren {
+		result.MovedChildren, err = moveMergedChildren(ctx, tx, gid, source.ID, target.ID)
+		if err != nil {
+			return result, err
+		}
+	}
+	if err := disposeMergedSource(ctx, tx, gid, source.ID, opts, len(documents)); err != nil {
+		return result, err
+	}
+	result.Target, err = r.getOneTx(ctx, tx, entity.ID(target.ID), scope)
+	if err != nil {
+		return result, err
+	}
+	if err := tx.Commit(); err != nil {
+		return result, err
+	}
+	r.publishMutationEvent(gid)
+	return result, nil
+}
+
+func previewEntityMerge(source, target EntityOut, opts EntityMerge) EntityMergePreview {
+	p := EntityMergePreview{
+		DryRun: opts.DryRun, SourceID: source.ID, TargetID: target.ID,
+		NewTargetQuantity: target.Quantity, CombineValues: opts.CombineValues,
+		NewTargetPurchase: target.PurchasePrice, NewTargetMarketValue: target.EstimatedMarketValue,
+		NewTargetSoldPrice: target.SoldPrice, AttachmentMode: opts.AttachmentMode,
+		MergeCustomFields: opts.FieldMode, MoveChildren: opts.MoveChildren, SourceDisposition: opts.SourceDisposition,
+		SourceAttachments: len(source.Attachments), SourceFields: len(source.Fields),
+	}
+	if opts.CombineQuantity {
+		p.NewTargetQuantity += source.Quantity
+	}
+	if opts.CombineValues {
+		round := func(v float64) float64 { return math.Round(v*100) / 100 }
+		p.NewTargetPurchase = round(target.PurchasePrice + source.PurchasePrice)
+		p.NewTargetSoldPrice = round(target.SoldPrice + source.SoldPrice)
+		if target.EstimatedMarketValue != nil || source.EstimatedMarketValue != nil {
+			p.NewTargetMarketValue = new(round(orDefault(target.EstimatedMarketValue, 0) + orDefault(source.EstimatedMarketValue, 0)))
+		}
+	}
+	return p
+}
+
+func mergeEntityUpdate(source, target EntityOut, preview EntityMergePreview) (EntityUpdate, error) {
+	update, err := target.AsUpdate()
+	if err != nil {
+		return update, err
+	}
+	update.Quantity = preview.NewTargetQuantity
+	update.PurchasePrice = preview.NewTargetPurchase
+	update.EstimatedMarketValue = preview.NewTargetMarketValue
+	update.SoldPrice = preview.NewTargetSoldPrice
+	tags := make(map[uuid.UUID]bool, len(target.Tags))
+	for _, tag := range target.Tags {
+		tags[tag.ID] = true
+	}
+	for _, tag := range source.Tags {
+		if !tags[tag.ID] {
+			update.TagIDs = append(update.TagIDs, tag.ID)
+		}
+	}
+	if preview.MergeCustomFields == "skip" {
+		return update, nil
+	}
+	fields := make(map[string]int, len(update.Fields))
+	for i, f := range update.Fields {
+		fields[strings.ToLower(f.Name)] = i
+	}
+	for _, field := range source.Fields {
+		key := strings.ToLower(field.Name)
+		if i, exists := fields[key]; exists {
+			if preview.MergeCustomFields == "prefer_source" {
+				field.ID = update.Fields[i].ID
+				update.Fields[i] = field
+			}
+		} else {
+			field.ID = uuid.Nil
+			update.Fields = append(update.Fields, field)
+		}
+	}
+	return update, nil
+}
+
+func moveMergedChildren(ctx context.Context, tx *ent.Tx, gid, sourceID, targetID uuid.UUID) (int, error) {
+	children, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), entity.HasParentWith(entity.ID(sourceID))).
+		WithLocation().All(ctx)
+	if err != nil {
+		return 0, err
+	}
+	for _, child := range children {
+		var locationID uuid.UUID
+		if child.Edges.Location != nil {
+			locationID = child.Edges.Location.ID
+		}
+		parent, override, err := resolveMove(ctx, tx.Entity, gid, child.ID, targetID, locationID)
+		if err != nil {
+			return 0, err
+		}
+		edit := tx.Entity.UpdateOneID(child.ID).SetParentID(parent)
+		if override == uuid.Nil {
+			edit.ClearLocation()
+		} else {
+			edit.SetLocationID(override)
+		}
+		if err := edit.Exec(ctx); err != nil {
+			return 0, err
+		}
+	}
+	return len(children), nil
+}
+
+func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUID, opts EntityMerge, attachments int) error {
+	switch opts.SourceDisposition {
+	case "archive":
+		return tx.Entity.UpdateOneID(sourceID).SetArchived(true).Exec(ctx)
+	case "delete":
+		_, err := deleteEntities(ctx, tx, gid, entity.ID(sourceID))
+		return err
+	}
+	if opts.AttachmentMode == "move" && attachments > 0 {
+		return tx.Entity.UpdateOneID(sourceID).SetUpdatedAt(time.Now()).Exec(ctx)
+	}
+	return nil
+}
+
+// Copies share immutable storage keys within a collection. Database rows keep
+// their own identity and thumbnail edge. No object write needs to be undone if
+// a later inventory update or a restrictive document link rejects the merge.
+func (r *AttachmentRepo) copyMergeAttachments(ctx context.Context, tx *ent.Tx, gid, targetID uuid.UUID, originals []*ent.Attachment, maxBytes int64) (int, error) {
+	targetFiles, err := tx.Entity.Query().Where(entity.ID(targetID)).QueryAttachments().All(ctx)
+	if err != nil {
+		return 0, err
+	}
+	existing := make(map[string]bool, len(targetFiles))
+	hasPhoto := false
+	for _, file := range targetFiles {
+		existing[file.Path] = true
+		hasPhoto = hasPhoto || file.Type == attachment.TypePhoto
+	}
+	var bucket *blob.Bucket
+	defer func() {
+		if bucket != nil {
+			_ = bucket.Close()
+		}
+	}()
+	count := 0
+	for _, file := range originals {
+		if file.Type == attachment.TypeThumbnail || existing[file.Path] {
+			continue
+		}
+		if !isExternalLink(file.MimeType) {
+			if bucket == nil {
+				bucket, err = blob.OpenBucket(ctx, r.GetConnString())
+				if err != nil {
+					return 0, err
+				}
+			}
+			if err := r.validateMergeEvidence(ctx, bucket, gid, file, maxBytes); err != nil {
+				return 0, err
+			}
+		}
+		b := tx.Attachment.Create().SetEntityID(targetID).SetType(file.Type).
+			SetPath(file.Path).SetTitle(file.Title).SetMimeType(file.MimeType)
+		if file.Type == attachment.TypePhoto {
+			b.SetPrimary(!hasPhoto)
+			hasPhoto = true
+		}
+		if thumb := file.Edges.Thumbnail; thumb != nil {
+			cloned, err := tx.Attachment.Create().SetType(thumb.Type).SetPath(thumb.Path).
+				SetMimeType(thumb.MimeType).SetTitle(thumb.Title).Save(ctx)
+			if err != nil {
+				return 0, err
+			}
+			b.SetThumbnailID(cloned.ID)
+		}
+		if err := b.Exec(ctx); err != nil {
+			return 0, err
+		}
+		existing[file.Path] = true
+		count++
+	}
+	return count, nil
+}
+
+func (r *AttachmentRepo) validateMergeEvidence(ctx context.Context, bucket *blob.Bucket, gid uuid.UUID, file *ent.Attachment, maxBytes int64) error {
+	check := func(file *ent.Attachment) error {
+		if !strings.HasPrefix(normalizePath(file.Path), gid.String()+"/documents/") {
+			return fmt.Errorf("attachment %s is outside the collection's storage", file.ID)
+		}
+		a, err := bucket.Attributes(ctx, r.fullPath(file.Path))
+		if err != nil {
+			return fmt.Errorf("read attachment %s for merge: %w", file.ID, err)
+		}
+		if maxBytes > 0 && a.Size > maxBytes {
+			return fmt.Errorf("attachment %s exceeds the merge upload limit", file.ID)
+		}
+		return nil
+	}
+	if err := check(file); err != nil {
+		return err
+	}
+	if file.Edges.Thumbnail != nil {
+		return check(file.Edges.Thumbnail)
+	}
+	return nil
+}

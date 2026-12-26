@@ -643,40 +643,76 @@ func (r *AttachmentRepo) Rename(ctx context.Context, gid uuid.UUID, id uuid.UUID
 // callers log it at debug level, not as an error.
 var ErrThumbnailNotSupported = errors.New("file type is not supported for thumbnail creation")
 
-//nolint:gocyclo
-func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmentId uuid.UUID, title string, path string) error {
+func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, gid, attachmentID uuid.UUID, title, path string) error {
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.CreateThumbnail")
 	defer span.End()
 
-	log.Debug().Msg("starting thumbnail creation")
+	original, err := attachmentForThumbnail(ctx, r.db.Attachment, gid, attachmentID, path)
+	if err != nil || original.Edges.Thumbnail != nil {
+		return err
+	}
+	img, orientation, err := r.readThumbnailSource(ctx, title, path)
+	if err != nil {
+		return err
+	}
+	rendered, err := r.renderThumbnail(ctx, img, orientation)
+	if err != nil {
+		return err
+	}
+
+	// Decoding and encoding are outside SQLite's writer reservation. The
+	// source key is immutable, and the locked recheck prevents a deleted or
+	// replaced attachment from being linked to the prepared thumbnail.
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
 	}
 	var stagedPath string
 	defer func() { r.closeAttachmentWrite(ctx, tx, stagedPath) }()
-	original, err := r.deleteOrReplaceTarget(ctx, tx, groupId, attachmentId)
+	original, err = attachmentForThumbnail(ctx, tx.Attachment, gid, attachmentID, path)
+	if err != nil || original.Edges.Thumbnail != nil {
+		return err
+	}
+
+	thumbTitle := title + "-thumb"
+	result, err := r.uploadFile(ctx, gid, ItemCreateAttachment{Title: thumbTitle, Content: bytes.NewReader(rendered)})
+	stagedPath = result.Path
 	if err != nil {
 		return err
 	}
-	if original.Path != path {
-		return errors.New("attachment changed before thumbnail creation")
+	thumbnail, err := tx.Attachment.Create().SetTitle(thumbTitle).SetType(attachment.TypeThumbnail).
+		SetPath(result.Path).SetMimeType("image/webp").Save(ctx)
+	if err != nil {
+		return err
 	}
-	if original.Edges.Thumbnail != nil {
-		return nil
+	if err := tx.Attachment.UpdateOneID(attachmentID).SetThumbnail(thumbnail).Exec(ctx); err != nil {
+		return err
 	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	stagedPath = ""
+	return nil
+}
 
-	log.Debug().Msg("set initial database transaction")
-	att := tx.Attachment.Create().
-		SetID(uuid.New()).
-		SetTitle(fmt.Sprintf("%s-thumb", title)).
-		SetType("thumbnail")
+func attachmentForThumbnail(ctx context.Context, attachments *ent.AttachmentClient, gid, id uuid.UUID, path string) (*ent.Attachment, error) {
+	a, err := attachments.Query().Where(attachment.ID(id),
+		attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).WithThumbnail().Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if a.Path != path {
+		return nil, errors.New("attachment changed before thumbnail creation")
+	}
+	return a, nil
+}
 
+func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, path string) (image.Image, uint16, error) {
 	log.Debug().Msg("opening original file")
 	bucket, err := blob.OpenBucket(ctx, r.GetConnString())
 	if err != nil {
 		log.Err(err).Msg("failed to open bucket")
-		return err
+		return nil, 0, err
 	}
 	defer func(bucket *blob.Bucket) {
 		err := bucket.Close()
@@ -687,7 +723,7 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 
 	origFile, err := bucket.Open(r.fullPath(path))
 	if err != nil {
-		return err
+		return nil, 0, err
 	}
 	defer func(file fs.File) {
 		err := file.Close()
@@ -700,11 +736,11 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 	stats, err := origFile.Stat()
 	if err != nil {
 		log.Err(err).Msg("failed to stat original file")
-		return err
+		return nil, 0, err
 	}
 
 	if stats.Size() > 100*1024*1024 {
-		return fmt.Errorf("original file %s is too large to create a thumbnail", title)
+		return nil, 0, fmt.Errorf("original file %s is too large to create a thumbnail", title)
 	}
 
 	log.Debug().Msg("reading original file content")
@@ -714,7 +750,7 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 	contentBytes, err := io.ReadAll(limitedReader)
 	if err != nil {
 		log.Err(err).Msg("failed to read original file content")
-		return err
+		return nil, 0, err
 	}
 
 	log.Debug().Msg("detecting content type of original file")
@@ -737,7 +773,7 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 	// allocation and take the whole process down.
 	if err := checkThumbnailSourceDimensions(contentType, contentBytes, r.thumbnail.MaxPixels); err != nil {
 		log.Warn().Err(err).Str("title", title).Msg("skipping thumbnail creation")
-		return err
+		return nil, 0, err
 	}
 
 	// Pre-read orientation once for all image types that support it
@@ -753,96 +789,23 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 		// If error, just use default orientation (1)
 	}
 
+	reader := bytes.NewReader(contentBytes)
+	var img image.Image
 	switch {
 	case isImageFile(contentType):
-		log.Debug().Msg("creating thumbnail for image file")
-		img, _, err := image.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode image file")
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, orientation)
-		stagedPath = uploadResult.Path
-		if err != nil {
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, _, err = image.Decode(reader)
 	case contentType == "image/webp":
-		log.Debug().Msg("creating thumbnail for webp file")
-		img, err := webp.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode webp image")
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, orientation)
-		stagedPath = uploadResult.Path
-		if err != nil {
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, err = webp.Decode(reader)
 	case contentType == "image/avif":
-		log.Debug().Msg("creating thumbnail for avif file")
-		img, err := avif.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode avif image")
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, uint16(1))
-		stagedPath = uploadResult.Path
-		if err != nil {
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, err = avif.Decode(reader)
 	case contentType == "image/heic" || contentType == "image/heif":
-		log.Debug().Msg("creating thumbnail for heic file")
-		img, err := heic.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode avif image")
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, orientation)
-		stagedPath = uploadResult.Path
-		if err != nil {
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, err = heic.Decode(reader)
 	case contentType == "image/jxl":
-		log.Debug().Msg("creating thumbnail for jpegxl file")
-		img, err := jpegxl.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode avif image")
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, uint16(1))
-		stagedPath = uploadResult.Path
-		if err != nil {
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, err = jpegxl.Decode(reader)
 	default:
-		return fmt.Errorf("%w: %s (or document thumbnails are disabled)", ErrThumbnailNotSupported, title)
+		return nil, 0, fmt.Errorf("%w: %s (or document thumbnails are disabled)", ErrThumbnailNotSupported, title)
 	}
-
-	att.SetMimeType("image/webp")
-
-	log.Debug().Msg("saving thumbnail attachment to database")
-	thumbnail, err := att.Save(ctx)
-	if err != nil {
-		return err
-	}
-
-	_, err = tx.Attachment.UpdateOneID(attachmentId).SetThumbnail(thumbnail).Save(ctx)
-	if err != nil {
-		return err
-	}
-
-	log.Debug().Msg("finishing thumbnail creation transaction")
-	if err := tx.Commit(); err != nil {
-		log.Err(err).Msg("failed to commit transaction")
-		return err
-	}
-	stagedPath = ""
-	return nil
+	return img, orientation, err
 }
 
 func (r *AttachmentRepo) CreateMissingThumbnails(ctx context.Context, groupId uuid.UUID) (int, error) {
@@ -1073,15 +1036,13 @@ func calculateThumbnailDimensions(origWidth, origHeight, maxWidth, maxHeight int
 	return newWidth, newHeight
 }
 
-// processThumbnailFromImage handles the common thumbnail processing logic after image decoding
-// Returns the thumbnail file path or an error
-func (r *AttachmentRepo) processThumbnailFromImage(ctx context.Context, groupId uuid.UUID, img image.Image, title string, orientation uint16) (UploadResult, error) {
-	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.processThumbnailFromImage")
+func (r *AttachmentRepo) renderThumbnail(ctx context.Context, img image.Image, orientation uint16) ([]byte, error) {
+	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail")
 	defer span.End()
 
 	bounds := img.Bounds()
 
-	_, exifSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.processThumbnailFromImage.exif")
+	_, exifSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.exif")
 	// Apply EXIF orientation if needed
 	if orientation > 1 {
 		img = utils.ApplyOrientation(img, orientation)
@@ -1089,24 +1050,18 @@ func (r *AttachmentRepo) processThumbnailFromImage(ctx context.Context, groupId 
 	}
 	exifSpan.End()
 
-	_, resizeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.processThumbnailFromImage.resize")
+	_, resizeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.resize")
 	newWidth, newHeight := calculateThumbnailDimensions(bounds.Dx(), bounds.Dy(), r.thumbnail.Width, r.thumbnail.Height)
 	dst := image.NewRGBA(image.Rect(0, 0, newWidth, newHeight))
 	draw.CatmullRom.Scale(dst, dst.Rect, img, img.Bounds(), draw.Over, nil)
 	resizeSpan.End()
 
-	_, encodeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.processThumbnailFromImage.encode")
+	_, encodeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.encode")
 	buf := new(bytes.Buffer)
 	err := webp.Encode(buf, dst, webp.Options{Quality: 80, Lossless: false})
-	if err != nil {
-		return UploadResult{}, err
-	}
-	contentBytes := buf.Bytes()
 	encodeSpan.End()
-
-	log.Debug().Msg("uploading thumbnail file")
-	return r.uploadFile(ctx, groupId, ItemCreateAttachment{
-		Title:   fmt.Sprintf("%s-thumb", title),
-		Content: bytes.NewReader(contentBytes),
-	})
+	if err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }

@@ -126,12 +126,8 @@
                   <td class="py-2">
                     <span>{{ b.status }}</span>
                     <span v-if="b.status === 'running'"> ({{ b.progress }}%)</span>
-                    <span
-                      v-if="b.status === 'failed' && b.error"
-                      class="block text-xs text-destructive"
-                      :title="b.error"
-                    >
-                      {{ $t("tools.backups_set.failed") }}
+                    <span v-if="b.status === 'failed' && b.error" class="block break-words text-xs text-destructive">
+                      {{ b.error }}
                     </span>
                   </td>
                   <td class="py-2">{{ b.status === "completed" ? formatBytes(b.sizeBytes) : "—" }}</td>

@@ -11,7 +11,7 @@ Administrators can set `HBOX_GARAGE_EMERGENCY_STOP=true` to pause Garage command
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 2 archives include the source currency, Garage preference and time zone. If the currency differs, enter the archive’s currency in the restore form and confirm the change to the destination.
+- Version 2 archives include the source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.
@@ -27,4 +27,4 @@ Attachment originals and thumbnails are part of a version 2 archive. If required
 5. For priced Garage records, reference `groups(id, currency)` with `ON UPDATE RESTRICT` while persisting the record’s currency. Use the command transaction for the amount, inventory mirrors, source ID and receipt. Test currency changes through the owner API once the first priced write exists.
 6. Export and restore with another collection, currency, and time zone. Exercise snapshot export during writes and file replacement, file cleanup retries, local receipt expiry and inventory read-only scopes against both databases.
 
-Export pins immutable file keys while copying its database snapshot. PostgreSQL uses repeatable read with a shared advisory lock. SQLite reserves the writer while copying its snapshot, so writers can wait for the backup to finish. Attachment cleanup jobs persist independently of their collection and retry after failures. The worker checks remaining references under the same database serialization as uploads and export pinning.
+Export pins immutable file keys while copying its database snapshot. PostgreSQL uses repeatable read with a shared advisory lock. SQLite reserves the writer while copying its snapshot, so writers can wait for the backup to finish. Thumbnail rendering runs outside the writer reservation. Attachment cleanup jobs persist independently of their collection and retry after failures. The worker checks remaining references under the same database serialization as uploads and export pinning.

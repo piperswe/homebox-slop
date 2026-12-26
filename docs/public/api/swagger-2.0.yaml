@@ -3848,6 +3848,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/v1.ActionAmountResult'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Wipe Inventory
@@ -4039,6 +4043,10 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Delete Entity
@@ -4083,6 +4091,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.EntityOut'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Patch Entity
@@ -4108,6 +4120,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.EntityOut'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Update Entity
@@ -4173,6 +4189,10 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Delete Entity Attachment
@@ -4455,6 +4475,10 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Import Entities
@@ -4555,6 +4579,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.EntityTypeSummary'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Update Entity Type
@@ -4690,6 +4718,10 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Delete Group

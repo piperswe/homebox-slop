@@ -88,6 +88,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/v1.ActionAmountResult"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/actions/zero-item-time-fields:
     post:
       security:
@@ -347,6 +353,12 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/entities/tree:
     get:
       security:
@@ -417,6 +429,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityOut"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     delete:
       security:
         - Bearer: []
@@ -438,6 +456,12 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     patch:
       security:
         - Bearer: []
@@ -465,6 +489,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityOut"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   "/v1/entities/{id}/attachments":
     post:
       security:
@@ -634,6 +664,12 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   "/v1/entities/{id}/deletion-preview":
     get:
       security:
@@ -832,6 +868,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityTypeSummary"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     delete:
       security:
         - Bearer: []
@@ -1046,6 +1088,12 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/groups/all:
     get:
       security:

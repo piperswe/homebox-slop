@@ -112,6 +112,7 @@ type WipeInventoryOptions struct {
 //	@Produce		json
 //	@Param			options	body		WipeInventoryOptions	false	"Wipe options"
 //	@Success		200		{object}	ActionAmountResult
+//	@Failure		409		{object}	validate.ErrorResponse
 //	@Router			/v1/actions/wipe-inventory [Post]
 //	@Security		Bearer
 func (ctrl *V1Controller) HandleWipeInventory() errchain.HandlerFunc {
@@ -144,6 +145,9 @@ func (ctrl *V1Controller) HandleWipeInventory() errchain.HandlerFunc {
 		totalCompleted, err := ctrl.repo.Entities.WipeInventory(ctx, ctx.GID, options.WipeTags, options.WipeLocations, options.WipeMaintenance)
 		if err != nil {
 			log.Err(err).Str("action_ref", "wipe inventory").Msg("failed to run action")
+			if conflict := inventoryConflict(err); conflict != nil {
+				return conflict
+			}
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 

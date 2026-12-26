@@ -158,8 +158,9 @@ func NewCorrection(ctx context.Context, tx *ent.Tx, gid, entityID, actorID uuid.
 
 // garageHistoryCount tracks the owned history used by inventory guards and
 // permanent deletion preview. Extend this alongside each relationship.
-func garageHistoryCount(ctx context.Context, db *ent.Client, entityIDs ...uuid.UUID) (int, error) {
-	return db.GarageCorrection.Query().Where(garagecorrection.EntityIDIn(entityIDs...)).Count(ctx)
+func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, entityIDs ...uuid.UUID) (int, error) {
+	return db.GarageCorrection.Query().Where(garagecorrection.EntityIDIn(entityIDs...),
+		garagecorrection.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Count(ctx)
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.
@@ -176,7 +177,7 @@ func validateGarageShape(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 	if !incompatible {
 		return nil
 	}
-	count, err := garageHistoryCount(ctx, db, id)
+	count, err := garageHistoryCount(ctx, db, gid, id)
 	if count > 0 {
 		return ErrGarageIdentity
 	}
@@ -189,20 +190,17 @@ func (r *EntityRepository) HasGarageHistory(ctx context.Context, gid, id uuid.UU
 	if err := assertEntityInGroup(ctx, r.db.Entity, gid, id); err != nil {
 		return false, err
 	}
-	count, err := garageHistoryCount(ctx, r.db, id)
+	count, err := garageHistoryCount(ctx, r.db, gid, id)
 	return count > 0, err
 }
 
-// CheckGarageMerge rejects either tracked participant before moving inventory.
-func (r *EntityRepository) CheckGarageMerge(ctx context.Context, gid, source, target uuid.UUID) error {
-	for _, id := range []uuid.UUID{source, target} {
-		hasHistory, err := r.HasGarageHistory(ctx, gid, id)
-		if err != nil {
-			return err
-		}
-		if hasHistory {
-			return ErrGarageMerge
-		}
+func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target uuid.UUID) error {
+	count, err := garageHistoryCount(ctx, db, gid, source, target)
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return ErrGarageMerge
 	}
 	return nil
 }
