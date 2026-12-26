@@ -16,6 +16,7 @@
     groupId: string;
     today: string;
     statuses: GarageServicePlanProgress[];
+    projectionLimited: boolean;
     roleNames: Record<string, string>;
     canWrite: boolean;
   }>();
@@ -115,7 +116,15 @@
   }
 
   async function save() {
-    if (!current.value || !props.canWrite || !draft.value || busy.value || invalidTargets.value.length) return;
+    if (
+      !current.value ||
+      !props.canWrite ||
+      props.projectionLimited ||
+      !draft.value ||
+      busy.value ||
+      invalidTargets.value.length
+    )
+      return;
     busy.value = true;
     error.value = "";
     try {
@@ -192,7 +201,13 @@
   <section class="space-y-3 border-t pt-4" data-testid="service-appointments">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="font-semibold">{{ t("garage.appointments.title") }}</h3>
-      <Button v-if="canWrite && candidates.length && !draft" type="button" size="sm" variant="outline" @click="edit()">
+      <Button
+        v-if="canWrite && !projectionLimited && candidates.length && !draft"
+        type="button"
+        size="sm"
+        variant="outline"
+        @click="edit()"
+      >
         {{ t("garage.appointments.book") }}
       </Button>
     </div>
@@ -202,7 +217,11 @@
     <p v-if="loading" role="status" class="text-sm">
       {{ t("global.loading") }}
     </p>
-    <form v-if="draft && canWrite && current" class="space-y-3 rounded-md border p-3" @submit.prevent="save">
+    <form
+      v-if="draft && canWrite && current && !projectionLimited"
+      class="space-y-3 rounded-md border p-3"
+      @submit.prevent="save"
+    >
       <fieldset :disabled="busy" class="space-y-3">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">
@@ -277,7 +296,7 @@
             </p>
           </div>
           <div v-if="row.state === 'pending' && canWrite" class="flex flex-wrap gap-2">
-            <Button as-child size="sm">
+            <Button v-if="!projectionLimited" as-child size="sm">
               <NuxtLink
                 :to="{
                   path: `/item/${itemId}/maintenance`,
@@ -287,7 +306,14 @@
                 {{ t("maintenance.list.complete") }}
               </NuxtLink>
             </Button>
-            <Button type="button" variant="outline" size="sm" :disabled="busy" @click="edit(row)">
+            <Button
+              v-if="!projectionLimited"
+              type="button"
+              variant="outline"
+              size="sm"
+              :disabled="busy"
+              @click="edit(row)"
+            >
               {{ t("garage.appointments.reschedule") }}
             </Button>
             <Button type="button" variant="ghost" size="sm" :disabled="busy" @click="cancel(row)">

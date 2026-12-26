@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
@@ -104,8 +105,15 @@ func itemReminderNotices(ctx context.Context, db *ent.Client, gid uuid.UUID, ite
 		booking := reminders.Booking{ID: appointment.ID, Name: entry.Name, Day: types.DateFromDBTime(entry.ScheduledDate).String()}
 		for _, target := range appointment.Edges.Targets {
 			key, intact := appointmentOccurrence(target)
+			if !intact || target.Outcome != serviceappointmenttarget.OutcomePending {
+				continue
+			}
+			if snapshot.ProjectionLimited {
+				booking.DeadlineOnly = true
+				break
+			}
 			status := statuses[key]
-			if intact && target.Outcome == "pending" && appointmentStatusAvailable(status) && status.Decision == nil {
+			if appointmentStatusAvailable(status) && status.Decision == nil {
 				booking.Targets = append(booking.Targets, reminders.ScheduleWork(status))
 			}
 		}

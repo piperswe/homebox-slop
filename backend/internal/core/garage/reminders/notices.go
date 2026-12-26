@@ -74,10 +74,11 @@ type Source struct {
 }
 
 type Booking struct {
-	ID      uuid.UUID
-	Name    string
-	Day     string
-	Targets []Work
+	ID           uuid.UUID
+	Name         string
+	Day          string
+	Targets      []Work
+	DeadlineOnly bool // Pending work exists, but the schedule projection was limited.
 }
 
 // Selector lets a worker look up the current version of a notice after
@@ -96,12 +97,13 @@ type Notice struct {
 
 // Notices uses the current state, including deadlines crossed during downtime.
 // Callers supply outstanding, eligible bookings and statuses for one item.
-// Booking days and schedule days are date-only in the collection calendar.
+// Booking days use the collection calendar. Schedule statuses already reflect
+// the relevant collection or event calendar.
 func Notices(today string, statuses []garage.ServicePlanProgress, bookings []Booking) []Notice {
 	var notices []Notice
 	booked := make(map[Work]int)
 	for _, booking := range bookings {
-		if booking.Day == "" || booking.Day > today || len(booking.Targets) == 0 {
+		if booking.Day == "" || booking.Day > today || (len(booking.Targets) == 0 && !booking.DeadlineOnly) {
 			continue
 		}
 		for _, target := range booking.Targets {

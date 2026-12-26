@@ -65,6 +65,9 @@ func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *e
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if snapshot.ProjectionLimited {
+		return uuid.Nil, ErrScheduleProjectionLimit
+	}
 	if err := validateAppointmentCompletion(appointment, in, appointmentStatuses(snapshot.Statuses)); err != nil {
 		return uuid.Nil, err
 	}
@@ -79,6 +82,9 @@ func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *e
 	after, err := appointmentSchedule(ctx, tx.Client(), w.group, w.item, now, false, false)
 	if err != nil {
 		return uuid.Nil, err
+	}
+	if after.ProjectionLimited {
+		return uuid.Nil, ErrScheduleProjectionLimit
 	}
 	if err := r.finishAppointmentTargets(ctx, tx, appointment, gid, itemID, visitID, in.Performed, appointmentStatuses(after.Statuses), now); err != nil {
 		return uuid.Nil, err

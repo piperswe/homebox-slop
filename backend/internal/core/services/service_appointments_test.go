@@ -97,8 +97,127 @@ func TestAppointmentsAndRemindersDatabaseParity(t *testing.T) {
 			t.Run("delivery retry and tenant isolation", func(t *testing.T) { verifyReminderDispatch(t, f) })
 			t.Run("claim lifecycle and interruption", func(t *testing.T) { verifyReminderClaims(t, f) })
 			t.Run("reading snooze and skip", func(t *testing.T) { verifyReadingSnooze(t, f) })
+			t.Run("limited schedule preserves its booking deadline", func(t *testing.T) { verifyLimitedAppointmentProjection(t, f) })
 		})
 	}
+}
+
+func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, item := usageFixture(t, f)
+	g := f.svc.Garage
+	keys := appointmentScheduleFixture(t, f, sc, item.ID, true)
+	in := repo.ServiceAppointmentUpdate{
+		Name: "Existing booking", ScheduledDate: appointmentDay, Targets: keys[:1], RequestKey: "limited-booking",
+	}
+	booking, err := g.SaveServiceAppointment(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	healthy, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Healthy item", Quantity: 1})
+	require.NoError(t, err)
+	healthyKey := appointmentScheduleFixture(t, f, sc, healthy.ID, false)[0]
+
+	// Earlier versions allowed more than 500 condition reports per item.
+	reports := make([]*ent.ScheduleConditionReportCreate, 0, 501)
+	for range 501 {
+		reports = append(reports, f.client.ScheduleConditionReport.Create().SetEntityID(item.ID).
+			SetSignal("legacy_inspection").SetDate(appointmentDay))
+	}
+	require.NoError(t, f.client.ScheduleConditionReport.CreateBulk(reports...).Exec(sc))
+	snapshot, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.True(t, snapshot.ProjectionLimited)
+	require.Empty(t, snapshot.Statuses)
+	require.Len(t, snapshot.Conditions, 50)
+	view, err := g.ServiceAppointment(sc, item.ID, booking.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, "pending", view.State)
+	require.False(t, view.Targets[0].Available)
+
+	in.RequestKey, in.ExpectedRevision = "edit-limited-booking", booking.Revision
+	_, err = g.SaveServiceAppointment(sc, item.ID, booking.ID, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	completion := repo.ServiceAppointmentCompletion{
+		ExpectedRevision: booking.Revision, RequestKey: "complete-limited-booking",
+		Visit: repo.ServiceVisitInput{
+			Title: in.Name, Date: appointmentDay, ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
+			Lines: []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
+		},
+	}
+	_, err = g.CompleteServiceAppointment(sc, item.ID, booking.ID, completion, true, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	completion.Performed = []repo.AppointmentPerformedWork{{TargetID: booking.Targets[0].ID, LineIndex: 0}}
+	_, err = g.CompleteServiceAppointment(sc, item.ID, booking.ID, completion, false, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	entry, err := f.client.MaintenanceEntry.Get(sc, booking.EntryID)
+	require.NoError(t, err)
+	require.True(t, entry.Date.IsZero())
+
+	registration, err := g.SaveGarageRenewal(sc, item.ID, uuid.Nil, repo.GarageRenewalUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "limited-registration"},
+		GarageRenewalFields: repo.GarageRenewalFields{
+			Kind: "registration", Jurisdiction: "TX", EffectiveOn: appointmentEarlier, ExpiresOn: appointmentDay, Remind: true,
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+	coverage, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "limited-coverage"},
+		GarageCoverageFields: repo.GarageCoverageFields{
+			Kind: "factory", Name: "Independent date coverage", Remind: true,
+			WarrantyTerms: garage.WarrantyTerms{StartsOn: appointmentEarlier, ExpiresOn: appointmentDay},
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+
+	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+	require.NoError(t, err)
+	collection, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{
+		Name: collection.Name, Currency: collection.Currency, Garage: &repo.GarageSettingsUpdate{RemindersPaused: new(false)},
+	})
+	require.NoError(t, err)
+	_, err = f.repos.Notifiers.Create(sc, sc.GID, sc.UID, repo.NotifierCreate{
+		Name: "Projection limit fixture", URL: "projection-limit-stub", IsActive: true,
+	})
+	require.NoError(t, err)
+	var sent []reminders.Key
+	worker := f.svc.BackgroundService
+	engine := reminders.Engine{
+		Store: f.repos.Garage.ReminderStore(false), Now: func() time.Time { return usageTestNow },
+		Send: func(_ context.Context, dispatch reminders.Dispatch) reminders.Result {
+			for _, source := range dispatch.Sources {
+				sent = append(sent, source.Key)
+			}
+			return reminders.Accepted
+		},
+	}
+	sweep := func(startup bool) {
+		t.Helper()
+		require.NoError(t, worker.sweepGarageCollection(sc, f.repos.Garage.ReminderStore(false), engine, collection, startup))
+	}
+	sweep(true)
+	want := []reminders.Key{
+		{BookingID: booking.ID, Stage: reminders.Due}, {Occurrence: healthyKey, Stage: reminders.Due},
+		{RenewalID: registration.ID, Stage: reminders.Approaching}, {CoverageID: coverage.ID, Stage: reminders.Approaching},
+	}
+	require.ElementsMatch(t, want, sent)
+	sweep(false)
+	require.Len(t, sent, len(want))
+
+	report := snapshot.Conditions[0]
+	_, err = g.DeleteScheduleCondition(sc, item.ID, report.ID, repo.ScheduleDelete{
+		ExpectedRevision: report.Revision, RequestKey: "recover-limited-booking",
+	}, usageTestNow)
+	require.NoError(t, err)
+	snapshot, err = g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.False(t, snapshot.ProjectionLimited)
+	sweep(false)
+	want = append(want, reminders.Key{Occurrence: keys[0], Stage: reminders.Due}, reminders.Key{Occurrence: keys[1], Stage: reminders.Due})
+	require.ElementsMatch(t, want, sent)
+	_, err = g.CompleteServiceAppointment(sc, item.ID, booking.ID, completion, false, usageTestNow)
+	require.NoError(t, err)
+	closed, err := g.ServiceAppointment(sc, item.ID, booking.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, "performed", closed.Targets[0].Outcome)
 }
 
 func TestGarageReminderDestinationChanges(t *testing.T) {
@@ -523,7 +642,7 @@ func verifyAppointmentLifecycle(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	require.True(t, changed)
 
-	in.RequestKey, in.ExpectedRevision, in.ScheduledDate = "move-booking", appointment.Revision, "2026-12-26"
+	in.RequestKey, in.ExpectedRevision, in.ScheduledDate = "move-booking", appointment.Revision, usageTestNow.Format(time.DateOnly)
 	moved, err := g.SaveServiceAppointment(sc, item.ID, appointment.ID, in, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, appointment.EntryID, moved.EntryID)

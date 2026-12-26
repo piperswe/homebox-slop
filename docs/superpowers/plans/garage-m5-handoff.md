@@ -21,6 +21,8 @@ M5 reserves Goose migration `20261231000010` and archive version 8 after M16. An
 - A full evaluation records the next local date change across the collection and its pending track events. Retry sweeps use that recorded time without scanning events between full evaluations.
 - Archives include booking and target facts. Restore remaps these references and pauses outbound effects. Local deadlines, delivery attempts and destination credentials stay outside the archive. Resuming after review acknowledges the currently actionable stages and leaves future stages eligible.
 - Catalog applicability review leaves appointment targets and occurrence decisions in place while suppressing their dates and delivery claims. Reconfirming all covered replacement lines restores the same occurrence and its delivery history. If a linked replacement is corrected, the archive preserves the link and restored schedules derive review again.
+- A projection-limited item keeps pending appointments visible and cancellable. An intact pending appointment can still deliver its booked-date notice. It contributes no projected schedule work until recovery. Creating, editing or completing a booking requires projected status, and recovery re-evaluates the original occurrence keys.
+- Track and pre-ride phases use their context's local day for reminder calendar wakeups and date-snooze expiry. Standalone appointment dates follow the collection calendar.
 
 ## First-release verification
 
