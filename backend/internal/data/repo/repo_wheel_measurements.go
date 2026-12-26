@@ -46,6 +46,17 @@ type WheelMeasurementPage struct {
 	NextCursor   *uuid.UUID             `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
+// These identities describe the source at correction time. They are part of
+// the immutable audit text and may outlive the rows they describe.
+type wheelMeasurementCorrection struct {
+	garage.WheelObservation
+	MeasurementID uuid.UUID  `json:"measurementId"`
+	RoleID        *uuid.UUID `json:"roleId,omitempty"`
+	Position      string     `json:"position"`
+	TireID        *uuid.UUID `json:"tireId,omitempty"`
+	LineID        *uuid.UUID `json:"lineId,omitempty"`
+}
+
 func wheelMeasurements(db *ent.Client, gid, item uuid.UUID) *ent.GarageWheelMeasurementQuery {
 	return db.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(gid),
 		garagewheelmeasurement.Or(garagewheelmeasurement.ItemID(item), garagewheelmeasurement.TireID(item)))
@@ -254,7 +265,8 @@ func (r *GarageRepository) writeWheelMeasurement(ctx context.Context, tx *ent.Tx
 		}
 		return row.ID, nil
 	}
-	old, err := tx.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(gid), garagewheelmeasurement.ItemID(item), garagewheelmeasurement.ID(id)).Only(ctx)
+	old, err := tx.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(gid), garagewheelmeasurement.ItemID(item), garagewheelmeasurement.ID(id)).
+		WithRole().Only(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -269,11 +281,19 @@ func (r *GarageRepository) writeWheelMeasurement(ctx context.Context, tx *ent.Tx
 	if err := update.Exec(ctx); err != nil {
 		return uuid.Nil, err
 	}
-	before, err := json.Marshal(readWheelObservation(old))
+	previous := wheelMeasurementCorrection{
+		WheelObservation: readWheelObservation(old), MeasurementID: old.ID, RoleID: old.RoleID, TireID: old.TireID, LineID: old.LineID,
+	}
+	if old.Edges.Role != nil {
+		previous.Position = old.Edges.Role.Position
+	}
+	before, err := json.Marshal(previous)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	after, err := json.Marshal(in.WheelObservation)
+	after, err := json.Marshal(wheelMeasurementCorrection{
+		WheelObservation: in.WheelObservation, MeasurementID: id, RoleID: role, Position: in.Position, TireID: tire, LineID: in.LineID,
+	})
 	if err != nil {
 		return uuid.Nil, err
 	}

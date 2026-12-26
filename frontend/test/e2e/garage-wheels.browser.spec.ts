@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { TireSetsPage } from "../../lib/api/types/data-contracts";
+import type { InstallationReadingInput, TireSetsPage, VehicleDetail } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
 test("changes a seasonal set and records pressure from the keyboard on a narrow screen", async ({ page, request }) => {
@@ -33,7 +33,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     expect(response.ok(), await response.text()).toBeTruthy();
   }
 
-  async function mount(day: string, assignments: [string, string, string][]) {
+  async function mount(day: string, assignments: [string, string, string][], fitReading?: InstallationReadingInput) {
     const response = await request.post("/api/v1/garage/wheel-fitments", {
       headers,
       data: {
@@ -45,6 +45,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
           hostId,
           position,
           at: { date: day, order: 1 },
+          fitReadings: fitReading ? [fitReading] : undefined,
         })),
       },
     });
@@ -60,14 +61,44 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     data: { kind: "automobile", requestKey: crypto.randomUUID() },
   });
   expect(profile.ok(), await profile.text()).toBeTruthy();
+  const vehicle: VehicleDetail = await profile.json();
+  const distanceUnit = vehicle.profile?.capabilities.distanceUnit === "mi" ? "mi" : "km";
+  const meter = await request.post(`/api/v1/entities/${car}/meters`, {
+    headers,
+    data: {
+      name: "Browser odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: distanceUnit,
+      priorKnown: true,
+      primary: true,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(meter.ok(), await meter.text()).toBeTruthy();
+  const { id: meterId } = await meter.json();
+  async function recordOdometer(date: string, rawValue: string): Promise<InstallationReadingInput> {
+    const reading = await request.post(`/api/v1/entities/${car}/meters/${meterId}/readings`, {
+      headers,
+      data: { at: { date, order: 1 }, rawValue, unit: distanceUnit, requestKey: crypto.randomUUID() },
+    });
+    expect(reading.ok(), await reading.text()).toBeTruthy();
+    const { id: readingId } = await reading.json();
+    return { meterId, readingId };
+  }
   for (const set of [winter, summer]) {
     await register(set, "tire_set", { layout: "four", positions: ["front_left", "front_right"] });
   }
   await register(rear, "tire_set", { layout: "four", positions: ["rear_left", "rear_right"] });
-  await mount("2025-01-01", [
-    [winter, car, ""],
-    [rear, car, ""],
-  ]);
+  await mount(
+    "2025-01-01",
+    [
+      [winter, car, ""],
+      [rear, car, ""],
+    ],
+    await recordOdometer("2025-01-01", "1000")
+  );
+  await recordOdometer("2025-01-02", "1100");
   const earlier = await request.post(`/api/v1/entities/${car}/wheel-measurements`, {
     headers,
     data: {
@@ -131,14 +162,38 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   ).toBeVisible();
   await expect(page.getByTestId("service-schedules").getByText(/35\.25 psi cold/)).toBeVisible();
 
+  const winterSet = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser winter set" }) });
+  const winterDistance = winterSet.locator("details").filter({ hasText: "Mounted distance" });
+  await winterDistance.getByText("Mounted distance", { exact: true }).click();
+  await expect(winterDistance.getByText(`100 ${distanceUnit}`, { exact: true })).toBeVisible();
+  await recordOdometer("2025-01-03", "1200");
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 500],
+        ["touchend", 500],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+  await expect(winterDistance.getByText(`200 ${distanceUnit}`, { exact: true })).toBeVisible();
+
   const nextSet = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser summer set" }) });
   await nextSet.getByRole("button", { name: "Mount or swap" }).click();
   await panel.getByLabel("Date", { exact: true }).fill("2025-06-01");
+  await panel.getByLabel("Odometer (optional)", { exact: true }).fill("1600");
   await panel.getByRole("button", { name: "Preview fitment" }).click();
   await expect(panel.getByRole("heading", { name: "Review wheel fitment" })).toBeVisible();
   await panel.getByRole("checkbox", { name: "I reviewed the fitment and recorded changes." }).check();
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(nextSet.getByText("Mounted on Wheel browser car")).toBeVisible();
+  await expect(winterDistance.getByText(`600 ${distanceUnit}`, { exact: true })).toBeVisible();
   const rearPair = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser rear pair" }) });
   await expect(rearPair.getByText("Mounted on Wheel browser car")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
