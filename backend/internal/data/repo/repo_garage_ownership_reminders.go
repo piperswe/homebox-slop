@@ -14,17 +14,20 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
+
+func hasOwnershipReminderTerms() predicate.Entity {
+	return entity.Or(
+		entity.HasGarageRenewalTermsWith(garagerenewalterm.Remind(true)),
+		entity.HasGarageCoverageTermsWith(garagecoverageterm.Or(garagecoverageterm.Remind(true), garagecoverageterm.LegacyLinked(true))),
+	)
+}
 
 func reminderCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uuid.UUID, limit int) ([]*ent.Entity, error) {
 	query := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate(),
 		entity.QuantityEQ(1), entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		entity.Or(
-			hasEnabledSchedulePlan,
-			hasOpenIssueFollowup,
-			entity.HasGarageRenewalTermsWith(garagerenewalterm.Remind(true)),
-			entity.HasGarageCoverageTermsWith(garagecoverageterm.Or(garagecoverageterm.Remind(true), garagecoverageterm.LegacyLinked(true))),
-		))
+		entity.Or(hasEnabledSchedulePlan, hasOwnershipReminderTerms(), hasOpenIssueFollowup))
 	if cursor != uuid.Nil {
 		query.Where(entity.IDGT(cursor))
 	}
