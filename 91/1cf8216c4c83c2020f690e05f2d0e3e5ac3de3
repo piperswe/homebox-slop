@@ -1,0 +1,27 @@
+frontend/components/Garage/OwnershipPanel.vue
+  s_763ebb2ce78595::t_b52c298c4b634d 15,22,36,56,65-70,78-81,115,119,126,133,135
+frontend/components/Garage/OwnershipDocuments.vue
+  s_763ebb2ce78595::t_b52c298c4b634d 42,50-51,94-97,102,106-107,117-124,126-128,132,134-137,230,236,241-242,246-247,330-331,333,365,388-390,443-494,544
+frontend/locales/en.json
+  s_763ebb2ce78595::t_b52c298c4b634d 1210,1273-1275,1277
+frontend/components/Garage/OwnershipWarranties.vue
+  s_763ebb2ce78595::t_b52c298c4b634d 23-24,44,50-53,56-62,65-69,72-73,75-87,89-91,97,108,111-114,124,154,182,262-267,310-333,348-353,364-369,408
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_763ebb2ce78595::t_b52c298c4b634d 220-221,223-225,236-237,253,277-555
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "911cf8216c4c83c2020f690e05f2d0e3e5ac3de3",
+  "prompts": {},
+  "sessions": {
+    "s_763ebb2ce78595": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-17bd-7041-b19e-a8439caf7d14",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
