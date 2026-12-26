@@ -18,9 +18,15 @@ func buyerProvenanceEntries(ctx context.Context, db *ent.Client, gid, itemID uui
 	if !fields.Provenance {
 		return nil, nil
 	}
-	rows, err := db.GarageProvenance.Query().Where(garageprovenance.EntityID(itemID),
-		garageprovenance.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
-		Order(ent.Asc(garageprovenance.FieldID)).Limit(buyerHistoryMaxRows + 1).All(ctx)
+	query := db.GarageProvenance.Query().Where(garageprovenance.EntityID(itemID),
+		garageprovenance.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
+	if fields.From != "" {
+		query.Where(garageprovenance.DateFromGTE(fields.From))
+	}
+	if fields.To != "" {
+		query.Where(garageprovenance.DateToNEQ(""), garageprovenance.DateToLTE(fields.To))
+	}
+	rows, err := query.Order(ent.Asc(garageprovenance.FieldID)).Limit(buyerHistoryMaxRows + 1).All(ctx)
 	if err != nil {
 		return nil, err
 	}

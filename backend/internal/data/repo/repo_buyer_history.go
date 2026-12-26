@@ -72,7 +72,7 @@ func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UU
 	}
 	var projects []garage.BuyerHistoryEntry
 	if fields.Build {
-		projects, err = buyerRestorationEntries(ctx, db, itemID, today)
+		projects, err = buyerRestorationEntries(ctx, db, itemID, fields.CostPeriod, today)
 		if err != nil {
 			return out, nil, err
 		}

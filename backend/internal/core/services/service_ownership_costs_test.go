@@ -165,15 +165,97 @@ func TestOwnershipValuationMirrorPrecision(t *testing.T) {
 					require.Equal(t, precision.ownership, report.Lifecycle.Ownership[0].Amount)
 				}
 			}
+			setPrecision(2)
+			olderInput := repo.OwnershipValuationInput{Date: ownershipTestDay, AmountMinor: 900, Source: "Earlier appraisal",
+				ServiceCommand: repo.ServiceCommand{RequestKey: "earlier-valuation"}}
+			older, err := g.OwnershipValuationSave(ctx, item.ID, uuid.Nil, olderInput, usageTestNow)
+			require.NoError(t, err)
 			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetEstimatedMarketValue(11.25).
 				SetEstimatedMarketValueJustification("Independent inventory appraisal").Exec(ctx))
-			setPrecision(2)
+			olderInput.AmountMinor = 950
+			olderInput.ServiceCommand = repo.ServiceCommand{RequestKey: "correct-earlier-valuation", ExpectedRevision: older.Revision}
+			corrected, err := g.OwnershipValuationSave(ctx, item.ID, *older.ID, olderInput, usageTestNow)
+			require.NoError(t, err)
 			report := check(ctx, item.ID, 2, "11.25")
 			require.Nil(t, report.Valuation.ID)
 			require.Equal(t, int64(1125), report.Valuation.Price.Minor)
 			require.Equal(t, "Independent inventory appraisal", report.Valuation.Source)
-			require.Len(t, report.Valuations, 2)
+			require.Len(t, report.Valuations, 3)
 			require.Equal(t, saved.Price, report.Valuations[1].Price)
+			require.Equal(t, corrected.Price, report.Valuations[2].Price)
+
+			current, err := g.OwnershipValuationSave(ctx, item.ID, *saved.ID, repo.OwnershipValuationInput{Date: saved.Date,
+				AmountMinor: 12_345, Source: "Corrected current appraisal",
+				ServiceCommand: repo.ServiceCommand{RequestKey: "correct-current-valuation", ExpectedRevision: saved.Revision}}, usageTestNow)
+			require.NoError(t, err)
+			report = check(ctx, item.ID, 2, "12.345")
+			require.Equal(t, current.ID, report.Valuation.ID)
+			require.Equal(t, current.Price, report.Valuation.Price)
+		})
+	}
+}
+
+func TestOwnershipBuyerProvenanceAndTaskDateBounds(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			const earlier = "2024-01-09"
+			project, err := g.SaveRestorationProject(ctx, item.ID, uuid.Nil, repo.RestorationProjectInput{
+				Name: "Archived work", Status: "planned", IssueRequest: repo.IssueRequest{RequestKey: "buyer-date-test-project"},
+			}, usageTestNow)
+			require.NoError(t, err)
+			recordVisit := func(day string) uuid.UUID {
+				t.Helper()
+				visit := ownershipVisit("Work on restoration", "usd", 100)
+				visit.Date, visit.RequestKey = day, "buyer-date-test-"+day
+				saved, err := g.SaveServiceVisit(ctx, item.ID, uuid.Nil, visit, false, usageTestNow)
+				require.NoError(t, err)
+				return saved.ID
+			}
+			priorVisit, currentVisit := recordVisit(earlier), recordVisit(ownershipTestDay)
+			provenance := func(title, day string) *ent.GarageProvenanceCreate {
+				return f.client.GarageProvenance.Create().SetEntityID(item.ID).SetKind("configuration").
+					SetOriginality(unknownOriginality).SetConfidence(reportedClaim).SetSource("Archive").
+					SetPrecision("day").SetDateFrom(day).SetDateTo(day).SetSubject(title)
+			}
+			task := func(title string, visitID *uuid.UUID, position int) *ent.GarageRestorationTaskCreate {
+				return f.client.GarageRestorationTask.Create().SetProjectID(project.ID).SetNillableVisitID(visitID).
+					SetPosition(position).SetName(title).SetPhase("work").SetStatus("completed").SetProgress(100)
+			}
+			const earlierCount = 1502
+			for start := 0; start < earlierCount; start += 40 {
+				var priorProvenance []*ent.GarageProvenanceCreate
+				var priorTasks []*ent.GarageRestorationTaskCreate
+				for i := start; i < min(start+40, earlierCount); i++ {
+					priorProvenance = append(priorProvenance, provenance("Prior provenance", earlier))
+					priorTasks = append(priorTasks, task("Prior restoration work", &priorVisit, i))
+				}
+				require.NoError(t, f.client.GarageProvenance.CreateBulk(priorProvenance...).Exec(ctx))
+				require.NoError(t, f.client.GarageRestorationTask.CreateBulk(priorTasks...).Exec(ctx))
+			}
+			const currentProvenance, currentTask = "Current configuration evidence", "Current restoration work"
+			require.NoError(t, provenance(currentProvenance, ownershipTestDay).Exec(ctx))
+			require.NoError(t, task(currentTask, &currentVisit, earlierCount).Exec(ctx))
+			require.NoError(t, task("Unlinked completed task", nil, earlierCount+1).Exec(ctx))
+			require.NoError(t, provenance("Partially overlapping provenance", ownershipTestDay).
+				SetPrecision("range").SetDateTo("2025-03-18").Exec(ctx))
+
+			fields := garage.BuyerHistorySelection{Build: true, Provenance: true, Titles: true,
+				CostPeriod: garage.CostPeriod{From: ownershipTestDay, To: ownershipTestDay}}
+			report, err := g.GarageBuyerHistory(ctx, item.ID, fields, usageTestNow)
+			require.NoError(t, err)
+			require.Len(t, report.Entries, 3)
+			require.Equal(t, "build", report.Entries[0].Kind)
+			require.Equal(t, currentTask, report.Entries[0].Title)
+			require.Equal(t, "provenance", report.Entries[1].Kind)
+			require.Equal(t, currentProvenance, report.Entries[1].Title)
+			for _, selection := range []garage.BuyerHistorySelection{{Build: true}, {Provenance: true}} {
+				_, err := g.GarageBuyerHistory(ctx, item.ID, selection, usageTestNow)
+				require.ErrorIs(t, err, garage.ErrOwnershipCost)
+				require.ErrorContains(t, err, "choose a shorter date range")
+			}
 		})
 	}
 }

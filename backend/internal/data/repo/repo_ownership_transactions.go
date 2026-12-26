@@ -170,7 +170,7 @@ func (r *GarageRepository) ApplyOwnershipValuation(ctx context.Context, tx *ent.
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return id, mirrorLatestValuation(ctx, tx, gid, item, old)
+	return id, mirrorLatestValuation(ctx, tx, gid, item, id, old)
 }
 
 func valuationQuery(db *ent.Client, gid, itemID uuid.UUID) *ent.GarageValuationPointQuery {
@@ -186,7 +186,7 @@ func (r *GarageRepository) OwnershipValuation(ctx context.Context, gid, itemID, 
 		Exponent: row.CurrencyExponent, Minor: row.AmountMinor}, Source: row.Source, Revision: row.Revision}, nil
 }
 
-func mirrorLatestValuation(ctx context.Context, tx *ent.Tx, gid uuid.UUID, item *ent.Entity, old *ent.GarageValuationPoint) error {
+func mirrorLatestValuation(ctx context.Context, tx *ent.Tx, gid uuid.UUID, item *ent.Entity, savedID uuid.UUID, old *ent.GarageValuationPoint) error {
 	latest, err := valuationQuery(tx.Client(), gid, item.ID).
 		Order(ent.Desc(garagevaluationpoint.FieldDate), ent.Desc(garagevaluationpoint.FieldUpdatedAt), ent.Asc(garagevaluationpoint.FieldID)).First(ctx)
 	if err != nil {
@@ -194,7 +194,8 @@ func mirrorLatestValuation(ctx context.Context, tx *ent.Tx, gid uuid.UUID, item 
 	}
 	legacyDay := types.DateFromDBTime(item.EstimatedMarketValueDate).String()
 	legacyIsOld := old != nil && inventoryValuationMatches(item, legacyDay, old.Date, old.Source, old.AmountMinor, old.CurrencyExponent)
-	if latest.Date < legacyDay && !legacyIsOld {
+	// An edit to a historical point cannot replace an independent appraisal on the latest date.
+	if !legacyIsOld && (latest.Date < legacyDay || latest.Date == legacyDay && latest.ID != savedID) {
 		return nil
 	}
 	return tx.Entity.UpdateOneID(item.ID).SetEstimatedMarketValue(float64(latest.AmountMinor) / math.Pow10(latest.CurrencyExponent)).
