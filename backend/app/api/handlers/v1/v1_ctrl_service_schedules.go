@@ -15,13 +15,14 @@ import (
 
 // HandleServiceSchedules godoc
 //
-//	@Summary	Get an item's plans, events, component status and upcoming service
-//	@Tags		Garage
-//	@Produce	json
-//	@Param		id	path		string	true	"Item ID"
-//	@Success	200	{object}	repo.ServiceScheduleSnapshot
-//	@Router		/v1/entities/{id}/schedules [get]
-//	@Security	Bearer
+//	@Summary		Get an item's plans, events, component status and upcoming service
+//	@Description	An item over the schedule budget returns projectionLimited with bounded plan, event, and condition report metadata for recovery.
+//	@Tags			Garage
+//	@Produce		json
+//	@Param			id	path		string	true	"Item ID"
+//	@Success		200	{object}	repo.ServiceScheduleSnapshot
+//	@Router			/v1/entities/{id}/schedules [get]
+//	@Security		Bearer
 func (ctrl *V1Controller) HandleServiceSchedules() errchain.HandlerFunc {
 	return serviceEndpoint("/entities/{id}/schedules", false, http.StatusOK, func(auth services.Context, itemID, _ uuid.UUID, _ struct{}, now time.Time) (repo.ServiceScheduleSnapshot, error) {
 		return ctrl.svc.Garage.ServiceSchedules(auth, itemID, now)
@@ -34,7 +35,7 @@ func (ctrl *V1Controller) HandleServiceSchedules() errchain.HandlerFunc {
 //	@Tags		Garage
 //	@Produce	json
 //	@Param		cursor	query		string	false	"Item cursor"
-//	@Param		limit	query		integer	false	"Page size, 1 to 100"
+//	@Param		limit	query		integer	false	"Requested page size, 1 to 100. The server scans up to 5 items per page. Follow nextCursor to continue."
 //	@Success	200		{object}	repo.ServiceUpcomingPage
 //	@Router		/v1/garage/upcoming-maintenance [get]
 //	@Security	Bearer

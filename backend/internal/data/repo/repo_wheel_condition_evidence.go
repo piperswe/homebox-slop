@@ -9,6 +9,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 // WheelConditionEvidence points to the original observation and carries the
@@ -36,37 +37,77 @@ func (r *GarageRepository) WheelConditionObservations(ctx context.Context, gid, 
 	if err := assertEntityInGroup(ctx, tx.Entity, gid, item); err != nil {
 		return nil, err
 	}
-	source, err := loadWheelConditionSource(ctx, tx.Client(), gid, []uuid.UUID{item}, at)
+	timeline, err := loadWheelConditionTimeline(ctx, tx.Client(), gid)
+	if err != nil {
+		return nil, err
+	}
+	source, err := timeline.conditionSource(ctx, tx.Client(), gid, item, at, maxItemScheduleReports)
 	if err != nil {
 		return nil, err
 	}
 	return source.observations(item, position, signal, unit)
 }
 
-func loadWheelConditionSource(ctx context.Context, db *ent.Client, gid uuid.UUID, items []uuid.UUID, at garage.UsagePoint) (wheelConditionSource, error) {
-	source := wheelConditionSource{at: at}
+func loadWheelConditionTimeline(ctx context.Context, db *ent.Client, gid uuid.UUID) (wheelTimeline, error) {
 	states, err := readInstallationTimeline(ctx, db, gid)
 	if err != nil {
-		return source, err
+		return wheelTimeline{}, err
 	}
-	source.timeline, err = loadWheelTimeline(ctx, db, gid, states)
+	return loadWheelTimeline(ctx, db, gid, states)
+}
+
+func (t wheelTimeline) conditionSource(ctx context.Context, db *ent.Client, gid, item uuid.UUID, at garage.UsagePoint, limit int) (wheelConditionSource, error) {
+	source := wheelConditionSource{timeline: t, at: at}
+	// A corner may use its own unlinked reports or the history of a tire
+	// currently fitted there, including observations recorded at other hosts.
+	var tires []uuid.UUID
+	for tire, spec := range t.specs {
+		if spec.Kind == garage.TireKind {
+			if _, mounted := t.positionOf(tire, item, at, true); mounted {
+				tires = append(tires, tire)
+			}
+		}
+	}
+	targets := []predicate.GarageWheelMeasurement{
+		garagewheelmeasurement.And(garagewheelmeasurement.ItemID(item), garagewheelmeasurement.TireIDIsNil()),
+	}
+	if len(tires) > 0 {
+		targets = append(targets, garagewheelmeasurement.ItemIDIn(tires...), garagewheelmeasurement.TireIDIn(tires...))
+	}
+	rows, err := db.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(gid),
+		garagewheelmeasurement.ObservedDateLTE(at.Date),
+		garagewheelmeasurement.Or(garagewheelmeasurement.Kind(garage.WheelTread),
+			garagewheelmeasurement.And(garagewheelmeasurement.Kind(garage.WheelPressure), garagewheelmeasurement.Basis("cold"))),
+		garagewheelmeasurement.Or(targets...)).
+		Order(ent.Asc(garagewheelmeasurement.FieldID)).Limit(limit + 1).WithRole().WithLine().All(ctx)
 	if err != nil {
 		return source, err
 	}
-	var tires []uuid.UUID
-	for tire, spec := range source.timeline.specs {
-		if spec.Kind == garage.TireKind && slices.ContainsFunc(items, func(item uuid.UUID) bool {
-			_, mounted := source.timeline.positionOf(tire, item, at, true)
-			return mounted
-		}) {
-			tires = append(tires, tire)
-		}
+	if len(rows) > limit {
+		return source, ErrScheduleProjectionLimit
 	}
-	ids := append(slices.Clone(items), tires...)
-	source.rows, err = db.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(gid),
-		garagewheelmeasurement.ObservedDateLTE(at.Date), garagewheelmeasurement.Or(garagewheelmeasurement.ItemIDIn(ids...),
-			garagewheelmeasurement.TireIDIn(tires...))).WithRole().WithLine().All(ctx)
-	return source, err
+	source.rows = rows
+	return source, nil
+}
+
+func (d *scheduleData) loadScheduleWheelEvidence(ctx context.Context, db *ent.Client, gid, item uuid.UUID, today string) error {
+	if _, loaded := d.wheels[item]; loaded {
+		return nil
+	}
+	if d.wheelTimeline == nil {
+		timeline, err := loadWheelConditionTimeline(ctx, db, gid)
+		if err != nil {
+			return err
+		}
+		d.wheelTimeline = &timeline
+	}
+	at := garage.UsagePoint{Date: today, Order: 1_000_000}
+	source, err := d.wheelTimeline.conditionSource(ctx, db, gid, item, at, maxItemScheduleReports-len(d.conditions[item]))
+	if err != nil {
+		return err
+	}
+	d.wheels[item] = source
+	return nil
 }
 
 func (s wheelConditionSource) mountedTire(item uuid.UUID, position string) uuid.UUID {
@@ -175,7 +216,7 @@ func (s wheelConditionSource) projectCondition(item uuid.UUID, role *ent.Equipme
 	}
 	position := ""
 	if role != nil {
-		if role.Component != garage.TireKind || !knownWheelPosition(role.Position) {
+		if !wheelConditionRole(role) {
 			return nil, nil
 		}
 		position = role.Position
@@ -213,6 +254,14 @@ func wheelConditionKind(signal string) string {
 	default:
 		return ""
 	}
+}
+
+func usesWheelConditions(mode, signal, unit string) bool {
+	return mode == scheduleConditionMode && wheelConditionKind(signal) != "" && unit != ""
+}
+
+func wheelConditionRole(role *ent.EquipmentRole) bool {
+	return role != nil && role.Component == garage.TireKind && knownWheelPosition(role.Position)
 }
 
 // Decisions and bookings preserve which observation backed an occurrence at
