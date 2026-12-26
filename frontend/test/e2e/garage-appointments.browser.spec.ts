@@ -193,6 +193,21 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await complete.click();
   await expect(editor).toBeVisible();
   await expect(serviceTitle).toHaveValue("Workshop booking");
+  const visitEditor = page.getByRole("form", { name: "Service visit" });
+  await page.getByRole("button", { name: "Log service visit", exact: true }).click();
+  await expect(visitEditor).toBeVisible();
+  await expect(editor).toHaveCount(0);
+  await visitEditor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page).toHaveURL(url => url.search === "?source=garage");
+
+  const appointmentRecord = (url: URL) => url.pathname === `${root}/appointments/${booked.id}`;
+  await page.route(appointmentRecord, route => route.fulfill({ status: 503, json: { error: "Test unavailable" } }));
+  await complete.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Could not load service appointments." })).toBeVisible();
+  await page.unroute(appointmentRecord);
+  await pullToRefresh(page);
+  await expect(editor).toBeVisible();
+
   const oil = editor.getByRole("group", { name: "Work performed" }).locator("div").filter({ hasText: "Oil service" });
   await oil.getByRole("button", { name: "Add actual work", exact: true }).click();
   await editor.getByText("Parts and supplies", { exact: true }).click();
@@ -212,6 +227,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
 
   await editor.getByRole("button", { name: "Save service record", exact: true }).click();
   await expect(editor).toHaveCount(0);
+  await expect(page).toHaveURL(url => url.search === "?source=garage");
   await expect(bookedRow.getByText(/Completed/)).toBeVisible();
   await expect(bookedRow.getByRole("listitem").filter({ hasText: "Oil service" })).toContainText("Performed");
   await expect(bookedRow.getByRole("listitem").filter({ hasText: "Condition inspection" })).toContainText(
@@ -220,10 +236,6 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toHaveCount(0);
   await expect(bookedRow.getByRole("button", { name: "Cancel appointment", exact: true })).toHaveCount(0);
   await expect(bookedRow.getByRole("link", { name: "Complete", exact: true })).toHaveCount(0);
-  await expect(bookedRow.getByRole("link", { name: "Service details", exact: true })).toHaveAttribute(
-    "href",
-    /\?visit=/
-  );
   await expect(pendingDraft).toHaveValue("Unsaved second booking");
   const closed = await (await request.get(`${root}/appointments/${booked.id}`, { headers })).json();
   expect(closed.entryId).toBe(booked.entryId);
@@ -233,11 +245,16 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   expect(closed.targets.find((target: { name: string }) => target.name === "Condition inspection").outcome).toBe(
     "deferred"
   );
-  await bookedRow.getByRole("link", { name: "Service details", exact: true }).click();
-  await expect(page).toHaveURL(url => url.searchParams.get("visit") === closed.visitId);
-  await expect(page.getByRole("form", { name: "Service visit" }).getByLabel("Title", { exact: true })).toHaveValue(
-    "Workshop booking"
+  const serviceDetails = bookedRow.getByRole("link", { name: "Service details", exact: true });
+  await serviceDetails.click();
+  await expect(page).toHaveURL(
+    url => url.searchParams.get("visit") === closed.visitId && url.searchParams.get("source") === "garage"
   );
+  await expect(visitEditor.getByLabel("Title", { exact: true })).toHaveValue("Workshop booking");
+  await visitEditor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page).toHaveURL(url => url.search === "?source=garage");
+  await serviceDetails.click();
+  await expect(visitEditor).toBeVisible();
   const schedules = await json<ServiceScheduleSnapshot>(await request.get(`${root}/schedules`, { headers }));
   const outstanding = schedules.statuses.find(status => status.ruleName === "Condition inspection");
   expect(outstanding?.state).toMatch(/due|overdue/);
@@ -263,10 +280,40 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
     await expect(externalBooking).toHaveCount(0);
     await pullToRefresh(page);
     await expect(externalBooking).toBeVisible();
+    let bookingRevision = changed.revision;
+    const pendingRow = appointments.getByRole("listitem").filter({ hasText: name });
+    if (path === `/item/${car.id}/maintenance`) {
+      await serviceDetails.click();
+      await expect(visitEditor).toBeVisible();
+      await pendingRow.getByRole("link", { name: "Complete", exact: true }).click();
+      await expect(page).toHaveURL(
+        url => url.searchParams.get("appointment") === changed.id && !url.searchParams.has("visit")
+      );
+      await expect(editor.getByLabel("Title", { exact: true })).toHaveValue(name);
+      await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(page).toHaveURL(url => !url.search);
+      await expect(editor).toHaveCount(0);
+      await expect(visitEditor).toHaveCount(0);
+    } else {
+      await page.getByRole("button", { name: "Log service visit", exact: true }).click();
+      const garageVisitTitle = visitEditor.getByLabel("Title", { exact: true });
+      await garageVisitTitle.fill("Unsaved Garage service record");
+      await pendingRow.getByRole("button", { name: "Reschedule", exact: true }).click();
+      await appointments.getByLabel("Title", { exact: true }).fill("Rescheduled Garage booking");
+      const refreshedVehicle = page.waitForResponse(response => new URL(response.url()).pathname === `${root}/vehicle`);
+      await appointments.getByRole("button", { name: /^Save/ }).click();
+      expect((await refreshedVehicle).ok()).toBeTruthy();
+      await expect(appointments.getByText("Rescheduled Garage booking", { exact: true })).toBeVisible();
+      await expect(garageVisitTitle).toHaveValue("Unsaved Garage service record");
+      const rescheduled = await json<ServiceAppointmentView>(
+        await request.get(`${root}/appointments/${changed.id}`, { headers })
+      );
+      bookingRevision = rescheduled.revision;
+    }
     await json<ServiceAppointmentView>(
       await request.post(`${root}/appointments/${changed.id}/cancel`, {
         headers,
-        data: { expectedRevision: changed.revision, requestKey: crypto.randomUUID() },
+        data: { expectedRevision: bookingRevision, requestKey: crypto.randomUUID() },
       })
     );
   }
