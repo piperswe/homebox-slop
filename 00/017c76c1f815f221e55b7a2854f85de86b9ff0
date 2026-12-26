@@ -1,0 +1,25 @@
+backend/internal/data/repo/repo_entity_merge.go
+  s_763ebb2ce78595::t_dc167a0a04d0a8 242
+backend/internal/data/repo/repo_group.go
+  s_763ebb2ce78595::t_dc167a0a04d0a8 446
+backend/internal/core/services/service_garage_coverage_wheels_test.go
+  s_763ebb2ce78595::t_dc167a0a04d0a8 31-108
+backend/internal/data/repo/repo_entities.go
+  s_763ebb2ce78595::t_dc167a0a04d0a8 1957,1967,1975-1980,2022
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00017c76c1f815f221e55b7a2854f85de86b9ff0",
+  "prompts": {},
+  "sessions": {
+    "s_763ebb2ce78595": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-17bd-7041-b19e-a8439caf7d14",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
