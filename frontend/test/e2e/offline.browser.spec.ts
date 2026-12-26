@@ -223,6 +223,15 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
   const inventoryPath = `/api/v1/entities/${id}`;
+  const uploaded = await request.post(`${inventoryPath}/attachments`, {
+    headers,
+    multipart: {
+      name: "ownership-fixture.txt",
+      file: { name: "ownership-fixture.txt", mimeType: "text/plain", buffer: Buffer.from("Ownership evidence") },
+    },
+  });
+  expect(uploaded.ok()).toBeTruthy();
+  const attachmentPath = `${inventoryPath}/attachments/${(await uploaded.json()).attachments[0].id}`;
   const paths = [
     `${inventoryPath}/installations`,
     `${inventoryPath}/installations/usage?dimension=distance&unit=mi`,
@@ -233,8 +242,12 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     `${inventoryPath}/tire-sets`,
     `${inventoryPath}/wheel-item`,
     `${inventoryPath}/wheel-measurements`,
+    `${inventoryPath}/garage-ownership`,
+    `${inventoryPath}/garage-ownership/documents?category=title`,
+    `${attachmentPath}?garageEvidence=true`,
+    "/api/v1/garage/warranties",
   ];
-  const ordinary = `${inventoryPath}?legacy-inventory-fixture`;
+  const ordinary = [`${inventoryPath}?legacy-inventory-fixture`, attachmentPath];
   const proxy = outage(baseURL!);
   const host = await proxy.start();
   const seed = (legacy: string[]) =>
@@ -259,12 +272,12 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     );
   try {
     await page.goto(host + "/api/v1/status");
-    await seed([...paths, ordinary]);
+    await seed([...paths, ...ordinary]);
     // Register from a plain API document so account initialization cannot clear the fixture cache.
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     expect(await cached(paths)).toEqual(paths.map(() => false));
-    expect(await cached([ordinary])).toEqual([true]);
+    expect(await cached(ordinary)).toEqual([true, true]);
     expect(await fetchStatuses()).toEqual(paths.map(() => 200));
     expect(await cached(paths)).toEqual(paths.map(() => false));
 

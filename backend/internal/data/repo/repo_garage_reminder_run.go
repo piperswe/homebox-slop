@@ -130,7 +130,7 @@ func (s GarageReminderStore) Page(ctx context.Context, gid, after uuid.UUID, now
 	if err != nil || s.emergencyStop || !collection.GarageEnabled || collection.GarageEffectsPaused {
 		return nil, uuid.Nil, ent.MaskNotFound(err)
 	}
-	items, err := scheduledCollectionItems(ctx, tx.Client(), gid, after, reminderPageSize+1)
+	items, err := reminderCollectionItems(ctx, tx.Client(), gid, after, reminderPageSize+1)
 	if err != nil {
 		return nil, uuid.Nil, err
 	}
@@ -162,7 +162,7 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 		if err != nil {
 			return nil, err
 		}
-		notices, err := itemReminderNotices(ctx, db, collection.ID, snapshot)
+		notices, err := itemReminderNotices(ctx, db, collection.ID, item, snapshot)
 		if err != nil {
 			return nil, err
 		}
@@ -312,7 +312,7 @@ func quietRestoredReminders(ctx context.Context, tx *ent.Tx, collection *ent.Gro
 	}
 	cursor := uuid.Nil
 	for {
-		items, err := scheduledCollectionItems(ctx, tx.Client(), collection.ID, cursor, reminderPageSize)
+		items, err := reminderCollectionItems(ctx, tx.Client(), collection.ID, cursor, reminderPageSize)
 		if err != nil {
 			return err
 		}

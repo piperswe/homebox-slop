@@ -6,7 +6,12 @@
   import DateTime from "~/components/global/DateTime.vue";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
-  import { WARRANTY_KINDS, type WarrantyKind, type WarrantyRow, groupWarranties } from "~~/lib/overview/warranty";
+  import {
+    WARRANTY_KINDS,
+    type OverviewWarrantyKind,
+    type OverviewWarrantyRow,
+    groupOverviewWarranties,
+  } from "~~/lib/overview/warranty";
 
   const { t } = useI18n();
 
@@ -17,23 +22,33 @@
     title: "HomeBox | " + t("menu.warranties"),
   });
 
-  const { items, failed, today, load } = useCoverage();
+  const { items, failed, today, load, garage } = useCoverage(true);
 
   const WINDOWS = [30, 90] as const;
   const windowDays = ref<(typeof WINDOWS)[number]>(90);
-  const tab = ref<WarrantyKind>("expiring");
+  const tab = ref<OverviewWarrantyKind>("expiring");
 
-  const groups = computed(() => groupWarranties(items.value ?? [], today.value, windowDays.value));
-  const rows = computed(() =>
-    groups.value[tab.value].map(row => ({
-      ...row,
-      id: row.item.id,
-      name: row.item.name,
-    }))
+  const groups = computed(() =>
+    groupOverviewWarranties(items.value ?? [], garage.value, today.value, windowDays.value)
   );
+  const rows = computed(() => groups.value[tab.value]);
+  const tabs = computed<OverviewWarrantyKind[]>(() => [
+    ...WARRANTY_KINDS,
+    ...(["uncertain", "future"] as const).filter(kind => groups.value[kind].length),
+  ]);
+  watch(tabs, next => {
+    if (!next.includes(tab.value)) tab.value = "expiring";
+  });
 
-  function status(row: WarrantyRow) {
-    if (row.days === null) return t("warranty_overview.lifetime");
+  function status(row: OverviewWarrantyRow) {
+    if (row.kind === "lifetime") return t("warranty_overview.lifetime");
+    if (
+      row.kind === "uncertain" ||
+      row.kind === "future" ||
+      row.days === null ||
+      (row.kind === "expired" && row.days >= 0)
+    )
+      return t(`warranty_overview.tabs.${row.kind}`);
     if (row.days === 0) return t("warranty_overview.today");
     if (row.days < 0) return t("warranty_overview.expired_ago", { days: -row.days });
     return t("warranty_overview.days_left", { days: row.days });
@@ -44,6 +59,8 @@
     active: "secondary",
     lifetime: "secondary",
     expired: "destructive",
+    uncertain: "outline",
+    future: "outline",
   } as const;
 </script>
 
@@ -63,7 +80,7 @@
       <template v-if="items">
         <div class="grid grid-cols-2 gap-2 md:grid-cols-4">
           <button
-            v-for="kind in WARRANTY_KINDS"
+            v-for="kind in tabs"
             :key="kind"
             type="button"
             :data-testid="`warranty-tab-${kind}`"
@@ -101,7 +118,8 @@
           <template #default="{ row }">
             <span class="flex min-w-0 grow flex-col">
               <span class="break-words font-medium">{{ row.name }}</span>
-              <span v-if="row.kind !== 'lifetime'" class="text-sm text-muted-foreground">
+              <span v-if="row.detail" class="break-words text-sm text-muted-foreground">{{ row.detail }}</span>
+              <span v-if="row.expires && row.kind !== 'lifetime'" class="text-sm text-muted-foreground">
                 <DateTime :date="row.expires" format="human" datetime-type="date" />
               </span>
             </span>

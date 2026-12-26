@@ -17,6 +17,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -27,22 +29,24 @@ import (
 // EntityQuery is the builder for querying Entity entities.
 type EntityQuery struct {
 	config
-	ctx                    *QueryContext
-	order                  []entity.OrderOption
-	inters                 []Interceptor
-	predicates             []predicate.Entity
-	withGroup              *GroupQuery
-	withParent             *EntityQuery
-	withChildren           *EntityQuery
-	withLocation           *EntityQuery
-	withLocationEntities   *EntityQuery
-	withTag                *TagQuery
-	withEntityType         *EntityTypeQuery
-	withVehicleProfile     *VehicleProfileQuery
-	withFields             *EntityFieldQuery
-	withMaintenanceEntries *MaintenanceEntryQuery
-	withAttachments        *AttachmentQuery
-	withFKs                bool
+	ctx                     *QueryContext
+	order                   []entity.OrderOption
+	inters                  []Interceptor
+	predicates              []predicate.Entity
+	withGroup               *GroupQuery
+	withParent              *EntityQuery
+	withChildren            *EntityQuery
+	withLocation            *EntityQuery
+	withLocationEntities    *EntityQuery
+	withTag                 *TagQuery
+	withEntityType          *EntityTypeQuery
+	withVehicleProfile      *VehicleProfileQuery
+	withGarageCoverageTerms *GarageCoverageTermQuery
+	withGarageRenewalTerms  *GarageRenewalTermQuery
+	withFields              *EntityFieldQuery
+	withMaintenanceEntries  *MaintenanceEntryQuery
+	withAttachments         *AttachmentQuery
+	withFKs                 bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -248,6 +252,50 @@ func (_q *EntityQuery) QueryVehicleProfile() *VehicleProfileQuery {
 			sqlgraph.From(entity.Table, entity.FieldID, selector),
 			sqlgraph.To(vehicleprofile.Table, vehicleprofile.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, entity.VehicleProfileTable, entity.VehicleProfileColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryGarageCoverageTerms chains the current query on the "garage_coverage_terms" edge.
+func (_q *EntityQuery) QueryGarageCoverageTerms() *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entity.Table, entity.FieldID, selector),
+			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, entity.GarageCoverageTermsTable, entity.GarageCoverageTermsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryGarageRenewalTerms chains the current query on the "garage_renewal_terms" edge.
+func (_q *EntityQuery) QueryGarageRenewalTerms() *GarageRenewalTermQuery {
+	query := (&GarageRenewalTermClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entity.Table, entity.FieldID, selector),
+			sqlgraph.To(garagerenewalterm.Table, garagerenewalterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, entity.GarageRenewalTermsTable, entity.GarageRenewalTermsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -508,22 +556,24 @@ func (_q *EntityQuery) Clone() *EntityQuery {
 		return nil
 	}
 	return &EntityQuery{
-		config:                 _q.config,
-		ctx:                    _q.ctx.Clone(),
-		order:                  append([]entity.OrderOption{}, _q.order...),
-		inters:                 append([]Interceptor{}, _q.inters...),
-		predicates:             append([]predicate.Entity{}, _q.predicates...),
-		withGroup:              _q.withGroup.Clone(),
-		withParent:             _q.withParent.Clone(),
-		withChildren:           _q.withChildren.Clone(),
-		withLocation:           _q.withLocation.Clone(),
-		withLocationEntities:   _q.withLocationEntities.Clone(),
-		withTag:                _q.withTag.Clone(),
-		withEntityType:         _q.withEntityType.Clone(),
-		withVehicleProfile:     _q.withVehicleProfile.Clone(),
-		withFields:             _q.withFields.Clone(),
-		withMaintenanceEntries: _q.withMaintenanceEntries.Clone(),
-		withAttachments:        _q.withAttachments.Clone(),
+		config:                  _q.config,
+		ctx:                     _q.ctx.Clone(),
+		order:                   append([]entity.OrderOption{}, _q.order...),
+		inters:                  append([]Interceptor{}, _q.inters...),
+		predicates:              append([]predicate.Entity{}, _q.predicates...),
+		withGroup:               _q.withGroup.Clone(),
+		withParent:              _q.withParent.Clone(),
+		withChildren:            _q.withChildren.Clone(),
+		withLocation:            _q.withLocation.Clone(),
+		withLocationEntities:    _q.withLocationEntities.Clone(),
+		withTag:                 _q.withTag.Clone(),
+		withEntityType:          _q.withEntityType.Clone(),
+		withVehicleProfile:      _q.withVehicleProfile.Clone(),
+		withGarageCoverageTerms: _q.withGarageCoverageTerms.Clone(),
+		withGarageRenewalTerms:  _q.withGarageRenewalTerms.Clone(),
+		withFields:              _q.withFields.Clone(),
+		withMaintenanceEntries:  _q.withMaintenanceEntries.Clone(),
+		withAttachments:         _q.withAttachments.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -615,6 +665,28 @@ func (_q *EntityQuery) WithVehicleProfile(opts ...func(*VehicleProfileQuery)) *E
 		opt(query)
 	}
 	_q.withVehicleProfile = query
+	return _q
+}
+
+// WithGarageCoverageTerms tells the query-builder to eager-load the nodes that are connected to
+// the "garage_coverage_terms" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EntityQuery) WithGarageCoverageTerms(opts ...func(*GarageCoverageTermQuery)) *EntityQuery {
+	query := (&GarageCoverageTermClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGarageCoverageTerms = query
+	return _q
+}
+
+// WithGarageRenewalTerms tells the query-builder to eager-load the nodes that are connected to
+// the "garage_renewal_terms" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EntityQuery) WithGarageRenewalTerms(opts ...func(*GarageRenewalTermQuery)) *EntityQuery {
+	query := (&GarageRenewalTermClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGarageRenewalTerms = query
 	return _q
 }
 
@@ -730,7 +802,7 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 		nodes       = []*Entity{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [11]bool{
+		loadedTypes = [13]bool{
 			_q.withGroup != nil,
 			_q.withParent != nil,
 			_q.withChildren != nil,
@@ -739,6 +811,8 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 			_q.withTag != nil,
 			_q.withEntityType != nil,
 			_q.withVehicleProfile != nil,
+			_q.withGarageCoverageTerms != nil,
+			_q.withGarageRenewalTerms != nil,
 			_q.withFields != nil,
 			_q.withMaintenanceEntries != nil,
 			_q.withAttachments != nil,
@@ -816,6 +890,24 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 	if query := _q.withVehicleProfile; query != nil {
 		if err := _q.loadVehicleProfile(ctx, query, nodes, nil,
 			func(n *Entity, e *VehicleProfile) { n.Edges.VehicleProfile = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withGarageCoverageTerms; query != nil {
+		if err := _q.loadGarageCoverageTerms(ctx, query, nodes,
+			func(n *Entity) { n.Edges.GarageCoverageTerms = []*GarageCoverageTerm{} },
+			func(n *Entity, e *GarageCoverageTerm) {
+				n.Edges.GarageCoverageTerms = append(n.Edges.GarageCoverageTerms, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withGarageRenewalTerms; query != nil {
+		if err := _q.loadGarageRenewalTerms(ctx, query, nodes,
+			func(n *Entity) { n.Edges.GarageRenewalTerms = []*GarageRenewalTerm{} },
+			func(n *Entity, e *GarageRenewalTerm) {
+				n.Edges.GarageRenewalTerms = append(n.Edges.GarageRenewalTerms, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -1108,6 +1200,66 @@ func (_q *EntityQuery) loadVehicleProfile(ctx context.Context, query *VehiclePro
 	}
 	query.Where(predicate.VehicleProfile(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(entity.VehicleProfileColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EntityID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "entity_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *EntityQuery) loadGarageCoverageTerms(ctx context.Context, query *GarageCoverageTermQuery, nodes []*Entity, init func(*Entity), assign func(*Entity, *GarageCoverageTerm)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Entity)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(garagecoverageterm.FieldEntityID)
+	}
+	query.Where(predicate.GarageCoverageTerm(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(entity.GarageCoverageTermsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EntityID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "entity_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *EntityQuery) loadGarageRenewalTerms(ctx context.Context, query *GarageRenewalTermQuery, nodes []*Entity, init func(*Entity), assign func(*Entity, *GarageRenewalTerm)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Entity)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(garagerenewalterm.FieldEntityID)
+	}
+	query.Where(predicate.GarageRenewalTerm(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(entity.GarageRenewalTermsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

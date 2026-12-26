@@ -42,21 +42,25 @@ func (r *GarageRepository) ComponentUsage(ctx context.Context, gid, part uuid.UU
 }
 
 func (r *GarageRepository) ComponentUsageWithOptions(ctx context.Context, gid, part uuid.UUID, dimension garage.Dimension, measure, unit string, now time.Time, options garage.MountedUsageOptions) (MountedUsageView, error) {
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return MountedUsageView{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	return componentUsageInSnapshot(ctx, tx.Client(), gid, part, dimension, measure, unit, now, options)
+}
+
+func componentUsageInSnapshot(ctx context.Context, db *ent.Client, gid, part uuid.UUID, dimension garage.Dimension, measure, unit string, now time.Time, options garage.MountedUsageOptions) (MountedUsageView, error) {
 	out := MountedUsageView{Dimension: dimension, Measure: measure, Unit: unit,
 		Gaps: []string{}, GapPeriods: []MountedUsageGapView{}, StoredPeriods: []garage.MountedUsageStoragePeriod{}}
 	if err := garage.ValidateMeterUnit(dimension, unit); err != nil {
 		return out, err
 	}
 	out.NormalizedUnit = garage.NormalizedMeterUnit(dimension)
-	tx, err := usageReadTx(ctx, r.db)
-	if err != nil {
+	if err := assertEntityInGroup(ctx, db.Entity, gid, part); err != nil {
 		return out, err
 	}
-	defer func() { _ = tx.Rollback() }()
-	if err := assertEntityInGroup(ctx, tx.Entity, gid, part); err != nil {
-		return out, err
-	}
-	g, err := tx.Group.Get(ctx, gid)
+	g, err := db.Group.Get(ctx, gid)
 	if err != nil {
 		return out, err
 	}
@@ -74,16 +78,16 @@ func (r *GarageRepository) ComponentUsageWithOptions(ctx context.Context, gid, p
 			return out, fmt.Errorf("%w: the start of the usage window follows its cutoff", garage.ErrUsageInput)
 		}
 	}
-	states, err := readInstallationTimeline(ctx, tx.Client(), gid)
+	states, err := readInstallationTimeline(ctx, db, gid)
 	if err != nil {
 		return out, err
 	}
 	timeline, hosts := connectedInstallationHosts(part, states)
-	priorMeasure, options, err := wheelMountedUsageOptions(ctx, tx.Client(), gid, part, hosts, dimension, measure, options)
+	priorMeasure, options, err := wheelMountedUsageOptions(ctx, db, gid, part, hosts, dimension, measure, options)
 	if err != nil {
 		return out, err
 	}
-	meters, err := selectMountMeters(ctx, tx.Client(), gid, hosts, dimension, measure)
+	meters, err := selectMountMeters(ctx, db, gid, hosts, dimension, measure)
 	if err != nil {
 		return out, err
 	}
@@ -105,7 +109,7 @@ func (r *GarageRepository) ComponentUsageWithOptions(ctx context.Context, gid, p
 			return out, err
 		}
 	}
-	component, err := componentQuery(tx.Client(), gid).Where(garagecomponent.PartID(part)).Only(ctx)
+	component, err := componentQuery(db, gid).Where(garagecomponent.PartID(part)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return out, err
 	}

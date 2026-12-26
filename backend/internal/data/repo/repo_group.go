@@ -443,10 +443,7 @@ func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if err := removeCollectionParts(ctx, tx, id); err != nil {
-		return nil, err
-	}
-	if _, err := deleteEntities(ctx, tx, id); err != nil {
+	if _, err := deleteEntities(ctx, tx, id, true); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Notifier.Delete().Where(notifier.HasGroupWith(group.ID(id))).Exec(ctx); err != nil {

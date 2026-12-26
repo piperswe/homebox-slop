@@ -13,7 +13,9 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
@@ -33,6 +35,8 @@ type GarageDeadlineQuery struct {
 	withEntity           *EntityQuery
 	withAppointment      *ServiceAppointmentQuery
 	withScheduleRevision *ScheduleRuleRevisionQuery
+	withRenewalTerm      *GarageRenewalTermQuery
+	withCoverageTerm     *GarageCoverageTermQuery
 	withBaselineLine     *ServiceLineQuery
 	withContext          *ScheduleContextQuery
 	withConditionReport  *ScheduleConditionReportQuery
@@ -132,6 +136,50 @@ func (_q *GarageDeadlineQuery) QueryScheduleRevision() *ScheduleRuleRevisionQuer
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, selector),
 			sqlgraph.To(schedulerulerevision.Table, schedulerulerevision.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.ScheduleRevisionTable, garagedeadline.ScheduleRevisionColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryRenewalTerm chains the current query on the "renewal_term" edge.
+func (_q *GarageDeadlineQuery) QueryRenewalTerm() *GarageRenewalTermQuery {
+	query := (&GarageRenewalTermClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, selector),
+			sqlgraph.To(garagerenewalterm.Table, garagerenewalterm.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.RenewalTermTable, garagedeadline.RenewalTermColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCoverageTerm chains the current query on the "coverage_term" edge.
+func (_q *GarageDeadlineQuery) QueryCoverageTerm() *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, selector),
+			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.CoverageTermTable, garagedeadline.CoverageTermColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -422,6 +470,8 @@ func (_q *GarageDeadlineQuery) Clone() *GarageDeadlineQuery {
 		withEntity:           _q.withEntity.Clone(),
 		withAppointment:      _q.withAppointment.Clone(),
 		withScheduleRevision: _q.withScheduleRevision.Clone(),
+		withRenewalTerm:      _q.withRenewalTerm.Clone(),
+		withCoverageTerm:     _q.withCoverageTerm.Clone(),
 		withBaselineLine:     _q.withBaselineLine.Clone(),
 		withContext:          _q.withContext.Clone(),
 		withConditionReport:  _q.withConditionReport.Clone(),
@@ -462,6 +512,28 @@ func (_q *GarageDeadlineQuery) WithScheduleRevision(opts ...func(*ScheduleRuleRe
 		opt(query)
 	}
 	_q.withScheduleRevision = query
+	return _q
+}
+
+// WithRenewalTerm tells the query-builder to eager-load the nodes that are connected to
+// the "renewal_term" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *GarageDeadlineQuery) WithRenewalTerm(opts ...func(*GarageRenewalTermQuery)) *GarageDeadlineQuery {
+	query := (&GarageRenewalTermClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withRenewalTerm = query
+	return _q
+}
+
+// WithCoverageTerm tells the query-builder to eager-load the nodes that are connected to
+// the "coverage_term" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *GarageDeadlineQuery) WithCoverageTerm(opts ...func(*GarageCoverageTermQuery)) *GarageDeadlineQuery {
+	query := (&GarageCoverageTermClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCoverageTerm = query
 	return _q
 }
 
@@ -587,10 +659,12 @@ func (_q *GarageDeadlineQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	var (
 		nodes       = []*GarageDeadline{}
 		_spec       = _q.querySpec()
-		loadedTypes = [7]bool{
+		loadedTypes = [9]bool{
 			_q.withEntity != nil,
 			_q.withAppointment != nil,
 			_q.withScheduleRevision != nil,
+			_q.withRenewalTerm != nil,
+			_q.withCoverageTerm != nil,
 			_q.withBaselineLine != nil,
 			_q.withContext != nil,
 			_q.withConditionReport != nil,
@@ -630,6 +704,18 @@ func (_q *GarageDeadlineQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if query := _q.withScheduleRevision; query != nil {
 		if err := _q.loadScheduleRevision(ctx, query, nodes, nil,
 			func(n *GarageDeadline, e *ScheduleRuleRevision) { n.Edges.ScheduleRevision = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withRenewalTerm; query != nil {
+		if err := _q.loadRenewalTerm(ctx, query, nodes, nil,
+			func(n *GarageDeadline, e *GarageRenewalTerm) { n.Edges.RenewalTerm = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCoverageTerm; query != nil {
+		if err := _q.loadCoverageTerm(ctx, query, nodes, nil,
+			func(n *GarageDeadline, e *GarageCoverageTerm) { n.Edges.CoverageTerm = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -746,6 +832,70 @@ func (_q *GarageDeadlineQuery) loadScheduleRevision(ctx context.Context, query *
 		nodes, ok := nodeids[n.ID]
 		if !ok {
 			return fmt.Errorf(`unexpected foreign-key "schedule_revision_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *GarageDeadlineQuery) loadRenewalTerm(ctx context.Context, query *GarageRenewalTermQuery, nodes []*GarageDeadline, init func(*GarageDeadline), assign func(*GarageDeadline, *GarageRenewalTerm)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*GarageDeadline)
+	for i := range nodes {
+		if nodes[i].RenewalTermID == nil {
+			continue
+		}
+		fk := *nodes[i].RenewalTermID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(garagerenewalterm.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "renewal_term_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *GarageDeadlineQuery) loadCoverageTerm(ctx context.Context, query *GarageCoverageTermQuery, nodes []*GarageDeadline, init func(*GarageDeadline), assign func(*GarageDeadline, *GarageCoverageTerm)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*GarageDeadline)
+	for i := range nodes {
+		if nodes[i].CoverageTermID == nil {
+			continue
+		}
+		fk := *nodes[i].CoverageTermID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(garagecoverageterm.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "coverage_term_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -915,6 +1065,12 @@ func (_q *GarageDeadlineQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withScheduleRevision != nil {
 			_spec.Node.AddColumnOnce(garagedeadline.FieldScheduleRevisionID)
+		}
+		if _q.withRenewalTerm != nil {
+			_spec.Node.AddColumnOnce(garagedeadline.FieldRenewalTermID)
+		}
+		if _q.withCoverageTerm != nil {
+			_spec.Node.AddColumnOnce(garagedeadline.FieldCoverageTermID)
 		}
 		if _q.withBaselineLine != nil {
 			_spec.Node.AddColumnOnce(garagedeadline.FieldBaselineLineID)

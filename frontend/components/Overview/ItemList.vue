@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Row extends { id: string; name: string }">
+<script setup lang="ts" generic="Row extends { id: string; name: string; href?: string }">
   import { Button } from "@/components/ui/button";
 
   const props = defineProps<{
@@ -21,7 +21,10 @@
   <div>
     <ul class="divide-y rounded-lg border bg-card text-card-foreground shadow">
       <li v-for="row in shown" :key="row.id">
-        <NuxtLink :to="`/item/${row.id}`" class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-accent">
+        <NuxtLink
+          :to="row.href ?? `/item/${row.id}`"
+          class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-accent"
+        >
           <slot :row="row" />
         </NuxtLink>
       </li>

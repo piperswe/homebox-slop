@@ -81,6 +81,16 @@ func ScheduleRevisionID(v uuid.UUID) predicate.GarageDeadline {
 	return predicate.GarageDeadline(sql.FieldEQ(FieldScheduleRevisionID, v))
 }
 
+// RenewalTermID applies equality check predicate on the "renewal_term_id" field. It's identical to RenewalTermIDEQ.
+func RenewalTermID(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldEQ(FieldRenewalTermID, v))
+}
+
+// CoverageTermID applies equality check predicate on the "coverage_term_id" field. It's identical to CoverageTermIDEQ.
+func CoverageTermID(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldEQ(FieldCoverageTermID, v))
+}
+
 // BaselineLineID applies equality check predicate on the "baseline_line_id" field. It's identical to BaselineLineIDEQ.
 func BaselineLineID(v uuid.UUID) predicate.GarageDeadline {
 	return predicate.GarageDeadline(sql.FieldEQ(FieldBaselineLineID, v))
@@ -289,6 +299,66 @@ func ScheduleRevisionIDIsNil() predicate.GarageDeadline {
 // ScheduleRevisionIDNotNil applies the NotNil predicate on the "schedule_revision_id" field.
 func ScheduleRevisionIDNotNil() predicate.GarageDeadline {
 	return predicate.GarageDeadline(sql.FieldNotNull(FieldScheduleRevisionID))
+}
+
+// RenewalTermIDEQ applies the EQ predicate on the "renewal_term_id" field.
+func RenewalTermIDEQ(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldEQ(FieldRenewalTermID, v))
+}
+
+// RenewalTermIDNEQ applies the NEQ predicate on the "renewal_term_id" field.
+func RenewalTermIDNEQ(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNEQ(FieldRenewalTermID, v))
+}
+
+// RenewalTermIDIn applies the In predicate on the "renewal_term_id" field.
+func RenewalTermIDIn(vs ...uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldIn(FieldRenewalTermID, vs...))
+}
+
+// RenewalTermIDNotIn applies the NotIn predicate on the "renewal_term_id" field.
+func RenewalTermIDNotIn(vs ...uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNotIn(FieldRenewalTermID, vs...))
+}
+
+// RenewalTermIDIsNil applies the IsNil predicate on the "renewal_term_id" field.
+func RenewalTermIDIsNil() predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldIsNull(FieldRenewalTermID))
+}
+
+// RenewalTermIDNotNil applies the NotNil predicate on the "renewal_term_id" field.
+func RenewalTermIDNotNil() predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNotNull(FieldRenewalTermID))
+}
+
+// CoverageTermIDEQ applies the EQ predicate on the "coverage_term_id" field.
+func CoverageTermIDEQ(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldEQ(FieldCoverageTermID, v))
+}
+
+// CoverageTermIDNEQ applies the NEQ predicate on the "coverage_term_id" field.
+func CoverageTermIDNEQ(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNEQ(FieldCoverageTermID, v))
+}
+
+// CoverageTermIDIn applies the In predicate on the "coverage_term_id" field.
+func CoverageTermIDIn(vs ...uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldIn(FieldCoverageTermID, vs...))
+}
+
+// CoverageTermIDNotIn applies the NotIn predicate on the "coverage_term_id" field.
+func CoverageTermIDNotIn(vs ...uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNotIn(FieldCoverageTermID, vs...))
+}
+
+// CoverageTermIDIsNil applies the IsNil predicate on the "coverage_term_id" field.
+func CoverageTermIDIsNil() predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldIsNull(FieldCoverageTermID))
+}
+
+// CoverageTermIDNotNil applies the NotNil predicate on the "coverage_term_id" field.
+func CoverageTermIDNotNil() predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNotNull(FieldCoverageTermID))
 }
 
 // BaselineLineIDEQ applies the EQ predicate on the "baseline_line_id" field.
@@ -757,6 +827,52 @@ func HasScheduleRevision() predicate.GarageDeadline {
 func HasScheduleRevisionWith(preds ...predicate.ScheduleRuleRevision) predicate.GarageDeadline {
 	return predicate.GarageDeadline(func(s *sql.Selector) {
 		step := newScheduleRevisionStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRenewalTerm applies the HasEdge predicate on the "renewal_term" edge.
+func HasRenewalTerm() predicate.GarageDeadline {
+	return predicate.GarageDeadline(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, RenewalTermTable, RenewalTermColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRenewalTermWith applies the HasEdge predicate on the "renewal_term" edge with a given conditions (other predicates).
+func HasRenewalTermWith(preds ...predicate.GarageRenewalTerm) predicate.GarageDeadline {
+	return predicate.GarageDeadline(func(s *sql.Selector) {
+		step := newRenewalTermStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCoverageTerm applies the HasEdge predicate on the "coverage_term" edge.
+func HasCoverageTerm() predicate.GarageDeadline {
+	return predicate.GarageDeadline(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, CoverageTermTable, CoverageTermColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCoverageTermWith applies the HasEdge predicate on the "coverage_term" edge with a given conditions (other predicates).
+func HasCoverageTermWith(preds ...predicate.GarageCoverageTerm) predicate.GarageDeadline {
+	return predicate.GarageDeadline(func(s *sql.Selector) {
+		step := newCoverageTermStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

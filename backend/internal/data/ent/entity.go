@@ -105,6 +105,10 @@ type EntityEdges struct {
 	EntityType *EntityType `json:"entity_type,omitempty"`
 	// VehicleProfile holds the value of the vehicle_profile edge.
 	VehicleProfile *VehicleProfile `json:"-"`
+	// GarageCoverageTerms holds the value of the garage_coverage_terms edge.
+	GarageCoverageTerms []*GarageCoverageTerm `json:"-"`
+	// GarageRenewalTerms holds the value of the garage_renewal_terms edge.
+	GarageRenewalTerms []*GarageRenewalTerm `json:"-"`
 	// Fields holds the value of the fields edge.
 	Fields []*EntityField `json:"fields,omitempty"`
 	// MaintenanceEntries holds the value of the maintenance_entries edge.
@@ -113,7 +117,7 @@ type EntityEdges struct {
 	Attachments []*Attachment `json:"attachments,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [11]bool
+	loadedTypes [13]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -198,10 +202,28 @@ func (e EntityEdges) VehicleProfileOrErr() (*VehicleProfile, error) {
 	return nil, &NotLoadedError{edge: "vehicle_profile"}
 }
 
+// GarageCoverageTermsOrErr returns the GarageCoverageTerms value or an error if the edge
+// was not loaded in eager-loading.
+func (e EntityEdges) GarageCoverageTermsOrErr() ([]*GarageCoverageTerm, error) {
+	if e.loadedTypes[8] {
+		return e.GarageCoverageTerms, nil
+	}
+	return nil, &NotLoadedError{edge: "garage_coverage_terms"}
+}
+
+// GarageRenewalTermsOrErr returns the GarageRenewalTerms value or an error if the edge
+// was not loaded in eager-loading.
+func (e EntityEdges) GarageRenewalTermsOrErr() ([]*GarageRenewalTerm, error) {
+	if e.loadedTypes[9] {
+		return e.GarageRenewalTerms, nil
+	}
+	return nil, &NotLoadedError{edge: "garage_renewal_terms"}
+}
+
 // FieldsOrErr returns the Fields value or an error if the edge
 // was not loaded in eager-loading.
 func (e EntityEdges) FieldsOrErr() ([]*EntityField, error) {
-	if e.loadedTypes[8] {
+	if e.loadedTypes[10] {
 		return e.Fields, nil
 	}
 	return nil, &NotLoadedError{edge: "fields"}
@@ -210,7 +232,7 @@ func (e EntityEdges) FieldsOrErr() ([]*EntityField, error) {
 // MaintenanceEntriesOrErr returns the MaintenanceEntries value or an error if the edge
 // was not loaded in eager-loading.
 func (e EntityEdges) MaintenanceEntriesOrErr() ([]*MaintenanceEntry, error) {
-	if e.loadedTypes[9] {
+	if e.loadedTypes[11] {
 		return e.MaintenanceEntries, nil
 	}
 	return nil, &NotLoadedError{edge: "maintenance_entries"}
@@ -219,7 +241,7 @@ func (e EntityEdges) MaintenanceEntriesOrErr() ([]*MaintenanceEntry, error) {
 // AttachmentsOrErr returns the Attachments value or an error if the edge
 // was not loaded in eager-loading.
 func (e EntityEdges) AttachmentsOrErr() ([]*Attachment, error) {
-	if e.loadedTypes[10] {
+	if e.loadedTypes[12] {
 		return e.Attachments, nil
 	}
 	return nil, &NotLoadedError{edge: "attachments"}
@@ -519,6 +541,16 @@ func (_m *Entity) QueryEntityType() *EntityTypeQuery {
 // QueryVehicleProfile queries the "vehicle_profile" edge of the Entity entity.
 func (_m *Entity) QueryVehicleProfile() *VehicleProfileQuery {
 	return NewEntityClient(_m.config).QueryVehicleProfile(_m)
+}
+
+// QueryGarageCoverageTerms queries the "garage_coverage_terms" edge of the Entity entity.
+func (_m *Entity) QueryGarageCoverageTerms() *GarageCoverageTermQuery {
+	return NewEntityClient(_m.config).QueryGarageCoverageTerms(_m)
+}
+
+// QueryGarageRenewalTerms queries the "garage_renewal_terms" edge of the Entity entity.
+func (_m *Entity) QueryGarageRenewalTerms() *GarageRenewalTermQuery {
+	return NewEntityClient(_m.config).QueryGarageRenewalTerms(_m)
 }
 
 // QueryFields queries the "fields" edge of the Entity entity.

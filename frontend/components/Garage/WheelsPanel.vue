@@ -302,6 +302,9 @@
             </dd>
           </template>
         </dl>
+        <NuxtLink class="block underline" :to="`/item/${itemId}#garage-ownership`">{{
+          t("garage.ownership.manage_warranties")
+        }}</NuxtLink>
         <NuxtLink v-if="physical.storage" class="block underline" :to="`/location/${physical.storage.id}`">{{
           physical.storage.name
         }}</NuxtLink>

@@ -152,6 +152,22 @@ func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	require.True(t, entry.Date.IsZero())
 
+	registration, err := g.SaveGarageRenewal(sc, item.ID, uuid.Nil, repo.GarageRenewalUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "limited-registration"},
+		GarageRenewalFields: repo.GarageRenewalFields{
+			Kind: "registration", Jurisdiction: "TX", EffectiveOn: appointmentEarlier, ExpiresOn: appointmentDay, Remind: true,
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+	coverage, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "limited-coverage"},
+		GarageCoverageFields: repo.GarageCoverageFields{
+			Kind: "factory", Name: "Independent date coverage", Remind: true,
+			WarrantyTerms: garage.WarrantyTerms{StartsOn: appointmentEarlier, ExpiresOn: appointmentDay},
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+
 	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
 	require.NoError(t, err)
 	collection, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{
@@ -178,11 +194,13 @@ func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
 		require.NoError(t, worker.sweepGarageCollection(sc, f.repos.Garage.ReminderStore(false), engine, collection, startup))
 	}
 	sweep(true)
-	require.ElementsMatch(t, []reminders.Key{
+	want := []reminders.Key{
 		{BookingID: booking.ID, Stage: reminders.Due}, {Occurrence: healthyKey, Stage: reminders.Due},
-	}, sent)
+		{RenewalID: registration.ID, Stage: reminders.Approaching}, {CoverageID: coverage.ID, Stage: reminders.Approaching},
+	}
+	require.ElementsMatch(t, want, sent)
 	sweep(false)
-	require.Len(t, sent, 2)
+	require.Len(t, sent, len(want))
 
 	report := snapshot.Conditions[0]
 	_, err = g.DeleteScheduleCondition(sc, item.ID, report.ID, repo.ScheduleDelete{
@@ -193,10 +211,8 @@ func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	require.False(t, snapshot.ProjectionLimited)
 	sweep(false)
-	require.ElementsMatch(t, []reminders.Key{
-		{BookingID: booking.ID, Stage: reminders.Due}, {Occurrence: healthyKey, Stage: reminders.Due},
-		{Occurrence: keys[0], Stage: reminders.Due}, {Occurrence: keys[1], Stage: reminders.Due},
-	}, sent)
+	want = append(want, reminders.Key{Occurrence: keys[0], Stage: reminders.Due}, reminders.Key{Occurrence: keys[1], Stage: reminders.Due})
+	require.ElementsMatch(t, want, sent)
 	_, err = g.CompleteServiceAppointment(sc, item.ID, booking.ID, completion, false, usageTestNow)
 	require.NoError(t, err)
 	closed, err := g.ServiceAppointment(sc, item.ID, booking.ID, usageTestNow)
