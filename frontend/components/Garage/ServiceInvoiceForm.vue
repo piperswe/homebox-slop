@@ -3,6 +3,7 @@
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
   import {
+    convertedPriceExponent,
     decimalAmount,
     minorUnits,
     serviceLineDrafts,
@@ -151,39 +152,47 @@
     try {
       const amount = minorUnits(total.value, priceExponent.value);
       if (amount == null) throw new Error(t("service_log.invoice_total_required"));
-      const rows = allocations.value.map(row => ({
-        itemId: row.item,
-        visitId: row.visit?.id,
-        visit: {
-          title: row.title,
-          date: row.day,
-          payer: row.payer,
-          costKind:
-            row.visit?.costKind === "no_charge" && minorUnits(row.amount, priceExponent.value) === 0
-              ? "no_charge"
-              : "actual",
-          currency: transactionCurrency.value,
-          ...(foreign.value && row.converted !== ""
-            ? {
-                converted: {
-                  amountMinor: minorUnits(row.converted, row.visit?.converted?.currencyExponent ?? props.exponent) ?? 0,
-                  currency: props.currency,
-                  currencyExponent: row.visit?.converted?.currencyExponent ?? props.exponent,
-                },
-                conversionSource: row.conversionSource,
-              }
-            : {}),
-          totalMinor: minorUnits(row.amount, priceExponent.value),
-          requestKey: key.value,
-          expectedRevision: row.visit?.revision ?? 0,
-          notes: row.visit?.notes ?? "",
-          lines: serviceLinePayloads(row.lines, priceExponent.value, t("service_log.operation_required")),
-          evidence: row.visit?.evidence ?? [],
-          invoiceNumber: number.value,
-          confirmLegacyDate: false,
-          reading: row.visit?.reading ? { readingId: row.visit.reading.id, confirmSameDay: false } : undefined,
-        },
-      }));
+      const rows = allocations.value.map(row => {
+        const convertedExponent = convertedPriceExponent(
+          transactionCurrency.value,
+          props.currency,
+          props.exponent,
+          row.visit
+        );
+        return {
+          itemId: row.item,
+          visitId: row.visit?.id,
+          visit: {
+            title: row.title,
+            date: row.day,
+            payer: row.payer,
+            costKind:
+              row.visit?.costKind === "no_charge" && minorUnits(row.amount, priceExponent.value) === 0
+                ? "no_charge"
+                : "actual",
+            currency: transactionCurrency.value,
+            ...(foreign.value && row.converted !== ""
+              ? {
+                  converted: {
+                    amountMinor: minorUnits(row.converted, convertedExponent) ?? 0,
+                    currency: props.currency,
+                    currencyExponent: convertedExponent,
+                  },
+                  conversionSource: row.conversionSource,
+                }
+              : {}),
+            totalMinor: minorUnits(row.amount, priceExponent.value),
+            requestKey: key.value,
+            expectedRevision: row.visit?.revision ?? 0,
+            notes: row.visit?.notes ?? "",
+            lines: serviceLinePayloads(row.lines, priceExponent.value, t("service_log.operation_required")),
+            evidence: row.visit?.evidence ?? [],
+            invoiceNumber: number.value,
+            confirmLegacyDate: false,
+            reading: row.visit?.reading ? { readingId: row.visit.reading.id, confirmSameDay: false } : undefined,
+          },
+        };
+      });
       const result = await api.garage.saveServiceInvoice(props.groupId, props.invoice?.id, {
         requestKey: key.value,
         expectedRevision: props.invoice?.revision ?? 0,

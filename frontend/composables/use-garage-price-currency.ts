@@ -1,7 +1,7 @@
 export function useGaragePriceCurrency(
   collection: string,
   exponent: number,
-  existing: { currency?: string | null; currencyExponent: number } | undefined,
+  existing: { currency?: string | null; currencyExponent: number; totalMinor?: number | null } | undefined,
   isCurrent: () => boolean
 ) {
   const api = useUserApi();
@@ -10,7 +10,8 @@ export function useGaragePriceCurrency(
   const available = ref<{ code: string; decimals: number }[]>([]);
   const foreign = computed(() => currency.value !== base);
   const priceExponent = computed(() => {
-    if (existing?.currency?.toLowerCase() === currency.value) return existing.currencyExponent;
+    if (existing?.totalMinor != null && existing.currency?.toLowerCase() === currency.value)
+      return existing.currencyExponent;
     if (!foreign.value) return exponent;
     return available.value.find(choice => choice.code.toLowerCase() === currency.value)?.decimals ?? -1;
   });

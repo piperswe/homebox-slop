@@ -1,5 +1,6 @@
 import { formatGarageTotal, GARAGE_MAX_CURRENCY_EXPONENT } from "./garage-ownership";
 import type {
+  GarageCostAmount,
   GarageOperationDefinition,
   GarageServiceAnswer,
   ServiceComponentTarget,
@@ -25,6 +26,21 @@ export function minorUnits(value: string, exponent: number): number | null {
 
 export function decimalAmount(amount: number | null | undefined, exponent: number): string {
   return amount == null ? "" : (amount / 10 ** exponent).toFixed(exponent);
+}
+
+export function convertedPriceExponent(
+  sourceCurrency: string,
+  collectionCurrency: string,
+  collectionExponent: number,
+  existing?: { currency?: string | null; converted?: GarageCostAmount | null }
+): number {
+  if (
+    existing?.currency?.toLowerCase() === sourceCurrency.toLowerCase() &&
+    existing.converted?.currency.toLowerCase() === collectionCurrency.toLowerCase()
+  ) {
+    return existing.converted.currencyExponent;
+  }
+  return collectionExponent;
 }
 
 export function formattedServiceAmount(amount: number, exponent: number, currency: string, locale?: string): string {

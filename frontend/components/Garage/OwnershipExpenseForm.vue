@@ -3,7 +3,7 @@
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import ItemSelector from "~/components/Item/Selector.vue";
-  import { decimalAmount, minorUnits } from "~/lib/garage-service";
+  import { convertedPriceExponent, decimalAmount, minorUnits } from "~/lib/garage-service";
   import { GarageCostCategory, type GarageExpenseView, type OwnershipReport } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -62,7 +62,7 @@
   const categories = Object.values(GarageCostCategory).filter(value => value !== GarageCostCategory.CostLegacy);
   const foreign = computed(() => currency.value !== props.report.currency.toLowerCase());
   const exponent = computed(() => {
-    if (props.expense?.currency === currency.value && props.expense.amountMinor != null)
+    if (props.expense?.currency.toLowerCase() === currency.value && props.expense.amountMinor != null)
       return props.expense.currencyExponent;
     if (!foreign.value) return props.report.currencyExponent;
     return currencyChoices.value.find(candidate => candidate.code.toLowerCase() === currency.value)?.decimals ?? -1;
@@ -128,7 +128,12 @@
     saving.value = true;
     error.value = "";
     try {
-      const convertedMinor = foreign.value ? minorUnits(converted.value, props.report.currencyExponent) : null;
+      const convertedMinor = foreign.value
+        ? minorUnits(
+            converted.value,
+            convertedPriceExponent(currency.value, props.report.currency, props.report.currencyExponent, props.expense)
+          )
+        : null;
       const result = await api.garage.saveExpense(
         groupId,
         itemId,
