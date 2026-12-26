@@ -54,6 +54,26 @@ func (_u *GarageReminderRunUpdate) ClearLastEvaluatedAt() *GarageReminderRunUpda
 	return _u
 }
 
+// SetNextCalendarAt sets the "next_calendar_at" field.
+func (_u *GarageReminderRunUpdate) SetNextCalendarAt(v time.Time) *GarageReminderRunUpdate {
+	_u.mutation.SetNextCalendarAt(v)
+	return _u
+}
+
+// SetNillableNextCalendarAt sets the "next_calendar_at" field if the given value is not nil.
+func (_u *GarageReminderRunUpdate) SetNillableNextCalendarAt(v *time.Time) *GarageReminderRunUpdate {
+	if v != nil {
+		_u.SetNextCalendarAt(*v)
+	}
+	return _u
+}
+
+// ClearNextCalendarAt clears the value of the "next_calendar_at" field.
+func (_u *GarageReminderRunUpdate) ClearNextCalendarAt() *GarageReminderRunUpdate {
+	_u.mutation.ClearNextCalendarAt()
+	return _u
+}
+
 // SetLastFailureAt sets the "last_failure_at" field.
 func (_u *GarageReminderRunUpdate) SetLastFailureAt(v time.Time) *GarageReminderRunUpdate {
 	_u.mutation.SetLastFailureAt(v)
@@ -210,6 +230,12 @@ func (_u *GarageReminderRunUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if _u.mutation.LastEvaluatedAtCleared() {
 		_spec.ClearField(garagereminderrun.FieldLastEvaluatedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.NextCalendarAt(); ok {
+		_spec.SetField(garagereminderrun.FieldNextCalendarAt, field.TypeTime, value)
+	}
+	if _u.mutation.NextCalendarAtCleared() {
+		_spec.ClearField(garagereminderrun.FieldNextCalendarAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.LastFailureAt(); ok {
 		_spec.SetField(garagereminderrun.FieldLastFailureAt, field.TypeTime, value)
 	}
@@ -274,6 +300,26 @@ func (_u *GarageReminderRunUpdateOne) SetNillableLastEvaluatedAt(v *time.Time) *
 // ClearLastEvaluatedAt clears the value of the "last_evaluated_at" field.
 func (_u *GarageReminderRunUpdateOne) ClearLastEvaluatedAt() *GarageReminderRunUpdateOne {
 	_u.mutation.ClearLastEvaluatedAt()
+	return _u
+}
+
+// SetNextCalendarAt sets the "next_calendar_at" field.
+func (_u *GarageReminderRunUpdateOne) SetNextCalendarAt(v time.Time) *GarageReminderRunUpdateOne {
+	_u.mutation.SetNextCalendarAt(v)
+	return _u
+}
+
+// SetNillableNextCalendarAt sets the "next_calendar_at" field if the given value is not nil.
+func (_u *GarageReminderRunUpdateOne) SetNillableNextCalendarAt(v *time.Time) *GarageReminderRunUpdateOne {
+	if v != nil {
+		_u.SetNextCalendarAt(*v)
+	}
+	return _u
+}
+
+// ClearNextCalendarAt clears the value of the "next_calendar_at" field.
+func (_u *GarageReminderRunUpdateOne) ClearNextCalendarAt() *GarageReminderRunUpdateOne {
+	_u.mutation.ClearNextCalendarAt()
 	return _u
 }
 
@@ -462,6 +508,12 @@ func (_u *GarageReminderRunUpdateOne) sqlSave(ctx context.Context) (_node *Garag
 	}
 	if _u.mutation.LastEvaluatedAtCleared() {
 		_spec.ClearField(garagereminderrun.FieldLastEvaluatedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.NextCalendarAt(); ok {
+		_spec.SetField(garagereminderrun.FieldNextCalendarAt, field.TypeTime, value)
+	}
+	if _u.mutation.NextCalendarAtCleared() {
+		_spec.ClearField(garagereminderrun.FieldNextCalendarAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.LastFailureAt(); ok {
 		_spec.SetField(garagereminderrun.FieldLastFailureAt, field.TypeTime, value)

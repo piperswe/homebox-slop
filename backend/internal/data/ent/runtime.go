@@ -1331,17 +1331,17 @@ func init() {
 	// garagereminderrun.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	garagereminderrun.UpdateDefaultUpdatedAt = garagereminderrunDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// garagereminderrunDescRestoreReview is the schema descriptor for restore_review field.
-	garagereminderrunDescRestoreReview := garagereminderrunFields[3].Descriptor()
+	garagereminderrunDescRestoreReview := garagereminderrunFields[4].Descriptor()
 	// garagereminderrun.DefaultRestoreReview holds the default value on creation for the restore_review field.
 	garagereminderrun.DefaultRestoreReview = garagereminderrunDescRestoreReview.Default.(bool)
 	// garagereminderrunDescDesiredGeneration is the schema descriptor for desired_generation field.
-	garagereminderrunDescDesiredGeneration := garagereminderrunFields[4].Descriptor()
+	garagereminderrunDescDesiredGeneration := garagereminderrunFields[5].Descriptor()
 	// garagereminderrun.DefaultDesiredGeneration holds the default value on creation for the desired_generation field.
 	garagereminderrun.DefaultDesiredGeneration = garagereminderrunDescDesiredGeneration.Default.(int64)
 	// garagereminderrun.DesiredGenerationValidator is a validator for the "desired_generation" field. It is called by the builders before save.
 	garagereminderrun.DesiredGenerationValidator = garagereminderrunDescDesiredGeneration.Validators[0].(func(int64) error)
 	// garagereminderrunDescEvaluatedGeneration is the schema descriptor for evaluated_generation field.
-	garagereminderrunDescEvaluatedGeneration := garagereminderrunFields[5].Descriptor()
+	garagereminderrunDescEvaluatedGeneration := garagereminderrunFields[6].Descriptor()
 	// garagereminderrun.DefaultEvaluatedGeneration holds the default value on creation for the evaluated_generation field.
 	garagereminderrun.DefaultEvaluatedGeneration = garagereminderrunDescEvaluatedGeneration.Default.(int64)
 	// garagereminderrun.EvaluatedGenerationValidator is a validator for the "evaluated_generation" field. It is called by the builders before save.

@@ -262,14 +262,31 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 		}, usageTestNow)
 		require.NoError(t, err)
 	}
+	assertCandidates := func(want ...repo.CatalogReplacementCandidate) {
+		t.Helper()
+		snapshot, err := g.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
+		require.NoError(t, err)
+		for _, observation := range snapshot.Observations {
+			if observation.RoleID == assemblies[0] {
+				require.ElementsMatch(t, want, observation.ConfirmableLines)
+				return
+			}
+		}
+		t.Fatal("front catalog observation missing")
+	}
 	confirm(0, 1, initialReplacementDay, whole.Lines[0].ID)
 	assertReview(2)
 	confirm(1, 1, initialReplacementDay, whole.Lines[0].ID)
 	assertReview(1)
 	confirm(0, 2, initialReplacementDay, whole.Lines[0].ID, front.Lines[0].ID)
 	assertReview(0)
+	wholeCandidate := repo.CatalogReplacementCandidate{LineID: whole.Lines[0].ID, LatestDate: initialReplacementDay}
+	frontCandidate := repo.CatalogReplacementCandidate{LineID: front.Lines[0].ID, LatestDate: initialReplacementDay}
+	assertCandidates(wholeCandidate, frontCandidate)
 	later := logReplacement("same-day replacement recorded after confirmation", "brake_caliper.replace", &assemblies[0])
 	assertReview(1)
+	laterCandidate := repo.CatalogReplacementCandidate{LineID: later.Lines[0].ID, LatestDate: initialReplacementDay}
+	assertCandidates(wholeCandidate, frontCandidate, laterCandidate)
 	confirm(0, 3, initialReplacementDay, whole.Lines[0].ID, front.Lines[0].ID, later.Lines[0].ID)
 	assertReview(0)
 	_, err = g.SaveServiceVisit(sc, item.ID, whole.ID, repo.ServiceVisitInput{
@@ -278,6 +295,8 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 	}, false, usageTestNow)
 	require.NoError(t, err)
 	assertReview(2)
+	wholeCandidate.LatestDate = correctionDay
+	assertCandidates(wholeCandidate, frontCandidate, laterCandidate)
 	restoredCtx, restoredItem := restoreCatalogArchive(t, f, sc, item, catalogArchiveVersion)
 	restored, err := g.ServiceSchedules(restoredCtx, restoredItem.ID, usageTestNow)
 	require.NoError(t, err)
@@ -314,6 +333,7 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 	_, err = g.SaveHistoricalService(sc, item.ID, history.ID, historical, usageTestNow)
 	require.NoError(t, err)
 	assertReview(1)
+	assertCandidates(wholeCandidate)
 	restoredCtx, restoredItem = restoreCatalogArchive(t, f, sc, item, ExportSchemaVersion)
 	restored, err = g.ServiceSchedules(restoredCtx, restoredItem.ID, usageTestNow)
 	require.NoError(t, err)
@@ -325,6 +345,8 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 		}
 	}
 	require.Equal(t, 1, restoredReview)
+	confirm(0, 5, correctionDay, whole.Lines[0].ID)
+	assertReview(0)
 }
 
 func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {

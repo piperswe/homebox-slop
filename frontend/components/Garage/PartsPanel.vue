@@ -15,6 +15,7 @@
   import { baseRoute } from "~/lib/api/base";
 
   const props = defineProps<{ itemId: string; showEmpty?: boolean }>();
+  const emit = defineEmits<{ changed: [itemId: string] }>();
   const { t } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
@@ -199,6 +200,7 @@
         preview.value = result.data;
       } else {
         draft.value = undefined;
+        emit("changed", item);
         await load();
       }
     } finally {
