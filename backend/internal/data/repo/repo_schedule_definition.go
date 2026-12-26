@@ -10,7 +10,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 )
 
-func insertScheduleRevision(ctx context.Context, tx *ent.Tx, ruleID uuid.UUID, revision int, def ScheduleRuleDefinition, roleID, operationID *uuid.UUID, firstSlot int, now time.Time) (uuid.UUID, error) {
+func insertScheduleRevision(ctx context.Context, tx *ent.Tx, ruleID uuid.UUID, revision int, def ScheduleRuleDefinition, roleID, operationID *uuid.UUID, firstSlot int, source *ent.ScheduleCatalogSource, now time.Time) (uuid.UUID, error) {
 	id := uuid.New()
 	if err := tx.ScheduleRuleRevision.Create().SetID(id).SetRuleID(ruleID).SetRevision(revision).
 		SetNillableRoleID(roleID).SetNillableOperationRevisionID(operationID).SetName(def.Name).
@@ -33,7 +33,7 @@ func insertScheduleRevision(ctx context.Context, tx *ent.Tx, ruleID uuid.UUID, r
 			return uuid.Nil, err
 		}
 	}
-	return id, nil
+	return id, insertCatalogSource(ctx, tx, id, source, now)
 }
 
 func scheduleTargetFromRow(row *ent.ScheduleRuleRevision) garage.ServiceTarget {
@@ -79,8 +79,12 @@ func scheduleRuleView(rule *ent.ScheduleRule, row *ent.ScheduleRuleRevision, def
 			limit.BaselineTotal = value
 		}
 	}
+	snapshot, err := sourceSnapshot(catalogSource(row))
+	if err != nil {
+		return ScheduleRuleView{}, err
+	}
 	return ScheduleRuleView{
-		ScheduleRuleDefinition: def, ID: rule.ID, PlanID: rule.PlanID, RevisionID: row.ID, Revision: row.Revision,
+		CatalogSource: snapshot, ScheduleRuleDefinition: def, ID: rule.ID, PlanID: rule.PlanID, RevisionID: row.ID, Revision: row.Revision,
 		Retired: rule.Retired, FixedFirstSlot: row.FixedFirstSlot,
 	}, nil
 }

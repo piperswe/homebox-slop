@@ -11,6 +11,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -33,6 +35,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecatalogsource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
@@ -200,6 +203,70 @@ func init() {
 	authtokensDescID := authtokensMixinFields0[0].Descriptor()
 	// authtokens.DefaultID holds the default value on creation for the id field.
 	authtokens.DefaultID = authtokensDescID.Default.(func() uuid.UUID)
+	catalogcomponentobservationMixin := schema.CatalogComponentObservation{}.Mixin()
+	catalogcomponentobservationMixinFields0 := catalogcomponentobservationMixin[0].Fields()
+	_ = catalogcomponentobservationMixinFields0
+	catalogcomponentobservationFields := schema.CatalogComponentObservation{}.Fields()
+	_ = catalogcomponentobservationFields
+	// catalogcomponentobservationDescCreatedAt is the schema descriptor for created_at field.
+	catalogcomponentobservationDescCreatedAt := catalogcomponentobservationMixinFields0[1].Descriptor()
+	// catalogcomponentobservation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	catalogcomponentobservation.DefaultCreatedAt = catalogcomponentobservationDescCreatedAt.Default.(func() time.Time)
+	// catalogcomponentobservationDescUpdatedAt is the schema descriptor for updated_at field.
+	catalogcomponentobservationDescUpdatedAt := catalogcomponentobservationMixinFields0[2].Descriptor()
+	// catalogcomponentobservation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	catalogcomponentobservation.DefaultUpdatedAt = catalogcomponentobservationDescUpdatedAt.Default.(func() time.Time)
+	// catalogcomponentobservation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	catalogcomponentobservation.UpdateDefaultUpdatedAt = catalogcomponentobservationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// catalogcomponentobservationDescRevision is the schema descriptor for revision field.
+	catalogcomponentobservationDescRevision := catalogcomponentobservationFields[2].Descriptor()
+	// catalogcomponentobservation.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	catalogcomponentobservation.RevisionValidator = catalogcomponentobservationDescRevision.Validators[0].(func(int) error)
+	// catalogcomponentobservationDescObservedOn is the schema descriptor for observed_on field.
+	catalogcomponentobservationDescObservedOn := catalogcomponentobservationFields[3].Descriptor()
+	// catalogcomponentobservation.ObservedOnValidator is a validator for the "observed_on" field. It is called by the builders before save.
+	catalogcomponentobservation.ObservedOnValidator = catalogcomponentobservationDescObservedOn.Validators[0].(func(string) error)
+	// catalogcomponentobservationDescMake is the schema descriptor for make field.
+	catalogcomponentobservationDescMake := catalogcomponentobservationFields[4].Descriptor()
+	// catalogcomponentobservation.MakeValidator is a validator for the "make" field. It is called by the builders before save.
+	catalogcomponentobservation.MakeValidator = catalogcomponentobservationDescMake.Validators[0].(func(string) error)
+	// catalogcomponentobservationDescModel is the schema descriptor for model field.
+	catalogcomponentobservationDescModel := catalogcomponentobservationFields[5].Descriptor()
+	// catalogcomponentobservation.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	catalogcomponentobservation.ModelValidator = catalogcomponentobservationDescModel.Validators[0].(func(string) error)
+	// catalogcomponentobservationDescConfidence is the schema descriptor for confidence field.
+	catalogcomponentobservationDescConfidence := catalogcomponentobservationFields[6].Descriptor()
+	// catalogcomponentobservation.ConfidenceValidator is a validator for the "confidence" field. It is called by the builders before save.
+	catalogcomponentobservation.ConfidenceValidator = catalogcomponentobservationDescConfidence.Validators[0].(func(string) error)
+	// catalogcomponentobservationDescEvidence is the schema descriptor for evidence field.
+	catalogcomponentobservationDescEvidence := catalogcomponentobservationFields[7].Descriptor()
+	// catalogcomponentobservation.DefaultEvidence holds the default value on creation for the evidence field.
+	catalogcomponentobservation.DefaultEvidence = catalogcomponentobservationDescEvidence.Default.(string)
+	// catalogcomponentobservation.EvidenceValidator is a validator for the "evidence" field. It is called by the builders before save.
+	catalogcomponentobservation.EvidenceValidator = catalogcomponentobservationDescEvidence.Validators[0].(func(string) error)
+	// catalogcomponentobservationDescID is the schema descriptor for id field.
+	catalogcomponentobservationDescID := catalogcomponentobservationMixinFields0[0].Descriptor()
+	// catalogcomponentobservation.DefaultID holds the default value on creation for the id field.
+	catalogcomponentobservation.DefaultID = catalogcomponentobservationDescID.Default.(func() uuid.UUID)
+	catalogobservationlineMixin := schema.CatalogObservationLine{}.Mixin()
+	catalogobservationlineMixinFields0 := catalogobservationlineMixin[0].Fields()
+	_ = catalogobservationlineMixinFields0
+	catalogobservationlineFields := schema.CatalogObservationLine{}.Fields()
+	_ = catalogobservationlineFields
+	// catalogobservationlineDescCreatedAt is the schema descriptor for created_at field.
+	catalogobservationlineDescCreatedAt := catalogobservationlineMixinFields0[1].Descriptor()
+	// catalogobservationline.DefaultCreatedAt holds the default value on creation for the created_at field.
+	catalogobservationline.DefaultCreatedAt = catalogobservationlineDescCreatedAt.Default.(func() time.Time)
+	// catalogobservationlineDescUpdatedAt is the schema descriptor for updated_at field.
+	catalogobservationlineDescUpdatedAt := catalogobservationlineMixinFields0[2].Descriptor()
+	// catalogobservationline.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	catalogobservationline.DefaultUpdatedAt = catalogobservationlineDescUpdatedAt.Default.(func() time.Time)
+	// catalogobservationline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	catalogobservationline.UpdateDefaultUpdatedAt = catalogobservationlineDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// catalogobservationlineDescID is the schema descriptor for id field.
+	catalogobservationlineDescID := catalogobservationlineMixinFields0[0].Descriptor()
+	// catalogobservationline.DefaultID holds the default value on creation for the id field.
+	catalogobservationline.DefaultID = catalogobservationlineDescID.Default.(func() uuid.UUID)
 	entityMixin := schema.Entity{}.Mixin()
 	entityMixinFields0 := entityMixin[0].Fields()
 	_ = entityMixinFields0
@@ -1454,6 +1521,33 @@ func init() {
 	passwordresettokensDescID := passwordresettokensMixinFields0[0].Descriptor()
 	// passwordresettokens.DefaultID holds the default value on creation for the id field.
 	passwordresettokens.DefaultID = passwordresettokensDescID.Default.(func() uuid.UUID)
+	schedulecatalogsourceMixin := schema.ScheduleCatalogSource{}.Mixin()
+	schedulecatalogsourceMixinFields0 := schedulecatalogsourceMixin[0].Fields()
+	_ = schedulecatalogsourceMixinFields0
+	schedulecatalogsourceFields := schema.ScheduleCatalogSource{}.Fields()
+	_ = schedulecatalogsourceFields
+	// schedulecatalogsourceDescCreatedAt is the schema descriptor for created_at field.
+	schedulecatalogsourceDescCreatedAt := schedulecatalogsourceMixinFields0[1].Descriptor()
+	// schedulecatalogsource.DefaultCreatedAt holds the default value on creation for the created_at field.
+	schedulecatalogsource.DefaultCreatedAt = schedulecatalogsourceDescCreatedAt.Default.(func() time.Time)
+	// schedulecatalogsourceDescUpdatedAt is the schema descriptor for updated_at field.
+	schedulecatalogsourceDescUpdatedAt := schedulecatalogsourceMixinFields0[2].Descriptor()
+	// schedulecatalogsource.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	schedulecatalogsource.DefaultUpdatedAt = schedulecatalogsourceDescUpdatedAt.Default.(func() time.Time)
+	// schedulecatalogsource.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	schedulecatalogsource.UpdateDefaultUpdatedAt = schedulecatalogsourceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// schedulecatalogsourceDescSnapshot is the schema descriptor for snapshot field.
+	schedulecatalogsourceDescSnapshot := schedulecatalogsourceFields[2].Descriptor()
+	// schedulecatalogsource.SnapshotValidator is a validator for the "snapshot" field. It is called by the builders before save.
+	schedulecatalogsource.SnapshotValidator = schedulecatalogsourceDescSnapshot.Validators[0].(func(string) error)
+	// schedulecatalogsourceDescDigest is the schema descriptor for digest field.
+	schedulecatalogsourceDescDigest := schedulecatalogsourceFields[3].Descriptor()
+	// schedulecatalogsource.DigestValidator is a validator for the "digest" field. It is called by the builders before save.
+	schedulecatalogsource.DigestValidator = schedulecatalogsourceDescDigest.Validators[0].(func(string) error)
+	// schedulecatalogsourceDescID is the schema descriptor for id field.
+	schedulecatalogsourceDescID := schedulecatalogsourceMixinFields0[0].Descriptor()
+	// schedulecatalogsource.DefaultID holds the default value on creation for the id field.
+	schedulecatalogsource.DefaultID = schedulecatalogsourceDescID.Default.(func() uuid.UUID)
 	schedulecompletionMixin := schema.ScheduleCompletion{}.Mixin()
 	schedulecompletionMixinFields0 := schedulecompletionMixin[0].Fields()
 	_ = schedulecompletionMixinFields0

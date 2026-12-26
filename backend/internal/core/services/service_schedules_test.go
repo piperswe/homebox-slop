@@ -542,9 +542,10 @@ func TestScheduleRuleLimitValidationBeforeDatabase(t *testing.T) {
 	var repository repo.GarageRepository
 	item, plan := uuid.New(), uuid.New()
 	ctx := Context{Context: context.Background()}
+	const initial = "initial"
 	for _, variants := range [][]string{
-		{"initial", "subsequent", "severe_initial", "severe_subsequent", "initial"},
-		{"initial", "initial"},
+		{initial, "subsequent", "severe_initial", "severe_subsequent", initial},
+		{initial, initial},
 		{"unexpected"},
 	} {
 		input := repo.ScheduleRuleUpdate{}

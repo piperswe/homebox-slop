@@ -240,6 +240,13 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/meters/{meterId}/readings/{readingId}/preview", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrectionPreview(), userMW...))
 		r.Get("/entities/{id}/meters/{meterId}/readings/{readingId}/corrections", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrections(), userMW...))
 
+		// Garage maintenance catalog.
+		r.Get("/garage/catalog/identities", chain.ToHandlerFunc(v1Ctrl.HandleCatalogIdentities(), userMW...))
+		r.Post("/entities/{id}/catalog/matches", chain.ToHandlerFunc(v1Ctrl.HandleCatalogMatches(), userMW...))
+		r.Post("/entities/{id}/catalog/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewCatalog(), userMW...))
+		r.Post("/entities/{id}/catalog/adopt", chain.ToHandlerFunc(v1Ctrl.HandleAdoptCatalog(), userMW...))
+		r.Post("/entities/{id}/catalog/observations/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleSaveCatalogObservation(), userMW...))
+
 		// Garage schedules and derived status.
 		r.Get("/garage/upcoming-maintenance", chain.ToHandlerFunc(v1Ctrl.HandleUpcomingService(), userMW...))
 		r.Get("/entities/{id}/schedules", chain.ToHandlerFunc(v1Ctrl.HandleServiceSchedules(), userMW...))

@@ -1,6 +1,6 @@
 /** Garage data is always fetched for the current session and collection. */
 export const isGarageRequest = ({ url }: { url: URL }): boolean =>
-  /\/api\/v1\/(?:garage|maintenance|entities\/[^/]+\/(?:vehicle|meters|maintenance|visits|service-history|service-operations|historical-services|equipment-roles|schedules))(?:\/|$)/.test(
+  /\/api\/v1\/(?:garage|maintenance|entities\/[^/]+\/(?:vehicle|meters|maintenance|visits|service-history|service-operations|historical-services|equipment-roles|schedules|catalog))(?:\/|$)/.test(
     url.pathname
   ) ||
   (/\/api\/v1\/entities\/[^/]+\/attachments\/[^/]+$/.test(url.pathname) &&

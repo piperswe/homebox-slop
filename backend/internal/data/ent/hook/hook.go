@@ -81,6 +81,30 @@ func (f AuthTokensFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AuthTokensMutation", m)
 }
 
+// The CatalogComponentObservationFunc type is an adapter to allow the use of ordinary
+// function as CatalogComponentObservation mutator.
+type CatalogComponentObservationFunc func(context.Context, *ent.CatalogComponentObservationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CatalogComponentObservationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CatalogComponentObservationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CatalogComponentObservationMutation", m)
+}
+
+// The CatalogObservationLineFunc type is an adapter to allow the use of ordinary
+// function as CatalogObservationLine mutator.
+type CatalogObservationLineFunc func(context.Context, *ent.CatalogObservationLineMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CatalogObservationLineFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CatalogObservationLineMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CatalogObservationLineMutation", m)
+}
+
 // The EntityFunc type is an adapter to allow the use of ordinary
 // function as Entity mutator.
 type EntityFunc func(context.Context, *ent.EntityMutation) (ent.Value, error)
@@ -343,6 +367,18 @@ func (f PasswordResetTokensFunc) Mutate(ctx context.Context, m ent.Mutation) (en
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PasswordResetTokensMutation", m)
+}
+
+// The ScheduleCatalogSourceFunc type is an adapter to allow the use of ordinary
+// function as ScheduleCatalogSource mutator.
+type ScheduleCatalogSourceFunc func(context.Context, *ent.ScheduleCatalogSourceMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScheduleCatalogSourceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScheduleCatalogSourceMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScheduleCatalogSourceMutation", m)
 }
 
 // The ScheduleCompletionFunc type is an adapter to allow the use of ordinary

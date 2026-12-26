@@ -24,6 +24,10 @@ type Tx struct {
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
 	AuthTokens *AuthTokensClient
+	// CatalogComponentObservation is the client for interacting with the CatalogComponentObservation builders.
+	CatalogComponentObservation *CatalogComponentObservationClient
+	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
+	CatalogObservationLine *CatalogObservationLineClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -68,6 +72,8 @@ type Tx struct {
 	PasskeyCredential *PasskeyCredentialClient
 	// PasswordResetTokens is the client for interacting with the PasswordResetTokens builders.
 	PasswordResetTokens *PasswordResetTokensClient
+	// ScheduleCatalogSource is the client for interacting with the ScheduleCatalogSource builders.
+	ScheduleCatalogSource *ScheduleCatalogSourceClient
 	// ScheduleCompletion is the client for interacting with the ScheduleCompletion builders.
 	ScheduleCompletion *ScheduleCompletionClient
 	// ScheduleConditionReport is the client for interacting with the ScheduleConditionReport builders.
@@ -249,6 +255,8 @@ func (tx *Tx) init() {
 	tx.AttachmentExportPin = NewAttachmentExportPinClient(tx.config)
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
+	tx.CatalogComponentObservation = NewCatalogComponentObservationClient(tx.config)
+	tx.CatalogObservationLine = NewCatalogObservationLineClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
 	tx.EntityField = NewEntityFieldClient(tx.config)
 	tx.EntityTemplate = NewEntityTemplateClient(tx.config)
@@ -271,6 +279,7 @@ func (tx *Tx) init() {
 	tx.PasskeyChallenge = NewPasskeyChallengeClient(tx.config)
 	tx.PasskeyCredential = NewPasskeyCredentialClient(tx.config)
 	tx.PasswordResetTokens = NewPasswordResetTokensClient(tx.config)
+	tx.ScheduleCatalogSource = NewScheduleCatalogSourceClient(tx.config)
 	tx.ScheduleCompletion = NewScheduleCompletionClient(tx.config)
 	tx.ScheduleConditionReport = NewScheduleConditionReportClient(tx.config)
 	tx.ScheduleContext = NewScheduleContextClient(tx.config)

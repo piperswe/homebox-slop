@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecatalogsource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulelimit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
@@ -24,14 +25,15 @@ import (
 // ScheduleRuleRevisionQuery is the builder for querying ScheduleRuleRevision entities.
 type ScheduleRuleRevisionQuery struct {
 	config
-	ctx           *QueryContext
-	order         []schedulerulerevision.OrderOption
-	inters        []Interceptor
-	predicates    []predicate.ScheduleRuleRevision
-	withRule      *ScheduleRuleQuery
-	withRole      *EquipmentRoleQuery
-	withOperation *ServiceOperationRevisionQuery
-	withLimits    *ScheduleRuleLimitQuery
+	ctx                *QueryContext
+	order              []schedulerulerevision.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.ScheduleRuleRevision
+	withRule           *ScheduleRuleQuery
+	withRole           *EquipmentRoleQuery
+	withOperation      *ServiceOperationRevisionQuery
+	withLimits         *ScheduleRuleLimitQuery
+	withCatalogSources *ScheduleCatalogSourceQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -149,6 +151,28 @@ func (_q *ScheduleRuleRevisionQuery) QueryLimits() *ScheduleRuleLimitQuery {
 			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, selector),
 			sqlgraph.To(schedulerulelimit.Table, schedulerulelimit.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, schedulerulerevision.LimitsTable, schedulerulerevision.LimitsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCatalogSources chains the current query on the "catalog_sources" edge.
+func (_q *ScheduleRuleRevisionQuery) QueryCatalogSources() *ScheduleCatalogSourceQuery {
+	query := (&ScheduleCatalogSourceClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, selector),
+			sqlgraph.To(schedulecatalogsource.Table, schedulecatalogsource.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, schedulerulerevision.CatalogSourcesTable, schedulerulerevision.CatalogSourcesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -343,15 +367,16 @@ func (_q *ScheduleRuleRevisionQuery) Clone() *ScheduleRuleRevisionQuery {
 		return nil
 	}
 	return &ScheduleRuleRevisionQuery{
-		config:        _q.config,
-		ctx:           _q.ctx.Clone(),
-		order:         append([]schedulerulerevision.OrderOption{}, _q.order...),
-		inters:        append([]Interceptor{}, _q.inters...),
-		predicates:    append([]predicate.ScheduleRuleRevision{}, _q.predicates...),
-		withRule:      _q.withRule.Clone(),
-		withRole:      _q.withRole.Clone(),
-		withOperation: _q.withOperation.Clone(),
-		withLimits:    _q.withLimits.Clone(),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]schedulerulerevision.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.ScheduleRuleRevision{}, _q.predicates...),
+		withRule:           _q.withRule.Clone(),
+		withRole:           _q.withRole.Clone(),
+		withOperation:      _q.withOperation.Clone(),
+		withLimits:         _q.withLimits.Clone(),
+		withCatalogSources: _q.withCatalogSources.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -399,6 +424,17 @@ func (_q *ScheduleRuleRevisionQuery) WithLimits(opts ...func(*ScheduleRuleLimitQ
 		opt(query)
 	}
 	_q.withLimits = query
+	return _q
+}
+
+// WithCatalogSources tells the query-builder to eager-load the nodes that are connected to
+// the "catalog_sources" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ScheduleRuleRevisionQuery) WithCatalogSources(opts ...func(*ScheduleCatalogSourceQuery)) *ScheduleRuleRevisionQuery {
+	query := (&ScheduleCatalogSourceClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCatalogSources = query
 	return _q
 }
 
@@ -480,11 +516,12 @@ func (_q *ScheduleRuleRevisionQuery) sqlAll(ctx context.Context, hooks ...queryH
 	var (
 		nodes       = []*ScheduleRuleRevision{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withRule != nil,
 			_q.withRole != nil,
 			_q.withOperation != nil,
 			_q.withLimits != nil,
+			_q.withCatalogSources != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -527,6 +564,15 @@ func (_q *ScheduleRuleRevisionQuery) sqlAll(ctx context.Context, hooks ...queryH
 		if err := _q.loadLimits(ctx, query, nodes,
 			func(n *ScheduleRuleRevision) { n.Edges.Limits = []*ScheduleRuleLimit{} },
 			func(n *ScheduleRuleRevision, e *ScheduleRuleLimit) { n.Edges.Limits = append(n.Edges.Limits, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCatalogSources; query != nil {
+		if err := _q.loadCatalogSources(ctx, query, nodes,
+			func(n *ScheduleRuleRevision) { n.Edges.CatalogSources = []*ScheduleCatalogSource{} },
+			func(n *ScheduleRuleRevision, e *ScheduleCatalogSource) {
+				n.Edges.CatalogSources = append(n.Edges.CatalogSources, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -641,6 +687,36 @@ func (_q *ScheduleRuleRevisionQuery) loadLimits(ctx context.Context, query *Sche
 	}
 	query.Where(predicate.ScheduleRuleLimit(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(schedulerulerevision.LimitsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ScheduleRevisionID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "schedule_revision_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ScheduleRuleRevisionQuery) loadCatalogSources(ctx context.Context, query *ScheduleCatalogSourceQuery, nodes []*ScheduleRuleRevision, init func(*ScheduleRuleRevision), assign func(*ScheduleRuleRevision, *ScheduleCatalogSource)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*ScheduleRuleRevision)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(schedulecatalogsource.FieldScheduleRevisionID)
+	}
+	query.Where(predicate.ScheduleCatalogSource(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(schedulerulerevision.CatalogSourcesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

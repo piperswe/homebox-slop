@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecatalogsource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulelimit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
 )
@@ -51,6 +52,21 @@ func (_u *ScheduleRuleRevisionUpdate) AddLimits(v ...*ScheduleRuleLimit) *Schedu
 	return _u.AddLimitIDs(ids...)
 }
 
+// AddCatalogSourceIDs adds the "catalog_sources" edge to the ScheduleCatalogSource entity by IDs.
+func (_u *ScheduleRuleRevisionUpdate) AddCatalogSourceIDs(ids ...uuid.UUID) *ScheduleRuleRevisionUpdate {
+	_u.mutation.AddCatalogSourceIDs(ids...)
+	return _u
+}
+
+// AddCatalogSources adds the "catalog_sources" edges to the ScheduleCatalogSource entity.
+func (_u *ScheduleRuleRevisionUpdate) AddCatalogSources(v ...*ScheduleCatalogSource) *ScheduleRuleRevisionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCatalogSourceIDs(ids...)
+}
+
 // Mutation returns the ScheduleRuleRevisionMutation object of the builder.
 func (_u *ScheduleRuleRevisionUpdate) Mutation() *ScheduleRuleRevisionMutation {
 	return _u.mutation
@@ -75,6 +91,27 @@ func (_u *ScheduleRuleRevisionUpdate) RemoveLimits(v ...*ScheduleRuleLimit) *Sch
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveLimitIDs(ids...)
+}
+
+// ClearCatalogSources clears all "catalog_sources" edges to the ScheduleCatalogSource entity.
+func (_u *ScheduleRuleRevisionUpdate) ClearCatalogSources() *ScheduleRuleRevisionUpdate {
+	_u.mutation.ClearCatalogSources()
+	return _u
+}
+
+// RemoveCatalogSourceIDs removes the "catalog_sources" edge to ScheduleCatalogSource entities by IDs.
+func (_u *ScheduleRuleRevisionUpdate) RemoveCatalogSourceIDs(ids ...uuid.UUID) *ScheduleRuleRevisionUpdate {
+	_u.mutation.RemoveCatalogSourceIDs(ids...)
+	return _u
+}
+
+// RemoveCatalogSources removes "catalog_sources" edges to ScheduleCatalogSource entities.
+func (_u *ScheduleRuleRevisionUpdate) RemoveCatalogSources(v ...*ScheduleCatalogSource) *ScheduleRuleRevisionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCatalogSourceIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -181,6 +218,51 @@ func (_u *ScheduleRuleRevisionUpdate) sqlSave(ctx context.Context) (_node int, e
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CatalogSourcesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   schedulerulerevision.CatalogSourcesTable,
+			Columns: []string{schedulerulerevision.CatalogSourcesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(schedulecatalogsource.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCatalogSourcesIDs(); len(nodes) > 0 && !_u.mutation.CatalogSourcesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   schedulerulerevision.CatalogSourcesTable,
+			Columns: []string{schedulerulerevision.CatalogSourcesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(schedulecatalogsource.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CatalogSourcesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   schedulerulerevision.CatalogSourcesTable,
+			Columns: []string{schedulerulerevision.CatalogSourcesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(schedulecatalogsource.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{schedulerulerevision.Label}
@@ -222,6 +304,21 @@ func (_u *ScheduleRuleRevisionUpdateOne) AddLimits(v ...*ScheduleRuleLimit) *Sch
 	return _u.AddLimitIDs(ids...)
 }
 
+// AddCatalogSourceIDs adds the "catalog_sources" edge to the ScheduleCatalogSource entity by IDs.
+func (_u *ScheduleRuleRevisionUpdateOne) AddCatalogSourceIDs(ids ...uuid.UUID) *ScheduleRuleRevisionUpdateOne {
+	_u.mutation.AddCatalogSourceIDs(ids...)
+	return _u
+}
+
+// AddCatalogSources adds the "catalog_sources" edges to the ScheduleCatalogSource entity.
+func (_u *ScheduleRuleRevisionUpdateOne) AddCatalogSources(v ...*ScheduleCatalogSource) *ScheduleRuleRevisionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCatalogSourceIDs(ids...)
+}
+
 // Mutation returns the ScheduleRuleRevisionMutation object of the builder.
 func (_u *ScheduleRuleRevisionUpdateOne) Mutation() *ScheduleRuleRevisionMutation {
 	return _u.mutation
@@ -246,6 +343,27 @@ func (_u *ScheduleRuleRevisionUpdateOne) RemoveLimits(v ...*ScheduleRuleLimit) *
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveLimitIDs(ids...)
+}
+
+// ClearCatalogSources clears all "catalog_sources" edges to the ScheduleCatalogSource entity.
+func (_u *ScheduleRuleRevisionUpdateOne) ClearCatalogSources() *ScheduleRuleRevisionUpdateOne {
+	_u.mutation.ClearCatalogSources()
+	return _u
+}
+
+// RemoveCatalogSourceIDs removes the "catalog_sources" edge to ScheduleCatalogSource entities by IDs.
+func (_u *ScheduleRuleRevisionUpdateOne) RemoveCatalogSourceIDs(ids ...uuid.UUID) *ScheduleRuleRevisionUpdateOne {
+	_u.mutation.RemoveCatalogSourceIDs(ids...)
+	return _u
+}
+
+// RemoveCatalogSources removes "catalog_sources" edges to ScheduleCatalogSource entities.
+func (_u *ScheduleRuleRevisionUpdateOne) RemoveCatalogSources(v ...*ScheduleCatalogSource) *ScheduleRuleRevisionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCatalogSourceIDs(ids...)
 }
 
 // Where appends a list predicates to the ScheduleRuleRevisionUpdate builder.
@@ -375,6 +493,51 @@ func (_u *ScheduleRuleRevisionUpdateOne) sqlSave(ctx context.Context) (_node *Sc
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(schedulerulelimit.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CatalogSourcesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   schedulerulerevision.CatalogSourcesTable,
+			Columns: []string{schedulerulerevision.CatalogSourcesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(schedulecatalogsource.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCatalogSourcesIDs(); len(nodes) > 0 && !_u.mutation.CatalogSourcesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   schedulerulerevision.CatalogSourcesTable,
+			Columns: []string{schedulerulerevision.CatalogSourcesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(schedulecatalogsource.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CatalogSourcesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   schedulerulerevision.CatalogSourcesTable,
+			Columns: []string{schedulerulerevision.CatalogSourcesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(schedulecatalogsource.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

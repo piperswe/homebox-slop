@@ -117,6 +117,7 @@
       <Button
         v-if="
           canWrite &&
+          !status.applicabilityReview &&
           status.state !== 'cancelled' &&
           (status.state !== 'completed' || (status.checklistLinkId && status.checklistLinkId !== wholeItemRole))
         "

@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
@@ -11,7 +12,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
@@ -64,6 +64,7 @@ type scheduleData struct {
 	byLine     map[uuid.UUID]garage.ServiceCompletion
 	byItem     map[uuid.UUID][]garage.ServiceCompletion
 	meters     map[uuid.UUID]garage.ServiceMeterHistory
+	catalog    map[uuid.UUID]catalogStatusData
 }
 
 func (r *GarageRepository) ServiceSchedules(ctx context.Context, gid, itemID uuid.UUID, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
@@ -183,7 +184,7 @@ func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []
 		contexts: make(map[uuid.UUID][]*ent.ScheduleContext), conditions: make(map[uuid.UUID][]*ent.ScheduleConditionReport),
 		finish: make(map[garage.ServiceOccurrenceKey]*ent.ScheduleCompletion), decisions: make(map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision),
 		byLine: make(map[uuid.UUID]garage.ServiceCompletion), byItem: make(map[uuid.UUID][]garage.ServiceCompletion),
-		meters: make(map[uuid.UUID]garage.ServiceMeterHistory),
+		meters: make(map[uuid.UUID]garage.ServiceMeterHistory), catalog: make(map[uuid.UUID]catalogStatusData),
 	}
 	if len(ids) == 0 {
 		return d, nil
@@ -208,6 +209,8 @@ func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []
 	return d, err
 }
 
+const recoveryConditionPage = 50
+
 func (d *scheduleData) loadScheduleRecovery(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID) error {
 	plans, err := schedulePlansForItem(db, gid, itemID).Order(ent.Asc(scheduleplan.FieldName, scheduleplan.FieldID)).Limit(maxItemSchedulePlans).All(ctx)
 	if err != nil {
@@ -217,7 +220,6 @@ func (d *scheduleData) loadScheduleRecovery(ctx context.Context, db *ent.Client,
 	if err != nil {
 		return err
 	}
-	const recoveryConditionPage = 50
 	conditions, err := scheduleConditionsForItem(db, gid, itemID).
 		Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).Limit(recoveryConditionPage).All(ctx)
 	if err != nil {
@@ -279,7 +281,7 @@ func latestScheduleRevisions(ctx context.Context, db *ent.Client, ruleIDs []uuid
 			entsql.ColumnsEQ(newer.C(schedulerulerevision.FieldRuleID), sel.C(schedulerulerevision.FieldRuleID)),
 			entsql.ColumnsGT(newer.C(schedulerulerevision.FieldRevision), sel.C(schedulerulerevision.FieldRevision)),
 		))))
-	}).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).All(ctx)
+	}).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).WithRole().WithCatalogSources(withCatalogSource).All(ctx)
 }
 
 func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, today string) error {
@@ -305,6 +307,13 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 				meters[*limit.MeterID] = true
 			}
 		}
+	}
+	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool { return catalogSource(row) != nil }) {
+		data, err := loadCatalogStatus(ctx, db, gid, itemID)
+		if err != nil {
+			return err
+		}
+		d.catalog[itemID] = data
 	}
 	decisions, err := db.ScheduleDecision.Query().Where(scheduledecision.ScheduleRevisionIDIn(revisionIDs...)).
 		Order(ent.Asc(scheduledecision.FieldCreatedAt, scheduledecision.FieldID)).All(ctx)
@@ -354,24 +363,13 @@ func (d *scheduleData) loadScheduleServiceLines(ctx context.Context, db *ent.Cli
 	if len(targets) == 0 && len(lineIDs) == 0 {
 		return nil
 	}
-	matches := make([]predicate.ServiceLine, 0, len(targets)+1)
-	for target := range targets {
-		role := serviceline.RoleIDIsNil()
-		if target.RoleID != uuid.Nil {
-			role = serviceline.RoleID(target.RoleID)
-		}
-		matches = append(matches, serviceline.And(role, serviceline.OperationKey(target.Operation), serviceline.Effect(target.Effect)))
-	}
+	matches := scheduleTargetLinePredicates(targets)
 	if len(lineIDs) > 0 {
 		matches = append(matches, serviceline.IDIn(lineIDs...))
 	}
-	const maxScheduleLines = 4096
-	lines, err := scheduleServiceLines(db, gid, itemID).Where(serviceline.Or(matches...)).Limit(maxScheduleLines + 1).All(ctx)
+	lines, err := boundedScheduleServiceLines(ctx, scheduleServiceLines(db, gid, itemID).Where(serviceline.Or(matches...)))
 	if err != nil {
 		return err
-	}
-	if len(lines) > maxScheduleLines {
-		return ErrScheduleProjectionLimit
 	}
 	for _, line := range lines {
 		owner, completion := scheduleServiceEvidence(line)

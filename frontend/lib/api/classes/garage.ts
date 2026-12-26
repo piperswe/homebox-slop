@@ -1,6 +1,12 @@
 import { BaseAPI, route } from "../base";
 import type { QueryValue } from "../base/urls";
 import type {
+  CatalogAdoptionInput,
+  CatalogAdoptionPreview,
+  CatalogIdentityPage,
+  CatalogMatchInput,
+  CatalogMatchResult,
+  CatalogObservationUpdate,
   GarageVehicleDefinitions,
   MeterList,
   MeterSummary,
@@ -150,6 +156,56 @@ export class GarageAPI extends BaseAPI {
   serviceHistory(tenant: string, itemId?: string, params: Record<string, QueryValue> = {}, signal?: AbortSignal) {
     const path = itemId ? `/entities/${itemId}/service-history` : "/garage/service-history";
     return this.http.get<ServiceHistoryPage>({ url: route(path, params), headers: { "X-Tenant": tenant }, signal });
+  }
+
+  catalogIdentities(tenant: string, params: Record<string, QueryValue>, signal?: AbortSignal) {
+    return this.http.get<CatalogIdentityPage>({
+      url: route("/garage/catalog/identities", params),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  catalogMatches(tenant: string, itemId: string, body: CatalogMatchInput, signal?: AbortSignal) {
+    return this.http.post<CatalogMatchInput, CatalogMatchResult>({
+      url: route(`/entities/${itemId}/catalog/matches`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  previewCatalog(tenant: string, itemId: string, body: CatalogAdoptionInput, signal?: AbortSignal) {
+    return this.http.post<CatalogAdoptionInput, CatalogAdoptionPreview>({
+      url: route(`/entities/${itemId}/catalog/preview`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  adoptCatalog(tenant: string, itemId: string, body: CatalogAdoptionInput, signal?: AbortSignal) {
+    return this.http.post<CatalogAdoptionInput, ScheduleWriteResult>({
+      url: route(`/entities/${itemId}/catalog/adopt`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  saveCatalogObservation(
+    tenant: string,
+    itemId: string,
+    roleId: string,
+    body: CatalogObservationUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.http.post<CatalogObservationUpdate, ScheduleWriteResult>({
+      url: route(`/entities/${itemId}/catalog/observations/${roleId}`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
   }
 
   serviceSchedules(tenant: string, itemId: string, signal?: AbortSignal) {

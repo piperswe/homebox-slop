@@ -3,11 +3,13 @@ package repo
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
@@ -92,7 +94,8 @@ func planSettingsFromRow(row *ent.SchedulePlan) SchedulePlanSettings {
 }
 
 func (r *GarageRepository) SaveSchedulePlan(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in SchedulePlanUpdate, now time.Time) (uuid.UUID, error) {
-	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+	item, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID)
+	if err != nil {
 		return uuid.Nil, err
 	}
 	in.Name = strings.TrimSpace(in.Name)
@@ -111,6 +114,11 @@ func (r *GarageRepository) SaveSchedulePlan(ctx context.Context, tx *ent.Tx, gid
 	}
 	if err := in.schedule(id).Validate(); err != nil {
 		return uuid.Nil, err
+	}
+	if in.Enabled || in.Basis != garage.ServicePlanBasis(previous.Basis) || in.SevereDuty != previous.SevereDuty {
+		if err := checkCatalogPlan(ctx, tx.Client(), gid, item, previous, in); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	if in.SevereDuty != previous.SevereDuty {
 		if err := checkScheduleBudget(ctx, tx.Client(), gid, itemID); err != nil {
@@ -152,7 +160,7 @@ func reviseScheduleDuty(ctx context.Context, tx *ent.Tx, gid, itemID, planID uui
 			return err
 		}
 		if _, err := insertScheduleRevision(ctx, tx, previous.RuleID, previous.Revision+1, def,
-			previous.RoleID, previous.OperationRevisionID, slot, now); err != nil {
+			previous.RoleID, previous.OperationRevisionID, slot, catalogSource(previous), now); err != nil {
 			return err
 		}
 	}
@@ -208,7 +216,7 @@ func (r *GarageRepository) CloneSchedulePlan(ctx context.Context, tx *ent.Tx, gi
 			return uuid.Nil, err
 		}
 		data := scheduleDefinitionFromRow(revision)
-		if _, err := insertScheduleRevision(ctx, tx, fresh, 1, data, revision.RoleID, revision.OperationRevisionID, revision.FixedFirstSlot, now); err != nil {
+		if _, err := insertScheduleRevision(ctx, tx, fresh, 1, data, revision.RoleID, revision.OperationRevisionID, revision.FixedFirstSlot, catalogSource(revision), now); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -227,5 +235,39 @@ func (r *GarageRepository) DeleteSchedulePlan(ctx context.Context, tx *ent.Tx, g
 
 func currentScheduleRevision(ctx context.Context, db *ent.Client, ruleID uuid.UUID) (*ent.ScheduleRuleRevision, error) {
 	return db.ScheduleRuleRevision.Query().Where(schedulerulerevision.RuleID(ruleID)).
-		Order(ent.Desc(schedulerulerevision.FieldRevision)).WithLimits(func(query *ent.ScheduleRuleLimitQuery) { query.WithMeter() }).First(ctx)
+		Order(ent.Desc(schedulerulerevision.FieldRevision)).WithLimits(func(query *ent.ScheduleRuleLimitQuery) { query.WithMeter() }).WithRole().WithCatalogSources(withCatalogSource).First(ctx)
+}
+
+func checkCatalogPlan(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent.Entity, previous *ent.SchedulePlan, in SchedulePlanUpdate) error {
+	ids, err := previous.QueryRules().Where(schedulerule.Retired(false)).IDs(ctx)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	rows, err := latestScheduleRevisions(ctx, db, ids)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(rows, func(row *ent.ScheduleRuleRevision) bool { return catalogSource(row) != nil }) {
+		return nil
+	}
+	data, err := loadCatalogStatus(ctx, db, gid, item.ID)
+	if err != nil {
+		return err
+	}
+	candidate := *previous
+	candidate.Basis, candidate.SevereDuty = string(in.Basis), in.SevereDuty
+	for _, row := range rows {
+		source := catalogSource(row)
+		if source == nil {
+			continue
+		}
+		snapshot, err := sourceSnapshot(source)
+		if err != nil {
+			return err
+		}
+		if reason := data.reviewReason(item, &candidate, source, snapshot); reason != "" {
+			return fmt.Errorf("%w: %s", catalog.ErrInput, reason)
+		}
+	}
+	return nil
 }

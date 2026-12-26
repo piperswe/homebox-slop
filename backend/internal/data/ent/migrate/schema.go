@@ -177,6 +177,92 @@ var (
 			},
 		},
 	}
+	// CatalogComponentObservationsColumns holds the columns for the "catalog_component_observations" table.
+	CatalogComponentObservationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "revision", Type: field.TypeInt},
+		{Name: "observed_on", Type: field.TypeString, Size: 10},
+		{Name: "make", Type: field.TypeString, Size: 100},
+		{Name: "model", Type: field.TypeString, Size: 160},
+		{Name: "confidence", Type: field.TypeString, Size: 16},
+		{Name: "evidence", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "role_id", Type: field.TypeUUID},
+		{Name: "accounted_line_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// CatalogComponentObservationsTable holds the schema information for the "catalog_component_observations" table.
+	CatalogComponentObservationsTable = &schema.Table{
+		Name:       "catalog_component_observations",
+		Columns:    CatalogComponentObservationsColumns,
+		PrimaryKey: []*schema.Column{CatalogComponentObservationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "catalog_component_observations_equipment_roles_role",
+				Columns:    []*schema.Column{CatalogComponentObservationsColumns[9]},
+				RefColumns: []*schema.Column{EquipmentRolesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "catalog_component_observations_service_lines_accounted_line",
+				Columns:    []*schema.Column{CatalogComponentObservationsColumns[10]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "catalogcomponentobservation_role_id_revision",
+				Unique:  true,
+				Columns: []*schema.Column{CatalogComponentObservationsColumns[9], CatalogComponentObservationsColumns[3]},
+			},
+			{
+				Name:    "catalogcomponentobservation_accounted_line_id",
+				Unique:  false,
+				Columns: []*schema.Column{CatalogComponentObservationsColumns[10]},
+			},
+		},
+	}
+	// CatalogObservationLinesColumns holds the columns for the "catalog_observation_lines" table.
+	CatalogObservationLinesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "observation_id", Type: field.TypeUUID},
+		{Name: "line_id", Type: field.TypeUUID},
+	}
+	// CatalogObservationLinesTable holds the schema information for the "catalog_observation_lines" table.
+	CatalogObservationLinesTable = &schema.Table{
+		Name:       "catalog_observation_lines",
+		Columns:    CatalogObservationLinesColumns,
+		PrimaryKey: []*schema.Column{CatalogObservationLinesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "catalog_observation_lines_catalog_component_observations_observation",
+				Columns:    []*schema.Column{CatalogObservationLinesColumns[3]},
+				RefColumns: []*schema.Column{CatalogComponentObservationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "catalog_observation_lines_service_lines_line",
+				Columns:    []*schema.Column{CatalogObservationLinesColumns[4]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "catalogobservationline_observation_id_line_id",
+				Unique:  true,
+				Columns: []*schema.Column{CatalogObservationLinesColumns[3], CatalogObservationLinesColumns[4]},
+			},
+			{
+				Name:    "catalogobservationline_line_id",
+				Unique:  false,
+				Columns: []*schema.Column{CatalogObservationLinesColumns[4]},
+			},
+		},
+	}
 	// EntitiesColumns holds the columns for the "entities" table.
 	EntitiesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1095,6 +1181,43 @@ var (
 				Name:    "passwordresettokens_token",
 				Unique:  false,
 				Columns: []*schema.Column{PasswordResetTokensColumns[3]},
+			},
+		},
+	}
+	// ScheduleCatalogSourcesColumns holds the columns for the "schedule_catalog_sources" table.
+	ScheduleCatalogSourcesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "snapshot", Type: field.TypeString, Size: 32768},
+		{Name: "digest", Type: field.TypeString, Size: 64},
+		{Name: "schedule_revision_id", Type: field.TypeUUID},
+		{Name: "observation_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ScheduleCatalogSourcesTable holds the schema information for the "schedule_catalog_sources" table.
+	ScheduleCatalogSourcesTable = &schema.Table{
+		Name:       "schedule_catalog_sources",
+		Columns:    ScheduleCatalogSourcesColumns,
+		PrimaryKey: []*schema.Column{ScheduleCatalogSourcesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_catalog_sources_schedule_rule_revisions_schedule_revision",
+				Columns:    []*schema.Column{ScheduleCatalogSourcesColumns[5]},
+				RefColumns: []*schema.Column{ScheduleRuleRevisionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_catalog_sources_catalog_component_observations_observation",
+				Columns:    []*schema.Column{ScheduleCatalogSourcesColumns[6]},
+				RefColumns: []*schema.Column{CatalogComponentObservationsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "schedulecatalogsource_observation_id",
+				Unique:  false,
+				Columns: []*schema.Column{ScheduleCatalogSourcesColumns[6]},
 			},
 		},
 	}
@@ -2169,6 +2292,8 @@ var (
 		AttachmentExportPinsTable,
 		AuthRolesTable,
 		AuthTokensTable,
+		CatalogComponentObservationsTable,
+		CatalogObservationLinesTable,
 		EntitiesTable,
 		EntityFieldsTable,
 		EntityTemplatesTable,
@@ -2191,6 +2316,7 @@ var (
 		PasskeyChallengesTable,
 		PasskeyCredentialsTable,
 		PasswordResetTokensTable,
+		ScheduleCatalogSourcesTable,
 		ScheduleCompletionsTable,
 		ScheduleConditionReportsTable,
 		ScheduleContextsTable,
@@ -2223,6 +2349,10 @@ func init() {
 	AttachmentsTable.ForeignKeys[1].RefTable = EntitiesTable
 	AuthRolesTable.ForeignKeys[0].RefTable = AuthTokensTable
 	AuthTokensTable.ForeignKeys[0].RefTable = UsersTable
+	CatalogComponentObservationsTable.ForeignKeys[0].RefTable = EquipmentRolesTable
+	CatalogComponentObservationsTable.ForeignKeys[1].RefTable = ServiceLinesTable
+	CatalogObservationLinesTable.ForeignKeys[0].RefTable = CatalogComponentObservationsTable
+	CatalogObservationLinesTable.ForeignKeys[1].RefTable = ServiceLinesTable
 	EntitiesTable.ForeignKeys[0].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[2].RefTable = EntityTypesTable
@@ -2256,6 +2386,8 @@ func init() {
 	PasskeyChallengesTable.ForeignKeys[0].RefTable = UsersTable
 	PasskeyCredentialsTable.ForeignKeys[0].RefTable = UsersTable
 	PasswordResetTokensTable.ForeignKeys[0].RefTable = UsersTable
+	ScheduleCatalogSourcesTable.ForeignKeys[0].RefTable = ScheduleRuleRevisionsTable
+	ScheduleCatalogSourcesTable.ForeignKeys[1].RefTable = CatalogComponentObservationsTable
 	ScheduleCompletionsTable.ForeignKeys[0].RefTable = ScheduleRuleRevisionsTable
 	ScheduleCompletionsTable.ForeignKeys[1].RefTable = ScheduleContextsTable
 	ScheduleCompletionsTable.ForeignKeys[2].RefTable = ServiceLinesTable

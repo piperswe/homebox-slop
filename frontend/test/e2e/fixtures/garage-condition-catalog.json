@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "version": "fixture-1",
+  "namespace": "local",
+  "identities": [],
+  "rules": [
+    {
+      "key": "local.fixture-pad",
+      "revision": 1,
+      "operation": "brake_pad.replace",
+      "operationRevision": 1,
+      "effect": "component_replaced",
+      "mode": "condition",
+      "applies": {
+        "kind": "bicycle",
+        "make": "Fixture Cycles",
+        "model": "Road",
+        "market": "US",
+        "years": [2024],
+        "component": {
+          "make": "Fixture Brake",
+          "model": "CAL-1",
+          "assembly": "brake_caliper",
+          "positions": ["front"]
+        }
+      },
+      "limits": null,
+      "condition": {
+        "signal": "friction material",
+        "comparison": "at_or_below",
+        "threshold": { "amount": "0.5", "unit": "mm" }
+      },
+      "sources": [
+        {
+          "publisher": "Fixture Cycle Shop",
+          "document": "Synthetic condition for browser testing",
+          "url": "https://example.test/local",
+          "edition": "1",
+          "locator": "Item 1"
+        }
+      ]
+    }
+  ]
+}

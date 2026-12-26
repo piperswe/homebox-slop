@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
@@ -78,32 +79,38 @@ type ScheduleRuleUpdate struct {
 
 // ValidateLimitVariants checks the bounded interval list without database access.
 func (def ScheduleRuleDefinition) ValidateLimitVariants() error {
-	if len(def.Limits) > MaxScheduleLimitVariants {
+	return validateScheduleLimitVariants(def.Limits, func(limit ScheduleLimitSettings) string { return limit.Variant })
+}
+
+func validateScheduleLimitVariants[T any](limits []T, variantOf func(T) string) error {
+	if len(limits) > MaxScheduleLimitVariants {
 		return fmt.Errorf("%w: use at most %d interval variants", garage.ErrServiceInterval, MaxScheduleLimitVariants)
 	}
-	seen := make(map[string]bool, len(def.Limits))
-	for _, limit := range def.Limits {
-		switch limit.Variant {
+	seen := make(map[string]bool, len(limits))
+	for _, limit := range limits {
+		variant := variantOf(limit)
+		switch variant {
 		case scheduleInitial, scheduleSubsequent, scheduleSevereInitial, scheduleSevereRepeat:
 		default:
 			return garage.ErrServiceInterval
 		}
-		if seen[limit.Variant] {
+		if seen[variant] {
 			return fmt.Errorf("%w: interval variants must be unique", garage.ErrServiceInterval)
 		}
-		seen[limit.Variant] = true
+		seen[variant] = true
 	}
 	return nil
 }
 
 type ScheduleRuleView struct {
 	ScheduleRuleDefinition
-	ID             uuid.UUID `json:"id"`
-	PlanID         uuid.UUID `json:"planId"`
-	RevisionID     uuid.UUID `json:"revisionId"`
-	Revision       int       `json:"revision"`
-	Retired        bool      `json:"retired"`
-	FixedFirstSlot int       `json:"fixedFirstSlot,omitempty"`
+	ID             uuid.UUID         `json:"id"`
+	PlanID         uuid.UUID         `json:"planId"`
+	RevisionID     uuid.UUID         `json:"revisionId"`
+	Revision       int               `json:"revision"`
+	Retired        bool              `json:"retired"`
+	FixedFirstSlot int               `json:"fixedFirstSlot,omitempty"`
+	CatalogSource  *catalog.Snapshot `json:"catalogSource,omitempty"  extensions:"x-nullable,x-omitempty"`
 }
 
 type ScheduleRuleRevisions struct {
@@ -121,7 +128,7 @@ func (r *GarageRepository) ScheduleRuleRevisions(ctx context.Context, gid, itemI
 		return out, err
 	}
 	query := r.db.ScheduleRuleRevision.Query().Where(schedulerulerevision.RuleID(id)).
-		Order(ent.Desc(schedulerulerevision.FieldRevision)).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).Limit(limit + 1)
+		Order(ent.Desc(schedulerulerevision.FieldRevision)).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).WithCatalogSources(withCatalogSource).Limit(limit + 1)
 	if before > 0 {
 		query.Where(schedulerulerevision.RevisionLT(before))
 	}
@@ -185,10 +192,15 @@ func scheduleRuleInPlan(ctx context.Context, db *ent.Client, planID, ruleID uuid
 }
 
 func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid, itemID, planID, ruleID uuid.UUID, in ScheduleRuleUpdate, now time.Time) (uuid.UUID, error) {
+	return r.saveScheduleRule(ctx, tx, gid, itemID, planID, ruleID, in, nil, now)
+}
+
+func (r *GarageRepository) saveScheduleRule(ctx context.Context, tx *ent.Tx, gid, itemID, planID, ruleID uuid.UUID, in ScheduleRuleUpdate, proposedSource *ent.ScheduleCatalogSource, now time.Time) (uuid.UUID, error) {
 	if err := in.ValidateLimitVariants(); err != nil {
 		return uuid.Nil, err
 	}
-	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+	item, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID)
+	if err != nil {
 		return uuid.Nil, err
 	}
 	plan, err := schedulePlansForItem(tx.Client(), gid, itemID).Where(scheduleplan.ID(planID)).Only(ctx)
@@ -207,6 +219,25 @@ func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid
 	}
 	if err := checkScheduleRuleChange(ctx, tx.Client(), gid, itemID, previousMode, def.Mode); err != nil {
 		return uuid.Nil, err
+	}
+	source := proposedSource
+	if source == nil {
+		source = catalogSource(previous)
+		if source != nil {
+			snapshot, err := sourceSnapshot(source)
+			if err != nil {
+				return uuid.Nil, err
+			}
+			if def.Target != scheduleTargetFromRow(previous) || def.Mode != previous.Mode || def.OperationRevision != previous.OperationRevision {
+				return uuid.Nil, fmt.Errorf("%w: create a separate manual rule to use a different target or mode", catalog.ErrInput)
+			}
+			preserveCatalogSource(&def, snapshot, previous)
+		}
+	}
+	if !in.Retired {
+		if err := checkCatalogSchedule(ctx, tx.Client(), gid, item, plan, source, def); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	roleID, operationID, err := resolveScheduleTarget(ctx, tx.Client(), gid, itemID, def, previous)
 	if err != nil {
@@ -238,7 +269,7 @@ func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if _, err := insertScheduleRevision(ctx, tx, ruleID, in.ExpectedRevision+1, def, roleID, operationID, firstSlot, now); err != nil {
+	if _, err := insertScheduleRevision(ctx, tx, ruleID, in.ExpectedRevision+1, def, roleID, operationID, firstSlot, source, now); err != nil {
 		return uuid.Nil, err
 	}
 	return ruleID, tx.SchedulePlan.UpdateOneID(plan.ID).AddRevision(1).SetUpdatedAt(now).Exec(ctx)

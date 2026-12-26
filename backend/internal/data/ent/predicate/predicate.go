@@ -24,6 +24,12 @@ type AuthRoles func(*sql.Selector)
 // AuthTokens is the predicate function for authtokens builders.
 type AuthTokens func(*sql.Selector)
 
+// CatalogComponentObservation is the predicate function for catalogcomponentobservation builders.
+type CatalogComponentObservation func(*sql.Selector)
+
+// CatalogObservationLine is the predicate function for catalogobservationline builders.
+type CatalogObservationLine func(*sql.Selector)
+
 // Entity is the predicate function for entity builders.
 type Entity func(*sql.Selector)
 
@@ -89,6 +95,9 @@ type PasskeyCredential func(*sql.Selector)
 
 // PasswordResetTokens is the predicate function for passwordresettokens builders.
 type PasswordResetTokens func(*sql.Selector)
+
+// ScheduleCatalogSource is the predicate function for schedulecatalogsource builders.
+type ScheduleCatalogSource func(*sql.Selector)
 
 // ScheduleCompletion is the predicate function for schedulecompletion builders.
 type ScheduleCompletion func(*sql.Selector)

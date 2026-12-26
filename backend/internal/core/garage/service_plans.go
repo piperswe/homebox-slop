@@ -59,9 +59,10 @@ func (p ServicePlanSchedule) Suppression(today string) string {
 }
 
 type ServicePlanProgress struct {
-	PlanID   uuid.UUID `json:"planId"`
-	PlanName string    `json:"planName"`
-	RuleName string    `json:"ruleName"`
+	PlanID              uuid.UUID `json:"planId"`
+	PlanName            string    `json:"planName"`
+	RuleName            string    `json:"ruleName"`
+	ApplicabilityReview bool      `json:"applicabilityReview,omitempty"`
 	ServiceIntervalProgress
 	Window             *ServiceDateRange            `json:"window,omitempty"`
 	CompletionID       uuid.UUID                    `json:"completionId,omitempty"`
@@ -149,7 +150,7 @@ func (g *ServiceUpcomingGroup) addActiveReason(reason ServicePlanProgress) {
 	if urgency(reason.State) > urgency(g.State) || g.State == "" {
 		g.State = reason.State
 	}
-	g.Actionable = g.Actionable || urgency(reason.State) >= urgency(ScheduleDueSoon)
+	g.Actionable = g.Actionable || reason.ApplicabilityReview || urgency(reason.State) >= urgency(ScheduleDueSoon)
 	var due string
 	if reason.Window != nil {
 		due = reason.Window.Latest

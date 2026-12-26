@@ -168,7 +168,7 @@ func TestScheduleRuleLimitValidationRESTAndMCP(t *testing.T) {
 	enableTestGarage(t, o)
 	item := o.create("items_create", map[string]any{"name": "Service interval fixture"})
 	plan := o.create("vehicles_service_plan_save", map[string]any{
-		"id": item, testScheduleSettings: map[string]any{"name": "Intervals", "basis": "manufacturer", "enabled": true, testServiceRequestKey: "limit-plan"},
+		"id": item, testScheduleSettings: map[string]any{"name": "Intervals", "basis": string(garage.ServicePlanManufacturer), "enabled": true, testServiceRequestKey: "limit-plan"},
 	})
 	meter := o.create("meters_save", map[string]any{"id": item, testScheduleSettings: map[string]any{
 		"name": "Engine hours", "dimension": "duration", "mode": "counter", "displayUnit": "h", testServiceRequestKey: "limit-meter",
