@@ -32,7 +32,7 @@ func connectorError(err error) error {
 		return validate.NewRequestError(err, http.StatusTooManyRequests)
 	case errors.Is(err, repo.ErrConnectorCapacity), errors.Is(err, repo.ErrConnectorConflict),
 		errors.Is(err, repo.ErrGarageRequestConflict), errors.Is(err, repo.ErrGarageDisabled),
-		errors.Is(err, repo.ErrGarageIdentity), errors.Is(err, repo.ErrGarageEmergencyStop):
+		errors.Is(err, repo.ErrGarageIdentity), errors.Is(err, repo.ErrGarageEmergencyStop), errors.Is(err, repo.ErrVehicleIneligible):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case errors.Is(err, garage.ErrConnectorInput), errors.Is(err, garage.ErrUsageInput), errors.Is(err, garage.ErrIssueInput):
 		return validate.NewRequestError(garage.ErrConnectorInput, http.StatusBadRequest)

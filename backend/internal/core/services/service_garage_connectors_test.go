@@ -13,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectordraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
@@ -34,6 +35,60 @@ func TestConnectorMigrationsAndArchive(t *testing.T) {
 				checkConnectorArchive(t, f)
 			})
 		}
+	}
+}
+
+func TestConnectorExpiryAcrossOffsets(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := usageFixture(t, f)
+			svc := f.svc.Garage
+			now := usageTestNow.UTC()
+			_, err := svc.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogAutomobile, RequestKey: "offset vehicle"}, now)
+			require.NoError(t, err)
+			expiry := now.Add(time.Hour)
+			west := time.FixedZone("west", -6*60*60)
+			east := time.FixedZone("east", 9*60*60)
+			grant, err := svc.IssueConnectorGrant(sc, item.ID, uuid.Nil, repo.ConnectorGrantInput{
+				Source: garage.ConnectorOBD, Consent: true, ExpiresAt: expiry,
+			}, now.In(west))
+			require.NoError(t, err)
+			digest, err := svc.AuthorizeConnectorRequest(sc, grant.Secret, now.In(east))
+			require.NoError(t, err)
+			sample := garage.ConnectorDiagnostics{ObservedAt: now, Codes: []string{"P0101"}}
+			_, err = svc.IngestConnectorDiagnostics(sc, digest, sample, now.In(east))
+			require.NoError(t, err)
+			_, err = svc.AuthorizeConnectorRequest(sc, grant.Secret, expiry.In(west))
+			require.ErrorIs(t, err, repo.ErrConnectorUnauthorized)
+			_, err = svc.IngestConnectorDiagnostics(sc, digest, sample, expiry.In(west))
+			require.ErrorIs(t, err, repo.ErrConnectorUnauthorized)
+
+			view, err := svc.Connectors(sc, item.ID, now.In(west))
+			require.NoError(t, err)
+			require.Len(t, view.Drafts, 1)
+			currentDraft := view.Drafts[0]
+			// Exercise a stored expiry from before UTC normalization.
+			legacyCode := "P0102"
+			legacy, err := f.client.GarageConnectorDraft.Create().SetGrantID(grant.Grant.ID).
+				SetFingerprint(garage.ConnectorFingerprint(legacyCode)).SetCodes([]string{legacyCode}).
+				SetObservedAt(now).SetExpiresAt(expiry.In(west)).SetReason(garageconnectordraft.ReasonDiagnostics).Save(sc)
+			require.NoError(t, err)
+			view, err = svc.Connectors(sc, item.ID, expiry.Add(-time.Second).In(east))
+			require.NoError(t, err)
+			require.Len(t, view.Drafts, 2)
+			view, err = svc.Connectors(sc, item.ID, expiry.In(east))
+			require.NoError(t, err)
+			require.Equal(t, []repo.ConnectorDraftView{currentDraft}, view.Drafts)
+			err = svc.DismissConnectorDraft(sc, item.ID, legacy.ID, expiry.In(east))
+			require.True(t, ent.IsNotFound(err), "%v", err)
+			require.NoError(t, f.repos.Garage.PurgeConnectorDrafts(sc, expiry.Add(-time.Second).In(east)))
+			_, err = f.client.GarageConnectorDraft.Get(sc, legacy.ID)
+			require.NoError(t, err)
+			require.NoError(t, f.repos.Garage.PurgeConnectorDrafts(sc, expiry.In(east)))
+			_, err = f.client.GarageConnectorDraft.Get(sc, legacy.ID)
+			require.True(t, ent.IsNotFound(err), "%v", err)
+		})
 	}
 }
 

@@ -237,4 +237,18 @@ func TestGarageConnectorDiagnosticApprovalRequiresInteractiveOwner(t *testing.T)
 	_, member := o.member("diagnostic-member@example.test")
 	require.Equal(t, http.StatusForbidden, f.request(http.MethodPost, path, member, o.gid.String(), input).Code)
 	require.Equal(t, http.StatusNotFound, f.request(http.MethodPost, path, o.token, o.gid.String(), input).Code)
+	issue := f.request(http.MethodPost, f.path+"/issues", o.token, o.gid.String(), repo.IssueEdit{
+		IssueRequest: repo.IssueRequest{RequestKey: "diagnostic-retired-issue"}, Title: "Check engine light", Severity: "moderate",
+	})
+	require.Equal(t, http.StatusCreated, issue.Code, issue.Body.String())
+	var saved services.IssueWriteResult
+	require.NoError(t, json.Unmarshal(issue.Body.Bytes(), &saved))
+	input.IssueID = saved.ID
+	archived := true
+	require.NoError(t, o.a.repos.Entities.Patch(t.Context(), o.gid, f.item, repo.EntityPatch{Archived: &archived}))
+	retired := f.request(http.MethodPost, path, o.token, o.gid.String(), input)
+	require.Equal(t, http.StatusConflict, retired.Code, retired.Body.String())
+	remaining, err := o.a.repos.Garage.Connectors(t.Context(), o.gid, f.item, time.Now())
+	require.NoError(t, err)
+	require.Equal(t, view.Drafts, remaining.Drafts)
 }

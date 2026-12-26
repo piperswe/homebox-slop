@@ -25,11 +25,13 @@
   const days = ref(7);
   const busy = ref(false);
   const error = ref(false);
+  const loadFailed = ref(false);
   const configuring = ref(false);
   const review = ref<{ draftId: string; issueId: string; requestKey: string; confirmed: boolean }>();
   const issues = shallowRef<IssuePage>();
   const observationSaved = ref(false);
   let scope = new AbortController();
+  let viewRequest = 0;
 
   const sourceName = (key: GarageConnectorSource) => t(`garage.connectors.sources.${key}`);
   const bmwGrant = computed(() =>
@@ -59,13 +61,22 @@
   }
 
   async function refresh(groupId: string, itemId: string, signal: AbortSignal) {
-    const result = await garageRequest(api.garage.connectors(groupId, itemId, signal), signal);
-    if (!result) return;
-    if (result.error) {
-      error.value = result.status !== 403;
-      return;
+    const request = ++viewRequest;
+    const result = await garageRequest(api.garage.connectors(groupId, itemId, signal), signal).catch(() => undefined);
+    if (signal.aborted || viewRequest !== request) return true;
+    if (!result || result.error) {
+      loadFailed.value = result?.status !== 403;
+      if (!loadFailed.value) view.value = undefined;
+      return !loadFailed.value;
     }
+    loadFailed.value = false;
     view.value = result.data;
+    return true;
+  }
+
+  async function refreshCurrentView() {
+    if (!tenant.value || !session.value || readOnly.value) return true;
+    return refresh(tenant.value, props.itemId, scope.signal);
   }
 
   watch(
@@ -83,13 +94,15 @@
       observationSaved.value = false;
       busy.value = false;
       error.value = false;
-      if (tenant.value && session.value && !readOnly.value) {
-        void refresh(tenant.value, props.itemId, scope.signal);
-      }
+      loadFailed.value = false;
+      void refreshCurrentView();
     },
     { immediate: true, flush: "sync" }
   );
   onScopeDispose(() => scope.abort());
+  onPageRefresh(async () => {
+    if (!(await refreshCurrentView())) throw new Error(t("garage.connectors.error"));
+  });
 
   async function configure(nextSource: GarageConnectorSource, grant?: ConnectorGrantView) {
     if (!tenant.value || !props.canConnect || busy.value) return;
@@ -239,13 +252,14 @@
 
 <template>
   <section
-    v-if="view"
+    v-if="view || loadFailed"
     class="space-y-4 rounded-lg border bg-card p-4 sm:p-5"
     :aria-label="t('garage.connectors.title')"
   >
     <h2 class="text-lg font-semibold">{{ t("garage.connectors.title") }}</h2>
-    <p v-if="error" role="alert" class="text-sm text-destructive">{{ t("garage.connectors.error") }}</p>
-    <ul v-if="view.grants.length" class="space-y-3">
+    <p v-if="error || loadFailed" role="alert" class="text-sm text-destructive">{{ t("garage.connectors.error") }}</p>
+    <Button v-if="loadFailed" variant="outline" @click="refreshCurrentView">{{ t("garage.retry") }}</Button>
+    <ul v-if="view?.grants.length" class="space-y-3">
       <li v-for="grant in view.grants" :key="grant.id" class="space-y-2 rounded-md border p-3">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h3 class="font-medium">{{ sourceName(grant.source) }}</h3>
@@ -277,7 +291,7 @@
         </div>
       </li>
     </ul>
-    <div v-if="canConnect && !configuring" class="flex flex-wrap gap-2">
+    <div v-if="view && canConnect && !configuring" class="flex flex-wrap gap-2">
       <Button
         v-if="!bmwGrant || !isActive(bmwGrant)"
         variant="outline"
@@ -294,7 +308,7 @@
       >
     </div>
 
-    <form v-if="configuring" class="space-y-3 rounded-md border p-3" @submit.prevent="submitGrant">
+    <form v-if="view && configuring" class="space-y-3 rounded-md border p-3" @submit.prevent="submitGrant">
       <h3 class="font-medium">{{ sourceName(source) }}</h3>
       <p class="text-sm">
         {{ t(requiresMeter ? "garage.connectors.bmw_requirements" : "garage.connectors.obd_requirements") }}
@@ -333,7 +347,7 @@
         }}</Button>
       </div>
     </form>
-    <div v-if="secret" class="space-y-2 rounded-md border p-3">
+    <div v-if="view && secret" class="space-y-2 rounded-md border p-3">
       <label class="block text-sm font-medium">
         {{ t("garage.connectors.one_time_secret") }}
         <input
@@ -346,8 +360,8 @@
       <Button variant="outline" @click="secret = ''">{{ t("garage.connectors.hide_secret") }}</Button>
     </div>
 
-    <p v-if="observationSaved" role="status" class="text-sm">{{ t("garage.connectors.observation_saved") }}</p>
-    <div v-if="view.drafts.length" class="space-y-2">
+    <p v-if="view && observationSaved" role="status" class="text-sm">{{ t("garage.connectors.observation_saved") }}</p>
+    <div v-if="view?.drafts.length" class="space-y-2">
       <h3 class="font-medium">{{ t("garage.connectors.drafts") }}</h3>
       <ul class="space-y-2">
         <li v-for="draft in view.drafts" :key="draft.id" class="space-y-2 rounded-md border p-3">

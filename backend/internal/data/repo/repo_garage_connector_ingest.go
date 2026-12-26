@@ -42,8 +42,10 @@ func permitsConnector(row *ent.GarageConnectorGrant, permission ConnectorPermiss
 
 func activeConnectorGrant(ctx context.Context, db *ent.Client, digest []byte, now time.Time) (*ent.GarageConnectorGrant, error) {
 	grant, err := db.GarageConnectorGrant.Query().Where(garageconnectorgrant.SecretDigestEQ(digest),
-		garageconnectorgrant.RevokedAtIsNil(), garageconnectorgrant.ExpiresAtGT(now)).Only(ctx)
-	if ent.IsNotFound(err) {
+		garageconnectorgrant.RevokedAtIsNil()).Only(ctx)
+	// SQLite stores offsets as text. Compare the decoded instant so existing
+	// grants and servers in any timezone use the same expiry boundary.
+	if ent.IsNotFound(err) || (err == nil && !grant.ExpiresAt.After(now)) {
 		return nil, ErrConnectorUnauthorized
 	}
 	return grant, err
@@ -189,7 +191,7 @@ func (r *GarageRepository) applyConnectorReading(ctx context.Context, tx *ent.Tx
 		return "", err
 	}
 	old, err := tx.GarageConnectorDraft.Query().Where(garageconnectordraft.GrantID(grant.ID),
-		garageconnectordraft.Fingerprint(stamp), garageconnectordraft.ExpiresAtGT(now)).Only(ctx)
+		garageconnectordraft.Fingerprint(stamp), garageconnectordraft.Not(expiredConnectorDraft(now))).Only(ctx)
 	if err == nil {
 		original, _ := garage.NormalizeQuantity(old.Value, old.Unit, garage.Distance)
 		if original != value {
@@ -288,7 +290,8 @@ type connectorDraft struct {
 }
 
 func queueConnectorDraft(ctx context.Context, tx *ent.Tx, grantID uuid.UUID, draft connectorDraft, now time.Time) (string, error) {
-	if _, err := tx.GarageConnectorDraft.Delete().Where(garageconnectordraft.GrantID(grantID), garageconnectordraft.ExpiresAtLTE(now)).Exec(ctx); err != nil {
+	now = now.UTC()
+	if _, err := tx.GarageConnectorDraft.Delete().Where(garageconnectordraft.GrantID(grantID), expiredConnectorDraft(now)).Exec(ctx); err != nil {
 		return "", err
 	}
 	query := tx.GarageConnectorDraft.Query().Where(garageconnectordraft.GrantID(grantID))

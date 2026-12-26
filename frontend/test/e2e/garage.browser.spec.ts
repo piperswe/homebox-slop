@@ -1,7 +1,26 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
 const fixtureVIN = "PRE-STANDARD-7";
+
+async function pullToRefresh(page: Page) {
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 500],
+        ["touchend", 500],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+}
 
 async function setupGarage(request: APIRequestContext, timeZone?: string) {
   const email = `garage-vehicle-${crypto.randomUUID()}@example.com`;
@@ -125,14 +144,18 @@ test("switches collections without exposing a vehicle from the previous collecti
   await setSessionCookies(page, session);
   await page.goto(`/garage/${id}`);
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
+  const connectors = page.getByRole("region", { name: "Data connections" });
+  await expect(connectors).toBeVisible();
   const collectionPicker = page.getByRole("combobox", { name: "Select Collection" });
   await collectionPicker.click();
   await page.getByRole("option", { name: "Other Garage collection" }).click();
   await expect(page.getByRole("alert")).toContainText("Could not load Garage");
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toHaveCount(0);
+  await expect(connectors).toHaveCount(0);
   await collectionPicker.click();
   await page.getByRole("option", { name: group.name }).click();
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
+  await expect(connectors).toBeVisible();
 });
 
 test("reviews BMW access, keeps the grant secret transient, and revokes it", async ({ page, request }) => {
@@ -243,18 +266,7 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   const field = panel.getByRole("textbox", { name: /Copy this secret/ });
   await expect(field).toBeVisible();
   const secret = await field.inputValue();
-  const sample = { observedAt, codes: ["P0133"] };
-  const diagnostics = "/api/v1/garage/integration/diagnostic-drafts";
-  const submitted = await request.post(diagnostics, { headers: { Authorization: `Bearer ${secret}` }, data: sample });
-  expect(await submitted.json()).toEqual({ status: "quarantined" });
-  const replayed = await request.post(diagnostics, { headers: { Authorization: `Bearer ${secret}` }, data: sample });
-  expect(await replayed.json()).toEqual({ status: "duplicate" });
-  const before = await (await request.get(issuePath, { headers })).json();
-  expect(before.timeline.filter((event: { kind: string }) => event.kind === "observation")).toEqual([
-    expect.objectContaining({ finding: "Existing same-day finding" }),
-  ]);
-
-  await page.reload();
+  await panel.getByRole("button", { name: "Hide secret" }).click();
   await expect(field).toHaveCount(0);
   const issues = page.getByRole("region", { name: "Issues and restoration" });
   await issues.getByRole("button", { name: "Investigate engine light" }).click();
@@ -262,12 +274,40 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await issues.getByRole("button", { name: "Add observation" }).click();
   const finding = issues.getByLabel("Technician finding");
   await finding.fill("Unsaved manual finding");
+  await expect(panel.getByText("Never", { exact: true })).toBeVisible();
+
+  const sample = { observedAt, codes: ["P0133"] };
+  const diagnostics = "/api/v1/garage/integration/diagnostic-drafts";
+  const adapterHeaders = { Authorization: `Bearer ${secret}` };
+  const submitted = await request.post(diagnostics, { headers: adapterHeaders, data: sample });
+  expect(await submitted.json()).toEqual({ status: "quarantined" });
+  const replayed = await request.post(diagnostics, { headers: adapterHeaders, data: sample });
+  expect(await replayed.json()).toEqual({ status: "duplicate" });
+  const before = await (await request.get(issuePath, { headers })).json();
+  expect(before.timeline.filter((event: { kind: string }) => event.kind === "observation")).toEqual([
+    expect.objectContaining({ finding: "Existing same-day finding" }),
+  ]);
+
+  await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
+  await pullToRefresh(page);
   await expect(issues.getByText("P0133", { exact: true })).toHaveCount(0);
   await expect(panel.getByText("P0133", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Never", { exact: true })).toHaveCount(0);
+  await expect(finding).toHaveValue("Unsaved manual finding");
   await panel.getByRole("button", { name: "Review stored codes" }).click();
-  await panel.getByLabel("Existing issue").selectOption(issueId);
+  const targetIssue = panel.getByLabel("Existing issue");
+  const approval = panel.getByLabel(/I reviewed these codes/);
+  await targetIssue.selectOption(issueId);
   await expect(panel.getByRole("button", { name: "Confirm observation" })).toBeDisabled();
-  await panel.getByLabel(/I reviewed these codes/).check();
+  await approval.check();
+  const another = await request.post(diagnostics, { headers: adapterHeaders, data: { observedAt, codes: ["P0420"] } });
+  expect(await another.json()).toEqual({ status: "quarantined" });
+  await expect(panel.getByText("P0420", { exact: true })).toHaveCount(0);
+  await pullToRefresh(page);
+  await expect(panel.getByText("P0420", { exact: true })).toBeVisible();
+  await expect(targetIssue).toHaveValue(issueId);
+  await expect(approval).toBeChecked();
+  await expect(finding).toHaveValue("Unsaved manual finding");
   const refreshedTimeline = page.waitForResponse(response => {
     const url = new URL(response.url());
     return (
@@ -280,6 +320,7 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   expect((await refreshedTimeline).ok()).toBeTruthy();
   await expect(panel.getByRole("status")).toContainText("Stored codes added to the issue history.");
   await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
+  await expect(panel.getByText("P0420", { exact: true })).toBeVisible();
   await expect(issues.getByText("P0133", { exact: true })).toBeVisible();
   await expect(issues.getByText("Existing same-day finding", { exact: true })).toBeVisible();
   await expect(finding).toHaveValue("Unsaved manual finding");
@@ -303,6 +344,27 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
 
 test.describe("collection recovery on a mounted Garage page", () => {
   test.use({ serviceWorkers: "block" });
+
+  test("retries the first connector load after a temporary outage", async ({ page, request }) => {
+    const { session, headers } = await setupGarage(request);
+    const vehicle = await request.post("/api/v1/entities", { headers, data: { name: "Retry vehicle", quantity: 1 } });
+    expect(vehicle.ok()).toBeTruthy();
+    const { id } = await vehicle.json();
+    const path = `/api/v1/entities/${id}`;
+    const profile = await request.put(`${path}/vehicle`, {
+      headers,
+      data: { kind: "automobile", requestKey: "retry-connector-profile" },
+    });
+    expect(profile.ok()).toBeTruthy();
+    await setSessionCookies(page, session);
+    await page.route(`**${path}/connectors`, route => route.fulfill({ status: 503 }), { times: 1 });
+    await page.goto(`/garage/${id}`);
+    const panel = page.getByRole("region", { name: "Data connections" });
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await panel.getByRole("button", { name: "Try again" }).click();
+    await expect(panel.getByRole("button", { name: "Connect OBD-II" })).toBeVisible();
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+  });
 
   test("loads the validated collection and discards the previous list response", async ({ page, request }) => {
     const { session, headers, group } = await setupGarage(request);

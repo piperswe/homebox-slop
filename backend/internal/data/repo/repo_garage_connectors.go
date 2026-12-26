@@ -5,11 +5,14 @@ import (
 	"errors"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectordraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectorgrant"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 )
 
@@ -91,7 +94,7 @@ func (r *GarageRepository) Connectors(ctx context.Context, gid, itemID uuid.UUID
 	}
 	rows, err := connectorGrants(r.db, gid, itemID).Order(ent.Asc(garageconnectorgrant.FieldSource)).
 		WithDrafts(func(query *ent.GarageConnectorDraftQuery) {
-			query.Where(garageconnectordraft.StateEQ(garageconnectordraft.StatePending), garageconnectordraft.ExpiresAtGT(now)).
+			query.Where(garageconnectordraft.StateEQ(garageconnectordraft.StatePending), garageconnectordraft.Not(expiredConnectorDraft(now))).
 				Order(ent.Desc(garageconnectordraft.FieldCreatedAt), ent.Desc(garageconnectordraft.FieldID))
 		}).All(ctx)
 	if err != nil {
@@ -164,6 +167,7 @@ func connectorTarget(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID,
 // IssueConnectorGrant either creates a binding or issues a fresh secret for
 // the existing binding. The same transaction invalidates the previous secret.
 func (r *GarageRepository) IssueConnectorGrant(ctx context.Context, gid, itemID, rotateID uuid.UUID, in ConnectorGrantInput, digest []byte, now time.Time) (ConnectorGrantView, error) {
+	in.ExpiresAt = in.ExpiresAt.UTC()
 	if err := in.validate(now); err != nil {
 		return ConnectorGrantView{}, err
 	}
@@ -240,14 +244,30 @@ func (r *GarageRepository) RevokeConnectorGrant(ctx context.Context, gid, itemID
 }
 
 func (r *GarageRepository) PurgeConnectorDrafts(ctx context.Context, now time.Time) error {
-	_, err := r.db.GarageConnectorDraft.Delete().Where(garageconnectordraft.ExpiresAtLTE(now)).Exec(ctx)
+	_, err := r.db.GarageConnectorDraft.Delete().Where(expiredConnectorDraft(now)).Exec(ctx)
 	return err
+}
+
+func expiredConnectorDraft(now time.Time) predicate.GarageConnectorDraft {
+	return func(s *sql.Selector) {
+		if s.Dialect() == dialect.Postgres {
+			garageconnectordraft.ExpiresAtLTE(now)(s)
+			return
+		}
+		// SQLite may have persisted a different offset or the Go driver's default
+		// time.String format when the DSN omitted _time_format=sqlite.
+		column := s.C(garageconnectordraft.FieldExpiresAt)
+		offsetStart := "(instr(substr(" + column + ", 12), ' ') + 12)"
+		legacy := "substr(" + column + ", 1, " + offsetStart + " - 2) || " +
+			"substr(" + column + ", " + offsetStart + ", 3) || ':' || substr(" + column + ", " + offsetStart + " + 3, 2)"
+		s.Where(sql.ExprP("coalesce(julianday("+column+"), julianday("+legacy+")) <= julianday(?)", now.Format(time.RFC3339Nano)))
+	}
 }
 
 func pendingConnectorDraft(ctx context.Context, tx *ent.Tx, gid, itemID, draftID uuid.UUID, now time.Time) (*ent.GarageConnectorDraft, error) {
 	return tx.GarageConnectorDraft.Query().Where(garageconnectordraft.ID(draftID),
 		garageconnectordraft.HasGrantWith(garageconnectorgrant.GroupID(gid), garageconnectorgrant.EntityID(itemID)),
-		garageconnectordraft.StateEQ(garageconnectordraft.StatePending), garageconnectordraft.ExpiresAtGT(now)).Only(ctx)
+		garageconnectordraft.StateEQ(garageconnectordraft.StatePending), garageconnectordraft.Not(expiredConnectorDraft(now))).Only(ctx)
 }
 
 func (r *GarageRepository) DismissConnectorDraft(ctx context.Context, gid, itemID, draftID uuid.UUID, now time.Time) error {
