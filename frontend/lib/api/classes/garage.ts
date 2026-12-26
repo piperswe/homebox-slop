@@ -8,6 +8,16 @@ import type {
   CatalogMatchResult,
   CatalogObservationUpdate,
   GarageVehicleDefinitions,
+  GarageBuyerDownload,
+  GarageBuyerHistory,
+  GarageBuyerHistorySelection,
+  GarageExpenseInput,
+  GarageExpenseView,
+  GarageSaleChecklist,
+  OwnershipReport,
+  OwnershipTransactionInput,
+  OwnershipValuation,
+  OwnershipValuationInput,
   GarageReminderStatus,
   MeterList,
   MeterSummary,
@@ -117,7 +127,143 @@ export class GarageAPI extends BaseAPI {
   }
 
   list(tenant: string, params: Record<string, QueryValue>, signal?: AbortSignal) {
-    return this.http.get<VehiclePage>({ url: route("/garage", params), headers: { "X-Tenant": tenant }, signal });
+    return this.http.get<VehiclePage>({
+      url: route("/garage", params),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  ownershipCosts(
+    tenant: string,
+    itemId: string | undefined,
+    filters: Record<string, QueryValue>,
+    signal?: AbortSignal
+  ) {
+    const path = itemId ? `/entities/${itemId}/ownership-costs` : "/garage/ownership-costs";
+    return this.http.get<OwnershipReport>({
+      url: route(path, Object.fromEntries(Object.entries(filters).filter(([, value]) => value != null))),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  async ownershipCSV(
+    tenant: string,
+    itemId: string | undefined,
+    filters: Record<string, QueryValue>,
+    signal?: AbortSignal
+  ) {
+    const path = itemId ? `/entities/${itemId}/ownership-costs/csv` : "/garage/ownership-costs/csv";
+    const response = await this.http.get<unknown>({
+      url: route(path, Object.fromEntries(Object.entries(filters).filter(([, value]) => value != null))),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+    return response.error ? undefined : response.response.blob();
+  }
+
+  expense(tenant: string, itemId: string, id: string, signal?: AbortSignal) {
+    return this.http.get<GarageExpenseView>({
+      url: route(`/entities/${itemId}/ownership-costs/expenses/${id}`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveExpense(tenant: string, itemId: string, id: string | undefined, body: GarageExpenseInput, signal?: AbortSignal) {
+    const path = `/entities/${itemId}/ownership-costs/expenses`;
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<GarageExpenseInput, GarageExpenseView>({
+          url: route(`${path}/${id}`),
+          headers,
+          body,
+          signal,
+        })
+      : this.http.post<GarageExpenseInput, GarageExpenseView>({
+          url: route(path),
+          headers,
+          body,
+          signal,
+        });
+  }
+
+  deleteExpense(tenant: string, itemId: string, id: string, input: ServiceCommand, signal?: AbortSignal) {
+    return this.http.delete<void>({
+      url: route(`/entities/${itemId}/ownership-costs/expenses/${id}`, {
+        requestKey: input.requestKey,
+        expectedRevision: input.expectedRevision,
+      }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveValuation(
+    tenant: string,
+    itemId: string,
+    id: string | undefined,
+    body: OwnershipValuationInput,
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/ownership-costs/valuations`;
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<OwnershipValuationInput, OwnershipValuation>({
+          url: route(`${path}/${id}`),
+          headers,
+          body,
+          signal,
+        })
+      : this.http.post<OwnershipValuationInput, OwnershipValuation>({
+          url: route(path),
+          headers,
+          body,
+          signal,
+        });
+  }
+
+  saleChecklist(tenant: string, itemId: string, signal?: AbortSignal) {
+    return this.http.get<GarageSaleChecklist>({
+      url: route(`/entities/${itemId}/ownership-costs/sale-checklist`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveOwnershipTransaction(
+    tenant: string,
+    itemId: string,
+    kind: "sale" | "purchase",
+    body: OwnershipTransactionInput,
+    signal?: AbortSignal
+  ) {
+    return this.http.put<OwnershipTransactionInput, OwnershipReport>({
+      url: route(`/entities/${itemId}/ownership-costs/${kind}`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  buyerPreview(tenant: string, itemId: string, body: GarageBuyerHistorySelection, signal?: AbortSignal) {
+    return this.http.post<GarageBuyerHistorySelection, GarageBuyerHistory>({
+      url: route(`/entities/${itemId}/buyer-history/preview`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  async buyerDownload(tenant: string, itemId: string, body: GarageBuyerDownload, signal?: AbortSignal) {
+    const response = await this.http.post<GarageBuyerDownload, unknown>({
+      url: route(`/entities/${itemId}/buyer-history/download`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+    return response.error ? undefined : response.response.blob();
   }
 
   definitions(tenant: string, signal?: AbortSignal) {
@@ -200,10 +346,20 @@ export class GarageAPI extends BaseAPI {
     const path = `/entities/${id}/meters/${meterId}/readings` + (readingId ? `/${readingId}` : "");
     const headers = { "X-Tenant": tenant };
     if (readingId && !preview) {
-      return this.http.put<ReadingUpdate, ReadingView>({ url: route(path), headers, body, signal });
+      return this.http.put<ReadingUpdate, ReadingView>({
+        url: route(path),
+        headers,
+        body,
+        signal,
+      });
     }
     const url = route(preview ? `${path}/preview` : path);
-    return this.http.post<ReadingUpdate, ReadingView>({ url, headers, body, signal });
+    return this.http.post<ReadingUpdate, ReadingView>({
+      url,
+      headers,
+      body,
+      signal,
+    });
   }
 
   readingCorrections(
@@ -222,7 +378,11 @@ export class GarageAPI extends BaseAPI {
   }
   serviceHistory(tenant: string, itemId?: string, params: Record<string, QueryValue> = {}, signal?: AbortSignal) {
     const path = itemId ? `/entities/${itemId}/service-history` : "/garage/service-history";
-    return this.http.get<ServiceHistoryPage>({ url: route(path, params), headers: { "X-Tenant": tenant }, signal });
+    return this.http.get<ServiceHistoryPage>({
+      url: route(path, params),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
   }
 
   catalogIdentities(tenant: string, params: Record<string, QueryValue>, signal?: AbortSignal) {
@@ -393,8 +553,18 @@ export class GarageAPI extends BaseAPI {
   private scheduleSave<T>(tenant: string, path: string, id: string | undefined, body: T, signal?: AbortSignal) {
     const headers = { "X-Tenant": tenant };
     return id
-      ? this.http.put<T, ScheduleWriteResult>({ url: route(`${path}/${id}`), headers, body, signal })
-      : this.http.post<T, ScheduleWriteResult>({ url: route(path), headers, body, signal });
+      ? this.http.put<T, ScheduleWriteResult>({
+          url: route(`${path}/${id}`),
+          headers,
+          body,
+          signal,
+        })
+      : this.http.post<T, ScheduleWriteResult>({
+          url: route(path),
+          headers,
+          body,
+          signal,
+        });
   }
 
   serviceOperations(tenant: string, itemId: string, signal?: AbortSignal) {
@@ -435,8 +605,16 @@ export class GarageAPI extends BaseAPI {
   saveServiceProvider(tenant: string, id: string | undefined, body: ProviderUpdate) {
     const headers = { "X-Tenant": tenant };
     return id
-      ? this.http.put<ProviderUpdate, ServiceProvider>({ url: route(`/garage/providers/${id}`), headers, body })
-      : this.http.post<ProviderUpdate, ServiceProvider>({ url: route("/garage/providers"), headers, body });
+      ? this.http.put<ProviderUpdate, ServiceProvider>({
+          url: route(`/garage/providers/${id}`),
+          headers,
+          body,
+        })
+      : this.http.post<ProviderUpdate, ServiceProvider>({
+          url: route("/garage/providers"),
+          headers,
+          body,
+        });
   }
 
   saveServiceOperation(tenant: string, body: OperationUpdate) {
@@ -459,8 +637,16 @@ export class GarageAPI extends BaseAPI {
     const path = `/entities/${itemId}/equipment-roles`;
     const headers = { "X-Tenant": tenant };
     return id
-      ? this.http.put<EquipmentRoleUpdate, ServiceRole>({ url: route(`${path}/${id}`), headers, body })
-      : this.http.post<EquipmentRoleUpdate, ServiceRole>({ url: route(path), headers, body });
+      ? this.http.put<EquipmentRoleUpdate, ServiceRole>({
+          url: route(`${path}/${id}`),
+          headers,
+          body,
+        })
+      : this.http.post<EquipmentRoleUpdate, ServiceRole>({
+          url: route(path),
+          headers,
+          body,
+        });
   }
 
   serviceVisit(tenant: string, itemId: string, id: string) {
@@ -474,7 +660,11 @@ export class GarageAPI extends BaseAPI {
     const path = `/entities/${itemId}/visits` + (id ? `/${id}` : "");
     const headers = { "X-Tenant": tenant };
     return id && !preview
-      ? this.http.put<ServiceVisitInput, ServiceVisit>({ url: route(path), headers, body })
+      ? this.http.put<ServiceVisitInput, ServiceVisit>({
+          url: route(path),
+          headers,
+          body,
+        })
       : this.http.post<ServiceVisitInput, ServiceVisit>({
           url: route(preview ? `${path}/preview` : path),
           headers,
@@ -500,13 +690,23 @@ export class GarageAPI extends BaseAPI {
     const path = `/entities/${itemId}/historical-services`;
     const headers = { "X-Tenant": tenant };
     return id
-      ? this.http.put<HistoricalServiceInput, HistoricalService>({ url: route(`${path}/${id}`), headers, body })
-      : this.http.post<HistoricalServiceInput, HistoricalService>({ url: route(path), headers, body });
+      ? this.http.put<HistoricalServiceInput, HistoricalService>({
+          url: route(`${path}/${id}`),
+          headers,
+          body,
+        })
+      : this.http.post<HistoricalServiceInput, HistoricalService>({
+          url: route(path),
+          headers,
+          body,
+        });
   }
 
   deleteHistoricalService(tenant: string, itemId: string, id: string, command: ServiceCommand) {
     return this.http.delete<void>({
-      url: route(`/entities/${itemId}/historical-services/${id}`, { ...command }),
+      url: route(`/entities/${itemId}/historical-services/${id}`, {
+        ...command,
+      }),
       headers: { "X-Tenant": tenant },
     });
   }

@@ -55,11 +55,25 @@ Open **Service plans and events** in Garage or an item's Maintenance tab. Manufa
 
 Use track occurrences for preparation, session checks, and follow-up. Link qualifying recorded service to the corresponding checklist task. Seasonal storage can suppress riding prompts while calendar intervals continue. Upcoming service also appears in global Maintenance alongside the separate lists of recorded work and appointments.
 
+## Track ownership costs and prepare a sale
+
+Open **Ownership costs** on a vehicle for its itemized costs, annual history and estimated or realized ownership cost. The Garage list opens the collection report for profiled vehicles. Apply a calendar year, local date range or category and download the same scope as CSV. Parts and labor on a visit explain the visit or shared invoice allocation. Use **Record expense or credit** for a separate economic event such as fuel, charging, registration, a stock purchase or a warranty reimbursement. Link the receipt and related record when available. A saved credit lowers net spend. Leave an unknown price blank and enter zero only for a confirmed free event.
+
+The collection currency is the default. Select another currency to keep the original amount. Enter a converted amount only when you have documentation for it. Without that conversion, the report keeps a separate currency total and legacy Maintenance totals exclude the foreign visit. Garage accepts currencies with zero to eight decimal places. A priced record retains its saved precision for edits in that currency. Financing, separate tax accounting, tolls, parking and insurance are excluded from these reports. Amounts already included in a purchase or an invoice stay in that record.
+
+Record the purchase and any dated market estimates. Garage calculates estimated ownership cost as purchase plus net expenses less the most recent dated estimate. A dated sale uses the proceeds instead to calculate realized cost. Depreciation is also shown separately. Estimates over one year old are flagged. A missing amount or an uncertain date can leave the total partial. Operating cost per unit needs a positive, continuous counter delta and confirmed readings at both date boundaries. A counter gap leaves the rate unavailable.
+
+Use **Record sale** to review open work and retained parts and enter the sale date and known proceeds. A dated sale moves the vehicle to **Former vehicles** and stops its reminders. Its private cost records and service history remain available.
+
+Open **Buyer service history** to select dates and fields, then review the redaction preview. Built-in operations and service dates are included by default. Full identifiers, provider names, record titles, private notes and attachments require selection. Selected originals are included as-is. Open each file for review before including it. The private download is a printable HTML file, or a ZIP with the HTML and selected originals. Open the HTML in a browser and use its print dialog to save a PDF. No public sharing link is created.
+
+REST clients can use `/api/v1/garage/ownership-costs` or `/api/v1/entities/{id}/ownership-costs` with the same filters. Add `/csv` for itemized data. For buyer history, POST the selection to `/api/v1/entities/{id}/buyer-history/preview` and submit the same selection and preview token to `/download` under the same buyer history resource. MCP provides `vehicles_ownership_costs` and `vehicles_export_service_history` under the selected collection's inventory read scope.
+
 ## Restore an archive
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 6 archives include service plans, immutable rule revisions, events, condition reports, decisions, and checklist links. Version 5 adds structured service history and invoices, version 4 adds usage history, and version 3 adds vehicle profiles. Homebox can restore versions 1–6. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 14 archives include ownership expenses and credits, conversion evidence, dated vehicle valuations and existing Garage history. Version 6 archives include service plans, immutable rule revisions, events, condition reports, decisions, and checklist links. Version 5 adds structured service history and invoices, version 4 adds usage history, and version 3 adds vehicle profiles. Homebox can restore archive versions up to 14. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.

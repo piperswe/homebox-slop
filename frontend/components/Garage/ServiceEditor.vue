@@ -100,7 +100,17 @@
   });
 
   const lines = ref(serviceLineDrafts(existing?.lines, existing?.currencyExponent ?? props.exponent));
-  const priceExponent = existing?.totalMinor != null ? existing.currencyExponent : props.exponent;
+  const {
+    currency: transactionCurrency,
+    foreign,
+    choices: currencyChoices,
+    priceExponent,
+  } = useGaragePriceCurrency(props.currency, props.exponent, existing, () => current.value);
+  const converted = ref(
+    decimalAmount(props.visit?.converted?.amountMinor, props.visit?.converted?.currencyExponent ?? props.exponent)
+  );
+  const conversionSource = ref(props.visit?.conversionSource ?? "");
+  const convertedExponent = props.visit?.converted?.currencyExponent ?? props.exponent;
 
   const meter = computed(() => props.meters.find(m => m.id === meterId.value));
   const dateType = computed(() =>
@@ -169,7 +179,10 @@
 
   function addEvidence() {
     if (attachmentId.value && !evidence.value.some(link => link.attachmentId === attachmentId.value)) {
-      evidence.value.push({ attachmentId: attachmentId.value, kind: evidenceKind.value });
+      evidence.value.push({
+        attachmentId: attachmentId.value,
+        kind: evidenceKind.value,
+      });
       attachmentId.value = "";
     }
   }
@@ -201,7 +214,7 @@
           ? undefined
           : costKind.value === "no_charge"
             ? 0
-            : minorUnits(String(amount.value), priceExponent);
+            : minorUnits(String(amount.value), priceExponent.value);
       const common = {
         requestKey: key.value,
         expectedRevision: existing?.revision ?? 0,
@@ -209,12 +222,20 @@
         notes: notes.value,
         payer: payer.value,
         costKind: costKind.value,
-        currency: total == null ? undefined : (existing?.currency ?? props.currency),
-        converted: total == null ? undefined : props.visit?.converted,
-        conversionSource: total == null ? undefined : props.visit?.conversionSource,
+        currency: total == null ? undefined : transactionCurrency.value,
+        ...(total != null && !props.historical && foreign.value && converted.value !== ""
+          ? {
+              converted: {
+                amountMinor: minorUnits(converted.value, convertedExponent) ?? 0,
+                currency: props.currency,
+                currencyExponent: convertedExponent,
+              },
+              conversionSource: conversionSource.value,
+            }
+          : {}),
         totalMinor: total,
         providerId: providerId.value || undefined,
-        lines: serviceLinePayloads(lines.value, priceExponent, t("service_log.operation_required")),
+        lines: serviceLinePayloads(lines.value, priceExponent.value, t("service_log.operation_required")),
         evidence: evidence.value,
       };
       const visit = {
@@ -273,6 +294,9 @@
       payer,
       costKind,
       amount,
+      transactionCurrency,
+      converted,
+      conversionSource,
       lines,
       invoiceNumber,
       evidence,
@@ -405,8 +429,35 @@
             </option>
           </select>
         </label>
+        <label v-if="!historical && costKind !== 'unknown'" class="grid gap-1">
+          {{ t("ownership.currency") }}
+          <select v-model="transactionCurrency" class="min-h-10 rounded border bg-background px-2">
+            <option v-for="choice in currencyChoices" :key="choice" :value="choice">
+              {{ choice.toUpperCase() }}
+            </option>
+          </select>
+        </label>
+        <template v-if="!historical && costKind !== 'unknown' && foreign">
+          <label class="grid gap-1"
+            >{{ t("ownership.converted", { currency: currency.toUpperCase() }) }}
+            <input v-model="converted" inputmode="decimal" class="min-h-10 rounded border bg-background px-2" />
+          </label>
+          <label class="grid gap-1"
+            >{{ t("ownership.conversion_source") }}
+            <input
+              v-model="conversionSource"
+              :required="converted !== ''"
+              maxlength="255"
+              class="min-h-10 rounded border bg-background px-2"
+            />
+          </label>
+        </template>
         <label v-if="costKind === 'actual' || costKind === 'estimate'" class="grid gap-1"
-          >{{ t("service_log.total", { currency: currency.toUpperCase() }) }}
+          >{{
+            t("service_log.total", {
+              currency: transactionCurrency.toUpperCase(),
+            })
+          }}
           <input
             v-model="amount"
             class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
@@ -479,7 +530,9 @@
                 class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
               >
                 <option value="">{{ t("service_log.unknown") }}</option>
-                <option v-for="option in meters" :key="option.id" :value="option.id">{{ option.name }}</option>
+                <option v-for="option in meters" :key="option.id" :value="option.id">
+                  {{ option.name }}
+                </option>
               </select>
             </label>
             <label v-if="meter" class="grid gap-1"
@@ -579,7 +632,9 @@
                 class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
               >
                 <option value="">{{ t("service_log.choose") }}</option>
-                <option v-for="att in attachments" :key="att.id" :value="att.id">{{ att.title }}</option>
+                <option v-for="att in attachments" :key="att.id" :value="att.id">
+                  {{ att.title }}
+                </option>
               </select>
             </label>
             <label class="grid gap-1"
@@ -589,7 +644,9 @@
                 class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
               >
                 <option value="receipt">{{ t("service_log.receipt") }}</option>
-                <option value="service_history">{{ t("service_log.history_evidence") }}</option>
+                <option value="service_history">
+                  {{ t("service_log.history_evidence") }}
+                </option>
               </select>
             </label>
             <Button type="button" variant="outline" :disabled="!attachmentId" @click="addEvidence">{{
@@ -602,11 +659,15 @@
         <h4 class="font-medium">{{ t("service_log.effects") }}</h4>
         <p>
           {{
-            t("service_log.unallocated", { amount: decimalAmount(preview.unallocatedMinor, preview.currencyExponent) })
+            t("service_log.unallocated", {
+              amount: decimalAmount(preview.unallocatedMinor, preview.currencyExponent),
+            })
           }}
         </p>
       </section>
-      <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+      <p v-if="error" role="alert" class="text-sm text-destructive">
+        {{ error }}
+      </p>
       <div class="flex flex-wrap gap-2">
         <Button v-write-guard type="submit" :disabled="!current || busy">{{ t("service_log.save") }}</Button>
         <Button v-if="!historical && detailed" type="button" variant="outline" @click="submit(true)">{{

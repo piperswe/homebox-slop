@@ -2,6 +2,7 @@
   import { useI18n } from "vue-i18n";
   import MdiGarage from "~icons/mdi/garage";
   import { Button } from "~/components/ui/button";
+  import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import { Input } from "~/components/ui/input";
   import {
@@ -143,6 +144,7 @@
         }}</NuxtLink>
       </p>
       <p v-else-if="page && !page.canWrite" class="rounded-lg border bg-card p-4">{{ $t("garage.paused") }}</p>
+      <OwnershipCostPanel v-if="page?.enabled && view === 'list'" />
       <nav v-if="view === 'list'" :aria-label="$t('garage.lifecycle_filter')" class="flex flex-wrap gap-2">
         <Button
           v-for="statusOption in lifecycleOptions"

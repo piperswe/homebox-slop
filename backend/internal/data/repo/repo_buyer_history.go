@@ -82,12 +82,18 @@ func buyerServiceEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 		WithEntry().Order(ent.Asc(servicevisit.FieldID))
 	history := db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.EntityID(itemID), historicalevent.ReconciledVisitIDIsNil()).
 		Order(ent.Asc(historicalevent.FieldID))
+	legacy := db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(itemID), completedMaintenance(types.DateFromString(today).Time()),
+		withoutStructuredCostVisit).Order(ent.Asc(maintenanceentry.FieldID))
 	if fields.From != "" {
-		visits.Where(servicevisit.HasEntryWith(maintenanceentry.DateGTE(types.DateFromString(fields.From).Time())))
+		filter := maintenanceentry.DateGTE(types.DateFromString(fields.From).Time())
+		visits.Where(servicevisit.HasEntryWith(filter))
+		legacy.Where(filter)
 		history.Where(historicalevent.DateFromGTE(fields.From))
 	}
 	if fields.To != "" {
-		visits.Where(servicevisit.HasEntryWith(maintenanceentry.DateLTE(types.DateFromString(fields.To).Time())))
+		filter := maintenanceentry.DateLTE(types.DateFromString(fields.To).Time())
+		visits.Where(servicevisit.HasEntryWith(filter))
+		legacy.Where(filter)
 		history.Where(historicalevent.DateToNEQ(""), historicalevent.DateToLTE(fields.To))
 	}
 	if fields.Reading {
@@ -101,10 +107,22 @@ func buyerServiceEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 	if err != nil {
 		return nil, err
 	}
-	if len(vrows)+len(hrows) > buyerHistoryMaxRows {
+	lrows, err := legacy.Limit(buyerHistoryMaxRows + 1).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(vrows)+len(hrows)+len(lrows) > buyerHistoryMaxRows {
 		return nil, fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
 	}
-	return combineBuyerServiceEntries(ctx, db, vrows, hrows)
+	entries, err := combineBuyerServiceEntries(ctx, db, vrows, hrows)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range lrows {
+		day := types.DateFromDBTime(row.Date).String()
+		entries = append(entries, garage.BuyerHistoryEntry{Kind: "legacy", Date: day, DateTo: day, Title: row.Name, Notes: row.Description})
+	}
+	return entries, nil
 }
 
 func combineBuyerServiceEntries(ctx context.Context, db *ent.Client, visits []*ent.ServiceVisit, recorded []*ent.HistoricalEvent) ([]garage.BuyerHistoryEntry, error) {

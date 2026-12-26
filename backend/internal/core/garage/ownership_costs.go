@@ -346,7 +346,8 @@ func (l *CostLedger) LifecycleCost(period CostPeriod, purchase, recovery *CostAm
 			amount.value = new(big.Rat)
 		}
 		amount.value.Add(amount.value, value)
-		amount.precision = max(amount.precision, len(entry.Amount)-strings.IndexByte(entry.Amount+".", '.')-1)
+		_, fraction, _ := strings.Cut(entry.Amount, ".")
+		amount.precision = max(amount.precision, len(fraction))
 		depreciation[entry.Currency] = amount
 	}
 	out.Ownership = depreciation.totals()

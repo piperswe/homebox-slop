@@ -1,3 +1,4 @@
+import { garageFormatLocale } from "./garage-ownership";
 import type { EntityDeletionPreview, GarageVehicleKind, VehicleActivity } from "./api/types/data-contracts";
 
 export function vehicleKindName(
@@ -13,9 +14,10 @@ export function vehicleKindName(
 
 export function formatVehicleDate(event: VehicleActivity, locale: string, timeZone = "UTC") {
   const dateOnly = ["sold", "purchased", "maintenance"].includes(event.kind);
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: dateOnly ? "UTC" : timeZone }).format(
-    new Date(event.at)
-  );
+  return new Intl.DateTimeFormat(garageFormatLocale(locale), {
+    dateStyle: "medium",
+    timeZone: dateOnly ? "UTC" : timeZone,
+  }).format(new Date(event.at));
 }
 
 export function hasGarageDeletionHistory(preview: EntityDeletionPreview | null | undefined): boolean {

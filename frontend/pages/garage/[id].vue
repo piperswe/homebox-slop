@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
@@ -21,6 +22,12 @@
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
+  const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
+
+  function refreshVehicleService() {
+    void schedulePanel.value?.refresh();
+    void ownershipPanel.value?.refresh();
+  }
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
   const identifiers = ref<VehicleIdentifiers>();
@@ -273,7 +280,8 @@
         show-offline
         @changed="item => item === id && schedulePanel?.refresh()"
       />
-      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
+      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="refreshVehicleService" />
+      <OwnershipCostPanel v-if="detail.profile" ref="ownershipPanel" :item-id="id" @sold="load" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
         <ol class="divide-y">

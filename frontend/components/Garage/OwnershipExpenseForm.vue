@@ -1,0 +1,273 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import { Input } from "~/components/ui/input";
+  import ItemSelector from "~/components/Item/Selector.vue";
+  import { decimalAmount, minorUnits } from "~/lib/garage-service";
+  import { GarageCostCategory, type GarageExpenseView, type OwnershipReport } from "~/lib/api/types/data-contracts";
+
+  const props = defineProps<{
+    report: OwnershipReport;
+    itemId: string;
+    expense?: GarageExpenseView;
+  }>();
+  const emit = defineEmits<{ close: []; saved: [] }>();
+  const { t } = useI18n();
+  const api = useUserApi();
+  const confirm = useConfirm();
+  const { tenant, session, readOnly } = useGarageContext();
+  const owner = session.value;
+  const groupId = props.report.groupId;
+  const itemId = props.itemId;
+  const current = () => owner === session.value && groupId === tenant.value && !readOnly.value;
+  const kind = ref(props.expense?.kind ?? "expense");
+  const category = ref(props.expense?.category ?? GarageCostCategory.CostMaintenance);
+  const date = ref(String(props.expense?.date ?? props.report.today));
+  const title = ref(props.expense?.title ?? "");
+  const notes = ref(props.expense?.notes ?? "");
+  const amount = ref(
+    decimalAmount(props.expense?.amountMinor, props.expense?.currencyExponent ?? props.report.currencyExponent)
+  );
+  const currency = ref(props.expense?.currency.toLowerCase() ?? props.report.currency.toLowerCase());
+  const converted = ref(
+    decimalAmount(
+      props.expense?.converted?.amountMinor,
+      props.expense?.converted?.currencyExponent ?? props.report.currencyExponent
+    )
+  );
+  const conversionSource = ref(props.expense?.conversionSource ?? "");
+  const attachmentId = ref(props.expense?.attachmentId ?? "");
+  const creditVisit = ref(props.expense?.creditVisitId ?? "");
+  const stockItem = ref(props.expense?.purchaseItemId ?? "");
+  const error = ref("");
+  const saving = ref(false);
+  const currencyChoices = ref<{ code: string; decimals: number }[]>([]);
+  const attachments = ref<{ id: string; title: string }[]>([]);
+  const visits = ref<{ id: string; title: string }[]>([]);
+  const stockSearch = ref("");
+  const results = ref<{ id: string; name: string }[]>([]);
+  const request = new AbortController();
+  const key = crypto.randomUUID();
+  const categories = Object.values(GarageCostCategory).filter(value => value !== GarageCostCategory.CostLegacy);
+  const foreign = computed(() => currency.value !== props.report.currency.toLowerCase());
+  const exponent = computed(() => {
+    if (props.expense?.currency === currency.value && props.expense.amountMinor != null)
+      return props.expense.currencyExponent;
+    if (!foreign.value) return props.report.currencyExponent;
+    return currencyChoices.value.find(candidate => candidate.code.toLowerCase() === currency.value)?.decimals ?? -1;
+  });
+
+  onMounted(async () => {
+    const [registry, item, history] = await Promise.all([
+      api.group.currencies(),
+      api.items.getLive(itemId, groupId),
+      api.garage.serviceHistory(groupId, itemId, {}, request.signal),
+    ]);
+    if (!current() || request.signal.aborted) return;
+    if (!registry.error) currencyChoices.value = registry.data;
+    if (!item.error) attachments.value = item.data.attachments ?? [];
+    if (!history.error) visits.value = history.data.visits;
+  });
+  onBeforeUnmount(() => request.abort());
+
+  async function findStock() {
+    const result = await api.items.getAll({ q: stockSearch.value, pageSize: 30, live: 1 }, groupId);
+    if (!current() || request.signal.aborted || result.error) return false;
+    results.value = result.data.items
+      .filter(item => item.id !== itemId)
+      .map(item => ({ id: item.id, name: item.name }));
+    return true;
+  }
+
+  async function save() {
+    if (!current() || saving.value) return;
+    saving.value = true;
+    error.value = "";
+    try {
+      const convertedMinor = foreign.value ? minorUnits(converted.value, props.report.currencyExponent) : null;
+      const result = await api.garage.saveExpense(
+        groupId,
+        itemId,
+        props.expense?.id,
+        {
+          kind: kind.value,
+          category: category.value,
+          date: date.value,
+          title: title.value,
+          notes: notes.value,
+          amountMinor: minorUnits(amount.value, exponent.value),
+          currency: currency.value,
+          convertedMinor,
+          conversionSource: convertedMinor == null ? "" : conversionSource.value,
+          attachmentId: attachmentId.value || null,
+          creditVisitId: kind.value === "credit" ? creditVisit.value || null : null,
+          purchaseItemId: kind.value === "expense" ? stockItem.value || null : null,
+          expectedRevision: props.expense?.revision ?? 0,
+          requestKey: key,
+        },
+        request.signal
+      );
+      if (!current() || request.signal.aborted) return;
+      if (result.error) {
+        error.value = result.status === 409 ? t("ownership.reload") : t("ownership.save_error");
+        return;
+      }
+      emit("saved");
+    } catch {
+      if (!request.signal.aborted) error.value = t("ownership.save_error");
+    } finally {
+      saving.value = false;
+    }
+  }
+
+  async function remove() {
+    if (!props.expense || !current() || saving.value) return;
+    const { isCanceled } = await confirm.open(t("ownership.delete_expense"));
+    if (isCanceled || !current() || request.signal.aborted) return;
+    saving.value = true;
+    try {
+      const result = await api.garage.deleteExpense(
+        groupId,
+        itemId,
+        props.expense.id,
+        {
+          expectedRevision: props.expense.revision,
+          requestKey: crypto.randomUUID(),
+        },
+        request.signal
+      );
+      if (!current() || request.signal.aborted) return;
+      if (result.error) error.value = t("ownership.reload");
+      else emit("saved");
+    } finally {
+      saving.value = false;
+    }
+  }
+</script>
+
+<template>
+  <form class="space-y-4 rounded-lg border p-4" @submit.prevent="save">
+    <h3 class="font-semibold">
+      {{ t(expense ? "ownership.edit_expense" : "ownership.add_expense") }}
+    </h3>
+    <fieldset :disabled="saving" class="grid gap-3 sm:grid-cols-2">
+      <label class="grid gap-1 text-sm"
+        >{{ t("ownership.expense_kind") }}
+        <select v-model="kind" class="min-h-10 rounded border bg-background px-2">
+          <option value="expense">{{ t("ownership.expense") }}</option>
+          <option value="credit">{{ t("ownership.credit") }}</option>
+        </select>
+      </label>
+      <label class="grid gap-1 text-sm"
+        >{{ t("ownership.category") }}
+        <select v-model="category" class="min-h-10 rounded border bg-background px-2">
+          <option v-for="option in categories" :key="option" :value="option">
+            {{ t(`ownership.categories.${option}`) }}
+          </option>
+        </select>
+      </label>
+      <label class="grid gap-1 text-sm"
+        >{{ t("ownership.description") }}<Input v-model="title" required maxlength="255"
+      /></label>
+      <label class="grid gap-1 text-sm"
+        >{{ t("ownership.date") }}<Input v-model="date" type="date" required :max="report.today"
+      /></label>
+      <label class="grid gap-1 text-sm"
+        >{{ t("ownership.amount")
+        }}<Input v-model="amount" inputmode="decimal" :placeholder="t('ownership.missing_amount')"
+      /></label>
+      <label class="grid gap-1 text-sm"
+        >{{ t("ownership.currency") }}
+        <select v-model="currency" class="min-h-10 rounded border bg-background px-2">
+          <option :value="report.currency.toLowerCase()">
+            {{ report.currency.toUpperCase() }}
+          </option>
+          <option
+            v-if="expense && foreign && !currencyChoices.some(item => item.code.toLowerCase() === currency)"
+            :value="currency"
+          >
+            {{ currency.toUpperCase() }}
+          </option>
+          <option
+            v-for="choice in currencyChoices.filter(item => item.code.toLowerCase() !== report.currency.toLowerCase())"
+            :key="choice.code"
+            :value="choice.code.toLowerCase()"
+          >
+            {{ choice.code.toUpperCase() }}
+          </option>
+        </select>
+      </label>
+      <p v-if="exponent > 8" class="text-sm text-muted-foreground sm:col-span-2">
+        {{ t("ownership.warnings.unsupported_currency_precision") }}
+      </p>
+      <template v-if="foreign">
+        <label class="grid gap-1 text-sm"
+          >{{
+            t("ownership.converted", {
+              currency: report.currency.toUpperCase(),
+            })
+          }}
+          <Input v-model="converted" inputmode="decimal" />
+        </label>
+        <label class="grid gap-1 text-sm"
+          >{{ t("ownership.conversion_source")
+          }}<Input v-model="conversionSource" maxlength="255" :required="converted !== ''"
+        /></label>
+      </template>
+      <label class="grid gap-1 text-sm sm:col-span-2"
+        >{{ t("ownership.notes") }}
+        <textarea v-model="notes" class="min-h-20 rounded border bg-background p-2" maxlength="2500" />
+      </label>
+      <details class="space-y-2 sm:col-span-2">
+        <summary class="cursor-pointer text-sm font-medium">
+          {{ t("ownership.expense_links") }}
+        </summary>
+        <label class="grid gap-1 text-sm"
+          >{{ t("ownership.receipt") }}
+          <select v-model="attachmentId" class="min-h-10 rounded border bg-background px-2">
+            <option value="">{{ t("ownership.none") }}</option>
+            <option v-for="file in attachments" :key="file.id" :value="file.id">
+              {{ file.title }}
+            </option>
+          </select>
+        </label>
+        <label v-if="kind === 'credit'" class="grid gap-1 text-sm"
+          >{{ t("ownership.credit_visit") }}
+          <select v-model="creditVisit" class="min-h-10 rounded border bg-background px-2">
+            <option value="">{{ t("ownership.none") }}</option>
+            <option
+              v-if="expense?.creditVisitId && !visits.some(visit => visit.id === expense?.creditVisitId)"
+              :value="expense.creditVisitId"
+            >
+              {{ expense.creditVisitId }}
+            </option>
+            <option v-for="visit in visits" :key="visit.id" :value="visit.id">
+              {{ visit.title }}
+            </option>
+          </select>
+        </label>
+        <ItemSelector
+          v-else
+          v-model:search="stockSearch"
+          :model-value="stockItem"
+          :label="t('ownership.stock_purchase')"
+          :items="results"
+          item-text="name"
+          item-value="id"
+          :trigger-search="findStock"
+          @update:model-value="stockItem = String($event ?? '')"
+        />
+      </details>
+    </fieldset>
+    <p v-if="error" role="alert" class="text-sm text-destructive">
+      {{ error }}
+    </p>
+    <div class="flex flex-wrap gap-2">
+      <Button type="submit" :disabled="saving">{{ t("global.save") }}</Button>
+      <Button type="button" variant="outline" @click="emit('close')">{{ t("global.cancel") }}</Button>
+      <Button v-if="expense" type="button" variant="destructive" :disabled="saving" @click="remove">{{
+        t("global.delete")
+      }}</Button>
+    </div>
+  </form>
+</template>

@@ -156,11 +156,7 @@ func (s ownershipScope) historicalCosts(ctx context.Context, db *ent.Client, led
 
 func (s ownershipScope) legacyCosts(ctx context.Context, db *ent.Client, ledger *garage.CostLedger, exponent int) error {
 	rows, err := db.MaintenanceEntry.Query().Where(maintenanceentry.HasEntityWith(s.items()), completedMaintenance(types.DateFromString(s.today).Time()),
-		func(sel *sql.Selector) {
-			visits := sql.Table(servicevisit.Table)
-			sel.Where(sql.NotExists(sql.Select(visits.C(servicevisit.FieldID)).From(visits).
-				Where(sql.ColumnsEQ(visits.C(servicevisit.FieldEntryID), sel.C(maintenanceentry.FieldID)))))
-		}).
+		withoutStructuredCostVisit).
 		Limit(ownershipSourceLimit + 1).All(ctx)
 	if err != nil {
 		return err
@@ -175,6 +171,12 @@ func (s ownershipScope) legacyCosts(ctx context.Context, db *ent.Client, ledger 
 			ItemID: row.EntityID, Date: day, DateTo: day, Title: row.Name, Portions: []garage.CostPortion{{Category: garage.CostLegacy, Amount: amount}}})
 	}
 	return nil
+}
+
+func withoutStructuredCostVisit(sel *sql.Selector) {
+	visits := sql.Table(servicevisit.Table)
+	sel.Where(sql.NotExists(sql.Select(visits.C(servicevisit.FieldID)).From(visits).
+		Where(sql.ColumnsEQ(visits.C(servicevisit.FieldEntryID), sel.C(maintenanceentry.FieldID)))))
 }
 
 func costAmount(amount *int64, currency string, exponent int) *garage.CostAmount {
