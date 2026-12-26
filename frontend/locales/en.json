@@ -2963,6 +2963,7 @@
       "preview_ready": "Review the fitment changes before recording them.",
       "schedule_review": "Review component applicability",
       "deadline_changed": "Service deadline changed",
+      "deadline_impact_unavailable": "This item exceeds the schedule limit. Deadline impact and booked work availability could not be checked.",
       "booking_review": "Booked work needs review",
       "sale_review": "Review these installed parts before selling this item. Record removals or transfers for the parts you plan to keep.",
       "sale_confirm": "Confirm that the sale includes {names}. If you plan to keep any of these parts, cancel and record their removal or transfer first.",

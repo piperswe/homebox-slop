@@ -2413,6 +2413,7 @@ export interface InstallationScheduleImpact {
   deadlines: InstallationDeadlineImpact[];
   itemId: string;
   itemName: string;
+  projectionLimited: boolean;
 }
 
 export interface InstallationView {

@@ -14382,6 +14382,9 @@ const docTemplate = `{
                 },
                 "itemName": {
                     "type": "string"
+                },
+                "projectionLimited": {
+                    "type": "boolean"
                 }
             }
         },

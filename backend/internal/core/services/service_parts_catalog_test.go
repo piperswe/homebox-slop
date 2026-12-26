@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -17,7 +18,8 @@ func TestGarageTransferScheduleImpact(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
-			verifyTransferScheduleImpact(t, f)
+			t.Run("projected schedules", func(t *testing.T) { verifyTransferScheduleImpact(t, f) })
+			t.Run("limited schedules", func(t *testing.T) { verifyLimitedTransferScheduleImpact(t, f) })
 		})
 	}
 }
@@ -115,6 +117,7 @@ func verifyTransferScheduleImpact(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	require.Len(t, preview.ScheduleImpact, 3)
 	for _, impact := range preview.ScheduleImpact {
+		require.False(t, impact.ProjectionLimited)
 		require.Len(t, impact.Appointments, 1)
 		booking := impact.Appointments[0]
 		require.True(t, booking.WasAvailable)
@@ -163,4 +166,67 @@ func verifyTransferScheduleImpact(t *testing.T, f garageFixture) {
 		_, err := f.repos.Entities.GetOneByGroup(sc, sc.GID, item)
 		require.Error(t, err)
 	}
+}
+
+func verifyLimitedTransferScheduleImpact(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, source := usageFixture(t, f)
+	g := f.svc.Garage
+	destination := newGaragePartItem(t, f, sc, "Destination with a limited schedule", 1)
+	part := newGaragePartItem(t, f, sc, "Transferred speaker", 1)
+	targets := appointmentScheduleFixture(t, f, sc, source.ID, false)
+	booking, err := g.SaveServiceAppointment(sc, source.ID, uuid.Nil, repo.ServiceAppointmentUpdate{
+		Name: "Booked oil service", ScheduledDate: appointmentDay, RequestKey: "limited-transfer-booking", Targets: targets,
+	}, usageTestNow)
+	require.NoError(t, err)
+	slot, err := g.SaveEquipmentRole(sc, source.ID, uuid.Nil, repo.EquipmentRoleUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "limited-transfer-slot"}, Component: "speaker", Name: "Speaker slot",
+	}, usageTestNow)
+	require.NoError(t, err)
+	fitted, err := g.ChangeInstallations(sc, repo.InstallationCommandInput{RequestKey: "limited-transfer-fit", Changes: []repo.InstallationChangeInput{
+		{Kind: garage.FitPart, PartID: part.ID, HostID: &source.ID, RoleID: &slot.ID, At: garage.UsagePoint{Date: appointmentEarlier, Order: 1}},
+	}}, false, usageTestNow)
+	require.NoError(t, err)
+	installed := fitted.Changes[0]
+
+	// Existing data can exceed the current context budget even without a booking or plan.
+	const legacyContextCount = 251
+	for _, host := range []repo.EntityOut{source, destination} {
+		contexts := make([]*ent.ScheduleContextCreate, 0, legacyContextCount)
+		for range legacyContextCount {
+			contexts = append(contexts, f.client.ScheduleContext.Create().SetEntityID(host.ID).SetKind("ride").
+				SetName("Legacy ride").SetDate(appointmentDay).SetTimeZone("UTC"))
+		}
+		require.NoError(t, f.client.ScheduleContext.CreateBulk(contexts...).Exec(sc))
+	}
+
+	transfer := repo.InstallationCommandInput{RequestKey: "limited-transfer", Changes: []repo.InstallationChangeInput{
+		{Kind: garage.TransferPart, PartID: part.ID, HostID: &destination.ID, InstallationID: &installed.ID,
+			ExpectedRevision: installed.Revision + 1, At: garage.UsagePoint{Date: appointmentDay, Order: 1}},
+	}}
+	_, err = g.ChangeInstallations(sc, transfer, true, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrInstallationConflict)
+	transfer.Changes[0].ExpectedRevision = installed.Revision
+	preview, err := g.ChangeInstallations(sc, transfer, true, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, preview.Changes, 2)
+	require.Len(t, preview.ScheduleImpact, 2)
+	for _, impact := range preview.ScheduleImpact {
+		require.True(t, impact.ProjectionLimited)
+		require.Empty(t, impact.Deadlines)
+		if impact.ItemID == destination.ID {
+			require.Empty(t, impact.Appointments)
+			continue
+		}
+		require.Equal(t, source.ID, impact.ItemID)
+		require.Equal(t, []repo.InstallationAppointmentImpact{{AppointmentID: booking.ID, TargetID: booking.Targets[0].ID,
+			Name: booking.Name, TargetName: booking.Targets[0].Name, Date: booking.ScheduledDate}}, impact.Appointments)
+	}
+	current, err := g.Installations(sc, part.ID, uuid.Nil, 10)
+	require.NoError(t, err)
+	require.Len(t, current.Installations, 1)
+	require.Equal(t, installed.ID, current.Installations[0].ID)
+	require.Equal(t, installed.Revision, current.Installations[0].Revision)
+	require.Equal(t, source.ID, current.Installations[0].HostID)
+	require.Nil(t, current.Installations[0].End)
 }

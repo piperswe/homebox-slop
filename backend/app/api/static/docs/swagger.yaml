@@ -4205,6 +4205,8 @@ definitions:
         type: string
       itemName:
         type: string
+      projectionLimited:
+        type: boolean
     type: object
   repo.InstallationView:
     properties:
