@@ -1,0 +1,47 @@
+backend/internal/data/repo/repo_wheel_service.go
+  s_99f8ac37aa17c2::t_33e521eac17eed 64-73,84-86,103-105
+backend/internal/core/services/service_wheel_conditions_test.go
+  s_99f8ac37aa17c2::t_bc2d9e1a36d1f4 25,81,190
+  s_99f8ac37aa17c2::t_f292f95d258b95 52-80,82-175
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_99f8ac37aa17c2::t_806b2bfa3e1db9 164-172,431-433
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_99f8ac37aa17c2::t_2b1cad4dd074d7 80-91,195-211,219-226
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_99f8ac37aa17c2::t_ca0664776de986 7,205-218,221-238,352-365
+docs/superpowers/plans/garage-m7-handoff.md
+  s_99f8ac37aa17c2::t_2b1cad4dd074d7 28-29,32
+backend/internal/core/services/service_wheels_test.go
+  s_99f8ac37aa17c2::t_4520f8512d06fe 42-95
+frontend/components/Garage/WheelMeasurements.vue
+  s_99f8ac37aa17c2::t_806b2bfa3e1db9 69-72
+frontend/components/Garage/MeterPanel.vue
+  s_99f8ac37aa17c2::t_806b2bfa3e1db9 89-93,124,203
+  s_99f8ac37aa17c2::t_2b1cad4dd074d7 204
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_99f8ac37aa17c2::t_ca0664776de986 539-573
+frontend/components/Garage/ServicePanel.vue
+  s_99f8ac37aa17c2::t_ca0664776de986 87-91,105,107-110,113,153,182-185,188,351-359,371-376,392-393,396-401,420,423
+backend/internal/data/repo/repo_wheel_installations.go
+  s_99f8ac37aa17c2::t_806b2bfa3e1db9 26
+backend/internal/data/repo/repo_schedule_actions.go
+  s_99f8ac37aa17c2::t_806b2bfa3e1db9 171-173
+backend/internal/data/repo/repo_schedule_status.go
+  s_99f8ac37aa17c2::t_806b2bfa3e1db9 185-192,221,245,287,306,321-322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "53de31318c3b9977ee524b201b522e542a1230af",
+  "prompts": {},
+  "sessions": {
+    "s_99f8ac37aa17c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ad-f64d-78d1-a725-062332c31a09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
