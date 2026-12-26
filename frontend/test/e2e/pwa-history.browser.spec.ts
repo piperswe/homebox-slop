@@ -20,7 +20,9 @@ async function signIn(page: Page) {
   await setSessionCookies(page, await response.json());
 }
 
-test("the installed app follows real navigation history, while browser tabs have no extra controls", async ({ page }) => {
+test("the installed app follows real navigation history, while browser tabs have no extra controls", async ({
+  page,
+}) => {
   await signIn(page);
   await page.goto("/home");
   const sidebar = page.getByRole("navigation", { name: "Main navigation" });
