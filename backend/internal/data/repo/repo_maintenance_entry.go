@@ -207,3 +207,24 @@ func (r *MaintenanceEntryRepository) Delete(ctx context.Context, gid uuid.UUID, 
 	}
 	return nil
 }
+
+// Complete sets only the completion date, conditional on ownership and an empty
+// date. A false result returns the date already recorded by another writer.
+func (r *MaintenanceEntryRepository) Complete(ctx context.Context, gid, id uuid.UUID, date types.Date) (types.Date, bool, error) {
+	owned := maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))
+	n, err := r.db.MaintenanceEntry.Update().Where(
+		maintenanceentry.ID(id), owned,
+		maintenanceentry.Or(maintenanceentry.DateIsNil(), maintenanceentry.DateEQ(time.Time{})),
+	).SetDate(date.Time()).Save(ctx)
+	if err != nil {
+		return types.Date{}, false, err
+	}
+	if n == 1 {
+		return date, true, nil
+	}
+	current, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.ID(id), owned).Only(ctx)
+	if err != nil {
+		return types.Date{}, false, err
+	}
+	return types.DateFromDBTime(current.Date), false, nil
+}
