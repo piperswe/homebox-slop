@@ -249,6 +249,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		// Garage schedules and derived status.
 		r.Get("/garage/upcoming-maintenance", chain.ToHandlerFunc(v1Ctrl.HandleUpcomingService(), userMW...))
+		r.Get("/garage/reminders", chain.ToHandlerFunc(v1Ctrl.HandleGarageReminderStatus(), userMW...))
 		r.Get("/entities/{id}/schedules", chain.ToHandlerFunc(v1Ctrl.HandleServiceSchedules(), userMW...))
 		r.Get("/entities/{id}/schedules/{planId}/rules/{ruleId}/revisions", chain.ToHandlerFunc(v1Ctrl.HandleScheduleRuleRevisions(), userMW...))
 		r.Post("/entities/{id}/schedules", chain.ToHandlerFunc(v1Ctrl.HandleCreateSchedulePlan(), userMW...))
@@ -267,6 +268,14 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Delete("/entities/{id}/schedules/conditions/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteScheduleCondition(), userMW...))
 		r.Post("/entities/{id}/schedules/decisions", chain.ToHandlerFunc(v1Ctrl.HandleApplyScheduleDecision(), userMW...))
 		r.Post("/entities/{id}/schedules/completions", chain.ToHandlerFunc(v1Ctrl.HandleLinkScheduleCompletion(), userMW...))
+
+		r.Get("/entities/{id}/appointments", chain.ToHandlerFunc(v1Ctrl.HandleServiceAppointments(), userMW...))
+		r.Post("/entities/{id}/appointments", chain.ToHandlerFunc(v1Ctrl.HandleCreateServiceAppointment(), userMW...))
+		r.Get("/entities/{id}/appointments/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleServiceAppointment(), userMW...))
+		r.Put("/entities/{id}/appointments/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateServiceAppointment(), userMW...))
+		r.Post("/entities/{id}/appointments/{recordId}/cancel", chain.ToHandlerFunc(v1Ctrl.HandleCancelServiceAppointment(), userMW...))
+		r.Post("/entities/{id}/appointments/{recordId}/complete", chain.ToHandlerFunc(v1Ctrl.HandleCompleteServiceAppointment(), userMW...))
+		r.Post("/entities/{id}/appointments/{recordId}/complete/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewServiceAppointmentCompletion(), userMW...))
 
 		// Structured Garage maintenance
 		r.Get("/garage/providers", chain.ToHandlerFunc(v1Ctrl.HandleServiceProviders(), userMW...))

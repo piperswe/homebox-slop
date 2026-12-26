@@ -26,6 +26,8 @@ type Tx struct {
 	AuthTokens *AuthTokensClient
 	// CatalogComponentObservation is the client for interacting with the CatalogComponentObservation builders.
 	CatalogComponentObservation *CatalogComponentObservationClient
+	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
+	CatalogObservationLine *CatalogObservationLineClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -46,10 +48,16 @@ type Tx struct {
 	GarageCommandReceipt *GarageCommandReceiptClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageDeadline is the client for interacting with the GarageDeadline builders.
+	GarageDeadline *GarageDeadlineClient
+	// GarageDelivery is the client for interacting with the GarageDelivery builders.
+	GarageDelivery *GarageDeliveryClient
 	// GarageExpense is the client for interacting with the GarageExpense builders.
 	GarageExpense *GarageExpenseClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
+	// GarageReminderRun is the client for interacting with the GarageReminderRun builders.
+	GarageReminderRun *GarageReminderRunClient
 	// GarageValuationPoint is the client for interacting with the GarageValuationPoint builders.
 	GarageValuationPoint *GarageValuationPointClient
 	// Group is the client for interacting with the Group builders.
@@ -92,6 +100,10 @@ type Tx struct {
 	ScheduleRuleLimit *ScheduleRuleLimitClient
 	// ScheduleRuleRevision is the client for interacting with the ScheduleRuleRevision builders.
 	ScheduleRuleRevision *ScheduleRuleRevisionClient
+	// ServiceAppointment is the client for interacting with the ServiceAppointment builders.
+	ServiceAppointment *ServiceAppointmentClient
+	// ServiceAppointmentTarget is the client for interacting with the ServiceAppointmentTarget builders.
+	ServiceAppointmentTarget *ServiceAppointmentTargetClient
 	// ServiceEvidence is the client for interacting with the ServiceEvidence builders.
 	ServiceEvidence *ServiceEvidenceClient
 	// ServiceInvoice is the client for interacting with the ServiceInvoice builders.
@@ -258,6 +270,7 @@ func (tx *Tx) init() {
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
 	tx.CatalogComponentObservation = NewCatalogComponentObservationClient(tx.config)
+	tx.CatalogObservationLine = NewCatalogObservationLineClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
 	tx.EntityField = NewEntityFieldClient(tx.config)
 	tx.EntityTemplate = NewEntityTemplateClient(tx.config)
@@ -268,8 +281,11 @@ func (tx *Tx) init() {
 	tx.FederatedToken = NewFederatedTokenClient(tx.config)
 	tx.GarageCommandReceipt = NewGarageCommandReceiptClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
+	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)
+	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
 	tx.GarageExpense = NewGarageExpenseClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
+	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)
 	tx.GarageValuationPoint = NewGarageValuationPointClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
@@ -291,6 +307,8 @@ func (tx *Tx) init() {
 	tx.ScheduleRule = NewScheduleRuleClient(tx.config)
 	tx.ScheduleRuleLimit = NewScheduleRuleLimitClient(tx.config)
 	tx.ScheduleRuleRevision = NewScheduleRuleRevisionClient(tx.config)
+	tx.ServiceAppointment = NewServiceAppointmentClient(tx.config)
+	tx.ServiceAppointmentTarget = NewServiceAppointmentTargetClient(tx.config)
 	tx.ServiceEvidence = NewServiceEvidenceClient(tx.config)
 	tx.ServiceInvoice = NewServiceInvoiceClient(tx.config)
 	tx.ServiceLine = NewServiceLineClient(tx.config)

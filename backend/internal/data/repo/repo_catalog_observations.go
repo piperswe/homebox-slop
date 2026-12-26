@@ -13,35 +13,40 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 const catalogReplacementEffect = "component_replaced"
 
 type CatalogObservationUpdate struct {
-	ObservedOn       string     `json:"observedOn"`
-	Make             string     `json:"make"`
-	Model            string     `json:"model"`
-	Confidence       string     `json:"confidence"`
-	Evidence         string     `json:"evidence"`
-	AccountedLineID  *uuid.UUID `json:"accountedLineId,omitempty" extensions:"x-nullable,x-omitempty"`
-	ExpectedRevision int        `json:"expectedRevision"`
-	RequestKey       string     `json:"requestKey"`
+	ObservedOn       string      `json:"observedOn"`
+	Make             string      `json:"make"`
+	Model            string      `json:"model"`
+	Confidence       string      `json:"confidence"`
+	Evidence         string      `json:"evidence"`
+	AccountedLineIDs []uuid.UUID `json:"accountedLineIds,omitempty" extensions:"x-nullable,x-omitempty"`
+	AccountedLineID  *uuid.UUID  `json:"accountedLineId,omitempty"  extensions:"x-nullable,x-omitempty"`
+	ExpectedRevision int         `json:"expectedRevision"`
+	RequestKey       string      `json:"requestKey"`
 }
 
 type CatalogObservationView struct {
-	ID              uuid.UUID  `json:"id"`
-	RoleID          uuid.UUID  `json:"roleId"`
-	Revision        int        `json:"revision"`
-	ObservedOn      string     `json:"observedOn"`
-	Make            string     `json:"make"`
-	Model           string     `json:"model"`
-	Confidence      string     `json:"confidence"`
-	Evidence        string     `json:"evidence"`
-	AccountedLineID *uuid.UUID `json:"accountedLineId,omitempty" extensions:"x-nullable,x-omitempty"`
-	ReconfirmLineID *uuid.UUID `json:"reconfirmLineId,omitempty" extensions:"x-nullable,x-omitempty"`
-	Current         bool       `json:"current"`
+	ID               uuid.UUID   `json:"id"`
+	RoleID           uuid.UUID   `json:"roleId"`
+	Revision         int         `json:"revision"`
+	ObservedOn       string      `json:"observedOn"`
+	Make             string      `json:"make"`
+	Model            string      `json:"model"`
+	Confidence       string      `json:"confidence"`
+	Evidence         string      `json:"evidence"`
+	AccountedLineID  *uuid.UUID  `json:"accountedLineId,omitempty" extensions:"x-nullable,x-omitempty"`
+	AccountedLineIDs []uuid.UUID `json:"accountedLineIds"`
+	ReconfirmLineIDs []uuid.UUID `json:"reconfirmLineIds"`
+	ReconfirmLineID  *uuid.UUID  `json:"reconfirmLineId,omitempty" extensions:"x-nullable,x-omitempty"`
+	Current          bool        `json:"current"`
 }
 
 type catalogReplacement struct {
@@ -82,7 +87,7 @@ func loadCatalogStatus(ctx context.Context, db *ent.Client, gid uuid.UUID, ids [
 		data.profiles[row.EntityID] = row
 	}
 	observations, err := db.CatalogComponentObservation.Query().Where(catalogcomponentobservation.HasRoleWith(equipmentrole.EntityIDIn(ids...))).
-		WithRole().Order(ent.Desc(catalogcomponentobservation.FieldRevision)).All(ctx)
+		WithRole().WithAccountedLines().Order(ent.Desc(catalogcomponentobservation.FieldRevision)).All(ctx)
 	if err != nil {
 		return data, err
 	}
@@ -103,7 +108,7 @@ func loadCatalogStatus(ctx context.Context, db *ent.Client, gid uuid.UUID, ids [
 		if err != nil {
 			return data, err
 		}
-		if itemID != uuid.Nil && replacement.completion.Verified {
+		if itemID != uuid.Nil {
 			data.replacements[itemID] = append(data.replacements[itemID], replacement)
 		}
 	}
@@ -112,6 +117,9 @@ func loadCatalogStatus(ctx context.Context, db *ent.Client, gid uuid.UUID, ids [
 
 func catalogReplacementFromLine(line *ent.ServiceLine) (uuid.UUID, catalogReplacement, error) {
 	itemID, completion := scheduleServiceEvidence(line)
+	if history := line.Edges.HistoricalEvent; history != nil && history.ReconciledVisitID != nil {
+		completion.Verified = false
+	}
 	definition, err := decodeServiceDefinition(line.Definition)
 	if err != nil {
 		return uuid.Nil, catalogReplacement{}, err
@@ -120,26 +128,72 @@ func catalogReplacementFromLine(line *ent.ServiceLine) (uuid.UUID, catalogReplac
 }
 
 func (r catalogReplacement) covers(role *ent.EquipmentRole) bool {
-	return r.completion.Verified && r.component == role.Component && r.completion.Target.Effect == catalogReplacementEffect &&
+	return r.component == role.Component && r.completion.Target.Effect == catalogReplacementEffect &&
 		(r.completion.Target.RoleID == uuid.Nil || r.completion.Target.RoleID == role.ID)
+}
+
+func (r catalogReplacement) supportsObservation(observedOn string) bool {
+	day := r.completion.At.Dates.Latest
+	return r.completion.Verified && day != "" && day <= observedOn
 }
 
 func (d catalogStatusData) observationView(row *ent.CatalogComponentObservation) CatalogObservationView {
 	view := CatalogObservationView{ID: row.ID, RoleID: row.RoleID, Revision: row.Revision, ObservedOn: row.ObservedOn, Make: row.Make, Model: row.Model,
 		Confidence: row.Confidence, Evidence: row.Evidence, AccountedLineID: row.AccountedLineID, Current: row.Confidence == "observed" && !row.Edges.Role.Retired}
+	accounted := make(map[uuid.UUID]bool)
+	for _, id := range catalogAccountedLineIDs(row) {
+		accounted[id] = false
+	}
+	view.AccountedLineIDs = sortedCatalogLineIDs(accounted)
+	view.ReconfirmLineIDs = []uuid.UUID{}
 	for _, replacement := range d.replacements[row.Edges.Role.EntityID] {
-		if !replacement.covers(row.Edges.Role) || replacement.completion.ID == optionalScheduleID(row.AccountedLineID) {
+		if !replacement.covers(row.Edges.Role) {
 			continue
 		}
-		if day := replacement.completion.At.Dates.Latest; day == "" || day >= row.ObservedOn {
-			view.Current = false
-			if view.ReconfirmLineID == nil || replacement.completion.ID.String() < view.ReconfirmLineID.String() {
-				id := replacement.completion.ID
-				view.ReconfirmLineID = &id
+		id := replacement.completion.ID
+		if _, linked := accounted[id]; linked {
+			accounted[id] = replacement.supportsObservation(row.ObservedOn)
+		}
+		if day := replacement.completion.At.Dates.Latest; replacement.completion.Verified && (day == "" || day >= row.ObservedOn) {
+			view.Current = view.Current && accounted[id]
+			if day != "" {
+				view.ReconfirmLineIDs = append(view.ReconfirmLineIDs, id)
 			}
 		}
 	}
+	for _, valid := range accounted {
+		view.Current = view.Current && valid
+	}
+	if view.Current {
+		view.ReconfirmLineIDs = view.ReconfirmLineIDs[:0]
+	}
+	slices.SortFunc(view.ReconfirmLineIDs, compareCatalogLineIDs)
+	if len(view.ReconfirmLineIDs) > 0 {
+		view.ReconfirmLineID = &view.ReconfirmLineIDs[0]
+	}
 	return view
+}
+
+func catalogAccountedLineIDs(row *ent.CatalogComponentObservation) []uuid.UUID {
+	ids := make([]uuid.UUID, 0, len(row.Edges.AccountedLines)+1)
+	if row.AccountedLineID != nil {
+		ids = append(ids, *row.AccountedLineID)
+	}
+	for _, link := range row.Edges.AccountedLines {
+		ids = append(ids, link.LineID)
+	}
+	return ids
+}
+
+func compareCatalogLineIDs(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) }
+
+func sortedCatalogLineIDs(values map[uuid.UUID]bool) []uuid.UUID {
+	ids := make([]uuid.UUID, 0, len(values))
+	for id := range values {
+		ids = append(ids, id)
+	}
+	slices.SortFunc(ids, compareCatalogLineIDs)
+	return ids
 }
 
 func (r *GarageRepository) SaveCatalogObservation(ctx context.Context, tx *ent.Tx, gid, itemID, roleID uuid.UUID, in CatalogObservationUpdate, now time.Time) (uuid.UUID, error) {
@@ -175,11 +229,29 @@ func (r *GarageRepository) SaveCatalogObservation(ctx context.Context, tx *ent.T
 	if err := validateCatalogReplacement(ctx, tx.Client(), gid, role, in.AccountedLineID, in.ObservedOn); err != nil {
 		return uuid.Nil, err
 	}
+	seen := map[uuid.UUID]bool{}
+	for _, id := range in.AccountedLineIDs {
+		if id == uuid.Nil || seen[id] {
+			return uuid.Nil, fmt.Errorf("%w: choose distinct confirmed replacements", catalog.ErrInput)
+		}
+		seen[id] = true
+		if err := validateCatalogReplacement(ctx, tx.Client(), gid, role, &id, in.ObservedOn); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	row, err := tx.CatalogComponentObservation.Create().SetRoleID(roleID).SetNillableAccountedLineID(in.AccountedLineID).
 		SetRevision(revision + 1).SetObservedOn(in.ObservedOn).SetMake(in.Make).SetModel(in.Model).SetConfidence(in.Confidence).SetEvidence(in.Evidence).
 		SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 	if err != nil {
 		return uuid.Nil, err
+	}
+	for _, id := range in.AccountedLineIDs {
+		if id == optionalScheduleID(in.AccountedLineID) {
+			continue
+		}
+		if err := tx.CatalogObservationLine.Create().SetObservationID(row.ID).SetLineID(id).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	return row.ID, nil
 }
@@ -187,27 +259,47 @@ func (r *GarageRepository) SaveCatalogObservation(ctx context.Context, tx *ent.T
 func validateCatalogObservation(in CatalogObservationUpdate, today string) error {
 	day, err := time.Parse(time.DateOnly, in.ObservedOn)
 	known := in.Confidence != "unknown"
+	lineCount := len(in.AccountedLineIDs)
+	if in.AccountedLineID != nil && !slices.Contains(in.AccountedLineIDs, *in.AccountedLineID) {
+		lineCount++
+	}
 	if err != nil || day.Year() < 1800 || in.ObservedOn > today || !slices.Contains([]string{"observed", "reported", "unknown"}, in.Confidence) ||
 		!garage.ServiceText(in.Make, 100, known) || !garage.ServiceText(in.Model, 160, known) || !garage.ServiceText(in.Evidence, 500, false) ||
-		(in.AccountedLineID != nil && in.Confidence != "observed") {
+		lineCount > 50 || (lineCount > 0 && in.Confidence != "observed") {
 		return fmt.Errorf("%w: provide the observation date, model and confidence", catalog.ErrInput)
 	}
 	return nil
+}
+
+// catalogAccountedReplacement checks only ownership and the stable service effect.
+// The observation remains valid archive data even if a visit is later corrected.
+func catalogAccountedReplacement(ctx context.Context, db *ent.Client, gid uuid.UUID, role *ent.EquipmentRole, lineID uuid.UUID) (catalogReplacement, error) {
+	line, err := db.ServiceLine.Query().Where(serviceline.ID(lineID), serviceline.Or(
+		serviceline.HasVisitWith(servicevisit.GroupID(gid), servicevisit.EntityID(role.EntityID)),
+		serviceline.HasHistoricalEventWith(historicalevent.GroupID(gid), historicalevent.EntityID(role.EntityID)),
+	)).WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).WithHistoricalEvent().Only(ctx)
+	if err != nil {
+		return catalogReplacement{}, err
+	}
+	_, replacement, err := catalogReplacementFromLine(line)
+	if err != nil {
+		return catalogReplacement{}, err
+	}
+	if !replacement.covers(role) {
+		return catalogReplacement{}, fmt.Errorf("%w: choose a replacement of this assembly", catalog.ErrInput)
+	}
+	return replacement, nil
 }
 
 func validateCatalogReplacement(ctx context.Context, db *ent.Client, gid uuid.UUID, role *ent.EquipmentRole, lineID *uuid.UUID, observedOn string) error {
 	if lineID == nil {
 		return nil
 	}
-	line, err := scheduleServiceLines(db, gid, role.EntityID).Where(serviceline.ID(*lineID)).Only(ctx)
+	replacement, err := catalogAccountedReplacement(ctx, db, gid, role, *lineID)
 	if err != nil {
 		return err
 	}
-	_, replacement, err := catalogReplacementFromLine(line)
-	if err != nil {
-		return err
-	}
-	if !replacement.covers(role) || replacement.completion.At.Dates.Latest == "" || replacement.completion.At.Dates.Latest > observedOn {
+	if !replacement.supportsObservation(observedOn) {
 		return fmt.Errorf("%w: choose a verified replacement of this assembly on or before the observation", catalog.ErrInput)
 	}
 	return nil

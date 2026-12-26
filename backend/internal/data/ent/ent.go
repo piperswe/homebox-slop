@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -29,8 +30,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
@@ -52,6 +56,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulelimit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
@@ -133,6 +139,7 @@ func checkColumn(t, c string) error {
 			authroles.Table:                   authroles.ValidColumn,
 			authtokens.Table:                  authtokens.ValidColumn,
 			catalogcomponentobservation.Table: catalogcomponentobservation.ValidColumn,
+			catalogobservationline.Table:      catalogobservationline.ValidColumn,
 			entity.Table:                      entity.ValidColumn,
 			entityfield.Table:                 entityfield.ValidColumn,
 			entitytemplate.Table:              entitytemplate.ValidColumn,
@@ -143,8 +150,11 @@ func checkColumn(t, c string) error {
 			federatedtoken.Table:              federatedtoken.ValidColumn,
 			garagecommandreceipt.Table:        garagecommandreceipt.ValidColumn,
 			garagecorrection.Table:            garagecorrection.ValidColumn,
+			garagedeadline.Table:              garagedeadline.ValidColumn,
+			garagedelivery.Table:              garagedelivery.ValidColumn,
 			garageexpense.Table:               garageexpense.ValidColumn,
 			garageprovider.Table:              garageprovider.ValidColumn,
+			garagereminderrun.Table:           garagereminderrun.ValidColumn,
 			garagevaluationpoint.Table:        garagevaluationpoint.ValidColumn,
 			group.Table:                       group.ValidColumn,
 			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
@@ -166,6 +176,8 @@ func checkColumn(t, c string) error {
 			schedulerule.Table:                schedulerule.ValidColumn,
 			schedulerulelimit.Table:           schedulerulelimit.ValidColumn,
 			schedulerulerevision.Table:        schedulerulerevision.ValidColumn,
+			serviceappointment.Table:          serviceappointment.ValidColumn,
+			serviceappointmenttarget.Table:    serviceappointmenttarget.ValidColumn,
 			serviceevidence.Table:             serviceevidence.ValidColumn,
 			serviceinvoice.Table:              serviceinvoice.ValidColumn,
 			serviceline.Table:                 serviceline.ValidColumn,

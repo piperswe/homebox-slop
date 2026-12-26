@@ -11,6 +11,7 @@
     ItemAttachment,
     MaintenanceEntryWithDetails,
     MeterSummary,
+    ServiceAppointmentView,
     ServiceHistoryPage,
     ServiceInvoiceView,
     ServiceOperation,
@@ -19,9 +20,16 @@
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
 
-  const props = withDefaults(defineProps<{ itemId?: string; maintenance?: boolean; showHistory?: boolean }>(), {
-    showHistory: true,
-  });
+  const props = withDefaults(
+    defineProps<{
+      itemId?: string;
+      maintenance?: boolean;
+      showHistory?: boolean;
+    }>(),
+    {
+      showHistory: true,
+    }
+  );
   const emit = defineEmits<{ changed: [] }>();
   const { t, te } = useI18n();
   const api = useUserApi();
@@ -41,6 +49,7 @@
   const editHistory = ref<HistoricalService>();
   const editInvoice = ref<ServiceInvoiceView>();
   const legacyEntry = ref<MaintenanceEntryWithDetails>();
+  const editAppointment = ref<ServiceAppointmentView>();
   const reconcile = ref<HistoricalService>();
   const readDetails = ref<ServiceVisit | HistoricalService>();
   const exactDate = ref("");
@@ -81,6 +90,7 @@
     editHistory.value = undefined;
     editInvoice.value = undefined;
     legacyEntry.value = undefined;
+    editAppointment.value = undefined;
     reconcile.value = undefined;
     readDetails.value = undefined;
   }
@@ -122,11 +132,18 @@
           historical: [...previous.historical, ...result.data.historical],
         }
       : result.data;
-    const requested = props.itemId && typeof route.query.visit === "string" ? route.query.visit : "";
-    if (requested && confirmedQuery.value !== requested) {
-      confirmedQuery.value = requested;
-      await openVisit(requested);
-    }
+    await openRequestedRecord();
+  }
+
+  async function openRequestedRecord() {
+    if (!props.itemId || !history.value) return;
+    const appointment = typeof route.query.appointment === "string" ? route.query.appointment : "";
+    const visit = typeof route.query.visit === "string" ? route.query.visit : "";
+    const requested = appointment ? `appointment/${appointment}` : visit ? `visit/${visit}` : "";
+    if (!requested || confirmedQuery.value === requested) return;
+    confirmedQuery.value = requested;
+    if (appointment) await openAppointment(appointment);
+    else await openVisit(visit);
   }
 
   watch(
@@ -138,6 +155,7 @@
     { immediate: true, flush: "sync" }
   );
   onScopeDispose(() => controller?.abort());
+  watch([() => route.query.appointment, () => route.query.visit], () => void openRequestedRecord());
   onPageRefresh(async () => {
     if (!mode.value && !reconcile.value) return load();
   });
@@ -243,6 +261,32 @@
     }
   }
 
+  async function openAppointment(id: string) {
+    close();
+    const groupId = tenant.value;
+    const user = session.value;
+    const itemId = props.itemId;
+    if (!groupId || !user || !itemId || readOnly.value) return;
+    const sameContext = () =>
+      tenant.value === groupId && session.value === user && props.itemId === itemId && !readOnly.value;
+    const result = await api.garage.serviceAppointment(groupId, itemId, id);
+    if (!sameContext()) return;
+    if (result.error) {
+      error.value = t("garage.appointments.load_error");
+    } else if (result.data.visitId) {
+      await openVisit(result.data.visitId);
+    } else if (
+      result.data.state !== "pending" ||
+      !canWrite.value ||
+      history.value?.lifecycle !== GarageLifecycle.Active
+    ) {
+      error.value = t("garage.appointments.unavailable");
+    } else if ((await prepare()) && sameContext()) {
+      editAppointment.value = result.data;
+      mode.value = "visit";
+    }
+  }
+
   async function openHistory(id: string, redate = false) {
     if (!canWrite.value) return openReadOnly(id, false);
     close();
@@ -326,11 +370,16 @@
   }
 
   function changed() {
+    if (editAppointment.value) {
+      close();
+      void runPageRefresh();
+      return;
+    }
     emit("changed");
     void load();
   }
 
-  defineExpose({ enrich, openVisit });
+  defineExpose({ enrich, openVisit, openAppointment });
 </script>
 
 <template>
@@ -423,6 +472,7 @@
           :history="editHistory"
           :visit="editVisit"
           :legacy="legacyEntry"
+          :appointment="editAppointment"
           @close="close"
           @saved="changed"
         />

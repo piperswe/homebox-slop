@@ -13,6 +13,7 @@ const (
 	schedulePayload   = "settings"
 	schedulePlanArg   = "planId"
 	scheduleRecordArg = "recordId"
+	scheduleMeterID   = "meterId"
 )
 
 func serviceScheduleTools(env *Env) []ToolDef {
@@ -179,13 +180,13 @@ func scheduleRuleSchema() map[string]any {
 		"conditionSignal": propStr("Observation key"), "conditionComparison": propStr("reported_due, at_or_above or at_or_below"),
 		"conditionThreshold": propStr("Exact decimal condition threshold"), "conditionUnit": propStr("Measurement unit"),
 		"taskDays": propInt("Preparation lead or allowed completion days", intPtr(0), nil), "ridingOnly": propBool("Suppress prompts during storage"),
-		"limits": map[string]any{"type": "array", "items": scheduleLimitSchema(), "maxItems": 4},
+		"limits": map[string]any{"type": schemaTypeArray, "items": scheduleLimitSchema(), "maxItems": 4},
 	}, "name", "target", "operationRevision", "mode")
 }
 
 func scheduleLimitSchema() map[string]any {
 	return schemaObj(map[string]any{
-		"variant": propStr("initial, subsequent, severe_initial or severe_subsequent"), "meterId": propSafeID("Meter UUID when usage applies"),
+		"variant": propStr("initial, subsequent, severe_initial or severe_subsequent"), scheduleMeterID: propSafeID("Meter UUID when usage applies"),
 		"baselineReadingId": propSafeID("Exact reading UUID for a confirmed starting baseline"), "baselineLifetime": propStr("Verified lifetime baseline in the selected unit"),
 		"dimension": propStr("Meter dimension returned by meters_list"), "months": propInt("Calendar months", intPtr(0), intPtr(1200)),
 		"days": propInt("Calendar days", intPtr(0), intPtr(36600)), "leadDays": propInt("Calendar days for due soon", intPtr(0), nil),
@@ -230,8 +231,11 @@ func scheduleDecisionSchema() map[string]any {
 	return scheduleWriteSchema(map[string]any{
 		"occurrence": scheduleOccurrenceSchema(), "kind": propStr("snooze, skip, or clear"), "reason": propStr("Why work was deferred; required for skip"),
 		"untilDate": propStr("Local date to resume prompts"), "untilUsage": schemaObj(map[string]any{
-			"meterId": propSafeID("Meter UUID"), "quantity": propStr("Normalized observed total to resume prompts"),
+			scheduleMeterID: propSafeID("Meter UUID"), "quantity": propStr("Normalized observed total to resume prompts"),
 			"continuity": propInt("Confirmed meter run", intPtr(0), nil),
 		}, "meterId", "quantity", "continuity"),
+		"untilReading": schemaObj(map[string]any{
+			scheduleMeterID: propSafeID("Meter UUID"), "quantity": propStr("Accumulated usage total"), "unit": propStr("Meter unit for the quantity"),
+		}, "meterId", "quantity", "unit"),
 	}, "occurrence", "kind")
 }

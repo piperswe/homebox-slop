@@ -6,6 +6,7 @@
     decimalAmount,
     historicalBounds,
     minorUnits,
+    newServiceLineDraft,
     serviceLineDrafts,
     serviceLinePayloads,
     serviceLinePriceFields,
@@ -16,12 +17,15 @@
     ItemAttachment,
     MaintenanceEntryWithDetails,
     MeterSummary,
+    ServiceAppointmentView,
+    ServiceAppointmentWorkView,
     ServiceOperation,
     ServiceProvider,
     ServiceRole,
     ServiceVisit,
     VisitReading,
   } from "~/lib/api/types/data-contracts";
+  import { wholeItemRole } from "~/lib/garage-schedules";
 
   const props = defineProps<{
     itemId: string;
@@ -38,6 +42,7 @@
     history?: HistoricalService;
     visit?: ServiceVisit;
     legacy?: MaintenanceEntryWithDetails;
+    appointment?: ServiceAppointmentView;
     historical: boolean;
   }>();
   const emit = defineEmits<{ close: []; saved: [] }>();
@@ -50,9 +55,9 @@
     () => !!owner && owner === session.value && tenant.value === props.groupId && !readOnly.value
   );
   const existing = props.history ?? props.visit;
-  const detailed = ref(props.historical || !!existing?.lines.length);
-  const title = ref(existing?.title ?? props.legacy?.name ?? "");
-  const notes = ref(existing?.notes ?? props.legacy?.description ?? "");
+  const detailed = ref(props.historical || !!props.appointment || !!existing?.lines.length);
+  const title = ref(existing?.title ?? props.appointment?.name ?? props.legacy?.name ?? "");
+  const notes = ref(existing?.notes ?? props.appointment?.notes ?? props.legacy?.description ?? "");
   const date = ref(props.visit?.date ? String(props.visit.date) : String(props.legacy?.completedDate || props.today));
   const providerId = ref(existing?.providerId ?? "");
   const invoiceNumber = ref(props.visit?.invoiceNumber ?? "");
@@ -83,6 +88,16 @@
   const busy = ref(false);
   const preview = ref<ServiceVisit>();
   const key = ref(crypto.randomUUID());
+  const appointmentSelection = ref<Record<string, string>>({});
+  const appointmentTargets = computed(
+    () => props.appointment?.targets.filter(target => target.outcome === "pending") ?? []
+  );
+  const heading = ref<HTMLElement>();
+  const headingId = useId();
+
+  onMounted(() => {
+    if (props.appointment) heading.value?.focus();
+  });
 
   const lines = ref(serviceLineDrafts(existing?.lines, existing?.currencyExponent ?? props.exponent));
   const priceExponent = existing?.totalMinor != null ? existing.currencyExponent : props.exponent;
@@ -91,6 +106,47 @@
   const dateType = computed(() =>
     precision.value === "year" ? "text" : precision.value === "month" ? "month" : "date"
   );
+
+  function matchingLines(target: ServiceAppointmentWorkView) {
+    return lines.value.filter(
+      line =>
+        line.definition?.key === target.target.operation &&
+        line.definition.effect === target.target.effect &&
+        (line.roleId || wholeItemRole) === target.target.roleId
+    );
+  }
+
+  function bookedOperation(target: ServiceAppointmentWorkView) {
+    return props.operations.find(
+      operation =>
+        !operation.retired && operation.key === target.target.operation && operation.effect === target.target.effect
+    );
+  }
+
+  function addBookedLine(target: ServiceAppointmentWorkView) {
+    const operation = bookedOperation(target);
+    if (!operation || !current.value || busy.value) return;
+    const role = props.roles.find(role => role.id === target.target.roleId);
+    const line = newServiceLineDraft(operation, role?.id);
+    lines.value.push(line);
+    appointmentSelection.value[target.id] = line.id;
+  }
+
+  function selectedTargets() {
+    return appointmentTargets.value.flatMap(target => {
+      const id = appointmentSelection.value[target.id];
+      if (!id) return [];
+      const line = matchingLines(target).find(candidate => candidate.id === id);
+      if (!line || !target.available) throw new Error(t("garage.appointments.selection_changed"));
+      return [
+        {
+          targetId: target.id,
+          lineIndex: lines.value.findIndex(candidate => candidate.id === id),
+          expectedLink: target.expectedLink,
+        },
+      ];
+    });
+  }
 
   async function changeCostKind(select: HTMLSelectElement) {
     const next = select.value;
@@ -159,30 +215,38 @@
         lines: serviceLinePayloads(lines.value, priceExponent, t("service_log.operation_required")),
         evidence: evidence.value,
       };
-      const result = props.historical
-        ? await api.garage.saveHistoricalService(props.groupId, props.itemId, props.history?.id, {
-            ...common,
-            precision: precision.value,
-            ...historicalBounds(precision.value, historicalDate.value, historicalEnd.value),
-            confidence: confidence.value,
-            provenance: provenance.value,
-            reportedReading: reportedReading.value,
-            readingUnit: reportedReading.value ? readingUnit.value : "",
-          })
-        : await api.garage.saveServiceVisit(
+      const visit = {
+        ...common,
+        date: date.value,
+        legacyEntryId: props.legacy?.id,
+        confirmLegacyDate: confirmLegacyDate.value,
+        invoiceNumber: invoiceNumber.value,
+        reading: readingPayload(),
+      };
+      const result = props.appointment
+        ? await api.garage.completeServiceAppointment(
             props.groupId,
             props.itemId,
-            props.visit?.id,
+            props.appointment.id,
             {
-              ...common,
-              date: date.value,
-              legacyEntryId: props.legacy?.id,
-              confirmLegacyDate: confirmLegacyDate.value,
-              invoiceNumber: invoiceNumber.value,
-              reading: readingPayload(),
+              expectedRevision: props.appointment.revision,
+              requestKey: key.value,
+              performed: selectedTargets(),
+              visit,
             },
             check
-          );
+          )
+        : props.historical
+          ? await api.garage.saveHistoricalService(props.groupId, props.itemId, props.history?.id, {
+              ...common,
+              precision: precision.value,
+              ...historicalBounds(precision.value, historicalDate.value, historicalEnd.value),
+              confidence: confidence.value,
+              provenance: provenance.value,
+              reportedReading: reportedReading.value,
+              readingUnit: reportedReading.value ? readingUnit.value : "",
+            })
+          : await api.garage.saveServiceVisit(props.groupId, props.itemId, props.visit?.id, visit, check);
       if (!current.value) return;
       if (result.error) {
         error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
@@ -223,6 +287,7 @@
       reportedReading,
       readingUnit,
       confirmLegacyDate,
+      appointmentSelection,
     ],
     () => {
       preview.value = undefined;
@@ -233,10 +298,14 @@
 </script>
 
 <template>
-  <form class="space-y-4 rounded-lg border p-4" @submit.prevent="submit()">
+  <form class="space-y-4 rounded-lg border p-4" :aria-labelledby="headingId" @submit.prevent="submit()">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h3 class="text-base font-semibold">{{ t(historical ? "service_log.historical" : "service_log.visit") }}</h3>
-      <Button type="button" size="sm" variant="outline" @click="detailed = !detailed">
+      <h3 :id="headingId" ref="heading" tabindex="-1" class="text-base font-semibold">
+        {{
+          t(appointment ? "garage.appointments.complete" : historical ? "service_log.historical" : "service_log.visit")
+        }}
+      </h3>
+      <Button v-if="!appointment" type="button" size="sm" variant="outline" @click="detailed = !detailed">
         {{ t(detailed ? "service_log.quick" : "service_log.detailed") }}
       </Button>
     </div>
@@ -435,6 +504,48 @@
             ><input v-model="preserveReading" type="checkbox" />{{ t("service_log.keep_reading") }}</label
           >
         </div>
+        <fieldset v-if="appointment" class="space-y-3 rounded-md border p-3">
+          <legend class="px-1 font-medium">
+            {{ t("garage.appointments.performed") }}
+          </legend>
+          <p class="text-sm text-muted-foreground">
+            {{ t("garage.appointments.remainder") }}
+          </p>
+          <div v-for="target in appointmentTargets" :key="target.id" class="flex flex-wrap items-end gap-2">
+            <label class="grid min-w-0 flex-1 gap-1 text-sm">
+              {{
+                [target.name, roles.find(role => role.id === target.target.roleId)?.name].filter(Boolean).join(" · ")
+              }}
+              <select
+                v-model="appointmentSelection[target.id]"
+                :disabled="!target.available"
+                class="min-w-0 rounded-md border bg-background px-3 py-2"
+              >
+                <option value="">
+                  {{
+                    t(target.available ? "garage.appointments.unperformed" : "garage.appointments.outcomes.unavailable")
+                  }}
+                </option>
+                <option v-for="line in matchingLines(target)" :key="line.id" :value="line.id">
+                  {{
+                    t("garage.appointments.actual_line", {
+                      number: lines.indexOf(line) + 1,
+                      name: line.definition?.label,
+                    })
+                  }}
+                </option>
+              </select>
+            </label>
+            <Button
+              v-if="target.available && !matchingLines(target).length && bookedOperation(target)"
+              type="button"
+              size="sm"
+              variant="outline"
+              @click="addBookedLine(target)"
+              >{{ t("garage.appointments.add_performed") }}</Button
+            >
+          </div>
+        </fieldset>
         <ServiceOperationEditor
           v-model="lines"
           :group-id="groupId"

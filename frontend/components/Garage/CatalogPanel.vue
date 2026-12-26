@@ -3,7 +3,8 @@
   import { Input } from "~/components/ui/input";
   import CatalogRuleEditor from "~/components/Garage/CatalogRuleEditor.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
-  import { catalogLimitLabel, catalogSelection } from "~/lib/garage-catalog";
+  import { catalogLimitLabel, catalogSelection, normalizedCatalogLabel } from "~/lib/garage-catalog";
+  import { wholeItemRole } from "~/lib/garage-schedules";
   import {
     GarageServicePlanBasis,
     type CatalogAdoptionInput,
@@ -11,14 +12,23 @@
     type CatalogIdentityPage,
     type CatalogMatchResult,
     type CatalogObservationUpdate,
-    type CatalogRule,
+    type CatalogMatch,
     type CatalogSelection,
     type MeterSummary,
+    type ScheduleRuleView,
     type ServiceOperation,
     type ServiceRole,
     type ServiceScheduleSnapshot,
   } from "~/lib/api/types/data-contracts";
   import { useI18n } from "vue-i18n";
+
+  interface PositionedMatch extends CatalogMatch {
+    key: string;
+    position?: ServiceRole;
+    saved?: ScheduleRuleView;
+    reconfirm: boolean;
+    applied: boolean;
+  }
 
   const props = defineProps<{
     itemId: string;
@@ -52,6 +62,7 @@
   const identitySearch = ref("");
   const identityPage = shallowRef<CatalogIdentityPage>();
   let scope = new AbortController();
+  let evidenceRevision = 0;
 
   const plans = computed(() =>
     props.data.plans.filter(
@@ -136,6 +147,14 @@
     },
     { deep: true, flush: "sync" }
   );
+  watch(
+    [() => props.data, () => props.meters, () => props.roles],
+    () => {
+      evidenceRevision++;
+      reviewed.value = undefined;
+    },
+    { flush: "sync" }
+  );
   onScopeDispose(() => scope.abort());
 
   async function run<T>(action: (groupId: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>) {
@@ -170,23 +189,81 @@
     reviewed.value = undefined;
   }
 
-  function previous(rule: CatalogRule) {
-    return previousRules.value.find(saved => saved.catalogSource?.rule.key === rule.key);
+  function needsReview(ruleId: string) {
+    return props.data.statuses.some(status => status.ruleId === ruleId && status.applicabilityReview);
   }
-  function applied(rule: CatalogRule) {
-    return (previous(rule)?.catalogSource?.rule.revision ?? 0) >= rule.revision;
+  const positionedMatches = computed((): PositionedMatch[] =>
+    (result.value?.matches ?? []).flatMap(match => {
+      const operation = operationByKey.value[match.rule.operation];
+      const component = match.rule.applies.component;
+      const roles = props.roles.filter(
+        role =>
+          !role.retired &&
+          role.component === operation?.component &&
+          (!role.position || !operation?.positions?.length || operation.positions.includes(role.position)) &&
+          (!component || component.positions.includes(role.position ?? ""))
+      );
+      const targets = component && roles.length ? roles : [undefined, ...roles];
+      return targets.map(position => {
+        const targetId = position?.id ?? wholeItemRole;
+        const saved = previousRules.value.find(
+          rule => rule.catalogSource?.rule.key === match.rule.key && rule.target.roleId === targetId
+        );
+        const reconfirm = !!saved && needsReview(saved.id);
+        const missing = [...match.missing];
+        if (component && !position) missing.push("taskPosition");
+        if (component && position && !missing.includes("installedComponent")) {
+          const choices = result.value?.observations ?? [];
+          const applicable = choices.some(
+            observation =>
+              observation.current &&
+              normalizedCatalogLabel(observation.make) === normalizedCatalogLabel(component.make) &&
+              normalizedCatalogLabel(observation.model) === normalizedCatalogLabel(component.model) &&
+              props.roles.some(
+                role =>
+                  role.id === observation.roleId &&
+                  role.component === component.assembly &&
+                  role.position === position.position
+              )
+          );
+          if (!applicable) missing.push("installedComponent");
+        }
+        return {
+          ...match,
+          missing,
+          position,
+          saved,
+          reconfirm,
+          key: `${match.rule.key}/${targetId}`,
+          applied:
+            !!saved && !saved.retired && !reconfirm && (saved.catalogSource?.rule.revision ?? 0) >= match.rule.revision,
+        };
+      });
+    })
+  );
+  function toggleCatalog() {
+    open.value = !open.value;
+    if (!open.value) return;
+    const review = props.data.statuses.find(status => status.applicabilityReview);
+    const relevant = props.data.plans.find(candidate => candidate.id === review?.planId);
+    if (relevant?.basis === GarageServicePlanBasis.ServicePlanManufacturer) {
+      duty.value = relevant.severeDuty ? "severe" : "normal";
+      planId.value = relevant.id;
+    }
+    void find();
   }
-  function choose(rule: CatalogRule, checked: boolean) {
-    if (checked) drafts.value[rule.key] = catalogSelection(rule, previous(rule));
-    else drafts.value = Object.fromEntries(Object.entries(drafts.value).filter(([key]) => key !== rule.key));
+  function choose(match: PositionedMatch, checked: boolean) {
+    if (checked) drafts.value[match.key] = { ...catalogSelection(match.rule, match.saved), roleId: match.position?.id };
+    else drafts.value = Object.fromEntries(Object.entries(drafts.value).filter(([key]) => key !== match.key));
     reviewed.value = undefined;
   }
 
   async function preview() {
     if (!props.canWrite || !matchIsCurrent.value) return;
     const payload: CatalogAdoptionInput = JSON.parse(JSON.stringify(input.value));
+    const revision = evidenceRevision;
     const value = await run((groupId, signal) => api.garage.previewCatalog(groupId, props.itemId, payload, signal));
-    if (value)
+    if (value && evidenceRevision === revision)
       reviewed.value = {
         input: { ...payload, requestKey: crypto.randomUUID() },
         result: value,
@@ -217,7 +294,7 @@
           observedOn: props.data.today,
           confidence: "observed",
           evidence: "",
-          accountedLineId: current?.reconfirmLineId,
+          accountedLineIds: current?.reconfirmLineIds ?? (current?.reconfirmLineId ? [current.reconfirmLineId] : []),
           expectedRevision: current?.revision ?? 0,
           requestKey: crypto.randomUUID(),
         }
@@ -254,16 +331,9 @@
   <section class="space-y-3 rounded-lg border p-3" data-testid="garage-catalog">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="font-medium">{{ t("garage.catalog.title") }}</h3>
-      <Button
-        size="sm"
-        variant="outline"
-        :disabled="busy"
-        @click="
-          open = !open;
-          if (open) void find();
-        "
-        >{{ t(open ? "global.cancel" : "garage.catalog.find") }}</Button
-      >
+      <Button size="sm" variant="outline" :disabled="busy" @click="toggleCatalog">{{
+        t(open ? "global.cancel" : "garage.catalog.find")
+      }}</Button>
     </div>
     <p v-if="notice" class="text-sm" role="status">{{ notice }}</p>
     <template v-if="open">
@@ -352,8 +422,8 @@
           <label
             >{{ t("garage.catalog.observation_evidence") }}<Input v-model="observed.evidence" maxlength="500"
           /></label>
-          <p v-if="observed.accountedLineId" class="sm:col-span-2">
-            {{ t("garage.catalog.accounted_replacement") }}
+          <p v-if="observed.accountedLineIds?.length" class="sm:col-span-2">
+            {{ t("garage.catalog.accounted_replacement", observed.accountedLineIds.length) }}
           </p>
           <Button size="sm" type="submit" :disabled="busy">{{ t("garage.catalog.confirm_assembly") }}</Button>
         </form>
@@ -373,22 +443,26 @@
         /></label>
       </div>
       <ul v-if="result?.matches.length" class="space-y-2">
-        <li v-for="match in result.matches" :key="match.rule.key" class="space-y-2 rounded border p-3 text-sm">
+        <li v-for="match in positionedMatches" :key="match.key" class="space-y-2 rounded border p-3 text-sm">
           <label class="flex items-center gap-2 font-medium">
             <input
-              v-if="canWrite && !applied(match.rule)"
+              v-if="canWrite && !match.applied"
               type="checkbox"
               :disabled="
-                busy || !matchIsCurrent || !!match.missing.length || (selected.length >= 20 && !drafts[match.rule.key])
+                busy || !matchIsCurrent || !!match.missing.length || (selected.length >= 20 && !drafts[match.key])
               "
-              :checked="!!drafts[match.rule.key]"
-              @change="choose(match.rule, ($event.target as HTMLInputElement).checked)"
+              :checked="!!drafts[match.key]"
+              @change="choose(match, ($event.target as HTMLInputElement).checked)"
             />
             {{
               operationByKey[match.rule.operation]?.label ??
               selectorLabel(match.rule.operation.replaceAll(/[_.]/g, " "))
             }}
-            <span v-if="applied(match.rule)" class="text-xs text-muted-foreground">{{
+            <span v-if="match.position" class="text-xs text-muted-foreground">{{ match.position.name }}</span>
+            <span v-if="match.reconfirm" class="text-xs text-muted-foreground">{{
+              t("garage.catalog.reconfirm_rule")
+            }}</span>
+            <span v-if="match.applied" class="text-xs text-muted-foreground">{{
               t("garage.catalog.already_adopted")
             }}</span>
           </label>
@@ -447,14 +521,13 @@
             </ul>
           </details>
           <CatalogRuleEditor
-            v-if="drafts[match.rule.key]"
+            v-if="drafts[match.key]"
             :rule="match.rule"
-            :model-value="drafts[match.rule.key]!"
+            :model-value="drafts[match.key]!"
             :meters="meters"
             :roles="roles"
             :observations="result.observations"
-            :operation-component="operationByKey[match.rule.operation]?.component ?? ''"
-            @update:model-value="drafts[match.rule.key] = $event"
+            @update:model-value="drafts[match.key] = $event"
           />
         </li>
       </ul>

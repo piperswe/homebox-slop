@@ -157,9 +157,10 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 			autoIncrementAssetID: options.autoIncrementAssetID,
 		},
 		BackgroundService: &BackgroundService{
-			repos:          repos,
-			latest:         Latest{},
-			notifierConfig: options.notifierConfig,
+			repos:               repos,
+			latest:              Latest{},
+			notifierConfig:      options.notifierConfig,
+			garageEmergencyStop: options.garage.EmergencyStop,
 		},
 		Exports: &ExportService{
 			db:         options.db,

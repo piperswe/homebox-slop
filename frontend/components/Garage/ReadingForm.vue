@@ -59,6 +59,7 @@
   async function submit(check: boolean) {
     const group = tenant.value;
     const user = session.value;
+    const item = props.data.entityId;
     if (!user || !group || group !== props.data.groupId || readOnly.value || saving.value) return;
     const settings: Omit<ReadingUpdate, "requestKey"> = {
       at: { ...at, order: Number(at.order) },
@@ -83,14 +84,21 @@
     try {
       const result = await api.garage.saveReading(
         group,
-        props.data.entityId,
+        item,
         meter.id,
         previous?.id,
         { ...settings, requestKey: pending.key },
         check,
         controller.signal
       );
-      if (group !== tenant.value || user !== session.value || readOnly.value || controller.signal.aborted) return;
+      if (
+        group !== tenant.value ||
+        user !== session.value ||
+        item !== props.data.entityId ||
+        readOnly.value ||
+        controller.signal.aborted
+      )
+        return;
       if (!result.error) {
         if (check) preview.value = result.data;
         else emit("saved");

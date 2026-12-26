@@ -52,9 +52,11 @@ type CatalogComponentObservationEdges struct {
 	Role *EquipmentRole `json:"role,omitempty"`
 	// AccountedLine holds the value of the accounted_line edge.
 	AccountedLine *ServiceLine `json:"accounted_line,omitempty"`
+	// AccountedLines holds the value of the accounted_lines edge.
+	AccountedLines []*CatalogObservationLine `json:"accounted_lines,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // RoleOrErr returns the Role value or an error if the edge
@@ -77,6 +79,15 @@ func (e CatalogComponentObservationEdges) AccountedLineOrErr() (*ServiceLine, er
 		return nil, &NotFoundError{label: serviceline.Label}
 	}
 	return nil, &NotLoadedError{edge: "accounted_line"}
+}
+
+// AccountedLinesOrErr returns the AccountedLines value or an error if the edge
+// was not loaded in eager-loading.
+func (e CatalogComponentObservationEdges) AccountedLinesOrErr() ([]*CatalogObservationLine, error) {
+	if e.loadedTypes[2] {
+		return e.AccountedLines, nil
+	}
+	return nil, &NotLoadedError{edge: "accounted_lines"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -197,6 +208,11 @@ func (_m *CatalogComponentObservation) QueryRole() *EquipmentRoleQuery {
 // QueryAccountedLine queries the "accounted_line" edge of the CatalogComponentObservation entity.
 func (_m *CatalogComponentObservation) QueryAccountedLine() *ServiceLineQuery {
 	return NewCatalogComponentObservationClient(_m.config).QueryAccountedLine(_m)
+}
+
+// QueryAccountedLines queries the "accounted_lines" edge of the CatalogComponentObservation entity.
+func (_m *CatalogComponentObservation) QueryAccountedLines() *CatalogObservationLineQuery {
+	return NewCatalogComponentObservationClient(_m.config).QueryAccountedLines(_m)
 }
 
 // Update returns a builder for updating this CatalogComponentObservation.

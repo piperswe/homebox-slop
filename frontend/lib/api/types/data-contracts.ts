@@ -409,6 +409,10 @@ export interface EntEntity {
   estimated_market_value_date: Date | string;
   /** EstimatedMarketValueJustification holds the value of the "estimated_market_value_justification" field. */
   estimated_market_value_justification: string;
+  /** GaragePurchasePriceKnown holds the value of the "garage_purchase_price_known" field. */
+  garage_purchase_price_known: boolean;
+  /** GarageSalePriceKnown holds the value of the "garage_sale_price_known" field. */
+  garage_sale_price_known: boolean;
   /** ID of the ent. */
   id: string;
   /** ImportRef holds the value of the "import_ref" field. */
@@ -1178,6 +1182,12 @@ export interface EntValueSnapshotEdges {
   group: EntGroup;
 }
 
+export interface GarageCostAmount {
+  amountMinor: number;
+  currency: string;
+  currencyExponent: number;
+}
+
 export interface GarageCounterTransition {
   capacity?: string | null;
   kind: GarageTransitionKind;
@@ -1236,6 +1246,8 @@ export interface GarageServiceConditionObservation {
 }
 
 export interface GarageServiceCost {
+  conversionSource: string;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   payer: string;
@@ -1535,6 +1547,12 @@ export interface APIKeyOut {
   userId: string;
 }
 
+export interface AppointmentPerformedWork {
+  expectedLink?: string | null;
+  lineIndex: number;
+  targetId: string;
+}
+
 export interface BarcodeProduct {
   barcode: string;
   fields?: EntityFieldData[] | null;
@@ -1599,6 +1617,7 @@ export interface CatalogMatchResult {
 
 export interface CatalogObservationUpdate {
   accountedLineId?: string | null;
+  accountedLineIds?: string[] | null;
   confidence: string;
   evidence: string;
   expectedRevision: number;
@@ -1610,6 +1629,7 @@ export interface CatalogObservationUpdate {
 
 export interface CatalogObservationView {
   accountedLineId?: string | null;
+  accountedLineIds: string[];
   confidence: string;
   current: boolean;
   evidence: string;
@@ -1618,6 +1638,7 @@ export interface CatalogObservationView {
   model: string;
   observedOn: string;
   reconfirmLineId?: string | null;
+  reconfirmLineIds: string[];
   revision: number;
   roleId: string;
 }
@@ -1699,6 +1720,7 @@ export interface EntityDeletionPreview {
   scheduleConditions: number;
   scheduleContexts: number;
   schedulePlans: number;
+  serviceAppointments: number;
   serviceVisits: number;
   usageMeters: number;
   usageReadings: number;
@@ -2101,6 +2123,15 @@ export interface FederatedCredentialOut {
   userId: string;
 }
 
+export interface GarageReminderStatus {
+  groupId: string;
+  lastEvaluatedAt?: string | null;
+  lastFailureAt?: string | null;
+  paused: boolean;
+  restoreReview: boolean;
+  uncertain: number;
+}
+
 export interface GarageSettings {
   enabled: boolean;
   remindersPaused: boolean;
@@ -2156,6 +2187,8 @@ export interface GroupUpdate {
 
 export interface HistoricalService {
   confidence: string;
+  conversionSource: string;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   currencyExponent: number;
@@ -2181,6 +2214,8 @@ export interface HistoricalService {
 
 export interface HistoricalServiceInput {
   confidence: string;
+  conversionSource: string;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   dateFrom?: string | null;
@@ -2353,6 +2388,7 @@ export interface MaintenanceEntryUpdate {
 }
 
 export interface MaintenanceEntryWithDetails {
+  appointmentId?: string | null;
   completedDate: Date | string;
   /** @example "0" */
   cost: string;
@@ -2363,6 +2399,7 @@ export interface MaintenanceEntryWithDetails {
   id: string;
   itemID: string;
   itemName: string;
+  legacyCostOmitted: boolean;
   name: string;
   providerId?: string | null;
   providerName?: string | null;
@@ -2625,6 +2662,7 @@ export interface ScheduleDecisionUpdate {
   reason: string;
   requestKey: string;
   untilDate: string;
+  untilReading?: ScheduleSnoozeReading | null;
   /**
    * UntilUsage is a normalized observed meter total with the specified
    * continuity, independent of the rule's elapsed usage or any projection.
@@ -2742,9 +2780,60 @@ export interface ScheduleRuleView {
   taskDays: number;
 }
 
+export interface ScheduleSnoozeReading {
+  meterId: string;
+  quantity: string;
+  unit: string;
+}
+
 export interface ServiceAnswerSuggestion {
   answers: Record<string, GarageServiceAnswer>;
   date: Date | string;
+}
+
+export interface ServiceAppointmentCompletion {
+  expectedRevision: number;
+  performed: AppointmentPerformedWork[];
+  requestKey: string;
+  visit: ServiceVisitInput;
+}
+
+export interface ServiceAppointmentPage {
+  items: ServiceAppointmentView[];
+  nextCursor?: string | null;
+}
+
+export interface ServiceAppointmentUpdate {
+  expectedRevision: number;
+  name: string;
+  notes: string;
+  requestKey: string;
+  scheduledDate: Date | string;
+  targets: GarageServiceOccurrenceKey[];
+}
+
+export interface ServiceAppointmentView {
+  entryId: string;
+  id: string;
+  itemId: string;
+  name: string;
+  notes: string;
+  revision: number;
+  scheduledDate: Date | string;
+  state: string;
+  targets: ServiceAppointmentWorkView[];
+  visitId?: string | null;
+}
+
+export interface ServiceAppointmentWorkView {
+  available: boolean;
+  expectedLink?: string | null;
+  id: string;
+  name: string;
+  occurrence: GarageServiceOccurrenceKey;
+  outcome: string;
+  performedLineId?: string | null;
+  target: GarageServiceTarget;
 }
 
 export interface ServiceCommand {
@@ -2902,6 +2991,8 @@ export interface ServiceUpcomingPage {
 }
 
 export interface ServiceVisit {
+  conversionSource: string;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   currencyExponent: number;
@@ -2927,6 +3018,8 @@ export interface ServiceVisit {
 
 export interface ServiceVisitInput {
   confirmLegacyDate: boolean;
+  conversionSource: string;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   date: Date | string;

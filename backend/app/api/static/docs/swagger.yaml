@@ -459,6 +459,14 @@ definitions:
         description: EstimatedMarketValueJustification holds the value of the "estimated_market_value_justification"
           field.
         type: string
+      garage_purchase_price_known:
+        description: GaragePurchasePriceKnown holds the value of the "garage_purchase_price_known"
+          field.
+        type: boolean
+      garage_sale_price_known:
+        description: GarageSalePriceKnown holds the value of the "garage_sale_price_known"
+          field.
+        type: boolean
       id:
         description: ID of the ent.
         type: string
@@ -1684,6 +1692,15 @@ definitions:
     - StatusRunning
     - StatusCompleted
     - StatusFailed
+  garage.CostAmount:
+    properties:
+      amountMinor:
+        type: integer
+      currency:
+        type: string
+      currencyExponent:
+        type: integer
+    type: object
   garage.CounterTransition:
     properties:
       capacity:
@@ -1855,6 +1872,13 @@ definitions:
     type: object
   garage.ServiceCost:
     properties:
+      conversionSource:
+        type: string
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -2431,6 +2455,17 @@ definitions:
       userId:
         type: string
     type: object
+  repo.AppointmentPerformedWork:
+    properties:
+      expectedLink:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      lineIndex:
+        type: integer
+      targetId:
+        type: string
+    type: object
   repo.BarcodeProduct:
     properties:
       barcode:
@@ -2563,6 +2598,12 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      accountedLineIds:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
       confidence:
         type: string
       evidence:
@@ -2584,6 +2625,10 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      accountedLineIds:
+        items:
+          type: string
+        type: array
       confidence:
         type: string
       current:
@@ -2602,6 +2647,10 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      reconfirmLineIds:
+        items:
+          type: string
+        type: array
       revision:
         type: integer
       roleId:
@@ -2761,6 +2810,8 @@ definitions:
       scheduleContexts:
         type: integer
       schedulePlans:
+        type: integer
+      serviceAppointments:
         type: integer
       serviceVisits:
         type: integer
@@ -3517,6 +3568,25 @@ definitions:
       userId:
         type: string
     type: object
+  repo.GarageReminderStatus:
+    properties:
+      groupId:
+        type: string
+      lastEvaluatedAt:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      lastFailureAt:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      paused:
+        type: boolean
+      restoreReview:
+        type: boolean
+      uncertain:
+        type: integer
+    type: object
   repo.GarageSettings:
     properties:
       enabled:
@@ -3615,6 +3685,13 @@ definitions:
     properties:
       confidence:
         type: string
+      conversionSource:
+        type: string
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -3684,6 +3761,13 @@ definitions:
     properties:
       confidence:
         type: string
+      conversionSource:
+        type: string
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -3984,6 +4068,10 @@ definitions:
     type: object
   repo.MaintenanceEntryWithDetails:
     properties:
+      appointmentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       completedDate:
         type: string
       cost:
@@ -4005,6 +4093,8 @@ definitions:
         type: string
       itemName:
         type: string
+      legacyCostOmitted:
+        type: boolean
       name:
         type: string
       providerId:
@@ -4526,6 +4616,11 @@ definitions:
         type: string
       untilDate:
         type: string
+      untilReading:
+        allOf:
+        - $ref: '#/definitions/repo.ScheduleSnoozeReading'
+        x-nullable: true
+        x-omitempty: true
       untilUsage:
         allOf:
         - $ref: '#/definitions/garage.ServiceSnoozeUsage'
@@ -4749,6 +4844,15 @@ definitions:
       taskDays:
         type: integer
     type: object
+  repo.ScheduleSnoozeReading:
+    properties:
+      meterId:
+        type: string
+      quantity:
+        type: string
+      unit:
+        type: string
+    type: object
   repo.ServiceAnswerSuggestion:
     properties:
       answers:
@@ -4757,6 +4861,97 @@ definitions:
         type: object
       date:
         type: string
+    type: object
+  repo.ServiceAppointmentCompletion:
+    properties:
+      expectedRevision:
+        type: integer
+      performed:
+        items:
+          $ref: '#/definitions/repo.AppointmentPerformedWork'
+        type: array
+      requestKey:
+        type: string
+      visit:
+        $ref: '#/definitions/repo.ServiceVisitInput'
+    type: object
+  repo.ServiceAppointmentPage:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.ServiceAppointmentView'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ServiceAppointmentUpdate:
+    properties:
+      expectedRevision:
+        type: integer
+      name:
+        type: string
+      notes:
+        type: string
+      requestKey:
+        type: string
+      scheduledDate:
+        type: string
+      targets:
+        items:
+          $ref: '#/definitions/garage.ServiceOccurrenceKey'
+        type: array
+    type: object
+  repo.ServiceAppointmentView:
+    properties:
+      entryId:
+        type: string
+      id:
+        type: string
+      itemId:
+        type: string
+      name:
+        type: string
+      notes:
+        type: string
+      revision:
+        type: integer
+      scheduledDate:
+        type: string
+      state:
+        type: string
+      targets:
+        items:
+          $ref: '#/definitions/repo.ServiceAppointmentWorkView'
+        type: array
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ServiceAppointmentWorkView:
+    properties:
+      available:
+        type: boolean
+      expectedLink:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      id:
+        type: string
+      name:
+        type: string
+      occurrence:
+        $ref: '#/definitions/garage.ServiceOccurrenceKey'
+      outcome:
+        type: string
+      performedLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      target:
+        $ref: '#/definitions/garage.ServiceTarget'
     type: object
   repo.ServiceCommand:
     properties:
@@ -5112,6 +5307,13 @@ definitions:
     type: object
   repo.ServiceVisit:
     properties:
+      conversionSource:
+        type: string
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -5182,6 +5384,13 @@ definitions:
     properties:
       confirmLegacyDate:
         type: boolean
+      conversionSource:
+        type: string
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -6689,6 +6898,193 @@ paths:
       summary: Update Entity
       tags:
       - Entities
+  /v1/entities/{id}/appointments:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Appointment cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceAppointmentPage'
+      security:
+      - Bearer: []
+      summary: List service appointments
+      tags:
+      - Garage
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Appointment details and targets
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceAppointmentUpdate'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ServiceAppointmentView'
+      security:
+      - Bearer: []
+      summary: Book service against current occurrences
+      tags:
+      - Garage
+  /v1/entities/{id}/appointments/{recordId}:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Appointment ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceAppointmentView'
+      security:
+      - Bearer: []
+      summary: Get a service appointment
+      tags:
+      - Garage
+    put:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Appointment ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Appointment details and targets
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceAppointmentUpdate'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceAppointmentView'
+      security:
+      - Bearer: []
+      summary: Reschedule or change a service appointment
+      tags:
+      - Garage
+  /v1/entities/{id}/appointments/{recordId}/cancel:
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Appointment ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Revision and request key
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceCommand'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceAppointmentView'
+      security:
+      - Bearer: []
+      summary: Cancel a service appointment
+      tags:
+      - Garage
+  /v1/entities/{id}/appointments/{recordId}/complete:
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Appointment ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Actual service and performed targets
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceAppointmentCompletion'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceVisit'
+      security:
+      - Bearer: []
+      summary: Complete a booked appointment with the actual visit and performed targets
+      tags:
+      - Garage
+  /v1/entities/{id}/appointments/{recordId}/complete/preview:
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Appointment ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Actual service and performed targets
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceAppointmentCompletion'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceVisit'
+      security:
+      - Bearer: []
+      summary: Preview completing a booked appointment
+      tags:
+      - Garage
   /v1/entities/{id}/attachments:
     post:
       consumes:
@@ -8964,6 +9360,18 @@ paths:
       security:
       - Bearer: []
       summary: Update Service Provider
+      tags:
+      - Garage
+  /v1/garage/reminders:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.GarageReminderStatus'
+      security:
+      - Bearer: []
+      summary: Garage reminder health and restore review status
       tags:
       - Garage
   /v1/garage/service-history:

@@ -647,6 +647,29 @@ func HasAccountedLineWith(preds ...predicate.ServiceLine) predicate.CatalogCompo
 	})
 }
 
+// HasAccountedLines applies the HasEdge predicate on the "accounted_lines" edge.
+func HasAccountedLines() predicate.CatalogComponentObservation {
+	return predicate.CatalogComponentObservation(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, AccountedLinesTable, AccountedLinesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAccountedLinesWith applies the HasEdge predicate on the "accounted_lines" edge with a given conditions (other predicates).
+func HasAccountedLinesWith(preds ...predicate.CatalogObservationLine) predicate.CatalogComponentObservation {
+	return predicate.CatalogComponentObservation(func(s *sql.Selector) {
+		step := newAccountedLinesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.CatalogComponentObservation) predicate.CatalogComponentObservation {
 	return predicate.CatalogComponentObservation(sql.AndPredicates(predicates...))

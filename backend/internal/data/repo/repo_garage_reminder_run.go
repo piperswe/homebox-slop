@@ -1,0 +1,314 @@
+package repo
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/reminders"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
+)
+
+const reminderPageSize = 32
+
+type GarageReminderItem struct {
+	ID      uuid.UUID
+	Notices []reminders.Notice
+}
+
+type GarageReminderStatus struct {
+	GroupID         uuid.UUID  `json:"groupId"`
+	Paused          bool       `json:"paused"`
+	RestoreReview   bool       `json:"restoreReview"`
+	LastEvaluatedAt *time.Time `json:"lastEvaluatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
+	LastFailureAt   *time.Time `json:"lastFailureAt,omitempty"   extensions:"x-nullable,x-omitempty"`
+	Uncertain       int        `json:"uncertain"`
+}
+
+func (s GarageReminderStore) Status(ctx context.Context, gid uuid.UUID) (GarageReminderStatus, error) {
+	out := GarageReminderStatus{GroupID: gid}
+	collection, err := s.db.Group.Get(ctx, gid)
+	if err != nil {
+		return out, err
+	}
+	out.Paused = s.emergencyStop || !collection.GarageEnabled || collection.GarageEffectsPaused
+	run, err := reminderRun(ctx, s.db, gid)
+	if err != nil {
+		return out, err
+	}
+	if run != nil {
+		out.RestoreReview, out.LastEvaluatedAt, out.LastFailureAt = run.RestoreReview, run.LastEvaluatedAt, run.LastFailureAt
+	}
+	out.Uncertain, err = s.db.GarageDelivery.Query().Where(
+		garagedelivery.HasDestinationWith(notifier.GroupID(gid)),
+		garagedelivery.HasDeadlineWith(garagedeadline.HasEntityWith(entity.HasGroupWith(group.ID(gid)))),
+		garagedelivery.StateEQ(garagedelivery.StateUncertain),
+	).Count(ctx)
+	return out, err
+}
+
+func reminderRun(ctx context.Context, db *ent.Client, gid uuid.UUID) (*ent.GarageReminderRun, error) {
+	run, err := db.GarageReminderRun.Query().Where(garagereminderrun.GroupID(gid)).Only(ctx)
+	return run, ent.MaskNotFound(err)
+}
+
+func markGarageRemindersDirty(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
+	run, err := reminderRun(ctx, tx.Client(), gid)
+	if err != nil {
+		return err
+	}
+	if run == nil {
+		return tx.GarageReminderRun.Create().SetGroupID(gid).SetDesiredGeneration(1).Exec(ctx)
+	}
+	return tx.GarageReminderRun.UpdateOneID(run.ID).AddDesiredGeneration(1).Exec(ctx)
+}
+
+func markActiveGarageRemindersDirty(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
+	collection, err := tx.Group.Get(ctx, gid)
+	if err != nil || !collection.GarageEnabled || collection.GarageEffectsPaused {
+		return err
+	}
+	return markGarageRemindersDirty(ctx, tx, gid)
+}
+
+func (s GarageReminderStore) RunState(ctx context.Context, gid uuid.UUID) (*ent.GarageReminderRun, error) {
+	return reminderRun(ctx, s.db, gid)
+}
+
+func (s GarageReminderStore) RecordRun(ctx context.Context, gid uuid.UUID, generation int64, evaluated, failed bool, now time.Time) error {
+	tx, err := beginStorageMutation(ctx, s.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	run, err := reminderRun(ctx, tx.Client(), gid)
+	if err != nil {
+		return err
+	}
+	if run == nil {
+		write := tx.GarageReminderRun.Create().SetGroupID(gid)
+		if evaluated {
+			write.SetLastEvaluatedAt(now)
+		}
+		if failed {
+			write.SetLastFailureAt(now)
+		}
+		err = write.Exec(ctx)
+	} else {
+		write := tx.GarageReminderRun.UpdateOneID(run.ID)
+		if evaluated && (run.LastEvaluatedAt == nil || !now.Before(*run.LastEvaluatedAt)) {
+			write.SetLastEvaluatedAt(now)
+		}
+		if evaluated && generation > run.EvaluatedGeneration {
+			write.SetEvaluatedGeneration(generation)
+		}
+		if failed && (run.LastFailureAt == nil || !now.Before(*run.LastFailureAt)) {
+			write.SetLastFailureAt(now)
+		}
+		err = write.Exec(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s GarageReminderStore) Page(ctx context.Context, gid, after uuid.UUID, now time.Time) ([]GarageReminderItem, uuid.UUID, error) {
+	tx, err := usageReadTx(ctx, s.db)
+	if err != nil {
+		return nil, uuid.Nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	collection, err := tx.Group.Get(ctx, gid)
+	if err != nil || s.emergencyStop || !collection.GarageEnabled || collection.GarageEffectsPaused {
+		return nil, uuid.Nil, ent.MaskNotFound(err)
+	}
+	items, err := scheduledCollectionItems(ctx, tx.Client(), gid, after, reminderPageSize+1)
+	if err != nil {
+		return nil, uuid.Nil, err
+	}
+	cursor := uuid.Nil
+	if len(items) > reminderPageSize {
+		items = items[:reminderPageSize]
+		cursor = items[len(items)-1].ID
+	}
+	plans, err := projectReminders(ctx, tx.Client(), collection, items, now)
+	return plans, cursor, err
+}
+
+func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group, items []*ent.Entity, now time.Time) ([]GarageReminderItem, error) {
+	today, err := serviceDay(collection.GarageTimeZone, now)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, 0, len(items))
+	for _, item := range items {
+		ids = append(ids, item.ID)
+	}
+	data, err := loadScheduleData(ctx, db, collection.ID, ids, today)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]GarageReminderItem, 0, len(items))
+	for _, item := range items {
+		snapshot, err := data.snapshot(item, collection, today, now, false)
+		if err != nil {
+			return nil, err
+		}
+		notices, err := itemReminderNotices(ctx, db, collection.ID, snapshot)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, GarageReminderItem{ID: item.ID, Notices: notices})
+	}
+	return out, nil
+}
+
+// RetryItems includes only still-active hosts and destinations. Re-projecting
+// the whole item allows a failed notice to coalesce with newly due work.
+func (s GarageReminderStore) RetryItems(ctx context.Context, gid, after uuid.UUID, now time.Time) ([]GarageReminderItem, uuid.UUID, error) {
+	if s.emergencyStop {
+		return nil, uuid.Nil, nil
+	}
+	pending, err := s.db.GarageDelivery.Query().Where(
+		garagedelivery.HasDestinationWith(notifier.GroupID(gid), notifier.IsActive(true)),
+		garagedelivery.HasDeadlineWith(garagedeadline.HasEntityWith(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate())),
+		garagedelivery.StateEQ(garagedelivery.StateRetry), garagedelivery.NextAtLTE(now),
+	).Exist(ctx)
+	if err != nil || !pending {
+		return nil, uuid.Nil, err
+	}
+	tx, err := beginStorageMutation(ctx, s.db)
+	if err != nil {
+		return nil, uuid.Nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	collection, err := tx.Group.Get(ctx, gid)
+	if err != nil || s.emergencyStop || !collection.GarageEnabled || collection.GarageEffectsPaused {
+		return nil, uuid.Nil, ent.MaskNotFound(err)
+	}
+	due := tx.GarageDelivery.Query().Where(
+		garagedelivery.HasDestinationWith(notifier.GroupID(gid), notifier.IsActive(true)),
+		garagedelivery.StateEQ(garagedelivery.StateRetry), garagedelivery.NextAtLTE(now),
+	).QueryDeadline().QueryEntity().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate())
+	if after != uuid.Nil {
+		due.Where(entity.IDGT(after))
+	}
+	items, err := due.Order(ent.Asc(entity.FieldID)).Limit(reminderPageSize + 1).All(ctx)
+	if err != nil {
+		return nil, uuid.Nil, err
+	}
+	cursor := uuid.Nil
+	if len(items) > reminderPageSize {
+		items = items[:reminderPageSize]
+		cursor = items[len(items)-1].ID
+	}
+	plans, err := projectReminders(ctx, tx.Client(), collection, items, now)
+	if err != nil {
+		return nil, uuid.Nil, err
+	}
+	if err := parkInactiveRetries(ctx, tx, gid, plans, now); err != nil {
+		return nil, uuid.Nil, err
+	}
+	return plans, cursor, tx.Commit()
+}
+
+func parkInactiveRetries(ctx context.Context, tx *ent.Tx, gid uuid.UUID, items []GarageReminderItem, now time.Time) error {
+	type sourceStage struct {
+		source string
+		stage  garagedelivery.Stage
+	}
+	eligible := make(map[uuid.UUID]map[sourceStage]bool, len(items))
+	ids := make([]uuid.UUID, 0, len(items))
+	for _, item := range items {
+		ids = append(ids, item.ID)
+		eligible[item.ID] = make(map[sourceStage]bool)
+		for _, notice := range item.Notices {
+			for _, source := range notice.Sources {
+				key := sourceStage{reminderSourceIdentity(source.Key), garagedelivery.Stage(source.Stage)}
+				eligible[item.ID][key] = true
+			}
+		}
+	}
+	expired, err := tx.GarageDelivery.Query().WithDeadline().Where(
+		garagedelivery.HasDestinationWith(notifier.GroupID(gid)),
+		garagedelivery.HasDeadlineWith(garagedeadline.EntityIDIn(ids...)),
+		garagedelivery.StateEQ(garagedelivery.StateRetry), garagedelivery.NextAtLTE(now),
+	).All(ctx)
+	if err != nil {
+		return err
+	}
+	var inactive []uuid.UUID
+	for _, row := range expired {
+		deadline := row.Edges.Deadline
+		if !eligible[deadline.EntityID][sourceStage{deadline.OccurrenceKey, row.Stage}] {
+			inactive = append(inactive, row.ID)
+		}
+	}
+	if len(inactive) == 0 {
+		return nil
+	}
+	_, err = tx.GarageDelivery.Update().Where(garagedelivery.IDIn(inactive...)).
+		SetState(garagedelivery.StateDormant).ClearNextAt().SetUpdatedAt(now).Save(ctx)
+	return err
+}
+
+func (s GarageReminderStore) ExpireInterrupted(ctx context.Context, gid uuid.UUID, now time.Time) error {
+	_, err := s.db.GarageDelivery.Update().Where(
+		garagedelivery.HasDeadlineWith(garagedeadline.HasEntityWith(entity.HasGroupWith(group.ID(gid)))),
+		garagedelivery.StateEQ(garagedelivery.StateSending), garagedelivery.NextAtLTE(now),
+	).SetState(garagedelivery.StateUncertain).ClearNextAt().SetUpdatedAt(now).Save(ctx)
+	return err
+}
+
+func quietRestoredReminders(ctx context.Context, tx *ent.Tx, collection *ent.Group, now time.Time) error {
+	run, err := reminderRun(ctx, tx.Client(), collection.ID)
+	if err != nil || run == nil || !run.RestoreReview {
+		return err
+	}
+	cursor := uuid.Nil
+	for {
+		items, err := scheduledCollectionItems(ctx, tx.Client(), collection.ID, cursor, reminderPageSize)
+		if err != nil {
+			return err
+		}
+		plans, err := projectReminders(ctx, tx.Client(), collection, items, now)
+		if err != nil {
+			return err
+		}
+		for _, item := range plans {
+			if err := quietCurrentReminders(ctx, tx, item, now); err != nil {
+				return err
+			}
+		}
+		if len(items) < reminderPageSize {
+			break
+		}
+		cursor = items[len(items)-1].ID
+	}
+	return tx.GarageReminderRun.UpdateOneID(run.ID).SetRestoreReview(false).Exec(ctx)
+}
+
+func quietCurrentReminders(ctx context.Context, tx *ent.Tx, item GarageReminderItem, now time.Time) error {
+	for _, notice := range item.Notices {
+		for _, source := range notice.Sources {
+			deadline, err := ensureReminderDeadline(ctx, tx, item.ID, source.Key, now)
+			if err != nil {
+				return err
+			}
+			if reminders.StageCovered(source.Stage, reminders.Stage(deadline.QuietThroughStage)) {
+				continue
+			}
+			if err := tx.GarageDeadline.UpdateOneID(deadline.ID).SetQuietThroughStage(string(source.Stage)).Exec(ctx); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

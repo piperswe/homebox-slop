@@ -121,6 +121,11 @@ func (r *GarageRepository) Command(ctx context.Context, gid uuid.UUID, emergency
 	if err != nil {
 		return "", false, err
 	}
+	if !g.GarageEffectsPaused {
+		if err := markGarageRemindersDirty(ctx, tx, gid); err != nil {
+			return "", false, err
+		}
+	}
 	if err := tx.GarageCommandReceipt.Create().SetGroupID(gid).
 		SetCaller(cmd.Caller).SetCommand(cmd.Name).SetRequestKey(cmd.Key).
 		SetPayloadDigest(cmd.Digest).SetResultRef(result).SetCreatedAt(now).SetUpdatedAt(now).
@@ -192,7 +197,7 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 	}
 	ownership, err := countOwnershipHistory(ctx, db, gid, entityIDs)
 	return ownership + corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles +
-		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions, err
+		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments, err
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.

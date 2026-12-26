@@ -2,6 +2,7 @@ package services
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -123,6 +125,26 @@ func loadTestCatalog(t *testing.T, bundle catalog.Bundle) *catalog.Catalog {
 
 func assertRestoredCatalog(t *testing.T, f garageFixture, sc Context, item repo.EntityOut) {
 	t.Helper()
+	sc, restored := restoreCatalogArchive(t, f, sc, item)
+	got, err := f.svc.Garage.ServiceSchedules(sc, restored.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, got.Statuses, 2)
+	for _, status := range got.Statuses {
+		if status.Target.Operation == "engine_oil.replace" {
+			require.Equal(t, garage.ScheduleCompleted, status.State)
+		}
+	}
+	for _, plan := range got.Plans {
+		for _, rule := range plan.Rules {
+			require.NotNil(t, rule.CatalogSource)
+			require.Equal(t, "1100", rule.Limits[0].Amount)
+			require.Equal(t, "1200", rule.Limits[0].SourceAmount)
+		}
+	}
+}
+
+func restoreCatalogArchive(t *testing.T, f garageFixture, sc Context, item repo.EntityOut) (Context, *ent.Entity) {
+	t.Helper()
 	export, err := f.repos.Exports.Create(sc, sc.GID)
 	require.NoError(t, err)
 	artifact, _, err := f.svc.Exports.buildArtifact(sc, export.ID, sc.GID)
@@ -142,28 +164,23 @@ func assertRestoredCatalog(t *testing.T, f garageFixture, sc Context, item repo.
 	imported, err := f.repos.Exports.Get(sc, dst.ID, job.ID)
 	require.NoError(t, err)
 	require.Equal(t, "completed", imported.Status, imported.Error)
+	_, err = f.repos.Exports.Delete(sc, sc.GID, export.ID)
+	require.NoError(t, err)
 	restored, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dst.ID))).Only(sc)
 	require.NoError(t, err)
 	sc.GID = dst.ID
-	got, err := f.svc.Garage.ServiceSchedules(sc, restored.ID, usageTestNow)
-	require.NoError(t, err)
-	require.Len(t, got.Statuses, 2)
-	for _, status := range got.Statuses {
-		if status.Target.Operation == "engine_oil.replace" {
-			require.Equal(t, garage.ScheduleCompleted, status.State)
-		}
-	}
-	for _, plan := range got.Plans {
-		for _, rule := range plan.Rules {
-			require.NotNil(t, rule.CatalogSource)
-			require.Equal(t, "1100", rule.Limits[0].Amount)
-			require.Equal(t, "1200", rule.Limits[0].SourceAmount)
-		}
-	}
+	return sc, restored
 }
 
 func TestCatalogReviewAndComponentReplacement(t *testing.T) {
-	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) { testCatalogObservationReplay(t, dialect) })
+	}
+}
+
+func testCatalogObservationReplay(t *testing.T, dialect string) {
+	t.Helper()
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	sc, item := usageFixture(t, f)
 	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
 	require.NoError(t, err)
@@ -185,7 +202,7 @@ func TestCatalogReviewAndComponentReplacement(t *testing.T) {
 		pad, err := g.SaveEquipmentRole(sc, item.ID, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: position + "-pad"},
 			Component: "brake_pad", Position: position, Name: position + " pads"}, usageTestNow)
 		require.NoError(t, err)
-		observe := repo.CatalogObservationUpdate{ObservedOn: scheduleEventDay, Make: "Fixture Brake", Model: "CAL-1", Confidence: "observed", RequestKey: position + "-inspection"}
+		observe := repo.CatalogObservationUpdate{ObservedOn: "2026-12-16", Make: "Fixture Brake", Model: "CAL-1", Confidence: "observed", RequestKey: position + "-inspection"}
 		_, err = g.SaveCatalogObservation(sc, item.ID, assembly.ID, observe, usageTestNow)
 		require.NoError(t, err)
 		assemblies = append(assemblies, assembly.ID)
@@ -201,13 +218,15 @@ func TestCatalogReviewAndComponentReplacement(t *testing.T) {
 	in.PreviewToken = preview.Token
 	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
-	logReplacement := func(key, operation string, role *uuid.UUID) uuid.UUID {
+	const initialReplacementDay = "2026-12-17"
+	const correctionDay = "2026-12-24"
+	logReplacement := func(key, operation string, role *uuid.UUID) repo.ServiceVisit {
 		t.Helper()
 		visit, err := g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{ServiceCommand: repo.ServiceCommand{RequestKey: key},
-			Title: key, Date: scheduleEventDay, ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
+			Title: key, Date: initialReplacementDay, ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
 			Lines: []repo.ServiceLineInput{{OperationKey: operation, OperationRevision: 1, RoleID: role}}}, false, usageTestNow)
 		require.NoError(t, err)
-		return visit.Lines[0].ID
+		return visit
 	}
 	assertReview := func(want int) {
 		t.Helper()
@@ -226,21 +245,94 @@ func TestCatalogReviewAndComponentReplacement(t *testing.T) {
 	logReplacement("replace front pad", operation.Operation, selections[0].RoleID)
 	assertReview(0)
 	whole := logReplacement("replace calipers", "brake_caliper.replace", nil)
+	front := logReplacement("replace front caliper again", "brake_caliper.replace", &assemblies[0])
 	assertReview(2)
-	for i, assembly := range assemblies {
-		_, err = g.SaveCatalogObservation(sc, item.ID, assembly, repo.CatalogObservationUpdate{ObservedOn: scheduleEventDay, Make: "Fixture Brake", Model: "CAL-1", Confidence: "observed",
-			AccountedLineID: &whole, ExpectedRevision: 1, RequestKey: "confirm-" + assembly.String()}, usageTestNow)
+	confirm := func(i, revision int, day string, ids ...uuid.UUID) {
+		t.Helper()
+		_, err := g.SaveCatalogObservation(sc, item.ID, assemblies[i], repo.CatalogObservationUpdate{
+			ObservedOn: day, Make: "Fixture Brake", Model: "CAL-1", Confidence: "observed", AccountedLineIDs: ids,
+			ExpectedRevision: revision, RequestKey: fmt.Sprintf("confirm-%d-%d", i, revision),
+		}, usageTestNow)
 		require.NoError(t, err)
-		assertReview(1 - i)
 	}
+	confirm(0, 1, initialReplacementDay, whole.Lines[0].ID)
+	assertReview(2)
+	confirm(1, 1, initialReplacementDay, whole.Lines[0].ID)
+	assertReview(1)
+	confirm(0, 2, initialReplacementDay, whole.Lines[0].ID, front.Lines[0].ID)
+	assertReview(0)
+	later := logReplacement("same-day replacement recorded after confirmation", "brake_caliper.replace", &assemblies[0])
+	assertReview(1)
+	confirm(0, 3, initialReplacementDay, whole.Lines[0].ID, front.Lines[0].ID, later.Lines[0].ID)
+	assertReview(0)
+	_, err = g.SaveServiceVisit(sc, item.ID, whole.ID, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "move-caliper-replacement", ExpectedRevision: whole.Revision},
+		EditFields:     map[string]bool{"date": true}, Date: correctionDay,
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	assertReview(2)
+	restoredCtx, restoredItem := restoreCatalogArchive(t, f, sc, item)
+	restored, err := g.ServiceSchedules(restoredCtx, restoredItem.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, restored.Statuses, 2)
+	for _, status := range restored.Statuses {
+		require.True(t, status.ApplicabilityReview)
+	}
+	observed, err := g.CatalogMatches(restoredCtx, restoredItem.ID, uuid.Nil, match, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, observed.Observations, 2)
+	for _, row := range observed.Observations {
+		require.False(t, row.Current)
+		require.NotContains(t, row.AccountedLineIDs, whole.Lines[0].ID)
+		require.NotEmpty(t, row.ReconfirmLineIDs)
+		require.NotContains(t, row.ReconfirmLineIDs, whole.Lines[0].ID)
+	}
+
+	historical := repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "historical-caliper"},
+		Title:          "Replacement recorded in service book",
+		HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: correctionDay, DateTo: correctionDay},
+		Confidence:     "verified", Provenance: "service_book",
+		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: scheduleTestCost},
+		Lines:       []repo.ServiceLineInput{{RoleID: &assemblies[0], OperationKey: "brake_caliper.replace", OperationRevision: 1}},
+	}
+	history, err := g.SaveHistoricalService(sc, item.ID, uuid.Nil, historical, usageTestNow)
+	require.NoError(t, err)
+	confirm(0, 4, correctionDay, whole.Lines[0].ID, history.Lines[0].ID)
+	confirm(1, 2, correctionDay, whole.Lines[0].ID)
+	assertReview(0)
+	historical.Confidence = "reported"
+	historical.Lines[0].LineID = &history.Lines[0].ID
+	historical.ServiceCommand = repo.ServiceCommand{RequestKey: "correct-confidence", ExpectedRevision: history.Revision}
+	_, err = g.SaveHistoricalService(sc, item.ID, history.ID, historical, usageTestNow)
+	require.NoError(t, err)
+	assertReview(1)
+	restoredCtx, restoredItem = restoreCatalogArchive(t, f, sc, item)
+	restored, err = g.ServiceSchedules(restoredCtx, restoredItem.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, restored.Statuses, 2)
+	restoredReview := 0
+	for _, status := range restored.Statuses {
+		if status.ApplicabilityReview {
+			restoredReview++
+		}
+	}
+	require.Equal(t, 1, restoredReview)
 }
 
 func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {
+	for _, kind := range []garage.ServiceDecisionKind{garage.ServiceSkip, garage.ServiceSnooze} {
+		t.Run(string(kind), func(t *testing.T) { testCatalogUpdateCarriesDecision(t, kind) })
+	}
+}
+
+func testCatalogUpdateCarriesDecision(t *testing.T, kind garage.ServiceDecisionKind) {
+	t.Helper()
 	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
 	sc, item := usageFixture(t, f)
 	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
 	require.NoError(t, err)
-	_, err = f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "update-profile", VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
+	profile, err := f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "update-profile", VehicleDescription: repo.VehicleDescription{Market: "US", Trim: "Original trim label", ModelYear: new(2024)}}, usageTestNow)
 	require.NoError(t, err)
 	index := func(revision int, threshold string) *catalog.Catalog {
 		return loadTestCatalog(t, catalog.Bundle{Schema: 1, Version: threshold, Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}, Rules: []catalog.Rule{{
@@ -265,9 +357,18 @@ func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {
 	require.NoError(t, err)
 	current, err := old.ServiceSchedules(sc, item.ID, usageTestNow)
 	require.NoError(t, err)
-	_, err = old.ApplyScheduleDecision(sc, item.ID, repo.ScheduleDecisionUpdate{RequestKey: "skip-first", ServiceOccurrenceDecision: garage.ServiceOccurrenceDecision{
-		Occurrence: current.Statuses[0].Occurrence, Kind: garage.ServiceSkip, Reason: "Owner decision"}}, usageTestNow)
+	decision := garage.ServiceOccurrenceDecision{Occurrence: current.Statuses[0].Occurrence, Kind: kind, Reason: "Owner decision"}
+	if kind == garage.ServiceSnooze {
+		decision.UntilDate = "2027-01-31"
+	}
+	_, err = old.ApplyScheduleDecision(sc, item.ID, repo.ScheduleDecisionUpdate{RequestKey: "defer-first", ServiceOccurrenceDecision: decision}, usageTestNow)
 	require.NoError(t, err)
+	_, err = old.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "correct-trim", ExpectedRevision: profile.Profile.Revision, Capabilities: &profile.Profile.Capabilities,
+		VehicleDescription: repo.VehicleDescription{Market: "US", Trim: "Corrected trim label", ModelYear: new(2024)}}, usageTestNow)
+	require.NoError(t, err)
+	review, err := old.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.True(t, review.Statuses[0].ApplicabilityReview)
 	later, err := newService.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
 	require.NoError(t, err)
 	previous := current.Plans[0].Rules[0]
@@ -276,6 +377,7 @@ func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {
 	diff, err := newService.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
 	require.True(t, diff.Changes[0].NeedsDecisionChoice)
+	require.Equal(t, kind, diff.Changes[0].OldStatus[0].Decision.Kind)
 	require.Equal(t, 2, diff.Changes[0].Old.Limits[0].SourceMonths)
 	require.Equal(t, 4, diff.Changes[0].New.Limits[0].SourceMonths)
 	require.Equal(t, 3, diff.Changes[0].New.Limits[0].Months)
@@ -291,8 +393,11 @@ func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {
 	current, err = newService.ServiceSchedules(sc, item.ID, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, previous.ID, current.Plans[0].Rules[0].ID)
-	require.Equal(t, garage.ServiceSkip, current.Statuses[0].Decision.Kind)
-	require.Empty(t, current.Upcoming)
+	require.Equal(t, kind, current.Statuses[0].Decision.Kind)
+	require.Equal(t, decision.UntilDate, current.Statuses[0].Decision.UntilDate)
+	if kind == garage.ServiceSkip {
+		require.Empty(t, current.Upcoming)
+	}
 	oldRevisions, err := newService.ScheduleRuleRevisions(sc, item.ID, saved.ID, previous.ID, 0, 10)
 	require.NoError(t, err)
 	require.Len(t, oldRevisions.Rules, 2)

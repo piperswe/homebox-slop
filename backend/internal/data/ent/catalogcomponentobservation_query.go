@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -13,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
@@ -21,12 +23,13 @@ import (
 // CatalogComponentObservationQuery is the builder for querying CatalogComponentObservation entities.
 type CatalogComponentObservationQuery struct {
 	config
-	ctx               *QueryContext
-	order             []catalogcomponentobservation.OrderOption
-	inters            []Interceptor
-	predicates        []predicate.CatalogComponentObservation
-	withRole          *EquipmentRoleQuery
-	withAccountedLine *ServiceLineQuery
+	ctx                *QueryContext
+	order              []catalogcomponentobservation.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.CatalogComponentObservation
+	withRole           *EquipmentRoleQuery
+	withAccountedLine  *ServiceLineQuery
+	withAccountedLines *CatalogObservationLineQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -100,6 +103,28 @@ func (_q *CatalogComponentObservationQuery) QueryAccountedLine() *ServiceLineQue
 			sqlgraph.From(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID, selector),
 			sqlgraph.To(serviceline.Table, serviceline.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, catalogcomponentobservation.AccountedLineTable, catalogcomponentobservation.AccountedLineColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAccountedLines chains the current query on the "accounted_lines" edge.
+func (_q *CatalogComponentObservationQuery) QueryAccountedLines() *CatalogObservationLineQuery {
+	query := (&CatalogObservationLineClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID, selector),
+			sqlgraph.To(catalogobservationline.Table, catalogobservationline.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, catalogcomponentobservation.AccountedLinesTable, catalogcomponentobservation.AccountedLinesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -294,13 +319,14 @@ func (_q *CatalogComponentObservationQuery) Clone() *CatalogComponentObservation
 		return nil
 	}
 	return &CatalogComponentObservationQuery{
-		config:            _q.config,
-		ctx:               _q.ctx.Clone(),
-		order:             append([]catalogcomponentobservation.OrderOption{}, _q.order...),
-		inters:            append([]Interceptor{}, _q.inters...),
-		predicates:        append([]predicate.CatalogComponentObservation{}, _q.predicates...),
-		withRole:          _q.withRole.Clone(),
-		withAccountedLine: _q.withAccountedLine.Clone(),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]catalogcomponentobservation.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.CatalogComponentObservation{}, _q.predicates...),
+		withRole:           _q.withRole.Clone(),
+		withAccountedLine:  _q.withAccountedLine.Clone(),
+		withAccountedLines: _q.withAccountedLines.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -326,6 +352,17 @@ func (_q *CatalogComponentObservationQuery) WithAccountedLine(opts ...func(*Serv
 		opt(query)
 	}
 	_q.withAccountedLine = query
+	return _q
+}
+
+// WithAccountedLines tells the query-builder to eager-load the nodes that are connected to
+// the "accounted_lines" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CatalogComponentObservationQuery) WithAccountedLines(opts ...func(*CatalogObservationLineQuery)) *CatalogComponentObservationQuery {
+	query := (&CatalogObservationLineClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAccountedLines = query
 	return _q
 }
 
@@ -407,9 +444,10 @@ func (_q *CatalogComponentObservationQuery) sqlAll(ctx context.Context, hooks ..
 	var (
 		nodes       = []*CatalogComponentObservation{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withRole != nil,
 			_q.withAccountedLine != nil,
+			_q.withAccountedLines != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -439,6 +477,15 @@ func (_q *CatalogComponentObservationQuery) sqlAll(ctx context.Context, hooks ..
 	if query := _q.withAccountedLine; query != nil {
 		if err := _q.loadAccountedLine(ctx, query, nodes, nil,
 			func(n *CatalogComponentObservation, e *ServiceLine) { n.Edges.AccountedLine = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAccountedLines; query != nil {
+		if err := _q.loadAccountedLines(ctx, query, nodes,
+			func(n *CatalogComponentObservation) { n.Edges.AccountedLines = []*CatalogObservationLine{} },
+			func(n *CatalogComponentObservation, e *CatalogObservationLine) {
+				n.Edges.AccountedLines = append(n.Edges.AccountedLines, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -503,6 +550,36 @@ func (_q *CatalogComponentObservationQuery) loadAccountedLine(ctx context.Contex
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *CatalogComponentObservationQuery) loadAccountedLines(ctx context.Context, query *CatalogObservationLineQuery, nodes []*CatalogComponentObservation, init func(*CatalogComponentObservation), assign func(*CatalogComponentObservation, *CatalogObservationLine)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*CatalogComponentObservation)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(catalogobservationline.FieldObservationID)
+	}
+	query.Where(predicate.CatalogObservationLine(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(catalogcomponentobservation.AccountedLinesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ObservationID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "observation_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

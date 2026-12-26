@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 )
@@ -137,6 +138,21 @@ func (_c *CatalogComponentObservationCreate) SetRole(v *EquipmentRole) *CatalogC
 // SetAccountedLine sets the "accounted_line" edge to the ServiceLine entity.
 func (_c *CatalogComponentObservationCreate) SetAccountedLine(v *ServiceLine) *CatalogComponentObservationCreate {
 	return _c.SetAccountedLineID(v.ID)
+}
+
+// AddAccountedLineIDs adds the "accounted_lines" edge to the CatalogObservationLine entity by IDs.
+func (_c *CatalogComponentObservationCreate) AddAccountedLineIDs(ids ...uuid.UUID) *CatalogComponentObservationCreate {
+	_c.mutation.AddAccountedLineIDs(ids...)
+	return _c
+}
+
+// AddAccountedLines adds the "accounted_lines" edges to the CatalogObservationLine entity.
+func (_c *CatalogComponentObservationCreate) AddAccountedLines(v ...*CatalogObservationLine) *CatalogComponentObservationCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAccountedLineIDs(ids...)
 }
 
 // Mutation returns the CatalogComponentObservationMutation object of the builder.
@@ -353,6 +369,22 @@ func (_c *CatalogComponentObservationCreate) createSpec() (*CatalogComponentObse
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.AccountedLineID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AccountedLinesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   catalogcomponentobservation.AccountedLinesTable,
+			Columns: []string{catalogcomponentobservation.AccountedLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(catalogobservationline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

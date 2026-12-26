@@ -26,7 +26,7 @@ func ValidateRestoredCatalog(ctx context.Context, tx *sql.Tx, dialect string, gi
 	db := ent.NewClient(ent.Driver(entsql.NewDriver(strings.TrimSuffix(dialect, "3"), entsql.Conn{ExecQuerier: tx})))
 	owner := entity.HasGroupWith(group.ID(gid))
 	observations, err := db.CatalogComponentObservation.Query().Where(catalogcomponentobservation.HasRoleWith(equipmentrole.HasEntityWith(owner))).
-		WithRole().Order(ent.Asc(catalogcomponentobservation.FieldRevision)).All(ctx)
+		WithRole().WithAccountedLines().Order(ent.Asc(catalogcomponentobservation.FieldRevision)).All(ctx)
 	if err != nil {
 		return err
 	}
@@ -36,12 +36,15 @@ func ValidateRestoredCatalog(ctx context.Context, tx *sql.Tx, dialect string, gi
 		if (previous == nil && row.Revision != 1) || (previous != nil && (previous.Revision+1 != row.Revision || previous.ObservedOn > row.ObservedOn)) {
 			return fmt.Errorf("%w: invalid observation revision history", catalog.ErrInput)
 		}
+		lines := catalogAccountedLineIDs(row)
 		if err := validateCatalogObservation(CatalogObservationUpdate{ObservedOn: row.ObservedOn, Make: row.Make, Model: row.Model,
-			Confidence: row.Confidence, Evidence: row.Evidence, AccountedLineID: row.AccountedLineID}, serviceRestoredLastDay); err != nil {
+			Confidence: row.Confidence, Evidence: row.Evidence, AccountedLineIDs: lines}, serviceRestoredLastDay); err != nil {
 			return err
 		}
-		if err := validateCatalogReplacement(ctx, db, gid, row.Edges.Role, row.AccountedLineID, row.ObservedOn); err != nil {
-			return err
+		for _, id := range lines {
+			if _, err := catalogAccountedReplacement(ctx, db, gid, row.Edges.Role, id); err != nil {
+				return err
+			}
 		}
 		last[row.RoleID] = row
 	}

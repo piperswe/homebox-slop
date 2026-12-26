@@ -14,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -27,6 +28,7 @@ type MaintenanceEntryWithDetails struct {
 	Today             string                  `json:"today"`
 	TimeZone          string                  `json:"timeZone"`
 	ServiceVisitID    *uuid.UUID              `json:"serviceVisitId,omitempty"   extensions:"x-nullable,x-omitempty"`
+	AppointmentID     *uuid.UUID              `json:"appointmentId,omitempty"    extensions:"x-nullable,x-omitempty"`
 	ProviderID        *uuid.UUID              `json:"providerId,omitempty"       extensions:"x-nullable,x-omitempty"`
 	ProviderName      string                  `json:"providerName,omitempty"     extensions:"x-nullable,x-omitempty"`
 	ServiceCost       *garage.ServiceCost     `json:"serviceCost,omitempty"      extensions:"x-nullable,x-omitempty"`
@@ -92,7 +94,10 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 		}
 		today = filters.LocalDate
 	}
-	query := r.db.MaintenanceEntry.Query().Where(maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
+	query := r.db.MaintenanceEntry.Query().Where(
+		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
+		withoutAppointment(serviceappointment.StateCancelled),
+	)
 	if itemID != nil {
 		query.Where(maintenanceentry.EntityID(*itemID))
 	}
@@ -189,6 +194,16 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 	for _, row := range rows {
 		entries = append(entries, row.ID)
 	}
+	bookings, err := r.db.ServiceAppointment.Query().Where(serviceappointment.EntryIDIn(entries...),
+		serviceappointment.StateEQ(serviceappointment.StatePending),
+		serviceappointment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	booked := make(map[uuid.UUID]*uuid.UUID, len(bookings))
+	for _, appointment := range bookings {
+		booked[appointment.EntryID] = &appointment.ID
+	}
 	query := r.db.ServiceVisit.Query().Where(servicevisit.GroupID(gid), servicevisit.EntryIDIn(entries...))
 	if matcher.minimum != nil || matcher.maximum != nil {
 		query.WithReading(func(q *ent.UsageReadingQuery) { q.WithMeter() })
@@ -223,6 +238,10 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 		}
 		if zone == "" {
 			mapped.Today = ""
+		}
+		if id := booked[row.ID]; id != nil {
+			mapped.AppointmentID = id
+			mapped.CountsAsSpend = false
 		}
 		v := byEntry[row.ID]
 		var visitID uuid.UUID

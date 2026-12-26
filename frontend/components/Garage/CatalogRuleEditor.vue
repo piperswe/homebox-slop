@@ -1,17 +1,17 @@
 <script setup lang="ts">
   import { Input } from "~/components/ui/input";
-  import { catalogLimitLabel, catalogOverride } from "~/lib/garage-catalog";
-  import type {
-    CatalogObservationView,
-    CatalogRule,
-    CatalogSelection,
-    MeterSummary,
-    ServiceRole,
+  import { catalogLimitLabel, catalogOverride, catalogUsageValue, normalizedCatalogLabel } from "~/lib/garage-catalog";
+  import {
+    GarageMeterMode,
+    type CatalogObservationView,
+    type CatalogRule,
+    type CatalogSelection,
+    type MeterSummary,
+    type ServiceRole,
   } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
     rule: CatalogRule;
-    operationComponent: string;
     meters: MeterSummary[];
     roles: ServiceRole[];
     observations: CatalogObservationView[];
@@ -19,14 +19,10 @@
 
   const draft = defineModel<CatalogSelection>({ required: true });
 
-  const compatibleRoles = computed(() =>
-    props.roles.filter(
-      role =>
-        !role.retired &&
-        role.component === props.operationComponent &&
-        (!props.rule.applies.component || props.rule.applies.component.positions.includes(role.position ?? ""))
-    )
+  const hasFirstService = computed(() =>
+    props.rule.limits?.some(limit => ["initial", "severe_initial"].includes(limit.variant))
   );
+
   const compatibleObservations = computed(() =>
     props.observations.filter(obs => {
       const component = props.rule.applies.component;
@@ -39,43 +35,48 @@
         obs.current &&
         assembly.component === component.assembly &&
         assembly.position === target.position &&
-        obs.make.toLowerCase() === component.make.toLowerCase() &&
-        obs.model.toLowerCase() === component.model.toLowerCase()
+        normalizedCatalogLabel(obs.make) === normalizedCatalogLabel(component.make) &&
+        normalizedCatalogLabel(obs.model) === normalizedCatalogLabel(component.model)
       );
     })
   );
+
+  function resolvedMeter(index: number) {
+    const compatible = props.meters.filter(meter => meter.dimension === props.rule.limits[index]?.dimension);
+    const selected = draft.value.limits[index]?.meterId;
+    if (selected) return compatible.find(meter => meter.id === selected);
+    if (compatible.length === 1) return compatible[0];
+    const primary = compatible.filter(meter => meter.primary);
+    return primary.length === 1 ? primary[0] : undefined;
+  }
+
+  const baselineUnits = computed(() =>
+    props.rule.limits.map((limit, index) => {
+      const meter = resolvedMeter(index);
+      if (meter?.mode === GarageMeterMode.Trips) return "";
+      return catalogUsageValue(limit, meter?.displayUnit ?? "")?.unit ?? "";
+    })
+  );
+
+  // A verified amount belongs to the unit shown when it was entered.
+  watch(baselineUnits, (units, previous) => {
+    for (const [index, choice] of draft.value.limits.entries()) {
+      if (units[index] !== previous[index] && choice.baselineLifetime) choice.baselineLifetime = "";
+    }
+  });
 
   function changeOverride(index: number, enabled: boolean) {
     const choice = draft.value.limits[index];
     const limit = props.rule.limits[index];
     if (!choice || !limit) return;
-    const meter =
-      props.meters.find(meter => meter.id === choice.meterId) ??
-      props.meters.find(meter => meter.dimension === limit.dimension && meter.primary);
-    choice.override = enabled ? catalogOverride(limit, meter?.displayUnit ?? "") : undefined;
+    choice.override = enabled ? catalogOverride(limit, resolvedMeter(index)?.displayUnit ?? "") : undefined;
   }
 </script>
 
 <template>
   <div class="grid gap-3 rounded border bg-muted/20 p-3 text-sm">
-    <div v-if="rule.applies.component || (!draft.ruleId && compatibleRoles.length)" class="grid gap-2 sm:grid-cols-2">
+    <div v-if="rule.applies.component" class="grid gap-2 sm:grid-cols-2">
       <label class="grid gap-1"
-        >{{ $t("garage.catalog.task_position") }}
-        <select
-          v-model="draft.roleId"
-          class="h-9 rounded-md border bg-background px-2"
-          :disabled="!!draft.ruleId"
-          @change="draft.observationRoleId = undefined"
-        >
-          <option :value="undefined">
-            {{ $t(rule.applies.component ? "garage.catalog.choose" : "garage.schedules.whole_item") }}
-          </option>
-          <option v-for="role in compatibleRoles" :key="role.id" :value="role.id">
-            {{ role.name }}
-          </option>
-        </select>
-      </label>
-      <label v-if="rule.applies.component" class="grid gap-1"
         >{{ $t("garage.catalog.observed_assembly") }}
         <select v-model="draft.observationRoleId" class="h-9 rounded-md border bg-background px-2">
           <option :value="undefined">{{ $t("garage.catalog.choose") }}</option>
@@ -92,6 +93,14 @@
         type="date"
         @update:model-value="draft.baseline = { earliest: String($event), latest: String($event) }"
       />
+    </label>
+    <label v-if="!draft.ruleId && hasFirstService" class="grid gap-1"
+      >{{ $t("garage.schedules.starting_phase") }}
+      <select v-model="draft.baselinePhase" class="h-9 rounded-md border bg-background px-2">
+        <option value="">{{ $t("garage.schedules.unknown") }}</option>
+        <option value="initial">{{ $t("garage.schedules.variant.initial") }}</option>
+        <option value="subsequent">{{ $t("garage.schedules.variant.subsequent") }}</option>
+      </select>
     </label>
     <label v-if="draft.ruleId" class="grid gap-1"
       >{{ $t("garage.catalog.occurrence_decisions") }}
@@ -125,8 +134,8 @@
           </option>
         </select>
       </label>
-      <label v-if="rule.mode === 'once' && rule.limits[index]?.usage?.length && !draft.ruleId" class="grid gap-1"
-        >{{ $t("garage.catalog.baseline_amount") }}
+      <label v-if="!draft.ruleId && baselineUnits[index]" class="grid gap-1"
+        >{{ $t("garage.catalog.baseline_amount", { unit: baselineUnits[index] }) }}
         <Input v-model="choice.baselineLifetime" inputmode="decimal" />
       </label>
       <label class="flex items-center gap-2"
