@@ -1209,7 +1209,7 @@
       "task_position": "Service position",
       "observed_assembly": "Fitted assembly",
       "baseline_day": "Verified starting date",
-      "baseline_amount": "Verified starting lifetime amount in the selected unit",
+      "baseline_amount": "Verified starting lifetime amount ({unit})",
       "occurrence_decisions": "Existing schedule decisions",
       "carry_decisions": "Carry decisions for the same occurrence",
       "clear_decisions": "Clear decisions when applying the update",

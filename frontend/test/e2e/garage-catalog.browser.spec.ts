@@ -34,6 +34,7 @@ test("adopts an edited offline catalog interval and retains its published value"
   await catalog.getByRole("button", { name: "Find recommendations" }).click();
   await expect(catalog.getByText("Recurring interval · 6 month", { exact: true })).toBeVisible();
   await catalog.getByRole("checkbox", { name: "Inspect bicycle drivetrain" }).check();
+  await expect(catalog.getByLabel(/Verified starting lifetime amount/)).toHaveCount(0);
   await catalog.getByLabel("Verified starting date").fill("2026-01-01");
   await catalog.getByRole("checkbox", { name: "Edit this interval" }).check();
   await catalog.getByRole("spinbutton", { name: "Months", exact: true }).fill("8");
@@ -161,7 +162,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   const date = catalog.getByLabel("Verified starting date");
   await date.fill("2025-12-01");
   const first = catalog.getByRole("group", { name: "Initial interval", exact: true });
-  const lifetime = first.getByLabel("Verified starting lifetime amount in the selected unit");
+  const lifetime = first.getByLabel("Verified starting lifetime amount (mi)");
   await lifetime.fill("0");
   const previewButton = catalog.getByRole("button", { name: "Preview selected rules" });
   const response = page.waitForResponse(
@@ -208,6 +209,77 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   await expect(catalog.getByRole("status")).toContainText("Selected recommendations were saved");
   const saved = await (await request.get(`${base}/schedules`, { headers })).json();
   expect(saved.plans[0].rules[0].baselinePhase).toBe("initial");
+});
+
+test("uses an explicit lifetime reading for a recurring catalog interval", async ({ page, request }) => {
+  const { headers, base, itemId, session } = await catalogVehicle(request, "Genesis", "G90");
+  const profile = await request.put(`${base}/vehicle`, {
+    headers,
+    data: {
+      kind: "automobile",
+      modelYear: 2017,
+      market: "US",
+      propulsion: "combustion",
+      powertrain: "gasoline",
+      requestKey: "genesis-profile",
+    },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  const meterResponse = await request.post(`${base}/meters`, {
+    headers,
+    data: {
+      name: "Lifetime odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "km",
+      primary: true,
+      priorKnown: true,
+      requestKey: "genesis-meter",
+    },
+  });
+  expect(meterResponse.ok(), await meterResponse.text()).toBeTruthy();
+  const meter = await meterResponse.json();
+  const latest = await request.post(`${base}/meters/${meter.id}/readings`, {
+    headers,
+    data: {
+      requestKey: "genesis-current-reading",
+      at: { date: "2025-12-20", order: 1 },
+      rawValue: "15000",
+      unit: "km",
+    },
+  });
+  expect(latest.ok(), await latest.text()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}`);
+  const catalog = page.getByTestId("garage-catalog");
+  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
+  await catalog.getByRole("button", { name: "Check applicability" }).click();
+  await catalog.getByRole("checkbox", { name: "Change engine oil", exact: true }).check();
+  await expect(catalog.getByRole("combobox", { name: "Starting interval" })).toHaveCount(0);
+  await catalog.getByLabel("Verified starting date").fill("2025-12-01");
+  const lifetime = catalog.getByLabel("Verified starting lifetime amount (km)");
+  await expect(lifetime).toHaveValue("");
+  const preview = catalog.getByTestId("catalog-preview");
+  const previewButton = catalog.getByRole("button", { name: "Preview selected rules" });
+  await previewButton.click();
+  await expect(preview.getByText("No confirmed usage reading for this service")).toBeVisible();
+  await expect(preview.getByText("Usage remaining", { exact: true })).toHaveCount(0);
+
+  await lifetime.fill("10000");
+  const response = page.waitForResponse(
+    result => result.url().endsWith(`${base}/catalog/preview`) && result.request().method() === "POST"
+  );
+  await previewButton.click();
+  const projected = await (await response).json();
+  expect(projected.changes[0].newStatus[0].usage).toMatchObject({ elapsed: "5000", remaining: "5000", unit: "km" });
+  await expect(preview.getByText("Usage remaining", { exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
+  await expect(catalog.getByRole("status")).toContainText("Selected recommendations were saved");
+  const saved = await (await request.get(`${base}/schedules`, { headers })).json();
+  expect(saved.plans[0].rules[0].limits[0]).toMatchObject({ baselineLifetime: "10000", unit: "km" });
+  expect(saved.statuses[0].usage).toMatchObject({ threshold: "10000", elapsed: "5000", remaining: "5000", unit: "km" });
 });
 
 async function catalogVehicle(request: APIRequestContext, manufacturer: string, modelNumber: string) {

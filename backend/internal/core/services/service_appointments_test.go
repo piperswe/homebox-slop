@@ -100,6 +100,121 @@ func TestAppointmentsAndRemindersDatabaseParity(t *testing.T) {
 	}
 }
 
+func TestGarageReminderDestinationChanges(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			verifyGarageReminderDestinationChanges(t, f)
+		})
+	}
+}
+
+func verifyGarageReminderDestinationChanges(t *testing.T, f garageFixture) {
+	t.Helper()
+	first, firstItem := usageFixture(t, f)
+	second, secondItem := usageFixture(t, f)
+	appointmentScheduleFixture(t, f, first, firstItem.ID, false)
+	appointmentScheduleFixture(t, f, second, secondItem.ID, false)
+	for _, sc := range []Context{first, second} {
+		collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+		require.NoError(t, err)
+		_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{
+			Name: collection.Name, Currency: collection.Currency, Garage: &repo.GarageSettingsUpdate{RemindersPaused: new(false)},
+		})
+		require.NoError(t, err)
+	}
+	const firstURL, secondURL, disabledURL = "new-garage-stub", "additional-garage-stub", "disabled-garage-stub"
+	sent := make(map[string]int)
+	now := usageTestNow
+	sweep := func(startup bool, wanted map[string]int) {
+		t.Helper()
+		err := f.svc.BackgroundService.sweepGarageReminders(t.Context(), func() time.Time { return now },
+			func(_ context.Context, notice reminders.Dispatch) reminders.Result {
+				sent[notice.URL]++
+				return reminders.Accepted
+			}, startup)
+		require.NoError(t, err)
+		require.Equal(t, wanted, sent)
+	}
+	store := f.repos.Garage.ReminderStore(false)
+	state := func(sc Context) *ent.GarageReminderRun {
+		t.Helper()
+		run, err := store.RunState(sc, sc.GID)
+		require.NoError(t, err)
+		require.NotNil(t, run)
+		return run
+	}
+	sweep(true, map[string]int{})
+	old, other := state(first).DesiredGeneration, state(second).DesiredGeneration
+	require.Equal(t, old, state(first).EvaluatedGeneration)
+	require.Equal(t, other, state(second).EvaluatedGeneration)
+	disabled, err := f.repos.Notifiers.Create(second, second.GID, second.UID, repo.NotifierCreate{Name: "Disabled", URL: disabledURL})
+	require.NoError(t, err)
+	require.Equal(t, other, state(second).DesiredGeneration)
+	now = now.Add(time.Minute)
+
+	// A pass can finish with a previously read generation just as the
+	// destination is enabled. Neither lock ordering can acknowledge the change.
+	var writers sync.WaitGroup
+	var recordErr, createErr error
+	var installed repo.NotifierOut
+	writers.Go(func() { recordErr = store.RecordRun(first, first.GID, old, true, false, now) })
+	writers.Go(func() {
+		installed, createErr = f.repos.Notifiers.Create(first, first.GID, first.UID, repo.NotifierCreate{
+			Name: "First destination", URL: firstURL, IsActive: true,
+		})
+	})
+	writers.Wait()
+	require.NoError(t, recordErr)
+	require.NoError(t, createErr)
+	require.Equal(t, old+1, state(first).DesiredGeneration)
+	require.Equal(t, old, state(first).EvaluatedGeneration)
+	require.Equal(t, other, state(second).DesiredGeneration)
+	wanted := map[string]int{firstURL: 1}
+	sweep(false, wanted)
+	sweep(false, wanted)
+
+	_, err = f.repos.Notifiers.Update(second, second.UID, installed.ID, repo.NotifierUpdate{Name: installed.Name})
+	require.True(t, ent.IsNotFound(err))
+	require.Equal(t, old+1, state(first).DesiredGeneration)
+	// The account-owned update can originate with a different active tenant.
+	_, err = f.repos.Notifiers.Update(second, first.UID, installed.ID, repo.NotifierUpdate{Name: installed.Name})
+	require.NoError(t, err)
+	require.Equal(t, old+2, state(first).DesiredGeneration)
+	require.Equal(t, other, state(second).DesiredGeneration)
+	_, err = f.repos.Notifiers.Create(first, first.GID, first.UID, repo.NotifierCreate{Name: "Additional", URL: secondURL, IsActive: true})
+	require.NoError(t, err)
+	wanted[secondURL] = 1
+	sweep(false, wanted)
+	_, err = f.repos.Notifiers.Update(second, first.UID, installed.ID, repo.NotifierUpdate{Name: installed.Name, IsActive: true})
+	require.NoError(t, err)
+	require.Equal(t, old+4, state(first).DesiredGeneration)
+	require.Equal(t, other, state(second).DesiredGeneration)
+	sweep(false, wanted)
+
+	_, err = f.repos.Notifiers.Update(first, second.UID, disabled.ID, repo.NotifierUpdate{Name: disabled.Name, IsActive: true})
+	require.NoError(t, err)
+	require.Equal(t, old+4, state(first).DesiredGeneration)
+	require.Equal(t, other+1, state(second).DesiredGeneration)
+	wanted[disabledURL] = 1
+	sweep(false, wanted)
+	sweep(false, wanted)
+
+	// A failure during invalidation must also roll the notifier change back.
+	injected := errors.New("notifier reminder invalidation unavailable")
+	f.client.GarageReminderRun.Use(func(ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(context.Context, ent.Mutation) (ent.Value, error) { return nil, injected })
+	})
+	_, err = f.repos.Notifiers.Create(first, first.GID, first.UID, repo.NotifierCreate{Name: "Rolled back", URL: "rollback-stub", IsActive: true})
+	require.ErrorIs(t, err, injected)
+	_, err = f.repos.Notifiers.Update(first, first.UID, installed.ID, repo.NotifierUpdate{Name: installed.Name})
+	require.ErrorIs(t, err, injected)
+	active, err := f.repos.Notifiers.GetActiveByGroup(first, first.GID)
+	require.NoError(t, err)
+	require.Len(t, active, 2)
+	require.Equal(t, old+4, state(first).DesiredGeneration)
+}
+
 func TestGarageNotifierOutcomesOnLoopback(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, err := io.Copy(io.Discard, r.Body); err != nil {

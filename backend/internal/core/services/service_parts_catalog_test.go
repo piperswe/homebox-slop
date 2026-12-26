@@ -153,4 +153,14 @@ func verifyTransferScheduleImpact(t *testing.T, f garageFixture) {
 	confirmed, err := g.ServiceAppointment(sc, destination.ID, bookings[destination.ID].ID, bookingDay.Add(time.Minute))
 	require.NoError(t, err)
 	require.True(t, confirmed.Targets[0].Available)
+
+	// An ordinary deletion can't discard this provenance. A collection inventory
+	// wipe explicitly removes the related fitments, catalog observations and bookings.
+	require.ErrorIs(t, f.repos.Entities.DeleteWithGarageConfirmation(sc, sc.GID, source.ID, true), repo.ErrPartsHistory)
+	_, err = f.repos.Entities.WipeInventory(sc, sc.GID, false, false, true)
+	require.NoError(t, err)
+	for _, item := range []uuid.UUID{source.ID, destination.ID, part.ID} {
+		_, err := f.repos.Entities.GetOneByGroup(sc, sc.GID, item)
+		require.Error(t, err)
+	}
 }
