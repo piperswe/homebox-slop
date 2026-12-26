@@ -1,3 +1,5 @@
+ARG PLAYWRIGHT_VERSION=1.66.1
+
 # Base image with mise. Build stages use Debian (glibc) so the mise-installed
 # Go, Node.js, and Rust toolchains run natively.
 FROM mirror.gcr.io/library/debian:trixie-slim AS mise
@@ -101,6 +103,32 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -ldflags "-s -w -X main.commit=$COMMIT -X main.buildTime=$BUILD_TIME -X main.version=$VERSION" \
         -o /go/bin/api -v ./app/api/*.go; \
     fi
+
+# E2E stage. Keep production last so it remains the default target.
+FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble AS playwright
+ARG PLAYWRIGHT_VERSION
+WORKDIR /app/frontend
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+# Read the versions from the frozen frontend install and ship only the E2E dependencies.
+RUN --mount=from=frontend-dependencies,source=/app/node_modules,target=/locked-deps \
+    test "$(node -p "require('/locked-deps/@playwright/test/package.json').version")" = "$PLAYWRIGHT_VERSION" \
+    && zxing_version=$(node -p "require('/locked-deps/zxing-wasm/package.json').version") \
+    && npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund \
+        "@playwright/test@$PLAYWRIGHT_VERSION" "zxing-wasm@$zxing_version"
+
+COPY --from=builder /go/bin/api /app/homebox
+COPY frontend/package.json ./
+COPY frontend/lib/api/types/data-contracts.ts ./lib/api/types/
+COPY frontend/test ./test
+
+ENV E2E_API_BINARY=/app/homebox \
+    HBOX_LOG_LEVEL=debug \
+    HBOX_OPTIONS_ALLOW_REGISTRATION=true
+ENTRYPOINT ["sh", "./test/run-playwright.sh"]
 
 # Production stage
 FROM mirror.gcr.io/library/alpine:latest
