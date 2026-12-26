@@ -569,7 +569,7 @@ test.describe("scanner camera", () => {
     // Keep the browser from routing PATCHes through a service worker before Playwright can intercept them.
     test.use({ serviceWorkers: "block" });
 
-    for (const method of ["scan", "select"] as const) {
+    for (const method of ["scan", "Code 128", "select"] as const) {
       test(`bulk moves items after choosing a destination by ${method}`, async ({ page }) => {
         const types: Array<{ id: string; isLocation: boolean }> = await (
           await page.request.get("/api/v1/entity-types", { headers: authHeaders })
@@ -587,8 +587,8 @@ test.describe("scanner camera", () => {
           expect(response.ok()).toBe(true);
           return (await response.json()).id as string;
         }
-        async function scan(path: string) {
-          const barcode = await renderBarcode(path);
+        async function scan(payload: string, format?: Parameters<typeof renderBarcode>[1]) {
+          const barcode = await renderBarcode(payload, format);
           await bulk.locator("video").scrollIntoViewIfNeeded();
           await page.evaluate(value => window.__hbCameraStub?.setBarcode(value), barcode);
         }
@@ -611,6 +611,13 @@ test.describe("scanner camera", () => {
         if (method === "scan") {
           // Location templates can use an item URL. The entity determines its role.
           await scan(`/item/${target}`);
+        } else if (method === "Code 128") {
+          const response = await page.request.get(`/api/v1/entities/${target}`, { headers: authHeaders });
+          expect(response.ok()).toBe(true);
+          const { assetId } = await response.json();
+          expect(assetId).toMatch(/^\d{3}-\d{3,}$/);
+          expect(assetId).not.toBe("000-000");
+          await scan(assetId, "Code128");
         } else {
           await bulk.getByRole("combobox", { name: "Parent Location" }).click();
           await page.getByRole("option", { name: targetName, exact: true }).click();
