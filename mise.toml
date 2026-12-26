@@ -27,6 +27,9 @@ rust = { version = "1.100.1", targets = ["wasm32-unknown-unknown"] }
 # Documentation site deployment (docs/package.json)
 wrangler = "4.177.0"
 
+# Currency update script (.github/scripts/update_currencies.py)
+python = "3.13"
+
 [bootstrap.packages]
 # Native image codec libraries used by the backend (loaded dynamically by the
 # gen2brain/* packages) plus the C toolchain needed for cgo.

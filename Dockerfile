@@ -1,9 +1,21 @@
-# Node dependencies stage
-FROM mirror.gcr.io/library/node:22-alpine AS frontend-dependencies
-WORKDIR /app
+# Base image with mise. Build stages use Debian (glibc) so the mise-installed
+# Go, Node.js, and Rust toolchains run natively.
+FROM mirror.gcr.io/library/debian:trixie-slim AS mise
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl git xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL https://mise.run | MISE_VERSION=2026.12.3 MISE_INSTALL_PATH=/usr/local/bin/mise sh
+ENV PATH="/root/.local/share/mise/shims:${PATH}"
+ENV MISE_TRUSTED_CONFIG_PATHS="/app:/src:/go/src/app"
 
-# Install pnpm 10 (latest stable, works reliably in Alpine)
-RUN npm install -g pnpm@10
+# Node.js base stage
+FROM mise AS node-base
+WORKDIR /app
+COPY mise.toml mise.lock ./
+RUN mise install --locked node pnpm
+
+# Node dependencies stage
+FROM node-base AS frontend-dependencies
 
 # Copy package.json and lockfile to leverage caching
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
@@ -11,18 +23,19 @@ RUN pnpm install --frozen-lockfile
 
 # Build the label printing WASM the frontend imports. The output is the same
 # on every architecture, so build it natively.
-FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/rust:1.100-alpine AS ptouch-wasm-builder
-RUN apk add --no-cache musl-dev
+FROM --platform=$BUILDPLATFORM mise AS ptouch-wasm-builder
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /src/ptouch-wasm
+COPY mise.toml mise.lock ./
+RUN mise install --locked rust
 COPY ptouch-wasm .
 RUN ./build.sh
 
 # Build Nuxt (frontend) stage
-FROM mirror.gcr.io/library/node:22-alpine AS frontend-builder
+FROM node-base AS frontend-builder
 WORKDIR /app
-
-# Install pnpm 10 (latest stable)
-RUN npm install -g pnpm@10
 
 # Copy over source files and node_modules from dependencies stage
 COPY frontend . 
@@ -31,24 +44,30 @@ COPY --from=ptouch-wasm-builder /src/frontend/lib/ptouch/pkg ./lib/ptouch/pkg
 RUN pnpm build
 
 # Build MCP Apps single-file HTML bundles
-FROM mirror.gcr.io/library/node:22-alpine AS mcp-apps-builder
+FROM node-base AS mcp-apps-builder
 WORKDIR /src/mcp-apps
-RUN npm install -g pnpm@10
+COPY mise.toml mise.lock ./
 COPY mcp-apps/package.json mcp-apps/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY mcp-apps .
 RUN pnpm build
 
-# Go dependencies stage
-FROM mirror.gcr.io/library/golang:alpine AS builder-dependencies
+# Go base stage
+FROM mise AS go-base
+ENV GOPATH=/go
 WORKDIR /go/src/app
+COPY mise.toml mise.lock ./
+RUN mise install --locked go && mkdir -p /go/bin
+
+# Go dependencies stage
+FROM go-base AS builder-dependencies
 
 # Copy go.mod and go.sum for better caching
 COPY ./backend/go.mod ./backend/go.sum ./
 RUN go mod download
 
 # Build API stage
-FROM mirror.gcr.io/library/golang:alpine AS builder
+FROM go-base AS builder
 ARG TARGETOS
 ARG TARGETARCH
 ARG BUILD_TIME
@@ -56,10 +75,9 @@ ARG COMMIT
 ARG VERSION
 
 # Install necessary build tools
-RUN apk update && \
-    apk upgrade && \
-    apk add --no-cache git build-base gcc g++ && \
-    if [ "$TARGETARCH" != "arm" ] || [ "$TARGETARCH" != "riscv64" ]; then apk --no-cache add libwebp libavif libheif libjxl; fi
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git build-essential gcc g++ && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /go/src/app
 
