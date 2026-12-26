@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 )
 
 // useSearchableItem creates an item with the given name and applies an
@@ -210,4 +211,24 @@ func TestQueryByGroup_MatchAllTags(t *testing.T) {
 	allMatch := searchIDs(t, EntityQuery{TagIDs: tagIDs, MatchAllTags: true})
 	assert.True(t, allMatch[both.ID], "AND mode should match item with both tags")
 	assert.False(t, allMatch[one.ID], "AND mode should NOT match item with only one tag")
+}
+
+func TestPhotoWarmupReservesFallbackWithinCandidateBudget(t *testing.T) {
+	first, second := uuid.New(), uuid.New()
+	rows := []*ent.Entity{
+		{ID: first, Edges: ent.EntityEdges{Attachments: []*ent.Attachment{{Path: "first.png"}}}},
+		{ID: second, Edges: ent.EntityEdges{Attachments: []*ent.Attachment{{Path: "second.png"}}}},
+	}
+	scan := photoVectorScan{identities: map[uuid.UUID]string{first: "first item", second: "second item"}}
+	jobs, planned := scan.planJobs(rows, 3, 4)
+	require.Equal(t, 1, planned)
+	require.Equal(t, []photoVectorJob{{id: first, paths: []string{"first.png"}, budget: 2}}, jobs)
+
+	// If the first photo is usable, its unspent fallback slot goes to
+	// the second entity. Otherwise the second entity can only try its photo.
+	jobs, planned = scan.planJobs(rows[planned:], 2, 4)
+	require.Equal(t, 1, planned)
+	require.Equal(t, []photoVectorJob{{id: second, paths: []string{"second.png"}, budget: 2}}, jobs)
+	jobs, _ = scan.planJobs(rows[1:], 1, 4)
+	require.Equal(t, []photoVectorJob{{id: second, paths: []string{"second.png"}, budget: 1}}, jobs)
 }
