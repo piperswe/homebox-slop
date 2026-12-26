@@ -2739,6 +2739,20 @@ definitions:
         x-nullable: true
         x-omitempty: true
     type: object
+  repo.ConnectorDiagnosticApproval:
+    properties:
+      confirmed:
+        type: boolean
+      issueId:
+        type: string
+      requestKey:
+        type: string
+    type: object
+  repo.ConnectorDiagnosticConfirmation:
+    properties:
+      observationId:
+        type: string
+    type: object
   repo.ConnectorDraftView:
     properties:
       codes:
@@ -8117,6 +8131,39 @@ paths:
       security:
       - Bearer: []
       summary: Dismiss a connector draft
+      tags:
+      - Garage
+  /v1/entities/{id}/connector-drafts/{draftId}/confirm:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Diagnostic draft ID
+        in: path
+        name: draftId
+        required: true
+        type: string
+      - description: Existing issue and explicit review approval
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ConnectorDiagnosticApproval'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ConnectorDiagnosticConfirmation'
+      security:
+      - Bearer: []
+      summary: Confirm a stored-code draft as an observation on an existing issue
       tags:
       - Garage
   /v1/entities/{id}/connectors:

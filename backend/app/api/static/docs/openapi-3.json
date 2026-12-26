@@ -1688,6 +1688,62 @@
                 }
             }
         },
+        "/v1/entities/{id}/connector-drafts/{draftId}/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Confirm a stored-code draft as an observation on an existing issue",
+                "parameters": [
+                    {
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Diagnostic draft ID",
+                        "name": "draftId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.ConnectorDiagnosticApproval"
+                            }
+                        }
+                    },
+                    "description": "Existing issue and explicit review approval",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ConnectorDiagnosticConfirmation"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/connectors": {
             "get": {
                 "security": [
@@ -13958,6 +14014,28 @@
                         "type": "string",
                         "x-omitempty": true,
                         "nullable": true
+                    }
+                }
+            },
+            "repo.ConnectorDiagnosticApproval": {
+                "type": "object",
+                "properties": {
+                    "confirmed": {
+                        "type": "boolean"
+                    },
+                    "issueId": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.ConnectorDiagnosticConfirmation": {
+                "type": "object",
+                "properties": {
+                    "observationId": {
+                        "type": "string"
                     }
                 }
             },

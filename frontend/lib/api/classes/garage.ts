@@ -9,6 +9,8 @@ import type {
   CatalogObservationUpdate,
   ConnectorGrantInput,
   ConnectorGrantIssued,
+  ConnectorDiagnosticApproval,
+  ConnectorDiagnosticConfirmation,
   ConnectorView,
   GarageVehicleDefinitions,
   GarageReminderStatus,
@@ -361,6 +363,21 @@ export class GarageAPI extends BaseAPI {
     return this.http.delete<void>({
       url: route(`/entities/${id}/connector-drafts/${draftId}`),
       headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  confirmConnectorDraft(
+    tenant: string,
+    id: string,
+    draftId: string,
+    body: ConnectorDiagnosticApproval,
+    signal?: AbortSignal
+  ) {
+    return this.http.post<ConnectorDiagnosticApproval, ConnectorDiagnosticConfirmation>({
+      url: route(`/entities/${id}/connector-drafts/${draftId}/confirm`),
+      headers: { "X-Tenant": tenant },
+      body,
       signal,
     });
   }

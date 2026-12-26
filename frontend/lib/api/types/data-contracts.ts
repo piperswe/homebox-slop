@@ -1687,6 +1687,16 @@ export interface CatalogSelection {
   ruleId?: string | null;
 }
 
+export interface ConnectorDiagnosticApproval {
+  confirmed: boolean;
+  issueId: string;
+  requestKey: string;
+}
+
+export interface ConnectorDiagnosticConfirmation {
+  observationId: string;
+}
+
 export interface ConnectorDraftView {
   codes: string[];
   expiresAt: Date | string;

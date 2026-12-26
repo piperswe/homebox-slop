@@ -22,10 +22,6 @@ func (s *GarageService) IssueConnectorGrant(ctx Context, itemID, rotateID uuid.U
 	if s.emergencyStop {
 		return repo.ConnectorGrantIssued{}, repo.ErrGarageEmergencyStop
 	}
-	// Diagnostics can only be enabled together with the M9 confirmation route.
-	if input.Source == garage.ConnectorOBD {
-		return repo.ConnectorGrantIssued{}, repo.ErrConnectorForbidden
-	}
 	var random [32]byte
 	if _, err := rand.Read(random[:]); err != nil {
 		return repo.ConnectorGrantIssued{}, err

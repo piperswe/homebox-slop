@@ -246,6 +246,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/connectors/{connectorId}/rotate", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorRotate(), append(connectorOwnerMW, a.mwCSRFOriginCheck(true))...))
 		r.Delete("/entities/{id}/connectors/{connectorId}", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorRevoke(), append(connectorOwnerMW, a.mwCSRFOriginCheck(false))...))
 		r.Delete("/entities/{id}/connector-drafts/{draftId}", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorDraftDismiss(), append(connectorOwnerMW, a.mwCSRFOriginCheck(false))...))
+		r.Post("/entities/{id}/connector-drafts/{draftId}/confirm", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorDiagnosticConfirm(), append(connectorOwnerMW, a.mwCSRFOriginCheck(true))...))
 		r.Post("/garage/integration/readings", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorReadingIngest()))
 		r.Post("/garage/integration/diagnostic-drafts", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorDiagnosticIngest()))
 		r.Get("/garage/integration/summary", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorSummary()))

@@ -76,4 +76,6 @@ For normal odometer feeds, the first valid sample of each collection calendar da
 
 Homebox retains at most 64 drafts per binding for 30 days, including dismissed or confirmed drafts so repeated submissions are deduplicated. A collection archive includes confirmed history with its source label and reading deduplication key. Grants, their digests, and unconfirmed drafts stay outside the archive. After restoring a collection, enable the new connection for the remapped vehicle and meter and issue a new secret.
 
+Migration `20261231000018` adds the connector grants and draft tables. Apply it after the Garage prerequisites, including issue observations. Rolling back this migration removes local connector grants and drafts. The existing meter history and confirmed issue observations remain available. Issue fresh grants after upgrading again.
+
 An authorized live validation should compare BMW's odometer and timestamp against the mapped vehicle and exercise expiry, reconnection and withdrawal. Validate a physical ELM327 separately against a compatible vehicle and compare its mode 03 results with a trusted scan. Fixture tests and database restores do not establish physical or live compatibility.

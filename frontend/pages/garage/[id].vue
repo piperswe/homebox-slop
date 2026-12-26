@@ -291,6 +291,7 @@
       <ConnectorPanel
         v-if="detail.profile"
         :item-id="id"
+        :time-zone="detail.timeZone"
         :can-connect="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
       />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />

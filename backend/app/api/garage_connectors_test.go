@@ -217,3 +217,24 @@ func TestGarageConnectorRateLimitAndExpiry(t *testing.T) {
 	_, err = service.AuthorizeConnectorRequest(ctx, grant.Secret, grant.Grant.ExpiresAt)
 	require.ErrorIs(t, err, repo.ErrConnectorUnauthorized)
 }
+
+func TestGarageConnectorDiagnosticApprovalRequiresInteractiveOwner(t *testing.T) {
+	f := newConnectorFixture(t)
+	o := f.owner
+	grant := f.issue(t, f.path+"/connectors", repo.ConnectorGrantInput{
+		Source: garage.ConnectorOBD, Consent: true, ExpiresAt: time.Now().Add(time.Hour),
+	})
+	diagnostic := garage.ConnectorDiagnostics{ObservedAt: time.Now().Add(-time.Minute), Codes: []string{"P0133"}}
+	res := f.request(http.MethodPost, connectorIntegration+"diagnostic-drafts", grant.Secret, "", diagnostic)
+	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+	require.JSONEq(t, `{"status":"quarantined"}`, res.Body.String())
+	view, err := o.a.repos.Garage.Connectors(t.Context(), o.gid, f.item, time.Now())
+	require.NoError(t, err)
+	require.Len(t, view.Drafts, 1)
+	path := f.path + "/connector-drafts/" + view.Drafts[0].ID.String() + "/confirm"
+	input := repo.ConnectorDiagnosticApproval{IssueID: uuid.New(), Confirmed: true, RequestKey: "confirm-auth"}
+	require.Equal(t, http.StatusUnauthorized, f.request(http.MethodPost, path, grant.Secret, "", input).Code)
+	_, member := o.member("diagnostic-member@example.test")
+	require.Equal(t, http.StatusForbidden, f.request(http.MethodPost, path, member, o.gid.String(), input).Code)
+	require.Equal(t, http.StatusNotFound, f.request(http.MethodPost, path, o.token, o.gid.String(), input).Code)
+}

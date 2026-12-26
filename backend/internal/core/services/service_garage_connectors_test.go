@@ -3,6 +3,7 @@ package services
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -10,12 +11,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
-	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 	"gocloud.dev/blob"
 )
 
@@ -57,7 +60,7 @@ func checkConnectorArchive(t *testing.T, f garageFixture) {
 		garage.ConnectorReading{ObservedAt: now.Add(-time.Minute), Value: "6", Unit: "km"}, now)
 	require.NoError(t, err)
 	require.Equal(t, "quarantined", status.Status)
-	checkConnectorDiagnosticDraft(t, f, sc, item.ID, digest, now)
+	confirmed := checkConnectorDiagnosticDraft(t, f, sc, item.ID, digest, now)
 	before, err := f.repos.Garage.Connectors(sc, sc.GID, item.ID, now)
 	require.NoError(t, err)
 	require.Len(t, before.Grants, 2)
@@ -108,6 +111,15 @@ func checkConnectorArchive(t *testing.T, f garageFixture) {
 	require.Equal(t, sample.Value, reading.RawValue)
 	require.NotNil(t, reading.SourceKey)
 	require.Contains(t, *reading.SourceKey, sample.SourceKey())
+	issue, err := f.client.GarageIssue.Query().Where(garageissue.EntityID(newItem.ID)).Only(sc)
+	require.NoError(t, err)
+	require.NotEqual(t, confirmed.IssueID, issue.ID)
+	observation, err := f.client.GarageObservation.Query().Where(garageobservation.IssueID(issue.ID)).Only(sc)
+	require.NoError(t, err)
+	require.NotEqual(t, confirmed.ID, observation.ID)
+	require.Equal(t, confirmed.Source, observation.Source)
+	require.Equal(t, confirmed.Date, observation.Date)
+	require.Equal(t, confirmed.Codes, observation.Codes)
 
 	input.MeterID = &newMeterID
 	reissued, err := service.IssueConnectorGrant(restoredCtx, newItem.ID, uuid.Nil, input, now)
@@ -134,20 +146,22 @@ func checkConnectorArchive(t *testing.T, f garageFixture) {
 	require.Zero(t, count)
 }
 
-func checkConnectorDiagnosticDraft(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID, readingDigest []byte, now time.Time) {
+func checkConnectorDiagnosticDraft(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID, readingDigest []byte, now time.Time) *ent.GarageObservation {
 	t.Helper()
+	const oxygenSensorCode = "P0133"
 	r := f.repos.Garage
+	svc := f.svc.Garage
 	input := repo.ConnectorGrantInput{Source: garage.ConnectorOBD, Consent: true, ExpiresAt: now.Add(time.Hour)}
-	secret := "hbg_" + "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-	digest := hasher.HashAPIKey(secret)
-	_, err := r.IssueConnectorGrant(sc, sc.GID, itemID, uuid.Nil, input, digest, now)
+	issued, err := svc.IssueConnectorGrant(sc, itemID, uuid.Nil, input, now)
 	require.NoError(t, err)
-	sample := garage.ConnectorDiagnostics{ObservedAt: now.Add(-time.Minute), Codes: []string{"U0100", "P0133", "P0133"}}
+	digest, err := svc.AuthorizeConnectorRequest(sc, issued.Secret, now)
+	require.NoError(t, err)
+	sample := garage.ConnectorDiagnostics{ObservedAt: now.Add(-time.Minute), Codes: []string{"U0100", oxygenSensorCode, oxygenSensorCode}}
 	status, err := r.IngestConnectorDiagnostics(sc, digest, sample, now)
 	require.NoError(t, err)
 	require.Equal(t, "quarantined", status.Status)
 	status, err = r.IngestConnectorDiagnostics(sc, digest, garage.ConnectorDiagnostics{
-		ObservedAt: now, Codes: []string{"P0133", "U0100"},
+		ObservedAt: now, Codes: []string{oxygenSensorCode, "U0100"},
 	}, now)
 	require.NoError(t, err)
 	require.Equal(t, "duplicate", status.Status)
@@ -160,4 +174,86 @@ func checkConnectorDiagnosticDraft(t *testing.T, f garageFixture, sc Context, it
 	require.ErrorIs(t, err, repo.ErrConnectorForbidden)
 	_, err = r.ConnectorSummary(sc, digest, now)
 	require.ErrorIs(t, err, repo.ErrConnectorForbidden)
+	view, err := r.Connectors(sc, sc.GID, itemID, now)
+	require.NoError(t, err)
+	var draftID uuid.UUID
+	for _, draft := range view.Drafts {
+		if draft.Source == garage.ConnectorOBD {
+			draftID = draft.ID
+			require.Equal(t, []string{oxygenSensorCode, "U0100"}, draft.Codes)
+		}
+	}
+	require.NotEqual(t, uuid.Nil, draftID)
+	observationCount, err := f.client.GarageObservation.Query().Count(sc)
+	require.NoError(t, err)
+	require.Zero(t, observationCount)
+	issue, err := svc.SaveIssue(sc, itemID, uuid.Nil, repo.IssueEdit{
+		IssueRequest: repo.IssueRequest{RequestKey: "connector-issue"}, Title: "Inspect hesitation", FirstDate: "2026-12-25", Severity: "moderate",
+	}, now)
+	require.NoError(t, err)
+	priorIssue, err := f.client.GarageIssue.Get(sc, issue.ID)
+	require.NoError(t, err)
+	other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Other diagnostic item", Quantity: 1})
+	require.NoError(t, err)
+	wrongIssue, err := svc.SaveIssue(sc, other.ID, uuid.Nil, repo.IssueEdit{
+		IssueRequest: repo.IssueRequest{RequestKey: "other-connector-issue"}, Title: "Other item's issue", FirstDate: "2026-12-25", Severity: "moderate",
+	}, now)
+	require.NoError(t, err)
+	inputConfirm := repo.ConnectorDiagnosticApproval{IssueID: issue.ID, RequestKey: "confirmed-codes"}
+	_, err = svc.ConfirmConnectorDiagnostic(sc, itemID, draftID, inputConfirm, now)
+	require.ErrorIs(t, err, garage.ErrConnectorInput)
+	inputConfirm.Confirmed = true
+	wrong := inputConfirm
+	wrong.IssueID = wrongIssue.ID
+	_, err = svc.ConfirmConnectorDiagnostic(sc, itemID, draftID, wrong, now)
+	require.True(t, ent.IsNotFound(err), "%v", err)
+	abort := errors.New("fixture rollback")
+	_, _, err = svc.Command(sc, sc.GID, now, repo.GarageCommand{Caller: "fixture", Name: "abort-promotion", Key: "draft", Digest: "fixture"}, func(tx *ent.Tx) (string, error) {
+		id, err := r.ConfirmConnectorDiagnostic(sc, tx, sc.GID, itemID, draftID, inputConfirm, now)
+		if err != nil {
+			return "", err
+		}
+		if id == uuid.Nil {
+			return "", errors.New("rollback fixture did not record an observation")
+		}
+		return "", abort
+	})
+	require.ErrorIs(t, err, abort)
+	observationCount, err = f.client.GarageObservation.Query().Count(sc)
+	require.NoError(t, err)
+	require.Zero(t, observationCount)
+	afterRollback, err := r.Connectors(sc, sc.GID, itemID, now)
+	require.NoError(t, err)
+	require.Equal(t, view, afterRollback)
+	type approvalResult struct {
+		confirmation repo.ConnectorDiagnosticConfirmation
+		err          error
+	}
+	approvals := make(chan approvalResult, 2)
+	for range cap(approvals) {
+		go func() {
+			confirmation, err := svc.ConfirmConnectorDiagnostic(sc, itemID, draftID, inputConfirm, now)
+			approvals <- approvalResult{confirmation, err}
+		}()
+	}
+	confirmed, retry := <-approvals, <-approvals
+	require.NoError(t, confirmed.err)
+	require.NoError(t, retry.err)
+	require.Equal(t, confirmed.confirmation, retry.confirmation)
+	_, err = svc.ConfirmConnectorDiagnostic(sc, itemID, draftID, wrong, now)
+	require.ErrorIs(t, err, repo.ErrGarageRequestConflict)
+	observation, err := f.client.GarageObservation.Query().Where(garageobservation.IssueID(issue.ID)).Only(sc)
+	require.NoError(t, err)
+	require.Equal(t, confirmed.confirmation.ObservationID, observation.ID)
+	require.Equal(t, garage.ConnectorOBD.Label(), observation.Source)
+	require.Equal(t, "2026-12-25", observation.Date)
+	require.Equal(t, []string{oxygenSensorCode, "U0100"}, observation.Codes)
+	unchanged, err := f.client.GarageIssue.Get(sc, issue.ID)
+	require.NoError(t, err)
+	require.Equal(t, priorIssue.State, unchanged.State)
+	require.Equal(t, priorIssue.Revision, unchanged.Revision)
+	status, err = r.IngestConnectorDiagnostics(sc, digest, garage.ConnectorDiagnostics{ObservedAt: now, Codes: []string{"P0420"}}, now)
+	require.NoError(t, err)
+	require.Equal(t, "quarantined", status.Status)
+	return observation
 }

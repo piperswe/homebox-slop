@@ -1510,6 +1510,58 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/connector-drafts/{draftId}/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Confirm a stored-code draft as an observation on an existing issue",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Diagnostic draft ID",
+                        "name": "draftId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Existing issue and explicit review approval",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ConnectorDiagnosticApproval"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ConnectorDiagnosticConfirmation"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/connectors": {
             "get": {
                 "security": [
@@ -13203,6 +13255,28 @@ const docTemplate = `{
                     "type": "string",
                     "x-nullable": true,
                     "x-omitempty": true
+                }
+            }
+        },
+        "repo.ConnectorDiagnosticApproval": {
+            "type": "object",
+            "properties": {
+                "confirmed": {
+                    "type": "boolean"
+                },
+                "issueId": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ConnectorDiagnosticConfirmation": {
+            "type": "object",
+            "properties": {
+                "observationId": {
+                    "type": "string"
                 }
             }
         },

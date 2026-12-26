@@ -5,10 +5,11 @@
     GarageConnectorSource,
     type ConnectorGrantView,
     type ConnectorView,
+    type IssuePage,
     type MeterSummary,
   } from "~/lib/api/types/data-contracts";
 
-  const props = defineProps<{ itemId: string; canConnect: boolean }>();
+  const props = defineProps<{ itemId: string; timeZone: string; canConnect: boolean }>();
   const { t, locale } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
@@ -24,19 +25,32 @@
   const busy = ref(false);
   const error = ref(false);
   const configuring = ref(false);
+  const review = ref<{ draftId: string; issueId: string; requestKey: string; confirmed: boolean }>();
+  const issues = shallowRef<IssuePage>();
+  const observationSaved = ref(false);
   let scope = new AbortController();
 
   const sourceName = (key: GarageConnectorSource) => t(`garage.connectors.sources.${key}`);
   const bmwGrant = computed(() =>
     view.value?.grants.find(grant => grant.source === GarageConnectorSource.ConnectorBMW)
   );
+  const obdGrant = computed(() =>
+    view.value?.grants.find(grant => grant.source === GarageConnectorSource.ConnectorOBD)
+  );
   const requiresMeter = computed(() => source.value === GarageConnectorSource.ConnectorBMW);
   const canIssue = computed(
-    () => props.canConnect && consent.value && (!requiresMeter.value || (!!primary.value && (allowReadings.value || allowSummary.value)))
+    () =>
+      props.canConnect &&
+      consent.value &&
+      (!requiresMeter.value || (!!primary.value && (allowReadings.value || allowSummary.value)))
   );
 
   function localTime(value: string | Date) {
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+    return new Intl.DateTimeFormat(locale.value, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: props.timeZone,
+    }).format(new Date(value));
   }
 
   function isActive(grant: ConnectorGrantView) {
@@ -63,6 +77,9 @@
       rotation.value = undefined;
       secret.value = "";
       configuring.value = false;
+      review.value = undefined;
+      issues.value = undefined;
+      observationSaved.value = false;
       busy.value = false;
       error.value = false;
       if (tenant.value && session.value && !readOnly.value) {
@@ -86,6 +103,8 @@
     allowReadings.value = requiresMeter.value && (grant?.allowReadings ?? true);
     allowSummary.value = requiresMeter.value && (grant?.allowSummary ?? false);
     configuring.value = true;
+    review.value = undefined;
+    observationSaved.value = false;
     error.value = false;
     if (!requiresMeter.value) return;
     busy.value = true;
@@ -103,7 +122,7 @@
     busy.value = false;
   }
 
-  async function issue() {
+  async function submitGrant() {
     if (!tenant.value || !canIssue.value || busy.value) return;
     const groupId = tenant.value;
     const itemId = props.itemId;
@@ -153,7 +172,65 @@
     );
     if (!result) return;
     error.value = result.error;
-    if (!result.error) await refresh(groupId, itemId, signal);
+    if (!result.error) {
+      if (review.value?.draftId === id) review.value = undefined;
+      await refresh(groupId, itemId, signal);
+    }
+    if (!signal.aborted) busy.value = false;
+  }
+
+  async function reviewCodes(draftId: string) {
+    if (!tenant.value || !props.canConnect || busy.value) return;
+    configuring.value = false;
+    observationSaved.value = false;
+    review.value = { draftId, issueId: "", requestKey: crypto.randomUUID(), confirmed: false };
+    issues.value = undefined;
+    await loadIssues();
+  }
+
+  async function loadIssues(cursor?: string | null) {
+    if (!tenant.value || !review.value || busy.value) return;
+    const groupId = tenant.value;
+    const signal = scope.signal;
+    busy.value = true;
+    error.value = false;
+    const result = await garageRequest(api.garage.issues(groupId, props.itemId, { cursor }, signal), signal);
+    if (!result) return;
+    busy.value = false;
+    error.value = result.error || result.data.groupId !== groupId;
+    if (!result.error && result.data.groupId === groupId) {
+      issues.value = {
+        ...result.data,
+        issues: [...(cursor ? (issues.value?.issues ?? []) : []), ...result.data.issues],
+      };
+    }
+  }
+
+  function resetApproval() {
+    if (!review.value) return;
+    review.value.confirmed = false;
+    review.value.requestKey = crypto.randomUUID();
+  }
+
+  async function confirmCodes() {
+    if (!tenant.value || !props.canConnect || !review.value?.confirmed || !review.value.issueId || busy.value) return;
+    const groupId = tenant.value;
+    const itemId = props.itemId;
+    const signal = scope.signal;
+    const { draftId, ...approval } = review.value;
+    busy.value = true;
+    error.value = false;
+    const result = await garageRequest(
+      api.garage.confirmConnectorDraft(groupId, itemId, draftId, approval, signal),
+      signal
+    );
+    if (!result) return;
+    error.value = result.error;
+    if (!result.error) {
+      review.value = undefined;
+      observationSaved.value = true;
+      await refresh(groupId, itemId, signal);
+    }
     if (!signal.aborted) busy.value = false;
   }
 </script>
@@ -198,17 +275,28 @@
         </div>
       </li>
     </ul>
-    <Button
-      v-if="canConnect && !configuring && (!bmwGrant || !isActive(bmwGrant))"
-      variant="outline"
-      :disabled="busy"
-      @click="configure(GarageConnectorSource.ConnectorBMW)"
-      >{{ t("garage.connectors.configure_bmw") }}</Button
-    >
+    <div v-if="canConnect && !configuring" class="flex flex-wrap gap-2">
+      <Button
+        v-if="!bmwGrant || !isActive(bmwGrant)"
+        variant="outline"
+        :disabled="busy"
+        @click="configure(GarageConnectorSource.ConnectorBMW)"
+        >{{ t("garage.connectors.configure_bmw") }}</Button
+      >
+      <Button
+        v-if="!obdGrant || !isActive(obdGrant)"
+        variant="outline"
+        :disabled="busy"
+        @click="configure(GarageConnectorSource.ConnectorOBD)"
+        >{{ t("garage.connectors.configure_obd") }}</Button
+      >
+    </div>
 
-    <form v-if="configuring" class="space-y-3 rounded-md border p-3" @submit.prevent="issue">
+    <form v-if="configuring" class="space-y-3 rounded-md border p-3" @submit.prevent="submitGrant">
       <h3 class="font-medium">{{ sourceName(source) }}</h3>
-      <p class="text-sm">{{ t(requiresMeter ? "garage.connectors.bmw_requirements" : "garage.connectors.obd_requirements") }}</p>
+      <p class="text-sm">
+        {{ t(requiresMeter ? "garage.connectors.bmw_requirements" : "garage.connectors.obd_requirements") }}
+      </p>
       <p v-if="requiresMeter && busy && !primary" role="status">{{ t("global.loading") }}</p>
       <p v-else-if="requiresMeter && !primary" role="status">{{ t("garage.connectors.meter_required") }}</p>
       <template v-if="requiresMeter && primary">
@@ -256,6 +344,7 @@
       <Button variant="outline" @click="secret = ''">{{ t("garage.connectors.hide_secret") }}</Button>
     </div>
 
+    <p v-if="observationSaved" role="status" class="text-sm">{{ t("garage.connectors.observation_saved") }}</p>
     <div v-if="view.drafts.length" class="space-y-2">
       <h3 class="font-medium">{{ t("garage.connectors.drafts") }}</h3>
       <ul class="space-y-2">
@@ -263,9 +352,54 @@
           <p class="text-sm">{{ sourceName(draft.source) }} · {{ localTime(draft.observedAt) }}</p>
           <p class="text-sm">{{ draft.codes?.length ? draft.codes.join(", ") : `${draft.value} ${draft.unit}` }}</p>
           <p class="text-sm">{{ t(`garage.connectors.draft_reason.${draft.reason}`) }}</p>
-          <Button variant="outline" :disabled="busy" @click="remove(draft.id, true)">{{
-            t("garage.connectors.dismiss")
-          }}</Button>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              v-if="canConnect && draft.reason === 'diagnostics' && review?.draftId !== draft.id"
+              variant="outline"
+              :disabled="busy"
+              @click="reviewCodes(draft.id)"
+              >{{ t("garage.connectors.review_codes") }}</Button
+            >
+            <Button variant="outline" :disabled="busy" @click="remove(draft.id, true)">{{
+              t("garage.connectors.dismiss")
+            }}</Button>
+          </div>
+          <form v-if="review?.draftId === draft.id" class="space-y-3" @submit.prevent="confirmCodes">
+            <p v-if="busy && !issues" role="status">{{ t("global.loading") }}</p>
+            <p v-if="issues && !issues.issues.length" class="text-sm">{{ t("garage.connectors.issue_required") }}</p>
+            <label v-if="issues?.issues.length" class="block text-sm font-medium">
+              {{ t("garage.connectors.target_issue") }}
+              <select
+                v-model="review.issueId"
+                class="mt-1 block w-full rounded border bg-background p-2"
+                :disabled="busy"
+                @change="resetApproval"
+              >
+                <option value="" disabled>{{ t("garage.connectors.select_issue") }}</option>
+                <option v-for="issue in issues.issues" :key="issue.id" :value="issue.id">{{ issue.title }}</option>
+              </select>
+            </label>
+            <Button
+              v-if="issues?.nextCursor"
+              variant="outline"
+              type="button"
+              :disabled="busy"
+              @click="loadIssues(issues.nextCursor)"
+              >{{ t("garage.connectors.more_issues") }}</Button
+            >
+            <label v-if="review.issueId" class="flex items-start gap-2 text-sm">
+              <input v-model="review.confirmed" type="checkbox" :disabled="busy" />
+              {{ t("garage.connectors.approve_codes") }}
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <Button type="submit" :disabled="busy || !review.issueId || !review.confirmed">{{
+                t("garage.connectors.confirm_codes")
+              }}</Button>
+              <Button type="button" variant="outline" :disabled="busy" @click="review = undefined">{{
+                t("global.cancel")
+              }}</Button>
+            </div>
+          </form>
         </li>
       </ul>
     </div>

@@ -196,6 +196,68 @@ test("reviews BMW access, keeps the grant secret transient, and revokes it", asy
   ).toBeVisible();
 });
 
+test("reviews stored OBD-II codes on an existing issue", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 760 });
+  const { session, headers } = await setupGarage(request);
+  const vehicle = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Diagnostic fixture", quantity: 1 },
+  });
+  expect(vehicle.ok()).toBeTruthy();
+  const { id } = await vehicle.json();
+  const path = `/api/v1/entities/${id}`;
+  const profile = await request.put(`${path}/vehicle`, {
+    headers,
+    data: { kind: "automobile", requestKey: "diagnostic-profile" },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const firstDate = new Date().toISOString().slice(0, 10);
+  const created = await request.post(`${path}/issues`, {
+    headers,
+    data: { title: "Investigate engine light", firstDate, severity: "moderate", requestKey: "diagnostic-issue" },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id: issueId } = await created.json();
+  const issuePath = `${path}/issues/${issueId}`;
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}`);
+  const panel = page.getByRole("region", { name: "Data connections" });
+  await panel.getByRole("button", { name: "Connect OBD-II" }).click();
+  await expect(panel.getByText(/USB serial ELM327/)).toBeVisible();
+  await expect(panel.getByLabel("Allow odometer submissions")).toHaveCount(0);
+  await panel.getByLabel(/I authorize the selected access/).check();
+  await panel.getByRole("button", { name: "Generate secret" }).click();
+  const field = panel.getByRole("textbox", { name: /Copy this secret/ });
+  await expect(field).toBeVisible();
+  const secret = await field.inputValue();
+  const sample = { observedAt: new Date(Date.now() - 5000).toISOString(), codes: ["P0133"] };
+  const diagnostics = "/api/v1/garage/integration/diagnostic-drafts";
+  const submitted = await request.post(diagnostics, { headers: { Authorization: `Bearer ${secret}` }, data: sample });
+  expect(await submitted.json()).toEqual({ status: "quarantined" });
+  const replayed = await request.post(diagnostics, { headers: { Authorization: `Bearer ${secret}` }, data: sample });
+  expect(await replayed.json()).toEqual({ status: "duplicate" });
+  const before = await (await request.get(issuePath, { headers })).json();
+  expect(before.timeline.filter((event: { kind: string }) => event.kind === "observation")).toHaveLength(0);
+
+  await page.reload();
+  await expect(field).toHaveCount(0);
+  await expect(panel.getByText("P0133", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Review stored codes" }).click();
+  await panel.getByLabel("Existing issue").selectOption(issueId);
+  await expect(panel.getByRole("button", { name: "Confirm observation" })).toBeDisabled();
+  await panel.getByLabel(/I reviewed these codes/).check();
+  await panel.getByRole("button", { name: "Confirm observation" }).press("Enter");
+  await expect(panel.getByRole("status")).toContainText("Stored codes added to the issue history.");
+  await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
+  const after = await (await request.get(issuePath, { headers })).json();
+  expect(after.state).toBe(before.state);
+  expect(after.timeline.filter((event: { codes?: string[] }) => event.codes?.includes("P0133"))).toEqual([
+    expect.objectContaining({ source: "OBD-II (ELM327)", codes: ["P0133"] }),
+  ]);
+});
+
 test.describe("collection recovery on a mounted Garage page", () => {
   test.use({ serviceWorkers: "block" });
 
