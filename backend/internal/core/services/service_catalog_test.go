@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -618,14 +619,16 @@ func testCatalogServiceEvidence(t *testing.T, dialect string, paused bool) {
 }
 
 func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {
-	for _, kind := range []garage.ServiceDecisionKind{garage.ServiceSkip, garage.ServiceSnooze} {
-		t.Run(string(kind), func(t *testing.T) { testCatalogUpdateCarriesDecision(t, kind) })
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		for _, kind := range []garage.ServiceDecisionKind{garage.ServiceSkip, garage.ServiceSnooze} {
+			t.Run(dialect+"/"+string(kind), func(t *testing.T) { testCatalogUpdateCarriesDecision(t, dialect, kind) })
+		}
 	}
 }
 
-func testCatalogUpdateCarriesDecision(t *testing.T, kind garage.ServiceDecisionKind) {
+func testCatalogUpdateCarriesDecision(t *testing.T, dialect string, kind garage.ServiceDecisionKind) {
 	t.Helper()
-	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	sc, item := usageFixture(t, f)
 	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
 	require.NoError(t, err)
@@ -685,6 +688,33 @@ func testCatalogUpdateCarriesDecision(t *testing.T, kind garage.ServiceDecisionK
 	diff, err = newService.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
 	in.PreviewToken = diff.Token
+	t.Run("decision budget", func(t *testing.T) {
+		const budget = 4096
+		key := decision.Occurrence
+		historicalSlot := key.Slot + 1
+		for remaining := budget - 1; remaining > 0; remaining -= 200 {
+			batch := make([]*ent.ScheduleDecisionCreate, 0, min(remaining, 200))
+			for range cap(batch) {
+				batch = append(batch, f.client.ScheduleDecision.Create().SetScheduleRevisionID(key.RevisionID).
+					SetSlot(historicalSlot).SetPhase(key.Phase).SetKind(string(garage.ServiceClear)))
+			}
+			require.NoError(t, f.client.ScheduleDecision.CreateBulk(batch...).Exec(sc))
+		}
+		defer func() {
+			_, err := f.client.ScheduleDecision.Delete().Where(scheduledecision.ScheduleRevisionID(key.RevisionID), scheduledecision.Slot(historicalSlot)).Exec(sc)
+			require.NoError(t, err)
+		}()
+		_, err := newService.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+		_, err = newService.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+		count, err := f.client.ScheduleDecision.Query().Count(sc)
+		require.NoError(t, err)
+		require.Equal(t, budget, count)
+		after, err := old.ServiceSchedules(sc, item.ID, usageTestNow)
+		require.NoError(t, err)
+		require.Equal(t, review, after)
+	})
 	_, err = newService.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
 	current, err = newService.ServiceSchedules(sc, item.ID, usageTestNow)
