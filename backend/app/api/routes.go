@@ -240,6 +240,12 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/meters/{meterId}/readings/{readingId}/preview", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrectionPreview(), userMW...))
 		r.Get("/entities/{id}/meters/{meterId}/readings/{readingId}/corrections", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrections(), userMW...))
 
+		r.Get("/entities/{id}/energy", chain.ToHandlerFunc(v1Ctrl.HandleEnergyHistory(), userMW...))
+		r.Get("/entities/{id}/energy/sources", chain.ToHandlerFunc(v1Ctrl.HandleEnergySources(), userMW...))
+		r.Post("/entities/{id}/energy", chain.ToHandlerFunc(v1Ctrl.HandleEnergyCreate(), userMW...))
+		r.Put("/entities/{id}/energy/{eventId}", chain.ToHandlerFunc(v1Ctrl.HandleEnergyUpdate(), userMW...))
+		r.Delete("/entities/{id}/energy/{eventId}", chain.ToHandlerFunc(v1Ctrl.HandleEnergyRemove(), userMW...))
+
 		// Garage maintenance catalog.
 		r.Get("/garage/catalog/identities", chain.ToHandlerFunc(v1Ctrl.HandleCatalogIdentities(), userMW...))
 		r.Post("/entities/{id}/catalog/matches", chain.ToHandlerFunc(v1Ctrl.HandleCatalogMatches(), userMW...))

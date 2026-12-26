@@ -66,6 +66,9 @@ type GarageDeadline func(*sql.Selector)
 // GarageDelivery is the predicate function for garagedelivery builders.
 type GarageDelivery func(*sql.Selector)
 
+// GarageEnergyEvent is the predicate function for garageenergyevent builders.
+type GarageEnergyEvent func(*sql.Selector)
+
 // GarageExpense is the predicate function for garageexpense builders.
 type GarageExpense func(*sql.Selector)
 

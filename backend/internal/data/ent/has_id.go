@@ -84,6 +84,10 @@ func (_m *GarageDelivery) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageEnergyEvent) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageExpense) GetID() uuid.UUID {
 	return _m.ID
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
@@ -76,6 +77,11 @@ func (r *GarageRepository) ApplyGarageExpense(ctx context.Context, tx *ent.Tx, g
 	}
 	if err := checkServiceRevision(revision, in.ExpectedRevision); err != nil {
 		return uuid.Nil, err
+	}
+	if old != nil && (old.Date != in.Date || old.Category != string(in.Category) || old.Kind != in.Kind) {
+		if err := checkUnlinkedEnergyExpense(ctx, tx, expenseID); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	if in.Currency == "" {
 		in.Currency, in.CurrencyExponent = collection.Currency, in.CollectionExponent
@@ -213,7 +219,21 @@ func (r *GarageRepository) DeleteGarageExpense(ctx context.Context, tx *ent.Tx, 
 	if err := checkServiceRevision(row.Revision, revision); err != nil {
 		return uuid.Nil, err
 	}
+	if err := checkUnlinkedEnergyExpense(ctx, tx, id); err != nil {
+		return uuid.Nil, err
+	}
 	return id, tx.GarageExpense.DeleteOneID(id).Exec(ctx)
+}
+
+func checkUnlinkedEnergyExpense(ctx context.Context, tx *ent.Tx, id uuid.UUID) error {
+	linked, err := tx.GarageEnergyEvent.Query().Where(garageenergyevent.ExpenseIDEQ(id)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if linked {
+		return ErrEnergyExpenseInUse
+	}
+	return nil
 }
 
 func (r *GarageRepository) GarageExpense(ctx context.Context, gid, itemID, id uuid.UUID) (*ent.GarageExpense, error) {

@@ -52,6 +52,8 @@ type Tx struct {
 	GarageDeadline *GarageDeadlineClient
 	// GarageDelivery is the client for interacting with the GarageDelivery builders.
 	GarageDelivery *GarageDeliveryClient
+	// GarageEnergyEvent is the client for interacting with the GarageEnergyEvent builders.
+	GarageEnergyEvent *GarageEnergyEventClient
 	// GarageExpense is the client for interacting with the GarageExpense builders.
 	GarageExpense *GarageExpenseClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
@@ -283,6 +285,7 @@ func (tx *Tx) init() {
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
 	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
+	tx.GarageEnergyEvent = NewGarageEnergyEventClient(tx.config)
 	tx.GarageExpense = NewGarageExpenseClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
 	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)

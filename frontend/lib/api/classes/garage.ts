@@ -9,6 +9,10 @@ import type {
   CatalogObservationUpdate,
   GarageVehicleDefinitions,
   GarageReminderStatus,
+  EnergyEventView,
+  EnergyPage,
+  EnergySources,
+  EnergyUpdate,
   MeterList,
   MeterSummary,
   MeterUpdate,
@@ -159,6 +163,37 @@ export class GarageAPI extends BaseAPI {
       url: route(`/entities/${id}/meters`, cursor ? { cursor } : {}),
       headers: { "X-Tenant": tenant },
       signal,
+    });
+  }
+
+  energy(tenant: string, id: string, params: Record<string, QueryValue>, signal?: AbortSignal) {
+    return this.http.get<EnergyPage>({
+      url: route(`/entities/${id}/energy`, params),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  energySources(tenant: string, id: string, stream: EnergyUpdate["stream"], at: string, signal?: AbortSignal) {
+    return this.http.get<EnergySources>({
+      url: route(`/entities/${id}/energy/sources`, { stream, at }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveEnergy(tenant: string, id: string, eventId: string | undefined, body: EnergyUpdate, signal?: AbortSignal) {
+    const headers = { "X-Tenant": tenant };
+    const path = `/entities/${id}/energy`;
+    return eventId
+      ? this.http.put<EnergyUpdate, EnergyEventView>({ url: route(`${path}/${eventId}`), headers, body, signal })
+      : this.http.post<EnergyUpdate, EnergyEventView>({ url: route(path), headers, body, signal });
+  }
+
+  deleteEnergy(tenant: string, id: string, eventId: string, expectedRevision: number, requestKey: string) {
+    return this.http.delete<void>({
+      url: route(`/entities/${id}/energy/${eventId}`, { expectedRevision, requestKey }),
+      headers: { "X-Tenant": tenant },
     });
   }
 

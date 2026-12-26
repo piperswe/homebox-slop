@@ -23,6 +23,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -1868,6 +1869,7 @@ type EntityDeletionPreview struct {
 	VehicleProfiles    int `json:"vehicleProfiles"`
 	UsageMeters        int `json:"usageMeters"`
 	UsageReadings      int `json:"usageReadings"`
+	EnergyEvents       int `json:"energyEvents"`
 	MaintenanceEntries int `json:"maintenanceEntries"`
 	Attachments        int `json:"attachments"`
 }
@@ -1893,6 +1895,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	result.UsageReadings, err = meterReadingCount(ctx, r.db, id)
+	if err != nil {
+		return result, err
+	}
+	result.EnergyEvents, err = energyForItem(r.db, gid, id).Where(garageenergyevent.Removed(false)).Count(ctx)
 	if err != nil {
 		return result, err
 	}
@@ -1944,6 +1950,9 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 
 func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filters ...predicate.Entity) (int, error) {
 	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
+	if _, err := tx.GarageEnergyEvent.Delete().Where(garageenergyevent.HasEntityWith(filters...)).Exec(ctx); err != nil {
+		return 0, err
+	}
 	if err := removeItemSchedules(ctx, tx, filters); err != nil {
 		return 0, err
 	}

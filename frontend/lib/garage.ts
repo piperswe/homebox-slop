@@ -23,6 +23,7 @@ export function hasGarageDeletionHistory(preview: EntityDeletionPreview | null |
     preview?.garageCorrections ||
     preview?.vehicleProfiles ||
     preview?.usageMeters ||
+    preview?.energyEvents ||
     preview?.serviceVisits ||
     preview?.historicalServices ||
     preview?.equipmentRoles ||

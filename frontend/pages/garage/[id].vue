@@ -5,6 +5,7 @@
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
+  import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
@@ -21,6 +22,7 @@
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
+  const energyPanel = ref<InstanceType<typeof EnergyPanel>>();
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
   const identifiers = ref<VehicleIdentifiers>();
@@ -107,6 +109,12 @@
     if (data.groupId !== tenant.value) return;
     detail.value = data;
     editDetail.value = undefined;
+  }
+
+  function readingChanged(item: string) {
+    if (item !== id.value) return;
+    void schedulePanel.value?.refresh();
+    void energyPanel.value?.refresh();
   }
 
   function currency(value: number) {
@@ -271,8 +279,9 @@
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
-        @changed="item => item === id && schedulePanel?.refresh()"
+        @changed="readingChanged"
       />
+      <EnergyPanel v-if="detail.profile" ref="energyPanel" :key="`energy-${id}`" :item-id="id" />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>

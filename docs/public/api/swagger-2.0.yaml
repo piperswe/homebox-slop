@@ -1735,6 +1735,120 @@ definitions:
     - Duration
     - Cycles
     - Volume
+  garage.EnergyBasis:
+    enum:
+    - dispensed
+    - wall
+    - battery
+    type: string
+    x-enum-varnames:
+    - Dispensed
+    - Wall
+    - Battery
+  garage.EnergyCost:
+    properties:
+      currency:
+        type: string
+      perKm:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      perMile:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      total:
+        type: string
+    type: object
+  garage.EnergyInterval:
+    properties:
+      basis:
+        allOf:
+        - $ref: '#/definitions/garage.EnergyBasis'
+        x-nullable: true
+        x-omitempty: true
+      costs:
+        items:
+          $ref: '#/definitions/garage.EnergyCost'
+        type: array
+      distanceKm:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      distanceMi:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      endDay:
+        type: string
+      endId:
+        type: string
+      gap:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kWh:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kWhPer100Km:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kWhPer100Mi:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      liters:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      litersPer100Km:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      missingPriceCount:
+        type: integer
+      mpgImperial:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      mpgUs:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      startDay:
+        type: string
+      startId:
+        type: string
+      usageEstimated:
+        type: boolean
+    type: object
+  garage.EnergyStream:
+    enum:
+    - fuel
+    - charging
+    type: string
+    x-enum-varnames:
+    - Fuel
+    - Charging
+  garage.EnergyTrend:
+    properties:
+      costs:
+        items:
+          $ref: '#/definitions/garage.EnergyCost'
+        type: array
+      earlierIntervals:
+        type: integer
+      intervals:
+        items:
+          $ref: '#/definitions/garage.EnergyInterval'
+        type: array
+      missingPriceCount:
+        type: integer
+      stream:
+        $ref: '#/definitions/garage.EnergyStream'
+    type: object
   garage.Lifecycle:
     enum:
     - active
@@ -2744,6 +2858,174 @@ definitions:
       copyPrefix:
         type: string
     type: object
+  repo.EnergyEventView:
+    properties:
+      at:
+        type: string
+      basis:
+        $ref: '#/definitions/garage.EnergyBasis'
+      endCharge:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      energyType:
+        type: string
+      expense:
+        $ref: '#/definitions/repo.EnergyExpenseView'
+      full:
+        type: boolean
+      gapBefore:
+        type: boolean
+      id:
+        type: string
+      localDate:
+        type: string
+      localTime:
+        type: string
+      quantity:
+        type: string
+      readingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      station:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      stream:
+        $ref: '#/definitions/garage.EnergyStream'
+      unit:
+        type: string
+    type: object
+  repo.EnergyExpenseView:
+    properties:
+      amount:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      currency:
+        type: string
+      id:
+        type: string
+    type: object
+  repo.EnergyPage:
+    properties:
+      canWrite:
+        type: boolean
+      currency:
+        type: string
+      distanceUnit:
+        type: string
+      entityId:
+        type: string
+      events:
+        items:
+          $ref: '#/definitions/repo.EnergyEventView'
+        type: array
+      groupId:
+        type: string
+      mixedTravel:
+        type: boolean
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      timeZone:
+        type: string
+      trends:
+        items:
+          $ref: '#/definitions/garage.EnergyTrend'
+        type: array
+    type: object
+  repo.EnergyPriceInput:
+    properties:
+      amount:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      currency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.EnergyReadingOption:
+    properties:
+      id:
+        type: string
+      localTime:
+        type: string
+      meter:
+        type: string
+      order:
+        type: integer
+      quantity:
+        type: string
+      unit:
+        type: string
+    type: object
+  repo.EnergySources:
+    properties:
+      day:
+        type: string
+      entityId:
+        type: string
+      expenses:
+        items:
+          $ref: '#/definitions/repo.EnergyExpenseView'
+        type: array
+      groupId:
+        type: string
+      readings:
+        items:
+          $ref: '#/definitions/repo.EnergyReadingOption'
+        type: array
+    type: object
+  repo.EnergyUpdate:
+    properties:
+      at:
+        type: string
+      basis:
+        $ref: '#/definitions/garage.EnergyBasis'
+      endCharge:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      energyType:
+        type: string
+      expectedRevision:
+        type: integer
+      expenseId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      full:
+        type: boolean
+      gapBefore:
+        type: boolean
+      price:
+        allOf:
+        - $ref: '#/definitions/repo.EnergyPriceInput'
+        x-nullable: true
+        x-omitempty: true
+      quantity:
+        type: string
+      readingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      station:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      stream:
+        $ref: '#/definitions/garage.EnergyStream'
+      unit:
+        type: string
+    type: object
   repo.EntityCreate:
     properties:
       description:
@@ -2798,6 +3080,8 @@ definitions:
   repo.EntityDeletionPreview:
     properties:
       attachments:
+        type: integer
+      energyEvents:
         type: integer
       equipmentRoles:
         type: integer
@@ -7421,6 +7705,171 @@ paths:
       summary: Duplicate Entity
       tags:
       - Entities
+  /v1/entities/{id}/energy:
+    get:
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: fuel or charging
+        in: query
+        name: stream
+        type: string
+      - description: Inclusive first collection-local date
+        in: query
+        name: from
+        type: string
+      - description: Inclusive last collection-local date
+        in: query
+        name: through
+        type: string
+      - description: Cursor from the preceding page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      - description: Show privately stored station names for collection members
+        in: query
+        name: includeStations
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnergyPage'
+      security:
+      - Bearer: []
+      summary: Read fuel and charging history, observed costs and trends
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Observation and optional existing expense or manual price
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.EnergyUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.EnergyEventView'
+      security:
+      - Bearer: []
+      summary: Record a fuel stop or charge session with one expense
+      tags:
+      - Garage
+  /v1/entities/{id}/energy/{eventId}:
+    delete:
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Energy event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Current event revision
+        in: query
+        name: expectedRevision
+        required: true
+        type: integer
+      - description: Unique retry key
+        in: query
+        name: requestKey
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Remove an observation, retain its expense and mark the resulting gap
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Energy event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Observation with current revision and request key
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.EnergyUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnergyEventView'
+      security:
+      - Bearer: []
+      summary: Correct an energy observation or link to a matching expense
+      tags:
+      - Garage
+  /v1/entities/{id}/energy/sources:
+    get:
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: fuel or charging
+        in: query
+        name: stream
+        required: true
+        type: string
+      - description: Observation timestamp in RFC 3339
+        in: query
+        name: at
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnergySources'
+      security:
+      - Bearer: []
+      summary: List matching existing expenses and distance readings available to
+        link
+      tags:
+      - Garage
   /v1/entities/{id}/equipment-roles:
     get:
       parameters:
