@@ -177,9 +177,7 @@ func WarrantyMeterEvidence(history UsageHistory, baselineIndex int, mode, starts
 	}
 	evidence := WarrantyUsage{MeasuredThrough: latest.Date, Stale: history.Stale(today)}
 	if mode == UsageAbsolute {
-		if latest.Lifetime {
-			evidence.Known, evidence.Complete = latest.Known, true
-		}
+		evidence.Known, evidence.Complete = latest.Known, latest.Lifetime
 		return evidence
 	}
 	if baselineIndex < 0 || baselineIndex >= len(history.Samples) {
