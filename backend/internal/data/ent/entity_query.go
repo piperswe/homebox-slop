@@ -21,6 +21,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 // EntityQuery is the builder for querying Entity entities.
@@ -37,6 +38,7 @@ type EntityQuery struct {
 	withLocationEntities   *EntityQuery
 	withTag                *TagQuery
 	withEntityType         *EntityTypeQuery
+	withVehicleProfile     *VehicleProfileQuery
 	withFields             *EntityFieldQuery
 	withMaintenanceEntries *MaintenanceEntryQuery
 	withAttachments        *AttachmentQuery
@@ -224,6 +226,28 @@ func (_q *EntityQuery) QueryEntityType() *EntityTypeQuery {
 			sqlgraph.From(entity.Table, entity.FieldID, selector),
 			sqlgraph.To(entitytype.Table, entitytype.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, entity.EntityTypeTable, entity.EntityTypeColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryVehicleProfile chains the current query on the "vehicle_profile" edge.
+func (_q *EntityQuery) QueryVehicleProfile() *VehicleProfileQuery {
+	query := (&VehicleProfileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entity.Table, entity.FieldID, selector),
+			sqlgraph.To(vehicleprofile.Table, vehicleprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, entity.VehicleProfileTable, entity.VehicleProfileColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -496,6 +520,7 @@ func (_q *EntityQuery) Clone() *EntityQuery {
 		withLocationEntities:   _q.withLocationEntities.Clone(),
 		withTag:                _q.withTag.Clone(),
 		withEntityType:         _q.withEntityType.Clone(),
+		withVehicleProfile:     _q.withVehicleProfile.Clone(),
 		withFields:             _q.withFields.Clone(),
 		withMaintenanceEntries: _q.withMaintenanceEntries.Clone(),
 		withAttachments:        _q.withAttachments.Clone(),
@@ -579,6 +604,17 @@ func (_q *EntityQuery) WithEntityType(opts ...func(*EntityTypeQuery)) *EntityQue
 		opt(query)
 	}
 	_q.withEntityType = query
+	return _q
+}
+
+// WithVehicleProfile tells the query-builder to eager-load the nodes that are connected to
+// the "vehicle_profile" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EntityQuery) WithVehicleProfile(opts ...func(*VehicleProfileQuery)) *EntityQuery {
+	query := (&VehicleProfileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withVehicleProfile = query
 	return _q
 }
 
@@ -694,7 +730,7 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 		nodes       = []*Entity{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [10]bool{
+		loadedTypes = [11]bool{
 			_q.withGroup != nil,
 			_q.withParent != nil,
 			_q.withChildren != nil,
@@ -702,6 +738,7 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 			_q.withLocationEntities != nil,
 			_q.withTag != nil,
 			_q.withEntityType != nil,
+			_q.withVehicleProfile != nil,
 			_q.withFields != nil,
 			_q.withMaintenanceEntries != nil,
 			_q.withAttachments != nil,
@@ -773,6 +810,12 @@ func (_q *EntityQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Entit
 	if query := _q.withEntityType; query != nil {
 		if err := _q.loadEntityType(ctx, query, nodes, nil,
 			func(n *Entity, e *EntityType) { n.Edges.EntityType = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withVehicleProfile; query != nil {
+		if err := _q.loadVehicleProfile(ctx, query, nodes, nil,
+			func(n *Entity, e *VehicleProfile) { n.Edges.VehicleProfile = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -1050,6 +1093,33 @@ func (_q *EntityQuery) loadEntityType(ctx context.Context, query *EntityTypeQuer
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *EntityQuery) loadVehicleProfile(ctx context.Context, query *VehicleProfileQuery, nodes []*Entity, init func(*Entity), assign func(*Entity, *VehicleProfile)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Entity)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(vehicleprofile.FieldEntityID)
+	}
+	query.Where(predicate.VehicleProfile(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(entity.VehicleProfileColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EntityID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "entity_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

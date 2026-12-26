@@ -121,7 +121,7 @@ func (b *claimBucket) Delete(ctx context.Context, key string, _ *driver.DeleteOp
 func TestGarageAttachmentStorageClaims(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			t.Run("upgrade existing cleanup row", func(t *testing.T) { checkClaimMigration(t, dialect, f) })
 			t.Run("upload and delete serialize by key", func(t *testing.T) { checkScopedBlobClaims(t, f) })
 			t.Run("abandoned upload expires", func(t *testing.T) { checkCanceledAttachmentStorage(t, f) })

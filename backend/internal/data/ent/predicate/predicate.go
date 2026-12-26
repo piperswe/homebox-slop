@@ -89,3 +89,6 @@ type UserGroup func(*sql.Selector)
 
 // ValueSnapshot is the predicate function for valuesnapshot builders.
 type ValueSnapshot func(*sql.Selector)
+
+// VehicleProfile is the predicate function for vehicleprofile builders.
+type VehicleProfile func(*sql.Selector)

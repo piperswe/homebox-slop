@@ -1,0 +1,280 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import ProfileForm from "~/components/Garage/ProfileForm.vue";
+  import {
+    GarageLifecycle,
+    type GarageVehicleDefinitions,
+    type VehicleDetail,
+    type VehicleIdentifiers,
+  } from "~/lib/api/types/data-contracts";
+  import { formatVehicleDate, vehicleKindName } from "~/lib/garage";
+
+  definePageMeta({ middleware: ["auth"] });
+  const { t, locale } = useI18n();
+  const route = useRoute();
+  const api = useUserApi();
+  const { tenant, session, readOnly } = useGarageContext();
+  const id = computed(() => String(route.params.id));
+  const detail = ref<VehicleDetail>();
+  const editDetail = ref<VehicleDetail>();
+  const definitions = ref<GarageVehicleDefinitions>();
+  const identifiers = ref<VehicleIdentifiers>();
+  const error = ref(false);
+  const privateError = ref(false);
+  const loading = ref(false);
+  const privateLoading = ref(false);
+  const profileFields = ["market", "generation", "trim", "powertrain", "drivetrain", "paintCode"] as const;
+  const capabilityFields = [
+    "identifierFormat",
+    "wheelLayout",
+    "propulsion",
+    "finalDrive",
+    "suspension",
+    "battery",
+    "distanceUnit",
+  ] as const;
+
+  let request: AbortController | undefined;
+  let privateRequest: AbortController | undefined;
+
+  useHead({ title: () => `HomeBox | ${t("garage.title")}` });
+
+  async function load() {
+    request?.abort();
+    privateRequest?.abort();
+    const current = new AbortController();
+    request = current;
+    detail.value = undefined;
+    definitions.value = undefined;
+    editDetail.value = undefined;
+    identifiers.value = undefined;
+    loading.value = false;
+    privateLoading.value = false;
+    error.value = false;
+    privateError.value = false;
+    if (!tenant.value || !session.value || readOnly.value) return;
+    const groupId = tenant.value;
+    loading.value = true;
+    const [result, definitionsResult] = await Promise.all([
+      garageRequest(api.garage.get(groupId, id.value, false, current.signal), current.signal),
+      garageRequest(api.garage.definitions(groupId, current.signal), current.signal),
+    ]);
+    if (!result || !definitionsResult || groupId !== tenant.value) return;
+    loading.value = false;
+    error.value = result.error || definitionsResult.error || result.data.groupId !== groupId;
+    if (!error.value) {
+      detail.value = result.data;
+      definitions.value = definitionsResult.data;
+    }
+  }
+
+  watch([tenant, session, readOnly, id], () => void load(), { immediate: true, flush: "sync" });
+  onPageRefresh(load);
+  onScopeDispose(() => {
+    request?.abort();
+    privateRequest?.abort();
+  });
+
+  async function readPrivate(edit: boolean) {
+    if (!detail.value || detail.value.groupId !== tenant.value || readOnly.value) return;
+    privateRequest?.abort();
+    const current = new AbortController();
+    privateRequest = current;
+    privateError.value = false;
+    privateLoading.value = true;
+    const result = await garageRequest(
+      api.garage.get(detail.value.groupId, id.value, true, current.signal),
+      current.signal
+    );
+    if (!result) return;
+    privateLoading.value = false;
+    privateError.value = result.error || result.data.groupId !== tenant.value;
+    if (privateError.value) return;
+    if (edit) {
+      identifiers.value = undefined;
+      editDetail.value = result.data;
+    } else {
+      identifiers.value = result.data.profile?.identifiers ?? undefined;
+    }
+  }
+
+  function saved(data: VehicleDetail) {
+    if (data.groupId !== tenant.value) return;
+    detail.value = data;
+    editDetail.value = undefined;
+  }
+
+  function currency(value: number) {
+    return new Intl.NumberFormat(locale.value, {
+      style: "currency",
+      currency: detail.value?.currency.toUpperCase(),
+    }).format(value);
+  }
+
+  const photo = computed(() => {
+    if (!detail.value?.photoId) return;
+    const url = new URL(
+      api.authURL(`/entities/${id.value}/attachments/${detail.value.photoId}`),
+      window.location.origin
+    );
+    url.searchParams.set("garagePhoto", "true");
+    return url.href;
+  });
+  const locationRoute = computed(() => (detail.value?.location ? `/location/${detail.value.location.id}` : ""));
+  const itemRoute = computed(() => `/item/${id.value}`);
+</script>
+
+<template>
+  <main class="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
+    <NuxtLink to="/garage" class="inline-flex min-h-10 items-center font-medium underline">{{
+      $t("garage.back")
+    }}</NuxtLink>
+    <p v-if="readOnly" role="status" class="rounded-lg border bg-card p-4">{{ $t("garage.offline") }}</p>
+    <p v-else-if="loading" role="status">{{ $t("global.loading") }}</p>
+    <div v-else-if="error" role="alert" class="flex flex-wrap items-center gap-3">
+      <p>{{ $t("garage.load_error") }}</p>
+      <Button variant="outline" @click="load">{{ $t("garage.retry") }}</Button>
+    </div>
+    <template v-else-if="detail">
+      <header class="space-y-2">
+        <h1 class="break-words text-2xl font-semibold">{{ detail.name }}</h1>
+        <p v-if="detail.profile" class="text-sm font-medium">{{ $t(`garage.lifecycle.${detail.lifecycle}`) }}</p>
+        <p class="text-muted-foreground">
+          {{
+            [
+              detail.modelYear,
+              detail.manufacturer,
+              detail.model,
+              vehicleKindName(definitions?.kinds ?? [], detail.kind, t),
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          }}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <Button as-child variant="outline"
+            ><NuxtLink :to="itemRoute">{{ $t("garage.open_item") }}</NuxtLink></Button
+          >
+          <Button v-if="detail.profile" as-child variant="outline"
+            ><NuxtLink :to="`${itemRoute}/maintenance`">{{ $t("global.maintenance") }}</NuxtLink></Button
+          >
+          <Button
+            v-if="!editDetail && detail.canWrite && (detail.canEnable || detail.profile?.editable)"
+            :disabled="privateLoading"
+            @click="readPrivate(true)"
+          >
+            {{ $t(detail.profile ? "garage.edit" : "garage.enable_vehicle") }}
+          </Button>
+        </div>
+      </header>
+      <p v-if="!detail.enabled" class="rounded-lg border bg-card p-4">
+        {{ $t("garage.disabled") }}
+        <NuxtLink class="font-medium underline" to="/collection/settings">{{
+          $t("collection.tabs.settings")
+        }}</NuxtLink>
+      </p>
+      <p v-else-if="!detail.canWrite" class="rounded-lg border bg-card p-4">{{ $t("garage.paused") }}</p>
+      <p v-if="privateError" role="alert">{{ $t("garage.load_error") }}</p>
+      <ProfileForm
+        v-if="editDetail && definitions"
+        :detail="editDetail"
+        :definitions="definitions"
+        @saved="saved"
+        @cancel="editDetail = undefined"
+      />
+
+      <section v-if="detail.profile" class="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
+        <h2 class="text-lg font-semibold">{{ $t("garage.overview") }}</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <NuxtLink v-if="photo" :to="itemRoute" :aria-label="$t('garage.open_item')" class="block">
+            <img :src="photo" alt="" class="max-h-72 w-full rounded-md bg-muted object-contain" />
+          </NuxtLink>
+          <dl class="grid grid-cols-2 content-start gap-2 text-sm">
+            <dt class="font-medium">{{ $t("global.location") }}</dt>
+            <dd class="break-words">
+              <NuxtLink v-if="detail.location" :to="locationRoute" class="underline">{{
+                detail.location.name
+              }}</NuxtLink><span v-else>{{ $t("garage.missing") }}</span>
+            </dd>
+            <dt class="font-medium">{{ $t("items.purchase_price") }}</dt>
+            <dd>
+              <NuxtLink :to="`${itemRoute}${detail.purchasePrice ? '#purchase-details' : '/edit'}`" class="underline">{{
+                detail.purchasePrice ? currency(detail.purchasePrice) : $t("garage.missing")
+              }}</NuxtLink>
+            </dd>
+            <dt class="font-medium">{{ $t("items.estimated_market_value") }}</dt>
+            <dd>
+              <NuxtLink
+                :to="`${itemRoute}${detail.estimatedMarketValue == null ? '/edit' : '#market-value-details'}`"
+                class="underline"
+                >{{
+                  detail.estimatedMarketValue == null ? $t("garage.missing") : currency(detail.estimatedMarketValue)
+                }}</NuxtLink
+              >
+            </dd>
+            <template v-for="field in profileFields" :key="field">
+              <dt v-if="detail.profile[field]" class="font-medium">{{ $t(`garage.fields.${field}`) }}</dt>
+              <dd v-if="detail.profile[field]" class="break-words">{{ detail.profile[field] }}</dd>
+            </template>
+          </dl>
+        </div>
+        <details class="rounded-md border p-3">
+          <summary class="cursor-pointer font-medium">{{ $t("garage.configuration") }}</summary>
+          <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <template v-for="field in capabilityFields" :key="field">
+              <dt>{{ $t(`garage.fields.${field}`) }}</dt>
+              <dd>
+                {{ $t(`garage.options.${detail.profile.capabilities[field]}`, detail.profile.capabilities[field]) }}
+              </dd>
+            </template>
+            <dt>{{ $t("garage.fields.registration") }}</dt>
+            <dd>{{ $t(detail.profile.capabilities.registration ? "global.yes" : "global.no") }}</dd>
+            <dt>{{ $t("garage.fields.ridingHours") }}</dt>
+            <dd>{{ $t(detail.profile.capabilities.ridingHours ? "global.yes" : "global.no") }}</dd>
+          </dl>
+        </details>
+        <p v-if="!detail.profile.editable" class="text-sm text-muted-foreground">{{ $t("garage.future_kind") }}</p>
+        <p v-if="detail.lifecycle !== GarageLifecycle.Active" class="text-sm text-muted-foreground">
+          {{ $t("garage.retired_pending", { count: detail.pendingMaintenance }) }}
+          <NuxtLink :to="`${itemRoute}/maintenance`" class="underline">{{ $t("garage.review_work") }}</NuxtLink>
+        </p>
+        <Button
+          v-if="!editDetail"
+          variant="outline"
+          :disabled="privateLoading"
+          @click="identifiers ? (identifiers = undefined) : readPrivate(false)"
+        >
+          {{ $t(identifiers ? "garage.hide_identifiers" : "garage.show_identifiers") }}
+        </Button>
+        <dl v-if="identifiers" class="grid grid-cols-2 gap-2 text-sm">
+          <dt>{{ $t("garage.fields.vin") }}</dt>
+          <dd class="break-words">{{ identifiers.vin || $t("garage.missing") }}</dd>
+          <dt>{{ $t("garage.fields.frameNumber") }}</dt>
+          <dd class="break-words">{{ identifiers.frameNumber || $t("garage.missing") }}</dd>
+          <dt>{{ $t("garage.item_serial") }}</dt>
+          <dd class="break-words">{{ identifiers.itemSerial || $t("garage.missing") }}</dd>
+        </dl>
+      </section>
+      <p v-else-if="!editDetail" class="rounded-lg border bg-card p-4">
+        {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
+      </p>
+
+      <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
+        <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
+        <ol class="divide-y">
+          <li
+            v-for="(event, index) in detail.activity"
+            :key="index"
+            class="flex flex-wrap items-baseline justify-between gap-2 py-2"
+          >
+            <span class="min-w-0 break-words">{{ event.name || $t(`garage.events.${event.kind}`) }}</span>
+            <time :datetime="event.at" class="text-sm text-muted-foreground">{{
+              formatVehicleDate(event, locale, detail.timeZone)
+            }}</time>
+          </li>
+        </ol>
+      </section>
+    </template>
+  </main>
+</template>

@@ -209,7 +209,7 @@ func stripPathFromURL(rawURL string) string {
 func inventoryConflict(err error) error {
 	for _, reason := range []error{
 		repo.ErrGarageIdentity, repo.ErrGarageReview, repo.ErrGarageDelete,
-		repo.ErrGarageMerge, repo.ErrAttachmentReferenced,
+		repo.ErrGarageMerge, repo.ErrGarageResume, repo.ErrAttachmentReferenced,
 	} {
 		if errors.Is(err, reason) {
 			return validate.NewRequestError(reason, http.StatusConflict)

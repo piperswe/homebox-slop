@@ -61,6 +61,8 @@
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
 
   const { t } = useI18n();
+  const garageNavigation = useGarageNavigation();
+  const confirmGarageResume = useConfirmGarageResume();
 
   const { openDialog, closeDialog } = useDialog();
 
@@ -202,7 +204,10 @@
 
   async function patchArchived(id: string, archived: boolean) {
     // A dropped connection rejects rather than returning an error.
-    const resp = await keepingUploads(() => api.items.patch(id, { id, archived })).catch(() => null);
+    const patch = (confirmed = false) =>
+      keepingUploads(() => api.items.patch(id, { id, archived, confirmGarageResume: confirmed })).catch(() => null);
+    let resp = await patch();
+    if (!archived && (await confirmGarageResume(id, resp))) resp = await patch(true);
     if (!resp || resp.error) {
       toast.error(t(archived ? "items.toast.failed_archive_item" : "items.toast.failed_restore_item"));
       return;
@@ -680,7 +685,7 @@
       toast.error(t("items.toast.failed_delete_item"));
       return;
     }
-    const garageHistory = preview.data.garageCorrections > 0;
+    const garageHistory = preview.data.garageCorrections + preview.data.vehicleProfiles > 0;
     const message = garageHistory ? t("garage.delete.preview", { ...preview.data }) : t("items.delete_item_confirm");
     const confirmed = await confirm.open(message);
 
@@ -914,6 +919,12 @@
                     <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
                     {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    v-if="garageNavigation.enabled.value && item.quantity === 1 && !item.entityType?.isLocation"
+                    as-child
+                  >
+                    <NuxtLink :to="`/garage/${itemId}`">{{ $t("garage.vehicle_profile") }}</NuxtLink>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
                     <MdiDelete class="mr-2 size-4" />
@@ -1047,12 +1058,12 @@
             </div>
           </BaseCard>
 
-          <BaseCard v-if="showPurchase" collapsable>
+          <BaseCard v-if="showPurchase" id="purchase-details" collapsable>
             <template #title> {{ $t("items.purchase_details") }} </template>
             <DetailsSection :details="purchaseDetails" />
           </BaseCard>
 
-          <BaseCard v-if="showEstimatedMarketValue" collapsable>
+          <BaseCard v-if="showEstimatedMarketValue" id="market-value-details" collapsable>
             <template #title> {{ $t("items.estimated_market_value_details") }} </template>
             <DetailsSection :details="estimatedMarketValueDetails" />
           </BaseCard>

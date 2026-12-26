@@ -1787,6 +1787,29 @@ func HasEntityTypeWith(preds ...predicate.EntityType) predicate.Entity {
 	})
 }
 
+// HasVehicleProfile applies the HasEdge predicate on the "vehicle_profile" edge.
+func HasVehicleProfile() predicate.Entity {
+	return predicate.Entity(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, VehicleProfileTable, VehicleProfileColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasVehicleProfileWith applies the HasEdge predicate on the "vehicle_profile" edge with a given conditions (other predicates).
+func HasVehicleProfileWith(preds ...predicate.VehicleProfile) predicate.Entity {
+	return predicate.Entity(func(s *sql.Selector) {
+		step := newVehicleProfileStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasFields applies the HasEdge predicate on the "fields" edge.
 func HasFields() predicate.Entity {
 	return predicate.Entity(func(s *sql.Selector) {

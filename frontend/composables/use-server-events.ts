@@ -108,7 +108,8 @@ function connect(onmessage: (m: EventMessage) => void) {
 
   thorttled.set(ServerEvent.EntityMutation, useThrottleFn(onmessage, 1000));
   thorttled.set(ServerEvent.TagMutation, useThrottleFn(onmessage, 1000));
-  thorttled.set(ServerEvent.UserMutation, useThrottleFn(onmessage, 1000));
+  // Refresh after the last settings change, including changes during the throttle window.
+  thorttled.set(ServerEvent.UserMutation, useThrottleFn(onmessage, 1000, true));
   thorttled.set(ServerEvent.ExportMutation, useThrottleFn(onmessage, 500));
   thorttled.set(ServerEvent.ImportMutation, useThrottleFn(onmessage, 500));
 

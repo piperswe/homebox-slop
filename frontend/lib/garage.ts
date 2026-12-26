@@ -1,0 +1,19 @@
+import type { GarageVehicleKind, VehicleActivity } from "./api/types/data-contracts";
+
+export function vehicleKindName(
+  kinds: GarageVehicleKind[],
+  key: string | null | undefined,
+  t: (key: string) => string
+) {
+  if (!key) return "";
+  const translation = `garage.kinds.${key}`;
+  const localized = t(translation);
+  return localized === translation ? (kinds.find(kind => kind.key === key)?.name ?? key) : localized;
+}
+
+export function formatVehicleDate(event: VehicleActivity, locale: string, timeZone = "UTC") {
+  const dateOnly = ["sold", "purchased", "maintenance"].includes(event.kind);
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: dateOnly ? "UTC" : timeZone }).format(
+    new Date(event.at)
+  );
+}

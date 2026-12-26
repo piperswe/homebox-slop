@@ -361,6 +361,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 							keyQuantity:                          propNum(""),
 							keyInsured:                           propBool(""),
 							keyArchived:                          propBool(""),
+							"confirmGarageResume":                propBool("Confirm pending work was reviewed before returning a vehicle to Active"),
 							keySerialNumber:                      propStr(""),
 							"modelNumber":                        propStr(""),
 							keyManufacturer:                      propStr(""),

@@ -1,22 +1,34 @@
 ---
-title: Garage settings and collection backups
+title: Garage vehicles and collection backups
 description: Configure Garage and restore collection archives safely.
 ---
 
-Collection owners can turn Garage on or off under **Collection → Settings**. Set the IANA time zone used for local dates, such as `America/Chicago`, or use `UTC`. Turning Garage off retains history and includes it in collection backups. Turn it back on in the same settings panel. The first Garage release introduces these settings and backup support. Vehicle profiles and reminders arrive in later releases.
+Collection owners can turn Garage on or off under **Collection → Settings**. Set the IANA time zone used for local dates, such as `America/Chicago`, or use `UTC`. Turning Garage off retains history and includes it in collection backups. Turn it back on in the same settings panel. Garage supports vehicle profiles for automobiles, motorcycles and bicycles.
 
 Administrators can set `HBOX_GARAGE_EMERGENCY_STOP=true` to pause Garage commands and reminder jobs independently of each collection’s preference. Collection settings, inventory, history reads, and backups remain available during the pause.
+
+## Set up a vehicle
+
+Open **Garage → Add vehicle** to use a suggested item, choose any eligible item, or create an inventory item. Suggestions include single-unit items tagged under a vehicle classification. Open **Garage vehicle profile** from an existing item’s actions to set it up directly. The profile stays with that item if you rename or retag it. Garage uses the item’s make, model, photo, location, purchase price and market value.
+
+Choose a type to start with its configuration, then adjust the identifier format, wheel layout, propulsion, final drive, suspension, battery, registration or display units. Leave an unknown year or identifier blank. A bicycle can use a frame number and riding hours without a distance unit. You can save a nonstandard VIN after reviewing the warning. If you copy the inventory serial into the profile, the item keeps its original serial. Duplicate VINs are checked within the collection.
+
+Garage lists **Active**, **Former vehicles** and **Archived** separately. Record or correct a sale on the inventory item. A dated sale puts the vehicle in **Former vehicles**, including when the item is also archived. Sale and archive pause its scheduled maintenance notifications. Review pending maintenance before clearing a sale or restoring a vehicle to Active. The overview shows recent activity from the item and its Garage history.
+
+A tracked vehicle must stay a single non-location item. Merging and splitting are blocked. Duplicating a tracked item creates an ordinary item without its identifiers or Garage history. Review the deletion preview before permanently deleting a vehicle. Archive to keep its history.
+
+The Garage list and default details omit identifiers. Select **Show identifiers** to read them. The REST detail and MCP `vehicles_get` support explicit inclusion using `identifiers=true` and `"identifiers": true`, respectively. Both MCP vehicle tools use the selected collection and inventory read access. Garage requires a connection to the Homebox server, including when self-hosted on a local network.
 
 ## Restore an archive
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 2 archives include the source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 3 archives include vehicle profiles. Both versions 2 and 3 include the source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.
 
-Attachment originals and thumbnails are part of a version 2 archive. If required file bytes are missing, the backup or restore fails. Existing version 1 archives can still be restored if a legacy exporter skipped missing files. Restored corrections are marked historical and keep their original source labels and dates. Local command receipts expire after 30 days and are kept outside collection backups.
+Attachment originals and thumbnails are part of version 2 and later archives. If required file bytes are missing, the backup or restore fails. Existing version 1 archives can still be restored if a legacy exporter skipped missing files. Restored profiles keep their configuration and follow the remapped inventory item. A profile from a newer definition stays readable. Restored corrections are marked historical and keep their original source labels and dates. Local command receipts expire after 30 days and are kept outside collection backups.
 
 ## Checklist for schema changes
 

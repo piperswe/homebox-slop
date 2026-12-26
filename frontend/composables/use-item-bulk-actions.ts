@@ -13,6 +13,7 @@ export function useItemBulkActions() {
   const { t } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
+  const confirmGarageResume = useConfirmGarageResume();
   const preferences = useViewPreferences();
   const { openDialog } = useDialog();
 
@@ -65,7 +66,12 @@ export function useItemBulkActions() {
       }
 
       report(
-        await write(targets, item => api.items.patch(item.id, { id: item.id, archived })),
+        await write(targets, async ({ id }) => {
+          const response = await api.items.patch(id, { id, archived });
+          return !archived && (await confirmGarageResume(id, response))
+            ? api.items.patch(id, { id, archived, confirmGarageResume: true })
+            : response;
+        }),
         archived ? "archive_success" : "restore_success"
       );
       return true;
@@ -80,7 +86,9 @@ export function useItemBulkActions() {
         return false;
       }
       const garageHistory = new Set(
-        items.filter((_, i) => (previews[i]?.data?.garageCorrections ?? 0) > 0).map(item => item.id)
+        items
+          .filter((_, i) => (previews[i]?.data?.garageCorrections ?? 0) + (previews[i]?.data?.vehicleProfiles ?? 0) > 0)
+          .map(item => item.id)
       );
       const message =
         items.length > 1 || countLocations(items) > 0

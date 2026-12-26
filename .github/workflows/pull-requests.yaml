@@ -11,6 +11,8 @@ on:
     branches:
       - main
       - vnext
+      - 't3/vehicle-maintenance-tracking'
+      - 't3/garage-*'
 
     paths:
       - 'backend/**'

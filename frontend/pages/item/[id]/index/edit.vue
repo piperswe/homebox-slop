@@ -57,6 +57,7 @@
   import BoxCodeInput from "~/components/Box/CodeInput.vue";
 
   const { t } = useI18n();
+  const confirmGarageResume = useConfirmGarageResume();
 
   const { openDialog, closeDialog } = useDialog();
 
@@ -254,7 +255,11 @@
     payload.fields = fields;
 
     // fetch rejects when the connection drops; Save must work again afterwards.
-    const response = await api.items.update(itemId.value, payload).catch(() => null);
+    const id = itemId.value;
+    let response = await api.items.update(id, payload).catch(() => null);
+    if ((await confirmGarageResume(id, response)) && itemId.value === id) {
+      response = await api.items.update(id, { ...payload, confirmGarageResume: true }).catch(() => null);
+    }
 
     saving.value = false;
 

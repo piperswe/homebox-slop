@@ -199,3 +199,74 @@ test("syncs a preference changed offline without undoing its sibling changed els
     await proxy.stop();
   }
 });
+
+test("Garage profiles bypass cached responses even after an account change", async ({ page, request, baseURL }) => {
+  test.setTimeout(150_000);
+  const first = await signUp(request);
+  const headers = { Authorization: first.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  expect(
+    (
+      await request.put("/api/v1/groups", {
+        headers,
+        data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+      })
+    ).ok()
+  ).toBeTruthy();
+  const item = await (
+    await request.post("/api/v1/entities", {
+      headers,
+      data: { name: "Private offline vehicle", quantity: 1 },
+    })
+  ).json();
+  const vin = "1M8GDM9AXKP042788";
+  expect(
+    (
+      await request.put(`/api/v1/entities/${item.id}/vehicle`, {
+        headers,
+        data: { kind: "automobile", requestKey: "offline-check", vin },
+      })
+    ).ok()
+  ).toBeTruthy();
+
+  const second = await signUp(request);
+
+  const proxy = outage(baseURL!);
+  const host = await proxy.start();
+  const detailPath = `/api/v1/entities/${item.id}/vehicle?identifiers=true`;
+  try {
+    await page.goto(host + "/api/v1/status");
+    await page.evaluate(async path => {
+      const old = await caches.open("hb-api-v1");
+      await old.put(path, new Response('{"legacy":"garage data"}'));
+    }, detailPath);
+    await setSessionCookies(page, first);
+    await throughWorker(page, host + `/garage/${item.id}`);
+    expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
+
+    await expect(page.getByRole("heading", { name: "Private offline vehicle" })).toBeVisible();
+    await page.getByRole("button", { name: "Show identifiers" }).click();
+    await expect(page.getByText(vin, { exact: true })).toBeVisible();
+    expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
+
+    await setSessionCookies(page, second);
+    await page.reload();
+    const otherAccountRead = await page.request.get(host + detailPath);
+    expect(otherAccountRead.status()).toBe(404);
+    await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    proxy.cut();
+    const result = await page.evaluate(
+      path =>
+        fetch(path).then(
+          response => response.ok,
+          () => false
+        ),
+      detailPath
+    );
+    expect(result).toBe(false);
+    await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
+  } finally {
+    await proxy.stop();
+  }
+});

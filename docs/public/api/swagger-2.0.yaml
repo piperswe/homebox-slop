@@ -1456,6 +1456,97 @@ definitions:
     - StatusRunning
     - StatusCompleted
     - StatusFailed
+  garage.Lifecycle:
+    enum:
+    - active
+    - former
+    - archived
+    type: string
+    x-enum-varnames:
+    - Active
+    - Former
+    - Archived
+  garage.VehicleCapabilities:
+    properties:
+      battery:
+        type: string
+      distanceUnit:
+        type: string
+      finalDrive:
+        type: string
+      identifierFormat:
+        type: string
+      propulsion:
+        type: string
+      registration:
+        type: boolean
+      ridingHours:
+        type: boolean
+      suspension:
+        type: string
+      wheelLayout:
+        type: string
+    type: object
+  garage.VehicleDefinitions:
+    properties:
+      kinds:
+        items:
+          $ref: '#/definitions/garage.VehicleKind'
+        type: array
+      options:
+        $ref: '#/definitions/garage.VehicleOptions'
+    type: object
+  garage.VehicleKind:
+    properties:
+      defaults:
+        $ref: '#/definitions/garage.VehicleCapabilities'
+      key:
+        type: string
+      name:
+        type: string
+      version:
+        type: integer
+    type: object
+  garage.VehicleOptions:
+    properties:
+      batteries:
+        items:
+          type: string
+        type: array
+      distanceUnits:
+        items:
+          type: string
+        type: array
+      finalDrives:
+        items:
+          type: string
+        type: array
+      identifierFormats:
+        items:
+          type: string
+        type: array
+      propulsions:
+        items:
+          type: string
+        type: array
+      suspensions:
+        items:
+          type: string
+        type: array
+      wheelLayouts:
+        items:
+          $ref: '#/definitions/garage.WheelLayout'
+        type: array
+    type: object
+  garage.WheelLayout:
+    properties:
+      key:
+        type: string
+      positions:
+        items:
+          type: string
+        type: array
+    type: object
   labelmaker.BarcodeFormat:
     enum:
     - qr
@@ -1762,6 +1853,8 @@ definitions:
         type: integer
       maintenanceEntries:
         type: integer
+      vehicleProfiles:
+        type: integer
     type: object
   repo.EntityFieldData:
     properties:
@@ -1930,6 +2023,10 @@ definitions:
   repo.EntityPatch:
     properties:
       archived:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
+      confirmGarageResume:
         type: boolean
         x-nullable: true
         x-omitempty: true
@@ -2300,6 +2397,10 @@ definitions:
         type: boolean
       assetId:
         type: string
+      confirmGarageResume:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
       description:
         maxLength: 1000
         type: string
@@ -3270,6 +3371,219 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+    type: object
+  repo.VehicleActivity:
+    properties:
+      at:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.VehicleDetail:
+    properties:
+      activity:
+        items:
+          $ref: '#/definitions/repo.VehicleActivity'
+        type: array
+      canEnable:
+        type: boolean
+      canWrite:
+        type: boolean
+      currency:
+        type: string
+      enabled:
+        type: boolean
+      entityId:
+        type: string
+      estimatedMarketValue:
+        type: number
+        x-nullable: true
+        x-omitempty: true
+      groupId:
+        type: string
+      itemSerial:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
+      location:
+        allOf:
+        - $ref: '#/definitions/repo.VehicleLocation'
+        x-nullable: true
+        x-omitempty: true
+      manufacturer:
+        type: string
+      model:
+        type: string
+      modelYear:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      pendingMaintenance:
+        type: integer
+      photoId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      profile:
+        allOf:
+        - $ref: '#/definitions/repo.VehicleProfileData'
+        x-nullable: true
+        x-omitempty: true
+      purchasePrice:
+        type: number
+      timeZone:
+        type: string
+    type: object
+  repo.VehicleIdentifiers:
+    properties:
+      frameNumber:
+        type: string
+      itemSerial:
+        type: string
+      vin:
+        type: string
+    type: object
+  repo.VehicleLocation:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  repo.VehiclePage:
+    properties:
+      canWrite:
+        type: boolean
+      enabled:
+        type: boolean
+      groupId:
+        type: string
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      vehicles:
+        items:
+          $ref: '#/definitions/repo.VehicleSummary'
+        type: array
+    type: object
+  repo.VehicleProfileData:
+    properties:
+      capabilities:
+        $ref: '#/definitions/garage.VehicleCapabilities'
+      definitionVersion:
+        type: integer
+      drivetrain:
+        type: string
+      editable:
+        type: boolean
+      generation:
+        type: string
+      identifiers:
+        allOf:
+        - $ref: '#/definitions/repo.VehicleIdentifiers'
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        type: string
+      market:
+        type: string
+      modelYear:
+        maximum: 2200
+        minimum: 1800
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      paintCode:
+        type: string
+      powertrain:
+        type: string
+      revision:
+        type: integer
+      trim:
+        type: string
+    type: object
+  repo.VehicleReview:
+    properties:
+      warnings:
+        items:
+          type: string
+        type: array
+    type: object
+  repo.VehicleSummary:
+    properties:
+      entityId:
+        type: string
+      kind:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
+      manufacturer:
+        type: string
+      model:
+        type: string
+      modelYear:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+    type: object
+  repo.VehicleUpdate:
+    properties:
+      capabilities:
+        allOf:
+        - $ref: '#/definitions/garage.VehicleCapabilities'
+        x-nullable: true
+        x-omitempty: true
+      drivetrain:
+        type: string
+      expectedRevision:
+        minimum: 0
+        type: integer
+      frameNumber:
+        type: string
+      generation:
+        type: string
+      kind:
+        type: string
+      market:
+        type: string
+      modelYear:
+        maximum: 2200
+        minimum: 1800
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      paintCode:
+        type: string
+      powertrain:
+        type: string
+      requestKey:
+        type: string
+      reviewIdentifiers:
+        type: boolean
+      trim:
+        type: string
+      vin:
+        type: string
+    required:
+    - kind
+    - requestKey
     type: object
   search.IndexCounts:
     properties:
@@ -4418,6 +4732,85 @@ paths:
       summary: Get the full path of an entity
       tags:
       - Entities
+  /v1/entities/{id}/vehicle:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Include VIN, frame number and item serial
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.VehicleDetail'
+      security:
+      - Bearer: []
+      summary: Get Garage details or setup eligibility for an item
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Vehicle profile
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.VehicleUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.VehicleDetail'
+      security:
+      - Bearer: []
+      summary: Enable or edit a vehicle profile with revision and retry checks
+      tags:
+      - Garage
+  /v1/entities/{id}/vehicle/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Proposed profile
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.VehicleUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.VehicleReview'
+      security:
+      - Bearer: []
+      summary: Review identifier conflicts before saving a vehicle profile
+      tags:
+      - Garage
   /v1/entities/export:
     get:
       responses:
@@ -4596,6 +4989,63 @@ paths:
       summary: Update Entity Type
       tags:
       - Entity Types
+  /v1/garage:
+    get:
+      parameters:
+      - description: active, former or archived
+        in: query
+        name: lifecycle
+        type: string
+      - description: Vehicle kind key
+        in: query
+        name: kind
+        type: string
+      - description: Search name, make or model
+        in: query
+        name: q
+        type: string
+      - description: Next cursor returned by the preceding page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      - description: List eligible items without a vehicle profile
+        in: query
+        name: candidates
+        type: boolean
+      - description: Restrict candidates to inherited vehicle tags
+        in: query
+        name: suggested
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.VehiclePage'
+      security:
+      - Bearer: []
+      summary: List Garage vehicles or eligible setup candidates
+      tags:
+      - Garage
+  /v1/garage/definitions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/garage.VehicleDefinitions'
+      security:
+      - Bearer: []
+      summary: List supported vehicle kinds and capabilities
+      tags:
+      - Garage
   /v1/group/exports:
     get:
       description: Returns export job rows for the caller's group, newest first.

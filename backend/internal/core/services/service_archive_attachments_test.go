@@ -23,7 +23,7 @@ import (
 func TestGarageArchiveAttachmentReferences(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			checkArchiveAttachmentReferences(t, f)
 		})
 	}
@@ -124,15 +124,25 @@ func checkArchiveAttachmentReferences(t *testing.T, f garageFixture) {
 		})
 	}
 
-	v2 := restore(dst.ID, raw, "EUR")
-	require.Equal(t, "completed", v2.Status, v2.Error)
+	current := restore(dst.ID, raw, "EUR")
+	require.Equal(t, "completed", current.Status, current.Error)
 	legacyDst, err := f.repos.Groups.GroupCreate(ctx, "Legacy destination", uuid.Nil)
 	require.NoError(t, err)
 	legacy := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
+		for _, spec := range exportTables {
+			if spec.firstVersion > 1 && name == spec.name+".json" {
+				return nil
+			}
+		}
 		if name == manifestFile {
 			var mf Manifest
 			require.NoError(t, json.Unmarshal(data, &mf))
 			mf.SchemaVersion, mf.SourceCurrency, mf.Garage = 1, "", nil
+			for _, spec := range exportTables {
+				if spec.firstVersion > 1 {
+					delete(mf.Counts, spec.name)
+				}
+			}
 			out, err := json.Marshal(mf)
 			require.NoError(t, err)
 			return out

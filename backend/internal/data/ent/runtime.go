@@ -33,6 +33,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -1405,4 +1406,223 @@ func init() {
 	valuesnapshotDescID := valuesnapshotMixinFields0[0].Descriptor()
 	// valuesnapshot.DefaultID holds the default value on creation for the id field.
 	valuesnapshot.DefaultID = valuesnapshotDescID.Default.(func() uuid.UUID)
+	vehicleprofileMixin := schema.VehicleProfile{}.Mixin()
+	vehicleprofileMixinFields0 := vehicleprofileMixin[0].Fields()
+	_ = vehicleprofileMixinFields0
+	vehicleprofileFields := schema.VehicleProfile{}.Fields()
+	_ = vehicleprofileFields
+	// vehicleprofileDescCreatedAt is the schema descriptor for created_at field.
+	vehicleprofileDescCreatedAt := vehicleprofileMixinFields0[1].Descriptor()
+	// vehicleprofile.DefaultCreatedAt holds the default value on creation for the created_at field.
+	vehicleprofile.DefaultCreatedAt = vehicleprofileDescCreatedAt.Default.(func() time.Time)
+	// vehicleprofileDescUpdatedAt is the schema descriptor for updated_at field.
+	vehicleprofileDescUpdatedAt := vehicleprofileMixinFields0[2].Descriptor()
+	// vehicleprofile.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	vehicleprofile.DefaultUpdatedAt = vehicleprofileDescUpdatedAt.Default.(func() time.Time)
+	// vehicleprofile.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	vehicleprofile.UpdateDefaultUpdatedAt = vehicleprofileDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// vehicleprofileDescKind is the schema descriptor for kind field.
+	vehicleprofileDescKind := vehicleprofileFields[1].Descriptor()
+	// vehicleprofile.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	vehicleprofile.KindValidator = func() func(string) error {
+		validators := vehicleprofileDescKind.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(kind string) error {
+			for _, fn := range fns {
+				if err := fn(kind); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// vehicleprofileDescDefinitionVersion is the schema descriptor for definition_version field.
+	vehicleprofileDescDefinitionVersion := vehicleprofileFields[2].Descriptor()
+	// vehicleprofile.DefinitionVersionValidator is a validator for the "definition_version" field. It is called by the builders before save.
+	vehicleprofile.DefinitionVersionValidator = vehicleprofileDescDefinitionVersion.Validators[0].(func(int) error)
+	// vehicleprofileDescRevision is the schema descriptor for revision field.
+	vehicleprofileDescRevision := vehicleprofileFields[3].Descriptor()
+	// vehicleprofile.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	vehicleprofile.RevisionValidator = vehicleprofileDescRevision.Validators[0].(func(int) error)
+	// vehicleprofileDescMarket is the schema descriptor for market field.
+	vehicleprofileDescMarket := vehicleprofileFields[5].Descriptor()
+	// vehicleprofile.DefaultMarket holds the default value on creation for the market field.
+	vehicleprofile.DefaultMarket = vehicleprofileDescMarket.Default.(string)
+	// vehicleprofile.MarketValidator is a validator for the "market" field. It is called by the builders before save.
+	vehicleprofile.MarketValidator = vehicleprofileDescMarket.Validators[0].(func(string) error)
+	// vehicleprofileDescGeneration is the schema descriptor for generation field.
+	vehicleprofileDescGeneration := vehicleprofileFields[6].Descriptor()
+	// vehicleprofile.DefaultGeneration holds the default value on creation for the generation field.
+	vehicleprofile.DefaultGeneration = vehicleprofileDescGeneration.Default.(string)
+	// vehicleprofile.GenerationValidator is a validator for the "generation" field. It is called by the builders before save.
+	vehicleprofile.GenerationValidator = vehicleprofileDescGeneration.Validators[0].(func(string) error)
+	// vehicleprofileDescTrim is the schema descriptor for trim field.
+	vehicleprofileDescTrim := vehicleprofileFields[7].Descriptor()
+	// vehicleprofile.DefaultTrim holds the default value on creation for the trim field.
+	vehicleprofile.DefaultTrim = vehicleprofileDescTrim.Default.(string)
+	// vehicleprofile.TrimValidator is a validator for the "trim" field. It is called by the builders before save.
+	vehicleprofile.TrimValidator = vehicleprofileDescTrim.Validators[0].(func(string) error)
+	// vehicleprofileDescPowertrain is the schema descriptor for powertrain field.
+	vehicleprofileDescPowertrain := vehicleprofileFields[8].Descriptor()
+	// vehicleprofile.DefaultPowertrain holds the default value on creation for the powertrain field.
+	vehicleprofile.DefaultPowertrain = vehicleprofileDescPowertrain.Default.(string)
+	// vehicleprofile.PowertrainValidator is a validator for the "powertrain" field. It is called by the builders before save.
+	vehicleprofile.PowertrainValidator = vehicleprofileDescPowertrain.Validators[0].(func(string) error)
+	// vehicleprofileDescDrivetrain is the schema descriptor for drivetrain field.
+	vehicleprofileDescDrivetrain := vehicleprofileFields[9].Descriptor()
+	// vehicleprofile.DefaultDrivetrain holds the default value on creation for the drivetrain field.
+	vehicleprofile.DefaultDrivetrain = vehicleprofileDescDrivetrain.Default.(string)
+	// vehicleprofile.DrivetrainValidator is a validator for the "drivetrain" field. It is called by the builders before save.
+	vehicleprofile.DrivetrainValidator = vehicleprofileDescDrivetrain.Validators[0].(func(string) error)
+	// vehicleprofileDescPaintCode is the schema descriptor for paint_code field.
+	vehicleprofileDescPaintCode := vehicleprofileFields[10].Descriptor()
+	// vehicleprofile.DefaultPaintCode holds the default value on creation for the paint_code field.
+	vehicleprofile.DefaultPaintCode = vehicleprofileDescPaintCode.Default.(string)
+	// vehicleprofile.PaintCodeValidator is a validator for the "paint_code" field. It is called by the builders before save.
+	vehicleprofile.PaintCodeValidator = vehicleprofileDescPaintCode.Validators[0].(func(string) error)
+	// vehicleprofileDescVin is the schema descriptor for vin field.
+	vehicleprofileDescVin := vehicleprofileFields[11].Descriptor()
+	// vehicleprofile.DefaultVin holds the default value on creation for the vin field.
+	vehicleprofile.DefaultVin = vehicleprofileDescVin.Default.(string)
+	// vehicleprofile.VinValidator is a validator for the "vin" field. It is called by the builders before save.
+	vehicleprofile.VinValidator = vehicleprofileDescVin.Validators[0].(func(string) error)
+	// vehicleprofileDescFrameNumber is the schema descriptor for frame_number field.
+	vehicleprofileDescFrameNumber := vehicleprofileFields[12].Descriptor()
+	// vehicleprofile.DefaultFrameNumber holds the default value on creation for the frame_number field.
+	vehicleprofile.DefaultFrameNumber = vehicleprofileDescFrameNumber.Default.(string)
+	// vehicleprofile.FrameNumberValidator is a validator for the "frame_number" field. It is called by the builders before save.
+	vehicleprofile.FrameNumberValidator = vehicleprofileDescFrameNumber.Validators[0].(func(string) error)
+	// vehicleprofileDescIdentifierFormat is the schema descriptor for identifier_format field.
+	vehicleprofileDescIdentifierFormat := vehicleprofileFields[13].Descriptor()
+	// vehicleprofile.IdentifierFormatValidator is a validator for the "identifier_format" field. It is called by the builders before save.
+	vehicleprofile.IdentifierFormatValidator = func() func(string) error {
+		validators := vehicleprofileDescIdentifierFormat.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(identifier_format string) error {
+			for _, fn := range fns {
+				if err := fn(identifier_format); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// vehicleprofileDescWheelLayout is the schema descriptor for wheel_layout field.
+	vehicleprofileDescWheelLayout := vehicleprofileFields[14].Descriptor()
+	// vehicleprofile.WheelLayoutValidator is a validator for the "wheel_layout" field. It is called by the builders before save.
+	vehicleprofile.WheelLayoutValidator = func() func(string) error {
+		validators := vehicleprofileDescWheelLayout.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(wheel_layout string) error {
+			for _, fn := range fns {
+				if err := fn(wheel_layout); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// vehicleprofileDescPropulsion is the schema descriptor for propulsion field.
+	vehicleprofileDescPropulsion := vehicleprofileFields[15].Descriptor()
+	// vehicleprofile.PropulsionValidator is a validator for the "propulsion" field. It is called by the builders before save.
+	vehicleprofile.PropulsionValidator = func() func(string) error {
+		validators := vehicleprofileDescPropulsion.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(propulsion string) error {
+			for _, fn := range fns {
+				if err := fn(propulsion); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// vehicleprofileDescFinalDrive is the schema descriptor for final_drive field.
+	vehicleprofileDescFinalDrive := vehicleprofileFields[16].Descriptor()
+	// vehicleprofile.FinalDriveValidator is a validator for the "final_drive" field. It is called by the builders before save.
+	vehicleprofile.FinalDriveValidator = func() func(string) error {
+		validators := vehicleprofileDescFinalDrive.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(final_drive string) error {
+			for _, fn := range fns {
+				if err := fn(final_drive); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// vehicleprofileDescSuspension is the schema descriptor for suspension field.
+	vehicleprofileDescSuspension := vehicleprofileFields[17].Descriptor()
+	// vehicleprofile.SuspensionValidator is a validator for the "suspension" field. It is called by the builders before save.
+	vehicleprofile.SuspensionValidator = func() func(string) error {
+		validators := vehicleprofileDescSuspension.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(suspension string) error {
+			for _, fn := range fns {
+				if err := fn(suspension); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// vehicleprofileDescBattery is the schema descriptor for battery field.
+	vehicleprofileDescBattery := vehicleprofileFields[18].Descriptor()
+	// vehicleprofile.BatteryValidator is a validator for the "battery" field. It is called by the builders before save.
+	vehicleprofile.BatteryValidator = func() func(string) error {
+		validators := vehicleprofileDescBattery.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(battery string) error {
+			for _, fn := range fns {
+				if err := fn(battery); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// vehicleprofileDescDistanceUnit is the schema descriptor for distance_unit field.
+	vehicleprofileDescDistanceUnit := vehicleprofileFields[20].Descriptor()
+	// vehicleprofile.DistanceUnitValidator is a validator for the "distance_unit" field. It is called by the builders before save.
+	vehicleprofile.DistanceUnitValidator = func() func(string) error {
+		validators := vehicleprofileDescDistanceUnit.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(distance_unit string) error {
+			for _, fn := range fns {
+				if err := fn(distance_unit); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// vehicleprofileDescID is the schema descriptor for id field.
+	vehicleprofileDescID := vehicleprofileMixinFields0[0].Descriptor()
+	// vehicleprofile.DefaultID holds the default value on creation for the id field.
+	vehicleprofile.DefaultID = vehicleprofileDescID.Default.(func() uuid.UUID)
 }

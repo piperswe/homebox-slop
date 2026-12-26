@@ -41,6 +41,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/labelmaker"
 )
 
@@ -81,6 +82,7 @@ const (
 	TypeUser                 = "User"
 	TypeUserGroup            = "UserGroup"
 	TypeValueSnapshot        = "ValueSnapshot"
+	TypeVehicleProfile       = "VehicleProfile"
 )
 
 // APIKeyMutation represents an operation that mutates the APIKey nodes in the graph.
@@ -3750,6 +3752,8 @@ type EntityMutation struct {
 	clearedtag                           bool
 	entity_type                          *uuid.UUID
 	clearedentity_type                   bool
+	vehicle_profile                      *uuid.UUID
+	clearedvehicle_profile               bool
 	fields                               map[uuid.UUID]struct{}
 	removedfields                        map[uuid.UUID]struct{}
 	clearedfields                        bool
@@ -5503,6 +5507,45 @@ func (m *EntityMutation) ResetEntityType() {
 	m.clearedentity_type = false
 }
 
+// SetVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by id.
+func (m *EntityMutation) SetVehicleProfileID(id uuid.UUID) {
+	m.vehicle_profile = &id
+}
+
+// ClearVehicleProfile clears the "vehicle_profile" edge to the VehicleProfile entity.
+func (m *EntityMutation) ClearVehicleProfile() {
+	m.clearedvehicle_profile = true
+}
+
+// VehicleProfileCleared reports if the "vehicle_profile" edge to the VehicleProfile entity was cleared.
+func (m *EntityMutation) VehicleProfileCleared() bool {
+	return m.clearedvehicle_profile
+}
+
+// VehicleProfileID returns the "vehicle_profile" edge ID in the mutation.
+func (m *EntityMutation) VehicleProfileID() (id uuid.UUID, exists bool) {
+	if m.vehicle_profile != nil {
+		return *m.vehicle_profile, true
+	}
+	return
+}
+
+// VehicleProfileIDs returns the "vehicle_profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// VehicleProfileID instead. It exists only for internal usage by the builders.
+func (m *EntityMutation) VehicleProfileIDs() (ids []uuid.UUID) {
+	if id := m.vehicle_profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetVehicleProfile resets all changes to the "vehicle_profile" edge.
+func (m *EntityMutation) ResetVehicleProfile() {
+	m.vehicle_profile = nil
+	m.clearedvehicle_profile = false
+}
+
 // AddFieldIDs adds the "fields" edge to the EntityField entity by ids.
 func (m *EntityMutation) AddFieldIDs(ids ...uuid.UUID) {
 	if m.fields == nil {
@@ -6419,7 +6462,7 @@ func (m *EntityMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *EntityMutation) AddedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.group != nil {
 		edges = append(edges, entity.EdgeGroup)
 	}
@@ -6440,6 +6483,9 @@ func (m *EntityMutation) AddedEdges() []string {
 	}
 	if m.entity_type != nil {
 		edges = append(edges, entity.EdgeEntityType)
+	}
+	if m.vehicle_profile != nil {
+		edges = append(edges, entity.EdgeVehicleProfile)
 	}
 	if m.fields != nil {
 		edges = append(edges, entity.EdgeFields)
@@ -6491,6 +6537,10 @@ func (m *EntityMutation) AddedIDs(name string) []ent.Value {
 		if id := m.entity_type; id != nil {
 			return []ent.Value{*id}
 		}
+	case entity.EdgeVehicleProfile:
+		if id := m.vehicle_profile; id != nil {
+			return []ent.Value{*id}
+		}
 	case entity.EdgeFields:
 		ids := make([]ent.Value, 0, len(m.fields))
 		for id := range m.fields {
@@ -6515,7 +6565,7 @@ func (m *EntityMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *EntityMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.removedchildren != nil {
 		edges = append(edges, entity.EdgeChildren)
 	}
@@ -6583,7 +6633,7 @@ func (m *EntityMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *EntityMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.clearedgroup {
 		edges = append(edges, entity.EdgeGroup)
 	}
@@ -6604,6 +6654,9 @@ func (m *EntityMutation) ClearedEdges() []string {
 	}
 	if m.clearedentity_type {
 		edges = append(edges, entity.EdgeEntityType)
+	}
+	if m.clearedvehicle_profile {
+		edges = append(edges, entity.EdgeVehicleProfile)
 	}
 	if m.clearedfields {
 		edges = append(edges, entity.EdgeFields)
@@ -6635,6 +6688,8 @@ func (m *EntityMutation) EdgeCleared(name string) bool {
 		return m.clearedtag
 	case entity.EdgeEntityType:
 		return m.clearedentity_type
+	case entity.EdgeVehicleProfile:
+		return m.clearedvehicle_profile
 	case entity.EdgeFields:
 		return m.clearedfields
 	case entity.EdgeMaintenanceEntries:
@@ -6660,6 +6715,9 @@ func (m *EntityMutation) ClearEdge(name string) error {
 		return nil
 	case entity.EdgeEntityType:
 		m.ClearEntityType()
+		return nil
+	case entity.EdgeVehicleProfile:
+		m.ClearVehicleProfile()
 		return nil
 	}
 	return fmt.Errorf("unknown Entity unique edge %s", name)
@@ -6689,6 +6747,9 @@ func (m *EntityMutation) ResetEdge(name string) error {
 		return nil
 	case entity.EdgeEntityType:
 		m.ResetEntityType()
+		return nil
+	case entity.EdgeVehicleProfile:
+		m.ResetVehicleProfile()
 		return nil
 	case entity.EdgeFields:
 		m.ResetFields()
@@ -27733,4 +27794,1757 @@ func (m *ValueSnapshotMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown ValueSnapshot edge %s", name)
+}
+
+// VehicleProfileMutation represents an operation that mutates the VehicleProfile nodes in the graph.
+type VehicleProfileMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *uuid.UUID
+	created_at            *time.Time
+	updated_at            *time.Time
+	kind                  *string
+	definition_version    *int
+	adddefinition_version *int
+	revision              *int
+	addrevision           *int
+	model_year            *int
+	addmodel_year         *int
+	market                *string
+	generation            *string
+	trim                  *string
+	powertrain            *string
+	drivetrain            *string
+	paint_code            *string
+	vin                   *string
+	frame_number          *string
+	identifier_format     *string
+	wheel_layout          *string
+	propulsion            *string
+	final_drive           *string
+	suspension            *string
+	battery               *string
+	registration          *bool
+	distance_unit         *string
+	riding_hours          *bool
+	clearedFields         map[string]struct{}
+	entity                *uuid.UUID
+	clearedentity         bool
+	done                  bool
+	oldValue              func(context.Context) (*VehicleProfile, error)
+	predicates            []predicate.VehicleProfile
+}
+
+var _ ent.Mutation = (*VehicleProfileMutation)(nil)
+
+// vehicleprofileOption allows management of the mutation configuration using functional options.
+type vehicleprofileOption func(*VehicleProfileMutation)
+
+// newVehicleProfileMutation creates new mutation for the VehicleProfile entity.
+func newVehicleProfileMutation(c config, op Op, opts ...vehicleprofileOption) *VehicleProfileMutation {
+	m := &VehicleProfileMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeVehicleProfile,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withVehicleProfileID sets the ID field of the mutation.
+func withVehicleProfileID(id uuid.UUID) vehicleprofileOption {
+	return func(m *VehicleProfileMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *VehicleProfile
+		)
+		m.oldValue = func(ctx context.Context) (*VehicleProfile, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().VehicleProfile.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withVehicleProfile sets the old VehicleProfile of the mutation.
+func withVehicleProfile(node *VehicleProfile) vehicleprofileOption {
+	return func(m *VehicleProfileMutation) {
+		m.oldValue = func(context.Context) (*VehicleProfile, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m VehicleProfileMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m VehicleProfileMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of VehicleProfile entities.
+func (m *VehicleProfileMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *VehicleProfileMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *VehicleProfileMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().VehicleProfile.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *VehicleProfileMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *VehicleProfileMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *VehicleProfileMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *VehicleProfileMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *VehicleProfileMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *VehicleProfileMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *VehicleProfileMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *VehicleProfileMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *VehicleProfileMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *VehicleProfileMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *VehicleProfileMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *VehicleProfileMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetDefinitionVersion sets the "definition_version" field.
+func (m *VehicleProfileMutation) SetDefinitionVersion(i int) {
+	m.definition_version = &i
+	m.adddefinition_version = nil
+}
+
+// DefinitionVersion returns the value of the "definition_version" field in the mutation.
+func (m *VehicleProfileMutation) DefinitionVersion() (r int, exists bool) {
+	v := m.definition_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefinitionVersion returns the old "definition_version" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldDefinitionVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefinitionVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefinitionVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefinitionVersion: %w", err)
+	}
+	return oldValue.DefinitionVersion, nil
+}
+
+// AddDefinitionVersion adds i to the "definition_version" field.
+func (m *VehicleProfileMutation) AddDefinitionVersion(i int) {
+	if m.adddefinition_version != nil {
+		*m.adddefinition_version += i
+	} else {
+		m.adddefinition_version = &i
+	}
+}
+
+// AddedDefinitionVersion returns the value that was added to the "definition_version" field in this mutation.
+func (m *VehicleProfileMutation) AddedDefinitionVersion() (r int, exists bool) {
+	v := m.adddefinition_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDefinitionVersion resets all changes to the "definition_version" field.
+func (m *VehicleProfileMutation) ResetDefinitionVersion() {
+	m.definition_version = nil
+	m.adddefinition_version = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *VehicleProfileMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *VehicleProfileMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *VehicleProfileMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *VehicleProfileMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *VehicleProfileMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// SetModelYear sets the "model_year" field.
+func (m *VehicleProfileMutation) SetModelYear(i int) {
+	m.model_year = &i
+	m.addmodel_year = nil
+}
+
+// ModelYear returns the value of the "model_year" field in the mutation.
+func (m *VehicleProfileMutation) ModelYear() (r int, exists bool) {
+	v := m.model_year
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModelYear returns the old "model_year" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldModelYear(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModelYear is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModelYear requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModelYear: %w", err)
+	}
+	return oldValue.ModelYear, nil
+}
+
+// AddModelYear adds i to the "model_year" field.
+func (m *VehicleProfileMutation) AddModelYear(i int) {
+	if m.addmodel_year != nil {
+		*m.addmodel_year += i
+	} else {
+		m.addmodel_year = &i
+	}
+}
+
+// AddedModelYear returns the value that was added to the "model_year" field in this mutation.
+func (m *VehicleProfileMutation) AddedModelYear() (r int, exists bool) {
+	v := m.addmodel_year
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearModelYear clears the value of the "model_year" field.
+func (m *VehicleProfileMutation) ClearModelYear() {
+	m.model_year = nil
+	m.addmodel_year = nil
+	m.clearedFields[vehicleprofile.FieldModelYear] = struct{}{}
+}
+
+// ModelYearCleared returns if the "model_year" field was cleared in this mutation.
+func (m *VehicleProfileMutation) ModelYearCleared() bool {
+	_, ok := m.clearedFields[vehicleprofile.FieldModelYear]
+	return ok
+}
+
+// ResetModelYear resets all changes to the "model_year" field.
+func (m *VehicleProfileMutation) ResetModelYear() {
+	m.model_year = nil
+	m.addmodel_year = nil
+	delete(m.clearedFields, vehicleprofile.FieldModelYear)
+}
+
+// SetMarket sets the "market" field.
+func (m *VehicleProfileMutation) SetMarket(s string) {
+	m.market = &s
+}
+
+// Market returns the value of the "market" field in the mutation.
+func (m *VehicleProfileMutation) Market() (r string, exists bool) {
+	v := m.market
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMarket returns the old "market" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldMarket(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMarket is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMarket requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMarket: %w", err)
+	}
+	return oldValue.Market, nil
+}
+
+// ResetMarket resets all changes to the "market" field.
+func (m *VehicleProfileMutation) ResetMarket() {
+	m.market = nil
+}
+
+// SetGeneration sets the "generation" field.
+func (m *VehicleProfileMutation) SetGeneration(s string) {
+	m.generation = &s
+}
+
+// Generation returns the value of the "generation" field in the mutation.
+func (m *VehicleProfileMutation) Generation() (r string, exists bool) {
+	v := m.generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGeneration returns the old "generation" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldGeneration(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGeneration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGeneration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGeneration: %w", err)
+	}
+	return oldValue.Generation, nil
+}
+
+// ResetGeneration resets all changes to the "generation" field.
+func (m *VehicleProfileMutation) ResetGeneration() {
+	m.generation = nil
+}
+
+// SetTrim sets the "trim" field.
+func (m *VehicleProfileMutation) SetTrim(s string) {
+	m.trim = &s
+}
+
+// Trim returns the value of the "trim" field in the mutation.
+func (m *VehicleProfileMutation) Trim() (r string, exists bool) {
+	v := m.trim
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTrim returns the old "trim" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldTrim(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTrim is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTrim requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTrim: %w", err)
+	}
+	return oldValue.Trim, nil
+}
+
+// ResetTrim resets all changes to the "trim" field.
+func (m *VehicleProfileMutation) ResetTrim() {
+	m.trim = nil
+}
+
+// SetPowertrain sets the "powertrain" field.
+func (m *VehicleProfileMutation) SetPowertrain(s string) {
+	m.powertrain = &s
+}
+
+// Powertrain returns the value of the "powertrain" field in the mutation.
+func (m *VehicleProfileMutation) Powertrain() (r string, exists bool) {
+	v := m.powertrain
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPowertrain returns the old "powertrain" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldPowertrain(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPowertrain is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPowertrain requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPowertrain: %w", err)
+	}
+	return oldValue.Powertrain, nil
+}
+
+// ResetPowertrain resets all changes to the "powertrain" field.
+func (m *VehicleProfileMutation) ResetPowertrain() {
+	m.powertrain = nil
+}
+
+// SetDrivetrain sets the "drivetrain" field.
+func (m *VehicleProfileMutation) SetDrivetrain(s string) {
+	m.drivetrain = &s
+}
+
+// Drivetrain returns the value of the "drivetrain" field in the mutation.
+func (m *VehicleProfileMutation) Drivetrain() (r string, exists bool) {
+	v := m.drivetrain
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDrivetrain returns the old "drivetrain" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldDrivetrain(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDrivetrain is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDrivetrain requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDrivetrain: %w", err)
+	}
+	return oldValue.Drivetrain, nil
+}
+
+// ResetDrivetrain resets all changes to the "drivetrain" field.
+func (m *VehicleProfileMutation) ResetDrivetrain() {
+	m.drivetrain = nil
+}
+
+// SetPaintCode sets the "paint_code" field.
+func (m *VehicleProfileMutation) SetPaintCode(s string) {
+	m.paint_code = &s
+}
+
+// PaintCode returns the value of the "paint_code" field in the mutation.
+func (m *VehicleProfileMutation) PaintCode() (r string, exists bool) {
+	v := m.paint_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaintCode returns the old "paint_code" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldPaintCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaintCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaintCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaintCode: %w", err)
+	}
+	return oldValue.PaintCode, nil
+}
+
+// ResetPaintCode resets all changes to the "paint_code" field.
+func (m *VehicleProfileMutation) ResetPaintCode() {
+	m.paint_code = nil
+}
+
+// SetVin sets the "vin" field.
+func (m *VehicleProfileMutation) SetVin(s string) {
+	m.vin = &s
+}
+
+// Vin returns the value of the "vin" field in the mutation.
+func (m *VehicleProfileMutation) Vin() (r string, exists bool) {
+	v := m.vin
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVin returns the old "vin" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldVin(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVin is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVin requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVin: %w", err)
+	}
+	return oldValue.Vin, nil
+}
+
+// ResetVin resets all changes to the "vin" field.
+func (m *VehicleProfileMutation) ResetVin() {
+	m.vin = nil
+}
+
+// SetFrameNumber sets the "frame_number" field.
+func (m *VehicleProfileMutation) SetFrameNumber(s string) {
+	m.frame_number = &s
+}
+
+// FrameNumber returns the value of the "frame_number" field in the mutation.
+func (m *VehicleProfileMutation) FrameNumber() (r string, exists bool) {
+	v := m.frame_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFrameNumber returns the old "frame_number" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldFrameNumber(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFrameNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFrameNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFrameNumber: %w", err)
+	}
+	return oldValue.FrameNumber, nil
+}
+
+// ResetFrameNumber resets all changes to the "frame_number" field.
+func (m *VehicleProfileMutation) ResetFrameNumber() {
+	m.frame_number = nil
+}
+
+// SetIdentifierFormat sets the "identifier_format" field.
+func (m *VehicleProfileMutation) SetIdentifierFormat(s string) {
+	m.identifier_format = &s
+}
+
+// IdentifierFormat returns the value of the "identifier_format" field in the mutation.
+func (m *VehicleProfileMutation) IdentifierFormat() (r string, exists bool) {
+	v := m.identifier_format
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIdentifierFormat returns the old "identifier_format" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldIdentifierFormat(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIdentifierFormat is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIdentifierFormat requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIdentifierFormat: %w", err)
+	}
+	return oldValue.IdentifierFormat, nil
+}
+
+// ResetIdentifierFormat resets all changes to the "identifier_format" field.
+func (m *VehicleProfileMutation) ResetIdentifierFormat() {
+	m.identifier_format = nil
+}
+
+// SetWheelLayout sets the "wheel_layout" field.
+func (m *VehicleProfileMutation) SetWheelLayout(s string) {
+	m.wheel_layout = &s
+}
+
+// WheelLayout returns the value of the "wheel_layout" field in the mutation.
+func (m *VehicleProfileMutation) WheelLayout() (r string, exists bool) {
+	v := m.wheel_layout
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWheelLayout returns the old "wheel_layout" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldWheelLayout(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWheelLayout is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWheelLayout requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWheelLayout: %w", err)
+	}
+	return oldValue.WheelLayout, nil
+}
+
+// ResetWheelLayout resets all changes to the "wheel_layout" field.
+func (m *VehicleProfileMutation) ResetWheelLayout() {
+	m.wheel_layout = nil
+}
+
+// SetPropulsion sets the "propulsion" field.
+func (m *VehicleProfileMutation) SetPropulsion(s string) {
+	m.propulsion = &s
+}
+
+// Propulsion returns the value of the "propulsion" field in the mutation.
+func (m *VehicleProfileMutation) Propulsion() (r string, exists bool) {
+	v := m.propulsion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPropulsion returns the old "propulsion" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldPropulsion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPropulsion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPropulsion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPropulsion: %w", err)
+	}
+	return oldValue.Propulsion, nil
+}
+
+// ResetPropulsion resets all changes to the "propulsion" field.
+func (m *VehicleProfileMutation) ResetPropulsion() {
+	m.propulsion = nil
+}
+
+// SetFinalDrive sets the "final_drive" field.
+func (m *VehicleProfileMutation) SetFinalDrive(s string) {
+	m.final_drive = &s
+}
+
+// FinalDrive returns the value of the "final_drive" field in the mutation.
+func (m *VehicleProfileMutation) FinalDrive() (r string, exists bool) {
+	v := m.final_drive
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinalDrive returns the old "final_drive" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldFinalDrive(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinalDrive is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinalDrive requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinalDrive: %w", err)
+	}
+	return oldValue.FinalDrive, nil
+}
+
+// ResetFinalDrive resets all changes to the "final_drive" field.
+func (m *VehicleProfileMutation) ResetFinalDrive() {
+	m.final_drive = nil
+}
+
+// SetSuspension sets the "suspension" field.
+func (m *VehicleProfileMutation) SetSuspension(s string) {
+	m.suspension = &s
+}
+
+// Suspension returns the value of the "suspension" field in the mutation.
+func (m *VehicleProfileMutation) Suspension() (r string, exists bool) {
+	v := m.suspension
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSuspension returns the old "suspension" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldSuspension(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSuspension is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSuspension requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSuspension: %w", err)
+	}
+	return oldValue.Suspension, nil
+}
+
+// ResetSuspension resets all changes to the "suspension" field.
+func (m *VehicleProfileMutation) ResetSuspension() {
+	m.suspension = nil
+}
+
+// SetBattery sets the "battery" field.
+func (m *VehicleProfileMutation) SetBattery(s string) {
+	m.battery = &s
+}
+
+// Battery returns the value of the "battery" field in the mutation.
+func (m *VehicleProfileMutation) Battery() (r string, exists bool) {
+	v := m.battery
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBattery returns the old "battery" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldBattery(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBattery is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBattery requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBattery: %w", err)
+	}
+	return oldValue.Battery, nil
+}
+
+// ResetBattery resets all changes to the "battery" field.
+func (m *VehicleProfileMutation) ResetBattery() {
+	m.battery = nil
+}
+
+// SetRegistration sets the "registration" field.
+func (m *VehicleProfileMutation) SetRegistration(b bool) {
+	m.registration = &b
+}
+
+// Registration returns the value of the "registration" field in the mutation.
+func (m *VehicleProfileMutation) Registration() (r bool, exists bool) {
+	v := m.registration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRegistration returns the old "registration" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldRegistration(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRegistration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRegistration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRegistration: %w", err)
+	}
+	return oldValue.Registration, nil
+}
+
+// ResetRegistration resets all changes to the "registration" field.
+func (m *VehicleProfileMutation) ResetRegistration() {
+	m.registration = nil
+}
+
+// SetDistanceUnit sets the "distance_unit" field.
+func (m *VehicleProfileMutation) SetDistanceUnit(s string) {
+	m.distance_unit = &s
+}
+
+// DistanceUnit returns the value of the "distance_unit" field in the mutation.
+func (m *VehicleProfileMutation) DistanceUnit() (r string, exists bool) {
+	v := m.distance_unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDistanceUnit returns the old "distance_unit" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldDistanceUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDistanceUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDistanceUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDistanceUnit: %w", err)
+	}
+	return oldValue.DistanceUnit, nil
+}
+
+// ResetDistanceUnit resets all changes to the "distance_unit" field.
+func (m *VehicleProfileMutation) ResetDistanceUnit() {
+	m.distance_unit = nil
+}
+
+// SetRidingHours sets the "riding_hours" field.
+func (m *VehicleProfileMutation) SetRidingHours(b bool) {
+	m.riding_hours = &b
+}
+
+// RidingHours returns the value of the "riding_hours" field in the mutation.
+func (m *VehicleProfileMutation) RidingHours() (r bool, exists bool) {
+	v := m.riding_hours
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRidingHours returns the old "riding_hours" field's value of the VehicleProfile entity.
+// If the VehicleProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VehicleProfileMutation) OldRidingHours(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRidingHours is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRidingHours requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRidingHours: %w", err)
+	}
+	return oldValue.RidingHours, nil
+}
+
+// ResetRidingHours resets all changes to the "riding_hours" field.
+func (m *VehicleProfileMutation) ResetRidingHours() {
+	m.riding_hours = nil
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *VehicleProfileMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[vehicleprofile.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *VehicleProfileMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *VehicleProfileMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *VehicleProfileMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// Where appends a list predicates to the VehicleProfileMutation builder.
+func (m *VehicleProfileMutation) Where(ps ...predicate.VehicleProfile) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the VehicleProfileMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *VehicleProfileMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.VehicleProfile, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *VehicleProfileMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *VehicleProfileMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (VehicleProfile).
+func (m *VehicleProfileMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *VehicleProfileMutation) Fields() []string {
+	fields := make([]string, 0, 24)
+	if m.created_at != nil {
+		fields = append(fields, vehicleprofile.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, vehicleprofile.FieldUpdatedAt)
+	}
+	if m.entity != nil {
+		fields = append(fields, vehicleprofile.FieldEntityID)
+	}
+	if m.kind != nil {
+		fields = append(fields, vehicleprofile.FieldKind)
+	}
+	if m.definition_version != nil {
+		fields = append(fields, vehicleprofile.FieldDefinitionVersion)
+	}
+	if m.revision != nil {
+		fields = append(fields, vehicleprofile.FieldRevision)
+	}
+	if m.model_year != nil {
+		fields = append(fields, vehicleprofile.FieldModelYear)
+	}
+	if m.market != nil {
+		fields = append(fields, vehicleprofile.FieldMarket)
+	}
+	if m.generation != nil {
+		fields = append(fields, vehicleprofile.FieldGeneration)
+	}
+	if m.trim != nil {
+		fields = append(fields, vehicleprofile.FieldTrim)
+	}
+	if m.powertrain != nil {
+		fields = append(fields, vehicleprofile.FieldPowertrain)
+	}
+	if m.drivetrain != nil {
+		fields = append(fields, vehicleprofile.FieldDrivetrain)
+	}
+	if m.paint_code != nil {
+		fields = append(fields, vehicleprofile.FieldPaintCode)
+	}
+	if m.vin != nil {
+		fields = append(fields, vehicleprofile.FieldVin)
+	}
+	if m.frame_number != nil {
+		fields = append(fields, vehicleprofile.FieldFrameNumber)
+	}
+	if m.identifier_format != nil {
+		fields = append(fields, vehicleprofile.FieldIdentifierFormat)
+	}
+	if m.wheel_layout != nil {
+		fields = append(fields, vehicleprofile.FieldWheelLayout)
+	}
+	if m.propulsion != nil {
+		fields = append(fields, vehicleprofile.FieldPropulsion)
+	}
+	if m.final_drive != nil {
+		fields = append(fields, vehicleprofile.FieldFinalDrive)
+	}
+	if m.suspension != nil {
+		fields = append(fields, vehicleprofile.FieldSuspension)
+	}
+	if m.battery != nil {
+		fields = append(fields, vehicleprofile.FieldBattery)
+	}
+	if m.registration != nil {
+		fields = append(fields, vehicleprofile.FieldRegistration)
+	}
+	if m.distance_unit != nil {
+		fields = append(fields, vehicleprofile.FieldDistanceUnit)
+	}
+	if m.riding_hours != nil {
+		fields = append(fields, vehicleprofile.FieldRidingHours)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *VehicleProfileMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case vehicleprofile.FieldCreatedAt:
+		return m.CreatedAt()
+	case vehicleprofile.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case vehicleprofile.FieldEntityID:
+		return m.EntityID()
+	case vehicleprofile.FieldKind:
+		return m.Kind()
+	case vehicleprofile.FieldDefinitionVersion:
+		return m.DefinitionVersion()
+	case vehicleprofile.FieldRevision:
+		return m.Revision()
+	case vehicleprofile.FieldModelYear:
+		return m.ModelYear()
+	case vehicleprofile.FieldMarket:
+		return m.Market()
+	case vehicleprofile.FieldGeneration:
+		return m.Generation()
+	case vehicleprofile.FieldTrim:
+		return m.Trim()
+	case vehicleprofile.FieldPowertrain:
+		return m.Powertrain()
+	case vehicleprofile.FieldDrivetrain:
+		return m.Drivetrain()
+	case vehicleprofile.FieldPaintCode:
+		return m.PaintCode()
+	case vehicleprofile.FieldVin:
+		return m.Vin()
+	case vehicleprofile.FieldFrameNumber:
+		return m.FrameNumber()
+	case vehicleprofile.FieldIdentifierFormat:
+		return m.IdentifierFormat()
+	case vehicleprofile.FieldWheelLayout:
+		return m.WheelLayout()
+	case vehicleprofile.FieldPropulsion:
+		return m.Propulsion()
+	case vehicleprofile.FieldFinalDrive:
+		return m.FinalDrive()
+	case vehicleprofile.FieldSuspension:
+		return m.Suspension()
+	case vehicleprofile.FieldBattery:
+		return m.Battery()
+	case vehicleprofile.FieldRegistration:
+		return m.Registration()
+	case vehicleprofile.FieldDistanceUnit:
+		return m.DistanceUnit()
+	case vehicleprofile.FieldRidingHours:
+		return m.RidingHours()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *VehicleProfileMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case vehicleprofile.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case vehicleprofile.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case vehicleprofile.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case vehicleprofile.FieldKind:
+		return m.OldKind(ctx)
+	case vehicleprofile.FieldDefinitionVersion:
+		return m.OldDefinitionVersion(ctx)
+	case vehicleprofile.FieldRevision:
+		return m.OldRevision(ctx)
+	case vehicleprofile.FieldModelYear:
+		return m.OldModelYear(ctx)
+	case vehicleprofile.FieldMarket:
+		return m.OldMarket(ctx)
+	case vehicleprofile.FieldGeneration:
+		return m.OldGeneration(ctx)
+	case vehicleprofile.FieldTrim:
+		return m.OldTrim(ctx)
+	case vehicleprofile.FieldPowertrain:
+		return m.OldPowertrain(ctx)
+	case vehicleprofile.FieldDrivetrain:
+		return m.OldDrivetrain(ctx)
+	case vehicleprofile.FieldPaintCode:
+		return m.OldPaintCode(ctx)
+	case vehicleprofile.FieldVin:
+		return m.OldVin(ctx)
+	case vehicleprofile.FieldFrameNumber:
+		return m.OldFrameNumber(ctx)
+	case vehicleprofile.FieldIdentifierFormat:
+		return m.OldIdentifierFormat(ctx)
+	case vehicleprofile.FieldWheelLayout:
+		return m.OldWheelLayout(ctx)
+	case vehicleprofile.FieldPropulsion:
+		return m.OldPropulsion(ctx)
+	case vehicleprofile.FieldFinalDrive:
+		return m.OldFinalDrive(ctx)
+	case vehicleprofile.FieldSuspension:
+		return m.OldSuspension(ctx)
+	case vehicleprofile.FieldBattery:
+		return m.OldBattery(ctx)
+	case vehicleprofile.FieldRegistration:
+		return m.OldRegistration(ctx)
+	case vehicleprofile.FieldDistanceUnit:
+		return m.OldDistanceUnit(ctx)
+	case vehicleprofile.FieldRidingHours:
+		return m.OldRidingHours(ctx)
+	}
+	return nil, fmt.Errorf("unknown VehicleProfile field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *VehicleProfileMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case vehicleprofile.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case vehicleprofile.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case vehicleprofile.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case vehicleprofile.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case vehicleprofile.FieldDefinitionVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefinitionVersion(v)
+		return nil
+	case vehicleprofile.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	case vehicleprofile.FieldModelYear:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModelYear(v)
+		return nil
+	case vehicleprofile.FieldMarket:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMarket(v)
+		return nil
+	case vehicleprofile.FieldGeneration:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGeneration(v)
+		return nil
+	case vehicleprofile.FieldTrim:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTrim(v)
+		return nil
+	case vehicleprofile.FieldPowertrain:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPowertrain(v)
+		return nil
+	case vehicleprofile.FieldDrivetrain:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDrivetrain(v)
+		return nil
+	case vehicleprofile.FieldPaintCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaintCode(v)
+		return nil
+	case vehicleprofile.FieldVin:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVin(v)
+		return nil
+	case vehicleprofile.FieldFrameNumber:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFrameNumber(v)
+		return nil
+	case vehicleprofile.FieldIdentifierFormat:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIdentifierFormat(v)
+		return nil
+	case vehicleprofile.FieldWheelLayout:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWheelLayout(v)
+		return nil
+	case vehicleprofile.FieldPropulsion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPropulsion(v)
+		return nil
+	case vehicleprofile.FieldFinalDrive:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinalDrive(v)
+		return nil
+	case vehicleprofile.FieldSuspension:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSuspension(v)
+		return nil
+	case vehicleprofile.FieldBattery:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBattery(v)
+		return nil
+	case vehicleprofile.FieldRegistration:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRegistration(v)
+		return nil
+	case vehicleprofile.FieldDistanceUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDistanceUnit(v)
+		return nil
+	case vehicleprofile.FieldRidingHours:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRidingHours(v)
+		return nil
+	}
+	return fmt.Errorf("unknown VehicleProfile field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *VehicleProfileMutation) AddedFields() []string {
+	var fields []string
+	if m.adddefinition_version != nil {
+		fields = append(fields, vehicleprofile.FieldDefinitionVersion)
+	}
+	if m.addrevision != nil {
+		fields = append(fields, vehicleprofile.FieldRevision)
+	}
+	if m.addmodel_year != nil {
+		fields = append(fields, vehicleprofile.FieldModelYear)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *VehicleProfileMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case vehicleprofile.FieldDefinitionVersion:
+		return m.AddedDefinitionVersion()
+	case vehicleprofile.FieldRevision:
+		return m.AddedRevision()
+	case vehicleprofile.FieldModelYear:
+		return m.AddedModelYear()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *VehicleProfileMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case vehicleprofile.FieldDefinitionVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDefinitionVersion(v)
+		return nil
+	case vehicleprofile.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	case vehicleprofile.FieldModelYear:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddModelYear(v)
+		return nil
+	}
+	return fmt.Errorf("unknown VehicleProfile numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *VehicleProfileMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(vehicleprofile.FieldModelYear) {
+		fields = append(fields, vehicleprofile.FieldModelYear)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *VehicleProfileMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *VehicleProfileMutation) ClearField(name string) error {
+	switch name {
+	case vehicleprofile.FieldModelYear:
+		m.ClearModelYear()
+		return nil
+	}
+	return fmt.Errorf("unknown VehicleProfile nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *VehicleProfileMutation) ResetField(name string) error {
+	switch name {
+	case vehicleprofile.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case vehicleprofile.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case vehicleprofile.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case vehicleprofile.FieldKind:
+		m.ResetKind()
+		return nil
+	case vehicleprofile.FieldDefinitionVersion:
+		m.ResetDefinitionVersion()
+		return nil
+	case vehicleprofile.FieldRevision:
+		m.ResetRevision()
+		return nil
+	case vehicleprofile.FieldModelYear:
+		m.ResetModelYear()
+		return nil
+	case vehicleprofile.FieldMarket:
+		m.ResetMarket()
+		return nil
+	case vehicleprofile.FieldGeneration:
+		m.ResetGeneration()
+		return nil
+	case vehicleprofile.FieldTrim:
+		m.ResetTrim()
+		return nil
+	case vehicleprofile.FieldPowertrain:
+		m.ResetPowertrain()
+		return nil
+	case vehicleprofile.FieldDrivetrain:
+		m.ResetDrivetrain()
+		return nil
+	case vehicleprofile.FieldPaintCode:
+		m.ResetPaintCode()
+		return nil
+	case vehicleprofile.FieldVin:
+		m.ResetVin()
+		return nil
+	case vehicleprofile.FieldFrameNumber:
+		m.ResetFrameNumber()
+		return nil
+	case vehicleprofile.FieldIdentifierFormat:
+		m.ResetIdentifierFormat()
+		return nil
+	case vehicleprofile.FieldWheelLayout:
+		m.ResetWheelLayout()
+		return nil
+	case vehicleprofile.FieldPropulsion:
+		m.ResetPropulsion()
+		return nil
+	case vehicleprofile.FieldFinalDrive:
+		m.ResetFinalDrive()
+		return nil
+	case vehicleprofile.FieldSuspension:
+		m.ResetSuspension()
+		return nil
+	case vehicleprofile.FieldBattery:
+		m.ResetBattery()
+		return nil
+	case vehicleprofile.FieldRegistration:
+		m.ResetRegistration()
+		return nil
+	case vehicleprofile.FieldDistanceUnit:
+		m.ResetDistanceUnit()
+		return nil
+	case vehicleprofile.FieldRidingHours:
+		m.ResetRidingHours()
+		return nil
+	}
+	return fmt.Errorf("unknown VehicleProfile field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *VehicleProfileMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.entity != nil {
+		edges = append(edges, vehicleprofile.EdgeEntity)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *VehicleProfileMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case vehicleprofile.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *VehicleProfileMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *VehicleProfileMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *VehicleProfileMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedentity {
+		edges = append(edges, vehicleprofile.EdgeEntity)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *VehicleProfileMutation) EdgeCleared(name string) bool {
+	switch name {
+	case vehicleprofile.EdgeEntity:
+		return m.clearedentity
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *VehicleProfileMutation) ClearEdge(name string) error {
+	switch name {
+	case vehicleprofile.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	}
+	return fmt.Errorf("unknown VehicleProfile unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *VehicleProfileMutation) ResetEdge(name string) error {
+	switch name {
+	case vehicleprofile.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	}
+	return fmt.Errorf("unknown VehicleProfile edge %s", name)
 }
