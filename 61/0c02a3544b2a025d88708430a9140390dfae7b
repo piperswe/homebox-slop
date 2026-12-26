@@ -1,0 +1,43 @@
+backend/internal/core/garage/service_condition.go
+  s_74a3efa75254fd::t_aced9831e4eaaa 86,98-106
+backend/internal/core/garage/service_interval_fixed.go
+  s_74a3efa75254fd::t_aced9831e4eaaa 187,197,201
+backend/internal/core/garage/service_plans.go
+  s_74a3efa75254fd::t_aced9831e4eaaa 102-104,106
+backend/internal/core/garage/service_intervals_test.go
+  s_74a3efa75254fd::t_84562ff4699c15 432-437
+  s_74a3efa75254fd::t_73828e52a308e9 408-431,438-441
+docs/superpowers/plans/garage-m4-handoff.md
+  s_74a3efa75254fd::t_ac36934e34de8b 17
+backend/internal/core/garage/service_intervals.go
+  s_74a3efa75254fd::t_aced9831e4eaaa 180,186,189,263-270
+  s_5375d2b6915b62::t_ddfe82ba98ea08 271-272
+backend/internal/core/garage/service_events_test.go
+  s_74a3efa75254fd::t_73828e52a308e9 104-133
+backend/internal/core/services/service_schedule_review_test.go
+  s_74a3efa75254fd::t_5f73ebe6e975c0 1-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "610c02a3544b2a025d88708430a9140390dfae7b",
+  "prompts": {},
+  "sessions": {
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
