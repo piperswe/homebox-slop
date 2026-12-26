@@ -167,6 +167,19 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await winterDistance.getByText("Mounted distance", { exact: true }).click();
   await expect(winterDistance.getByText(`100 ${distanceUnit}`, { exact: true })).toBeVisible();
   await recordOdometer("2025-01-03", "1200");
+  const externalMeasurement = await request.post(`/api/v1/entities/${car}/wheel-measurements`, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      at: { date: "2025-01-03", order: 1 },
+      position: "front_left",
+      kind: "pressure",
+      basis: "cold",
+      value: "31.75",
+      unit: "psi",
+    },
+  });
+  expect(externalMeasurement.ok(), await externalMeasurement.text()).toBeTruthy();
   await page
     .locator("main")
     .first()
@@ -183,6 +196,12 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
       }
     });
   await expect(winterDistance.getByText(`200 ${distanceUnit}`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Usage", exact: true }).getByText(`1,200 ${distanceUnit}`, { exact: true }).first()
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("table", { name: "Pressure and tread observations" }).getByText(/31\.75 psi/)
+  ).toBeVisible();
 
   const nextSet = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser summer set" }) });
   await nextSet.getByRole("button", { name: "Mount or swap" }).click();

@@ -70,6 +70,9 @@ func checkWheelConditionScheduleBudget(t *testing.T, f garageFixture) {
 		ServiceCommand: repo.ServiceCommand{RequestKey: "wheel-budget-role"}, Name: "Front left tire", Component: garage.TireKind, Position: corner,
 	}, usageTestNow)
 	require.NoError(t, err)
+	tire := wheelFixture(t, f, sc, "Budget test tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	saveWheelFit(t, f, sc, wheelFit(tire.ItemID, car.ID, corner, "2026-12-21", 1))
+	seedIrrelevantWheelConditionEvidence(t, f, sc, car.ID, role.ID)
 	in := repo.CatalogAdoptionInput{CatalogMatchInput: repo.CatalogMatchInput{Duty: catalog.Normal}, CatalogHash: index.Digest(),
 		NewPlanName: "Tire inspection", RequestKey: "wheel-budget-adoption", Selections: []repo.CatalogSelection{{Key: rule.Key, RoleID: &role.ID}}}
 	latest := saveConditionWheelReading(t, f, sc, car.ID, corner, garage.WheelObservation{
@@ -111,6 +114,11 @@ func checkWheelConditionScheduleBudget(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	require.False(t, exact.ProjectionLimited)
 	require.Equal(t, report.ID, exact.Statuses[0].Occurrence.ContextID)
+	booking, err := g.SaveServiceAppointment(sc, car.ID, uuid.Nil, repo.ServiceAppointmentUpdate{
+		RequestKey: "wheel-budget-booking", Name: "Booked tread service", ScheduledDate: "2027-01-04",
+		Targets: []garage.ServiceOccurrenceKey{exact.Statuses[0].Occurrence},
+	}, usageTestNow)
+	require.NoError(t, err)
 
 	other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Independent schedule", Quantity: 1})
 	require.NoError(t, err)
@@ -133,6 +141,61 @@ func checkWheelConditionScheduleBudget(t *testing.T, f garageFixture) {
 	require.True(t, items[car.ID].ProjectionLimited)
 	require.False(t, items[other.ID].ProjectionLimited)
 	require.Len(t, items[other.ID].Upcoming, 1)
+
+	require.Len(t, limited.Plans, 1)
+	plan := limited.Plans[0]
+	_, err = g.DeleteSchedulePlan(sc, car.ID, plan.ID, repo.ScheduleDelete{ExpectedRevision: plan.Revision,
+		RequestKey: "wheel-budget-delete-booked-plan"}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+	settings := plan.SchedulePlanSettings
+	settings.Enabled = false
+	_, err = g.SaveSchedulePlan(sc, car.ID, plan.ID, repo.SchedulePlanUpdate{ExpectedRevision: plan.Revision,
+		RequestKey: "wheel-budget-pause-plan", SchedulePlanSettings: settings}, usageTestNow)
+	require.NoError(t, err)
+	recovered, err := g.ServiceSchedules(sc, car.ID, usageTestNow)
+	require.NoError(t, err)
+	require.False(t, recovered.ProjectionLimited)
+	require.False(t, recovered.Plans[0].Enabled)
+	require.Len(t, recovered.Plans[0].Rules, 1)
+	history, err := g.ServiceAppointment(sc, car.ID, booking.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, history.Targets, 1)
+	require.Equal(t, booking.Targets[0].Occurrence, history.Targets[0].Occurrence)
+
+	currentRule := recovered.Plans[0].Rules[0]
+	_, err = g.SaveScheduleRule(sc, car.ID, plan.ID, currentRule.ID, repo.ScheduleRuleUpdate{
+		RequestKey: "wheel-budget-retire-rule", ExpectedRevision: currentRule.Revision,
+		Retired: true, ScheduleRuleDefinition: currentRule.ScheduleRuleDefinition,
+	}, usageTestNow)
+	require.NoError(t, err)
+	updated, err := g.ServiceSchedules(sc, car.ID, usageTestNow)
+	require.NoError(t, err)
+	settings.Enabled = true
+	_, err = g.SaveSchedulePlan(sc, car.ID, plan.ID, repo.SchedulePlanUpdate{ExpectedRevision: updated.Plans[0].Revision,
+		RequestKey: "wheel-budget-resume-plan", SchedulePlanSettings: settings}, usageTestNow)
+	require.NoError(t, err)
+	resumed, err := g.ServiceSchedules(sc, car.ID, usageTestNow)
+	require.NoError(t, err)
+	require.False(t, resumed.ProjectionLimited)
+	require.True(t, resumed.Plans[0].Enabled)
+	require.True(t, resumed.Plans[0].Rules[0].Retired)
+}
+
+func seedIrrelevantWheelConditionEvidence(t *testing.T, f garageFixture, sc Context, car, role uuid.UUID) {
+	t.Helper()
+	for _, fixture := range []struct{ kind, date, unit, basis string }{
+		{garage.WheelTread, "2026-12-20", "mm", ""},
+		{garage.WheelPressure, "2026-12-25", "psi", "cold"},
+	} {
+		for _, batch := range []int{200, 200, 101} {
+			rows := make([]*ent.GarageWheelMeasurementCreate, 0, batch)
+			for range batch {
+				rows = append(rows, f.client.GarageWheelMeasurement.Create().SetGroupID(sc.GID).SetItemID(car).SetRoleID(role).
+					SetKind(fixture.kind).SetObservedDate(fixture.date).SetObservedOrder(1).SetRawValue("4").SetRawUnit(fixture.unit).SetBasis(fixture.basis))
+			}
+			require.NoError(t, f.client.GarageWheelMeasurement.CreateBulk(rows...).Exec(sc))
+		}
+	}
 }
 
 func checkWheelConditionSchedule(t *testing.T, f garageFixture, sc Context, car repo.EntityOut) {

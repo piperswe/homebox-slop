@@ -245,6 +245,12 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 	}
 	// A condition rule proposed for the first time may already have wheel
 	// evidence. Include it in consent under the same cap used by projection.
+	type wheelAction struct {
+		role *ent.EquipmentRole
+		rule garage.ServiceConditionRule
+	}
+	var wheelActions []wheelAction
+	wheelTargets := make(map[wheelConditionTarget]bool)
 	for _, action := range actions {
 		def := action.draft.ScheduleRuleDefinition
 		if !usesWheelConditions(def.Mode, def.ConditionSignal, def.ConditionUnit) {
@@ -260,10 +266,14 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 				continue
 			}
 		}
-		if err := data.loadScheduleWheelEvidence(ctx, db, gid, itemID, today); err != nil {
-			return out, err
-		}
-		observations, err := data.wheels[itemID].projectCondition(itemID, role, def.condition(uuid.Nil, uuid.Nil))
+		addWheelConditionTarget(wheelTargets, role, def.Mode, def.ConditionSignal, def.ConditionUnit)
+		wheelActions = append(wheelActions, wheelAction{role: role, rule: def.condition(uuid.Nil, uuid.Nil)})
+	}
+	if err := data.loadScheduleWheelEvidence(ctx, db, gid, itemID, today, wheelTargets); err != nil {
+		return out, err
+	}
+	for _, action := range wheelActions {
+		observations, err := data.wheels[itemID].projectCondition(itemID, action.role, action.rule)
 		if err != nil {
 			return out, err
 		}
