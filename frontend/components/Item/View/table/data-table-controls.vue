@@ -22,6 +22,7 @@
   const props = defineProps<{
     table: TableType<EntitySummary>;
     dataLength: number;
+    settingsOnly?: boolean;
     externalPagination?: PaginationType;
     /** Top and bottom controls need distinct names for their navigation landmarks. */
     position?: "top" | "bottom";
@@ -52,7 +53,7 @@
       >
         <MdiTableCog />
       </Button>
-      <div class="text-sm text-muted-foreground">
+      <div v-if="!settingsOnly" class="text-sm text-muted-foreground">
         {{
           $t("components.item.view.table.selected_rows", {
             selected: getSelectedItems(table).length,
@@ -61,7 +62,7 @@
         }}
       </div>
     </div>
-    <div class="order-1 flex w-full justify-center md:order-2 md:w-auto">
+    <div v-if="!settingsOnly" class="order-1 flex w-full justify-center md:order-2 md:w-auto">
       <Pagination
         v-slot="{ page }"
         :aria-label="

@@ -4237,6 +4237,12 @@ const docTemplate = `{
                         "description": "Restrict candidates to inherited vehicle tags",
                         "name": "suggested",
                         "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Include the inventory item summary for each result",
+                        "name": "includeItem",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -16407,6 +16413,45 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.VehicleListEntry": {
+            "type": "object",
+            "properties": {
+                "entityId": {
+                    "type": "string"
+                },
+                "item": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kind": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "modelYear": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.VehicleLocation": {
             "type": "object",
             "properties": {
@@ -16438,7 +16483,7 @@ const docTemplate = `{
                 "vehicles": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/repo.VehicleSummary"
+                        "$ref": "#/definitions/repo.VehicleListEntry"
                     }
                 }
             }
@@ -16505,36 +16550,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                }
-            }
-        },
-        "repo.VehicleSummary": {
-            "type": "object",
-            "properties": {
-                "entityId": {
-                    "type": "string"
-                },
-                "kind": {
-                    "type": "string",
-                    "x-nullable": true,
-                    "x-omitempty": true
-                },
-                "lifecycle": {
-                    "$ref": "#/definitions/garage.Lifecycle"
-                },
-                "manufacturer": {
-                    "type": "string"
-                },
-                "model": {
-                    "type": "string"
-                },
-                "modelYear": {
-                    "type": "integer",
-                    "x-nullable": true,
-                    "x-omitempty": true
-                },
-                "name": {
-                    "type": "string"
                 }
             }
         },

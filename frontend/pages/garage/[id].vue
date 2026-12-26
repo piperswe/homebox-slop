@@ -11,7 +11,7 @@
     type VehicleDetail,
     type VehicleIdentifiers,
   } from "~/lib/api/types/data-contracts";
-  import { formatVehicleDate, vehicleKindName } from "~/lib/garage";
+  import { formatVehicleDate, garagePhotoURL, vehicleKindName } from "~/lib/garage";
 
   definePageMeta({ middleware: ["auth"] });
   const { t, locale } = useI18n();
@@ -120,12 +120,7 @@
 
   const photo = computed(() => {
     if (!detail.value?.photoId) return;
-    const url = new URL(
-      api.authURL(`/entities/${id.value}/attachments/${detail.value.photoId}`),
-      window.location.origin
-    );
-    url.searchParams.set("garagePhoto", "true");
-    return url.href;
+    return garagePhotoURL(api.authURL(`/entities/${id.value}/attachments/${detail.value.photoId}`));
   });
   const locationRoute = computed(() => (detail.value?.location ? `/location/${detail.value.location.id}` : ""));
   const itemRoute = computed(() => `/item/${id.value}`);
