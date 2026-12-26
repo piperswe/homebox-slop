@@ -1,0 +1,49 @@
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_36c9f84e955676::t_14b1f75f67dc25 196-210,230,248-251,253-257,283-312,316
+frontend/components/Garage/SchedulePanel.vue
+  s_36c9f84e955676::t_14b1f75f67dc25 307-311,670-672
+frontend/components/Garage/MeterPanel.vue
+  s_36c9f84e955676::t_14b1f75f67dc25 197-200
+frontend/locales/en.json
+  s_36c9f84e955676::t_14b1f75f67dc25 1483-1484
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_36c9f84e955676::t_14b1f75f67dc25 170-182,199-204
+frontend/pages/garage/[id].vue
+  s_36c9f84e955676::t_14b1f75f67dc25 53,56-59,61-62,67,143
+frontend/components/Garage/AppointmentsPanel.vue
+  s_36c9f84e955676::t_14b1f75f67dc25 47,49-54,311,330
+docs/superpowers/plans/garage-m7-handoff.md
+  s_36c9f84e955676::t_14b1f75f67dc25 30
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_36c9f84e955676::t_14b1f75f67dc25 248-253,269-276
+frontend/components/Garage/ServicePanel.vue
+  s_36c9f84e955676::t_14b1f75f67dc25 101,104,158-163,342,361,386,389-392,445,459,473,521,540
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_36c9f84e955676::t_14b1f75f67dc25 236-294
+frontend/components/Garage/PartsPanel.vue
+  s_36c9f84e955676::t_14b1f75f67dc25 112-118
+backend/internal/core/services/service_wheel_conditions_test.go
+  s_36c9f84e955676::t_14b1f75f67dc25 73-75,117-121,144-198
+backend/internal/data/repo/repo_wheel_condition_evidence.go
+  s_36c9f84e955676::t_14b1f75f67dc25 5,12,29-34,48-50,55-56,71-76,79-80,82-86,88,99-126,137,292-308
+backend/internal/data/repo/repo_schedule_status.go
+  s_36c9f84e955676::t_14b1f75f67dc25 271,273,276,279,298,308,313-316,334-335
+frontend/components/Garage/WheelMeasurements.vue
+  s_36c9f84e955676::t_14b1f75f67dc25 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b412a13d9e7b2ccac72b2c0beb90b6a9ac7647de",
+  "prompts": {},
+  "sessions": {
+    "s_36c9f84e955676": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c3-d86f-7313-a197-09a3a0fc54f3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
