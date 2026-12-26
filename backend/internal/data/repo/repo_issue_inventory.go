@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -10,9 +11,12 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
+
+var ErrRestorationReferenceType = errors.New("unlink the affected inventory from its restoration tasks before changing between items and locations")
 
 type issueInventoryCount struct {
 	Issues               int `json:"issues"`
@@ -43,6 +47,20 @@ func countIssueInventory(ctx context.Context, db *ent.Client, gid uuid.UUID, ids
 	}
 	out.RestorationProjects, err = db.GarageRestorationProject.Query().Where(garagerestorationproject.HasEntityWith(scope...)).Count(ctx)
 	return out, err
+}
+
+// The caller holds the same storage mutation lock as restoration task writes.
+func validateRestorationReferenceType(ctx context.Context, db *ent.Client, gid uuid.UUID, isLocation bool, item predicate.Entity) error {
+	scope := entity.HasGroupWith(group.ID(gid))
+	conflict := garagerestorationtask.HasLocationWith(item, scope)
+	if isLocation {
+		conflict = garagerestorationtask.HasPartWith(item, scope)
+	}
+	exists, err := db.GarageRestorationTask.Query().Where(conflict).Exist(ctx)
+	if exists {
+		return ErrRestorationReferenceType
+	}
+	return err
 }
 
 func removeItemIssues(ctx context.Context, tx *ent.Tx, filters []predicate.Entity) error {

@@ -65,7 +65,7 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 	if !in.Reviewed || len(in.Decisions) == 0 || len(in.Decisions) > capture.MaxCSVRows {
 		return CaptureAcceptance{}, ErrCaptureReview
 	}
-	bounded, done, err := s.capture.acquire(ctx.Context)
+	bounded, done, err := s.capture.acquire(ctx)
 	if err != nil {
 		return CaptureAcceptance{}, err
 	}

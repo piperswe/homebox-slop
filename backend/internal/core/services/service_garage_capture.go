@@ -25,8 +25,10 @@ var ErrCaptureConsent = errors.New("review the destination and selected pages an
 type garageCapture struct {
 	models   map[string][]config.CaptureModel
 	clients  map[config.CaptureModel]capture.Extractor
-	slots    chan struct{}
 	maxDaily int
+
+	preparationMu sync.Mutex
+	preparations  [2]struct{ tenant, principal uuid.UUID }
 
 	budgetMu          sync.Mutex
 	day               string
@@ -45,7 +47,7 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 	}
 	c := &garageCapture{
 		models: make(map[string][]config.CaptureModel), clients: make(map[config.CaptureModel]capture.Extractor),
-		slots: make(chan struct{}, 2), maxDaily: min(budget, 1000),
+		maxDaily:       min(budget, 1000),
 		tenantRequests: make(map[uuid.UUID]int), principalRequests: make(map[uuid.UUID]int),
 	}
 	for _, task := range []string{config.CaptureInvoice, config.CaptureOdometer} {
@@ -63,14 +65,41 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 	return c
 }
 
-func (c *garageCapture) acquire(ctx context.Context) (context.Context, func(), error) {
-	select {
-	case c.slots <- struct{}{}:
-		bounded, cancel := context.WithTimeout(ctx, captureTimeout)
-		return bounded, func() { cancel(); <-c.slots }, nil
-	default:
-		return ctx, func() {}, capture.ErrBusy
+func (c *garageCapture) acquire(ctx Context) (context.Context, func(), error) {
+	c.preparationMu.Lock()
+	defer c.preparationMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return ctx.Context, nil, err
 	}
+	if ctx.GID == uuid.Nil || ctx.UID == uuid.Nil {
+		return ctx.Context, nil, capture.ErrBusy
+	}
+	// Check both scopes before claiming a slot. In-flight work is the only
+	// admission state, so tenant and account identifiers never accumulate.
+	slot := -1
+	for i, preparing := range c.preparations {
+		if preparing.tenant == ctx.GID || preparing.principal == ctx.UID {
+			return ctx.Context, nil, capture.ErrBusy
+		}
+		if preparing.tenant == uuid.Nil {
+			slot = i
+		}
+	}
+	if slot < 0 {
+		return ctx.Context, nil, capture.ErrBusy
+	}
+	c.preparations[slot].tenant = ctx.GID
+	c.preparations[slot].principal = ctx.UID
+
+	bounded, cancel := context.WithTimeout(ctx.Context, captureTimeout)
+	release := sync.OnceFunc(func() {
+		cancel()
+		c.preparationMu.Lock()
+		defer c.preparationMu.Unlock()
+		c.preparations[slot].tenant = uuid.Nil
+		c.preparations[slot].principal = uuid.Nil
+	})
+	return bounded, release, nil
 }
 
 func (c *garageCapture) spend(tenant, principal uuid.UUID, now time.Time) error {
@@ -250,7 +279,7 @@ func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in Capture
 }
 
 func (s *GarageService) PreviewCapture(ctx Context, itemID uuid.UUID, in CaptureSelection) (CapturePreview, error) {
-	bounded, done, err := s.capture.acquire(ctx.Context)
+	bounded, done, err := s.capture.acquire(ctx)
 	if err != nil {
 		return CapturePreview{}, err
 	}
@@ -267,7 +296,7 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 	if !in.Consent || len(in.Token) != 64 || in.Provider == "" || in.Model == "" || len(in.Pages) == 0 {
 		return CaptureDraftView{}, ErrCaptureConsent
 	}
-	bounded, done, err := s.capture.acquire(ctx.Context)
+	bounded, done, err := s.capture.acquire(ctx)
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
@@ -317,7 +346,7 @@ type CaptureCSVInput struct {
 }
 
 func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in CaptureCSVInput, now time.Time) (CaptureDraftView, error) {
-	bounded, done, err := s.capture.acquire(ctx.Context)
+	bounded, done, err := s.capture.acquire(ctx)
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
