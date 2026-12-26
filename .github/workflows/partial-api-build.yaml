@@ -6,6 +6,9 @@ on:
       arch:
         type: string
         required: true
+      release:
+        type: boolean
+        default: false
     outputs:
       sha256:
         value: ${{ jobs.build.outputs.sha256 }}
@@ -51,13 +54,24 @@ jobs:
           test -s internal/mcp/apps/dist/spend-dashboard.html
       - name: Compile API
         working-directory: backend
+        shell: bash
         env:
           CGO_ENABLED: 0
           GOOS: linux
           GOARCH: ${{ inputs.arch }}
+          RELEASE_BUILD: ${{ inputs.release }}
         run: |
           mkdir -p "$RUNNER_TEMP/api-context/"{app,data,go/bin}
-          go build -tags nodynamic -trimpath -buildvcs=false -ldflags "-s -w" \
+          ldflags="-s -w"
+          if [[ "$RELEASE_BUILD" == true ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^[A-Za-z0-9._/@+-]+$ ]]; then
+              echo "Unsupported release ref name" >&2
+              exit 1
+            fi
+            build_time=$(TZ=UTC git show -s --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "$GITHUB_SHA")
+            ldflags+=" -X main.version=$GITHUB_REF_NAME -X main.commit=$GITHUB_SHA -X main.buildTime=$build_time"
+          fi
+          go build -tags nodynamic -trimpath -buildvcs=false -ldflags "$ldflags" \
             -o "$RUNNER_TEMP/api-context/go/bin/api" ./app/api/*.go
           go build -trimpath -buildvcs=false -ldflags "-s -w" \
             -o "$RUNNER_TEMP/api-context/go/bin/hc" ./app/tools/healthcheck

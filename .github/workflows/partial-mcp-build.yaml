@@ -1,0 +1,30 @@
+name: Build and typecheck MCP Apps
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: node pnpm task
+      - run: |
+          task mcp-apps:build
+          task mcp-apps:check
+          test -s backend/internal/mcp/apps/dist/inventory-explorer.html
+          test -s backend/internal/mcp/apps/dist/spend-dashboard.html
+          tar -C backend/internal/mcp/apps/dist -czf "$RUNNER_TEMP/mcp-apps.tar.gz" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mcp-apps
+          path: ${{ runner.temp }}/mcp-apps.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
