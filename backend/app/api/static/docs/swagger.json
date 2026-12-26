@@ -988,6 +988,193 @@
                 }
             }
         },
+        "/v1/entities/{id}/catalog/adopt": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Adopt or update selected manufacturer rules from a current preview",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Confirmed preview and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogAdoptionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/catalog/matches": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Match offline maintenance guidance against a vehicle",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Owner-confirmed selectors and duty",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogMatchInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogMatchResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/catalog/observations/{recordId}": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Confirm the model currently fitted at an equipment position",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Assembly role ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Dated component model observation",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogObservationUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/catalog/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview the selected catalog rules and their projected deadlines",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Selection and local overrides",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogAdoptionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogAdoptionPreview"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/deletion-preview": {
             "get": {
                 "security": [
@@ -3755,6 +3942,56 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.VehiclePage"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/catalog/identities": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List sourced vehicle identities for manual setup",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle kind",
+                        "name": "kind",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Make and model search",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Result offset",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/catalog.IdentityPage"
                         }
                     }
                 }
@@ -7426,6 +7663,355 @@
                 "RoleAttachments"
             ]
         },
+        "catalog.Component": {
+            "type": "object",
+            "properties": {
+                "assembly": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "catalog.Condition": {
+            "type": "object",
+            "properties": {
+                "comparison": {
+                    "$ref": "#/definitions/garage.ServiceConditionComparison"
+                },
+                "signal": {
+                    "type": "string"
+                },
+                "threshold": {
+                    "$ref": "#/definitions/catalog.Value"
+                }
+            }
+        },
+        "catalog.FactSource": {
+            "type": "object",
+            "properties": {
+                "document": {
+                    "type": "string"
+                },
+                "edition": {
+                    "type": "string"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "fingerprint": {
+                    "type": "string"
+                },
+                "locator": {
+                    "type": "string"
+                },
+                "publisher": {
+                    "type": "string"
+                },
+                "related": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.RelatedSource"
+                    }
+                },
+                "reviewedBy": {
+                    "type": "string"
+                },
+                "reviewedOn": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Identity": {
+            "type": "object",
+            "properties": {
+                "basis": {
+                    "type": "string"
+                },
+                "generation": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "market": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "sourceUrl": {
+                    "type": "string"
+                },
+                "year": {
+                    "type": "integer"
+                }
+            }
+        },
+        "catalog.IdentityPage": {
+            "type": "object",
+            "properties": {
+                "identities": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Identity"
+                    }
+                },
+                "nextOffset": {
+                    "type": "integer"
+                }
+            }
+        },
+        "catalog.Limit": {
+            "type": "object",
+            "properties": {
+                "calendar": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Value"
+                    }
+                },
+                "dimension": {
+                    "$ref": "#/definitions/garage.Dimension"
+                },
+                "usage": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Value"
+                    }
+                },
+                "variant": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Match": {
+            "type": "object",
+            "properties": {
+                "missing": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "rule": {
+                    "$ref": "#/definitions/catalog.Rule"
+                }
+            }
+        },
+        "catalog.Powertrain": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "propulsion": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.RelatedSource": {
+            "type": "object",
+            "properties": {
+                "document": {
+                    "type": "string"
+                },
+                "locator": {
+                    "type": "string"
+                },
+                "publisher": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Rule": {
+            "type": "object",
+            "properties": {
+                "alternative": {
+                    "type": "string"
+                },
+                "applies": {
+                    "$ref": "#/definitions/catalog.Scope"
+                },
+                "condition": {
+                    "$ref": "#/definitions/catalog.Condition"
+                },
+                "effect": {
+                    "type": "string"
+                },
+                "group": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "limits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Limit"
+                    }
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "operation": {
+                    "type": "string"
+                },
+                "operationRevision": {
+                    "type": "integer"
+                },
+                "partialGroup": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "sources": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.FactSource"
+                    }
+                }
+            }
+        },
+        "catalog.Scope": {
+            "type": "object",
+            "properties": {
+                "component": {
+                    "$ref": "#/definitions/catalog.Component"
+                },
+                "confirm": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "duty": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "market": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "powertrains": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Powertrain"
+                    }
+                },
+                "profile": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "years": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "catalog.Snapshot": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "catalogHash": {
+                    "type": "string"
+                },
+                "duty": {
+                    "type": "string"
+                },
+                "rule": {
+                    "$ref": "#/definitions/catalog.Rule"
+                },
+                "schema": {
+                    "type": "integer"
+                },
+                "vehicle": {
+                    "$ref": "#/definitions/catalog.Vehicle"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Value": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Vehicle": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "market": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "profile": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "year": {
+                    "type": "integer"
+                }
+            }
+        },
         "currencies.Currency": {
             "type": "object",
             "properties": {
@@ -9863,6 +10449,9 @@
         "garage.ServicePlanProgress": {
             "type": "object",
             "properties": {
+                "applicabilityReview": {
+                    "type": "boolean"
+                },
                 "baseline": {
                     "$ref": "#/definitions/garage.ServiceDateRange"
                 },
@@ -10567,6 +11156,305 @@
                 },
                 "search_engine_name": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.CatalogAdoptionInput": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "catalogHash": {
+                    "type": "string"
+                },
+                "duty": {
+                    "type": "string"
+                },
+                "expectedPlanRevision": {
+                    "type": "integer"
+                },
+                "newPlanName": {
+                    "type": "string"
+                },
+                "planId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "previewToken": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "selections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogSelection"
+                    }
+                }
+            }
+        },
+        "repo.CatalogAdoptionPreview": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogRuleChange"
+                    }
+                },
+                "planId": {
+                    "type": "string"
+                },
+                "today": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogLimitChoice": {
+            "type": "object",
+            "properties": {
+                "baselineLifetime": {
+                    "type": "string"
+                },
+                "baselineReadingId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "meterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "override": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.CatalogLimitOverride"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "variant": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogLimitOverride": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "months": {
+                    "type": "integer"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogMatchInput": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "duty": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogMatchResult": {
+            "type": "object",
+            "properties": {
+                "catalogHash": {
+                    "type": "string"
+                },
+                "matches": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Match"
+                    }
+                },
+                "observations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogObservationView"
+                    }
+                },
+                "state": {
+                    "type": "string"
+                },
+                "vehicle": {
+                    "$ref": "#/definitions/catalog.Vehicle"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogObservationUpdate": {
+            "type": "object",
+            "properties": {
+                "accountedLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "confidence": {
+                    "type": "string"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "observedOn": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogObservationView": {
+            "type": "object",
+            "properties": {
+                "accountedLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "confidence": {
+                    "type": "string"
+                },
+                "current": {
+                    "type": "boolean"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "observedOn": {
+                    "type": "string"
+                },
+                "reconfirmLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "roleId": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogRuleChange": {
+            "type": "object",
+            "properties": {
+                "needsDecisionChoice": {
+                    "type": "boolean"
+                },
+                "new": {
+                    "$ref": "#/definitions/repo.ScheduleRuleView"
+                },
+                "newStatus": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServicePlanProgress"
+                    }
+                },
+                "old": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ScheduleRuleView"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "oldStatus": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServicePlanProgress"
+                    }
+                }
+            }
+        },
+        "repo.CatalogSelection": {
+            "type": "object",
+            "properties": {
+                "baseline": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
+                },
+                "baselinePhase": {
+                    "$ref": "#/definitions/garage.ServiceIntervalPhase"
+                },
+                "decisionChoice": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "limits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogLimitChoice"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "observationRoleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "ruleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -13497,6 +14385,15 @@
                 },
                 "baselinePhase": {
                     "$ref": "#/definitions/garage.ServiceIntervalPhase"
+                },
+                "catalogSource": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/catalog.Snapshot"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "conditionComparison": {
                     "$ref": "#/definitions/garage.ServiceConditionComparison"

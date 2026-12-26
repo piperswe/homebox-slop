@@ -95,9 +95,11 @@ type ScheduleRuleRevisionEdges struct {
 	Operation *ServiceOperationRevision `json:"operation,omitempty"`
 	// Limits holds the value of the limits edge.
 	Limits []*ScheduleRuleLimit `json:"limits,omitempty"`
+	// CatalogSources holds the value of the catalog_sources edge.
+	CatalogSources []*ScheduleCatalogSource `json:"catalog_sources,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // RuleOrErr returns the Rule value or an error if the edge
@@ -140,6 +142,15 @@ func (e ScheduleRuleRevisionEdges) LimitsOrErr() ([]*ScheduleRuleLimit, error) {
 		return e.Limits, nil
 	}
 	return nil, &NotLoadedError{edge: "limits"}
+}
+
+// CatalogSourcesOrErr returns the CatalogSources value or an error if the edge
+// was not loaded in eager-loading.
+func (e ScheduleRuleRevisionEdges) CatalogSourcesOrErr() ([]*ScheduleCatalogSource, error) {
+	if e.loadedTypes[4] {
+		return e.CatalogSources, nil
+	}
+	return nil, &NotLoadedError{edge: "catalog_sources"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -387,6 +398,11 @@ func (_m *ScheduleRuleRevision) QueryOperation() *ServiceOperationRevisionQuery 
 // QueryLimits queries the "limits" edge of the ScheduleRuleRevision entity.
 func (_m *ScheduleRuleRevision) QueryLimits() *ScheduleRuleLimitQuery {
 	return NewScheduleRuleRevisionClient(_m.config).QueryLimits(_m)
+}
+
+// QueryCatalogSources queries the "catalog_sources" edge of the ScheduleRuleRevision entity.
+func (_m *ScheduleRuleRevision) QueryCatalogSources() *ScheduleCatalogSourceQuery {
+	return NewScheduleRuleRevisionClient(_m.config).QueryCatalogSources(_m)
 }
 
 // Update returns a builder for updating this ScheduleRuleRevision.

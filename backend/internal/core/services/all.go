@@ -3,6 +3,7 @@ package services
 
 import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -39,6 +40,7 @@ type options struct {
 	appOptions           config.Options
 	oidcConfig           config.OIDCConf
 	garage               config.GarageConf
+	catalog              *catalog.Catalog
 }
 
 func WithAutoIncrementAssetID(v bool) func(*options) {
@@ -55,6 +57,14 @@ func WithCurrencies(v []currencies.Currency) func(*options) {
 
 func WithGarageConfig(cfg config.GarageConf) OptionsFunc {
 	return func(o *options) { o.garage = cfg }
+}
+
+func WithScheduleCatalog(index *catalog.Catalog) OptionsFunc {
+	return func(o *options) {
+		if index != nil {
+			o.catalog = index
+		}
+	}
 }
 
 func WithNotifierConfig(v *config.NotifierConf) func(*options) {
@@ -127,6 +137,7 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 
 	options := &options{
 		autoIncrementAssetID: true,
+		catalog:              catalog.BuiltIn(),
 		currencies:           defaultCurrencies,
 		notifierConfig:       defaultNotifierConf(),
 	}
@@ -140,7 +151,7 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	return &AllServices{
 		User:   userSvc,
 		Group:  &GroupService{repos},
-		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry},
+		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog},
 		Entities: &EntityService{
 			repo:                 repos,
 			autoIncrementAssetID: options.autoIncrementAssetID,

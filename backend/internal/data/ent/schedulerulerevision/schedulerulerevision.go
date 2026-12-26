@@ -81,6 +81,8 @@ const (
 	EdgeOperation = "operation"
 	// EdgeLimits holds the string denoting the limits edge name in mutations.
 	EdgeLimits = "limits"
+	// EdgeCatalogSources holds the string denoting the catalog_sources edge name in mutations.
+	EdgeCatalogSources = "catalog_sources"
 	// Table holds the table name of the schedulerulerevision in the database.
 	Table = "schedule_rule_revisions"
 	// RuleTable is the table that holds the rule relation/edge.
@@ -111,6 +113,13 @@ const (
 	LimitsInverseTable = "schedule_rule_limits"
 	// LimitsColumn is the table column denoting the limits relation/edge.
 	LimitsColumn = "schedule_revision_id"
+	// CatalogSourcesTable is the table that holds the catalog_sources relation/edge.
+	CatalogSourcesTable = "schedule_catalog_sources"
+	// CatalogSourcesInverseTable is the table name for the ScheduleCatalogSource entity.
+	// It exists in this package in order to avoid circular dependency with the "schedulecatalogsource" package.
+	CatalogSourcesInverseTable = "schedule_catalog_sources"
+	// CatalogSourcesColumn is the table column denoting the catalog_sources relation/edge.
+	CatalogSourcesColumn = "schedule_revision_id"
 )
 
 // Columns holds all SQL columns for schedulerulerevision fields.
@@ -435,6 +444,20 @@ func ByLimits(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newLimitsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCatalogSourcesCount orders the results by catalog_sources count.
+func ByCatalogSourcesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCatalogSourcesStep(), opts...)
+	}
+}
+
+// ByCatalogSources orders the results by catalog_sources terms.
+func ByCatalogSources(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCatalogSourcesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRuleStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -461,5 +484,12 @@ func newLimitsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(LimitsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, true, LimitsTable, LimitsColumn),
+	)
+}
+func newCatalogSourcesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CatalogSourcesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, true, CatalogSourcesTable, CatalogSourcesColumn),
 	)
 }

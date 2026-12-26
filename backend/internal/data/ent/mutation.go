@@ -18,6 +18,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -41,6 +42,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecatalogsource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
@@ -75,56 +77,58 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAPIKey                   = "APIKey"
-	TypeAttachment               = "Attachment"
-	TypeAttachmentCleanupJob     = "AttachmentCleanupJob"
-	TypeAttachmentExportPin      = "AttachmentExportPin"
-	TypeAuthRoles                = "AuthRoles"
-	TypeAuthTokens               = "AuthTokens"
-	TypeEntity                   = "Entity"
-	TypeEntityField              = "EntityField"
-	TypeEntityTemplate           = "EntityTemplate"
-	TypeEntityType               = "EntityType"
-	TypeEquipmentRole            = "EquipmentRole"
-	TypeExport                   = "Export"
-	TypeFederatedCredential      = "FederatedCredential"
-	TypeFederatedToken           = "FederatedToken"
-	TypeGarageCommandReceipt     = "GarageCommandReceipt"
-	TypeGarageCorrection         = "GarageCorrection"
-	TypeGarageProvider           = "GarageProvider"
-	TypeGroup                    = "Group"
-	TypeGroupInvitationToken     = "GroupInvitationToken"
-	TypeHistoricalEvent          = "HistoricalEvent"
-	TypeInvoiceAllocation        = "InvoiceAllocation"
-	TypeLabelTemplate            = "LabelTemplate"
-	TypeMaintenanceEntry         = "MaintenanceEntry"
-	TypeMeterSegment             = "MeterSegment"
-	TypeNotifier                 = "Notifier"
-	TypePasskeyChallenge         = "PasskeyChallenge"
-	TypePasskeyCredential        = "PasskeyCredential"
-	TypePasswordResetTokens      = "PasswordResetTokens"
-	TypeScheduleCompletion       = "ScheduleCompletion"
-	TypeScheduleConditionReport  = "ScheduleConditionReport"
-	TypeScheduleContext          = "ScheduleContext"
-	TypeScheduleDecision         = "ScheduleDecision"
-	TypeSchedulePlan             = "SchedulePlan"
-	TypeScheduleRule             = "ScheduleRule"
-	TypeScheduleRuleLimit        = "ScheduleRuleLimit"
-	TypeScheduleRuleRevision     = "ScheduleRuleRevision"
-	TypeServiceEvidence          = "ServiceEvidence"
-	TypeServiceInvoice           = "ServiceInvoice"
-	TypeServiceLine              = "ServiceLine"
-	TypeServiceOperationRevision = "ServiceOperationRevision"
-	TypeServiceVisit             = "ServiceVisit"
-	TypeTag                      = "Tag"
-	TypeTemplateField            = "TemplateField"
-	TypeUsageCorrectionLink      = "UsageCorrectionLink"
-	TypeUsageMeter               = "UsageMeter"
-	TypeUsageReading             = "UsageReading"
-	TypeUser                     = "User"
-	TypeUserGroup                = "UserGroup"
-	TypeValueSnapshot            = "ValueSnapshot"
-	TypeVehicleProfile           = "VehicleProfile"
+	TypeAPIKey                      = "APIKey"
+	TypeAttachment                  = "Attachment"
+	TypeAttachmentCleanupJob        = "AttachmentCleanupJob"
+	TypeAttachmentExportPin         = "AttachmentExportPin"
+	TypeAuthRoles                   = "AuthRoles"
+	TypeAuthTokens                  = "AuthTokens"
+	TypeCatalogComponentObservation = "CatalogComponentObservation"
+	TypeEntity                      = "Entity"
+	TypeEntityField                 = "EntityField"
+	TypeEntityTemplate              = "EntityTemplate"
+	TypeEntityType                  = "EntityType"
+	TypeEquipmentRole               = "EquipmentRole"
+	TypeExport                      = "Export"
+	TypeFederatedCredential         = "FederatedCredential"
+	TypeFederatedToken              = "FederatedToken"
+	TypeGarageCommandReceipt        = "GarageCommandReceipt"
+	TypeGarageCorrection            = "GarageCorrection"
+	TypeGarageProvider              = "GarageProvider"
+	TypeGroup                       = "Group"
+	TypeGroupInvitationToken        = "GroupInvitationToken"
+	TypeHistoricalEvent             = "HistoricalEvent"
+	TypeInvoiceAllocation           = "InvoiceAllocation"
+	TypeLabelTemplate               = "LabelTemplate"
+	TypeMaintenanceEntry            = "MaintenanceEntry"
+	TypeMeterSegment                = "MeterSegment"
+	TypeNotifier                    = "Notifier"
+	TypePasskeyChallenge            = "PasskeyChallenge"
+	TypePasskeyCredential           = "PasskeyCredential"
+	TypePasswordResetTokens         = "PasswordResetTokens"
+	TypeScheduleCatalogSource       = "ScheduleCatalogSource"
+	TypeScheduleCompletion          = "ScheduleCompletion"
+	TypeScheduleConditionReport     = "ScheduleConditionReport"
+	TypeScheduleContext             = "ScheduleContext"
+	TypeScheduleDecision            = "ScheduleDecision"
+	TypeSchedulePlan                = "SchedulePlan"
+	TypeScheduleRule                = "ScheduleRule"
+	TypeScheduleRuleLimit           = "ScheduleRuleLimit"
+	TypeScheduleRuleRevision        = "ScheduleRuleRevision"
+	TypeServiceEvidence             = "ServiceEvidence"
+	TypeServiceInvoice              = "ServiceInvoice"
+	TypeServiceLine                 = "ServiceLine"
+	TypeServiceOperationRevision    = "ServiceOperationRevision"
+	TypeServiceVisit                = "ServiceVisit"
+	TypeTag                         = "Tag"
+	TypeTemplateField               = "TemplateField"
+	TypeUsageCorrectionLink         = "UsageCorrectionLink"
+	TypeUsageMeter                  = "UsageMeter"
+	TypeUsageReading                = "UsageReading"
+	TypeUser                        = "User"
+	TypeUserGroup                   = "UserGroup"
+	TypeValueSnapshot               = "ValueSnapshot"
+	TypeVehicleProfile              = "VehicleProfile"
 )
 
 // APIKeyMutation represents an operation that mutates the APIKey nodes in the graph.
@@ -3735,6 +3739,982 @@ func (m *AuthTokensMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown AuthTokens edge %s", name)
+}
+
+// CatalogComponentObservationMutation represents an operation that mutates the CatalogComponentObservation nodes in the graph.
+type CatalogComponentObservationMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *uuid.UUID
+	created_at            *time.Time
+	updated_at            *time.Time
+	revision              *int
+	addrevision           *int
+	observed_on           *string
+	make                  *string
+	model                 *string
+	confidence            *string
+	evidence              *string
+	clearedFields         map[string]struct{}
+	role                  *uuid.UUID
+	clearedrole           bool
+	accounted_line        *uuid.UUID
+	clearedaccounted_line bool
+	done                  bool
+	oldValue              func(context.Context) (*CatalogComponentObservation, error)
+	predicates            []predicate.CatalogComponentObservation
+}
+
+var _ ent.Mutation = (*CatalogComponentObservationMutation)(nil)
+
+// catalogcomponentobservationOption allows management of the mutation configuration using functional options.
+type catalogcomponentobservationOption func(*CatalogComponentObservationMutation)
+
+// newCatalogComponentObservationMutation creates new mutation for the CatalogComponentObservation entity.
+func newCatalogComponentObservationMutation(c config, op Op, opts ...catalogcomponentobservationOption) *CatalogComponentObservationMutation {
+	m := &CatalogComponentObservationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCatalogComponentObservation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCatalogComponentObservationID sets the ID field of the mutation.
+func withCatalogComponentObservationID(id uuid.UUID) catalogcomponentobservationOption {
+	return func(m *CatalogComponentObservationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CatalogComponentObservation
+		)
+		m.oldValue = func(ctx context.Context) (*CatalogComponentObservation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CatalogComponentObservation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCatalogComponentObservation sets the old CatalogComponentObservation of the mutation.
+func withCatalogComponentObservation(node *CatalogComponentObservation) catalogcomponentobservationOption {
+	return func(m *CatalogComponentObservationMutation) {
+		m.oldValue = func(context.Context) (*CatalogComponentObservation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CatalogComponentObservationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CatalogComponentObservationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CatalogComponentObservation entities.
+func (m *CatalogComponentObservationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CatalogComponentObservationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CatalogComponentObservationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CatalogComponentObservation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CatalogComponentObservationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CatalogComponentObservationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CatalogComponentObservationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CatalogComponentObservationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CatalogComponentObservationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CatalogComponentObservationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetRoleID sets the "role_id" field.
+func (m *CatalogComponentObservationMutation) SetRoleID(u uuid.UUID) {
+	m.role = &u
+}
+
+// RoleID returns the value of the "role_id" field in the mutation.
+func (m *CatalogComponentObservationMutation) RoleID() (r uuid.UUID, exists bool) {
+	v := m.role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoleID returns the old "role_id" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldRoleID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoleID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoleID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoleID: %w", err)
+	}
+	return oldValue.RoleID, nil
+}
+
+// ResetRoleID resets all changes to the "role_id" field.
+func (m *CatalogComponentObservationMutation) ResetRoleID() {
+	m.role = nil
+}
+
+// SetAccountedLineID sets the "accounted_line_id" field.
+func (m *CatalogComponentObservationMutation) SetAccountedLineID(u uuid.UUID) {
+	m.accounted_line = &u
+}
+
+// AccountedLineID returns the value of the "accounted_line_id" field in the mutation.
+func (m *CatalogComponentObservationMutation) AccountedLineID() (r uuid.UUID, exists bool) {
+	v := m.accounted_line
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountedLineID returns the old "accounted_line_id" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldAccountedLineID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountedLineID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountedLineID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountedLineID: %w", err)
+	}
+	return oldValue.AccountedLineID, nil
+}
+
+// ClearAccountedLineID clears the value of the "accounted_line_id" field.
+func (m *CatalogComponentObservationMutation) ClearAccountedLineID() {
+	m.accounted_line = nil
+	m.clearedFields[catalogcomponentobservation.FieldAccountedLineID] = struct{}{}
+}
+
+// AccountedLineIDCleared returns if the "accounted_line_id" field was cleared in this mutation.
+func (m *CatalogComponentObservationMutation) AccountedLineIDCleared() bool {
+	_, ok := m.clearedFields[catalogcomponentobservation.FieldAccountedLineID]
+	return ok
+}
+
+// ResetAccountedLineID resets all changes to the "accounted_line_id" field.
+func (m *CatalogComponentObservationMutation) ResetAccountedLineID() {
+	m.accounted_line = nil
+	delete(m.clearedFields, catalogcomponentobservation.FieldAccountedLineID)
+}
+
+// SetRevision sets the "revision" field.
+func (m *CatalogComponentObservationMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *CatalogComponentObservationMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *CatalogComponentObservationMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *CatalogComponentObservationMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *CatalogComponentObservationMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// SetObservedOn sets the "observed_on" field.
+func (m *CatalogComponentObservationMutation) SetObservedOn(s string) {
+	m.observed_on = &s
+}
+
+// ObservedOn returns the value of the "observed_on" field in the mutation.
+func (m *CatalogComponentObservationMutation) ObservedOn() (r string, exists bool) {
+	v := m.observed_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedOn returns the old "observed_on" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldObservedOn(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedOn: %w", err)
+	}
+	return oldValue.ObservedOn, nil
+}
+
+// ResetObservedOn resets all changes to the "observed_on" field.
+func (m *CatalogComponentObservationMutation) ResetObservedOn() {
+	m.observed_on = nil
+}
+
+// SetMake sets the "make" field.
+func (m *CatalogComponentObservationMutation) SetMake(s string) {
+	m.make = &s
+}
+
+// Make returns the value of the "make" field in the mutation.
+func (m *CatalogComponentObservationMutation) Make() (r string, exists bool) {
+	v := m.make
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMake returns the old "make" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldMake(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMake is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMake requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMake: %w", err)
+	}
+	return oldValue.Make, nil
+}
+
+// ResetMake resets all changes to the "make" field.
+func (m *CatalogComponentObservationMutation) ResetMake() {
+	m.make = nil
+}
+
+// SetModel sets the "model" field.
+func (m *CatalogComponentObservationMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *CatalogComponentObservationMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *CatalogComponentObservationMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetConfidence sets the "confidence" field.
+func (m *CatalogComponentObservationMutation) SetConfidence(s string) {
+	m.confidence = &s
+}
+
+// Confidence returns the value of the "confidence" field in the mutation.
+func (m *CatalogComponentObservationMutation) Confidence() (r string, exists bool) {
+	v := m.confidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfidence returns the old "confidence" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldConfidence(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfidence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfidence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfidence: %w", err)
+	}
+	return oldValue.Confidence, nil
+}
+
+// ResetConfidence resets all changes to the "confidence" field.
+func (m *CatalogComponentObservationMutation) ResetConfidence() {
+	m.confidence = nil
+}
+
+// SetEvidence sets the "evidence" field.
+func (m *CatalogComponentObservationMutation) SetEvidence(s string) {
+	m.evidence = &s
+}
+
+// Evidence returns the value of the "evidence" field in the mutation.
+func (m *CatalogComponentObservationMutation) Evidence() (r string, exists bool) {
+	v := m.evidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEvidence returns the old "evidence" field's value of the CatalogComponentObservation entity.
+// If the CatalogComponentObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogComponentObservationMutation) OldEvidence(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEvidence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEvidence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEvidence: %w", err)
+	}
+	return oldValue.Evidence, nil
+}
+
+// ResetEvidence resets all changes to the "evidence" field.
+func (m *CatalogComponentObservationMutation) ResetEvidence() {
+	m.evidence = nil
+}
+
+// ClearRole clears the "role" edge to the EquipmentRole entity.
+func (m *CatalogComponentObservationMutation) ClearRole() {
+	m.clearedrole = true
+	m.clearedFields[catalogcomponentobservation.FieldRoleID] = struct{}{}
+}
+
+// RoleCleared reports if the "role" edge to the EquipmentRole entity was cleared.
+func (m *CatalogComponentObservationMutation) RoleCleared() bool {
+	return m.clearedrole
+}
+
+// RoleIDs returns the "role" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RoleID instead. It exists only for internal usage by the builders.
+func (m *CatalogComponentObservationMutation) RoleIDs() (ids []uuid.UUID) {
+	if id := m.role; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRole resets all changes to the "role" edge.
+func (m *CatalogComponentObservationMutation) ResetRole() {
+	m.role = nil
+	m.clearedrole = false
+}
+
+// ClearAccountedLine clears the "accounted_line" edge to the ServiceLine entity.
+func (m *CatalogComponentObservationMutation) ClearAccountedLine() {
+	m.clearedaccounted_line = true
+	m.clearedFields[catalogcomponentobservation.FieldAccountedLineID] = struct{}{}
+}
+
+// AccountedLineCleared reports if the "accounted_line" edge to the ServiceLine entity was cleared.
+func (m *CatalogComponentObservationMutation) AccountedLineCleared() bool {
+	return m.AccountedLineIDCleared() || m.clearedaccounted_line
+}
+
+// AccountedLineIDs returns the "accounted_line" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AccountedLineID instead. It exists only for internal usage by the builders.
+func (m *CatalogComponentObservationMutation) AccountedLineIDs() (ids []uuid.UUID) {
+	if id := m.accounted_line; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAccountedLine resets all changes to the "accounted_line" edge.
+func (m *CatalogComponentObservationMutation) ResetAccountedLine() {
+	m.accounted_line = nil
+	m.clearedaccounted_line = false
+}
+
+// Where appends a list predicates to the CatalogComponentObservationMutation builder.
+func (m *CatalogComponentObservationMutation) Where(ps ...predicate.CatalogComponentObservation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CatalogComponentObservationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CatalogComponentObservationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CatalogComponentObservation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CatalogComponentObservationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CatalogComponentObservationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CatalogComponentObservation).
+func (m *CatalogComponentObservationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CatalogComponentObservationMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, catalogcomponentobservation.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, catalogcomponentobservation.FieldUpdatedAt)
+	}
+	if m.role != nil {
+		fields = append(fields, catalogcomponentobservation.FieldRoleID)
+	}
+	if m.accounted_line != nil {
+		fields = append(fields, catalogcomponentobservation.FieldAccountedLineID)
+	}
+	if m.revision != nil {
+		fields = append(fields, catalogcomponentobservation.FieldRevision)
+	}
+	if m.observed_on != nil {
+		fields = append(fields, catalogcomponentobservation.FieldObservedOn)
+	}
+	if m.make != nil {
+		fields = append(fields, catalogcomponentobservation.FieldMake)
+	}
+	if m.model != nil {
+		fields = append(fields, catalogcomponentobservation.FieldModel)
+	}
+	if m.confidence != nil {
+		fields = append(fields, catalogcomponentobservation.FieldConfidence)
+	}
+	if m.evidence != nil {
+		fields = append(fields, catalogcomponentobservation.FieldEvidence)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CatalogComponentObservationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case catalogcomponentobservation.FieldCreatedAt:
+		return m.CreatedAt()
+	case catalogcomponentobservation.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case catalogcomponentobservation.FieldRoleID:
+		return m.RoleID()
+	case catalogcomponentobservation.FieldAccountedLineID:
+		return m.AccountedLineID()
+	case catalogcomponentobservation.FieldRevision:
+		return m.Revision()
+	case catalogcomponentobservation.FieldObservedOn:
+		return m.ObservedOn()
+	case catalogcomponentobservation.FieldMake:
+		return m.Make()
+	case catalogcomponentobservation.FieldModel:
+		return m.Model()
+	case catalogcomponentobservation.FieldConfidence:
+		return m.Confidence()
+	case catalogcomponentobservation.FieldEvidence:
+		return m.Evidence()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CatalogComponentObservationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case catalogcomponentobservation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case catalogcomponentobservation.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case catalogcomponentobservation.FieldRoleID:
+		return m.OldRoleID(ctx)
+	case catalogcomponentobservation.FieldAccountedLineID:
+		return m.OldAccountedLineID(ctx)
+	case catalogcomponentobservation.FieldRevision:
+		return m.OldRevision(ctx)
+	case catalogcomponentobservation.FieldObservedOn:
+		return m.OldObservedOn(ctx)
+	case catalogcomponentobservation.FieldMake:
+		return m.OldMake(ctx)
+	case catalogcomponentobservation.FieldModel:
+		return m.OldModel(ctx)
+	case catalogcomponentobservation.FieldConfidence:
+		return m.OldConfidence(ctx)
+	case catalogcomponentobservation.FieldEvidence:
+		return m.OldEvidence(ctx)
+	}
+	return nil, fmt.Errorf("unknown CatalogComponentObservation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CatalogComponentObservationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case catalogcomponentobservation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case catalogcomponentobservation.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case catalogcomponentobservation.FieldRoleID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoleID(v)
+		return nil
+	case catalogcomponentobservation.FieldAccountedLineID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountedLineID(v)
+		return nil
+	case catalogcomponentobservation.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	case catalogcomponentobservation.FieldObservedOn:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedOn(v)
+		return nil
+	case catalogcomponentobservation.FieldMake:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMake(v)
+		return nil
+	case catalogcomponentobservation.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case catalogcomponentobservation.FieldConfidence:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfidence(v)
+		return nil
+	case catalogcomponentobservation.FieldEvidence:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEvidence(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogComponentObservation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CatalogComponentObservationMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, catalogcomponentobservation.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CatalogComponentObservationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case catalogcomponentobservation.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CatalogComponentObservationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case catalogcomponentobservation.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogComponentObservation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CatalogComponentObservationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(catalogcomponentobservation.FieldAccountedLineID) {
+		fields = append(fields, catalogcomponentobservation.FieldAccountedLineID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CatalogComponentObservationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CatalogComponentObservationMutation) ClearField(name string) error {
+	switch name {
+	case catalogcomponentobservation.FieldAccountedLineID:
+		m.ClearAccountedLineID()
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogComponentObservation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CatalogComponentObservationMutation) ResetField(name string) error {
+	switch name {
+	case catalogcomponentobservation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case catalogcomponentobservation.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case catalogcomponentobservation.FieldRoleID:
+		m.ResetRoleID()
+		return nil
+	case catalogcomponentobservation.FieldAccountedLineID:
+		m.ResetAccountedLineID()
+		return nil
+	case catalogcomponentobservation.FieldRevision:
+		m.ResetRevision()
+		return nil
+	case catalogcomponentobservation.FieldObservedOn:
+		m.ResetObservedOn()
+		return nil
+	case catalogcomponentobservation.FieldMake:
+		m.ResetMake()
+		return nil
+	case catalogcomponentobservation.FieldModel:
+		m.ResetModel()
+		return nil
+	case catalogcomponentobservation.FieldConfidence:
+		m.ResetConfidence()
+		return nil
+	case catalogcomponentobservation.FieldEvidence:
+		m.ResetEvidence()
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogComponentObservation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CatalogComponentObservationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.role != nil {
+		edges = append(edges, catalogcomponentobservation.EdgeRole)
+	}
+	if m.accounted_line != nil {
+		edges = append(edges, catalogcomponentobservation.EdgeAccountedLine)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CatalogComponentObservationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case catalogcomponentobservation.EdgeRole:
+		if id := m.role; id != nil {
+			return []ent.Value{*id}
+		}
+	case catalogcomponentobservation.EdgeAccountedLine:
+		if id := m.accounted_line; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CatalogComponentObservationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CatalogComponentObservationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CatalogComponentObservationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedrole {
+		edges = append(edges, catalogcomponentobservation.EdgeRole)
+	}
+	if m.clearedaccounted_line {
+		edges = append(edges, catalogcomponentobservation.EdgeAccountedLine)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CatalogComponentObservationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case catalogcomponentobservation.EdgeRole:
+		return m.clearedrole
+	case catalogcomponentobservation.EdgeAccountedLine:
+		return m.clearedaccounted_line
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CatalogComponentObservationMutation) ClearEdge(name string) error {
+	switch name {
+	case catalogcomponentobservation.EdgeRole:
+		m.ClearRole()
+		return nil
+	case catalogcomponentobservation.EdgeAccountedLine:
+		m.ClearAccountedLine()
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogComponentObservation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CatalogComponentObservationMutation) ResetEdge(name string) error {
+	switch name {
+	case catalogcomponentobservation.EdgeRole:
+		m.ResetRole()
+		return nil
+	case catalogcomponentobservation.EdgeAccountedLine:
+		m.ResetAccountedLine()
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogComponentObservation edge %s", name)
 }
 
 // EntityMutation represents an operation that mutates the Entity nodes in the graph.
@@ -27793,6 +28773,730 @@ func (m *PasswordResetTokensMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown PasswordResetTokens edge %s", name)
 }
 
+// ScheduleCatalogSourceMutation represents an operation that mutates the ScheduleCatalogSource nodes in the graph.
+type ScheduleCatalogSourceMutation struct {
+	config
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	created_at               *time.Time
+	updated_at               *time.Time
+	snapshot                 *string
+	digest                   *string
+	clearedFields            map[string]struct{}
+	schedule_revision        *uuid.UUID
+	clearedschedule_revision bool
+	observation              *uuid.UUID
+	clearedobservation       bool
+	done                     bool
+	oldValue                 func(context.Context) (*ScheduleCatalogSource, error)
+	predicates               []predicate.ScheduleCatalogSource
+}
+
+var _ ent.Mutation = (*ScheduleCatalogSourceMutation)(nil)
+
+// schedulecatalogsourceOption allows management of the mutation configuration using functional options.
+type schedulecatalogsourceOption func(*ScheduleCatalogSourceMutation)
+
+// newScheduleCatalogSourceMutation creates new mutation for the ScheduleCatalogSource entity.
+func newScheduleCatalogSourceMutation(c config, op Op, opts ...schedulecatalogsourceOption) *ScheduleCatalogSourceMutation {
+	m := &ScheduleCatalogSourceMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeScheduleCatalogSource,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withScheduleCatalogSourceID sets the ID field of the mutation.
+func withScheduleCatalogSourceID(id uuid.UUID) schedulecatalogsourceOption {
+	return func(m *ScheduleCatalogSourceMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ScheduleCatalogSource
+		)
+		m.oldValue = func(ctx context.Context) (*ScheduleCatalogSource, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ScheduleCatalogSource.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withScheduleCatalogSource sets the old ScheduleCatalogSource of the mutation.
+func withScheduleCatalogSource(node *ScheduleCatalogSource) schedulecatalogsourceOption {
+	return func(m *ScheduleCatalogSourceMutation) {
+		m.oldValue = func(context.Context) (*ScheduleCatalogSource, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ScheduleCatalogSourceMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ScheduleCatalogSourceMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ScheduleCatalogSource entities.
+func (m *ScheduleCatalogSourceMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ScheduleCatalogSourceMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ScheduleCatalogSourceMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ScheduleCatalogSource.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ScheduleCatalogSourceMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ScheduleCatalogSourceMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ScheduleCatalogSource entity.
+// If the ScheduleCatalogSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScheduleCatalogSourceMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ScheduleCatalogSourceMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ScheduleCatalogSourceMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ScheduleCatalogSourceMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ScheduleCatalogSource entity.
+// If the ScheduleCatalogSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScheduleCatalogSourceMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ScheduleCatalogSourceMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetScheduleRevisionID sets the "schedule_revision_id" field.
+func (m *ScheduleCatalogSourceMutation) SetScheduleRevisionID(u uuid.UUID) {
+	m.schedule_revision = &u
+}
+
+// ScheduleRevisionID returns the value of the "schedule_revision_id" field in the mutation.
+func (m *ScheduleCatalogSourceMutation) ScheduleRevisionID() (r uuid.UUID, exists bool) {
+	v := m.schedule_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScheduleRevisionID returns the old "schedule_revision_id" field's value of the ScheduleCatalogSource entity.
+// If the ScheduleCatalogSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScheduleCatalogSourceMutation) OldScheduleRevisionID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScheduleRevisionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScheduleRevisionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScheduleRevisionID: %w", err)
+	}
+	return oldValue.ScheduleRevisionID, nil
+}
+
+// ResetScheduleRevisionID resets all changes to the "schedule_revision_id" field.
+func (m *ScheduleCatalogSourceMutation) ResetScheduleRevisionID() {
+	m.schedule_revision = nil
+}
+
+// SetObservationID sets the "observation_id" field.
+func (m *ScheduleCatalogSourceMutation) SetObservationID(u uuid.UUID) {
+	m.observation = &u
+}
+
+// ObservationID returns the value of the "observation_id" field in the mutation.
+func (m *ScheduleCatalogSourceMutation) ObservationID() (r uuid.UUID, exists bool) {
+	v := m.observation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservationID returns the old "observation_id" field's value of the ScheduleCatalogSource entity.
+// If the ScheduleCatalogSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScheduleCatalogSourceMutation) OldObservationID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservationID: %w", err)
+	}
+	return oldValue.ObservationID, nil
+}
+
+// ClearObservationID clears the value of the "observation_id" field.
+func (m *ScheduleCatalogSourceMutation) ClearObservationID() {
+	m.observation = nil
+	m.clearedFields[schedulecatalogsource.FieldObservationID] = struct{}{}
+}
+
+// ObservationIDCleared returns if the "observation_id" field was cleared in this mutation.
+func (m *ScheduleCatalogSourceMutation) ObservationIDCleared() bool {
+	_, ok := m.clearedFields[schedulecatalogsource.FieldObservationID]
+	return ok
+}
+
+// ResetObservationID resets all changes to the "observation_id" field.
+func (m *ScheduleCatalogSourceMutation) ResetObservationID() {
+	m.observation = nil
+	delete(m.clearedFields, schedulecatalogsource.FieldObservationID)
+}
+
+// SetSnapshot sets the "snapshot" field.
+func (m *ScheduleCatalogSourceMutation) SetSnapshot(s string) {
+	m.snapshot = &s
+}
+
+// Snapshot returns the value of the "snapshot" field in the mutation.
+func (m *ScheduleCatalogSourceMutation) Snapshot() (r string, exists bool) {
+	v := m.snapshot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshot returns the old "snapshot" field's value of the ScheduleCatalogSource entity.
+// If the ScheduleCatalogSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScheduleCatalogSourceMutation) OldSnapshot(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshot: %w", err)
+	}
+	return oldValue.Snapshot, nil
+}
+
+// ResetSnapshot resets all changes to the "snapshot" field.
+func (m *ScheduleCatalogSourceMutation) ResetSnapshot() {
+	m.snapshot = nil
+}
+
+// SetDigest sets the "digest" field.
+func (m *ScheduleCatalogSourceMutation) SetDigest(s string) {
+	m.digest = &s
+}
+
+// Digest returns the value of the "digest" field in the mutation.
+func (m *ScheduleCatalogSourceMutation) Digest() (r string, exists bool) {
+	v := m.digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDigest returns the old "digest" field's value of the ScheduleCatalogSource entity.
+// If the ScheduleCatalogSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ScheduleCatalogSourceMutation) OldDigest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDigest: %w", err)
+	}
+	return oldValue.Digest, nil
+}
+
+// ResetDigest resets all changes to the "digest" field.
+func (m *ScheduleCatalogSourceMutation) ResetDigest() {
+	m.digest = nil
+}
+
+// ClearScheduleRevision clears the "schedule_revision" edge to the ScheduleRuleRevision entity.
+func (m *ScheduleCatalogSourceMutation) ClearScheduleRevision() {
+	m.clearedschedule_revision = true
+	m.clearedFields[schedulecatalogsource.FieldScheduleRevisionID] = struct{}{}
+}
+
+// ScheduleRevisionCleared reports if the "schedule_revision" edge to the ScheduleRuleRevision entity was cleared.
+func (m *ScheduleCatalogSourceMutation) ScheduleRevisionCleared() bool {
+	return m.clearedschedule_revision
+}
+
+// ScheduleRevisionIDs returns the "schedule_revision" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ScheduleRevisionID instead. It exists only for internal usage by the builders.
+func (m *ScheduleCatalogSourceMutation) ScheduleRevisionIDs() (ids []uuid.UUID) {
+	if id := m.schedule_revision; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetScheduleRevision resets all changes to the "schedule_revision" edge.
+func (m *ScheduleCatalogSourceMutation) ResetScheduleRevision() {
+	m.schedule_revision = nil
+	m.clearedschedule_revision = false
+}
+
+// ClearObservation clears the "observation" edge to the CatalogComponentObservation entity.
+func (m *ScheduleCatalogSourceMutation) ClearObservation() {
+	m.clearedobservation = true
+	m.clearedFields[schedulecatalogsource.FieldObservationID] = struct{}{}
+}
+
+// ObservationCleared reports if the "observation" edge to the CatalogComponentObservation entity was cleared.
+func (m *ScheduleCatalogSourceMutation) ObservationCleared() bool {
+	return m.ObservationIDCleared() || m.clearedobservation
+}
+
+// ObservationIDs returns the "observation" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ObservationID instead. It exists only for internal usage by the builders.
+func (m *ScheduleCatalogSourceMutation) ObservationIDs() (ids []uuid.UUID) {
+	if id := m.observation; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetObservation resets all changes to the "observation" edge.
+func (m *ScheduleCatalogSourceMutation) ResetObservation() {
+	m.observation = nil
+	m.clearedobservation = false
+}
+
+// Where appends a list predicates to the ScheduleCatalogSourceMutation builder.
+func (m *ScheduleCatalogSourceMutation) Where(ps ...predicate.ScheduleCatalogSource) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ScheduleCatalogSourceMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ScheduleCatalogSourceMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ScheduleCatalogSource, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ScheduleCatalogSourceMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ScheduleCatalogSourceMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ScheduleCatalogSource).
+func (m *ScheduleCatalogSourceMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ScheduleCatalogSourceMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.created_at != nil {
+		fields = append(fields, schedulecatalogsource.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, schedulecatalogsource.FieldUpdatedAt)
+	}
+	if m.schedule_revision != nil {
+		fields = append(fields, schedulecatalogsource.FieldScheduleRevisionID)
+	}
+	if m.observation != nil {
+		fields = append(fields, schedulecatalogsource.FieldObservationID)
+	}
+	if m.snapshot != nil {
+		fields = append(fields, schedulecatalogsource.FieldSnapshot)
+	}
+	if m.digest != nil {
+		fields = append(fields, schedulecatalogsource.FieldDigest)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ScheduleCatalogSourceMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case schedulecatalogsource.FieldCreatedAt:
+		return m.CreatedAt()
+	case schedulecatalogsource.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case schedulecatalogsource.FieldScheduleRevisionID:
+		return m.ScheduleRevisionID()
+	case schedulecatalogsource.FieldObservationID:
+		return m.ObservationID()
+	case schedulecatalogsource.FieldSnapshot:
+		return m.Snapshot()
+	case schedulecatalogsource.FieldDigest:
+		return m.Digest()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ScheduleCatalogSourceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case schedulecatalogsource.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case schedulecatalogsource.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case schedulecatalogsource.FieldScheduleRevisionID:
+		return m.OldScheduleRevisionID(ctx)
+	case schedulecatalogsource.FieldObservationID:
+		return m.OldObservationID(ctx)
+	case schedulecatalogsource.FieldSnapshot:
+		return m.OldSnapshot(ctx)
+	case schedulecatalogsource.FieldDigest:
+		return m.OldDigest(ctx)
+	}
+	return nil, fmt.Errorf("unknown ScheduleCatalogSource field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ScheduleCatalogSourceMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case schedulecatalogsource.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case schedulecatalogsource.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case schedulecatalogsource.FieldScheduleRevisionID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScheduleRevisionID(v)
+		return nil
+	case schedulecatalogsource.FieldObservationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservationID(v)
+		return nil
+	case schedulecatalogsource.FieldSnapshot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshot(v)
+		return nil
+	case schedulecatalogsource.FieldDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDigest(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ScheduleCatalogSource field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ScheduleCatalogSourceMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ScheduleCatalogSourceMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ScheduleCatalogSourceMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ScheduleCatalogSource numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ScheduleCatalogSourceMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(schedulecatalogsource.FieldObservationID) {
+		fields = append(fields, schedulecatalogsource.FieldObservationID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ScheduleCatalogSourceMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ScheduleCatalogSourceMutation) ClearField(name string) error {
+	switch name {
+	case schedulecatalogsource.FieldObservationID:
+		m.ClearObservationID()
+		return nil
+	}
+	return fmt.Errorf("unknown ScheduleCatalogSource nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ScheduleCatalogSourceMutation) ResetField(name string) error {
+	switch name {
+	case schedulecatalogsource.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case schedulecatalogsource.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case schedulecatalogsource.FieldScheduleRevisionID:
+		m.ResetScheduleRevisionID()
+		return nil
+	case schedulecatalogsource.FieldObservationID:
+		m.ResetObservationID()
+		return nil
+	case schedulecatalogsource.FieldSnapshot:
+		m.ResetSnapshot()
+		return nil
+	case schedulecatalogsource.FieldDigest:
+		m.ResetDigest()
+		return nil
+	}
+	return fmt.Errorf("unknown ScheduleCatalogSource field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ScheduleCatalogSourceMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.schedule_revision != nil {
+		edges = append(edges, schedulecatalogsource.EdgeScheduleRevision)
+	}
+	if m.observation != nil {
+		edges = append(edges, schedulecatalogsource.EdgeObservation)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ScheduleCatalogSourceMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case schedulecatalogsource.EdgeScheduleRevision:
+		if id := m.schedule_revision; id != nil {
+			return []ent.Value{*id}
+		}
+	case schedulecatalogsource.EdgeObservation:
+		if id := m.observation; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ScheduleCatalogSourceMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ScheduleCatalogSourceMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ScheduleCatalogSourceMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedschedule_revision {
+		edges = append(edges, schedulecatalogsource.EdgeScheduleRevision)
+	}
+	if m.clearedobservation {
+		edges = append(edges, schedulecatalogsource.EdgeObservation)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ScheduleCatalogSourceMutation) EdgeCleared(name string) bool {
+	switch name {
+	case schedulecatalogsource.EdgeScheduleRevision:
+		return m.clearedschedule_revision
+	case schedulecatalogsource.EdgeObservation:
+		return m.clearedobservation
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ScheduleCatalogSourceMutation) ClearEdge(name string) error {
+	switch name {
+	case schedulecatalogsource.EdgeScheduleRevision:
+		m.ClearScheduleRevision()
+		return nil
+	case schedulecatalogsource.EdgeObservation:
+		m.ClearObservation()
+		return nil
+	}
+	return fmt.Errorf("unknown ScheduleCatalogSource unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ScheduleCatalogSourceMutation) ResetEdge(name string) error {
+	switch name {
+	case schedulecatalogsource.EdgeScheduleRevision:
+		m.ResetScheduleRevision()
+		return nil
+	case schedulecatalogsource.EdgeObservation:
+		m.ResetObservation()
+		return nil
+	}
+	return fmt.Errorf("unknown ScheduleCatalogSource edge %s", name)
+}
+
 // ScheduleCompletionMutation represents an operation that mutates the ScheduleCompletion nodes in the graph.
 type ScheduleCompletionMutation struct {
 	config
@@ -36731,54 +38435,57 @@ func (m *ScheduleRuleLimitMutation) ResetEdge(name string) error {
 // ScheduleRuleRevisionMutation represents an operation that mutates the ScheduleRuleRevision nodes in the graph.
 type ScheduleRuleRevisionMutation struct {
 	config
-	op                    Op
-	typ                   string
-	id                    *uuid.UUID
-	created_at            *time.Time
-	updated_at            *time.Time
-	revision              *int
-	addrevision           *int
-	name                  *string
-	operation_key         *string
-	operation_revision    *int
-	addoperation_revision *int
-	effect                *string
-	mode                  *string
-	confirmed             *bool
-	source_name           *string
-	source_reference      *string
-	effective_from        *string
-	eligible_from         *string
-	baseline_from         *string
-	baseline_through      *string
-	baseline_order        *int
-	addbaseline_order     *int
-	baseline_phase        *string
-	fixed_first_slot      *int
-	addfixed_first_slot   *int
-	fixed_early_days      *int
-	addfixed_early_days   *int
-	fixed_early_usage     *string
-	condition_signal      *string
-	condition_comparison  *string
-	condition_threshold   *string
-	condition_unit        *string
-	task_days             *int
-	addtask_days          *int
-	riding_only           *bool
-	clearedFields         map[string]struct{}
-	rule                  *uuid.UUID
-	clearedrule           bool
-	role                  *uuid.UUID
-	clearedrole           bool
-	operation             *uuid.UUID
-	clearedoperation      bool
-	limits                map[uuid.UUID]struct{}
-	removedlimits         map[uuid.UUID]struct{}
-	clearedlimits         bool
-	done                  bool
-	oldValue              func(context.Context) (*ScheduleRuleRevision, error)
-	predicates            []predicate.ScheduleRuleRevision
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	created_at             *time.Time
+	updated_at             *time.Time
+	revision               *int
+	addrevision            *int
+	name                   *string
+	operation_key          *string
+	operation_revision     *int
+	addoperation_revision  *int
+	effect                 *string
+	mode                   *string
+	confirmed              *bool
+	source_name            *string
+	source_reference       *string
+	effective_from         *string
+	eligible_from          *string
+	baseline_from          *string
+	baseline_through       *string
+	baseline_order         *int
+	addbaseline_order      *int
+	baseline_phase         *string
+	fixed_first_slot       *int
+	addfixed_first_slot    *int
+	fixed_early_days       *int
+	addfixed_early_days    *int
+	fixed_early_usage      *string
+	condition_signal       *string
+	condition_comparison   *string
+	condition_threshold    *string
+	condition_unit         *string
+	task_days              *int
+	addtask_days           *int
+	riding_only            *bool
+	clearedFields          map[string]struct{}
+	rule                   *uuid.UUID
+	clearedrule            bool
+	role                   *uuid.UUID
+	clearedrole            bool
+	operation              *uuid.UUID
+	clearedoperation       bool
+	limits                 map[uuid.UUID]struct{}
+	removedlimits          map[uuid.UUID]struct{}
+	clearedlimits          bool
+	catalog_sources        map[uuid.UUID]struct{}
+	removedcatalog_sources map[uuid.UUID]struct{}
+	clearedcatalog_sources bool
+	done                   bool
+	oldValue               func(context.Context) (*ScheduleRuleRevision, error)
+	predicates             []predicate.ScheduleRuleRevision
 }
 
 var _ ent.Mutation = (*ScheduleRuleRevisionMutation)(nil)
@@ -38223,6 +39930,60 @@ func (m *ScheduleRuleRevisionMutation) ResetLimits() {
 	m.removedlimits = nil
 }
 
+// AddCatalogSourceIDs adds the "catalog_sources" edge to the ScheduleCatalogSource entity by ids.
+func (m *ScheduleRuleRevisionMutation) AddCatalogSourceIDs(ids ...uuid.UUID) {
+	if m.catalog_sources == nil {
+		m.catalog_sources = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.catalog_sources[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCatalogSources clears the "catalog_sources" edge to the ScheduleCatalogSource entity.
+func (m *ScheduleRuleRevisionMutation) ClearCatalogSources() {
+	m.clearedcatalog_sources = true
+}
+
+// CatalogSourcesCleared reports if the "catalog_sources" edge to the ScheduleCatalogSource entity was cleared.
+func (m *ScheduleRuleRevisionMutation) CatalogSourcesCleared() bool {
+	return m.clearedcatalog_sources
+}
+
+// RemoveCatalogSourceIDs removes the "catalog_sources" edge to the ScheduleCatalogSource entity by IDs.
+func (m *ScheduleRuleRevisionMutation) RemoveCatalogSourceIDs(ids ...uuid.UUID) {
+	if m.removedcatalog_sources == nil {
+		m.removedcatalog_sources = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.catalog_sources, ids[i])
+		m.removedcatalog_sources[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCatalogSources returns the removed IDs of the "catalog_sources" edge to the ScheduleCatalogSource entity.
+func (m *ScheduleRuleRevisionMutation) RemovedCatalogSourcesIDs() (ids []uuid.UUID) {
+	for id := range m.removedcatalog_sources {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CatalogSourcesIDs returns the "catalog_sources" edge IDs in the mutation.
+func (m *ScheduleRuleRevisionMutation) CatalogSourcesIDs() (ids []uuid.UUID) {
+	for id := range m.catalog_sources {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCatalogSources resets all changes to the "catalog_sources" edge.
+func (m *ScheduleRuleRevisionMutation) ResetCatalogSources() {
+	m.catalog_sources = nil
+	m.clearedcatalog_sources = false
+	m.removedcatalog_sources = nil
+}
+
 // Where appends a list predicates to the ScheduleRuleRevisionMutation builder.
 func (m *ScheduleRuleRevisionMutation) Where(ps ...predicate.ScheduleRuleRevision) {
 	m.predicates = append(m.predicates, ps...)
@@ -38922,7 +40683,7 @@ func (m *ScheduleRuleRevisionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ScheduleRuleRevisionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.rule != nil {
 		edges = append(edges, schedulerulerevision.EdgeRule)
 	}
@@ -38934,6 +40695,9 @@ func (m *ScheduleRuleRevisionMutation) AddedEdges() []string {
 	}
 	if m.limits != nil {
 		edges = append(edges, schedulerulerevision.EdgeLimits)
+	}
+	if m.catalog_sources != nil {
+		edges = append(edges, schedulerulerevision.EdgeCatalogSources)
 	}
 	return edges
 }
@@ -38960,15 +40724,24 @@ func (m *ScheduleRuleRevisionMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case schedulerulerevision.EdgeCatalogSources:
+		ids := make([]ent.Value, 0, len(m.catalog_sources))
+		for id := range m.catalog_sources {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ScheduleRuleRevisionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedlimits != nil {
 		edges = append(edges, schedulerulerevision.EdgeLimits)
+	}
+	if m.removedcatalog_sources != nil {
+		edges = append(edges, schedulerulerevision.EdgeCatalogSources)
 	}
 	return edges
 }
@@ -38983,13 +40756,19 @@ func (m *ScheduleRuleRevisionMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case schedulerulerevision.EdgeCatalogSources:
+		ids := make([]ent.Value, 0, len(m.removedcatalog_sources))
+		for id := range m.removedcatalog_sources {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ScheduleRuleRevisionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedrule {
 		edges = append(edges, schedulerulerevision.EdgeRule)
 	}
@@ -39001,6 +40780,9 @@ func (m *ScheduleRuleRevisionMutation) ClearedEdges() []string {
 	}
 	if m.clearedlimits {
 		edges = append(edges, schedulerulerevision.EdgeLimits)
+	}
+	if m.clearedcatalog_sources {
+		edges = append(edges, schedulerulerevision.EdgeCatalogSources)
 	}
 	return edges
 }
@@ -39017,6 +40799,8 @@ func (m *ScheduleRuleRevisionMutation) EdgeCleared(name string) bool {
 		return m.clearedoperation
 	case schedulerulerevision.EdgeLimits:
 		return m.clearedlimits
+	case schedulerulerevision.EdgeCatalogSources:
+		return m.clearedcatalog_sources
 	}
 	return false
 }
@@ -39053,6 +40837,9 @@ func (m *ScheduleRuleRevisionMutation) ResetEdge(name string) error {
 		return nil
 	case schedulerulerevision.EdgeLimits:
 		m.ResetLimits()
+		return nil
+	case schedulerulerevision.EdgeCatalogSources:
+		m.ResetCatalogSources()
 		return nil
 	}
 	return fmt.Errorf("unknown ScheduleRuleRevision edge %s", name)

@@ -1753,6 +1753,29 @@ func HasLimitsWith(preds ...predicate.ScheduleRuleLimit) predicate.ScheduleRuleR
 	})
 }
 
+// HasCatalogSources applies the HasEdge predicate on the "catalog_sources" edge.
+func HasCatalogSources() predicate.ScheduleRuleRevision {
+	return predicate.ScheduleRuleRevision(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, CatalogSourcesTable, CatalogSourcesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCatalogSourcesWith applies the HasEdge predicate on the "catalog_sources" edge with a given conditions (other predicates).
+func HasCatalogSourcesWith(preds ...predicate.ScheduleCatalogSource) predicate.ScheduleRuleRevision {
+	return predicate.ScheduleRuleRevision(func(s *sql.Selector) {
+		step := newCatalogSourcesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.ScheduleRuleRevision) predicate.ScheduleRuleRevision {
 	return predicate.ScheduleRuleRevision(sql.AndPredicates(predicates...))

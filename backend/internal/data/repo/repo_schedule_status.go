@@ -61,6 +61,7 @@ type scheduleData struct {
 	byLine     map[uuid.UUID]garage.ServiceCompletion
 	byItem     map[uuid.UUID][]garage.ServiceCompletion
 	meters     map[uuid.UUID]garage.ServiceMeterHistory
+	catalog    catalogStatusData
 }
 
 func (r *GarageRepository) ServiceSchedules(ctx context.Context, gid, itemID uuid.UUID, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
@@ -217,7 +218,7 @@ func latestScheduleRevisions(ctx context.Context, db *ent.Client, ruleIDs []uuid
 			entsql.ColumnsEQ(newer.C(schedulerulerevision.FieldRuleID), sel.C(schedulerulerevision.FieldRuleID)),
 			entsql.ColumnsGT(newer.C(schedulerulerevision.FieldRevision), sel.C(schedulerulerevision.FieldRevision)),
 		))))
-	}).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).All(ctx)
+	}).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).WithRole().WithCatalogSources(withCatalogSource).All(ctx)
 }
 
 func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, ids, ruleIDs []uuid.UUID, today string) error {
@@ -239,6 +240,12 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 			if limit.MeterID != nil {
 				meters[*limit.MeterID] = true
 			}
+		}
+	}
+	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool { return catalogSource(row) != nil }) {
+		d.catalog, err = loadCatalogStatus(ctx, db, gid, ids)
+		if err != nil {
+			return err
 		}
 	}
 	decisions, err := db.ScheduleDecision.Query().Where(scheduledecision.ScheduleRevisionIDIn(revisionIDs...)).

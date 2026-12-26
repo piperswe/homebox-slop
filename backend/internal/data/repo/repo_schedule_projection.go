@@ -46,6 +46,14 @@ func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today st
 			}
 			view.Rules = append(view.Rules, revision)
 			input.Suppression = scheduleSuppression(out, view, revision, paused)
+			if input.Suppression == "" {
+				if reason := d.catalog.reviewReason(item, plan, catalogSource(row), revision.CatalogSource); reason != "" {
+					out.Statuses = append(out.Statuses, garage.ServicePlanProgress{PlanID: plan.ID, PlanName: plan.Name, RuleName: row.Name,
+						ApplicabilityReview: true, ServiceIntervalProgress: garage.ServiceIntervalProgress{RuleID: rule.ID, Target: definition.Target,
+							State: garage.ScheduleReview, Reasons: []string{reason}, Occurrence: garage.ServiceOccurrenceKey{RevisionID: row.ID}}})
+					continue
+				}
+			}
 			statuses, err := d.evaluateRule(input, plan, rule, row, definition, observations, now)
 			if err != nil {
 				return ServiceScheduleSnapshot{}, err

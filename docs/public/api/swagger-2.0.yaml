@@ -44,6 +44,234 @@ definitions:
     - RoleAdmin
     - RoleUser
     - RoleAttachments
+  catalog.Component:
+    properties:
+      assembly:
+        type: string
+      make:
+        type: string
+      model:
+        type: string
+      positions:
+        items:
+          type: string
+        type: array
+    type: object
+  catalog.Condition:
+    properties:
+      comparison:
+        $ref: '#/definitions/garage.ServiceConditionComparison'
+      signal:
+        type: string
+      threshold:
+        $ref: '#/definitions/catalog.Value'
+    type: object
+  catalog.FactSource:
+    properties:
+      document:
+        type: string
+      edition:
+        type: string
+      evidence:
+        type: string
+      fingerprint:
+        type: string
+      locator:
+        type: string
+      publisher:
+        type: string
+      related:
+        items:
+          $ref: '#/definitions/catalog.RelatedSource'
+        type: array
+      reviewedBy:
+        type: string
+      reviewedOn:
+        type: string
+      url:
+        type: string
+    type: object
+  catalog.Identity:
+    properties:
+      basis:
+        type: string
+      generation:
+        type: string
+      kind:
+        type: string
+      make:
+        type: string
+      market:
+        type: string
+      model:
+        type: string
+      sourceUrl:
+        type: string
+      year:
+        type: integer
+    type: object
+  catalog.IdentityPage:
+    properties:
+      identities:
+        items:
+          $ref: '#/definitions/catalog.Identity'
+        type: array
+      nextOffset:
+        type: integer
+    type: object
+  catalog.Limit:
+    properties:
+      calendar:
+        items:
+          $ref: '#/definitions/catalog.Value'
+        type: array
+      dimension:
+        $ref: '#/definitions/garage.Dimension'
+      usage:
+        items:
+          $ref: '#/definitions/catalog.Value'
+        type: array
+      variant:
+        type: string
+    type: object
+  catalog.Match:
+    properties:
+      missing:
+        items:
+          type: string
+        type: array
+      rule:
+        $ref: '#/definitions/catalog.Rule'
+    type: object
+  catalog.Powertrain:
+    properties:
+      label:
+        type: string
+      propulsion:
+        type: string
+    type: object
+  catalog.RelatedSource:
+    properties:
+      document:
+        type: string
+      locator:
+        type: string
+      publisher:
+        type: string
+      url:
+        type: string
+    type: object
+  catalog.Rule:
+    properties:
+      alternative:
+        type: string
+      applies:
+        $ref: '#/definitions/catalog.Scope'
+      condition:
+        $ref: '#/definitions/catalog.Condition'
+      effect:
+        type: string
+      group:
+        type: string
+      key:
+        type: string
+      limits:
+        items:
+          $ref: '#/definitions/catalog.Limit'
+        type: array
+      mode:
+        type: string
+      notes:
+        items:
+          type: string
+        type: array
+      operation:
+        type: string
+      operationRevision:
+        type: integer
+      partialGroup:
+        type: boolean
+      revision:
+        type: integer
+      sources:
+        items:
+          $ref: '#/definitions/catalog.FactSource'
+        type: array
+    type: object
+  catalog.Scope:
+    properties:
+      component:
+        $ref: '#/definitions/catalog.Component'
+      confirm:
+        additionalProperties:
+          type: string
+        type: object
+      duty:
+        type: string
+      kind:
+        type: string
+      make:
+        type: string
+      market:
+        type: string
+      model:
+        type: string
+      powertrains:
+        items:
+          $ref: '#/definitions/catalog.Powertrain'
+        type: array
+      profile:
+        additionalProperties:
+          type: string
+        type: object
+      years:
+        items:
+          type: integer
+        type: array
+    type: object
+  catalog.Snapshot:
+    properties:
+      answers:
+        additionalProperties:
+          type: string
+        type: object
+      catalogHash:
+        type: string
+      duty:
+        type: string
+      rule:
+        $ref: '#/definitions/catalog.Rule'
+      schema:
+        type: integer
+      vehicle:
+        $ref: '#/definitions/catalog.Vehicle'
+      version:
+        type: string
+    type: object
+  catalog.Value:
+    properties:
+      amount:
+        type: string
+      unit:
+        type: string
+    type: object
+  catalog.Vehicle:
+    properties:
+      kind:
+        type: string
+      make:
+        type: string
+      market:
+        type: string
+      model:
+        type: string
+      profile:
+        additionalProperties:
+          type: string
+        type: object
+      year:
+        type: integer
+    type: object
   currencies.Currency:
     properties:
       code:
@@ -1743,6 +1971,8 @@ definitions:
     - ServicePlanTrack
   garage.ServicePlanProgress:
     properties:
+      applicabilityReview:
+        type: boolean
       baseline:
         $ref: '#/definitions/garage.ServiceDateRange'
       baselineId:
@@ -2227,6 +2457,206 @@ definitions:
         type: string
       search_engine_name:
         type: string
+    type: object
+  repo.CatalogAdoptionInput:
+    properties:
+      answers:
+        additionalProperties:
+          type: string
+        type: object
+      catalogHash:
+        type: string
+      duty:
+        type: string
+      expectedPlanRevision:
+        type: integer
+      newPlanName:
+        type: string
+      planId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      previewToken:
+        type: string
+      requestKey:
+        type: string
+      selections:
+        items:
+          $ref: '#/definitions/repo.CatalogSelection'
+        type: array
+    type: object
+  repo.CatalogAdoptionPreview:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/repo.CatalogRuleChange'
+        type: array
+      planId:
+        type: string
+      today:
+        type: string
+      token:
+        type: string
+    type: object
+  repo.CatalogLimitChoice:
+    properties:
+      baselineLifetime:
+        type: string
+      baselineReadingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      override:
+        allOf:
+        - $ref: '#/definitions/repo.CatalogLimitOverride'
+        x-nullable: true
+        x-omitempty: true
+      variant:
+        type: string
+    type: object
+  repo.CatalogLimitOverride:
+    properties:
+      amount:
+        type: string
+      days:
+        type: integer
+      months:
+        type: integer
+      unit:
+        type: string
+    type: object
+  repo.CatalogMatchInput:
+    properties:
+      answers:
+        additionalProperties:
+          type: string
+        type: object
+      duty:
+        type: string
+    type: object
+  repo.CatalogMatchResult:
+    properties:
+      catalogHash:
+        type: string
+      matches:
+        items:
+          $ref: '#/definitions/catalog.Match'
+        type: array
+      observations:
+        items:
+          $ref: '#/definitions/repo.CatalogObservationView'
+        type: array
+      state:
+        type: string
+      vehicle:
+        $ref: '#/definitions/catalog.Vehicle'
+      version:
+        type: string
+    type: object
+  repo.CatalogObservationUpdate:
+    properties:
+      accountedLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      confidence:
+        type: string
+      evidence:
+        type: string
+      expectedRevision:
+        type: integer
+      make:
+        type: string
+      model:
+        type: string
+      observedOn:
+        type: string
+      requestKey:
+        type: string
+    type: object
+  repo.CatalogObservationView:
+    properties:
+      accountedLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      confidence:
+        type: string
+      current:
+        type: boolean
+      evidence:
+        type: string
+      id:
+        type: string
+      make:
+        type: string
+      model:
+        type: string
+      observedOn:
+        type: string
+      reconfirmLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      roleId:
+        type: string
+    type: object
+  repo.CatalogRuleChange:
+    properties:
+      needsDecisionChoice:
+        type: boolean
+      new:
+        $ref: '#/definitions/repo.ScheduleRuleView'
+      newStatus:
+        items:
+          $ref: '#/definitions/garage.ServicePlanProgress'
+        type: array
+      old:
+        allOf:
+        - $ref: '#/definitions/repo.ScheduleRuleView'
+        x-nullable: true
+        x-omitempty: true
+      oldStatus:
+        items:
+          $ref: '#/definitions/garage.ServicePlanProgress'
+        type: array
+    type: object
+  repo.CatalogSelection:
+    properties:
+      baseline:
+        $ref: '#/definitions/garage.ServiceDateRange'
+      baselinePhase:
+        $ref: '#/definitions/garage.ServiceIntervalPhase'
+      decisionChoice:
+        type: string
+      expectedRevision:
+        type: integer
+      key:
+        type: string
+      limits:
+        items:
+          $ref: '#/definitions/repo.CatalogLimitChoice'
+        type: array
+      name:
+        type: string
+      observationRoleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      ruleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.CoverageItem:
     properties:
@@ -4263,6 +4693,11 @@ definitions:
         type: integer
       baselinePhase:
         $ref: '#/definitions/garage.ServiceIntervalPhase'
+      catalogSource:
+        allOf:
+        - $ref: '#/definitions/catalog.Snapshot'
+        x-nullable: true
+        x-omitempty: true
       conditionComparison:
         $ref: '#/definitions/garage.ServiceConditionComparison'
       conditionSignal:
@@ -6417,6 +6852,123 @@ paths:
       summary: Create External Link Attachment
       tags:
       - Entities Attachments
+  /v1/entities/{id}/catalog/adopt:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Confirmed preview and request key
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CatalogAdoptionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Adopt or update selected manufacturer rules from a current preview
+      tags:
+      - Garage
+  /v1/entities/{id}/catalog/matches:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Owner-confirmed selectors and duty
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CatalogMatchInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CatalogMatchResult'
+      security:
+      - Bearer: []
+      summary: Match offline maintenance guidance against a vehicle
+      tags:
+      - Garage
+  /v1/entities/{id}/catalog/observations/{recordId}:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Assembly role ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Dated component model observation
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CatalogObservationUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Confirm the model currently fitted at an equipment position
+      tags:
+      - Garage
+  /v1/entities/{id}/catalog/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Selection and local overrides
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CatalogAdoptionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CatalogAdoptionPreview'
+      security:
+      - Bearer: []
+      summary: Preview the selected catalog rules and their projected deadlines
+      tags:
+      - Garage
   /v1/entities/{id}/deletion-preview:
     get:
       parameters:
@@ -8263,6 +8815,37 @@ paths:
       security:
       - Bearer: []
       summary: List Garage vehicles or eligible setup candidates
+      tags:
+      - Garage
+  /v1/garage/catalog/identities:
+    get:
+      parameters:
+      - description: Vehicle kind
+        in: query
+        name: kind
+        type: string
+      - description: Make and model search
+        in: query
+        name: search
+        type: string
+      - description: Result offset
+        in: query
+        name: offset
+        type: integer
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/catalog.IdentityPage'
+      security:
+      - Bearer: []
+      summary: List sourced vehicle identities for manual setup
       tags:
       - Garage
   /v1/garage/definitions:
