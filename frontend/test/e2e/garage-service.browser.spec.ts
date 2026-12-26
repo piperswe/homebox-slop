@@ -209,6 +209,41 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await page.getByRole("link", { name: "Service details" }).click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
+
+  const visitPath = new URL(page.url()).pathname;
+  const visitId = new URL(page.url()).searchParams.get("visit");
+  expect(visitId).toBeTruthy();
+  const deletePath = `/api/v1/entities/${item.id}/visits/${visitId}`;
+  await page.evaluate(path => {
+    const fetch = window.fetch;
+    window.fetch = async (input, init) => {
+      const response = await fetch.call(window, input, init);
+      const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+      if (init?.method === "DELETE" && url.pathname === path) {
+        window.fetch = fetch;
+        const release = new Promise<void>(resolve => {
+          window.addEventListener("release-service-deletion", () => resolve(), { once: true });
+        });
+        document.documentElement.dataset.serviceDeleteStatus = String(response.status);
+        await release;
+      }
+      return response;
+    };
+  }, deletePath);
+  const deleteStatus = page.locator("html");
+  try {
+    await page.getByRole("button", { name: "Delete service record", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(deleteStatus).toHaveAttribute("data-service-delete-status", "204");
+    await page.getByRole("link", { name: "Locations", exact: true }).first().click();
+    await expect(page).toHaveURL(url => url.pathname === "/locations");
+    await expect(deleteStatus).toHaveAttribute("data-service-delete-status", "204");
+    await page.evaluate(() => window.dispatchEvent(new Event("release-service-deletion")));
+    await expect(page.waitForURL(url => url.pathname === visitPath, { timeout: 1500 })).rejects.toThrow();
+    await expect(page).toHaveURL(url => url.pathname === "/locations");
+  } finally {
+    if (!page.isClosed()) await page.evaluate(() => window.dispatchEvent(new Event("release-service-deletion")));
+  }
 });
 
 test("keeps visit and line prices when editing a record saved at the previous currency precision", async ({

@@ -4,6 +4,7 @@ import type {
   CatalogAdoptionPreview,
   CatalogMatchResult,
   ServiceAppointmentView,
+  ServiceHistoryPage,
   ServiceScheduleSnapshot,
 } from "../../lib/api/types/data-contracts";
 
@@ -196,9 +197,40 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await expect(page).toHaveURL(url => url.search === "?source=garage");
 
   const appointmentRecord = (url: URL) => url.pathname === `${root}/appointments/${booked.id}`;
+  const serviceHistory = (url: URL) => url.pathname === `${root}/service-history`;
+  const nextHistorical = crypto.randomUUID();
+  const history = await json<ServiceHistoryPage>(await request.get(`${root}/service-history`, { headers }));
+  await page.route(serviceHistory, route => {
+    const nextPage = new URL(route.request().url()).searchParams.has("historicalCursor");
+    return route.fulfill({ json: { ...history, nextHistorical: nextPage ? null : nextHistorical } });
+  });
+  await pullToRefresh(page);
+  const moreHistory = page
+    .getByRole("heading", { name: "Service history", exact: true })
+    .locator("..")
+    .locator("..")
+    .getByRole("button", { name: "Load more", exact: true });
+  await expect(moreHistory).toBeVisible();
   await page.route(appointmentRecord, route => route.fulfill({ status: 503, json: { error: "Test unavailable" } }));
   await complete.click();
-  await expect(page.getByRole("alert").filter({ hasText: "Could not load service appointments." })).toBeVisible();
+  const appointmentError = page.getByRole("alert").filter({ hasText: "Could not load service appointments." });
+  await expect(appointmentError).toBeVisible();
+  await page.getByRole("button", { name: "Log service visit", exact: true }).click();
+  const paginatedDraft = visitEditor.getByLabel("Title", { exact: true });
+  await paginatedDraft.fill("Service draft before pagination");
+  const nextPage = page.waitForResponse(
+    response => new URL(response.url()).searchParams.get("historicalCursor") === nextHistorical
+  );
+  await moreHistory.click();
+  expect((await nextPage).ok()).toBeTruthy();
+  await expect(moreHistory).toHaveCount(0);
+  await expect(paginatedDraft).toHaveValue("Service draft before pagination");
+  await visitEditor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page).toHaveURL(url => url.search === "?source=garage");
+  await page.unroute(serviceHistory);
+
+  await complete.click();
+  await expect(appointmentError).toBeVisible();
   await page.unroute(appointmentRecord);
   await pullToRefresh(page);
   await expect(editor).toBeVisible();
@@ -305,6 +337,20 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
       })
     );
   }
+
+  const completedHistory = await json<ServiceHistoryPage>(await request.get(`${root}/service-history`, { headers }));
+  await page.route(serviceHistory, route => route.fulfill({ json: { ...completedHistory, canWrite: false } }));
+  await page.goto(`/item/${car.id}/maintenance?visit=${closed.visitId}`);
+  const readOnlyVisit = page.getByRole("heading", { name: "Workshop booking", exact: true });
+  await expect(readOnlyVisit).toBeVisible();
+  await expect(bookedRow).toBeVisible();
+  const refreshedAppointments = page.waitForResponse(
+    response => new URL(response.url()).pathname === `${root}/appointments`
+  );
+  await pullToRefresh(page);
+  expect((await refreshedAppointments).ok()).toBeTruthy();
+  await expect(readOnlyVisit).toBeVisible();
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 async function pullToRefresh(page: Page) {

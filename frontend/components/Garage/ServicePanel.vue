@@ -84,6 +84,11 @@
     ].sort((a, b) => b.day.localeCompare(a.day) || a.id.localeCompare(b.id))
   );
   let controller: AbortController | undefined;
+  let disposed = false;
+
+  function panelIsCurrent() {
+    return !disposed && router.currentRoute.value.path === route.path;
+  }
 
   function close() {
     mode.value = undefined;
@@ -97,12 +102,15 @@
   }
 
   async function dismissEditor() {
+    if (!panelIsCurrent()) return;
     close();
-    if (!props.itemId || (route.query.appointment === undefined && route.query.visit === undefined)) return;
-    const query = { ...route.query };
+    const currentRoute = router.currentRoute.value;
+    if (!props.itemId || currentRoute.fullPath !== route.fullPath) return;
+    const query = { ...currentRoute.query };
+    if (query.appointment === undefined && query.visit === undefined) return;
     delete query.appointment;
     delete query.visit;
-    await router.replace({ path: route.path, query, hash: route.hash });
+    await router.replace({ path: currentRoute.path, query, hash: currentRoute.hash });
   }
 
   async function load(reset = true) {
@@ -142,7 +150,7 @@
           historical: [...previous.historical, ...result.data.historical],
         }
       : result.data;
-    await openRequestedRecord();
+    if (reset) await openRequestedRecord();
   }
 
   async function openRequestedRecord() {
@@ -171,10 +179,13 @@
     },
     { immediate: true, flush: "sync" }
   );
-  onScopeDispose(() => controller?.abort());
+  onScopeDispose(() => {
+    disposed = true;
+    controller?.abort();
+  });
   watch([() => route.query.appointment, () => route.query.visit], () => void openRequestedRecord());
   onPageRefresh(async () => {
-    if (!mode.value && !reconcile.value) return load();
+    if (!mode.value && !reconcile.value && !readDetails.value) return load();
   });
 
   async function prepare() {
@@ -337,7 +348,15 @@
       expectedRevision: source.revision,
     });
     busy.value = false;
-    if (tenant.value !== groupId || session.value !== user || props.itemId !== itemId || readOnly.value) return;
+    if (
+      !panelIsCurrent() ||
+      reconcile.value !== source ||
+      tenant.value !== groupId ||
+      session.value !== user ||
+      props.itemId !== itemId ||
+      readOnly.value
+    )
+      return;
     if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
     else await changed();
   }
@@ -349,7 +368,12 @@
     const record = kind === "visit" ? editVisit.value : editHistory.value;
     if (!itemId || !groupId || !record || !canWrite.value) return;
     const sameContext = () =>
-      tenant.value === groupId && session.value === user && props.itemId === itemId && !readOnly.value;
+      panelIsCurrent() &&
+      (kind === "visit" ? editVisit.value : editHistory.value) === record &&
+      tenant.value === groupId &&
+      session.value === user &&
+      props.itemId === itemId &&
+      !readOnly.value;
     const answer = await confirm.open(t("service_log.delete_confirm"));
     if (answer.isCanceled || !sameContext()) return;
     const command = { requestKey: crypto.randomUUID(), expectedRevision: record.revision };
@@ -365,10 +389,16 @@
     const itemId = props.itemId;
     const groupId = tenant.value;
     const user = session.value;
-    const sourceId = editVisit.value?.sourceHistoryId;
+    const visit = editVisit.value;
+    const sourceId = visit?.sourceHistoryId;
     if (!itemId || !groupId || !sourceId || !canWrite.value) return;
     const sameContext = () =>
-      tenant.value === groupId && session.value === user && props.itemId === itemId && !readOnly.value;
+      panelIsCurrent() &&
+      editVisit.value === visit &&
+      tenant.value === groupId &&
+      session.value === user &&
+      props.itemId === itemId &&
+      !readOnly.value;
     const answer = await confirm.open(t("service_log.undo_confirm"));
     if (answer.isCanceled || !sameContext()) return;
     const source = await api.garage.historicalService(groupId, itemId, sourceId);
@@ -387,8 +417,10 @@
   }
 
   async function changed() {
+    if (!panelIsCurrent()) return;
     const completedAppointment = !!editAppointment.value;
     await dismissEditor();
+    if (!panelIsCurrent()) return;
     if (completedAppointment) {
       void runPageRefresh();
       return;
