@@ -1,0 +1,28 @@
+docs/superpowers/plans/garage-m7-handoff.md
+  s_36c9f84e955676::t_93b4ea757c9f00 26
+backend/internal/data/repo/repo_wheel_condition_evidence.go
+  s_36c9f84e955676::t_93b4ea757c9f00 133,144-147
+Taskfile.yml
+  s_36c9f84e955676::t_1ae60c67fe2589 114-127,292,295,298
+frontend/test/run-playwright.sh
+  s_36c9f84e955676::t_1ae60c67fe2589 1-61
+backend/internal/core/services/service_wheel_conditions_test.go
+  s_36c9f84e955676::t_93b4ea757c9f00 30,114-121,127,134-189
+  s_36c9f84e955676::t_fed3a5cfdf9a35 190-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bff3b6acb3c3105fa0e0d851f69f02d3def5b361",
+  "prompts": {},
+  "sessions": {
+    "s_36c9f84e955676": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c3-d86f-7313-a197-09a3a0fc54f3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
