@@ -239,6 +239,9 @@ func (r *GarageRepository) ApplyServiceAppointment(ctx context.Context, tx *ent.
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if snapshot.ProjectionLimited {
+		return uuid.Nil, ErrScheduleProjectionLimit
+	}
 	available := appointmentStatuses(snapshot.Statuses)
 	seen := make(map[garage.ServiceOccurrenceKey]bool, len(in.Targets))
 	for _, key := range in.Targets {

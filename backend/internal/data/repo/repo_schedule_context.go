@@ -112,6 +112,9 @@ func (r *GarageRepository) SaveScheduleContext(ctx context.Context, tx *ent.Tx, 
 		SetSessionCount(settings.SessionCount).SetSessionsOpened(settings.SessionsOpened).SetSessionsClosed(settings.SessionsClosed).
 		SetDistance(settings.Distance).SetDistanceUnit(settings.DistanceUnit).SetDuration(settings.Duration).SetDurationUnit(settings.DurationUnit).
 		AddRevision(1).SetUpdatedAt(now).Exec(ctx)
+	if err == nil && settings.SessionCount > row.SessionCount {
+		err = checkScheduleBudget(ctx, tx.Client(), gid, itemID)
+	}
 	return id, err
 }
 
@@ -138,6 +141,9 @@ func createScheduleContext(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUI
 		SetCancelled(settings.Cancelled).SetSessionCount(settings.SessionCount).SetSessionsOpened(settings.SessionsOpened).SetSessionsClosed(settings.SessionsClosed).
 		SetDistance(settings.Distance).SetDistanceUnit(settings.DistanceUnit).SetDuration(settings.Duration).SetDurationUnit(settings.DurationUnit).
 		SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
+	if err == nil {
+		err = checkScheduleBudget(ctx, tx.Client(), gid, itemID)
+	}
 	return id, err
 }
 

@@ -22,13 +22,16 @@ import (
 )
 
 const (
-	serviceMigrationID = 20261231000007
-	scheduleOil        = "engine_oil.replace"
-	scheduleTestPayer  = "current_owner"
-	scheduleTestCost   = "unknown"
-	scheduleEventDay   = "2026-12-25"
-	scheduleInspectKey = "vehicle.inspect"
-	scheduleBaseline   = "Corrected starting reading"
+	serviceMigrationID    = 20261231000007
+	scheduleOil           = "engine_oil.replace"
+	scheduleTestPayer     = "current_owner"
+	scheduleTestCost      = "unknown"
+	scheduleEventDay      = "2026-12-25"
+	scheduleInspectKey    = "vehicle.inspect"
+	scheduleInspectEffect = "inspection_recorded"
+	scheduleTestZone      = "America/Chicago"
+	scheduleTestTrack     = "track"
+	scheduleBaseline      = "Corrected starting reading"
 )
 
 func TestServiceScheduleDatabaseParity(t *testing.T) {
@@ -67,12 +70,12 @@ func verifySupersededChecklistStaysRemoved(t *testing.T, f garageFixture, sc Con
 		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Corrected ride checklist", Basis: garage.ServicePlanPreventive, Enabled: true}, RequestKey: "corrected-plan",
 	}, firstNow)
 	require.NoError(t, err)
-	definition := repo.ScheduleRuleDefinition{Name: "Initial ride check", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: "inspection_recorded"},
+	definition := repo.ScheduleRuleDefinition{Name: "Initial ride check", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: scheduleInspectEffect},
 		OperationRevision: 1, Mode: string(garage.ServicePreRide), Confirmed: true}
 	rule, err := g.SaveScheduleRule(sc, item, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: definition, RequestKey: "original-ride-rule"}, firstNow)
 	require.NoError(t, err)
 	ride, err := g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "old-ride", ScheduleContextSettings: repo.ScheduleContextSettings{
-		Kind: "ride", Name: "Ride after inspection", Date: firstDay, TimeZone: "America/Chicago", SessionCount: 1, SessionsOpened: 1,
+		Kind: "ride", Name: "Ride after inspection", Date: firstDay, TimeZone: scheduleTestZone, SessionCount: 1, SessionsOpened: 1,
 	}}, firstNow)
 	require.NoError(t, err)
 	visit := repo.ServiceVisitInput{
@@ -128,12 +131,12 @@ func verifyCancelledScheduleTasks(t *testing.T, f garageFixture, sc Context, ite
 		context repo.ScheduleContextSettings
 		phase   garage.ServiceTaskPhase
 	}{
-		{repo.ScheduleContextSettings{Kind: "ride", Name: "Ride", Date: scheduleEventDay, TimeZone: "America/Chicago", SessionCount: 1, SessionsOpened: 1}, garage.ServicePreRide},
-		{repo.ScheduleContextSettings{Kind: "storage", Name: "Storage", Date: scheduleEventDay, TimeZone: "America/Chicago"}, garage.ServiceStoragePrep},
+		{repo.ScheduleContextSettings{Kind: "ride", Name: "Ride", Date: scheduleEventDay, TimeZone: scheduleTestZone, SessionCount: 1, SessionsOpened: 1}, garage.ServicePreRide},
+		{repo.ScheduleContextSettings{Kind: "storage", Name: "Storage", Date: scheduleEventDay, TimeZone: scheduleTestZone}, garage.ServiceStoragePrep},
 	} {
 		kind := fixture.context.Kind
 		_, err := g.SaveScheduleRule(sc, item, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{RequestKey: "check-" + kind, ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
-			Name: fixture.context.Name, Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: "inspection_recorded"},
+			Name: fixture.context.Name, Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: scheduleInspectEffect},
 			OperationRevision: 1, Mode: string(fixture.phase), Confirmed: true,
 		}}, usageTestNow)
 		require.NoError(t, err)
@@ -321,17 +324,17 @@ func createScheduleEventWithCompletion(t *testing.T, f garageFixture, sc Context
 		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Track", Basis: garage.ServicePlanTrack, Enabled: true}, RequestKey: "track-plan",
 	}, usageTestNow)
 	require.NoError(t, err)
-	definition := repo.ScheduleRuleDefinition{Name: "Check before event", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: "inspection_recorded"},
+	definition := repo.ScheduleRuleDefinition{Name: "Check before event", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: scheduleInspectEffect},
 		OperationRevision: 1, Mode: "preparation", Confirmed: true, TaskDays: 7}
 	prep, err := g.SaveScheduleRule(sc, item, track.ID, uuid.Nil, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: definition, RequestKey: "track-prep"}, usageTestNow)
 	require.NoError(t, err)
 	context := repo.ScheduleContextSettings{
-		Kind: "track", Name: "Track outing", Date: scheduleEventDay, TimeZone: "America/Chicago", RepeatMonths: 1, SessionCount: 3, SessionsOpened: 2,
+		Kind: scheduleTestTrack, Name: "Track outing", Date: scheduleEventDay, TimeZone: scheduleTestZone, RepeatMonths: 1, SessionCount: 3, SessionsOpened: 2,
 	}
 	event, err := g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "track-event", ScheduleContextSettings: context}, usageTestNow)
 	require.NoError(t, err)
 	_, err = g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "future-occurrence", ScheduleContextSettings: repo.ScheduleContextSettings{
-		Kind: "track", SeriesID: &event.ID, Occurrence: 2,
+		Kind: scheduleTestTrack, SeriesID: &event.ID, Occurrence: 2,
 	}}, usageTestNow)
 	require.NoError(t, err)
 	visitInput := repo.ServiceVisitInput{
@@ -469,6 +472,41 @@ func verifyScheduleArchive(t *testing.T, f garageFixture, sc Context, item repo.
 	require.Equal(t, "failed", failed.Status)
 	require.Contains(t, failed.Error, "invalid schedule meter or baseline reading")
 	ready, err := f.svc.Exports.IsGroupReadyForImport(sc, destination.ID)
+	require.NoError(t, err)
+	require.True(t, ready)
+	const extraTrackEvents = 21
+	overBudget := rewriteGarageArchive(t, data, func(name string, payload []byte) []byte {
+		if name == "manifest.json" {
+			var manifest Manifest
+			require.NoError(t, json.Unmarshal(payload, &manifest))
+			manifest.Counts["schedule_contexts"] += extraTrackEvents
+			updated, err := json.Marshal(manifest)
+			require.NoError(t, err)
+			return updated
+		}
+		if name != "schedule_contexts.json" {
+			return payload
+		}
+		var rows []map[string]any
+		require.NoError(t, json.Unmarshal(payload, &rows))
+		require.NotEmpty(t, rows)
+		for range extraTrackEvents {
+			row := map[string]any{
+				"id": uuid.NewString(), "entity_id": rows[0]["entity_id"], "kind": scheduleTestTrack,
+				"name": "Archived track outing", "date": scheduleEventDay, "time_zone": scheduleTestZone,
+				"session_count": 100, "occurrence": 1, "revision": 1,
+				"created_at": rows[0]["created_at"], "updated_at": rows[0]["updated_at"],
+			}
+			rows = append(rows, row)
+		}
+		updated, err := json.Marshal(rows)
+		require.NoError(t, err)
+		return updated
+	})
+	failed = run(destination.ID, overBudget)
+	require.Equal(t, "failed", failed.Status)
+	require.Contains(t, failed.Error, repo.ErrScheduleProjectionLimit.Error())
+	ready, err = f.svc.Exports.IsGroupReadyForImport(sc, destination.ID)
 	require.NoError(t, err)
 	require.True(t, ready)
 	result := run(destination.ID, data)

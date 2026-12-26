@@ -103,6 +103,9 @@ func (r *GarageRepository) SaveSchedulePlan(ctx context.Context, tx *ent.Tx, gid
 		if err := checkServiceRevision(0, in.ExpectedRevision); err != nil {
 			return uuid.Nil, err
 		}
+		if err := checkScheduleBudget(ctx, tx.Client(), gid, itemID); err != nil {
+			return uuid.Nil, err
+		}
 		return createSchedulePlan(ctx, tx, gid, itemID, in.SchedulePlanSettings, now)
 	}
 	previous, err := scopedSchedulePlan(ctx, tx.Client(), gid, itemID, id, in.ExpectedRevision)
@@ -118,6 +121,9 @@ func (r *GarageRepository) SaveSchedulePlan(ctx context.Context, tx *ent.Tx, gid
 		}
 	}
 	if in.SevereDuty != previous.SevereDuty {
+		if err := checkScheduleBudget(ctx, tx.Client(), gid, itemID); err != nil {
+			return uuid.Nil, err
+		}
 		if err := reviseScheduleDuty(ctx, tx, gid, itemID, id, in.SevereDuty, now); err != nil {
 			return uuid.Nil, err
 		}
@@ -193,9 +199,12 @@ func (r *GarageRepository) CloneSchedulePlan(ctx context.Context, tx *ent.Tx, gi
 	if err != nil {
 		return uuid.Nil, err
 	}
-	rows, err := tx.ScheduleRule.Query().Where(schedulerule.PlanID(sourceID), schedulerule.Retired(false)).All(ctx)
+	rows, err := tx.ScheduleRule.Query().Where(schedulerule.PlanID(sourceID), schedulerule.Retired(false)).Limit(maxPlanScheduleRules + 1).All(ctx)
 	if err != nil {
 		return uuid.Nil, err
+	}
+	if len(rows) > maxPlanScheduleRules {
+		return uuid.Nil, ErrScheduleProjectionLimit
 	}
 	for _, row := range rows {
 		revision, err := currentScheduleRevision(ctx, tx.Client(), row.ID)
@@ -211,7 +220,7 @@ func (r *GarageRepository) CloneSchedulePlan(ctx context.Context, tx *ent.Tx, gi
 			return uuid.Nil, err
 		}
 	}
-	return id, nil
+	return id, checkScheduleBudget(ctx, tx.Client(), gid, itemID)
 }
 
 func (r *GarageRepository) DeleteSchedulePlan(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, expectedRevision int) (uuid.UUID, error) {

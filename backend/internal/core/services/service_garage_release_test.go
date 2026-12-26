@@ -507,7 +507,7 @@ func seedCatalogReminderObservation(t *testing.T, f garageFixture, sc Context, i
 		Applies: catalog.Scope{Kind: catalogBicycle, Make: fixtureMake, Model: fixtureModel, Market: "US", Years: []int{2024}, Duty: catalog.Normal,
 			Component: &catalog.Component{Make: caliperMake, Model: caliperModel, Assembly: caliper, Positions: []string{testGarageFront}}},
 		Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "1", Unit: "month"}}}},
-		Sources: []catalog.FactSource{{Publisher: "Fixture Cycle Shop", Document: "Fixture note", Edition: "1", URL: testCatalogSourceURL, Locator: "Item 1"}},
+		Sources: []catalog.FactSource{{Publisher: "Fixture Cycle Shop", Document: "Fixture note", Edition: "1", URL: "https://example.test/garage-release", Locator: "Item 1"}},
 	}
 	local := loadTestCatalog(t, catalog.Bundle{Schema: 1, Version: "1", Namespace: catalog.LocalNamespace, Rules: []catalog.Rule{operation}, Identities: []catalog.Identity{}})
 	g := New(f.repos, WithScheduleCatalog(local)).Garage
