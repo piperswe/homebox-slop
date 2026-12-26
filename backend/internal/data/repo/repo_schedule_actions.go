@@ -20,7 +20,14 @@ import (
 
 type ScheduleDecisionUpdate struct {
 	garage.ServiceOccurrenceDecision
-	RequestKey string `json:"requestKey"`
+	RequestKey   string                 `json:"requestKey"`
+	UntilReading *ScheduleSnoozeReading `json:"untilReading,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
+type ScheduleSnoozeReading struct {
+	MeterID  uuid.UUID `json:"meterId"`
+	Quantity string    `json:"quantity"`
+	Unit     string    `json:"unit"`
 }
 
 type ScheduleCompletionUpdate struct {
@@ -59,6 +66,16 @@ func (r *GarageRepository) ApplyScheduleDecision(ctx context.Context, tx *ent.Tx
 	if status.State == garage.ScheduleCompleted || status.State == garage.ScheduleCancelled {
 		return uuid.Nil, fmt.Errorf("%w: choose a pending occurrence", garage.ErrServiceInterval)
 	}
+	if in.UntilReading != nil {
+		if in.Kind != garage.ServiceSnooze || in.UntilUsage != nil {
+			return uuid.Nil, garage.ErrServiceInterval
+		}
+		usage, err := snoozeReadingGoal(ctx, tx.Client(), gid, itemID, *in.UntilReading, today)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		in.UntilUsage = &usage
+	}
 	if err := validateScheduleDecision(ctx, tx.Client(), gid, itemID, in.ServiceOccurrenceDecision, today); err != nil {
 		return uuid.Nil, err
 	}
@@ -95,6 +112,36 @@ func (r *GarageRepository) ApplyScheduleDecision(ctx context.Context, tx *ent.Tx
 		return uuid.Nil, err
 	}
 	return id, checkScheduleBudget(ctx, tx.Client(), gid, itemID)
+}
+
+func snoozeReadingGoal(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, in ScheduleSnoozeReading, today string) (garage.ServiceSnoozeUsage, error) {
+	history, err := loadMeterHistory(ctx, usageMetersForItem(db, gid, itemID).Where(usagemeter.ID(in.MeterID)))
+	if err != nil {
+		return garage.ServiceSnoozeUsage{}, err
+	}
+	dimension := garage.Dimension(history.meter.Dimension)
+	quantity, err := garage.NormalizeQuantity(in.Quantity, in.Unit, dimension)
+	if err != nil {
+		return garage.ServiceSnoozeUsage{}, fmt.Errorf("%w: enter a valid total in the selected meter's units", garage.ErrServiceInterval)
+	}
+	replay, err := history.replay()
+	if err != nil {
+		return garage.ServiceSnoozeUsage{}, err
+	}
+	samples := replay.Samples
+	for len(samples) != 0 && samples[len(samples)-1].Date > today {
+		samples = samples[:len(samples)-1]
+	}
+	if len(samples) == 0 {
+		return garage.ServiceSnoozeUsage{}, fmt.Errorf("%w: record a reading before snoozing by usage", garage.ErrServiceInterval)
+	}
+	latest := samples[len(samples)-1]
+	observed, _ := new(big.Rat).SetString(latest.Known)
+	until, _ := new(big.Rat).SetString(quantity)
+	if until.Cmp(observed) <= 0 {
+		return garage.ServiceSnoozeUsage{}, fmt.Errorf("%w: enter a total above the latest confirmed usage", garage.ErrServiceInterval)
+	}
+	return garage.ServiceSnoozeUsage{MeterID: in.MeterID, Quantity: quantity, Continuity: latest.Continuity}, nil
 }
 
 func scheduleOccurrence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, key garage.ServiceOccurrenceKey, skippedAllowed bool, now time.Time) (garage.ServicePlanProgress, string, error) {

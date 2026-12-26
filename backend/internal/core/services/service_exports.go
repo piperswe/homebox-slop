@@ -32,7 +32,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = catalogArchiveVersion
+const ExportSchemaVersion = appointmentArchiveVersion
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -147,7 +147,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append(append(append(append([]tableSpec{
+var exportTables = append(append(append(append(append([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -254,7 +254,7 @@ var exportTables = append(append(append(append([]tableSpec{
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...), serviceArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...)
+}, usageArchiveTables...), serviceArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1079,26 +1079,8 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if err := checkRestoredVehicleItems(ctx, tx, s.dialect, gid); err != nil {
 		return err
 	}
-	if mf.SchemaVersion >= usageArchiveVersion {
-		if err := repo.ValidateRestoredUsage(ctx, tx, s.dialect, gid); err != nil {
-			return fmt.Errorf("restore usage history: %w", err)
-		}
-	}
-	if mf.SchemaVersion >= serviceArchiveVersion {
-		if err := repo.ValidateRestoredService(ctx, tx, s.dialect, gid); err != nil {
-			return fmt.Errorf("restore service history: %w", err)
-		}
-	}
-	if mf.SchemaVersion >= scheduleArchiveVersion {
-		if err := repo.ValidateRestoredSchedules(ctx, tx, s.dialect, gid); err != nil {
-			return fmt.Errorf("restore service schedules: %w", err)
-		}
-	}
-
-	if mf.SchemaVersion >= catalogArchiveVersion {
-		if err := repo.ValidateRestoredCatalog(ctx, tx, s.dialect, gid); err != nil {
-			return fmt.Errorf("restore maintenance catalog: %w", err)
-		}
+	if err := s.finishGarageRestore(ctx, tx, gid, mf.SchemaVersion); err != nil {
+		return err
 	}
 
 	// Completion and restored inventory must survive or roll back together.
@@ -1114,6 +1096,39 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit import: %w", err)
 	}
+	return nil
+}
+
+func (s *ExportService) finishGarageRestore(ctx context.Context, tx *sql.Tx, gid uuid.UUID, version int) error {
+	if version >= usageArchiveVersion {
+		if err := repo.ValidateRestoredUsage(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore usage history: %w", err)
+		}
+	}
+	if version >= serviceArchiveVersion {
+		if err := repo.ValidateRestoredService(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore service history: %w", err)
+		}
+	}
+	if version >= scheduleArchiveVersion {
+		if err := repo.ValidateRestoredSchedules(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore service schedules: %w", err)
+		}
+	}
+	if version >= catalogArchiveVersion {
+		if err := repo.ValidateRestoredCatalog(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore maintenance catalog: %w", err)
+		}
+	}
+	if version >= appointmentArchiveVersion {
+		if err := repo.ValidateRestoredAppointments(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore service appointments: %w", err)
+		}
+	}
+	if err := repo.MarkRestoredReminderReview(ctx, tx, s.dialect, gid, time.Now().UTC()); err != nil {
+		return fmt.Errorf("pause restored reminders: %w", err)
+	}
+
 	return nil
 }
 

@@ -77,7 +77,7 @@ func testCatalogAdoptionBudget(t *testing.T, dialect string) {
 	var selections []repo.CatalogSelection
 	for _, operation := range []string{scheduleInspectKey, "drivetrain.inspect"} {
 		key := "local.budget." + operation
-		bundle.Rules = append(bundle.Rules, catalog.Rule{Key: key, Revision: 1, Operation: operation, OperationRevision: 1, Effect: catalogInspectionEffect, Mode: "rolling",
+		bundle.Rules = append(bundle.Rules, catalog.Rule{Key: key, Revision: 1, Operation: operation, OperationRevision: 1, Effect: catalogInspectionEffect, Mode: string(garage.ServiceRolling),
 			Applies: catalog.Scope{Kind: catalogBicycle, Make: "Fixture Cycles", Model: "Road", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
 			Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "6", Unit: "month"}}}},
 			Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Budget test", Edition: "1", URL: "https://example.test/local", Locator: "Inspection"}}})
@@ -109,7 +109,7 @@ func testCatalogAdoptionBudget(t *testing.T, dialect string) {
 	}
 	limits := []repo.ScheduleLimitSettings{{Variant: catalogRepeat, Months: 6}}
 	for n := 19; n < 22; n++ {
-		addRule(n, "rolling", limits)
+		addRule(n, garage.ServiceTaskPhase(garage.ServiceRolling), limits)
 	}
 	match := repo.CatalogMatchInput{Duty: catalog.Normal}
 	matched, err := g.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
@@ -122,7 +122,7 @@ func testCatalogAdoptionBudget(t *testing.T, dialect string) {
 
 	// Only one of the two selected rules would fit. Preview rolls back both the
 	// provisional plan and the first rule, and the earlier token is stale.
-	addRule(22, "rolling", limits)
+	addRule(22, garage.ServiceTaskPhase(garage.ServiceRolling), limits)
 	before, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
 	require.NoError(t, err)
 	require.Len(t, before.Statuses, 1999)

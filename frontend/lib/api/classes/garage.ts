@@ -8,6 +8,7 @@ import type {
   CatalogMatchResult,
   CatalogObservationUpdate,
   GarageVehicleDefinitions,
+  GarageReminderStatus,
   MeterList,
   MeterSummary,
   MeterUpdate,
@@ -44,11 +45,77 @@ import type {
   ScheduleRuleRevisions,
   ScheduleRuleUpdate,
   ScheduleWriteResult,
+  ServiceAppointmentCompletion,
+  ServiceAppointmentPage,
+  ServiceAppointmentUpdate,
+  ServiceAppointmentView,
   ServiceScheduleSnapshot,
   ServiceUpcomingPage,
 } from "../types/data-contracts";
 
 export class GarageAPI extends BaseAPI {
+  reminderStatus(tenant: string, signal?: AbortSignal) {
+    return this.http.get<GarageReminderStatus>({
+      url: route("/garage/reminders"),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  serviceAppointments(tenant: string, item: string, cursor?: string, signal?: AbortSignal) {
+    return this.http.get<ServiceAppointmentPage>({
+      url: route(`/entities/${item}/appointments`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  serviceAppointment(tenant: string, item: string, id: string, signal?: AbortSignal) {
+    return this.http.get<ServiceAppointmentView>({
+      url: route(`/entities/${item}/appointments/${id}`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveServiceAppointment(tenant: string, item: string, id: string | undefined, body: ServiceAppointmentUpdate) {
+    const headers = { "X-Tenant": tenant };
+    if (id) {
+      return this.http.put<ServiceAppointmentUpdate, ServiceAppointmentView>({
+        url: route(`/entities/${item}/appointments/${id}`),
+        headers,
+        body,
+      });
+    }
+    return this.http.post<ServiceAppointmentUpdate, ServiceAppointmentView>({
+      url: route(`/entities/${item}/appointments`),
+      headers,
+      body,
+    });
+  }
+
+  cancelServiceAppointment(tenant: string, item: string, id: string, body: ServiceCommand) {
+    return this.http.post<ServiceCommand, ServiceAppointmentView>({
+      url: route(`/entities/${item}/appointments/${id}/cancel`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  completeServiceAppointment(
+    tenant: string,
+    item: string,
+    id: string,
+    body: ServiceAppointmentCompletion,
+    preview: boolean
+  ) {
+    return this.http.post<ServiceAppointmentCompletion, ServiceVisit>({
+      url: route(`/entities/${item}/appointments/${id}/complete${preview ? "/preview" : ""}`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
   list(tenant: string, params: Record<string, QueryValue>, signal?: AbortSignal) {
     return this.http.get<VehiclePage>({ url: route("/garage", params), headers: { "X-Tenant": tenant }, signal });
   }

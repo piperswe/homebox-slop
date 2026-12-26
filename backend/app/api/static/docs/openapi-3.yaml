@@ -495,6 +495,206 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/validate.ErrorResponse"
+  "/v1/entities/{id}/appointments":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List service appointments
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentPage"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Book service against current occurrences
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ServiceAppointmentUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentView"
+  "/v1/entities/{id}/appointments/{recordId}":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Get a service appointment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentView"
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Reschedule or change a service appointment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ServiceAppointmentUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentView"
+  "/v1/entities/{id}/appointments/{recordId}/cancel":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Cancel a service appointment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.ServiceCommand"
+        description: Revision and request key
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentView"
+  "/v1/entities/{id}/appointments/{recordId}/complete":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Complete a booked appointment with the actual visit and performed targets
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ServiceAppointmentCompletion"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceVisit"
+  "/v1/entities/{id}/appointments/{recordId}/complete/preview":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Preview completing a booked appointment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ServiceAppointmentCompletion"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceVisit"
   "/v1/entities/{id}/attachments":
     post:
       security:
@@ -2709,6 +2909,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.ServiceProvider"
+  /v1/garage/reminders:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Garage reminder health and restore review status
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.GarageReminderStatus"
   /v1/garage/service-history:
     get:
       security:
@@ -4920,6 +5134,20 @@ components:
           schema:
             $ref: "#/components/schemas/repo.ScheduleContextUpdate"
       description: Command input
+      required: true
+    repo.ServiceAppointmentUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.ServiceAppointmentUpdate"
+      description: Appointment details and targets
+      required: true
+    repo.ServiceAppointmentCompletion:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.ServiceAppointmentCompletion"
+      description: Actual service and performed targets
       required: true
     repo.HistoricalServiceInput:
       content:
@@ -7421,6 +7649,17 @@ components:
           type: string
         userId:
           type: string
+    repo.AppointmentPerformedWork:
+      type: object
+      properties:
+        expectedLink:
+          type: string
+          x-omitempty: true
+          nullable: true
+        lineIndex:
+          type: integer
+        targetId:
+          type: string
     repo.BarcodeProduct:
       type: object
       properties:
@@ -7779,6 +8018,8 @@ components:
         scheduleContexts:
           type: integer
         schedulePlans:
+          type: integer
+        serviceAppointments:
           type: integer
         serviceVisits:
           type: integer
@@ -8541,6 +8782,25 @@ components:
           type: string
         userId:
           type: string
+    repo.GarageReminderStatus:
+      type: object
+      properties:
+        groupId:
+          type: string
+        lastEvaluatedAt:
+          type: string
+          x-omitempty: true
+          nullable: true
+        lastFailureAt:
+          type: string
+          x-omitempty: true
+          nullable: true
+        paused:
+          type: boolean
+        restoreReview:
+          type: boolean
+        uncertain:
+          type: integer
     repo.GarageSettings:
       type: object
       properties:
@@ -9009,6 +9269,10 @@ components:
     repo.MaintenanceEntryWithDetails:
       type: object
       properties:
+        appointmentId:
+          type: string
+          x-omitempty: true
+          nullable: true
         completedDate:
           type: string
         cost:
@@ -9551,6 +9815,11 @@ components:
           type: string
         untilDate:
           type: string
+        untilReading:
+          allOf:
+            - $ref: "#/components/schemas/repo.ScheduleSnoozeReading"
+          x-omitempty: true
+          nullable: true
         untilUsage:
           description: >-
             UntilUsage is a normalized observed meter total with the specified
@@ -9774,6 +10043,15 @@ components:
           $ref: "#/components/schemas/garage.ServiceTarget"
         taskDays:
           type: integer
+    repo.ScheduleSnoozeReading:
+      type: object
+      properties:
+        meterId:
+          type: string
+        quantity:
+          type: string
+        unit:
+          type: string
     repo.ServiceAnswerSuggestion:
       type: object
       properties:
@@ -9783,6 +10061,97 @@ components:
             $ref: "#/components/schemas/garage.ServiceAnswer"
         date:
           type: string
+    repo.ServiceAppointmentCompletion:
+      type: object
+      properties:
+        expectedRevision:
+          type: integer
+        performed:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.AppointmentPerformedWork"
+        requestKey:
+          type: string
+        visit:
+          $ref: "#/components/schemas/repo.ServiceVisitInput"
+    repo.ServiceAppointmentPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceAppointmentView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ServiceAppointmentUpdate:
+      type: object
+      properties:
+        expectedRevision:
+          type: integer
+        name:
+          type: string
+        notes:
+          type: string
+        requestKey:
+          type: string
+        scheduledDate:
+          type: string
+        targets:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+    repo.ServiceAppointmentView:
+      type: object
+      properties:
+        entryId:
+          type: string
+        id:
+          type: string
+        itemId:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        revision:
+          type: integer
+        scheduledDate:
+          type: string
+        state:
+          type: string
+        targets:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceAppointmentWorkView"
+        visitId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ServiceAppointmentWorkView:
+      type: object
+      properties:
+        available:
+          type: boolean
+        expectedLink:
+          type: string
+          x-omitempty: true
+          nullable: true
+        id:
+          type: string
+        name:
+          type: string
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        outcome:
+          type: string
+        performedLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        target:
+          $ref: "#/components/schemas/garage.ServiceTarget"
     repo.ServiceCommand:
       type: object
       properties:

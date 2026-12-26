@@ -44,22 +44,24 @@
 
   useHead({ title: () => `HomeBox | ${t("garage.title")}` });
 
-  async function load() {
+  async function load(reset = true) {
     request?.abort();
-    privateRequest?.abort();
+    if (reset) {
+      privateRequest?.abort();
+      detail.value = undefined;
+      definitions.value = undefined;
+      editDetail.value = undefined;
+      identifiers.value = undefined;
+      privateLoading.value = false;
+      privateError.value = false;
+    }
     const current = new AbortController();
     request = current;
-    detail.value = undefined;
-    definitions.value = undefined;
-    editDetail.value = undefined;
-    identifiers.value = undefined;
     loading.value = false;
-    privateLoading.value = false;
     error.value = false;
-    privateError.value = false;
     if (!tenant.value || !session.value || readOnly.value) return;
     const groupId = tenant.value;
-    loading.value = true;
+    loading.value = !detail.value;
     const [result, definitionsResult] = await Promise.all([
       garageRequest(api.garage.get(groupId, id.value, false, current.signal), current.signal),
       garageRequest(api.garage.definitions(groupId, current.signal), current.signal),
@@ -74,7 +76,7 @@
   }
 
   watch([tenant, session, readOnly, id], () => void load(), { immediate: true, flush: "sync" });
-  onPageRefresh(load);
+  onPageRefresh(() => load(false));
   onScopeDispose(() => {
     request?.abort();
     privateRequest?.abort();
@@ -133,7 +135,7 @@
     <p v-else-if="loading" role="status">{{ $t("global.loading") }}</p>
     <div v-else-if="error" role="alert" class="flex flex-wrap items-center gap-3">
       <p>{{ $t("garage.load_error") }}</p>
-      <Button variant="outline" @click="load">{{ $t("garage.retry") }}</Button>
+      <Button variant="outline" @click="load()">{{ $t("garage.retry") }}</Button>
     </div>
     <template v-else-if="detail">
       <header class="space-y-2">

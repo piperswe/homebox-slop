@@ -695,6 +695,125 @@ var (
 			},
 		},
 	}
+	// GarageDeadlinesColumns holds the columns for the "garage_deadlines" table.
+	GarageDeadlinesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "starting_baseline", Type: field.TypeBool, Default: false},
+		{Name: "slot", Type: field.TypeInt, Default: 0},
+		{Name: "phase", Type: field.TypeString, Size: 24, Default: ""},
+		{Name: "session", Type: field.TypeInt, Default: 0},
+		{Name: "occurrence_key", Type: field.TypeString, Size: 160},
+		{Name: "quiet_through_stage", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "appointment_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "schedule_revision_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "baseline_line_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "context_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "condition_report_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageDeadlinesTable holds the schema information for the "garage_deadlines" table.
+	GarageDeadlinesTable = &schema.Table{
+		Name:       "garage_deadlines",
+		Columns:    GarageDeadlinesColumns,
+		PrimaryKey: []*schema.Column{GarageDeadlinesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_deadlines_entities_entity",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[9]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_deadlines_service_appointments_appointment",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[10]},
+				RefColumns: []*schema.Column{ServiceAppointmentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_deadlines_schedule_rule_revisions_schedule_revision",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[11]},
+				RefColumns: []*schema.Column{ScheduleRuleRevisionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_deadlines_service_lines_baseline_line",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[12]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_deadlines_schedule_contexts_context",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[13]},
+				RefColumns: []*schema.Column{ScheduleContextsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_deadlines_schedule_condition_reports_condition_report",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[14]},
+				RefColumns: []*schema.Column{ScheduleConditionReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagedeadline_entity_id_occurrence_key",
+				Unique:  true,
+				Columns: []*schema.Column{GarageDeadlinesColumns[9], GarageDeadlinesColumns[7]},
+			},
+		},
+	}
+	// GarageDeliveriesColumns holds the columns for the "garage_deliveries" table.
+	GarageDeliveriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "stage", Type: field.TypeEnum, Enums: []string{"approaching", "due", "check_reading"}},
+		{Name: "state", Type: field.TypeEnum, Enums: []string{"sending", "delivered", "retry", "dormant", "uncertain"}},
+		{Name: "claim_token", Type: field.TypeUUID, Nullable: true},
+		{Name: "attempts", Type: field.TypeInt},
+		{Name: "next_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deadline_id", Type: field.TypeUUID},
+		{Name: "destination_id", Type: field.TypeUUID},
+	}
+	// GarageDeliveriesTable holds the schema information for the "garage_deliveries" table.
+	GarageDeliveriesTable = &schema.Table{
+		Name:       "garage_deliveries",
+		Columns:    GarageDeliveriesColumns,
+		PrimaryKey: []*schema.Column{GarageDeliveriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_deliveries_garage_deadlines_deadline",
+				Columns:    []*schema.Column{GarageDeliveriesColumns[8]},
+				RefColumns: []*schema.Column{GarageDeadlinesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_deliveries_notifiers_destination",
+				Columns:    []*schema.Column{GarageDeliveriesColumns[9]},
+				RefColumns: []*schema.Column{NotifiersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagedelivery_deadline_id_destination_id_stage",
+				Unique:  true,
+				Columns: []*schema.Column{GarageDeliveriesColumns[8], GarageDeliveriesColumns[9], GarageDeliveriesColumns[3]},
+			},
+			{
+				Name:    "garagedelivery_state_next_at",
+				Unique:  false,
+				Columns: []*schema.Column{GarageDeliveriesColumns[4], GarageDeliveriesColumns[7]},
+			},
+			{
+				Name:    "garagedelivery_destination_id_claim_token",
+				Unique:  false,
+				Columns: []*schema.Column{GarageDeliveriesColumns[9], GarageDeliveriesColumns[5]},
+			},
+		},
+	}
 	// GarageProvidersColumns holds the columns for the "garage_providers" table.
 	GarageProvidersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -727,6 +846,40 @@ var (
 				Name:    "garageprovider_group_id_name_id",
 				Unique:  false,
 				Columns: []*schema.Column{GarageProvidersColumns[10], GarageProvidersColumns[3], GarageProvidersColumns[0]},
+			},
+		},
+	}
+	// GarageReminderRunsColumns holds the columns for the "garage_reminder_runs" table.
+	GarageReminderRunsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "last_evaluated_at", Type: field.TypeTime, Nullable: true},
+		{Name: "next_calendar_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_failure_at", Type: field.TypeTime, Nullable: true},
+		{Name: "restore_review", Type: field.TypeBool, Default: false},
+		{Name: "desired_generation", Type: field.TypeInt64, Default: 0},
+		{Name: "evaluated_generation", Type: field.TypeInt64, Default: 0},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// GarageReminderRunsTable holds the schema information for the "garage_reminder_runs" table.
+	GarageReminderRunsTable = &schema.Table{
+		Name:       "garage_reminder_runs",
+		Columns:    GarageReminderRunsColumns,
+		PrimaryKey: []*schema.Column{GarageReminderRunsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_reminder_runs_groups_group",
+				Columns:    []*schema.Column{GarageReminderRunsColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagereminderrun_group_id",
+				Unique:  true,
+				Columns: []*schema.Column{GarageReminderRunsColumns[9]},
 			},
 		},
 	}
@@ -1626,6 +1779,127 @@ var (
 			},
 		},
 	}
+	// ServiceAppointmentsColumns holds the columns for the "service_appointments" table.
+	ServiceAppointmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "state", Type: field.TypeEnum, Enums: []string{"pending", "completed", "cancelled"}, Default: "pending"},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "entry_id", Type: field.TypeUUID},
+	}
+	// ServiceAppointmentsTable holds the schema information for the "service_appointments" table.
+	ServiceAppointmentsTable = &schema.Table{
+		Name:       "service_appointments",
+		Columns:    ServiceAppointmentsColumns,
+		PrimaryKey: []*schema.Column{ServiceAppointmentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_appointments_entities_entity",
+				Columns:    []*schema.Column{ServiceAppointmentsColumns[5]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "service_appointments_maintenance_entries_entry",
+				Columns:    []*schema.Column{ServiceAppointmentsColumns[6]},
+				RefColumns: []*schema.Column{MaintenanceEntriesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "serviceappointment_entry_id",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceAppointmentsColumns[6]},
+			},
+			{
+				Name:    "serviceappointment_entity_id_state_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceAppointmentsColumns[5], ServiceAppointmentsColumns[3], ServiceAppointmentsColumns[0]},
+			},
+		},
+	}
+	// ServiceAppointmentTargetsColumns holds the columns for the "service_appointment_targets" table.
+	ServiceAppointmentTargetsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "baseline_kind", Type: field.TypeEnum, Enums: []string{"none", "starting", "line"}, Default: "none"},
+		{Name: "slot", Type: field.TypeInt},
+		{Name: "phase", Type: field.TypeString, Size: 24, Default: ""},
+		{Name: "session", Type: field.TypeInt, Default: 0},
+		{Name: "target_order", Type: field.TypeInt},
+		{Name: "outcome", Type: field.TypeEnum, Enums: []string{"pending", "performed", "deferred", "cancelled"}, Default: "pending"},
+		{Name: "appointment_id", Type: field.TypeUUID},
+		{Name: "schedule_revision_id", Type: field.TypeUUID},
+		{Name: "baseline_line_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "context_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "condition_report_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "performed_line_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ServiceAppointmentTargetsTable holds the schema information for the "service_appointment_targets" table.
+	ServiceAppointmentTargetsTable = &schema.Table{
+		Name:       "service_appointment_targets",
+		Columns:    ServiceAppointmentTargetsColumns,
+		PrimaryKey: []*schema.Column{ServiceAppointmentTargetsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "service_appointment_targets_service_appointments_targets",
+				Columns:    []*schema.Column{ServiceAppointmentTargetsColumns[9]},
+				RefColumns: []*schema.Column{ServiceAppointmentsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "service_appointment_targets_schedule_rule_revisions_schedule_revision",
+				Columns:    []*schema.Column{ServiceAppointmentTargetsColumns[10]},
+				RefColumns: []*schema.Column{ScheduleRuleRevisionsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "service_appointment_targets_service_lines_baseline_line",
+				Columns:    []*schema.Column{ServiceAppointmentTargetsColumns[11]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "service_appointment_targets_schedule_contexts_context",
+				Columns:    []*schema.Column{ServiceAppointmentTargetsColumns[12]},
+				RefColumns: []*schema.Column{ScheduleContextsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "service_appointment_targets_schedule_condition_reports_condition_report",
+				Columns:    []*schema.Column{ServiceAppointmentTargetsColumns[13]},
+				RefColumns: []*schema.Column{ScheduleConditionReportsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "service_appointment_targets_service_lines_performed_line",
+				Columns:    []*schema.Column{ServiceAppointmentTargetsColumns[14]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "serviceappointmenttarget_appointment_id_target_order",
+				Unique:  true,
+				Columns: []*schema.Column{ServiceAppointmentTargetsColumns[9], ServiceAppointmentTargetsColumns[7]},
+			},
+			{
+				Name:    "serviceappointmenttarget_schedule_revision_id_outcome",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceAppointmentTargetsColumns[10], ServiceAppointmentTargetsColumns[8]},
+			},
+			{
+				Name:    "serviceappointmenttarget_performed_line_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceAppointmentTargetsColumns[14]},
+			},
+		},
+	}
 	// ServiceEvidencesColumns holds the columns for the "service_evidences" table.
 	ServiceEvidencesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2304,7 +2578,10 @@ var (
 		FederatedTokensTable,
 		GarageCommandReceiptsTable,
 		GarageCorrectionsTable,
+		GarageDeadlinesTable,
+		GarageDeliveriesTable,
 		GarageProvidersTable,
+		GarageReminderRunsTable,
 		GroupsTable,
 		GroupInvitationTokensTable,
 		HistoricalEventsTable,
@@ -2325,6 +2602,8 @@ var (
 		ScheduleRulesTable,
 		ScheduleRuleLimitsTable,
 		ScheduleRuleRevisionsTable,
+		ServiceAppointmentsTable,
+		ServiceAppointmentTargetsTable,
 		ServiceEvidencesTable,
 		ServiceInvoicesTable,
 		ServiceLinesTable,
@@ -2369,7 +2648,20 @@ func init() {
 	GarageCommandReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageCorrectionsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageCorrectionsTable.ForeignKeys[1].RefTable = UsersTable
+	GarageDeadlinesTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageDeadlinesTable.ForeignKeys[1].RefTable = ServiceAppointmentsTable
+	GarageDeadlinesTable.ForeignKeys[2].RefTable = ScheduleRuleRevisionsTable
+	GarageDeadlinesTable.ForeignKeys[3].RefTable = ServiceLinesTable
+	GarageDeadlinesTable.ForeignKeys[4].RefTable = ScheduleContextsTable
+	GarageDeadlinesTable.ForeignKeys[5].RefTable = ScheduleConditionReportsTable
+	GarageDeadlinesTable.Annotation = &entsql.Annotation{}
+	GarageDeadlinesTable.Annotation.Checks = map[string]string{
+		"garage_deadline_source": "((appointment_id IS NULL) <> (schedule_revision_id IS NULL))",
+	}
+	GarageDeliveriesTable.ForeignKeys[0].RefTable = GarageDeadlinesTable
+	GarageDeliveriesTable.ForeignKeys[1].RefTable = NotifiersTable
 	GarageProvidersTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageReminderRunsTable.ForeignKeys[0].RefTable = GroupsTable
 	GroupInvitationTokensTable.ForeignKeys[0].RefTable = GroupsTable
 	HistoricalEventsTable.ForeignKeys[0].RefTable = GroupsTable
 	HistoricalEventsTable.ForeignKeys[1].RefTable = EntitiesTable
@@ -2409,6 +2701,14 @@ func init() {
 	ScheduleRuleRevisionsTable.ForeignKeys[0].RefTable = ScheduleRulesTable
 	ScheduleRuleRevisionsTable.ForeignKeys[1].RefTable = EquipmentRolesTable
 	ScheduleRuleRevisionsTable.ForeignKeys[2].RefTable = ServiceOperationRevisionsTable
+	ServiceAppointmentsTable.ForeignKeys[0].RefTable = EntitiesTable
+	ServiceAppointmentsTable.ForeignKeys[1].RefTable = MaintenanceEntriesTable
+	ServiceAppointmentTargetsTable.ForeignKeys[0].RefTable = ServiceAppointmentsTable
+	ServiceAppointmentTargetsTable.ForeignKeys[1].RefTable = ScheduleRuleRevisionsTable
+	ServiceAppointmentTargetsTable.ForeignKeys[2].RefTable = ServiceLinesTable
+	ServiceAppointmentTargetsTable.ForeignKeys[3].RefTable = ScheduleContextsTable
+	ServiceAppointmentTargetsTable.ForeignKeys[4].RefTable = ScheduleConditionReportsTable
+	ServiceAppointmentTargetsTable.ForeignKeys[5].RefTable = ServiceLinesTable
 	ServiceEvidencesTable.ForeignKeys[0].RefTable = ServiceVisitsTable
 	ServiceEvidencesTable.ForeignKeys[1].RefTable = HistoricalEventsTable
 	ServiceEvidencesTable.ForeignKeys[2].RefTable = ServiceInvoicesTable

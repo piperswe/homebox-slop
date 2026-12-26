@@ -19,7 +19,7 @@ import (
 
 func serviceError(err error) error {
 	switch {
-	case errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrStructuredMaintenance),
+	case errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrStructuredMaintenance), errors.Is(err, repo.ErrBookedMaintenance),
 		errors.Is(err, repo.ErrServiceReading), errors.Is(err, repo.ErrServiceInvoice), errors.Is(err, repo.ErrServiceReconciled),
 		errors.Is(err, repo.ErrScheduleSessionHistory), errors.Is(err, repo.ErrScheduleProjectionLimit):
 		return validate.NewRequestError(err, http.StatusConflict)

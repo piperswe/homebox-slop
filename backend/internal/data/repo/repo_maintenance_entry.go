@@ -98,6 +98,7 @@ func (r *MaintenanceEntryRepository) GetScheduled(ctx context.Context, gid uuid.
 			),
 			maintenanceentry.ScheduledDate(dt.Time()),
 			incomplete,
+			withoutAppointment(""),
 		).
 		All(ctx)
 
@@ -187,8 +188,16 @@ func (r *MaintenanceEntryRepository) Delete(ctx context.Context, gid uuid.UUID, 
 // Complete sets only the completion date, conditional on ownership and an empty
 // date. A false result returns the date already recorded by another writer.
 func (r *MaintenanceEntryRepository) Complete(ctx context.Context, gid, id uuid.UUID, date types.Date) (types.Date, bool, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return types.Date{}, false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := ensureEditableMaintenance(ctx, tx.Client(), gid, id); err != nil {
+		return types.Date{}, false, err
+	}
 	owned := maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))
-	n, err := r.db.MaintenanceEntry.Update().Where(
+	n, err := tx.MaintenanceEntry.Update().Where(
 		maintenanceentry.ID(id), owned,
 		maintenanceentry.Or(maintenanceentry.DateIsNil(), maintenanceentry.DateEQ(time.Time{})),
 	).SetDate(date.Time()).Save(ctx)
@@ -196,9 +205,9 @@ func (r *MaintenanceEntryRepository) Complete(ctx context.Context, gid, id uuid.
 		return types.Date{}, false, err
 	}
 	if n == 1 {
-		return date, true, nil
+		return date, true, tx.Commit()
 	}
-	current, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.ID(id), owned).Only(ctx)
+	current, err := tx.MaintenanceEntry.Query().Where(maintenanceentry.ID(id), owned).Only(ctx)
 	if err != nil {
 		return types.Date{}, false, err
 	}

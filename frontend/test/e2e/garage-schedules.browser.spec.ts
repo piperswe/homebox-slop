@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
+test.use({ serviceWorkers: "block" });
+
 test("previews a service rule and shows a corrected interval in item and global Maintenance", async ({
   page,
   request,

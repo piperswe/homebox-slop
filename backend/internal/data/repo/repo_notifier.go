@@ -88,7 +88,12 @@ func (r *NotifierRepository) GetActiveByGroup(ctx context.Context, groupID uuid.
 }
 
 func (r *NotifierRepository) Create(ctx context.Context, groupID, userID uuid.UUID, input NotifierCreate) (NotifierOut, error) {
-	notifier, err := r.db.Notifier.
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return NotifierOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	created, err := tx.Notifier.
 		Create().
 		SetGroupID(groupID).
 		SetUserID(userID).
@@ -96,20 +101,32 @@ func (r *NotifierRepository) Create(ctx context.Context, groupID, userID uuid.UU
 		SetIsActive(input.IsActive).
 		SetURL(input.URL).
 		Save(ctx)
-
-	return r.mapper.MapErr(notifier, err)
-}
-
-func (r *NotifierRepository) Update(ctx context.Context, userID uuid.UUID, id uuid.UUID, input NotifierUpdate) (NotifierOut, error) {
-	owned, err := r.db.Notifier.Query().Where(notifier.ID(id), notifier.UserID(userID)).Exist(ctx)
 	if err != nil {
 		return NotifierOut{}, err
 	}
-	if !owned {
-		return NotifierOut{}, &ent.NotFoundError{}
+	if created.IsActive {
+		if err := markActiveGarageRemindersDirty(ctx, tx, created.GroupID); err != nil {
+			return NotifierOut{}, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return NotifierOut{}, err
+	}
+	return r.mapper.Map(created), nil
+}
+
+func (r *NotifierRepository) Update(ctx context.Context, userID uuid.UUID, id uuid.UUID, input NotifierUpdate) (NotifierOut, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return NotifierOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	owned, err := tx.Notifier.Query().Where(notifier.ID(id), notifier.UserID(userID)).Only(ctx)
+	if err != nil {
+		return NotifierOut{}, err
 	}
 
-	q := r.db.Notifier.
+	q := tx.Notifier.
 		UpdateOneID(id).
 		SetName(input.Name).
 		SetIsActive(input.IsActive)
@@ -119,8 +136,21 @@ func (r *NotifierRepository) Update(ctx context.Context, userID uuid.UUID, id uu
 	}
 
 	updated, err := q.Save(ctx)
+	if err != nil {
+		return NotifierOut{}, err
+	}
+	// Use the stored collection. An account can manage its own notifier from
+	// another selected collection, and the notifier never changes ownership.
+	if owned.IsActive != updated.IsActive || (updated.IsActive && owned.URL != updated.URL) {
+		if err := markActiveGarageRemindersDirty(ctx, tx, owned.GroupID); err != nil {
+			return NotifierOut{}, err
+		}
+	}
 
-	return r.mapper.MapErr(updated, err)
+	if err := tx.Commit(); err != nil {
+		return NotifierOut{}, err
+	}
+	return r.mapper.Map(updated), nil
 }
 
 func (r *NotifierRepository) Delete(ctx context.Context, userID uuid.UUID, id uuid.UUID) error {

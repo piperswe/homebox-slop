@@ -737,6 +737,304 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/appointments": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List service appointments",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentPage"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Book service against current occurrences",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Appointment details and targets",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/appointments/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Get a service appointment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentView"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Reschedule or change a service appointment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Appointment details and targets",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/appointments/{recordId}/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Cancel a service appointment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Revision and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceCommand"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/appointments/{recordId}/complete": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Complete a booked appointment with the actual visit and performed targets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Actual service and performed targets",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentCompletion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/appointments/{recordId}/complete/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview completing a booked appointment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Actual service and performed targets",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentCompletion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/attachments": {
             "post": {
                 "security": [
@@ -4197,6 +4495,27 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.ServiceProvider"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/reminders": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Garage reminder health and restore review status",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.GarageReminderStatus"
                         }
                     }
                 }
@@ -11131,6 +11450,22 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.AppointmentPerformedWork": {
+            "type": "object",
+            "properties": {
+                "expectedLink": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lineIndex": {
+                    "type": "integer"
+                },
+                "targetId": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.BarcodeProduct": {
             "type": "object",
             "properties": {
@@ -11649,6 +11984,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "schedulePlans": {
+                    "type": "integer"
+                },
+                "serviceAppointments": {
                     "type": "integer"
                 },
                 "serviceVisits": {
@@ -12704,6 +13042,33 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.GarageReminderStatus": {
+            "type": "object",
+            "properties": {
+                "groupId": {
+                    "type": "string"
+                },
+                "lastEvaluatedAt": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lastFailureAt": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "paused": {
+                    "type": "boolean"
+                },
+                "restoreReview": {
+                    "type": "boolean"
+                },
+                "uncertain": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.GarageSettings": {
             "type": "object",
             "properties": {
@@ -13375,6 +13740,11 @@ const docTemplate = `{
         "repo.MaintenanceEntryWithDetails": {
             "type": "object",
             "properties": {
+                "appointmentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "completedDate": {
                     "type": "string"
                 },
@@ -14185,6 +14555,15 @@ const docTemplate = `{
                 "untilDate": {
                     "type": "string"
                 },
+                "untilReading": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ScheduleSnoozeReading"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "untilUsage": {
                     "description": "UntilUsage is a normalized observed meter total with the specified\ncontinuity, independent of the rule's elapsed usage or any projection.",
                     "allOf": [
@@ -14521,6 +14900,20 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.ScheduleSnoozeReading": {
+            "type": "object",
+            "properties": {
+                "meterId": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.ServiceAnswerSuggestion": {
             "type": "object",
             "properties": {
@@ -14532,6 +14925,141 @@ const docTemplate = `{
                 },
                 "date": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.ServiceAppointmentCompletion": {
+            "type": "object",
+            "properties": {
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "performed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AppointmentPerformedWork"
+                    }
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "visit": {
+                    "$ref": "#/definitions/repo.ServiceVisitInput"
+                }
+            }
+        },
+        "repo.ServiceAppointmentPage": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceAppointmentView"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceAppointmentUpdate": {
+            "type": "object",
+            "properties": {
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "scheduledDate": {
+                    "type": "string"
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                    }
+                }
+            }
+        },
+        "repo.ServiceAppointmentView": {
+            "type": "object",
+            "properties": {
+                "entryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "scheduledDate": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceAppointmentWorkView"
+                    }
+                },
+                "visitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceAppointmentWorkView": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "expectedLink": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                },
+                "outcome": {
+                    "type": "string"
+                },
+                "performedLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "target": {
+                    "$ref": "#/definitions/garage.ServiceTarget"
                 }
             }
         },

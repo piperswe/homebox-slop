@@ -48,8 +48,14 @@ type Tx struct {
 	GarageCommandReceipt *GarageCommandReceiptClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageDeadline is the client for interacting with the GarageDeadline builders.
+	GarageDeadline *GarageDeadlineClient
+	// GarageDelivery is the client for interacting with the GarageDelivery builders.
+	GarageDelivery *GarageDeliveryClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
+	// GarageReminderRun is the client for interacting with the GarageReminderRun builders.
+	GarageReminderRun *GarageReminderRunClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -90,6 +96,10 @@ type Tx struct {
 	ScheduleRuleLimit *ScheduleRuleLimitClient
 	// ScheduleRuleRevision is the client for interacting with the ScheduleRuleRevision builders.
 	ScheduleRuleRevision *ScheduleRuleRevisionClient
+	// ServiceAppointment is the client for interacting with the ServiceAppointment builders.
+	ServiceAppointment *ServiceAppointmentClient
+	// ServiceAppointmentTarget is the client for interacting with the ServiceAppointmentTarget builders.
+	ServiceAppointmentTarget *ServiceAppointmentTargetClient
 	// ServiceEvidence is the client for interacting with the ServiceEvidence builders.
 	ServiceEvidence *ServiceEvidenceClient
 	// ServiceInvoice is the client for interacting with the ServiceInvoice builders.
@@ -267,7 +277,10 @@ func (tx *Tx) init() {
 	tx.FederatedToken = NewFederatedTokenClient(tx.config)
 	tx.GarageCommandReceipt = NewGarageCommandReceiptClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
+	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)
+	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
+	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)
@@ -288,6 +301,8 @@ func (tx *Tx) init() {
 	tx.ScheduleRule = NewScheduleRuleClient(tx.config)
 	tx.ScheduleRuleLimit = NewScheduleRuleLimitClient(tx.config)
 	tx.ScheduleRuleRevision = NewScheduleRuleRevisionClient(tx.config)
+	tx.ServiceAppointment = NewServiceAppointmentClient(tx.config)
+	tx.ServiceAppointmentTarget = NewServiceAppointmentTargetClient(tx.config)
 	tx.ServiceEvidence = NewServiceEvidenceClient(tx.config)
 	tx.ServiceInvoice = NewServiceInvoiceClient(tx.config)
 	tx.ServiceLine = NewServiceLineClient(tx.config)

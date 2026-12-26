@@ -11,6 +11,7 @@
     ItemAttachment,
     MaintenanceEntryWithDetails,
     MeterSummary,
+    ServiceAppointmentView,
     ServiceHistoryPage,
     ServiceInvoiceView,
     ServiceOperation,
@@ -19,14 +20,22 @@
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
 
-  const props = withDefaults(defineProps<{ itemId?: string; maintenance?: boolean; showHistory?: boolean }>(), {
-    showHistory: true,
-  });
+  const props = withDefaults(
+    defineProps<{
+      itemId?: string;
+      maintenance?: boolean;
+      showHistory?: boolean;
+    }>(),
+    {
+      showHistory: true,
+    }
+  );
   const emit = defineEmits<{ changed: [] }>();
   const { t, te } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
   const route = useRoute();
+  const router = useRouter();
   const { tenant, session, readOnly } = useGarageContext();
   const history = ref<ServiceHistoryPage>();
   const loading = ref(false);
@@ -41,6 +50,7 @@
   const editHistory = ref<HistoricalService>();
   const editInvoice = ref<ServiceInvoiceView>();
   const legacyEntry = ref<MaintenanceEntryWithDetails>();
+  const editAppointment = ref<ServiceAppointmentView>();
   const reconcile = ref<HistoricalService>();
   const readDetails = ref<ServiceVisit | HistoricalService>();
   const exactDate = ref("");
@@ -74,6 +84,11 @@
     ].sort((a, b) => b.day.localeCompare(a.day) || a.id.localeCompare(b.id))
   );
   let controller: AbortController | undefined;
+  let disposed = false;
+
+  function panelIsCurrent() {
+    return !disposed && router.currentRoute.value.path === route.path;
+  }
 
   function close() {
     mode.value = undefined;
@@ -81,8 +96,21 @@
     editHistory.value = undefined;
     editInvoice.value = undefined;
     legacyEntry.value = undefined;
+    editAppointment.value = undefined;
     reconcile.value = undefined;
     readDetails.value = undefined;
+  }
+
+  async function dismissEditor() {
+    if (!panelIsCurrent()) return;
+    close();
+    const currentRoute = router.currentRoute.value;
+    if (!props.itemId || currentRoute.fullPath !== route.fullPath) return;
+    const query = { ...currentRoute.query };
+    if (query.appointment === undefined && query.visit === undefined) return;
+    delete query.appointment;
+    delete query.visit;
+    await router.replace({ path: currentRoute.path, query, hash: currentRoute.hash });
   }
 
   async function load(reset = true) {
@@ -122,10 +150,24 @@
           historical: [...previous.historical, ...result.data.historical],
         }
       : result.data;
-    const requested = props.itemId && typeof route.query.visit === "string" ? route.query.visit : "";
-    if (requested && confirmedQuery.value !== requested) {
-      confirmedQuery.value = requested;
-      await openVisit(requested);
+    if (reset) await openRequestedRecord();
+  }
+
+  async function openRequestedRecord() {
+    const appointment = typeof route.query.appointment === "string" ? route.query.appointment : "";
+    const visit = typeof route.query.visit === "string" ? route.query.visit : "";
+    const requested = appointment ? `appointment/${appointment}` : visit ? `visit/${visit}` : "";
+    if (!requested) {
+      confirmedQuery.value = "";
+      return;
+    }
+    if (!props.itemId || !history.value || confirmedQuery.value === requested) return;
+    confirmedQuery.value = requested;
+    try {
+      if (appointment) await openAppointment(appointment);
+      else await openVisit(visit);
+    } finally {
+      if (confirmedQuery.value === requested && !mode.value && !readDetails.value) confirmedQuery.value = "";
     }
   }
 
@@ -137,9 +179,13 @@
     },
     { immediate: true, flush: "sync" }
   );
-  onScopeDispose(() => controller?.abort());
+  onScopeDispose(() => {
+    disposed = true;
+    controller?.abort();
+  });
+  watch([() => route.query.appointment, () => route.query.visit], () => void openRequestedRecord());
   onPageRefresh(async () => {
-    if (!mode.value && !reconcile.value) return load();
+    if (!mode.value && !reconcile.value && !readDetails.value) return load();
   });
 
   async function prepare() {
@@ -243,6 +289,32 @@
     }
   }
 
+  async function openAppointment(id: string) {
+    close();
+    const groupId = tenant.value;
+    const user = session.value;
+    const itemId = props.itemId;
+    if (!groupId || !user || !itemId || readOnly.value) return;
+    const sameContext = () =>
+      tenant.value === groupId && session.value === user && props.itemId === itemId && !readOnly.value;
+    const result = await api.garage.serviceAppointment(groupId, itemId, id);
+    if (!sameContext()) return;
+    if (result.error) {
+      error.value = t("garage.appointments.load_error");
+    } else if (result.data.visitId) {
+      await openVisit(result.data.visitId);
+    } else if (
+      result.data.state !== "pending" ||
+      !canWrite.value ||
+      history.value?.lifecycle !== GarageLifecycle.Active
+    ) {
+      error.value = t("garage.appointments.unavailable");
+    } else if ((await prepare()) && sameContext()) {
+      editAppointment.value = result.data;
+      mode.value = "visit";
+    }
+  }
+
   async function openHistory(id: string, redate = false) {
     if (!canWrite.value) return openReadOnly(id, false);
     close();
@@ -276,9 +348,17 @@
       expectedRevision: source.revision,
     });
     busy.value = false;
-    if (tenant.value !== groupId || session.value !== user || props.itemId !== itemId || readOnly.value) return;
+    if (
+      !panelIsCurrent() ||
+      reconcile.value !== source ||
+      tenant.value !== groupId ||
+      session.value !== user ||
+      props.itemId !== itemId ||
+      readOnly.value
+    )
+      return;
     if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
-    else changed();
+    else await changed();
   }
 
   async function removeRecord(kind: "visit" | "history") {
@@ -288,7 +368,12 @@
     const record = kind === "visit" ? editVisit.value : editHistory.value;
     if (!itemId || !groupId || !record || !canWrite.value) return;
     const sameContext = () =>
-      tenant.value === groupId && session.value === user && props.itemId === itemId && !readOnly.value;
+      panelIsCurrent() &&
+      (kind === "visit" ? editVisit.value : editHistory.value) === record &&
+      tenant.value === groupId &&
+      session.value === user &&
+      props.itemId === itemId &&
+      !readOnly.value;
     const answer = await confirm.open(t("service_log.delete_confirm"));
     if (answer.isCanceled || !sameContext()) return;
     const command = { requestKey: crypto.randomUUID(), expectedRevision: record.revision };
@@ -297,17 +382,23 @@
       : api.garage.deleteHistoricalService(groupId, itemId, record.id, command));
     if (!sameContext()) return;
     if (result.error) error.value = t("service_log.save_error");
-    else changed();
+    else await changed();
   }
 
   async function undoReconciliation() {
     const itemId = props.itemId;
     const groupId = tenant.value;
     const user = session.value;
-    const sourceId = editVisit.value?.sourceHistoryId;
+    const visit = editVisit.value;
+    const sourceId = visit?.sourceHistoryId;
     if (!itemId || !groupId || !sourceId || !canWrite.value) return;
     const sameContext = () =>
-      tenant.value === groupId && session.value === user && props.itemId === itemId && !readOnly.value;
+      panelIsCurrent() &&
+      editVisit.value === visit &&
+      tenant.value === groupId &&
+      session.value === user &&
+      props.itemId === itemId &&
+      !readOnly.value;
     const answer = await confirm.open(t("service_log.undo_confirm"));
     if (answer.isCanceled || !sameContext()) return;
     const source = await api.garage.historicalService(groupId, itemId, sourceId);
@@ -322,15 +413,23 @@
     });
     if (!sameContext()) return;
     if (result.error) error.value = t("service_log.save_error");
-    else changed();
+    else await changed();
   }
 
-  function changed() {
+  async function changed() {
+    if (!panelIsCurrent()) return;
+    const completedAppointment = !!editAppointment.value;
+    await dismissEditor();
+    if (!panelIsCurrent()) return;
+    if (completedAppointment) {
+      void runPageRefresh();
+      return;
+    }
     emit("changed");
     void load();
   }
 
-  defineExpose({ enrich, openVisit });
+  defineExpose({ enrich, openVisit, openAppointment });
 </script>
 
 <template>
@@ -375,7 +474,7 @@
         :providers="providers"
         :roles="roles"
         :operations="operations"
-        @close="close"
+        @close="dismissEditor"
         @saved="changed"
       />
       <ServiceInvoiceForm
@@ -389,7 +488,7 @@
         :providers="providers"
         :attachments="attachments"
         :invoice="editInvoice"
-        @close="close"
+        @close="dismissEditor"
         @saved="changed"
       />
       <div v-else-if="editVisit?.sourceHistoryId" class="space-y-3 rounded border p-4">
@@ -403,7 +502,7 @@
         <Button v-write-guard size="sm" variant="outline" @click="undoReconciliation">{{
           t("service_log.undo_reconciliation")
         }}</Button>
-        <Button size="sm" variant="ghost" @click="close">{{ t("service_log.cancel") }}</Button>
+        <Button size="sm" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
       </div>
       <template v-else>
         <ServiceEditor
@@ -423,7 +522,8 @@
           :history="editHistory"
           :visit="editVisit"
           :legacy="legacyEntry"
-          @close="close"
+          :appointment="editAppointment"
+          @close="dismissEditor"
           @saved="changed"
         />
         <Button
@@ -450,7 +550,7 @@
           </a>
         </li>
       </ul>
-      <Button size="sm" variant="ghost" @click="close">{{ t("service_log.cancel") }}</Button>
+      <Button size="sm" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
     </article>
     <form
       v-if="reconcile && history && canWrite"
@@ -469,7 +569,7 @@
         />
       </label>
       <Button v-write-guard type="submit" :disabled="busy">{{ t("service_log.reconcile") }}</Button>
-      <Button type="button" variant="ghost" @click="close">{{ t("service_log.cancel") }}</Button>
+      <Button type="button" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
     </form>
     <p v-if="!readOnly && !loading && !records.length && !maintenance" class="text-sm text-muted-foreground">
       {{ t("service_log.empty") }}

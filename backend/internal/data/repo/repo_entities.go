@@ -2115,7 +2115,7 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		return err
 	}
 	soldDate := data.SoldDate.Time()
-	if err := checkVehicleResume(ctx, db, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
+	if err := prepareGarageResume(ctx, tx, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2460,7 +2460,8 @@ func patchSyncTags(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, want []uu
 	return nil
 }
 
-func validateEntityPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID, data EntityPatch) error {
+func validateEntityPatch(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data EntityPatch) error {
+	db := tx.Client()
 	if id == uuid.Nil {
 		return &ent.NotFoundError{}
 	}
@@ -2482,7 +2483,7 @@ func validateEntityPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 	if err := validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID); err != nil {
 		return err
 	}
-	return checkVehicleResume(ctx, db, gid, id, data.Archived, nil, data.ConfirmGarageResume)
+	return prepareGarageResume(ctx, tx, gid, id, data.Archived, nil, data.ConfirmGarageResume)
 }
 
 func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data EntityPatch) error {
@@ -2513,7 +2514,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}()
 
-	if err := validateEntityPatch(ctx, tx.Client(), gid, id, data); err != nil {
+	if err := validateEntityPatch(ctx, tx, gid, id, data); err != nil {
 		recordSpanError(span, err)
 		return err
 	}

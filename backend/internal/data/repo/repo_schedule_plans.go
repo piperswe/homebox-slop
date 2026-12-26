@@ -230,6 +230,13 @@ func (r *GarageRepository) DeleteSchedulePlan(ctx context.Context, tx *ent.Tx, g
 	if _, err := scopedSchedulePlan(ctx, tx.Client(), gid, itemID, id, expectedRevision); err != nil {
 		return uuid.Nil, err
 	}
+	booked, err := planHasAppointmentHistory(ctx, tx.Client(), id)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if booked {
+		return uuid.Nil, fmt.Errorf("%w: pause this plan to retain its appointment history", ErrServiceRevision)
+	}
 	return id, tx.SchedulePlan.DeleteOneID(id).Exec(ctx)
 }
 
