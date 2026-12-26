@@ -1,0 +1,28 @@
+.github/workflows/e2e-partial.yaml
+  s_faacd2933127d5::t_d3b05b09a4fbee 12-14,17-18,21,23-24,26-27,29-38,40-48,50-64,66-67,70-77,84-87,91,102,113-124,132
+frontend/test/run-playwright.sh
+  s_faacd2933127d5::t_ff68cf239ea0d6 34
+  s_faacd2933127d5::t_d3b05b09a4fbee 25-29,39,65
+.github/instructions/code.instructions.md
+  s_faacd2933127d5::t_d3b05b09a4fbee 114,116
+Dockerfile
+  s_faacd2933127d5::t_ff68cf239ea0d6 130
+  s_faacd2933127d5::t_d3b05b09a4fbee 1-2,107-129,131
+  s_faacd2933127d5::t_e35d2e8951945a 132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2930c8c410b9f6a76c09b17ef83b708cd9e23cf1",
+  "prompts": {},
+  "sessions": {
+    "s_faacd2933127d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b43d-019e-71a2-9653-68486fbfbad5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
