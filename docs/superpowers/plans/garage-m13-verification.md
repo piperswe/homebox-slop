@@ -2,9 +2,11 @@
 
 The release gate is the M13 exit test in the [Garage plan](./2026-12-25-garage.md) and the [classic-vehicle scenarios](./2026-12-26-garage-classics.md). Repeat the gate on one exact candidate based on the integrated M10, M11 and M14 commits and their prerequisites. M12 is deferred. M15 can be exercised separately. Use the [operator runbook](../../src/content/docs/en/advanced/garage-operations.mdx) for the independent restore.
 
+Acceptance for undated dispositions is pending the separately planned pre-import feature. This record covers dated sales and transfers and the existing import paths.
+
 ## Upgrade and recovery matrix
 
-The first published integration rehearsal used M14 `079fccd3d7259859bcef21542bada9269be28fe5` with M13 through `160b123f80ffa6fedf1bad59f40c5b774ea3e7cb`. The binary started at migration `20261231000017` on SQLite and PostgreSQL 17. The matrix below describes that run. Repeat it against the settled release candidate.
+The release rehearsal used M13 based on main `eed9330e7a1397240d1c4ed0b9f1eec8f1641cb2`, which includes the merged M14 fixes. The candidate upgraded and started at migration `20261231000017` on SQLite and PostgreSQL 17.
 
 | Source checkpoint | Application source | Original collection archive | SQLite database and blobs / ZIP | PostgreSQL database and blobs / ZIP |
 | --- | --- | --- | --- | --- |
@@ -15,7 +17,9 @@ The first published integration rehearsal used M14 `079fccd3d7259859bcef21542bad
 
 The 16 cases use outputs of the actual historical applications. The verifier opens copies of the database and blob checkpoints in the candidate, and separately imports the original collection ZIP into an empty collection. It restarts the candidate, checks user and collection isolation, compares the legacy maintenance record with the source, and reads the original attachment bytes. The ZIP path remaps the item, maintenance and attachment IDs. The pre-M0 parent also upgraded directly to M0 on both databases.
 
-The candidate test suite additionally covers clean installs, opting in one disposable collection, the emergency stop and the M4 browser regressions. The regressions check later-page meter selection on Schedule and Catalog and an interrupted deletion when the active collection changes.
+The candidate test suite additionally covers clean installs, opting in one disposable collection, the emergency stop and the M4 browser regressions. The regressions check later-page meter selection on Schedule and Catalog and an interrupted deletion when the active collection changes. The recovery fixture verifies that the emergency stop rejects writes and suppresses delivery while preserving reads and export. A missing original blocks a fresh backup, and an existing verified archive restores the original byte for byte.
+
+Local release checks passed with the PostgreSQL-specific Go subtests enabled, the UI and MCP app builds and typechecks, and 962 frontend tests against each database. Chromium, Firefox and WebKit passed the meter pagination, interrupted deletion and catalog observation checks against both databases, for 18 browser cases.
 
 ## Whole fixture and operator handoff
 
@@ -40,7 +44,7 @@ HOMEBOX_GARAGE_RELEASE_FIXTURE_IN="$bundle" mise exec -- go -C backend test -cou
   -run '^TestGarageReleaseOperatorRestore$'
 ```
 
-The restore check verifies the original blob, isolation, cost totals, redacted bytes, reminder pause, no replay at resume and exactly one new reminder across two passes. The two commands ran successfully on the published integration rehearsal before the same-timestamp energy regression was added. The M14 v15 SQLite energy timestamp fix is required to pass the expanded restore and a mixed restored/new energy timeline. The independent second-operator execution remains a release gate.
+The restore check verifies the original blob, isolation, cost totals, redacted bytes, reminder pause, no replay at resume and exactly one new reminder across two passes. Both commands passed on SQLite and PostgreSQL with M13 `25ec71ec503ee00d48add29ab070842eabe78817` based on main `eed9330e7a1397240d1c4ed0b9f1eec8f1641cb2`. Both databases rejected a duplicate at the original restored energy timestamp and paginated a mixed timeline of restored and new records in chronological order. The separate restore process verified the shared bundle. The independent second-operator execution remains a release gate.
 
 ## Historical build inputs
 
@@ -98,17 +102,26 @@ At smoke size both list operations and the reminder projection used the same sta
 
 The measured history contains 100 vehicles, 10,000 service visits and 50,000 readings in one collection. Each vehicle has a main distance counter and a rolling rule. This is the qualified history shape. Attachments are verified separately in the restore fixture. Use the archive limits in the runbook to size collections dominated by scans, photos or other attachments. The limits also cap single-row and table JSON size, ZIP metadata, expanded bytes and total rows.
 
-The published M14 rehearsal with the M13 batching changes used the Apple M5 Max, 64 GiB RAM, local filesystem, Go 1.27.5 and the local PostgreSQL 17.12 container. Other milestone checks shared the machine. Record changes in hardware or load when comparing elapsed time. The figures include application and SQL execution and exclude browser rendering.
+The full-size run used M13 `25ec71ec503ee00d48add29ab070842eabe78817` on merged main, on an Apple M5 Max with 64 GiB RAM, a local filesystem, Go 1.27.5 and a local PostgreSQL 17.12 container. Record hardware and load when comparing elapsed time. The figures include application and SQL execution and exclude browser rendering. The follow-up lint refactor kept the same behavior and passed the smoke budgets on both databases.
 
-| Operation | SQLite median | SQL per operation | Regression ceilings for this workload |
-| --- | ---: | ---: | --- |
-| Garage list, 100 vehicles | 0.79 ms | 4 | 5 statements, 500 ms, 2 MiB allocated |
-| Maintenance first page, 5 vehicles from the fleet | 139 ms | 26 | 32 statements, 3 s, 32 MiB allocated |
-| Vehicle, schedules and service history detail | 160 ms | 56 | 64 statements, 2 s, 16 MiB allocated |
-| Two concurrent reading writes | 13 ms | 28 | 36 statements, 2 s, 24 MiB allocated |
-| Reminder projection, 32 vehicles | 544 ms | 30 | 34 statements, 6 s, 160 MiB allocated |
-| Daily reminder worker, 100 vehicles | 18.95 s | 3,928 | 4,700 statements, 90 s, 768 MiB allocated |
+| Operation | SQLite median | PostgreSQL median | SQL per operation | Regression ceilings for this workload |
+| --- | ---: | ---: | ---: | --- |
+| Garage list, 100 vehicles | 0.46 ms | 1.05 ms | 4 | 5 statements, 500 ms, 2 MiB allocated |
+| Maintenance first page, 5 vehicles from the fleet | 41.61 ms | 18.14 ms | 26 | 32 statements, 3 s, 32 MiB allocated |
+| Vehicle, schedules and service history detail | 37.16 ms | 12.29 ms | 56 | 64 statements, 2 s, 16 MiB allocated |
+| Two concurrent reading writes | 10.28 ms | 9.20 ms | 28 | 36 statements, 2 s, 24 MiB allocated |
+| Reminder projection, 32 vehicles | 148.82 ms | 77.88 ms | 30 | 34 statements, 6 s, 160 MiB allocated |
+| Daily reminder worker, 100 vehicles | 4.98 s | 1.13 s | 3,928 | 4,700 statements, 90 s, 768 MiB allocated |
 
-The SQLite logical archive was 3,496,019 bytes, with 1.86 s to export and 13.89 s to restore. Both databases restored the full workload in the initial measurement. The SQLite reminder projection went from 495 to 30 statements for a 32-vehicle page. The same operations with one vehicle used 4, 26 and 30 statements for Garage, Maintenance and reminder projection. The worker’s delivery bookkeeping still accounts for work per notice. Catalog applicability, wheel-condition evidence and usage-limited warranties can require extra reads for the affected records. The fixed query budget applies to the measured rolling-rule fleet. Shared projection queries split the page when its evidence exceeds the per-batch meter or service-history limit.
+| Archive and process | SQLite | PostgreSQL |
+| --- | ---: | ---: |
+| ZIP size | 3,489,536 bytes | 3,477,242 bytes |
+| Expanded ZIP size | 46,207,344 bytes | 46,453,183 bytes |
+| Largest entry | 24,062,402 bytes | 24,262,402 bytes |
+| Export | 0.69 s | 0.49 s |
+| Restore | 4.34 s | 13.54 s |
+| Peak process RSS | 275 MB | 258 MB |
 
-SQLite's highest sampled allocation was about 540 MB per daily run and its process peak RSS was about 254 MB. The check also allows up to 32 MiB in retained Go heap growth after GC per operation. Record archive bytes, largest entry, expanded sizes and PostgreSQL measurements on the settled candidate.
+Both archives contained 72 entries. Both databases restored the full workload. The 32-vehicle reminder projection used 30 statements, down from 495 before batching. The same operations with one vehicle used 4, 26 and 30 statements for Garage, Maintenance and reminder projection. Delivery bookkeeping is per notice. Catalog applicability, wheel-condition evidence and usage-limited warranties can require extra reads for the affected records. The fixed query budget applies to the measured rolling-rule fleet. Shared queries split a page when its evidence exceeds the per-batch meter or service-history limit.
+
+The daily worker allocated about 540 MB per SQLite run and 529 MB per PostgreSQL run in total. The test also caps retained Go heap growth after GC at 32 MiB per operation.

@@ -29,6 +29,7 @@ const (
 	m13HubEvidence    = "Photo of stored hub"
 	m13HubBytes       = "disposable original hub attachment"
 	m13Storage        = "storage"
+	m13StorageEnd     = "2025-04-01"
 )
 
 func seedM13WinterMotorcycle(t *testing.T, f garageFixture, sc Context) {
@@ -63,7 +64,7 @@ func seedM13WinterMotorcycle(t *testing.T, f garageFixture, sc Context) {
 	require.NoError(t, err)
 	_, err = g.SaveScheduleContext(sc, bike.ID, uuid.Nil, repo.ScheduleContextUpdate{
 		RequestKey:              "m13-winter-storage",
-		ScheduleContextSettings: repo.ScheduleContextSettings{Kind: m13Storage, Name: "Winter storage", Date: "2024-11-01", FinishDate: "2025-04-01", TimeZone: "UTC"},
+		ScheduleContextSettings: repo.ScheduleContextSettings{Kind: m13Storage, Name: "Winter storage", Date: "2024-11-01", FinishDate: m13StorageEnd, TimeZone: "UTC"},
 	}, usageTestNow)
 	require.NoError(t, err)
 

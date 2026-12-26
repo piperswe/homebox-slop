@@ -389,6 +389,14 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 	}
 	maps.Copy(d.meters, history)
 
+	if err := d.loadSpecializedRuleEvidence(ctx, db, gid, today, catalogOwners, wheelTargets); err != nil {
+		return err
+	}
+	return d.loadScheduleCompletionEvidence(ctx, db, gid, items, ruleOwners, targets)
+}
+
+func (d *scheduleData) loadSpecializedRuleEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, today string,
+	catalogOwners map[uuid.UUID]bool, wheelTargets map[uuid.UUID]map[wheelConditionTarget]bool) error {
 	for owner := range catalogOwners {
 		data, err := loadCatalogStatus(ctx, db, gid, owner)
 		if err != nil {
@@ -401,7 +409,7 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 			return err
 		}
 	}
-	return d.loadScheduleCompletionEvidence(ctx, db, gid, items, ruleOwners, targets)
+	return nil
 }
 
 func (d *scheduleData) loadScheduleCompletionEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, items []uuid.UUID,
