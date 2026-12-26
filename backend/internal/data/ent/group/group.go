@@ -27,6 +27,12 @@ const (
 	FieldContactMessage = "contact_message"
 	// FieldContactDetails holds the string denoting the contact_details field in the database.
 	FieldContactDetails = "contact_details"
+	// FieldGarageEnabled holds the string denoting the garage_enabled field in the database.
+	FieldGarageEnabled = "garage_enabled"
+	// FieldGarageTimeZone holds the string denoting the garage_time_zone field in the database.
+	FieldGarageTimeZone = "garage_time_zone"
+	// FieldGarageEffectsPaused holds the string denoting the garage_effects_paused field in the database.
+	FieldGarageEffectsPaused = "garage_effects_paused"
 	// EdgeUsers holds the string denoting the users edge name in mutations.
 	EdgeUsers = "users"
 	// EdgeEntityTypes holds the string denoting the entity_types edge name in mutations.
@@ -47,6 +53,8 @@ const (
 	EdgeLabelTemplates = "label_templates"
 	// EdgeValueSnapshots holds the string denoting the value_snapshots edge name in mutations.
 	EdgeValueSnapshots = "value_snapshots"
+	// EdgeGarageCommandReceipts holds the string denoting the garage_command_receipts edge name in mutations.
+	EdgeGarageCommandReceipts = "garage_command_receipts"
 	// EdgeUserGroups holds the string denoting the user_groups edge name in mutations.
 	EdgeUserGroups = "user_groups"
 	// Table holds the table name of the group in the database.
@@ -119,6 +127,13 @@ const (
 	ValueSnapshotsInverseTable = "value_snapshots"
 	// ValueSnapshotsColumn is the table column denoting the value_snapshots relation/edge.
 	ValueSnapshotsColumn = "group_id"
+	// GarageCommandReceiptsTable is the table that holds the garage_command_receipts relation/edge.
+	GarageCommandReceiptsTable = "garage_command_receipts"
+	// GarageCommandReceiptsInverseTable is the table name for the GarageCommandReceipt entity.
+	// It exists in this package in order to avoid circular dependency with the "garagecommandreceipt" package.
+	GarageCommandReceiptsInverseTable = "garage_command_receipts"
+	// GarageCommandReceiptsColumn is the table column denoting the garage_command_receipts relation/edge.
+	GarageCommandReceiptsColumn = "group_id"
 	// UserGroupsTable is the table that holds the user_groups relation/edge.
 	UserGroupsTable = "user_groups"
 	// UserGroupsInverseTable is the table name for the UserGroup entity.
@@ -137,6 +152,9 @@ var Columns = []string{
 	FieldCurrency,
 	FieldContactMessage,
 	FieldContactDetails,
+	FieldGarageEnabled,
+	FieldGarageTimeZone,
+	FieldGarageEffectsPaused,
 }
 
 var (
@@ -166,6 +184,14 @@ var (
 	NameValidator func(string) error
 	// DefaultCurrency holds the default value on creation for the "currency" field.
 	DefaultCurrency string
+	// DefaultGarageEnabled holds the default value on creation for the "garage_enabled" field.
+	DefaultGarageEnabled bool
+	// DefaultGarageTimeZone holds the default value on creation for the "garage_time_zone" field.
+	DefaultGarageTimeZone string
+	// GarageTimeZoneValidator is a validator for the "garage_time_zone" field. It is called by the builders before save.
+	GarageTimeZoneValidator func(string) error
+	// DefaultGarageEffectsPaused holds the default value on creation for the "garage_effects_paused" field.
+	DefaultGarageEffectsPaused bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -206,6 +232,21 @@ func ByContactMessage(opts ...sql.OrderTermOption) OrderOption {
 // ByContactDetails orders the results by the contact_details field.
 func ByContactDetails(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldContactDetails, opts...).ToFunc()
+}
+
+// ByGarageEnabled orders the results by the garage_enabled field.
+func ByGarageEnabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGarageEnabled, opts...).ToFunc()
+}
+
+// ByGarageTimeZone orders the results by the garage_time_zone field.
+func ByGarageTimeZone(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGarageTimeZone, opts...).ToFunc()
+}
+
+// ByGarageEffectsPaused orders the results by the garage_effects_paused field.
+func ByGarageEffectsPaused(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGarageEffectsPaused, opts...).ToFunc()
 }
 
 // ByUsersCount orders the results by users count.
@@ -348,6 +389,20 @@ func ByValueSnapshots(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByGarageCommandReceiptsCount orders the results by garage_command_receipts count.
+func ByGarageCommandReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newGarageCommandReceiptsStep(), opts...)
+	}
+}
+
+// ByGarageCommandReceipts orders the results by garage_command_receipts terms.
+func ByGarageCommandReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGarageCommandReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByUserGroupsCount orders the results by user_groups count.
 func ByUserGroupsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -429,6 +484,13 @@ func newValueSnapshotsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ValueSnapshotsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ValueSnapshotsTable, ValueSnapshotsColumn),
+	)
+}
+func newGarageCommandReceiptsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GarageCommandReceiptsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, GarageCommandReceiptsTable, GarageCommandReceiptsColumn),
 	)
 }
 func newUserGroupsStep() *sqlgraph.Step {

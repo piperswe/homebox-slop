@@ -86,18 +86,16 @@ func TestExportRoundTrip(t *testing.T) {
 		attachment.TypeManual, false)
 	require.NoError(t, err)
 
-	srcGroup, err := tClient.Group.Get(ctx, src.ID)
+	thumbContent := []byte("dummy thumbnail body")
+	thumbPath, _ := tRepos.Attachments.ComputeContentPath(src.ID, thumbContent)
+	thumbBucket, err := blob.OpenBucket(ctx, tRepos.Attachments.GetConnString())
 	require.NoError(t, err)
-	thumbUpload, err := tRepos.Attachments.UploadFile(ctx, srcGroup,
-		repo.ItemCreateAttachment{
-			Title:   "manual-thumb",
-			Content: bytes.NewReader([]byte("dummy thumbnail body")),
-		})
-	require.NoError(t, err)
+	require.NoError(t, thumbBucket.WriteAll(ctx, tRepos.Attachments.GetFullPath(thumbPath), thumbContent, nil))
+	require.NoError(t, thumbBucket.Close())
 	thumbAtt, err := tClient.Attachment.Create().
 		SetType(attachment.TypeThumbnail).
 		SetTitle("manual-thumb").
-		SetPath(thumbUpload.Path).
+		SetPath(thumbPath).
 		SetMimeType("image/webp").
 		Save(ctx)
 	require.NoError(t, err)
@@ -151,7 +149,7 @@ func TestExportRoundTrip(t *testing.T) {
 
 	// Create the tracked import row the worker reads to find the upload key
 	// and to report status/progress against.
-	impRow, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, sizeBytes)
+	impRow, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, sizeBytes, "")
 	require.NoError(t, err)
 	tSvc.Exports.RunImport(ctx, dst.ID, tUser.ID, impRow.ID)
 
@@ -941,9 +939,10 @@ func TestImportRejectsForeignKeyOutsideArchive(t *testing.T) {
 					}
 				}
 			})
-			impRow, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, size)
+			impRow, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, size, "")
 			require.NoError(t, err)
 
+			require.NoError(t, tRepos.Exports.SetRunning(ctx, dst.ID, impRow.ID))
 			err = tSvc.Exports.runImport(ctx, dst.ID, tUser.ID, impRow.ID, importKey)
 			require.Error(t, err, "import pointing at another group's row must fail")
 			require.ErrorContains(t, err, "not part of this export")
@@ -982,19 +981,7 @@ func TestExportTablesCoverAllForeignKeys(t *testing.T) {
 		require.NoError(t, err)
 		require.NotEmpty(t, dbFKs, "introspection returned no FK columns for %s", spec.name)
 
-		known := map[string]struct{}{}
-		for _, c := range spec.groupCols {
-			known[c] = struct{}{}
-		}
-		for _, c := range spec.userCols {
-			known[c] = struct{}{}
-		}
-		for c := range spec.fkCols {
-			known[c] = struct{}{}
-		}
-		for c := range spec.deferCols {
-			known[c] = struct{}{}
-		}
+		known := specFKCols(spec)
 		for col := range dbFKs {
 			_, ok := known[col]
 			assert.True(t, ok, "table %s: FK column %q is not covered by exportTables", spec.name, col)

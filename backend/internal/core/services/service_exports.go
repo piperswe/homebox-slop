@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -25,12 +25,6 @@ import (
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/utils"
@@ -39,12 +33,15 @@ import (
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when manifest/file shapes change in incompatible ways and import
 // can no longer round-trip an older export.
-const ExportSchemaVersion = 1
+const ExportSchemaVersion = 2
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
 // FK/scope reference that points back at it.
-const entitiesTable = "entities"
+const (
+	entitiesTable    = "entities"
+	attachmentsTable = "attachments"
+)
 
 // Pubsub topic names used by the export and import workers.
 const (
@@ -84,7 +81,7 @@ const attachmentsDir = "attachments/"
 // new FK column to an existing table that points at another exported table.
 //
 // Every foreign-key column on an exported table MUST be listed in exactly one
-// of groupCols, userCols, fkCols or deferCols. The import introspects the
+// of groupCols, userCols, fkCols, deferCols or omitColumns. The import introspects the
 // destination schema's FK columns and refuses any row carrying a FK column
 // that is not covered by the spec, so forgetting to add a new FK here fails
 // the import loudly instead of letting an attacker-controlled zip write a raw
@@ -92,6 +89,9 @@ const attachmentsDir = "attachments/"
 type tableSpec struct {
 	// name is the SQL table name.
 	name string
+	// firstVersion and omitColumns identify additive archive tables and local-only fields.
+	firstVersion int
+	omitColumns  []string
 	// scope is a SQL WHERE fragment with one ? placeholder for the group ID.
 	// Use "" to fetch every row in the table.
 	scope string
@@ -203,14 +203,14 @@ var exportTables = []tableSpec{
 		// have entity_attachments=NULL and are linked only via
 		// attachment_thumbnail on the parent). Each ? is the same gid;
 		// dumpTable/wipeGroup expand based on placeholder count.
-		name: "attachments",
+		name: attachmentsTable,
 		scope: "entity_attachments IN (SELECT id FROM entities WHERE group_entities = ?)" +
 			" OR id IN (SELECT attachment_thumbnail FROM attachments" +
 			" WHERE attachment_thumbnail IS NOT NULL" +
 			" AND entity_attachments IN (SELECT id FROM entities WHERE group_entities = ?))",
 		pkCol:     "id",
 		fkCols:    map[string]string{"entity_attachments": entitiesTable},
-		deferCols: map[string]string{"attachment_thumbnail": "attachments"},
+		deferCols: map[string]string{"attachment_thumbnail": attachmentsTable},
 	},
 	{
 		name:   "tag_entities",
@@ -238,15 +238,30 @@ var exportTables = []tableSpec{
 		mergeKey:    "date",
 		beforeMerge: demoteSecondAutomaticPoint,
 	},
+	{
+		name:         "garage_corrections",
+		firstVersion: 2,
+		scope:        "entity_id IN (SELECT id FROM entities WHERE group_entities = ?)",
+		pkCol:        "id",
+		fkCols:       map[string]string{"entity_id": entitiesTable},
+		omitColumns:  []string{"actor_id"},
+	},
+}
+
+type GarageArchiveSettings struct {
+	Enabled  bool   `json:"enabled"`
+	TimeZone string `json:"timeZone"`
 }
 
 // Manifest is the contents of manifest.json inside the export zip.
 type Manifest struct {
-	SchemaVersion  int            `json:"schemaVersion"`
-	ExportedAt     time.Time      `json:"exportedAt"`
-	GroupID        uuid.UUID      `json:"groupId"`
-	HomeboxVersion string         `json:"homeboxVersion,omitempty"`
-	Counts         map[string]int `json:"counts"`
+	SchemaVersion  int                    `json:"schemaVersion"`
+	ExportedAt     time.Time              `json:"exportedAt"`
+	GroupID        uuid.UUID              `json:"groupId"`
+	HomeboxVersion string                 `json:"homeboxVersion,omitempty"`
+	Counts         map[string]int         `json:"counts"`
+	SourceCurrency string                 `json:"sourceCurrency,omitempty"`
+	Garage         *GarageArchiveSettings `json:"garage,omitempty"`
 }
 
 // ExportService orchestrates the export and import jobs. It is wired into
@@ -260,7 +275,7 @@ type ExportService struct {
 	bus        *eventbus.EventBus
 	storage    config.Storage
 	pubSubConn string
-	dialect    string // "sqlite3" or "postgres"
+	dialect    string // "sqlite3" or config.DriverPostgres
 
 	// topics caches the publisher topic per topic name so it is opened once
 	// and reused for the lifetime of the process. Publishers must never call
@@ -301,11 +316,11 @@ func (s *ExportService) Enqueue(ctx context.Context, gid uuid.UUID) (repo.Export
 // returned row carries the ID the frontend can poll for progress.
 // uploadKey must live under "{gid}/imports/" — the worker re-validates
 // this before reading.
-func (s *ExportService) EnqueueImport(ctx context.Context, gid uuid.UUID, userID uuid.UUID, uploadKey string, sizeBytes int64) (repo.ExportOut, error) {
+func (s *ExportService) EnqueueImport(ctx context.Context, gid uuid.UUID, userID uuid.UUID, uploadKey string, sizeBytes int64, confirmedCurrency string) (repo.ExportOut, error) {
 	ctx, span := otel.Tracer("services").Start(ctx, "ExportService.EnqueueImport")
 	defer span.End()
 
-	row, err := s.repos.Exports.CreateImport(ctx, gid, uploadKey, sizeBytes)
+	row, err := s.repos.Exports.CreateImport(ctx, gid, uploadKey, sizeBytes, confirmedCurrency)
 	if err != nil {
 		return row, err
 	}
@@ -332,69 +347,64 @@ func (s *ExportService) EnqueueImport(ctx context.Context, gid uuid.UUID, userID
 // and then adds the same number of custom tags would pass with a false
 // negative. Acceptable trade-off versus adding a per-row "is_seed" flag.
 //
-// Tables not checked explicitly are covered transitively: template_fields
-// require templates; entity_fields/attachments/maintenance_entries/tag_entities
-// require entities or tags.
+// Template fields are covered by their parent templates. Inventory fields,
+// attachments and maintenance are checked explicitly because starter locations
+// can contain user data even in an item-free collection.
 func (s *ExportService) IsGroupReadyForImport(ctx context.Context, gid uuid.UUID) (bool, error) {
-	items, err := s.db.Entity.Query().Where(
-		entity.HasGroupWith(group.ID(gid)),
-		entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-	).Count(ctx)
-	if err != nil {
-		return false, err
-	}
-	if items > 0 {
-		return false, nil
-	}
+	return s.isGroupReadyForImport(ctx, s.db.Sql(), gid)
+}
 
-	locations, err := s.db.Entity.Query().Where(
-		entity.HasGroupWith(group.ID(gid)),
-		entity.HasEntityTypeWith(entitytype.IsLocation(true)),
-	).Count(ctx)
-	if err != nil {
-		return false, err
+func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier, gid uuid.UUID) (bool, error) {
+	type readinessCheck struct {
+		query string
+		limit int
 	}
-	if locations > len(defaultLocations()) {
-		return false, nil
+	checks := []readinessCheck{
+		{"SELECT count(*) FROM entities JOIN entity_types ON entity_type_entities = entity_types.id WHERE group_entities = ? AND NOT is_location", 0},
+		{"SELECT count(*) FROM entities JOIN entity_types ON entity_type_entities = entity_types.id WHERE group_entities = ? AND is_location", len(defaultLocations())},
+		{"SELECT count(*) FROM tags WHERE group_tags = ?", len(defaultTags())},
+		{"SELECT count(*) FROM entity_types WHERE group_entity_types = ?", 2},
+		{"SELECT count(*) FROM entity_templates WHERE group_entity_templates = ?", 0},
+		{"SELECT count(*) FROM notifiers WHERE group_id = ?", 0},
+		{"SELECT count(*) FROM entity_fields WHERE entity_fields IN (SELECT id FROM entities WHERE group_entities = ?)", 0},
+		{"SELECT count(*) FROM attachments WHERE entity_attachments IN (SELECT id FROM entities WHERE group_entities = ?)", 0},
+		{"SELECT count(*) FROM maintenance_entries WHERE entity_id IN (SELECT id FROM entities WHERE group_entities = ?)", 0},
 	}
-
-	tags, err := s.db.Tag.Query().Where(tag.HasGroupWith(group.ID(gid))).Count(ctx)
-	if err != nil {
-		return false, err
+	for _, spec := range exportTables {
+		if spec.firstVersion > 1 {
+			checks = append(checks, readinessCheck{
+				"SELECT count(*) FROM " + quoteIdent(s.dialect, spec.name) + " WHERE " + spec.scope, 0,
+			})
+		}
 	}
-	if tags > len(defaultTags()) {
-		return false, nil
+	for _, check := range checks {
+		count, err := importReadinessCount(ctx, db, s.dialect, check.query, gid)
+		if err != nil {
+			return false, err
+		}
+		if count > check.limit {
+			return false, nil
+		}
 	}
-
-	// Entity types are lazily created with names "Item" and "Location" the
-	// first time GetDefault is called for each. Anything beyond those two
-	// implies a user-customized type.
-	const defaultEntityTypeCount = 2
-	entityTypes, err := s.db.EntityType.Query().Where(entitytype.HasGroupWith(group.ID(gid))).Count(ctx)
-	if err != nil {
-		return false, err
-	}
-	if entityTypes > defaultEntityTypeCount {
-		return false, nil
-	}
-
-	templates, err := s.db.EntityTemplate.Query().Where(entitytemplate.HasGroupWith(group.ID(gid))).Count(ctx)
-	if err != nil {
-		return false, err
-	}
-	if templates > 0 {
-		return false, nil
-	}
-
-	notifiers, err := s.db.Notifier.Query().Where(notifier.HasGroupWith(group.ID(gid))).Count(ctx)
-	if err != nil {
-		return false, err
-	}
-	if notifiers > 0 {
-		return false, nil
-	}
-
 	return true, nil
+}
+
+func importReadinessCount(ctx context.Context, db sqlQuerier, dialect, query string, gid uuid.UUID) (int, error) {
+	args := make([]any, strings.Count(query, "?"))
+	for i := range args {
+		args[i] = gid.String()
+	}
+	rows, err := db.QueryContext(ctx, rebindPlaceholders(query, dialect), args...)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = rows.Close() }()
+	if !rows.Next() {
+		return 0, rows.Err()
+	}
+	var count int
+	err = rows.Scan(&count)
+	return count, err
 }
 
 const (
@@ -457,6 +467,8 @@ func collectionExportPath(gid, exportID uuid.UUID) string {
 // table to JSON, copy attachment blobs, write manifest, upload to blob
 // storage. Returns the blob key and total size.
 func (s *ExportService) buildArtifact(ctx context.Context, exportID, gid uuid.UUID) (string, int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, exportRunTimeout)
+	defer cancel()
 	tmp, err := os.CreateTemp("", fmt.Sprintf("homebox-export-%s-*.zip", exportID))
 	if err != nil {
 		return "", 0, fmt.Errorf("create temp file: %w", err)
@@ -469,50 +481,14 @@ func (s *ExportService) buildArtifact(ctx context.Context, exportID, gid uuid.UU
 
 	zw := zip.NewWriter(tmp)
 
-	counts := make(map[string]int)
-	dbSql := s.db.Sql()
-	for i, spec := range exportTables {
-		rows := []map[string]any{}
-		if !spec.omitFromExport {
-			rows, err = dumpTable(ctx, dbSql, s.dialect, spec, gid)
-			if err != nil {
-				_ = zw.Close()
-				return "", 0, fmt.Errorf("dump %s: %w", spec.name, err)
-			}
-		}
-		counts[spec.name] = len(rows)
-
-		w, err := zw.Create(spec.name + ".json")
-		if err != nil {
-			_ = zw.Close()
-			return "", 0, fmt.Errorf("zip create %s.json: %w", spec.name, err)
-		}
-		enc := json.NewEncoder(w)
-		if err := enc.Encode(rows); err != nil {
-			_ = zw.Close()
-			return "", 0, fmt.Errorf("zip encode %s.json: %w", spec.name, err)
-		}
-
-		// Coarse-grained progress: 0..80% spans the table dumps, 80..95% the
-		// attachment copies, 95..100% the upload.
-		pct := int(float64(i+1) / float64(len(exportTables)) * 80)
-		_ = s.repos.Exports.SetProgress(ctx, gid, exportID, pct)
-	}
-
-	// Copy attachment blobs into the zip.
-	if err := s.copyAttachmentBlobs(ctx, zw, gid); err != nil {
+	mf, err := s.writeArchiveSnapshot(ctx, zw, gid)
+	if err != nil {
 		_ = zw.Close()
-		return "", 0, fmt.Errorf("copy attachments: %w", err)
+		return "", 0, err
 	}
-	_ = s.repos.Exports.SetProgress(ctx, gid, exportID, 95)
 
-	// Manifest last so we know the counts.
-	mf := Manifest{
-		SchemaVersion: ExportSchemaVersion,
-		ExportedAt:    time.Now().UTC(),
-		GroupID:       gid,
-		Counts:        counts,
-	}
+	// Progress writes are outside the snapshot, including on single-connection SQLite.
+	_ = s.repos.Exports.SetProgress(ctx, gid, exportID, 95)
 	mw, err := zw.Create(manifestFile)
 	if err != nil {
 		_ = zw.Close()
@@ -561,72 +537,166 @@ func (s *ExportService) buildArtifact(ctx context.Context, exportID, gid uuid.UU
 	return artifactPath, size, nil
 }
 
-// copyAttachmentBlobs streams every attachment blob in the group — including
-// thumbnail rows — into the zip under attachments/{attachment_id}. Lookup on
-// the import side uses the file's stem (the attachment UUID) via the id map.
-//
-// Reuses the attachments tableSpec scope so the row dump and the blob copy
-// can never disagree about which attachments belong to the group.
-func (s *ExportService) copyAttachmentBlobs(ctx context.Context, zw *zip.Writer, gid uuid.UUID) error {
-	var spec tableSpec
-	for _, t := range exportTables {
-		if t.name == "attachments" {
-			spec = t
-			break
-		}
+const storageLeaseGrace = 5 * time.Minute
+
+func (s *ExportService) writeArchiveSnapshot(ctx context.Context, zw *zip.Writer, gid uuid.UUID) (Manifest, error) {
+	deadline, _ := ctx.Deadline()
+	release, err := s.repos.Attachments.PinExportAttachments(ctx, gid, deadline.Add(storageLeaseGrace))
+	if err != nil {
+		return Manifest{}, fmt.Errorf("pin export attachments: %w", err)
+	}
+	defer release()
+
+	spool, err := os.MkdirTemp("", "homebox-export-tables-*")
+	if err != nil {
+		return Manifest{}, err
+	}
+	defer func() { _ = os.RemoveAll(spool) }()
+	mf, evidence, err := s.dumpArchiveSnapshot(ctx, spool, gid)
+	if err != nil {
+		return Manifest{}, err
 	}
 
-	q := "SELECT id, path FROM attachments WHERE " + rebindPlaceholders(spec.scope, s.dialect)
-	args := make([]any, 0, strings.Count(spec.scope, "?"))
-	for i := 0; i < cap(args); i++ {
-		args = append(args, gid.String())
+	for _, spec := range exportTables {
+		name := spec.name + ".json"
+		if err := writeZipTable(zw, spool, name); err != nil {
+			return Manifest{}, fmt.Errorf("archive %s: %w", name, err)
+		}
 	}
-	rows, err := s.db.Sql().QueryContext(ctx, q, args...)
+	if err := s.copyAttachmentBlobs(ctx, zw, gid, evidence); err != nil {
+		return Manifest{}, fmt.Errorf("copy attachments: %w", err)
+	}
+	return mf, nil
+}
+
+type exportEvidence struct {
+	id, path, mimeType string
+}
+
+// The durable collection pin is already committed. Use a read-only snapshot
+// while spooling metadata, then release even a one-connection SQLite pool
+// before ZIP compression or cloud storage reads.
+func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, gid uuid.UUID) (Manifest, []exportEvidence, error) {
+	opts := &sql.TxOptions{ReadOnly: true}
+	if s.dialect == config.DriverPostgres {
+		opts.Isolation = sql.LevelRepeatableRead
+	}
+	tx, err := s.db.Sql().BeginTx(ctx, opts)
+	if err != nil {
+		return Manifest{}, nil, fmt.Errorf("start export snapshot: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	settings := GarageArchiveSettings{}
+	mf := Manifest{
+		SchemaVersion: ExportSchemaVersion, ExportedAt: time.Now().UTC(), GroupID: gid,
+		Garage: &settings, Counts: make(map[string]int, len(exportTables)),
+	}
+	q := rebindPlaceholders("SELECT currency, garage_enabled, garage_time_zone FROM groups WHERE id = ?", s.dialect)
+	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&mf.SourceCurrency, &settings.Enabled, &settings.TimeZone); err != nil {
+		return Manifest{}, nil, err
+	}
+	mf.SourceCurrency = strings.ToUpper(mf.SourceCurrency)
+
+	var evidence []exportEvidence
+	for _, spec := range exportTables {
+		rows := []map[string]any{}
+		if !spec.omitFromExport {
+			rows, err = dumpTable(ctx, tx, s.dialect, spec, gid)
+			if err != nil {
+				return Manifest{}, nil, fmt.Errorf("dump %s: %w", spec.name, err)
+			}
+		}
+		for _, row := range rows {
+			for _, col := range spec.omitColumns {
+				delete(row, col)
+			}
+		}
+		mf.Counts[spec.name] = len(rows)
+		if err := spoolZipTable(spool, spec.name+".json", rows); err != nil {
+			return Manifest{}, nil, fmt.Errorf("spool %s: %w", spec.name, err)
+		}
+		if spec.name == attachmentsTable {
+			evidence, err = collectExportEvidence(rows)
+			if err != nil {
+				return Manifest{}, nil, err
+			}
+		}
+	}
+	return mf, evidence, nil
+}
+
+func spoolZipTable(spool, name string, rows []map[string]any) error {
+	f, err := os.OpenFile(filepath.Join(spool, name), os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = rows.Close() }()
-	type attRef struct{ id, path string }
-	var refs []attRef
-	for rows.Next() {
-		var id, path string
-		if err := rows.Scan(&id, &path); err != nil {
-			return err
-		}
-		if path == "" {
-			continue
-		}
-		refs = append(refs, attRef{id: id, path: path})
-	}
-	if err := rows.Err(); err != nil {
+	err = json.NewEncoder(f).Encode(rows)
+	return errors.Join(err, f.Close())
+}
+
+func writeZipTable(zw *zip.Writer, spool, name string) error {
+	f, err := os.Open(filepath.Join(spool, name))
+	if err != nil {
 		return err
 	}
+	defer func() { _ = f.Close() }()
+	w, err := zw.Create(name)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(w, f)
+	return err
+}
 
+func collectExportEvidence(rows []map[string]any) ([]exportEvidence, error) {
+	evidence := make([]exportEvidence, 0, len(rows))
+	for _, row := range rows {
+		mimeType, _ := row["mime_type"].(string)
+		if repo.IsExternalAttachment(mimeType) {
+			continue
+		}
+		id, err := normalizeImportUUID(row["id"])
+		if err != nil {
+			return nil, err
+		}
+		storedPath, _ := row["path"].(string)
+		evidence = append(evidence, exportEvidence{id: id, path: storedPath, mimeType: mimeType})
+	}
+	return evidence, nil
+}
+
+// Copy the immutable original and thumbnail keys from the same row snapshot.
+func (s *ExportService) copyAttachmentBlobs(ctx context.Context, zw *zip.Writer, gid uuid.UUID, evidence []exportEvidence) error {
+	if len(evidence) == 0 {
+		return nil
+	}
 	bucket, err := blob.OpenBucket(ctx, s.repos.Attachments.GetConnString())
 	if err != nil {
 		return err
 	}
 	defer func() { _ = bucket.Close() }()
-
-	for _, ref := range refs {
-		r, err := bucket.NewReader(ctx, s.repos.Attachments.GetFullPath(ref.path), nil)
-		if err != nil {
-			// Don't fail the whole export for one missing blob; just skip it.
-			// On import the attachment row will exist but the blob won't —
-			// same end state as a thumbnail-generation failure today.
-			log.Warn().Err(err).Str("path", ref.path).Msg("export: attachment blob missing, skipping")
-			continue
+	for _, file := range evidence {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		w, err := zw.Create(attachmentsDir + ref.id)
+		key, err := s.repos.Attachments.AttachmentBlobKey(gid, file.path, file.mimeType)
+		if err != nil {
+			return fmt.Errorf("read attachment %s: %w", file.id, err)
+		}
+		r, err := bucket.NewReader(ctx, key, nil)
+		if err != nil {
+			return fmt.Errorf("read attachment %s: %w", file.id, err)
+		}
+		w, err := zw.Create(attachmentsDir + file.id)
 		if err != nil {
 			_ = r.Close()
 			return err
 		}
-		if _, err := io.Copy(w, r); err != nil {
-			_ = r.Close()
-			return err
+		_, copyErr := io.Copy(w, r)
+		if err := errors.Join(copyErr, r.Close()); err != nil {
+			return fmt.Errorf("copy attachment %s: %w", file.id, err)
 		}
-		_ = r.Close()
 	}
 	return nil
 }
@@ -719,7 +789,7 @@ func (s *ExportService) publishMutation(gid uuid.UUID) {
 // Scope clauses may contain multiple ? placeholders (e.g. for an OR-of-
 // subqueries). Each placeholder is filled with the same gid — none of the
 // existing scopes need to vary by placeholder.
-func dumpTable(ctx context.Context, db *sql.DB, dialect string, spec tableSpec, gid uuid.UUID) ([]map[string]any, error) {
+func dumpTable(ctx context.Context, db sqlQuerier, dialect string, spec tableSpec, gid uuid.UUID) ([]map[string]any, error) {
 	q := "SELECT * FROM " + spec.name
 	var args []any
 	if spec.scope != "" {
@@ -765,6 +835,8 @@ func normalizeScan(v any) any {
 	switch x := v.(type) {
 	case []byte:
 		return string(x)
+	case time.Time:
+		return x.UTC()
 	default:
 		return v
 	}
@@ -773,7 +845,7 @@ func normalizeScan(v any) any {
 // rebindPlaceholders rewrites "?" to "$1", "$2", … for postgres. SQLite uses
 // "?" natively. Assumes scope clauses use a single placeholder per occurrence.
 func rebindPlaceholders(s, dialect string) string {
-	if dialect != "postgres" {
+	if dialect != config.DriverPostgres {
 		return s
 	}
 	var b strings.Builder
@@ -835,12 +907,6 @@ func (s *ExportService) RunImport(ctx context.Context, gid, userID, importID uui
 	if err := s.runImport(ctx, gid, userID, importID, uploadKey); err != nil {
 		log.Err(err).Stringer("gid", gid).Msg("import job: failed")
 		_ = s.repos.Exports.SetFailed(ctx, gid, importID, err.Error())
-	} else {
-		// On success the upload zip has been fully restored; keep the row
-		// size_bytes (set when the upload was staged) and just flip status.
-		if err := s.repos.Exports.SetCompleted(ctx, gid, importID, uploadKey, row.SizeBytes); err != nil {
-			log.Err(err).Stringer("import_id", importID).Msg("import job: failed to mark completed")
-		}
 	}
 
 	// Cleanup the staging blob whether the import succeeded or not — keeping
@@ -853,6 +919,9 @@ func (s *ExportService) RunImport(ctx context.Context, gid, userID, importID uui
 }
 
 func (s *ExportService) runImport(ctx context.Context, gid, userID, importID uuid.UUID, uploadKey string) error {
+	ctx, cancel := context.WithTimeout(ctx, exportRunTimeout)
+	defer cancel()
+
 	// setProgress is best-effort: a failed status update is logged but never
 	// aborts the import itself — progress is observability, not correctness.
 	setProgress := func(pct int) {
@@ -917,69 +986,16 @@ func (s *ExportService) runImport(ctx context.Context, gid, userID, importID uui
 	if err != nil {
 		return fmt.Errorf("read manifest: %w", err)
 	}
-	if mf.SchemaVersion != ExportSchemaVersion {
-		return fmt.Errorf("unsupported schema version %d (this server expects %d)", mf.SchemaVersion, ExportSchemaVersion)
-	}
-	// Progress budget: 0–5% download + manifest, ~5–80% reserved for the DB
-	// phase (reported once after commit because intermediate setProgress
-	// calls would deadlock on SQLite — the write tx holds the single
-	// writer lock and ent's pool can't take it), 80–95% per-file blob
-	// restore, 95–100% finalization.
-	setProgress(5)
-
-	// All DB work — the seed wipe, every row insert, and the deferred FK
-	// patches — runs in a single tx so the group never sits in a half-imported
-	// state. If anything below fails, the deferred Rollback unwinds the wipe
-	// too. Blob uploads and bus notifications run only after Commit because
-	// (a) blobs are not transactional, and (b) restoreAttachmentBlobs needs to
-	// look up rows via the ent client, which uses its own pool and would not
-	// see uncommitted writes under Postgres READ COMMITTED.
-	tx, err := s.db.Sql().BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin import tx: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	// Wipe the seeded defaults (locations, tags, entity_types, notifiers,
-	// etc.) so the imported collection isn't mixed with the auto-created
-	// starter content. The empty-group precondition above guarantees this is
-	// safe — there are no user-created items to lose.
-	if err := wipeGroup(ctx, tx, s.dialect, gid); err != nil {
-		return fmt.Errorf("wipe before import: %w", err)
-	}
-
-	idMap, kept, err := s.replayImportRows(ctx, tx, zr, readBudget, gid, userID, mf.GroupID)
-	if err != nil {
+	if err := validateImportManifest(zr, mf); err != nil {
 		return err
 	}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit import: %w", err)
-	}
-	setProgress(80)
+	setProgress(5)
 
-	// Restore attachment blobs. The zip names them attachments/{old_uuid};
-	// look up the new attachment row through the id map. Must run post-commit
-	// because the lookup goes through the ent client, which uses a different
-	// connection than our tx.
-	blobProgress := func(done, total int) {
-		if total <= 0 {
-			return
-		}
-		setProgress(80 + int(float64(done)/float64(total)*15))
+	if err := s.restoreArchive(ctx, bucket, zr, readBudget, gid, userID, importID, mf); err != nil {
+		return err
 	}
-	if err := s.restoreAttachmentBlobs(ctx, zr, readBudget, idMap["attachments"], blobProgress); err != nil {
-		// The tx is already committed, so a partial blob restore leaves rows
-		// pointing at blobs that don't exist on disk and — because
-		// IsGroupReadyForImport rejects non-empty groups — blocks any retry.
-		// Successfully uploaded blobs are left on disk; on retry the same
-		// content hashes will write to the same paths.
-		s.undoImport(ctx, gid, kept)
-		return fmt.Errorf("restore attachments: %w", err)
-	}
-	setProgress(95)
 
-	// Notify the frontend that lots of things just appeared.
 	if s.bus != nil {
 		s.bus.Publish(eventbus.EventEntityMutation, eventbus.GroupMutationEvent{GID: gid})
 		s.bus.Publish(eventbus.EventTagMutation, eventbus.GroupMutationEvent{GID: gid})
@@ -987,91 +1003,217 @@ func (s *ExportService) runImport(ctx context.Context, gid, userID, importID uui
 	return nil
 }
 
-// undoImport takes a group back to its pre-import (empty) state after an import
-// failed with its rows already committed. History the group had before stays.
-// It ignores the job's cancellation, which may be why the import failed.
-func (s *ExportService) undoImport(ctx context.Context, gid uuid.UUID, kept []keptRow) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
-	defer cancel()
-
-	if err := wipeGroup(ctx, s.db.Sql(), s.dialect, gid); err != nil {
-		log.Err(err).Stringer("gid", gid).Msg("import job: blob restore failed and rollback wipe also failed; group left in partially imported state")
+func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket, zr *zip.Reader, readBudget *importReadBudget, gid, userID, importID uuid.UUID, mf Manifest) error {
+	if _, _, err := s.checkRestoreDestination(ctx, s.db.Sql(), gid, importID, mf, false); err != nil {
+		return err
 	}
-	if err := deleteKeptRows(ctx, s.db.Sql(), s.dialect, kept); err != nil {
-		log.Err(err).Stringer("gid", gid).Msg("import job: could not remove the rows merged by the failed import")
-	}
-}
-
-// restoreAttachmentBlobs iterates attachments/* in the zip and writes each
-// file to blob storage at the path recorded on the matching attachment row.
-// Filenames in the zip use the source-side attachment UUID; idMap translates
-// to the new UUID assigned during the row import. The optional onProgress
-// callback is invoked after each blob is written so the import row's
-// progress field stays current during what can be the slowest phase of a
-// restore.
-func (s *ExportService) restoreAttachmentBlobs(ctx context.Context, zr *zip.Reader, readBudget *importReadBudget, idMap map[string]string, onProgress func(done, total int)) error {
-	bucket, err := blob.OpenBucket(ctx, s.repos.Attachments.GetConnString())
+	plan, err := planAttachmentRestore(zr, readBudget, mf, gid)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = bucket.Close() }()
+	spool, err := os.MkdirTemp("", "homebox-import-tables-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(spool) }()
+	if err := spoolRestoreTables(ctx, spool, zr, readBudget, mf, len(plan.rows)); err != nil {
+		return err
+	}
 
-	// Pre-count blob entries so onProgress can report a meaningful ratio.
-	total := 0
-	for _, f := range zr.File {
-		if strings.HasPrefix(f.Name, attachmentsDir) && !f.FileInfo().IsDir() {
-			total++
+	release, err := s.stageAttachmentRestore(ctx, bucket, readBudget, plan.files)
+	if err != nil {
+		return err
+	}
+	defer release()
+
+	// The durable staged keys are ready. Hold the writer only for the
+	// destination checks, row replay and commit.
+	tx, err := s.db.Sql().BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin import tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := repo.LockAttachmentStorage(ctx, tx, s.dialect); err != nil {
+		return err
+	}
+
+	currency, garage, err := s.checkRestoreDestination(ctx, tx, gid, importID, mf, true)
+	if err != nil {
+		return err
+	}
+
+	ready, err := s.isGroupReadyForImport(ctx, tx, gid)
+	if err != nil {
+		return fmt.Errorf("recheck destination collection: %w", err)
+	}
+	if !ready {
+		return errors.New("import requires a collection with no user-created inventory or Garage history")
+	}
+	if err := wipeGroup(ctx, tx, s.dialect, gid); err != nil {
+		return fmt.Errorf("wipe before import: %w", err)
+	}
+
+	q := rebindPlaceholders("DELETE FROM garage_command_receipts WHERE group_id = ?", s.dialect)
+	if _, err := tx.ExecContext(ctx, q, gid.String()); err != nil {
+		return err
+	}
+
+	q = rebindPlaceholders("UPDATE groups SET currency = ?, garage_enabled = ?, garage_time_zone = ?, garage_effects_paused = ? WHERE id = ?", s.dialect)
+	if _, err := tx.ExecContext(ctx, q, currency, garage.Enabled, garage.TimeZone, true, gid.String()); err != nil {
+		return err
+	}
+	if err := s.replayImportRows(ctx, tx, spool, gid, userID, mf.SchemaVersion, plan.rows); err != nil {
+		return err
+	}
+	if err := checkRestoredReferences(ctx, tx, s.dialect); err != nil {
+		return err
+	}
+	// Completion and restored inventory must survive or roll back together.
+	q = rebindPlaceholders("UPDATE exports SET status = 'completed', progress = 100, updated_at = ? WHERE id = ? AND group_id = ? AND status = 'running'", s.dialect)
+	result, err := tx.ExecContext(ctx, q, time.Now().UTC(), importID.String(), gid.String())
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil || n != 1 {
+		return errors.Join(errors.New("restore job is no longer running"), err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit import: %w", err)
+	}
+	return nil
+}
+
+type sqlRowQuerier interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func (s *ExportService) checkRestoreDestination(ctx context.Context, db sqlRowQuerier, gid, importID uuid.UUID, mf Manifest, lockGroup bool) (string, repo.GarageSettings, error) {
+	var destinationCurrency string
+	q := rebindPlaceholders("SELECT currency FROM groups WHERE id = ?", s.dialect)
+	if lockGroup && s.dialect == config.DriverPostgres {
+		q += " FOR UPDATE"
+	}
+	if err := db.QueryRowContext(ctx, q, gid.String()).Scan(&destinationCurrency); err != nil {
+		return "", repo.GarageSettings{}, err
+	}
+	var confirmedCurrency string
+	q = rebindPlaceholders("SELECT confirmed_import_currency FROM exports WHERE id = ? AND group_id = ? AND kind = 'import' AND status = 'running'", s.dialect)
+	if err := db.QueryRowContext(ctx, q, importID.String(), gid.String()).Scan(&confirmedCurrency); err != nil {
+		return "", repo.GarageSettings{}, fmt.Errorf("recheck running restore job: %w", err)
+	}
+	currency, garage, err := restoreCollectionSettings(mf, destinationCurrency, confirmedCurrency)
+	if err != nil {
+		return "", repo.GarageSettings{}, err
+	}
+	if !strings.EqualFold(currency, destinationCurrency) {
+		if err := checkRestoreCurrencyHistory(ctx, db, s.dialect, gid, destinationCurrency); err != nil {
+			return "", repo.GarageSettings{}, err
 		}
 	}
-	done := 0
+	return currency, garage, nil
+}
 
-	for _, f := range zr.File {
-		if !strings.HasPrefix(f.Name, attachmentsDir) || f.FileInfo().IsDir() {
-			continue
+func checkRestoreCurrencyHistory(ctx context.Context, db sqlRowQuerier, dialect string, gid uuid.UUID, currency string) error {
+	q := rebindPlaceholders("SELECT EXISTS (SELECT 1 FROM value_snapshots WHERE group_id = ?)", dialect)
+	var hasHistory bool
+	if err := db.QueryRowContext(ctx, q, gid.String()).Scan(&hasHistory); err != nil {
+		return err
+	}
+	if hasHistory {
+		return fmt.Errorf("destination has valuation history in %s; restore into a collection without valuation history to change currency", strings.ToUpper(currency))
+	}
+	return nil
+}
+
+func validateImportManifest(zr *zip.Reader, mf Manifest) error {
+	if mf.SchemaVersion < 1 || mf.SchemaVersion > ExportSchemaVersion {
+		return fmt.Errorf("unsupported archive version %d (this server reads versions 1–%d)", mf.SchemaVersion, ExportSchemaVersion)
+	}
+	if mf.GroupID == uuid.Nil {
+		return errors.New("archive source collection is missing")
+	}
+	if mf.SchemaVersion >= 2 {
+		if mf.Garage == nil || strings.TrimSpace(mf.SourceCurrency) == "" {
+			return errors.New("archive is missing its collection settings or source currency")
 		}
-		oldIDStr := strings.TrimPrefix(f.Name, attachmentsDir)
-		newIDStr, ok := idMap[oldIDStr]
-		if !ok {
-			log.Warn().Str("name", f.Name).Msg("import: no attachment row matches blob, skipping")
-			continue
-		}
-		id, err := uuid.Parse(newIDStr)
-		if err != nil {
-			log.Warn().Str("name", f.Name).Msg("import: remapped attachment id is not a uuid")
-			continue
-		}
-		att, err := s.db.Attachment.Get(ctx, id)
-		if err != nil {
-			log.Warn().Err(err).Stringer("attachment_id", id).Msg("import: attachment row missing for blob")
-			continue
-		}
-		zf, err := readBudget.open(f, maxImportEntryBytes)
-		if err != nil {
+		if err := repo.ValidateGarageTimeZone(mf.Garage.TimeZone); err != nil {
 			return err
 		}
-		w, err := bucket.NewWriter(ctx, s.repos.Attachments.GetFullPath(att.Path), &blob.WriterOptions{
-			ContentType: att.MimeType,
-		})
-		if err != nil {
-			_ = zf.Close()
+		if err := validateArchiveLayout(zr, mf); err != nil {
 			return err
-		}
-		if _, err := io.Copy(w, zf); err != nil {
-			_ = w.Close()
-			_ = zf.Close()
-			return err
-		}
-		if err := w.Close(); err != nil {
-			_ = zf.Close()
-			return err
-		}
-		_ = zf.Close()
-		done++
-		if onProgress != nil {
-			onProgress(done, total)
 		}
 	}
 	return nil
+}
+
+func restoreCollectionSettings(mf Manifest, destination, confirmed string) (string, repo.GarageSettings, error) {
+	if mf.SchemaVersion == 1 {
+		if !strings.EqualFold(destination, confirmed) {
+			return "", repo.GarageSettings{}, fmt.Errorf("version 1 archives have no currency metadata; confirm destination currency %s", strings.ToUpper(destination))
+		}
+		return destination, repo.GarageSettings{TimeZone: "UTC"}, nil
+	}
+	if !strings.EqualFold(destination, mf.SourceCurrency) && !strings.EqualFold(confirmed, mf.SourceCurrency) {
+		return "", repo.GarageSettings{}, fmt.Errorf("archive currency %s differs from destination currency %s; confirm changing the empty collection to %s", mf.SourceCurrency, strings.ToUpper(destination), mf.SourceCurrency)
+	}
+	return strings.ToLower(mf.SourceCurrency), repo.GarageSettings{Enabled: mf.Garage.Enabled, TimeZone: mf.Garage.TimeZone}, nil
+}
+
+func validateArchiveLayout(zr *zip.Reader, mf Manifest) error {
+	files := make(map[string]bool, len(zr.File))
+	for _, f := range zr.File {
+		if files[f.Name] {
+			return fmt.Errorf("duplicate archive entry %q", f.Name)
+		}
+		files[f.Name] = true
+	}
+	if len(mf.Counts) != len(exportTables) {
+		return errors.New("archive has an unexpected table list")
+	}
+	for _, spec := range exportTables {
+		n, ok := mf.Counts[spec.name]
+		if !ok || n < 0 || !files[spec.name+".json"] {
+			return fmt.Errorf("archive is missing table %s or its row count", spec.name)
+		}
+	}
+	return nil
+}
+
+func checkRestoredReferences(ctx context.Context, tx *sql.Tx, dbDialect string) error {
+	if dbDialect == config.DriverPostgres {
+		_, err := tx.ExecContext(ctx, "SET CONSTRAINTS ALL IMMEDIATE")
+		return err
+	}
+	rows, err := tx.QueryContext(ctx, "PRAGMA foreign_key_check")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	if rows.Next() {
+		return errors.New("restored archive violates a foreign key")
+	}
+	return rows.Err()
+}
+
+func (s *ExportService) restoreBlob(ctx context.Context, bucket *blob.Bucket, budget *importReadBudget, f *zip.File, key, mimeType string) error {
+	zf, err := budget.open(f, maxImportEntryBytes)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = zf.Close() }()
+	writeCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	w, err := bucket.NewWriter(writeCtx, s.repos.Attachments.GetFullPath(key), &blob.WriterOptions{ContentType: mimeType})
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(w, zf); err != nil {
+		cancel()
+		_ = w.Close()
+		return err
+	}
+	return w.Close()
 }
 
 // deleteUpload removes the staged import zip from blob storage.
@@ -1291,7 +1433,7 @@ func boolColumns(ctx context.Context, db sqlQuerier, dialect, table string) (map
 	}
 
 	query := `SELECT name FROM pragma_table_info(?) WHERE lower(type) IN ('bool', 'boolean')`
-	if dialect == "postgres" {
+	if dialect == config.DriverPostgres {
 		query = `SELECT column_name FROM information_schema.columns
 			WHERE table_schema = current_schema() AND table_name = $1 AND data_type = 'boolean'`
 	}
@@ -1326,7 +1468,7 @@ func fkColumns(ctx context.Context, db sqlQuerier, dialect, table string) (map[s
 	}
 
 	query := `SELECT "from" FROM pragma_foreign_key_list(?)`
-	if dialect == "postgres" {
+	if dialect == config.DriverPostgres {
 		query = `SELECT kcu.column_name
 			FROM information_schema.table_constraints tc
 			JOIN information_schema.key_column_usage kcu
@@ -1420,27 +1562,21 @@ func valueToBool(v any) (bool, error) {
 	}
 }
 
-// keptRow is a row an import added to a table that wipeGroup leaves alone.
-type keptRow struct {
-	table, pkCol, id string
-}
-
 // insertImportRow inserts one archive row, skipping it when spec merges and the
-// group already has one with the same mergeKey value. It reports whether the
-// row was inserted.
-func insertImportRow(ctx context.Context, db sqlExecQuerier, dialect string, spec tableSpec, gid uuid.UUID, row map[string]any) (bool, error) {
+// group already has one with the same mergeKey value.
+func insertImportRow(ctx context.Context, db sqlExecQuerier, dialect string, spec tableSpec, gid uuid.UUID, row map[string]any) error {
 	if spec.mergeKey != "" {
 		exists, err := rowExists(ctx, db, dialect, spec, gid, row[spec.mergeKey])
 		if err != nil || exists {
-			return false, err
+			return err
 		}
 	}
 	if spec.beforeMerge != nil {
 		if err := spec.beforeMerge(ctx, db, dialect, gid, row); err != nil {
-			return false, err
+			return err
 		}
 	}
-	return true, insertRow(ctx, db, dialect, spec.name, row)
+	return insertRow(ctx, db, dialect, spec.name, row)
 }
 
 // demoteSecondAutomaticPoint makes an imported automatic history point a fixed
@@ -1463,19 +1599,6 @@ func demoteSecondAutomaticPoint(ctx context.Context, db sqlQuerier, dialect stri
 		row["automatic"] = false
 	}
 	return rows.Err()
-}
-
-// deleteKeptRows undoes the merged rows of an import that failed after commit.
-func deleteKeptRows(ctx context.Context, db sqlExecer, dialect string, rows []keptRow) error {
-	for _, r := range rows {
-		// Table and column names come from exportTables, never from the archive.
-		q := "DELETE FROM " + quoteIdent(dialect, r.table) +
-			" WHERE " + quoteIdent(dialect, r.pkCol) + " = " + placeholder(dialect, 1)
-		if _, err := db.ExecContext(ctx, q, r.id); err != nil {
-			return fmt.Errorf("delete from %s: %w", r.table, err)
-		}
-	}
-	return nil
 }
 
 // rowExists reports whether the group already has a row in spec's table with
@@ -1535,7 +1658,7 @@ func insertRow(ctx context.Context, db sqlExecer, dialect, table string, row map
 
 // placeholder returns the dialect-specific positional placeholder.
 func placeholder(dialect string, n int) string {
-	if dialect == "postgres" {
+	if dialect == config.DriverPostgres {
 		return fmt.Sprintf("$%d", n)
 	}
 	return "?"
@@ -1584,19 +1707,6 @@ func joinQuoted(dialect string, cols []string) string {
 		out[i] = quoteIdent(dialect, c)
 	}
 	return strings.Join(out, ", ")
-}
-
-// rewriteBlobPath swaps the leading "{srcGid}/" segment of an attachment's
-// blob key for "{dstGid}/". Anything else (including paths without that
-// prefix) is returned unchanged so we never mangle data that happens to
-// already point at the destination, or paths from a future scheme that
-// doesn't lead with the gid.
-func rewriteBlobPath(path string, srcGid, dstGid uuid.UUID) string {
-	prefix := srcGid.String() + "/"
-	if !strings.HasPrefix(path, prefix) {
-		return path
-	}
-	return dstGid.String() + "/" + strings.TrimPrefix(path, prefix)
 }
 
 // enforceZipEntryLimit parses the central directory without constructing a
@@ -1836,24 +1946,32 @@ func specFKCols(spec tableSpec) map[string]struct{} {
 	for c := range spec.deferCols {
 		out[c] = struct{}{}
 	}
+	for _, c := range spec.omitColumns {
+		out[c] = struct{}{}
+	}
 	return out
 }
 
-// replayImportRows reads each table file from the zip, regenerates every PK,
-// remaps group/user/FK columns, rewrites attachment blob paths from the source
-// gid prefix to the destination, and inserts the row into tx. Self-referential
-// and forward-circular FKs are stashed and patched in a second pass so the
-// first INSERT can succeed before the referenced row exists. Returns
-// idMap[table][oldID]=newID so the post-commit blob restore can resolve
-// attachment file names back to the just-inserted rows.
-func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zip.Reader, readBudget *importReadBudget, gid, userID, srcGroupID uuid.UUID) (map[string]map[string]string, []keptRow, error) {
-	idMap := make(map[string]map[string]string)
-	rememberID := func(table, oldID, newID string) {
-		if _, ok := idMap[table]; !ok {
-			idMap[table] = make(map[string]string)
-		}
-		idMap[table][oldID] = newID
+type archiveRowIDs map[string]map[string]string
+
+func (ids archiveRowIDs) remember(table, oldID, newID string) error {
+	if ids[table] == nil {
+		ids[table] = make(map[string]string)
 	}
+	if _, exists := ids[table][oldID]; exists {
+		return fmt.Errorf("duplicate %s archive ID %q", table, oldID)
+	}
+	ids[table][oldID] = newID
+	return nil
+}
+
+// replayImportRows reads each table file from the zip, regenerates every PK,
+// remaps group/user/FK columns and inserts the row into tx. Attachment paths
+// were already prepared when their bytes were staged. Self-referential
+// and forward-circular FKs are stashed and patched in a second pass so the
+// first INSERT can succeed before the referenced row exists.
+func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, version int, attachmentRows []map[string]any) error {
+	idMap := make(archiveRowIDs)
 
 	// remapFK substitutes an old FK value with its remapped new value. A
 	// value that is not in the id map is a hard error: every row an export
@@ -1885,17 +2003,17 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 		table, col, newID, oldFKValue, targetTable string
 	}
 	var deferred []deferredUpdate
-	var kept []keptRow
-	totalRows := 0
 
 	for _, spec := range exportTables {
+		if version < spec.firstVersion {
+			continue
+		}
 		var boolCols, dbFKCols, knownFKCols map[string]struct{}
 		initialized := false
-		_, err := forEachTableJSON(zr, readBudget, spec.name+".json", func(row map[string]any) error {
-			if totalRows >= maxImportRowsTotal {
-				return fmt.Errorf("import row count exceeds limit %d", maxImportRowsTotal)
+		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
+			if err := prepareArchiveRow(spec, version, row); err != nil {
+				return err
 			}
-			totalRows++
 			// Introspect lazily and once per non-empty table. The shape is fixed
 			// for the whole file even though rows are now decoded one at a time.
 			if !initialized {
@@ -1917,7 +2035,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
-			newID, err := remapImportRow(row, spec, gid, userID, srcGroupID, remapFK, rememberID)
+			newID, err := remapImportRow(row, spec, gid, userID, remapFK, idMap.remember)
 			if err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
@@ -1939,17 +2057,13 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 					row[col] = nil
 				}
 			}
-			inserted, err := insertImportRow(ctx, tx, s.dialect, spec, gid, row)
-			if err != nil {
+			if err := insertImportRow(ctx, tx, s.dialect, spec, gid, row); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
-			}
-			if inserted && spec.keepOnWipe {
-				kept = append(kept, keptRow{table: spec.name, pkCol: spec.pkCol, id: newID})
 			}
 			return nil
 		})
 		if err != nil {
-			return nil, nil, fmt.Errorf("read %s.json: %w", spec.name, err)
+			return fmt.Errorf("read %s.json: %w", spec.name, err)
 		}
 	}
 
@@ -1957,29 +2071,73 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, zr *zi
 	for _, d := range deferred {
 		newFK, err := remapFK(d.targetTable, d.oldFKValue)
 		if err != nil {
-			return nil, nil, fmt.Errorf("deferred update %s.%s: %w", d.table, d.col, err)
+			return fmt.Errorf("deferred update %s.%s: %w", d.table, d.col, err)
 		}
 		q := fmt.Sprintf("UPDATE %s SET %s = %s WHERE id = %s",
 			d.table, d.col, placeholder(s.dialect, 1), placeholder(s.dialect, 2))
 		if _, err := tx.ExecContext(ctx, q, newFK, d.newID); err != nil {
-			return nil, nil, fmt.Errorf("deferred update %s.%s: %w", d.table, d.col, err)
+			return fmt.Errorf("deferred update %s.%s: %w", d.table, d.col, err)
 		}
 	}
 
-	return idMap, kept, nil
+	return nil
+}
+
+func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
+	if version >= 2 && spec.omitFromExport {
+		return fmt.Errorf("archive contains local-only %s rows", spec.name)
+	}
+	for _, col := range spec.omitColumns {
+		delete(row, col)
+	}
+	switch spec.name {
+	case "garage_corrections":
+		row["historical"] = true
+	case "maintenance_entries":
+		normalizeArchiveDates(row, "date", "scheduled_date")
+	case entitiesTable:
+		normalizeArchiveDates(row, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date")
+	}
+	return nil
+}
+
+// Legacy archives may contain database timestamps written in the server's
+// local time. Convert date-only timestamps back to UTC before inserting them.
+// RFC3339 offsets have minute precision, but historical time zones can have
+// second-level offsets. Near midnight this can put a date on the wrong day.
+func normalizeArchiveDates(row map[string]any, columns ...string) {
+	for _, col := range columns {
+		raw, ok := row[col].(string)
+		if !ok {
+			continue
+		}
+		got, err := time.Parse(time.RFC3339Nano, raw)
+		if err != nil {
+			continue
+		}
+		_, offset := got.Zone()
+		utc := got.UTC()
+		midnight := utc.Truncate(24 * time.Hour)
+		if offset != 0 && utc.Sub(midnight) > 24*time.Hour-time.Minute {
+			utc = midnight.Add(24 * time.Hour)
+		}
+		if utc.Year() < 1 {
+			utc = time.Time{}
+		}
+		row[col] = utc.Format(time.RFC3339Nano)
+	}
 }
 
 // remapImportRow rewrites a single row in place: regenerates its PK, swaps
-// group/user/FK columns, and validates+rewrites attachment blob paths from
-// the source gid prefix to the destination gid. Returns the new PK (empty
+// group/user/FK columns. Returns the new PK (empty
 // for junction tables with no pkCol) so the caller can record deferred FK
 // updates against it.
 func remapImportRow(
 	row map[string]any,
 	spec tableSpec,
-	gid, userID, srcGroupID uuid.UUID,
+	gid, userID uuid.UUID,
 	remapFK func(target string, v any) (any, error),
-	rememberID func(table, oldID, newID string),
+	rememberID func(table, oldID, newID string) error,
 ) (string, error) {
 	var newID string
 	if spec.pkCol != "" {
@@ -1990,7 +2148,9 @@ func remapImportRow(
 			}
 			newID = uuid.NewString()
 			row[spec.pkCol] = newID
-			rememberID(spec.name, old, newID)
+			if err := rememberID(spec.name, old, newID); err != nil {
+				return "", err
+			}
 		}
 	}
 	for _, col := range spec.groupCols {
@@ -2012,22 +2172,6 @@ func remapImportRow(
 			row[col] = newV
 		}
 	}
-	// Attachment paths are "{group_id}/documents/{hash}"; rewrite the source
-	// gid prefix to the destination so the row points at where we will
-	// actually upload the blob and so cascade-cleanup on group delete sweeps
-	// it correctly.
-	//
-	// The zip is attacker-controlled (an admin imports a file they
-	// uploaded). Without validation, a crafted path like
-	// "{srcGid}/documents/../../etc/foo" would survive rewriteBlobPath
-	// (it only swaps the gid prefix) and reach the blob writer; the
-	// fileblob backend doesn't resolve ".." segments. Validate the
-	// source shape strictly, then re-validate the result.
-	if spec.name == "attachments" {
-		if err := rewriteAttachmentPath(row, srcGroupID, gid); err != nil {
-			return "", err
-		}
-	}
 	return newID, nil
 }
 
@@ -2039,29 +2183,38 @@ func normalizeImportUUID(v any) (string, error) {
 	return id.String(), nil
 }
 
-// rewriteAttachmentPath validates the attachment row's path column, swaps
-// the source gid prefix for the destination gid, and re-validates the
-// result. Mutates row in place.
-func rewriteAttachmentPath(row map[string]any, srcGroupID, dstGroupID uuid.UUID) error {
-	v, ok := row["path"]
-	if !ok {
-		return fmt.Errorf("attachment row missing path column")
+func remapArchiveAttachment(row map[string]any, source, destination uuid.UUID, newID string) error {
+	if newID == "" {
+		return errors.New("attachment missing ID")
 	}
-	str, ok := v.(string)
-	if !ok || str == "" {
-		return fmt.Errorf("attachment row has empty/non-string path")
+	raw, ok := row["path"].(string)
+	if !ok || raw == "" {
+		return errors.New("attachment row has empty/non-string path")
 	}
-	cleanPath := path.Clean(str)
-	srcPrefix := srcGroupID.String() + "/documents/"
-	if !strings.HasPrefix(cleanPath, srcPrefix) {
-		return fmt.Errorf("attachment path %q does not live under source group's documents prefix", str)
+	mimeType, _ := row["mime_type"].(string)
+	isExternal := repo.IsExternalAttachment(mimeType)
+	hasThumbnail := row["attachment_thumbnail"] != nil && row["attachment_thumbnail"] != ""
+	if row["type"] == "thumbnail" {
+		if isExternal || row["entity_attachments"] != nil {
+			return errors.New("thumbnail must be a local file belonging only to its original attachment")
+		}
+	} else if isExternal && hasThumbnail {
+		return errors.New("external attachment cannot have a thumbnail")
 	}
-	newPath := rewriteBlobPath(cleanPath, srcGroupID, dstGroupID)
-	dstPrefix := dstGroupID.String() + "/documents/"
-	if !strings.HasPrefix(newPath, dstPrefix) {
-		return fmt.Errorf("rewritten attachment path %q escapes destination group's documents prefix", newPath)
+	if isExternal {
+		u, ok := repo.ParseExternalAttachmentURL(raw)
+		if !ok {
+			return errors.New("external attachment must be a valid absolute HTTP(S) URL")
+		}
+		row["path"] = u.String()
+		row["mime_type"] = repo.MimeTypeLinkURL
+		return nil
 	}
-	row["path"] = newPath
+	if _, err := repo.LocalAttachmentPath(source, raw, mimeType); err != nil {
+		return fmt.Errorf("attachment path does not live under source group's documents prefix: %w", err)
+	}
+	// Restore every file to a fresh immutable key in the destination.
+	row["path"] = destination.String() + "/documents/restore-" + newID
 	return nil
 }
 

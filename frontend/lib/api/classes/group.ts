@@ -80,7 +80,7 @@ export class GroupApi extends BaseAPI {
   /**
    * Update group name and currency.
    */
-  update(data: GroupUpdate, groupId?: string) {
+  update(data: GroupUpdate, groupId?: string, signal?: AbortSignal) {
     const headers = groupId
       ? {
           "X-Tenant": groupId,
@@ -90,21 +90,23 @@ export class GroupApi extends BaseAPI {
       url: route(`/groups`),
       headers,
       body: data,
+      signal,
     });
   }
 
   /**
    * Get a group by ID, if no ID is provided, get the current group.
    */
-  get(groupId?: string) {
+  get(groupId?: string, live = false, signal?: AbortSignal) {
     const headers = groupId
       ? {
           "X-Tenant": groupId,
         }
       : undefined;
     return this.http.get<Group>({
-      url: route(`/groups`),
+      url: route("/groups", live ? { live: 1 } : {}),
       headers,
+      signal,
     });
   }
 

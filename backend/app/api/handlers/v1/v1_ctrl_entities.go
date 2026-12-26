@@ -337,8 +337,10 @@ func (ctrl *V1Controller) HandleEntityGet() errchain.HandlerFunc {
 //	@Summary	Delete Entity
 //	@Tags		Entities
 //	@Produce	json
-//	@Param		id	path	string	true	"Entity ID"
+//	@Param		id						path	string	true	"Entity ID"
+//	@Param		confirmGarageHistory	query	bool	false	"Confirm permanent deletion of Garage history"
 //	@Success	204
+//	@Failure	409	{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id} [DELETE]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
@@ -349,7 +351,11 @@ func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
 
 		auth := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("group.id", auth.GID.String()))
-		err := ctrl.repo.Entities.DeleteByGroup(auth, auth.GID, ID)
+		confirmed := r.URL.Query().Get("confirmGarageHistory") == "true"
+		err := ctrl.repo.Entities.DeleteWithGarageConfirmation(auth, auth.GID, ID, confirmed)
+		if conflict := inventoryConflict(err); conflict != nil {
+			err = conflict
+		}
 		if err != nil {
 			recordCtrlSpanError(span, err)
 		}
@@ -357,6 +363,26 @@ func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
 	}
 
 	return adapters.CommandID("id", fn, http.StatusNoContent)
+}
+
+// HandleEntityDeletionPreview godoc
+//
+//	@Summary	Preview dependent history before removing an entity
+//	@Tags		Entities
+//	@Produce	json
+//	@Param		id	path		string	true	"Entity ID"
+//	@Success	200	{object}	repo.EntityDeletionPreview
+//	@Router		/v1/entities/{id}/deletion-preview [GET]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEntityDeletionPreview() errchain.HandlerFunc {
+	handle := adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.EntityDeletionPreview, error) {
+		auth := services.NewContext(r.Context())
+		return ctrl.repo.Entities.DeletionPreview(auth, auth.GID, id)
+	}, http.StatusOK)
+	return func(w http.ResponseWriter, r *http.Request) error {
+		w.Header().Set("Cache-Control", "private, no-store")
+		return handle(w, r)
+	}
 }
 
 // HandleEntityUpdate godoc
@@ -367,6 +393,7 @@ func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
 //	@Param		id		path		string				true	"Entity ID"
 //	@Param		payload	body		repo.EntityUpdate	true	"Entity Data"
 //	@Success	200		{object}	repo.EntityOut
+//	@Failure	409		{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id} [PUT]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityUpdate() errchain.HandlerFunc {
@@ -389,6 +416,9 @@ func (ctrl *V1Controller) HandleEntityUpdate() errchain.HandlerFunc {
 		body.ID = ID
 		out, err := ctrl.repo.Entities.UpdateByGroup(auth, auth.GID, body)
 		if err != nil {
+			if conflict := inventoryConflict(err); conflict != nil {
+				return repo.EntityOut{}, conflict
+			}
 			recordCtrlSpanError(span, err)
 		}
 		return out, err
@@ -405,6 +435,7 @@ func (ctrl *V1Controller) HandleEntityUpdate() errchain.HandlerFunc {
 //	@Param		id		path		string				true	"Entity ID"
 //	@Param		payload	body		repo.EntityPatch	true	"Entity Data"
 //	@Success	200		{object}	repo.EntityOut
+//	@Failure	409		{object}	validate.ErrorResponse
 //	@Router		/v1/entities/{id} [Patch]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityPatch() errchain.HandlerFunc {
@@ -426,6 +457,9 @@ func (ctrl *V1Controller) HandleEntityPatch() errchain.HandlerFunc {
 		body.ID = ID
 		err := ctrl.repo.Entities.Patch(auth, auth.GID, ID, body)
 		if err != nil {
+			if conflict := inventoryConflict(err); conflict != nil {
+				return repo.EntityOut{}, conflict
+			}
 			recordCtrlSpanError(span, err)
 			return repo.EntityOut{}, err
 		}
@@ -542,6 +576,7 @@ func (ctrl *V1Controller) HandleGetAllCustomFieldValues() errchain.HandlerFunc {
 //	@Produce	json
 //	@Success	204
 //	@Param		csv	formData	file	true	"CSV file to upload"
+//	@Failure	409	{object}	validate.ErrorResponse
 //	@Router		/v1/entities/import [Post]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntitiesImport() errchain.HandlerFunc {
@@ -577,6 +612,9 @@ func (ctrl *V1Controller) HandleEntitiesImport() errchain.HandlerFunc {
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to import entities")
+			if conflict := inventoryConflict(err); conflict != nil {
+				return conflict
+			}
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 		span.SetAttributes(attribute.Int("rows.imported.count", count))

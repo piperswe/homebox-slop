@@ -1,0 +1,155 @@
+import { expect, test, type Page, type Request } from "@playwright/test";
+import { setSessionCookies } from "./session";
+
+test.use({ serviceWorkers: "block" });
+
+async function registerOwner(page: Page) {
+  const email = `garage-${crypto.randomUUID()}@example.com`;
+  const password = "Garage fixture password";
+  await expect(async () => {
+    const registered = await page.request.post("/api/v1/users/register", {
+      data: { name: "Garage Owner", email, password },
+    });
+    expect(registered.status()).toBe(204);
+  }).toPass({ intervals: [5_000], timeout: 60_000 });
+
+  const login = await page.request.post("/api/v1/users/login", { data: { username: email, password } });
+  expect(login.ok()).toBeTruthy();
+  await setSessionCookies(page, await login.json());
+}
+
+async function addCollection(page: Page, name: string) {
+  const response = await page.request.post("/api/v1/groups", { data: { name } });
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()) as { id: string };
+}
+
+async function switchPreferredCollection(page: Page, id: string) {
+  await page.evaluate(collectionId => {
+    const key = "homebox/preferences/location";
+    const oldValue = localStorage.getItem(key);
+    const next = JSON.stringify({ ...JSON.parse(oldValue ?? "{}"), collectionId });
+    localStorage.setItem(key, next);
+    window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: next, storageArea: localStorage }));
+  }, id);
+}
+
+test("collection owners can opt into Garage and preserve settings across reloads", async ({ page }) => {
+  test.setTimeout(90_000);
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+
+  const enabled = page.getByRole("checkbox", { name: "Enable Garage for this collection" });
+  const paused = page.getByRole("checkbox", { name: "Pause Garage reminders" });
+  const zone = page.getByPlaceholder("America/Chicago");
+  await expect(enabled).not.toBeChecked();
+  await expect(paused).toBeChecked();
+  await enabled.check();
+  await zone.fill("America/Chicago");
+
+  const saved = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect((await saved).ok()).toBeTruthy();
+  await page.reload();
+  await expect(enabled).toBeChecked();
+  await expect(paused).toBeChecked();
+  await expect(zone).toHaveValue("America/Chicago");
+});
+
+test("changing collections invalidates an open restore confirmation", async ({ page }) => {
+  test.setTimeout(90_000);
+  await registerOwner(page);
+  const destination = await addCollection(page, "Second restore collection");
+
+  const imports: string[] = [];
+  await page.route("**/api/v1/group/import", async route => {
+    imports.push((await route.request().headerValue("X-Tenant")) ?? "");
+    await route.fulfill({ status: 202 });
+  });
+  const initial = page.waitForResponse(r => r.url().endsWith("/api/v1/group/exports") && r.ok());
+  await page.goto("/collection/tools");
+  expect(await (await initial).request().headerValue("X-Tenant")).not.toBe(destination.id);
+  const currency = page.getByRole("textbox", { name: /confirm restore currency/i });
+  const chooseArchive = async () => {
+    await currency.fill("USD");
+    await expect(currency).toHaveValue("USD");
+    const picking = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Upload & Restore" }).click();
+    await (
+      await picking
+    ).setFiles({ name: "fixture.zip", mimeType: "application/zip", buffer: Buffer.from("fixture") });
+    await expect(page.getByText(/Restore using USD/)).toBeVisible();
+  };
+  const confirmRestore = page.getByRole("alertdialog").getByRole("button", { name: "Confirm" });
+
+  await chooseArchive();
+  const switched = page.waitForRequest(
+    async r => r.url().endsWith("/api/v1/group/exports") && (await r.headerValue("X-Tenant")) === destination.id
+  );
+  await switchPreferredCollection(page, destination.id);
+  await switched;
+  await confirmRestore.click();
+  await expect(currency).toHaveValue("");
+
+  await chooseArchive();
+  const sent = page.waitForResponse(r => r.url().endsWith("/api/v1/group/import"));
+  await confirmRestore.click();
+  expect((await sent).status()).toBe(202);
+  expect(imports).toEqual([destination.id]);
+});
+
+test("changing collections discards the old settings save response", async ({ page }) => {
+  test.setTimeout(90_000);
+  await registerOwner(page);
+  const destination = await addCollection(page, "Second settings collection");
+  const initial = page.waitForResponse(
+    async r =>
+      r.url().endsWith("/api/v1/groups") &&
+      r.request().method() === "GET" &&
+      r.ok() &&
+      Boolean(await r.request().headerValue("X-Tenant"))
+  );
+  await page.goto("/collection/settings");
+  const former = await (await initial).request().headerValue("X-Tenant");
+  expect(former).toBeTruthy();
+  expect(former).not.toBe(destination.id);
+
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => (finish = resolve));
+  await page.route("**/api/v1/groups", async route => {
+    if (route.request().method() !== "PUT") {
+      await route.continue();
+      return;
+    }
+    await pending;
+    // The browser may have already canceled the request when the selection changed.
+    await route.fulfill({ json: { id: former, name: "Late save", currency: "EUR" } }).catch(() => {});
+  });
+
+  const enabled = page.getByRole("checkbox", { name: "Enable Garage for this collection" });
+  await enabled.check();
+  const isSave = (r: Request) => r.url().endsWith("/api/v1/groups") && r.method() === "PUT";
+  const save = page.waitForRequest(isSave);
+  const canceled = page.waitForEvent("requestfailed", { predicate: isSave });
+  await page.getByRole("button", { name: "Update Group" }).click();
+  expect(await (await save).headerValue("X-Tenant")).toBe(former);
+
+  try {
+    const switched = page.waitForResponse(
+      async r =>
+        r.url().endsWith("/api/v1/groups") &&
+        r.request().method() === "GET" &&
+        r.ok() &&
+        (await r.request().headerValue("X-Tenant")) === destination.id
+    );
+    await switchPreferredCollection(page, destination.id);
+    await switched;
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Second settings collection");
+  } finally {
+    finish();
+  }
+  // WebKit reports cancellation while Chromium and Firefox report an abort.
+  expect((await canceled).failure()?.errorText).toMatch(/aborted|cancelled/i);
+  await expect(enabled).not.toBeChecked();
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Second settings collection");
+});

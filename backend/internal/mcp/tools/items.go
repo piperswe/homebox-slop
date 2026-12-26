@@ -1,9 +1,7 @@
 package tools
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"math"
@@ -11,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
@@ -275,7 +272,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err := claimIfUpdatedAt(ctx, env, sc.GID, id, args, existing.UpdatedAt); err != nil {
 					return nil, err
 				}
-				upd, err := entityUpdateFrom(existing)
+				upd, err := existing.AsUpdate()
 				if err != nil {
 					return nil, err
 				}
@@ -325,7 +322,9 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 			Write:       true,
 			Annotations: &ToolAnnotations{Destructive: true},
 			InputSchema: schemaObj(map[string]any{
-				"id": propSafeID("Entity UUID"),
+				"id":                   propSafeID("Entity UUID"),
+				keyDryRun:              propBool("Preview dependent history without deleting"),
+				"confirmGarageHistory": propBool("Confirm permanent deletion after reviewing the Garage history"),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -336,7 +335,11 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err != nil {
 					return nil, err
 				}
-				if err := env.Repos.Entities.DeleteByGroup(ctx, sc.GID, id); err != nil {
+				if dryRun, _ := getBool(args, keyDryRun); dryRun {
+					return env.Repos.Entities.DeletionPreview(ctx, sc.GID, id)
+				}
+				confirmed, _ := getBool(args, "confirmGarageHistory")
+				if err := env.Repos.Entities.DeleteWithGarageConfirmation(ctx, sc.GID, id, confirmed); err != nil {
 					return nil, err
 				}
 				return map[string]any{resDeleted: true, "id": id.String()}, nil
@@ -557,6 +560,14 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err != nil {
 					return nil, err
 				}
+				hasHistory, err := env.Repos.Entities.HasGarageHistory(ctx, sc.GID, id)
+				if err != nil {
+					return nil, err
+				}
+				if hasHistory {
+					return nil, repo.ErrGarageIdentity
+				}
+
 				if err := checkIfUpdatedAt(args, existing.UpdatedAt); err != nil {
 					return nil, err
 				}
@@ -645,7 +656,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				copyMaint, _ := getBool(args, "copyMaintenance")
 
 				// Pre-validate update payloads before creating the duplicate.
-				srcUpd, err := entityUpdateFrom(existing)
+				srcUpd, err := existing.AsUpdate()
 				if err != nil {
 					return nil, err
 				}
@@ -665,7 +676,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err != nil {
 					return nil, err
 				}
-				newUpd, err := entityUpdateFrom(created)
+				newUpd, err := created.AsUpdate()
 				if err != nil {
 					_ = env.Repos.Entities.DeleteByGroup(ctx, sc.GID, created.ID)
 					return nil, err
@@ -777,228 +788,26 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					moveChildren = b
 				}
 
-				src, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, sourceID)
-				if err != nil {
-					return nil, err
-				}
-				tgt, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, targetID)
-				if err != nil {
-					return nil, err
-				}
-				if moveChildren || disposition == "delete" {
-					allEnts, aErr := env.Repos.Entities.GetAll(ctx, sc.GID)
-					if aErr != nil {
-						return nil, aErr
-					}
-					byID := indexEntities(allEnts)
-					if isUnder(byID, tgt, sourceID) {
-						return nil, NewStructuredError(errCodeValidation, "cannot merge source into one of its own descendant items")
-					}
-				}
-				nextQty := tgt.Quantity
-				if combineQty {
-					nextQty += src.Quantity
-				}
 				combineValues := combineQty && disposition != "keep"
 				if b, ok := getBool(args, "combineValues"); ok {
 					combineValues = b
 				}
-				round2 := func(v float64) float64 {
-					return math.Round(v*100) / 100
-				}
-				nextPurchase := tgt.PurchasePrice
-				nextSold := tgt.SoldPrice
-				nextEMV := tgt.EstimatedMarketValue
-				if combineValues {
-					nextPurchase = round2(tgt.PurchasePrice + src.PurchasePrice)
-					nextSold = round2(tgt.SoldPrice + src.SoldPrice)
-					if tgt.EstimatedMarketValue != nil || src.EstimatedMarketValue != nil {
-						var sum float64
-						if tgt.EstimatedMarketValue != nil {
-							sum += *tgt.EstimatedMarketValue
-						}
-						if src.EstimatedMarketValue != nil {
-							sum += *src.EstimatedMarketValue
-						}
-						sum = round2(sum)
-						nextEMV = &sum
-					}
+				merge, err := env.Repos.Entities.Merge(ctx, sc.GID, repo.EntityMerge{
+					SourceID: sourceID, TargetID: targetID,
+					DryRun: dryRun, CombineQuantity: combineQty, CombineValues: combineValues,
+					AttachmentMode: attMode, FieldMode: fieldMode, MoveChildren: moveChildren,
+					SourceDisposition: disposition, MaxAttachmentBytes: env.maxUploadBytes(),
+				})
+				if err != nil {
+					return nil, err
 				}
 				if dryRun {
-					return map[string]any{
-						keyDryRun:              true,
-						"sourceId":             sourceID.String(),
-						"targetId":             targetID.String(),
-						"newTargetQuantity":    nextQty,
-						"combineValues":        combineValues,
-						"newTargetPurchase":    nextPurchase,
-						"newTargetMarketValue": nextEMV,
-						"newTargetSoldPrice":   nextSold,
-						"attachmentMode":       attMode,
-						"mergeCustomFields":    fieldMode,
-						"moveChildren":         moveChildren,
-						"sourceDisposition":    disposition,
-						"sourceAttachments":    len(src.Attachments),
-						"sourceFields":         len(src.Fields),
-					}, nil
+					return merge.Preview, nil
 				}
-
-				// Handle attachment copies FIRST so a missing/oversized blob
-				// fails before target quantity or monetary totals are modified.
-				// Track source attachments to delete for attachmentMode="move"
-				// and delete them only after target update succeeds.
-				copiedAtts := 0
-				var movedSrcAttIDs []uuid.UUID
-				if attMode == "copy" || attMode == "move" {
-					for _, a := range src.Attachments {
-						if a.Type == attachment.TypeThumbnail.String() {
-							continue
-						}
-						attType, err := parseAttachmentType(a.Type)
-						if err != nil {
-							return nil, fmt.Errorf("merge attachment %s: %w", a.ID, err)
-						}
-						if isExternalAttachmentMIME(a.MimeType) {
-							existingLink, lErr := env.Repos.Attachments.FindByEntityAndPath(ctx, sc.GID, targetID, a.Path)
-							if lErr != nil {
-								return nil, fmt.Errorf("check existing external link %s: %w", a.ID, lErr)
-							}
-							if existingLink == nil {
-								if _, cErr := env.Repos.Attachments.CreateExternalLink(ctx, targetID, a.Path, a.Title, a.MimeType, attType); cErr != nil {
-									return nil, fmt.Errorf("copy external link %s to target: %w", a.ID, cErr)
-								}
-								copiedAtts++
-							}
-							if attMode == "move" {
-								movedSrcAttIDs = append(movedSrcAttIDs, a.ID)
-							}
-							continue
-						}
-						data, rErr := readAttachmentBlob(ctx, env, a.Path, env.maxUploadBytes())
-						if rErr != nil {
-							return nil, fmt.Errorf("read attachment %s for merge: %w", a.ID, rErr)
-						}
-						relPath, _ := env.Repos.Attachments.ComputeContentPath(sc.GID, data)
-						existingAtt, fErr := env.Repos.Attachments.FindByEntityAndPath(ctx, sc.GID, targetID, relPath)
-						if fErr != nil {
-							return nil, fmt.Errorf("check existing attachment %s on target: %w", a.ID, fErr)
-						}
-						if existingAtt == nil {
-							if _, cErr := env.Repos.Attachments.Create(ctx, targetID, repo.ItemCreateAttachment{
-								Title:   a.Title,
-								Content: bytes.NewReader(data),
-							}, attType, false); cErr != nil {
-								return nil, fmt.Errorf("copy attachment %s to target: %w", a.ID, cErr)
-							}
-							copiedAtts++
-						}
-						if attMode == "move" {
-							movedSrcAttIDs = append(movedSrcAttIDs, a.ID)
-						}
-					}
-				}
-
-				// Merge tags (union), quantities, values, and custom fields onto target.
-				origTgtUpd, err := entityUpdateFrom(tgt)
-				if err != nil {
-					return nil, err
-				}
-				tgtUpd, err := entityUpdateFrom(tgt)
-				if err != nil {
-					return nil, err
-				}
-				tgtUpd.Quantity = nextQty
-				tgtUpd.PurchasePrice = nextPurchase
-				tgtUpd.SoldPrice = nextSold
-				tgtUpd.EstimatedMarketValue = nextEMV
-				tagIDs := make([]uuid.UUID, 0, len(src.Tags))
-				for _, t := range src.Tags {
-					tagIDs = append(tagIDs, t.ID)
-				}
-				tgtUpd.TagIDs = applyTagDelta(tgt.Tags, tagIDs, nil)
-
-				if fieldMode != "skip" && len(src.Fields) > 0 {
-					byName := map[string]int{}
-					for i, f := range tgtUpd.Fields {
-						byName[strings.ToLower(f.Name)] = i
-					}
-					for _, sf := range src.Fields {
-						k := strings.ToLower(sf.Name)
-						if idx, exists := byName[k]; exists {
-							if fieldMode == "prefer_source" {
-								cp := sf
-								cp.ID = tgtUpd.Fields[idx].ID
-								tgtUpd.Fields[idx] = cp
-							}
-						} else {
-							cp := sf
-							cp.ID = uuid.Nil
-							tgtUpd.Fields = append(tgtUpd.Fields, cp)
-						}
-					}
-				}
-				updatedTgt, err := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, tgtUpd)
-				if err != nil {
-					return nil, err
-				}
-
-				// Delete moved source attachments only after target update succeeded.
-				for _, srcAttID := range movedSrcAttIDs {
-					if dErr := env.Services.Entities.AttachmentDelete(ctx, sc.GID, srcAttID); dErr != nil {
-						_, _ = env.Repos.Entities.UpdateByGroup(ctx, sc.GID, origTgtUpd)
-						return nil, fmt.Errorf("delete moved attachment %s from source: %w", srcAttID, dErr)
-					}
-				}
-				if len(movedSrcAttIDs) > 0 && disposition == "keep" {
-					_ = env.Repos.Entities.TouchUpdatedAt(ctx, sc.GID, sourceID)
-				}
-
-				// Reparent direct children if requested.
-				movedChildren := 0
-				if moveChildren {
-					all, aErr := env.Repos.Entities.GetAll(ctx, sc.GID)
-					if aErr != nil {
-						_, _ = env.Repos.Entities.UpdateByGroup(ctx, sc.GID, origTgtUpd)
-						return nil, fmt.Errorf("load children for merge: %w", aErr)
-					}
-					for _, ch := range all {
-						if ch.Parent != nil && ch.Parent.ID == sourceID {
-							chUpd, uErr := entityUpdateFrom(ch)
-							if uErr != nil {
-								_, _ = env.Repos.Entities.UpdateByGroup(ctx, sc.GID, origTgtUpd)
-								return nil, fmt.Errorf("prepare child %s move: %w", ch.ID, uErr)
-							}
-							chUpd.ParentID = targetID
-							if _, sErr := env.Repos.Entities.UpdateByGroup(ctx, sc.GID, chUpd); sErr != nil {
-								_, _ = env.Repos.Entities.UpdateByGroup(ctx, sc.GID, origTgtUpd)
-								return nil, fmt.Errorf("move child %s to target: %w", ch.ID, sErr)
-							}
-							movedChildren++
-						}
-					}
-				}
-
-				switch disposition {
-				case "archive":
-					srcUpd, uErr := entityUpdateFrom(src)
-					if uErr == nil {
-						srcUpd.Archived = true
-						_, _ = env.Repos.Entities.UpdateByGroup(ctx, sc.GID, srcUpd)
-					}
-				case "delete":
-					if err := env.Repos.Entities.DeleteByGroup(ctx, sc.GID, sourceID); err != nil {
-						_, _ = env.Repos.Entities.UpdateByGroup(ctx, sc.GID, origTgtUpd)
-						return nil, err
-					}
-				}
-
 				return map[string]any{
-					keyDryRun:           false,
-					"target":            updatedTgt,
-					"sourceId":          sourceID.String(),
-					"sourceDisposition": disposition,
-					"copiedAttachments": copiedAtts,
-					"movedChildren":     movedChildren,
+					keyDryRun: false, "target": merge.Target, "sourceId": sourceID.String(),
+					"sourceDisposition": disposition, "copiedAttachments": merge.CopiedAttachments,
+					"movedChildren": merge.MovedChildren,
 				}, nil
 			},
 		},
@@ -1063,7 +872,7 @@ func createItemWithFullArgs(sc services.Context, env *Env, args map[string]any) 
 	if !needsUpdate {
 		return created, nil
 	}
-	upd, err := entityUpdateFrom(created)
+	upd, err := created.AsUpdate()
 	if err != nil {
 		_ = env.Repos.Entities.DeleteByGroup(sc.Context, sc.GID, created.ID)
 		return repo.EntityOut{}, err
@@ -1078,32 +887,6 @@ func createItemWithFullArgs(sc services.Context, env *Env, args map[string]any) 
 		return repo.EntityOut{}, err
 	}
 	return updated, nil
-}
-
-// entityUpdateFrom round-trips an entity into an update that changes nothing, so
-// that omitted tool arguments keep their current values.
-func entityUpdateFrom(existing repo.EntityOut) (repo.EntityUpdate, error) {
-	var upd repo.EntityUpdate
-	raw, err := json.Marshal(existing)
-	if err != nil {
-		return upd, fmt.Errorf("encode current entity: %w", err)
-	}
-	// LocationID round-trips here as the explicit override only. The resolved
-	// Location must not be copied in: that would pin an inherited location.
-	if err := json.Unmarshal(raw, &upd); err != nil {
-		return upd, fmt.Errorf("decode current entity: %w", err)
-	}
-	if existing.Parent != nil {
-		upd.ParentID = existing.Parent.ID
-	}
-	if existing.EntityType != nil {
-		upd.EntityTypeID = existing.EntityType.ID
-	}
-	upd.TagIDs = make([]uuid.UUID, 0, len(existing.Tags))
-	for _, t := range existing.Tags {
-		upd.TagIDs = append(upd.TagIDs, t.ID)
-	}
-	return upd, nil
 }
 
 // applyItemUpdate overlays the supplied arguments on upd.

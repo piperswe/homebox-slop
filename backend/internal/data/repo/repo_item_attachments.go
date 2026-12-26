@@ -3,7 +3,6 @@ package repo
 import (
 	"bytes"
 	"context"
-	"crypto/md5"
 	"errors"
 	"fmt"
 	"image"
@@ -32,7 +31,6 @@ import (
 	"github.com/zeebo/blake3"
 	"go.opentelemetry.io/otel"
 
-	entsql "entgo.io/ent/dialect/sql"
 	"golang.org/x/image/draw"
 
 	"gocloud.dev/blob"
@@ -89,10 +87,6 @@ type (
 
 const MimeTypeLinkURL = "link/url"
 
-var externalLinkMimeTypes = []string{
-	MimeTypeLinkURL,
-}
-
 func MimeTypeForSourceType(sourceType string) (string, bool) {
 	switch sourceType {
 	case "link":
@@ -102,13 +96,12 @@ func MimeTypeForSourceType(sourceType string) (string, bool) {
 	}
 }
 
+// IsExternalAttachment identifies records whose path is an external reference.
+func IsExternalAttachment(mimeType string) bool { return isExternalLink(mimeType) }
+
 func isExternalLink(mimeType string) bool {
-	for _, m := range externalLinkMimeTypes {
-		if m == mimeType {
-			return true
-		}
-	}
-	return false
+	mediaType, _, _ := strings.Cut(mimeType, ";")
+	return strings.EqualFold(strings.TrimSpace(mediaType), MimeTypeLinkURL)
 }
 
 func ToItemAttachment(attachment *ent.Attachment) ItemAttachment {
@@ -276,7 +269,7 @@ func (r *AttachmentRepo) GetFullPath(relativePath string) string {
 }
 
 // ComputeContentPath computes the exact content-addressed relative blob path
-// and hex blake3 key used by UploadFile for deduplication checks.
+// and hex blake3 key used for upload deduplication.
 func (r *AttachmentRepo) ComputeContentPath(gid uuid.UUID, content []byte) (string, string) {
 	hashOut := make([]byte, 32)
 	blake3.DeriveKey(gid.String(), content, hashOut)
@@ -393,130 +386,135 @@ func (r *AttachmentRepo) GetConnString() string {
 }
 
 func (r *AttachmentRepo) Create(ctx context.Context, itemID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool) (*ent.Attachment, error) {
-	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.Create")
+	return r.writeAttachment(ctx, uuid.Nil, itemID, uuid.Nil, doc, typ, primary)
+}
+
+// Replace switches the file and attachment row together. A restrictive
+// document FK rejects removal of the original before any upload takes place.
+func (r *AttachmentRepo) Replace(ctx context.Context, gid, itemID, oldID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool) (*ent.Attachment, error) {
+	return r.writeAttachment(ctx, gid, itemID, oldID, doc, typ, primary)
+}
+
+func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID uuid.UUID, doc ItemCreateAttachment, typ attachment.Type, primary bool) (*ent.Attachment, error) {
+	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.writeAttachment")
 	defer span.End()
 
-	tx, err := r.db.Tx(ctx)
+	initialGroup, err := r.db.Entity.Query().Where(entity.ID(itemID)).QueryGroup().Only(ctx)
 	if err != nil {
 		return nil, err
 	}
+	if oldID != uuid.Nil {
+		if initialGroup.ID != gid {
+			return nil, errors.New("replacement item belongs to a different collection")
+		}
+		if err := r.checkReplacementRemovable(ctx, gid, itemID, oldID); err != nil {
+			return nil, err
+		}
+	}
 
-	// If there is an error during file creation rollback the database
+	staged, err := r.stageAttachment(ctx, initialGroup.ID, doc.Content)
+	if err != nil {
+		return nil, err
+	}
 	defer func() {
-		if v := recover(); v != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return
-			}
+		if staged.token != uuid.Nil {
+			r.abandonStagedAttachment(ctx, staged)
 		}
 	}()
 
-	// Gives up without losing why: returning the rollback's result would report success,
-	// and the caller would believe the file was kept.
-	abort := func(cause error) (*ent.Attachment, error) {
-		if err := tx.Rollback(); err != nil {
-			log.Err(err).Msg("failed to roll back attachment creation")
-		}
-		return nil, cause
-	}
-
-	bldrId := uuid.New()
-
-	bldr := tx.Attachment.Create().
-		SetID(bldrId).
-		SetCreatedAt(time.Now()).
-		SetUpdatedAt(time.Now()).
-		SetType(typ).
-		SetEntityID(itemID).
-		SetTitle(doc.Title)
-
-	if typ == attachment.TypePhoto && primary {
-		bldr = bldr.SetPrimary(true)
-		err := tx.Attachment.Update().
-			Where(
-				attachment.HasEntityWith(entity.ID(itemID)),
-				attachment.IDNEQ(bldrId),
-			).
-			SetPrimary(false).
-			Exec(ctx)
-		if err != nil {
-			log.Err(err).Msg("failed to remove primary from other attachments")
-			return abort(err)
-		}
-	} else if typ == attachment.TypePhoto {
-		// Autoset primary to true if this is the first attachment
-		// that is of type photo
-		cnt, err := tx.Attachment.Query().
-			Where(
-				attachment.HasEntityWith(entity.ID(itemID)),
-				attachment.TypeEQ(typ),
-			).
-			Count(ctx)
-		if err != nil {
-			log.Err(err).Msg("failed to count attachments")
-			return abort(err)
-		}
-
-		if cnt == 0 {
-			bldr = bldr.SetPrimary(true)
-		}
-	}
-
-	// Get the group ID for the item the attachment is being created for
-	itemGroup, err := tx.Entity.Query().QueryGroup().Where(group.HasEntitiesWith(entity.ID(itemID))).First(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
-		log.Err(err).Msg("failed to get item group")
-		return abort(err)
+		return nil, err
 	}
-
-	// Upload the file to the storage bucket
-	uploadResult, err := r.UploadFile(ctx, itemGroup, doc)
+	defer func() { _ = tx.Rollback() }()
+	itemGroup, err := tx.Entity.Query().Where(entity.ID(itemID)).QueryGroup().Only(ctx)
 	if err != nil {
-		return abort(err)
+		return nil, err
+	}
+	if initialGroup.ID != itemGroup.ID {
+		return nil, ErrInvalidAttachmentReference
+	}
+	if oldID != uuid.Nil {
+		if err := removeReplacementTarget(ctx, tx, gid, itemID, oldID); err != nil {
+			return nil, err
+		}
 	}
 
-	bldr = bldr.SetMimeType(uploadResult.ContentType)
-	bldr = bldr.SetPath(uploadResult.Path)
+	bldr := tx.Attachment.Create().SetType(typ).SetEntityID(itemID).SetTitle(doc.Title)
+	if typ == attachment.TypePhoto {
+		photos := attachment.HasEntityWith(entity.ID(itemID))
+		if primary {
+			if err := tx.Attachment.Update().Where(photos).SetPrimary(false).Exec(ctx); err != nil {
+				return nil, err
+			}
+		} else if oldID == uuid.Nil {
+			exists, err := tx.Attachment.Query().Where(photos, attachment.TypeEQ(typ)).Exist(ctx)
+			if err != nil {
+				return nil, err
+			}
+			primary = !exists
+		}
+		bldr.SetPrimary(primary)
+	}
 
-	attachmentDb, err := bldr.Save(ctx)
+	saved, err := bldr.SetMimeType(staged.ContentType).SetPath(staged.Path).Save(ctx)
 	if err != nil {
-		log.Err(err).Msg("failed to save attachment to database")
-		return abort(err)
+		return nil, err
 	}
-
+	if err := staged.publish(ctx, tx); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
-		log.Err(err).Msg("failed to commit transaction")
 		return nil, err
 	}
 
+	staged.token = uuid.Nil
 	if r.thumbnail.Enabled {
-		pubsubString, err := utils.GenerateSubPubConn(r.pubSubConn, "thumbnails")
-		if err != nil {
-			log.Err(err).Msg("failed to generate pubsub connection string")
-			return nil, err
-		}
-		topic, err := pubsub.OpenTopic(ctx, pubsubString)
-		if err != nil {
-			log.Err(err).Msg("failed to open pubsub topic")
-			return nil, err
-		}
-
-		err = topic.Send(ctx, &pubsub.Message{
-			Body: []byte(fmt.Sprintf("attachment_created:%s", attachmentDb.ID.String())),
-			Metadata: map[string]string{
-				"group_id":      itemGroup.ID.String(),
-				"attachment_id": attachmentDb.ID.String(),
-				"title":         doc.Title,
-				"path":          attachmentDb.Path,
-			},
-		})
-		if err != nil {
-			log.Err(err).Msg("failed to send message to topic")
-			return nil, err
+		if err := r.enqueueThumbnail(ctx, itemGroup.ID, saved); err != nil {
+			// The attachment transaction is committed. A thumbnail can be
+			// generated again without retrying the upload.
+			log.Warn().Err(err).Stringer("attachment_id", saved.ID).Msg("failed to enqueue thumbnail")
 		}
 	}
+	return saved, nil
+}
 
-	return attachmentDb, nil
+// Check restrictive document references before uploading. The final
+// transaction repeats the same check because references can change meanwhile.
+func (r *AttachmentRepo) checkReplacementRemovable(ctx context.Context, gid, itemID, oldID uuid.UUID) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	return removeReplacementTarget(ctx, tx, gid, itemID, oldID)
+}
+
+func removeReplacementTarget(ctx context.Context, tx *ent.Tx, gid, itemID, oldID uuid.UUID) error {
+	old, err := tx.Attachment.Query().Where(attachment.ID(oldID),
+		attachment.HasEntityWith(entity.ID(itemID), entity.HasGroupWith(group.ID(gid)))).WithThumbnail().Only(ctx)
+	if err != nil {
+		return err
+	}
+	return deleteAttachmentRows(ctx, tx, gid, []*ent.Attachment{old})
+}
+
+func (r *AttachmentRepo) enqueueThumbnail(ctx context.Context, gid uuid.UUID, saved *ent.Attachment) error {
+	conn, err := utils.GenerateSubPubConn(r.pubSubConn, "thumbnails")
+	if err != nil {
+		return err
+	}
+	topic, err := pubsub.OpenTopic(ctx, conn)
+	if err != nil {
+		return err
+	}
+	return topic.Send(ctx, &pubsub.Message{
+		Body: []byte(fmt.Sprintf("attachment_created:%s", saved.ID)),
+		Metadata: map[string]string{
+			"group_id": gid.String(), "attachment_id": saved.ID.String(),
+			"title": saved.Title, "path": saved.Path,
+		},
+	})
 }
 
 func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.UUID, externalID string, title string, mimeType string, attType attachment.Type) (*ent.Attachment, error) {
@@ -527,50 +525,35 @@ func (r *AttachmentRepo) CreateExternalLink(ctx context.Context, entityID uuid.U
 		attType = attachment.TypeAttachment
 	}
 
-	att, err := r.db.Attachment.Create().
+	u, ok := ParseExternalAttachmentURL(externalID)
+	if !ok || !IsExternalAttachment(mimeType) || attType == attachment.TypeThumbnail {
+		return nil, ErrInvalidAttachmentReference
+	}
+
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	att, err := tx.Attachment.Create().
 		SetID(uuid.New()).
 		SetCreatedAt(time.Now()).
 		SetUpdatedAt(time.Now()).
 		SetType(attType).
 		SetEntityID(entityID).
 		SetTitle(title).
-		SetPath(externalID).
-		SetMimeType(mimeType).
+		SetPath(u.String()).
+		SetMimeType(MimeTypeLinkURL).
 		SetPrimary(false).
 		Save(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return att, nil
-}
-
-func (r *AttachmentRepo) Get(ctx context.Context, gid uuid.UUID, id uuid.UUID) (*ent.Attachment, error) {
-	first, err := r.db.Attachment.Query().Where(attachment.ID(id)).Only(ctx)
-	if err != nil {
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-	if first.Type == attachment.TypeThumbnail {
-		// If the attachment is a thumbnail, get the parent attachment and check if it belongs to the specified group
-		return r.db.Attachment.
-			Query().
-			Where(attachment.ID(id),
-				attachment.HasThumbnailWith(attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))),
-			).
-			WithEntity().
-			WithThumbnail().
-			Only(ctx)
-	} else {
-		// For regular attachments, check if the attachment's item belongs to the specified group
-		return r.db.Attachment.
-			Query().
-			Where(attachment.ID(id),
-				attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
-			).
-			WithEntity().
-			WithThumbnail().
-			Only(ctx)
-	}
+	return att, nil
 }
 
 func (r *AttachmentRepo) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID, data *ItemAttachmentUpdate) (*ent.Attachment, error) {
@@ -627,95 +610,19 @@ func (r *AttachmentRepo) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID
 }
 
 func (r *AttachmentRepo) Delete(ctx context.Context, gid uuid.UUID, id uuid.UUID) error {
-	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.Delete")
-	defer span.End()
-
-	// Validate that the attachment belongs to the specified group
-	doc, err := r.db.Attachment.Query().
-		Where(
-			attachment.ID(id),
-			attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
-		).
-		Only(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
 	}
-
-	if isExternalLink(doc.MimeType) {
-		return r.db.Attachment.DeleteOneID(id).Exec(ctx)
-	}
-
-	all, err := r.db.Attachment.Query().Where(attachment.Path(doc.Path)).All(ctx)
+	defer func() { _ = tx.Rollback() }()
+	doc, err := r.deleteOrReplaceTarget(ctx, tx, gid, id)
 	if err != nil {
 		return err
 	}
-	// If this is the last attachment for this path, delete the file
-	if len(all) == 1 {
-		// Only follow the thumbnail edge to a row whose blob lives under this
-		// group's prefix. The attachment_thumbnail FK is id-only, so a row
-		// that was linked to another group's thumbnail (e.g. via a crafted
-		// import) must not be able to delete that group's blob or row.
-		thumb, err := doc.QueryThumbnail().
-			Where(attachment.PathHasPrefix(gid.String() + "/")).
-			First(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			log.Err(err).Msg("failed to query thumbnail for attachment")
-			return err
-		}
-		if thumb != nil {
-			// If any other attachment row still points at this thumbnail,
-			// just unlink ours and leave the shared row and blob alone.
-			others, err := r.db.Attachment.Query().
-				Where(
-					attachment.IDNEQ(doc.ID),
-					func(s *entsql.Selector) {
-						s.Where(entsql.EQ(s.C(attachment.ThumbnailColumn), thumb.ID))
-					},
-				).
-				Count(ctx)
-			if err != nil {
-				return err
-			}
-			if others > 0 {
-				_ = doc.Update().SetNillableThumbnailID(nil).SaveX(ctx)
-				thumb = nil
-			}
-		}
-		if thumb != nil {
-			thumbBucket, err := blob.OpenBucket(ctx, r.GetConnString())
-			if err != nil {
-				log.Err(err).Msg("failed to open bucket for thumbnail deletion")
-				return err
-			}
-			err = thumbBucket.Delete(ctx, r.fullPath(thumb.Path))
-			if err != nil {
-				return err
-			}
-			_ = doc.Update().SetNillableThumbnailID(nil).SaveX(ctx)
-			_ = thumb.Update().SetNillableThumbnailID(nil).SaveX(ctx)
-			err = r.db.Attachment.DeleteOneID(thumb.ID).Exec(ctx)
-			if err != nil {
-				return err
-			}
-		}
-		bucket, err := blob.OpenBucket(ctx, r.GetConnString())
-		if err != nil {
-			log.Err(err).Msg("failed to open bucket")
-			return err
-		}
-		defer func(bucket *blob.Bucket) {
-			err := bucket.Close()
-			if err != nil {
-				log.Err(err).Msg("failed to close bucket")
-			}
-		}(bucket)
-		err = bucket.Delete(ctx, r.fullPath(doc.Path))
-		if err != nil {
-			return err
-		}
+	if err := deleteAttachmentRows(ctx, tx, gid, []*ent.Attachment{doc}); err != nil {
+		return err
 	}
-
-	return r.db.Attachment.DeleteOneID(id).Exec(ctx)
+	return tx.Commit()
 }
 
 func (r *AttachmentRepo) Rename(ctx context.Context, gid uuid.UUID, id uuid.UUID, title string) (*ent.Attachment, error) {
@@ -738,71 +645,100 @@ func (r *AttachmentRepo) Rename(ctx context.Context, gid uuid.UUID, id uuid.UUID
 // callers log it at debug level, not as an error.
 var ErrThumbnailNotSupported = errors.New("file type is not supported for thumbnail creation")
 
-//nolint:gocyclo
-func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmentId uuid.UUID, title string, path string) error {
+func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, gid, attachmentID uuid.UUID, title, path string) error {
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.CreateThumbnail")
 	defer span.End()
 
-	log.Debug().Msg("starting thumbnail creation")
-	tx, err := r.db.Tx(ctx)
+	original, err := attachmentForThumbnail(ctx, r.db.Attachment, gid, attachmentID, path)
+	if err != nil || original.Edges.Thumbnail != nil {
+		return err
+	}
+	key, err := r.AttachmentBlobKey(gid, original.Path, original.MimeType)
 	if err != nil {
 		return err
 	}
-	// Always end the transaction, whatever the return path
-	// After a successful Commit this is a no-op (returns sql.ErrTxDone)
-	defer func() { _ = tx.Rollback() }()
-	// If there is an error during file creation rollback the database
+	img, orientation, err := r.readThumbnailSource(ctx, title, key)
+	if err != nil {
+		return err
+	}
+	rendered, err := r.renderThumbnail(ctx, img, orientation)
+	if err != nil {
+		return err
+	}
+
+	thumbTitle := title + "-thumb"
+	staged, err := r.stageAttachment(ctx, gid, bytes.NewReader(rendered))
+	if err != nil {
+		return err
+	}
 	defer func() {
-		if v := recover(); v != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return
-			}
+		if staged.token != uuid.Nil {
+			r.abandonStagedAttachment(ctx, staged)
 		}
 	}()
 
-	log.Debug().Msg("set initial database transaction")
-	att := tx.Attachment.Create().
-		SetID(uuid.New()).
-		SetTitle(fmt.Sprintf("%s-thumb", title)).
-		SetType("thumbnail")
+	// The source key is immutable. Recheck the row after rendering and
+	// staging so a concurrent deletion or replacement cannot leave an edge.
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	original, err = attachmentForThumbnail(ctx, tx.Attachment, gid, attachmentID, path)
+	if err != nil || original.Edges.Thumbnail != nil {
+		return err
+	}
+	thumbnail, err := tx.Attachment.Create().SetTitle(thumbTitle).SetType(attachment.TypeThumbnail).
+		SetPath(staged.Path).SetMimeType("image/webp").Save(ctx)
+	if err != nil {
+		return err
+	}
+	if err := tx.Attachment.UpdateOneID(attachmentID).SetThumbnail(thumbnail).Exec(ctx); err != nil {
+		return err
+	}
+	if err := staged.publish(ctx, tx); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	staged.token = uuid.Nil
+	return nil
+}
 
+func attachmentForThumbnail(ctx context.Context, attachments *ent.AttachmentClient, gid, id uuid.UUID, path string) (*ent.Attachment, error) {
+	a, err := attachments.Query().Where(attachment.ID(id),
+		attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).WithThumbnail().Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if a.Path != path || a.Type == attachment.TypeThumbnail || IsExternalAttachment(a.MimeType) {
+		return nil, ErrInvalidAttachmentReference
+	}
+	return a, nil
+}
+
+func (r *AttachmentRepo) readThumbnailSource(ctx context.Context, title, key string) (image.Image, uint16, error) {
 	log.Debug().Msg("opening original file")
 	bucket, err := blob.OpenBucket(ctx, r.GetConnString())
 	if err != nil {
 		log.Err(err).Msg("failed to open bucket")
-		err := tx.Rollback()
-		if err != nil {
-			return err
-		}
-		return err
+		return nil, 0, err
 	}
 	defer func(bucket *blob.Bucket) {
 		err := bucket.Close()
 		if err != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return
-			}
 			log.Err(err).Msg("failed to close bucket")
 		}
 	}(bucket)
 
-	origFile, err := bucket.Open(r.fullPath(path))
+	origFile, err := bucket.Open(key)
 	if err != nil {
-		err := tx.Rollback()
-		if err != nil {
-			return err
-		}
-		return err
+		return nil, 0, err
 	}
 	defer func(file fs.File) {
 		err := file.Close()
 		if err != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return
-			}
 			log.Err(err).Msg("failed to close file")
 		}
 	}(origFile)
@@ -810,16 +746,12 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 	log.Debug().Msg("stat original file for file size")
 	stats, err := origFile.Stat()
 	if err != nil {
-		err := tx.Rollback()
-		if err != nil {
-			return err
-		}
 		log.Err(err).Msg("failed to stat original file")
-		return err
+		return nil, 0, err
 	}
 
 	if stats.Size() > 100*1024*1024 {
-		return fmt.Errorf("original file %s is too large to create a thumbnail", title)
+		return nil, 0, fmt.Errorf("original file %s is too large to create a thumbnail", title)
 	}
 
 	log.Debug().Msg("reading original file content")
@@ -828,12 +760,8 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 	limitedReader := io.LimitReader(origFile, 100*1024*1024)
 	contentBytes, err := io.ReadAll(limitedReader)
 	if err != nil {
-		err := tx.Rollback()
-		if err != nil {
-			return err
-		}
 		log.Err(err).Msg("failed to read original file content")
-		return err
+		return nil, 0, err
 	}
 
 	log.Debug().Msg("detecting content type of original file")
@@ -856,10 +784,7 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 	// allocation and take the whole process down.
 	if err := checkThumbnailSourceDimensions(contentType, contentBytes, r.thumbnail.MaxPixels); err != nil {
 		log.Warn().Err(err).Str("title", title).Msg("skipping thumbnail creation")
-		if rbErr := tx.Rollback(); rbErr != nil {
-			return rbErr
-		}
-		return err
+		return nil, 0, err
 	}
 
 	// Pre-read orientation once for all image types that support it
@@ -875,131 +800,23 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, groupId, attachmen
 		// If error, just use default orientation (1)
 	}
 
+	reader := bytes.NewReader(contentBytes)
+	var img image.Image
 	switch {
 	case isImageFile(contentType):
-		log.Debug().Msg("creating thumbnail for image file")
-		img, _, err := image.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode image file")
-			err := tx.Rollback()
-			if err != nil {
-				log.Err(err).Msg("failed to rollback transaction")
-				return err
-			}
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, orientation)
-		if err != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, _, err = image.Decode(reader)
 	case contentType == "image/webp":
-		log.Debug().Msg("creating thumbnail for webp file")
-		img, err := webp.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode webp image")
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, orientation)
-		if err != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, err = webp.Decode(reader)
 	case contentType == "image/avif":
-		log.Debug().Msg("creating thumbnail for avif file")
-		img, err := avif.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode avif image")
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, uint16(1))
-		if err != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, err = avif.Decode(reader)
 	case contentType == "image/heic" || contentType == "image/heif":
-		log.Debug().Msg("creating thumbnail for heic file")
-		img, err := heic.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode avif image")
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, orientation)
-		if err != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, err = heic.Decode(reader)
 	case contentType == "image/jxl":
-		log.Debug().Msg("creating thumbnail for jpegxl file")
-		img, err := jpegxl.Decode(bytes.NewReader(contentBytes))
-		if err != nil {
-			log.Err(err).Msg("failed to decode avif image")
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		uploadResult, err := r.processThumbnailFromImage(ctx, groupId, img, title, uint16(1))
-		if err != nil {
-			err := tx.Rollback()
-			if err != nil {
-				return err
-			}
-			return err
-		}
-		att.SetPath(uploadResult.Path)
+		img, err = jpegxl.Decode(reader)
 	default:
-		return fmt.Errorf("%w: %s (or document thumbnails are disabled)", ErrThumbnailNotSupported, title)
+		return nil, 0, fmt.Errorf("%w: %s (or document thumbnails are disabled)", ErrThumbnailNotSupported, title)
 	}
-
-	att.SetMimeType("image/webp")
-
-	log.Debug().Msg("saving thumbnail attachment to database")
-	thumbnail, err := att.Save(ctx)
-	if err != nil {
-		return err
-	}
-
-	_, err = tx.Attachment.UpdateOneID(attachmentId).SetThumbnail(thumbnail).Save(ctx)
-	if err != nil {
-		return err
-	}
-
-	log.Debug().Msg("finishing thumbnail creation transaction")
-	if err := tx.Commit(); err != nil {
-		log.Err(err).Msg("failed to commit transaction")
-		return err
-	}
-	return nil
+	return img, orientation, err
 }
 
 func (r *AttachmentRepo) CreateMissingThumbnails(ctx context.Context, groupId uuid.UUID) (int, error) {
@@ -1058,69 +875,6 @@ func (r *AttachmentRepo) CreateMissingThumbnails(ctx context.Context, groupId uu
 type UploadResult struct {
 	Path        string
 	ContentType string
-}
-
-func (r *AttachmentRepo) UploadFile(ctx context.Context, itemGroup *ent.Group, doc ItemCreateAttachment) (UploadResult, error) {
-	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.UploadFile")
-	defer span.End()
-
-	// Prepare for the hashing of the file contents
-	hashOut := make([]byte, 32)
-
-	// Use a buffer to store content for blake3 key derivation and storage
-	// While buffering, we compute MD5 and blake3 hashes in parallel for efficiency
-	buf := new(bytes.Buffer)
-
-	// Create hash writers
-	blake3Hasher := blake3.New()
-	md5Hasher := md5.New()
-
-	// Use MultiWriter to write to buffer and both hashers simultaneously
-	multiWriter := io.MultiWriter(buf, blake3Hasher, md5Hasher)
-
-	_, err := io.Copy(multiWriter, doc.Content)
-	if err != nil {
-		log.Err(err).Msg("failed to read file content")
-		return UploadResult{}, err
-	}
-
-	// Now the buffer contains all the data, and streaming hashes are computed
-	contentBytes := buf.Bytes()
-
-	// Derive the blake3 key using the group ID as context
-	// Note: DeriveKey requires the full content buffer (not streaming)
-	blake3.DeriveKey(itemGroup.ID.String(), contentBytes, hashOut)
-
-	// Write the file to the blob storage bucket which might be a local file system or cloud storage
-	bucket, err := blob.OpenBucket(ctx, r.GetConnString())
-	if err != nil {
-		log.Err(err).Msg("failed to open bucket")
-		return UploadResult{}, err
-	}
-	defer func(bucket *blob.Bucket) {
-		err := bucket.Close()
-		if err != nil {
-			log.Err(err).Msg("failed to close bucket")
-		}
-	}(bucket)
-
-	contentType := detectContentType(contentBytes)
-	options := &blob.WriterOptions{
-		ContentType: contentType,
-		ContentMD5:  md5Hasher.Sum(nil),
-	}
-	relativePath := r.path(itemGroup.ID, fmt.Sprintf("%x", hashOut))
-	fullPath := r.fullPath(relativePath)
-	err = bucket.WriteAll(ctx, fullPath, contentBytes, options)
-	if err != nil {
-		log.Err(err).Msg("failed to write file to bucket")
-		return UploadResult{}, err
-	}
-
-	return UploadResult{
-		Path:        relativePath,
-		ContentType: contentType,
-	}, nil
 }
 
 // detectContentType is http.DetectContentType plus the phone video containers
@@ -1228,15 +982,13 @@ func calculateThumbnailDimensions(origWidth, origHeight, maxWidth, maxHeight int
 	return newWidth, newHeight
 }
 
-// processThumbnailFromImage handles the common thumbnail processing logic after image decoding
-// Returns the thumbnail file path or an error
-func (r *AttachmentRepo) processThumbnailFromImage(ctx context.Context, groupId uuid.UUID, img image.Image, title string, orientation uint16) (UploadResult, error) {
-	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.processThumbnailFromImage")
+func (r *AttachmentRepo) renderThumbnail(ctx context.Context, img image.Image, orientation uint16) ([]byte, error) {
+	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail")
 	defer span.End()
 
 	bounds := img.Bounds()
 
-	_, exifSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.processThumbnailFromImage.exif")
+	_, exifSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.exif")
 	// Apply EXIF orientation if needed
 	if orientation > 1 {
 		img = utils.ApplyOrientation(img, orientation)
@@ -1244,36 +996,18 @@ func (r *AttachmentRepo) processThumbnailFromImage(ctx context.Context, groupId 
 	}
 	exifSpan.End()
 
-	_, resizeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.processThumbnailFromImage.resize")
+	_, resizeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.resize")
 	newWidth, newHeight := calculateThumbnailDimensions(bounds.Dx(), bounds.Dy(), r.thumbnail.Width, r.thumbnail.Height)
 	dst := image.NewRGBA(image.Rect(0, 0, newWidth, newHeight))
 	draw.CatmullRom.Scale(dst, dst.Rect, img, img.Bounds(), draw.Over, nil)
 	resizeSpan.End()
 
-	_, encodeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.processThumbnailFromImage.encode")
+	_, encodeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.encode")
 	buf := new(bytes.Buffer)
 	err := webp.Encode(buf, dst, webp.Options{Quality: 80, Lossless: false})
-	if err != nil {
-		return UploadResult{}, err
-	}
-	contentBytes := buf.Bytes()
 	encodeSpan.End()
-
-	log.Debug().Msg("uploading thumbnail file")
-	// Get the group for uploading the thumbnail
-	group, err := r.db.Group.Get(ctx, groupId)
 	if err != nil {
-		return UploadResult{}, err
+		return nil, err
 	}
-
-	uploadResult, err := r.UploadFile(ctx, group, ItemCreateAttachment{
-		Title:   fmt.Sprintf("%s-thumb", title),
-		Content: bytes.NewReader(contentBytes),
-	})
-	if err != nil {
-		log.Err(err).Msg("failed to upload thumbnail file")
-		return UploadResult{}, err
-	}
-
-	return uploadResult, nil
+	return buf.Bytes(), nil
 }

@@ -86,6 +86,21 @@ func ContactDetails(v string) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldContactDetails, v))
 }
 
+// GarageEnabled applies equality check predicate on the "garage_enabled" field. It's identical to GarageEnabledEQ.
+func GarageEnabled(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldGarageEnabled, v))
+}
+
+// GarageTimeZone applies equality check predicate on the "garage_time_zone" field. It's identical to GarageTimeZoneEQ.
+func GarageTimeZone(v string) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldGarageTimeZone, v))
+}
+
+// GarageEffectsPaused applies equality check predicate on the "garage_effects_paused" field. It's identical to GarageEffectsPausedEQ.
+func GarageEffectsPaused(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldGarageEffectsPaused, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldCreatedAt, v))
@@ -446,6 +461,91 @@ func ContactDetailsContainsFold(v string) predicate.Group {
 	return predicate.Group(sql.FieldContainsFold(FieldContactDetails, v))
 }
 
+// GarageEnabledEQ applies the EQ predicate on the "garage_enabled" field.
+func GarageEnabledEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldGarageEnabled, v))
+}
+
+// GarageEnabledNEQ applies the NEQ predicate on the "garage_enabled" field.
+func GarageEnabledNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldGarageEnabled, v))
+}
+
+// GarageTimeZoneEQ applies the EQ predicate on the "garage_time_zone" field.
+func GarageTimeZoneEQ(v string) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneNEQ applies the NEQ predicate on the "garage_time_zone" field.
+func GarageTimeZoneNEQ(v string) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneIn applies the In predicate on the "garage_time_zone" field.
+func GarageTimeZoneIn(vs ...string) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldGarageTimeZone, vs...))
+}
+
+// GarageTimeZoneNotIn applies the NotIn predicate on the "garage_time_zone" field.
+func GarageTimeZoneNotIn(vs ...string) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldGarageTimeZone, vs...))
+}
+
+// GarageTimeZoneGT applies the GT predicate on the "garage_time_zone" field.
+func GarageTimeZoneGT(v string) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneGTE applies the GTE predicate on the "garage_time_zone" field.
+func GarageTimeZoneGTE(v string) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneLT applies the LT predicate on the "garage_time_zone" field.
+func GarageTimeZoneLT(v string) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneLTE applies the LTE predicate on the "garage_time_zone" field.
+func GarageTimeZoneLTE(v string) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneContains applies the Contains predicate on the "garage_time_zone" field.
+func GarageTimeZoneContains(v string) predicate.Group {
+	return predicate.Group(sql.FieldContains(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneHasPrefix applies the HasPrefix predicate on the "garage_time_zone" field.
+func GarageTimeZoneHasPrefix(v string) predicate.Group {
+	return predicate.Group(sql.FieldHasPrefix(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneHasSuffix applies the HasSuffix predicate on the "garage_time_zone" field.
+func GarageTimeZoneHasSuffix(v string) predicate.Group {
+	return predicate.Group(sql.FieldHasSuffix(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneEqualFold applies the EqualFold predicate on the "garage_time_zone" field.
+func GarageTimeZoneEqualFold(v string) predicate.Group {
+	return predicate.Group(sql.FieldEqualFold(FieldGarageTimeZone, v))
+}
+
+// GarageTimeZoneContainsFold applies the ContainsFold predicate on the "garage_time_zone" field.
+func GarageTimeZoneContainsFold(v string) predicate.Group {
+	return predicate.Group(sql.FieldContainsFold(FieldGarageTimeZone, v))
+}
+
+// GarageEffectsPausedEQ applies the EQ predicate on the "garage_effects_paused" field.
+func GarageEffectsPausedEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldGarageEffectsPaused, v))
+}
+
+// GarageEffectsPausedNEQ applies the NEQ predicate on the "garage_effects_paused" field.
+func GarageEffectsPausedNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldGarageEffectsPaused, v))
+}
+
 // HasUsers applies the HasEdge predicate on the "users" edge.
 func HasUsers() predicate.Group {
 	return predicate.Group(func(s *sql.Selector) {
@@ -668,6 +768,29 @@ func HasValueSnapshots() predicate.Group {
 func HasValueSnapshotsWith(preds ...predicate.ValueSnapshot) predicate.Group {
 	return predicate.Group(func(s *sql.Selector) {
 		step := newValueSnapshotsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasGarageCommandReceipts applies the HasEdge predicate on the "garage_command_receipts" edge.
+func HasGarageCommandReceipts() predicate.Group {
+	return predicate.Group(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, GarageCommandReceiptsTable, GarageCommandReceiptsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGarageCommandReceiptsWith applies the HasEdge predicate on the "garage_command_receipts" edge with a given conditions (other predicates).
+func HasGarageCommandReceiptsWith(preds ...predicate.GarageCommandReceipt) predicate.Group {
+	return predicate.Group(func(s *sql.Selector) {
+		step := newGarageCommandReceiptsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -19,6 +19,7 @@
   useHead({ title: `HomeBox | ${t("collection.tabs.settings")}` });
 
   const api = useUserApi();
+  const prefs = useViewPreferences();
   const { selectedCollection, load: reloadCollections } = useCollections();
 
   const loading = ref(true);
@@ -30,21 +31,20 @@
   const name = ref("");
   const currencyCode = ref("USD");
   const currencyExample = ref("$1,000.00");
+  const garageEnabled = ref(false);
+  const garageTimeZone = ref("UTC");
+  const garageRemindersPaused = ref(true);
   const contactMessage = ref("");
   const contactDetails = ref("");
 
-  const loadSettings = async () => {
-    if (!selectedCollection.value) {
-      loading.value = false;
-      return;
-    }
+  let collectionScope = new AbortController();
+  onScopeDispose(() => collectionScope.abort());
 
-    loading.value = true;
-    error.value = null;
-
+  const loadSettings = async (collectionId: string, signal: AbortSignal) => {
     try {
       if (!currencies.value.length) {
         const respCurrencies = await api.group.currencies();
+        if (signal.aborted) return;
         if (respCurrencies.error) {
           toast.error(t("profile.toast.failed_get_currencies"));
         } else if (respCurrencies.data) {
@@ -52,7 +52,8 @@
         }
       }
 
-      const res = await api.group.get(selectedCollection.value.id);
+      const res = await api.group.get(collectionId, false, signal);
+      if (signal.aborted) return;
       if (res.error || !res.data) {
         const msg = t("errors.api_failure") + String(res.error ?? "");
         error.value = msg;
@@ -63,41 +64,58 @@
       group.value = res.data;
       name.value = res.data.name;
       currencyCode.value = res.data.currency;
+      garageEnabled.value = res.data.garage?.enabled ?? false;
+      garageTimeZone.value = res.data.garage?.timeZone ?? "UTC";
+      garageRemindersPaused.value = res.data.garage?.remindersPaused ?? true;
       contactMessage.value = res.data.contactMessage;
       contactDetails.value = res.data.contactDetails;
     } catch (e) {
+      if (signal.aborted) return;
       const msg = (e as Error).message ?? String(e);
       error.value = msg;
       toast.error(msg);
     } finally {
-      loading.value = false;
+      if (!signal.aborted) loading.value = false;
     }
   };
 
   watch(
-    () => selectedCollection.value?.id,
-    () => {
-      void loadSettings();
+    () => prefs.value.collectionId,
+    collectionId => {
+      collectionScope.abort();
+      collectionScope = new AbortController();
+      group.value = null;
+      saving.value = false;
+      error.value = null;
+      loading.value = !!collectionId;
+      if (collectionId) void loadSettings(collectionId, collectionScope.signal);
     },
-    { immediate: true }
+    { immediate: true, flush: "sync" }
   );
 
   watch(
     currencyCode,
-    async () => {
-      if (!currencyCode.value) return;
+    async (code, _, onCleanup) => {
+      if (!code) return;
+      let stale = false;
+      onCleanup(() => (stale = true));
+      let example = `${code} 1000`;
       try {
-        currencyExample.value = await fmtCurrencyAsync(1000, currencyCode.value, getLocaleCode());
+        example = await fmtCurrencyAsync(1000, code, getLocaleCode());
       } catch {
-        currencyExample.value = `${currencyCode.value} 1000`;
+        // Keep the example readable if currency formatting fails.
+      } finally {
+        if (!stale) currencyExample.value = example;
       }
     },
     { immediate: true }
   );
 
   const save = async () => {
-    if (!selectedCollection.value) return;
+    const collectionId = group.value?.id;
+    if (!collectionId || prefs.value.collectionId !== collectionId) return;
 
+    const { signal } = collectionScope;
     saving.value = true;
     error.value = null;
 
@@ -106,14 +124,24 @@
         {
           name: name.value,
           currency: currencyCode.value,
+          garage: {
+            enabled: garageEnabled.value,
+            timeZone: garageTimeZone.value.trim(),
+            remindersPaused: garageRemindersPaused.value,
+          },
           contactMessage: contactMessage.value,
           contactDetails: contactDetails.value,
         },
-        selectedCollection.value.id
+        collectionId,
+        signal
       );
 
+      if (signal.aborted) return;
       if (res.error || !res.data) {
-        const msg = t("profile.toast.failed_update_group");
+        const body = res.data;
+        const serverError = body && typeof body === "object" && "error" in body ? body.error : undefined;
+        const msg =
+          typeof serverError === "string" && serverError ? serverError : t("profile.toast.failed_update_group");
         error.value = msg;
         toast.error(msg);
         return;
@@ -125,11 +153,12 @@
 
       await reloadCollections();
     } catch (e) {
+      if (signal.aborted) return;
       const msg = (e as Error).message ?? String(e);
       error.value = msg;
       toast.error(msg);
     } finally {
-      saving.value = false;
+      if (!signal.aborted) saving.value = false;
     }
   };
 </script>
@@ -145,7 +174,7 @@
         {{ $t("components.collection.selector.select_collection") }}
       </div>
 
-      <div v-else class="space-y-4 rounded-md border bg-card p-4">
+      <div v-else-if="group" class="space-y-4 rounded-md border bg-card p-4">
         <FormTextField v-model="name" :label="$t('global.name')" />
 
         <div>
@@ -162,6 +191,24 @@
           </Select>
           <p class="m-2 text-sm">{{ $t("profile.example") }}: {{ currencyExample }}</p>
         </div>
+
+        <fieldset class="space-y-2">
+          <legend class="font-medium">{{ $t("garage.settings.title") }}</legend>
+          <label class="flex items-center gap-2">
+            <input v-model="garageEnabled" type="checkbox" />
+            {{ $t("garage.settings.enable") }}
+          </label>
+          <p class="text-sm text-muted-foreground">{{ $t("garage.settings.visibility") }}</p>
+          <FormTextField
+            v-model="garageTimeZone"
+            :label="$t('garage.settings.time_zone')"
+            placeholder="America/Chicago"
+          />
+          <label class="flex items-center gap-2">
+            <input v-model="garageRemindersPaused" type="checkbox" />
+            {{ $t("garage.settings.pause_reminders") }}
+          </label>
+        </fieldset>
 
         <div class="space-y-2">
           <h3 class="font-medium">{{ $t("collection.contact.title") }}</h3>

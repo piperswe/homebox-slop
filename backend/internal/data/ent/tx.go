@@ -16,6 +16,10 @@ type Tx struct {
 	APIKey *APIKeyClient
 	// Attachment is the client for interacting with the Attachment builders.
 	Attachment *AttachmentClient
+	// AttachmentCleanupJob is the client for interacting with the AttachmentCleanupJob builders.
+	AttachmentCleanupJob *AttachmentCleanupJobClient
+	// AttachmentExportPin is the client for interacting with the AttachmentExportPin builders.
+	AttachmentExportPin *AttachmentExportPinClient
 	// AuthRoles is the client for interacting with the AuthRoles builders.
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
@@ -34,6 +38,10 @@ type Tx struct {
 	FederatedCredential *FederatedCredentialClient
 	// FederatedToken is the client for interacting with the FederatedToken builders.
 	FederatedToken *FederatedTokenClient
+	// GarageCommandReceipt is the client for interacting with the GarageCommandReceipt builders.
+	GarageCommandReceipt *GarageCommandReceiptClient
+	// GarageCorrection is the client for interacting with the GarageCorrection builders.
+	GarageCorrection *GarageCorrectionClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -193,6 +201,8 @@ func (tx *Tx) Client() *Client {
 func (tx *Tx) init() {
 	tx.APIKey = NewAPIKeyClient(tx.config)
 	tx.Attachment = NewAttachmentClient(tx.config)
+	tx.AttachmentCleanupJob = NewAttachmentCleanupJobClient(tx.config)
+	tx.AttachmentExportPin = NewAttachmentExportPinClient(tx.config)
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
@@ -202,6 +212,8 @@ func (tx *Tx) init() {
 	tx.Export = NewExportClient(tx.config)
 	tx.FederatedCredential = NewFederatedCredentialClient(tx.config)
 	tx.FederatedToken = NewFederatedTokenClient(tx.config)
+	tx.GarageCommandReceipt = NewGarageCommandReceiptClient(tx.config)
+	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.LabelTemplate = NewLabelTemplateClient(tx.config)

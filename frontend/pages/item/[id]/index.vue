@@ -675,13 +675,20 @@
   const confirm = useConfirm();
 
   async function deleteItem() {
-    const confirmed = await confirm.open(t("items.delete_item_confirm"));
+    const preview = await api.items.deletionPreview(itemId.value);
+    if (preview.error || !preview.data) {
+      toast.error(t("items.toast.failed_delete_item"));
+      return;
+    }
+    const garageHistory = preview.data.garageCorrections > 0;
+    const message = garageHistory ? t("garage.delete.preview", { ...preview.data }) : t("items.delete_item_confirm");
+    const confirmed = await confirm.open(message);
 
     if (!confirmed.data) {
       return;
     }
 
-    const { error } = await api.items.delete(itemId.value);
+    const { error } = await api.items.delete(itemId.value, garageHistory);
     if (error) {
       toast.error(t("items.toast.failed_delete_item"));
       return;

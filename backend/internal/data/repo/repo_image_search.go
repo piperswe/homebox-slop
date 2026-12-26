@@ -146,7 +146,7 @@ type photoVectorResult struct {
 func (r *EntityRepository) scanPhotoVectors(ctx context.Context, gid uuid.UUID, qb *ent.EntityQuery, qvec []float32, local bool, minScore float32, identities map[uuid.UUID]string, warm bool) ([]uuid.UUID, error) {
 	engine := r.search.(*search.EmbeddingEngine)
 	rows, err := qb.Clone().Order(ent.Asc("id")).Limit(maxVisualCandidates).WithAttachments(func(aq *ent.AttachmentQuery) {
-		aq.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Asc("id")).Limit(maxVisualCandidates).WithThumbnail()
+		aq.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Asc("id")).Limit(maxVisualCandidates).WithThumbnail(WithThumbnailRelationships)
 	}).All(ctx)
 	if err != nil {
 		return nil, err
@@ -212,7 +212,7 @@ func (s photoVectorScan) planJobs(rows []*ent.Entity, budget, waveSize int) ([]p
 	jobs := make([]photoVectorJob, 0, waveSize)
 	consumed := 0
 	for _, row := range rows {
-		paths := photoVectorPaths(row)
+		paths := photoVectorPaths(s.gid, row)
 		cost := len(paths)
 		if s.identities != nil {
 			cost++
@@ -233,20 +233,24 @@ func (s photoVectorScan) planJobs(rows []*ent.Entity, budget, waveSize int) ([]p
 	return jobs, consumed
 }
 
-func photoVectorPaths(row *ent.Entity) []string {
+func photoVectorPaths(gid uuid.UUID, row *ent.Entity) []string {
 	var paths []string
-	for _, a := range row.Edges.Attachments {
-		if a.MimeType == MimeTypeLinkURL {
-			continue
-		}
-		if thumb := a.Edges.Thumbnail; thumb != nil {
-			a = thumb
-		}
-		if a.Path != "" && a.MimeType != MimeTypeLinkURL {
+	for _, original := range row.Edges.Attachments {
+		if a, ok := photoBlobAttachment(gid, original); ok {
 			paths = append(paths, a.Path)
 		}
 	}
 	return paths
+}
+
+func photoBlobAttachment(gid uuid.UUID, original *ent.Attachment) (*ent.Attachment, bool) {
+	if original.Edges.Thumbnail != nil {
+		if thumb, err := AttachmentThumbnail(gid, original); err == nil {
+			return thumb, true
+		}
+	}
+	_, err := LocalAttachmentPath(gid, original.Path, original.MimeType)
+	return original, err == nil
 }
 
 func (s photoVectorScan) fillEntity(ctx context.Context, job photoVectorJob, warm bool) photoVectorResult {

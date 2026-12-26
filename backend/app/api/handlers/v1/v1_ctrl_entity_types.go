@@ -53,13 +53,18 @@ func (ctrl *V1Controller) HandleEntityTypeCreate() errchain.HandlerFunc {
 //	@Param		id		path		string					true	"Entity Type ID"
 //	@Param		payload	body		repo.EntityTypeUpdate	true	"Entity Type Data"
 //	@Success	200		{object}	repo.EntityTypeSummary
+//	@Failure	409		{object}	validate.ErrorResponse
 //	@Router		/v1/entity-types/{id} [PUT]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityTypeUpdate() errchain.HandlerFunc {
 	fn := func(r *http.Request, ID uuid.UUID, body repo.EntityTypeUpdate) (repo.EntityTypeSummary, error) {
 		auth := services.NewContext(r.Context())
 		body.ID = ID
-		return ctrl.repo.EntityTypes.Update(r.Context(), auth.GID, body)
+		updated, err := ctrl.repo.EntityTypes.Update(r.Context(), auth.GID, body)
+		if conflict := inventoryConflict(err); conflict != nil {
+			err = conflict
+		}
+		return updated, err
 	}
 
 	return adapters.ActionID("id", fn, http.StatusOK)

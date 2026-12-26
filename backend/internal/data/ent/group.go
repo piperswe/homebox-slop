@@ -30,6 +30,12 @@ type Group struct {
 	ContactMessage string `json:"contact_message,omitempty"`
 	// ContactDetails holds the value of the "contact_details" field.
 	ContactDetails string `json:"contact_details,omitempty"`
+	// GarageEnabled holds the value of the "garage_enabled" field.
+	GarageEnabled bool `json:"garage_enabled,omitempty"`
+	// GarageTimeZone holds the value of the "garage_time_zone" field.
+	GarageTimeZone string `json:"garage_time_zone,omitempty"`
+	// GarageEffectsPaused holds the value of the "garage_effects_paused" field.
+	GarageEffectsPaused bool `json:"garage_effects_paused,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the GroupQuery when eager-loading is set.
 	Edges        GroupEdges `json:"edges"`
@@ -58,11 +64,13 @@ type GroupEdges struct {
 	LabelTemplates []*LabelTemplate `json:"label_templates,omitempty"`
 	// ValueSnapshots holds the value of the value_snapshots edge.
 	ValueSnapshots []*ValueSnapshot `json:"value_snapshots,omitempty"`
+	// GarageCommandReceipts holds the value of the garage_command_receipts edge.
+	GarageCommandReceipts []*GarageCommandReceipt `json:"garage_command_receipts,omitempty"`
 	// UserGroups holds the value of the user_groups edge.
 	UserGroups []*UserGroup `json:"user_groups,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [11]bool
+	loadedTypes [12]bool
 }
 
 // UsersOrErr returns the Users value or an error if the edge
@@ -155,10 +163,19 @@ func (e GroupEdges) ValueSnapshotsOrErr() ([]*ValueSnapshot, error) {
 	return nil, &NotLoadedError{edge: "value_snapshots"}
 }
 
+// GarageCommandReceiptsOrErr returns the GarageCommandReceipts value or an error if the edge
+// was not loaded in eager-loading.
+func (e GroupEdges) GarageCommandReceiptsOrErr() ([]*GarageCommandReceipt, error) {
+	if e.loadedTypes[10] {
+		return e.GarageCommandReceipts, nil
+	}
+	return nil, &NotLoadedError{edge: "garage_command_receipts"}
+}
+
 // UserGroupsOrErr returns the UserGroups value or an error if the edge
 // was not loaded in eager-loading.
 func (e GroupEdges) UserGroupsOrErr() ([]*UserGroup, error) {
-	if e.loadedTypes[10] {
+	if e.loadedTypes[11] {
 		return e.UserGroups, nil
 	}
 	return nil, &NotLoadedError{edge: "user_groups"}
@@ -169,7 +186,9 @@ func (*Group) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case group.FieldName, group.FieldCurrency, group.FieldContactMessage, group.FieldContactDetails:
+		case group.FieldGarageEnabled, group.FieldGarageEffectsPaused:
+			values[i] = new(sql.NullBool)
+		case group.FieldName, group.FieldCurrency, group.FieldContactMessage, group.FieldContactDetails, group.FieldGarageTimeZone:
 			values[i] = new(sql.NullString)
 		case group.FieldCreatedAt, group.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -231,6 +250,24 @@ func (_m *Group) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field contact_details", values[i])
 			} else if value.Valid {
 				_m.ContactDetails = value.String
+			}
+		case group.FieldGarageEnabled:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_enabled", values[i])
+			} else if value.Valid {
+				_m.GarageEnabled = value.Bool
+			}
+		case group.FieldGarageTimeZone:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_time_zone", values[i])
+			} else if value.Valid {
+				_m.GarageTimeZone = value.String
+			}
+		case group.FieldGarageEffectsPaused:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field garage_effects_paused", values[i])
+			} else if value.Valid {
+				_m.GarageEffectsPaused = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -295,6 +332,11 @@ func (_m *Group) QueryValueSnapshots() *ValueSnapshotQuery {
 	return NewGroupClient(_m.config).QueryValueSnapshots(_m)
 }
 
+// QueryGarageCommandReceipts queries the "garage_command_receipts" edge of the Group entity.
+func (_m *Group) QueryGarageCommandReceipts() *GarageCommandReceiptQuery {
+	return NewGroupClient(_m.config).QueryGarageCommandReceipts(_m)
+}
+
 // QueryUserGroups queries the "user_groups" edge of the Group entity.
 func (_m *Group) QueryUserGroups() *UserGroupQuery {
 	return NewGroupClient(_m.config).QueryUserGroups(_m)
@@ -340,6 +382,15 @@ func (_m *Group) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("contact_details=")
 	builder.WriteString(_m.ContactDetails)
+	builder.WriteString(", ")
+	builder.WriteString("garage_enabled=")
+	builder.WriteString(fmt.Sprintf("%v", _m.GarageEnabled))
+	builder.WriteString(", ")
+	builder.WriteString("garage_time_zone=")
+	builder.WriteString(_m.GarageTimeZone)
+	builder.WriteString(", ")
+	builder.WriteString("garage_effects_paused=")
+	builder.WriteString(fmt.Sprintf("%v", _m.GarageEffectsPaused))
 	builder.WriteByte(')')
 	return builder.String()
 }

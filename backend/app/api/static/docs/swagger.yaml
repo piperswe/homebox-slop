@@ -661,6 +661,52 @@ definitions:
         - $ref: '#/definitions/ent.FederatedCredential'
         description: Credential holds the value of the credential edge.
     type: object
+  ent.GarageCommandReceipt:
+    properties:
+      caller:
+        description: Caller holds the value of the "caller" field.
+        type: string
+      command:
+        description: Command holds the value of the "command" field.
+        type: string
+      created_at:
+        description: CreatedAt holds the value of the "created_at" field.
+        type: string
+      edges:
+        allOf:
+        - $ref: '#/definitions/ent.GarageCommandReceiptEdges'
+        description: |-
+          Edges holds the relations/edges for other nodes in the graph.
+          The values are being populated by the GarageCommandReceiptQuery when eager-loading is set.
+      expires_at:
+        description: ExpiresAt holds the value of the "expires_at" field.
+        type: string
+      group_id:
+        description: GroupID holds the value of the "group_id" field.
+        type: string
+      id:
+        description: ID of the ent.
+        type: string
+      payload_digest:
+        description: PayloadDigest holds the value of the "payload_digest" field.
+        type: string
+      request_key:
+        description: RequestKey holds the value of the "request_key" field.
+        type: string
+      result_ref:
+        description: ResultRef holds the value of the "result_ref" field.
+        type: string
+      updated_at:
+        description: UpdatedAt holds the value of the "updated_at" field.
+        type: string
+    type: object
+  ent.GarageCommandReceiptEdges:
+    properties:
+      group:
+        allOf:
+        - $ref: '#/definitions/ent.Group'
+        description: Group holds the value of the group edge.
+    type: object
   ent.Group:
     properties:
       contact_details:
@@ -681,6 +727,16 @@ definitions:
         description: |-
           Edges holds the relations/edges for other nodes in the graph.
           The values are being populated by the GroupQuery when eager-loading is set.
+      garage_effects_paused:
+        description: GarageEffectsPaused holds the value of the "garage_effects_paused"
+          field.
+        type: boolean
+      garage_enabled:
+        description: GarageEnabled holds the value of the "garage_enabled" field.
+        type: boolean
+      garage_time_zone:
+        description: GarageTimeZone holds the value of the "garage_time_zone" field.
+        type: string
       id:
         description: ID of the ent.
         type: string
@@ -712,6 +768,12 @@ definitions:
         description: Exports holds the value of the exports edge.
         items:
           $ref: '#/definitions/ent.Export'
+        type: array
+      garage_command_receipts:
+        description: GarageCommandReceipts holds the value of the garage_command_receipts
+          edge.
+        items:
+          $ref: '#/definitions/ent.GarageCommandReceipt'
         type: array
       invitation_tokens:
         description: InvitationTokens holds the value of the invitation_tokens edge.
@@ -1692,6 +1754,15 @@ definitions:
     required:
     - name
     type: object
+  repo.EntityDeletionPreview:
+    properties:
+      attachments:
+        type: integer
+      garageCorrections:
+        type: integer
+      maintenanceEntries:
+        type: integer
+    type: object
   repo.EntityFieldData:
     properties:
       booleanValue:
@@ -2404,6 +2475,30 @@ definitions:
       userId:
         type: string
     type: object
+  repo.GarageSettings:
+    properties:
+      enabled:
+        type: boolean
+      remindersPaused:
+        type: boolean
+      timeZone:
+        type: string
+    type: object
+  repo.GarageSettingsUpdate:
+    properties:
+      enabled:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
+      remindersPaused:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
+      timeZone:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
   repo.Group:
     properties:
       contactDetails:
@@ -2414,6 +2509,8 @@ definitions:
         type: string
       currency:
         type: string
+      garage:
+        $ref: '#/definitions/repo.GarageSettings'
       id:
         type: string
       name:
@@ -2464,6 +2561,11 @@ definitions:
         x-omitempty: true
       currency:
         type: string
+      garage:
+        allOf:
+        - $ref: '#/definitions/repo.GarageSettingsUpdate'
+        x-nullable: true
+        x-omitempty: true
       name:
         type: string
     type: object
@@ -3169,6 +3271,32 @@ definitions:
         x-nullable: true
         x-omitempty: true
     type: object
+  search.IndexCounts:
+    properties:
+      enabled:
+        type: boolean
+      indexed:
+        type: integer
+      noSignal:
+        type: integer
+      ready:
+        type: boolean
+      stale:
+        type: integer
+      total:
+        type: integer
+    type: object
+  search.IndexProgress:
+    properties:
+      enabled:
+        type: boolean
+      experimental:
+        type: boolean
+      photos:
+        $ref: '#/definitions/search.IndexCounts'
+      text:
+        $ref: '#/definitions/search.IndexCounts'
+    type: object
   services.Latest:
     properties:
       date:
@@ -3720,6 +3848,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/v1.ActionAmountResult'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Wipe Inventory
@@ -3902,11 +4034,19 @@ paths:
         name: id
         required: true
         type: string
+      - description: Confirm permanent deletion of Garage history
+        in: query
+        name: confirmGarageHistory
+        type: boolean
       produces:
       - application/json
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Delete Entity
@@ -3951,6 +4091,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.EntityOut'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Patch Entity
@@ -3976,6 +4120,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.EntityOut'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Update Entity
@@ -4041,6 +4189,10 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Delete Entity Attachment
@@ -4065,6 +4217,14 @@ paths:
           description: OK
           schema:
             type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Get Entity Attachment
@@ -4132,6 +4292,26 @@ paths:
       summary: Create External Link Attachment
       tags:
       - Entities Attachments
+  /v1/entities/{id}/deletion-preview:
+    get:
+      parameters:
+      - description: Entity ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EntityDeletionPreview'
+      security:
+      - Bearer: []
+      summary: Preview dependent history before removing an entity
+      tags:
+      - Entities
   /v1/entities/{id}/duplicate:
     post:
       parameters:
@@ -4303,6 +4483,10 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Import Entities
@@ -4403,6 +4587,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.EntityTypeSummary'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Update Entity Type
@@ -4515,6 +4703,10 @@ paths:
         name: file
         required: true
         type: file
+      - description: Destination currency confirmed by owner
+        in: formData
+        name: confirmedCurrency
+        type: string
       produces:
       - application/json
       responses:
@@ -4534,6 +4726,10 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
       summary: Delete Group
@@ -4768,6 +4964,20 @@ paths:
       security:
       - Bearer: []
       summary: Get Purchase Price Statistics
+      tags:
+      - Statistics
+  /v1/groups/statistics/search-index:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/search.IndexProgress'
+      security:
+      - Bearer: []
+      summary: Get search embedding index progress
       tags:
       - Statistics
   /v1/groups/statistics/tags:

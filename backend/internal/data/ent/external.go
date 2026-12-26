@@ -1,6 +1,7 @@
 package ent
 
 import (
+	"context"
 	"database/sql"
 
 	entsql "entgo.io/ent/dialect/sql"
@@ -16,4 +17,9 @@ func (c *Client) Sql() *sql.DB {
 // (dialect.SQLite or dialect.Postgres).
 func (c *Client) Dialect() string {
 	return c.driver.Dialect()
+}
+
+// Exec executes a statement on the current Ent transaction.
+func (tx *Tx) Exec(ctx context.Context, query string) error {
+	return tx.config.driver.Exec(ctx, query, []any{}, nil)
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
@@ -125,13 +126,37 @@ func (r *EntityTypeRepository) Create(ctx context.Context, gid uuid.UUID, data E
 
 // Update updates an existing entity type.
 func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data EntityTypeUpdate) (EntityTypeSummary, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityTypeSummary{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
 	if data.DefaultTemplateID != nil {
-		if err := assertEntityTemplateInGroup(ctx, r.db.EntityTemplate, gid, *data.DefaultTemplateID); err != nil {
+		if err := assertEntityTemplateInGroup(ctx, tx.EntityTemplate, gid, *data.DefaultTemplateID); err != nil {
 			return EntityTypeSummary{}, err
 		}
 	}
+	scope := entitytype.HasGroupWith(group.ID(gid))
+	current, err := tx.EntityType.Query().Where(entitytype.ID(data.ID), scope).Only(ctx)
+	if err != nil {
+		return EntityTypeSummary{}, err
+	}
+	if current.IsLocation != data.IsLocation {
+		ids, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
+			entity.HasEntityTypeWith(entitytype.ID(data.ID))).IDs(ctx)
+		if err != nil {
+			return EntityTypeSummary{}, err
+		}
+		count, err := garageHistoryCount(ctx, tx.Client(), gid, ids...)
+		if err != nil {
+			return EntityTypeSummary{}, err
+		}
+		if count > 0 {
+			return EntityTypeSummary{}, ErrGarageIdentity
+		}
+	}
 
-	q := r.db.EntityType.Update().
+	q := tx.EntityType.Update().
 		Where(
 			entitytype.ID(data.ID),
 			entitytype.HasGroupWith(group.ID(gid)),
@@ -146,7 +171,7 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 		q.ClearDefaultTemplate()
 	}
 
-	_, err := q.Save(ctx)
+	_, err = q.Save(ctx)
 	if err != nil {
 		return EntityTypeSummary{}, err
 	}
@@ -154,7 +179,7 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 	// Re-read with the same group scope as the update: a foreign ID matches zero
 	// rows above without error, so an unscoped read here would return another
 	// group's entity type to the caller.
-	et, err := r.db.EntityType.Query().
+	et, err := tx.EntityType.Query().
 		Where(
 			entitytype.ID(data.ID),
 			entitytype.HasGroupWith(group.ID(gid)),
@@ -165,6 +190,9 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 		return EntityTypeSummary{}, err
 	}
 
+	if err := tx.Commit(); err != nil {
+		return EntityTypeSummary{}, err
+	}
 	r.publishMutationEvent(gid)
 	return mapEntityTypeSummary(et), nil
 }

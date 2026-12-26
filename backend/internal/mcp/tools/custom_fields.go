@@ -602,7 +602,7 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 				if err != nil {
 					return nil, err
 				}
-				upd, err := entityUpdateFrom(existing)
+				upd, err := existing.AsUpdate()
 				if err != nil {
 					return nil, err
 				}
@@ -703,7 +703,7 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 						kept = append(kept, f)
 					}
 				}
-				upd, err := entityUpdateFrom(existing)
+				upd, err := existing.AsUpdate()
 				if err != nil {
 					return nil, err
 				}

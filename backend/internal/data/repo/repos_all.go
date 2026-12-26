@@ -27,6 +27,7 @@ type AllRepos struct {
 	Exports             *ExportRepository
 	LabelTemplates      *LabelTemplatesRepository
 	Value               *ValueRepository
+	Garage              *GarageRepository
 }
 
 // New constructs the repository container. searchEngine selects the free-text
@@ -43,7 +44,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		APIKeys:             NewAPIKeyRepository(db),
 		FederatedCreds:      NewFederatedCredentialRepository(db),
 		Passkeys:            NewPasskeyRepository(db),
-		Groups:              NewGroupRepository(db, attachments),
+		Groups:              NewGroupRepository(db),
 		Entities:            &EntityRepository{db, bus, attachments, searchEngine},
 		EntityTypes:         &EntityTypeRepository{db, bus},
 		EntityTemplates:     &EntityTemplatesRepository{db, bus},
@@ -54,5 +55,6 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		Exports:             &ExportRepository{db},
 		LabelTemplates:      &LabelTemplatesRepository{db, bus},
 		Value:               &ValueRepository{db},
+		Garage:              &GarageRepository{db},
 	}
 }

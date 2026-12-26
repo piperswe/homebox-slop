@@ -90,11 +90,12 @@ func (r *ExportRepository) groupHasExport(ctx context.Context, gid uuid.UUID) (b
 // worker will restore. The uploadKey points at the blob already written
 // to "{gid}/imports/{uuid}.zip", and sizeBytes is the streamed upload
 // size so the UI can show "X MB queued" before the worker even starts.
-func (r *ExportRepository) CreateImport(ctx context.Context, gid uuid.UUID, uploadKey string, sizeBytes int64) (ExportOut, error) {
+func (r *ExportRepository) CreateImport(ctx context.Context, gid uuid.UUID, uploadKey string, sizeBytes int64, confirmedCurrency string) (ExportOut, error) {
 	e, err := r.db.Export.Create().
 		SetGroupID(gid).
 		SetKind(export.KindImport).
 		SetArtifactPath(uploadKey).
+		SetConfirmedImportCurrency(confirmedCurrency).
 		SetSizeBytes(sizeBytes).
 		Save(ctx)
 	if err != nil {
@@ -188,7 +189,7 @@ func (r *ExportRepository) FailStaleCollectionExports(ctx context.Context, pendi
 // mutation — matching the package contract documented on ExportRepository.
 func (r *ExportRepository) SetRunning(ctx context.Context, gid, id uuid.UUID) error {
 	return r.db.Export.UpdateOneID(id).
-		Where(export.GroupID(gid)).
+		Where(export.GroupID(gid), export.StatusEQ(export.StatusPending)).
 		SetStatus(export.StatusRunning).
 		SetProgress(0).
 		Exec(ctx)

@@ -1,0 +1,38 @@
+---
+title: Garage settings and collection backups
+description: Configure Garage and restore collection archives safely.
+---
+
+Collection owners can turn Garage on or off under **Collection → Settings**. Set the IANA time zone used for local dates, such as `America/Chicago`, or use `UTC`. Turning Garage off retains history and includes it in collection backups. Turn it back on in the same settings panel. The first Garage release introduces these settings and backup support. Vehicle profiles and reminders arrive in later releases.
+
+Administrators can set `HBOX_GARAGE_EMERGENCY_STOP=true` to pause Garage commands and reminder jobs independently of each collection’s preference. Collection settings, inventory, history reads, and backups remain available during the pause.
+
+## Restore an archive
+
+Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
+
+- Version 2 archives include the source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
+- Restored Garage reminders start paused. Review the collection’s settings before resuming them.
+- Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.
+
+Attachment originals and thumbnails are part of a version 2 archive. If required file bytes are missing, the backup or restore fails. Existing version 1 archives can still be restored if a legacy exporter skipped missing files. Restored corrections are marked historical and keep their original source labels and dates. Local command receipts expire after 30 days and are kept outside collection backups.
+
+## Checklist for schema changes
+
+1. Regenerate Ent. Add matching goose migrations with monotonic IDs for SQLite and PostgreSQL. Exercise these against fresh and upgraded databases.
+2. Add each collection-owned archive table to `exportTables` with its ownership predicate, foreign keys, import requirements and dependency order. Include standalone records in import readiness. Bump the archive version when adding required data. Keep subscriptions, credentials, local actor IDs, ingestion drafts, receipts and worker leases out of the archive.
+3. Remap every exported foreign key. Keep corrections dependent on their authoritatively owned parent. Validate the resulting references before commit and test rollback on invalid input. Preserve the existing valuation snapshot merge behavior.
+4. Update inventory wipe and collection deletion alongside archive replay. Remove owned document links before deleting attachments during explicitly authorized collection-wide operations. Use restrictive foreign keys for originals and thumbnails. Test individual deletes, linked attachment moves and replacement through shared transaction paths.
+5. For priced Garage records, reference `groups(id, currency)` with `ON UPDATE RESTRICT` while persisting the record’s currency. Use the command transaction for the amount, inventory mirrors, source ID and receipt. Test currency changes through the owner API once the first priced write exists.
+6. Export and restore with another collection, currency, and time zone. Exercise snapshot export during writes and file replacement, file cleanup retries, local receipt expiry and inventory read-only scopes against both databases.
+
+Exports commit a temporary collection pin before opening the database snapshot. PostgreSQL uses repeatable read, and SQLite uses a read transaction for metadata. Once that snapshot closes, the exporter compresses the archive and streams the pinned originals and thumbnails. Cleanup honors the pin even if the collection is deleted. The pin expires after the export deadline and a grace period if the process stops.
+
+Restore validates and stages archive data and file bytes before acquiring the final writer. Before any blob upload, it records durable cleanup jobs for the fresh storage keys. The final transaction rechecks the destination and running job, then commits the rows and completion status together. Cleanup reclaims abandoned staging keys and checks for live references before deleting any file.
+
+An upload, replacement, or thumbnail uses the same collection-scoped content key for identical bytes. A durable claim coordinates uploads and cleanup for that key. The database writer is released before reading or writing blob storage. The final transaction rechecks the target and publishes the attachment together with release of its claim. If a remote mutation's outcome is uncertain, its claim expires after the operation deadline and a grace period before the key can be reused or cleaned up.
+
+SQLite still serializes writers during metadata updates and final archive replay. Blob uploads, deletes, and merge evidence checks, as well as backup streaming and thumbnail rendering, take place outside the writer reservation.
+
+The attachment export pins migration `20261231000001` and blob claims migration `20261231000004` follow the Garage foundation migration in both databases. Existing cleanup jobs begin unclaimed. Pins and cleanup jobs are local storage state and are omitted from collection archives.

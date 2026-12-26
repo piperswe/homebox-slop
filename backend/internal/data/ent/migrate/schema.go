@@ -79,6 +79,54 @@ var (
 			},
 		},
 	}
+	// AttachmentCleanupJobsColumns holds the columns for the "attachment_cleanup_jobs" table.
+	AttachmentCleanupJobsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "path", Type: field.TypeString, Unique: true},
+		{Name: "run_after", Type: field.TypeTime},
+		{Name: "claim_token", Type: field.TypeUUID, Nullable: true},
+	}
+	// AttachmentCleanupJobsTable holds the schema information for the "attachment_cleanup_jobs" table.
+	AttachmentCleanupJobsTable = &schema.Table{
+		Name:       "attachment_cleanup_jobs",
+		Columns:    AttachmentCleanupJobsColumns,
+		PrimaryKey: []*schema.Column{AttachmentCleanupJobsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attachmentcleanupjob_run_after",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentCleanupJobsColumns[4]},
+			},
+		},
+	}
+	// AttachmentExportPinsColumns holds the columns for the "attachment_export_pins" table.
+	AttachmentExportPinsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "expires_at", Type: field.TypeTime},
+	}
+	// AttachmentExportPinsTable holds the schema information for the "attachment_export_pins" table.
+	AttachmentExportPinsTable = &schema.Table{
+		Name:       "attachment_export_pins",
+		Columns:    AttachmentExportPinsColumns,
+		PrimaryKey: []*schema.Column{AttachmentExportPinsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attachmentexportpin_group_id_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentExportPinsColumns[3], AttachmentExportPinsColumns[4]},
+			},
+			{
+				Name:    "attachmentexportpin_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AttachmentExportPinsColumns[4]},
+			},
+		},
+	}
 	// AuthRolesColumns holds the columns for the "auth_roles" table.
 	AuthRolesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -349,6 +397,7 @@ var (
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "running", "completed", "failed"}, Default: "pending"},
 		{Name: "progress", Type: field.TypeInt, Default: 0},
 		{Name: "artifact_path", Type: field.TypeString, Nullable: true},
+		{Name: "confirmed_import_currency", Type: field.TypeString, Size: 10, Default: ""},
 		{Name: "size_bytes", Type: field.TypeInt64, Default: 0},
 		{Name: "error", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "group_id", Type: field.TypeUUID},
@@ -361,7 +410,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "exports_groups_exports",
-				Columns:    []*schema.Column{ExportsColumns[10]},
+				Columns:    []*schema.Column{ExportsColumns[11]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -370,12 +419,12 @@ var (
 			{
 				Name:    "export_group_id",
 				Unique:  false,
-				Columns: []*schema.Column{ExportsColumns[10]},
+				Columns: []*schema.Column{ExportsColumns[11]},
 			},
 			{
 				Name:    "export_group_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{ExportsColumns[10], ExportsColumns[5]},
+				Columns: []*schema.Column{ExportsColumns[11], ExportsColumns[5]},
 			},
 		},
 	}
@@ -448,6 +497,85 @@ var (
 			},
 		},
 	}
+	// GarageCommandReceiptsColumns holds the columns for the "garage_command_receipts" table.
+	GarageCommandReceiptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "caller", Type: field.TypeString, Size: 255},
+		{Name: "command", Type: field.TypeString, Size: 100},
+		{Name: "request_key", Type: field.TypeString, Size: 255},
+		{Name: "payload_digest", Type: field.TypeString, Size: 128},
+		{Name: "result_ref", Type: field.TypeString, Size: 255},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// GarageCommandReceiptsTable holds the schema information for the "garage_command_receipts" table.
+	GarageCommandReceiptsTable = &schema.Table{
+		Name:       "garage_command_receipts",
+		Columns:    GarageCommandReceiptsColumns,
+		PrimaryKey: []*schema.Column{GarageCommandReceiptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_command_receipts_groups_garage_command_receipts",
+				Columns:    []*schema.Column{GarageCommandReceiptsColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagecommandreceipt_group_id_caller_command_request_key",
+				Unique:  true,
+				Columns: []*schema.Column{GarageCommandReceiptsColumns[9], GarageCommandReceiptsColumns[3], GarageCommandReceiptsColumns[4], GarageCommandReceiptsColumns[5]},
+			},
+			{
+				Name:    "garagecommandreceipt_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{GarageCommandReceiptsColumns[8]},
+			},
+		},
+	}
+	// GarageCorrectionsColumns holds the columns for the "garage_corrections" table.
+	GarageCorrectionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "actor_label", Type: field.TypeString, Size: 255},
+		{Name: "historical", Type: field.TypeBool, Default: false},
+		{Name: "reason", Type: field.TypeString, Size: 2000},
+		{Name: "old_value", Type: field.TypeString, Size: 16384},
+		{Name: "new_value", Type: field.TypeString, Size: 16384},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "actor_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageCorrectionsTable holds the schema information for the "garage_corrections" table.
+	GarageCorrectionsTable = &schema.Table{
+		Name:       "garage_corrections",
+		Columns:    GarageCorrectionsColumns,
+		PrimaryKey: []*schema.Column{GarageCorrectionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_corrections_entities_entity",
+				Columns:    []*schema.Column{GarageCorrectionsColumns[8]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_corrections_users_actor",
+				Columns:    []*schema.Column{GarageCorrectionsColumns[9]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagecorrection_entity_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{GarageCorrectionsColumns[8], GarageCorrectionsColumns[1]},
+			},
+		},
+	}
 	// GroupsColumns holds the columns for the "groups" table.
 	GroupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -457,12 +585,22 @@ var (
 		{Name: "currency", Type: field.TypeString, Default: "usd"},
 		{Name: "contact_message", Type: field.TypeString, Nullable: true},
 		{Name: "contact_details", Type: field.TypeString, Nullable: true},
+		{Name: "garage_enabled", Type: field.TypeBool, Default: false},
+		{Name: "garage_time_zone", Type: field.TypeString, Size: 128, Default: "UTC"},
+		{Name: "garage_effects_paused", Type: field.TypeBool, Default: true},
 	}
 	// GroupsTable holds the schema information for the "groups" table.
 	GroupsTable = &schema.Table{
 		Name:       "groups",
 		Columns:    GroupsColumns,
 		PrimaryKey: []*schema.Column{GroupsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "groups_id_currency",
+				Unique:  true,
+				Columns: []*schema.Column{GroupsColumns[0], GroupsColumns[4]},
+			},
+		},
 	}
 	// GroupInvitationTokensColumns holds the columns for the "group_invitation_tokens" table.
 	GroupInvitationTokensColumns = []*schema.Column{
@@ -923,6 +1061,8 @@ var (
 	Tables = []*schema.Table{
 		APIKeysTable,
 		AttachmentsTable,
+		AttachmentCleanupJobsTable,
+		AttachmentExportPinsTable,
 		AuthRolesTable,
 		AuthTokensTable,
 		EntitiesTable,
@@ -932,6 +1072,8 @@ var (
 		ExportsTable,
 		FederatedCredentialsTable,
 		FederatedTokensTable,
+		GarageCommandReceiptsTable,
+		GarageCorrectionsTable,
 		GroupsTable,
 		GroupInvitationTokensTable,
 		LabelTemplatesTable,
@@ -967,6 +1109,9 @@ func init() {
 	ExportsTable.ForeignKeys[0].RefTable = GroupsTable
 	FederatedCredentialsTable.ForeignKeys[0].RefTable = UsersTable
 	FederatedTokensTable.ForeignKeys[0].RefTable = FederatedCredentialsTable
+	GarageCommandReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageCorrectionsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageCorrectionsTable.ForeignKeys[1].RefTable = UsersTable
 	GroupInvitationTokensTable.ForeignKeys[0].RefTable = GroupsTable
 	LabelTemplatesTable.ForeignKeys[0].RefTable = GroupsTable
 	LabelTemplatesTable.ForeignKeys[1].RefTable = UsersTable

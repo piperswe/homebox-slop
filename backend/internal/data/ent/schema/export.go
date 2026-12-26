@@ -54,6 +54,8 @@ func (Export) Fields() []ent.Field {
 		// it.
 		field.String("artifact_path").
 			Optional(),
+		field.String("confirmed_import_currency").MaxLen(10).Default("").Immutable().
+			StructTag(`json:"-" swaggerignore:"true"`),
 		field.Int64("size_bytes").
 			Default(0),
 		field.String("error").

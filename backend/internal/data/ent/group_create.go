@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
@@ -103,6 +104,48 @@ func (_c *GroupCreate) SetContactDetails(v string) *GroupCreate {
 func (_c *GroupCreate) SetNillableContactDetails(v *string) *GroupCreate {
 	if v != nil {
 		_c.SetContactDetails(*v)
+	}
+	return _c
+}
+
+// SetGarageEnabled sets the "garage_enabled" field.
+func (_c *GroupCreate) SetGarageEnabled(v bool) *GroupCreate {
+	_c.mutation.SetGarageEnabled(v)
+	return _c
+}
+
+// SetNillableGarageEnabled sets the "garage_enabled" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableGarageEnabled(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetGarageEnabled(*v)
+	}
+	return _c
+}
+
+// SetGarageTimeZone sets the "garage_time_zone" field.
+func (_c *GroupCreate) SetGarageTimeZone(v string) *GroupCreate {
+	_c.mutation.SetGarageTimeZone(v)
+	return _c
+}
+
+// SetNillableGarageTimeZone sets the "garage_time_zone" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableGarageTimeZone(v *string) *GroupCreate {
+	if v != nil {
+		_c.SetGarageTimeZone(*v)
+	}
+	return _c
+}
+
+// SetGarageEffectsPaused sets the "garage_effects_paused" field.
+func (_c *GroupCreate) SetGarageEffectsPaused(v bool) *GroupCreate {
+	_c.mutation.SetGarageEffectsPaused(v)
+	return _c
+}
+
+// SetNillableGarageEffectsPaused sets the "garage_effects_paused" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableGarageEffectsPaused(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetGarageEffectsPaused(*v)
 	}
 	return _c
 }
@@ -271,6 +314,21 @@ func (_c *GroupCreate) AddValueSnapshots(v ...*ValueSnapshot) *GroupCreate {
 	return _c.AddValueSnapshotIDs(ids...)
 }
 
+// AddGarageCommandReceiptIDs adds the "garage_command_receipts" edge to the GarageCommandReceipt entity by IDs.
+func (_c *GroupCreate) AddGarageCommandReceiptIDs(ids ...uuid.UUID) *GroupCreate {
+	_c.mutation.AddGarageCommandReceiptIDs(ids...)
+	return _c
+}
+
+// AddGarageCommandReceipts adds the "garage_command_receipts" edges to the GarageCommandReceipt entity.
+func (_c *GroupCreate) AddGarageCommandReceipts(v ...*GarageCommandReceipt) *GroupCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddGarageCommandReceiptIDs(ids...)
+}
+
 // Mutation returns the GroupMutation object of the builder.
 func (_c *GroupCreate) Mutation() *GroupMutation {
 	return _c.mutation
@@ -318,6 +376,18 @@ func (_c *GroupCreate) defaults() {
 		v := group.DefaultCurrency
 		_c.mutation.SetCurrency(v)
 	}
+	if _, ok := _c.mutation.GarageEnabled(); !ok {
+		v := group.DefaultGarageEnabled
+		_c.mutation.SetGarageEnabled(v)
+	}
+	if _, ok := _c.mutation.GarageTimeZone(); !ok {
+		v := group.DefaultGarageTimeZone
+		_c.mutation.SetGarageTimeZone(v)
+	}
+	if _, ok := _c.mutation.GarageEffectsPaused(); !ok {
+		v := group.DefaultGarageEffectsPaused
+		_c.mutation.SetGarageEffectsPaused(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := group.DefaultID()
 		_c.mutation.SetID(v)
@@ -342,6 +412,20 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.Currency(); !ok {
 		return &ValidationError{Name: "currency", err: errors.New(`ent: missing required field "Group.currency"`)}
+	}
+	if _, ok := _c.mutation.GarageEnabled(); !ok {
+		return &ValidationError{Name: "garage_enabled", err: errors.New(`ent: missing required field "Group.garage_enabled"`)}
+	}
+	if _, ok := _c.mutation.GarageTimeZone(); !ok {
+		return &ValidationError{Name: "garage_time_zone", err: errors.New(`ent: missing required field "Group.garage_time_zone"`)}
+	}
+	if v, ok := _c.mutation.GarageTimeZone(); ok {
+		if err := group.GarageTimeZoneValidator(v); err != nil {
+			return &ValidationError{Name: "garage_time_zone", err: fmt.Errorf(`ent: validator failed for field "Group.garage_time_zone": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GarageEffectsPaused(); !ok {
+		return &ValidationError{Name: "garage_effects_paused", err: errors.New(`ent: missing required field "Group.garage_effects_paused"`)}
 	}
 	return nil
 }
@@ -401,6 +485,18 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ContactDetails(); ok {
 		_spec.SetField(group.FieldContactDetails, field.TypeString, value)
 		_node.ContactDetails = value
+	}
+	if value, ok := _c.mutation.GarageEnabled(); ok {
+		_spec.SetField(group.FieldGarageEnabled, field.TypeBool, value)
+		_node.GarageEnabled = value
+	}
+	if value, ok := _c.mutation.GarageTimeZone(); ok {
+		_spec.SetField(group.FieldGarageTimeZone, field.TypeString, value)
+		_node.GarageTimeZone = value
+	}
+	if value, ok := _c.mutation.GarageEffectsPaused(); ok {
+		_spec.SetField(group.FieldGarageEffectsPaused, field.TypeBool, value)
+		_node.GarageEffectsPaused = value
 	}
 	if nodes := _c.mutation.UsersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -559,6 +655,22 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(valuesnapshot.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.GarageCommandReceiptsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.GarageCommandReceiptsTable,
+			Columns: []string{group.GarageCommandReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

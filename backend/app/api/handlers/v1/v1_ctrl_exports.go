@@ -226,8 +226,9 @@ func isActiveCollectionExport(out repo.ExportOut) bool {
 //	@Tags			Group
 //	@Accept			multipart/form-data
 //	@Produce		json
-//	@Param			file	formData	file	true	"Export zip"
-//	@Success		202		{object}	repo.ExportOut
+//	@Param			file				formData	file	true	"Export zip"
+//	@Param			confirmedCurrency	formData	string	false	"Destination currency confirmed by owner"
+//	@Success		202					{object}	repo.ExportOut
 //	@Router			/v1/group/import [POST]
 //	@Security		Bearer
 func (ctrl *V1Controller) HandleCollectionImport() errchain.HandlerFunc {
@@ -280,6 +281,11 @@ func (ctrl *V1Controller) HandleCollectionImport() errchain.HandlerFunc {
 		}
 		defer func() { _ = file.Close() }()
 
+		confirmedCurrency := strings.ToUpper(strings.TrimSpace(r.FormValue("confirmedCurrency")))
+		if confirmedCurrency != "" && !ctrl.svc.Currencies.IsSupported(confirmedCurrency) {
+			return validate.NewRequestError(errors.New("unsupported confirmed currency"), http.StatusBadRequest)
+		}
+
 		// Stage to {gid}/imports/{uuid}.zip in blob storage. Using the gid
 		// prefix makes it impossible for one tenant's uploads to collide with
 		// another's, and the worker enforces the same prefix as a safety net.
@@ -310,7 +316,7 @@ func (ctrl *V1Controller) HandleCollectionImport() errchain.HandlerFunc {
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 
-		row, err := ctrl.svc.Exports.EnqueueImport(r.Context(), ctx.GID, ctx.UID, uploadKey, uploadSize)
+		row, err := ctrl.svc.Exports.EnqueueImport(r.Context(), ctx.GID, ctx.UID, uploadKey, uploadSize, confirmedCurrency)
 		if err != nil {
 			// Best-effort cleanup of the staged upload if we couldn't enqueue.
 			_ = bucket.Delete(r.Context(), ctrl.repo.Attachments.GetFullPath(uploadKey))

@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -20,6 +21,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -1840,243 +1842,173 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 }
 
 func (r *EntityRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Delete",
-		trace.WithAttributes(attribute.String("entity.id", id.String())))
-	defer span.End()
-
-	loadCtx, loadSpan := entityTracer().Start(ctx, "repo.EntityRepository.Delete.load")
-	e, err := r.db.Entity.Query().
-		Where(entity.ID(id)).
-		WithGroup().
-		WithAttachments().
-		Only(loadCtx)
+	g, err := r.db.Entity.Query().Where(entity.ID(id)).QueryGroup().OnlyID(ctx)
 	if err != nil {
-		recordSpanError(loadSpan, err)
-		loadSpan.End()
-		recordSpanError(span, err)
 		return err
 	}
-	loadSpan.End()
-
-	// Get the group ID for attachment deletion
-	var gid uuid.UUID
-	if e.Edges.Group != nil {
-		gid = e.Edges.Group.ID
-	}
-	span.SetAttributes(
-		attribute.String("group.id", gid.String()),
-		attribute.Int("entity.attachments.count", len(e.Edges.Attachments)),
-	)
-
-	if len(e.Edges.Attachments) > 0 {
-		attCtx, attSpan := entityTracer().Start(ctx, "repo.EntityRepository.Delete.attachments",
-			trace.WithAttributes(attribute.Int("attachments.count", len(e.Edges.Attachments))))
-		for _, att := range e.Edges.Attachments {
-			err := r.attachments.Delete(attCtx, gid, att.ID)
-			if err != nil {
-				recordSpanError(attSpan, err)
-				log.Err(err).Str("attachment_id", att.ID.String()).Msg("failed to delete attachment during entity deletion")
-			}
-		}
-		attSpan.End()
-	}
-
-	_, deleteSpan := entityTracer().Start(ctx, "repo.EntityRepository.Delete.entity")
-	err = r.db.Entity.DeleteOneID(id).Exec(ctx)
-	if err != nil {
-		recordSpanError(deleteSpan, err)
-		deleteSpan.End()
-		recordSpanError(span, err)
-		return err
-	}
-	deleteSpan.End()
-
-	r.publishMutationEvent(id)
-	return nil
+	return r.DeleteByGroup(ctx, g, id)
 }
 
 func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID) error {
-	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.DeleteByGroup",
-		trace.WithAttributes(
-			attribute.String("group.id", gid.String()),
-			attribute.String("entity.id", id.String()),
-		))
-	defer span.End()
+	return r.DeleteWithGarageConfirmation(ctx, gid, id, false)
+}
 
-	loadCtx, loadSpan := entityTracer().Start(ctx, "repo.EntityRepository.DeleteByGroup.load")
-	e, err := r.db.Entity.Query().
-		Where(
-			entity.ID(id),
-			entity.HasGroupWith(group.ID(gid)),
-		).
-		WithAttachments().
-		Only(loadCtx)
+type EntityDeletionPreview struct {
+	GarageCorrections  int `json:"garageCorrections"`
+	MaintenanceEntries int `json:"maintenanceEntries"`
+	Attachments        int `json:"attachments"`
+}
+
+func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUID) (EntityDeletionPreview, error) {
+	var result EntityDeletionPreview
+	q := r.db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)))
+	if _, err := q.Clone().OnlyID(ctx); err != nil {
+		return result, err
+	}
+	var err error
+	result.GarageCorrections, err = garageHistoryCount(ctx, r.db, gid, id)
 	if err != nil {
-		recordSpanError(loadSpan, err)
-		loadSpan.End()
-		recordSpanError(span, err)
+		return result, err
+	}
+	result.MaintenanceEntries, err = r.db.MaintenanceEntry.Query().Where(maintenanceentry.HasEntityWith(entity.ID(id))).Count(ctx)
+	if err != nil {
+		return result, err
+	}
+	result.Attachments, err = q.QueryAttachments().Count(ctx)
+	return result, err
+}
+
+func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid, id uuid.UUID, confirmed bool) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
 		return err
 	}
-	loadSpan.End()
+	defer func() { _ = tx.Rollback() }()
 
-	span.SetAttributes(attribute.Int("entity.attachments.count", len(e.Edges.Attachments)))
-
-	if len(e.Edges.Attachments) > 0 {
-		attCtx, attSpan := entityTracer().Start(ctx, "repo.EntityRepository.DeleteByGroup.attachments",
-			trace.WithAttributes(attribute.Int("attachments.count", len(e.Edges.Attachments))))
-		for _, att := range e.Edges.Attachments {
-			err := r.attachments.Delete(attCtx, gid, att.ID)
-			if err != nil {
-				recordSpanError(attSpan, err)
-				log.Err(err).Str("attachment_id", att.ID.String()).Msg("failed to delete attachment during entity deletion")
-			}
+	if err := assertEntityInGroup(ctx, tx.Entity, gid, id); err != nil {
+		return err
+	}
+	if !confirmed {
+		count, err := garageHistoryCount(ctx, tx.Client(), gid, id)
+		if err != nil {
+			return err
 		}
-		attSpan.End()
+		if count > 0 {
+			return ErrGarageDelete
+		}
 	}
 
-	_, deleteSpan := entityTracer().Start(ctx, "repo.EntityRepository.DeleteByGroup.entity")
-	_, err = r.db.Entity.
-		Delete().
-		Where(
-			entity.ID(id),
-			entity.HasGroupWith(group.ID(gid)),
-		).Exec(ctx)
-	if err != nil {
-		recordSpanError(deleteSpan, err)
-		deleteSpan.End()
-		recordSpanError(span, err)
+	if _, err := deleteEntities(ctx, tx, gid, entity.ID(id)); err != nil {
 		return err
 	}
-	deleteSpan.End()
-
+	if err := tx.Commit(); err != nil {
+		return err
+	}
 	r.publishMutationEvent(gid)
 	return nil
 }
 
-func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wipeTags bool, wipeContainers bool, wipeMaintenance bool) (int, error) {
-	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.WipeInventory",
-		trace.WithAttributes(
-			attribute.String("group.id", gid.String()),
-			attribute.Bool("wipe.tags", wipeTags),
-			attribute.Bool("wipe.containers", wipeContainers),
-			attribute.Bool("wipe.maintenance", wipeMaintenance),
-		))
-	defer span.End()
-
-	deleted := 0
-
-	// Wipe maintenance records if requested
-	// IMPORTANT: Must delete maintenance records BEFORE entities since they are linked to entities
-	if wipeMaintenance {
-		maintCtx, maintSpan := entityTracer().Start(ctx, "repo.EntityRepository.WipeInventory.maintenance")
-		maintenanceCount, err := r.db.MaintenanceEntry.Delete().
-			Where(maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
-			Exec(maintCtx)
-		if err != nil {
-			recordSpanError(maintSpan, err)
-			log.Err(err).Msg("failed to delete maintenance entries during wipe inventory")
-		} else {
-			maintSpan.SetAttributes(attribute.Int("deleted.count", maintenanceCount))
-			log.Info().Int("count", maintenanceCount).Msg("deleted maintenance entries during wipe inventory")
-			deleted += maintenanceCount
-		}
-		maintSpan.End()
-	}
-
-	loadCtx, loadSpan := entityTracer().Start(ctx, "repo.EntityRepository.WipeInventory.loadEntities")
-	entities, err := r.db.Entity.Query().
-		Where(
-			entity.HasGroupWith(group.ID(gid)),
-			entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		).
-		WithAttachments().
-		All(loadCtx)
+func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filters ...predicate.Entity) (int, error) {
+	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
+	files, err := tx.Entity.Query().Where(filters...).QueryAttachments().WithThumbnail().All(ctx)
 	if err != nil {
-		recordSpanError(loadSpan, err)
-		loadSpan.End()
-		recordSpanError(span, err)
 		return 0, err
 	}
-	loadSpan.SetAttributes(attribute.Int("entities.count", len(entities)))
-	loadSpan.End()
-
-	entCtx, entSpan := entityTracer().Start(ctx, "repo.EntityRepository.WipeInventory.deleteEntities",
-		trace.WithAttributes(attribute.Int("entities.count", len(entities))))
-	entityDeleted := 0
-	attachmentsDeleted := 0
-	for _, e := range entities {
-		for _, att := range e.Edges.Attachments {
-			err := r.attachments.Delete(entCtx, gid, att.ID)
-			if err != nil {
-				recordSpanError(entSpan, err)
-				log.Err(err).Str("attachment_id", att.ID.String()).Msg("failed to delete attachment during wipe inventory")
-				continue
-			}
-			attachmentsDeleted++
-		}
-
-		_, err = r.db.Entity.
-			Delete().
-			Where(
-				entity.ID(e.ID),
-				entity.HasGroupWith(group.ID(gid)),
-				entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-			).Exec(entCtx)
-		if err != nil {
-			recordSpanError(entSpan, err)
-			log.Err(err).Str("entity_id", e.ID.String()).Msg("failed to delete entity during wipe inventory")
-			continue
-		}
-
-		entityDeleted++
+	if err := deleteAttachmentRows(ctx, tx, gid, files); err != nil {
+		return 0, err
 	}
-	entSpan.SetAttributes(
-		attribute.Int("entities.deleted.count", entityDeleted),
-		attribute.Int("attachments.deleted.count", attachmentsDeleted),
-	)
-	entSpan.End()
-	deleted += entityDeleted
+	return tx.Entity.Delete().Where(filters...).Exec(ctx)
+}
 
-	// Wipe tags if requested
+func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wipeTags bool, wipeContainers bool, wipeMaintenance bool) (int, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.GarageCommandReceipt.Delete().Where(garagecommandreceipt.GroupID(gid)).Exec(ctx); err != nil {
+		return 0, err
+	}
+
+	deleted := 0
+	if wipeMaintenance {
+		n, err := tx.MaintenanceEntry.Delete().
+			Where(maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
+			Exec(ctx)
+		if err != nil {
+			return 0, err
+		}
+		deleted += n
+	}
+	// Garage relationships owned by the selected items must be removed
+	// before deleting evidence and inventory here.
+	var filters []predicate.Entity
+	if !wipeContainers {
+		filters = append(filters, entity.HasEntityTypeWith(entitytype.IsLocation(false)))
+	}
+	n, err := deleteEntities(ctx, tx, gid, filters...)
+	if err != nil {
+		return 0, err
+	}
+	deleted += n
 	if wipeTags {
-		tagCtx, tagSpan := entityTracer().Start(ctx, "repo.EntityRepository.WipeInventory.tags")
-		tagCount, err := r.db.Tag.Delete().Where(tag.HasGroupWith(group.ID(gid))).Exec(tagCtx)
+		n, err := tx.Tag.Delete().Where(tag.HasGroupWith(group.ID(gid))).Exec(ctx)
 		if err != nil {
-			recordSpanError(tagSpan, err)
-			log.Err(err).Msg("failed to delete tags during wipe inventory")
-		} else {
-			tagSpan.SetAttributes(attribute.Int("deleted.count", tagCount))
-			log.Info().Int("count", tagCount).Msg("deleted tags during wipe inventory")
-			deleted += tagCount
+			return 0, err
 		}
-		tagSpan.End()
+		deleted += n
 	}
 
-	// Wipe containers (location-type entities) if requested
-	if wipeContainers {
-		containerCtx, containerSpan := entityTracer().Start(ctx, "repo.EntityRepository.WipeInventory.containers")
-		containerCount, err := r.db.Entity.Delete().
-			Where(
-				entity.HasGroupWith(group.ID(gid)),
-				entity.HasEntityTypeWith(entitytype.IsLocation(true)),
-			).Exec(containerCtx)
-		if err != nil {
-			recordSpanError(containerSpan, err)
-			log.Err(err).Msg("failed to delete containers during wipe inventory")
-		} else {
-			containerSpan.SetAttributes(attribute.Int("deleted.count", containerCount))
-			log.Info().Int("count", containerCount).Msg("deleted containers during wipe inventory")
-			deleted += containerCount
-		}
-		containerSpan.End()
+	if err := tx.Commit(); err != nil {
+		return 0, err
 	}
-
-	span.SetAttributes(attribute.Int("deleted.count.total", deleted))
 	r.publishMutationEvent(gid)
 	return deleted, nil
 }
 
-func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) { //nolint:gocyclo // updates all entity fields, edges, and custom fields
+// AsUpdate preserves current field values when constructing a partial change.
+func (existing EntityOut) AsUpdate() (EntityUpdate, error) {
+	var upd EntityUpdate
+	raw, err := json.Marshal(existing)
+	if err != nil {
+		return upd, fmt.Errorf("encode current entity: %w", err)
+	}
+	// LocationID round-trips here as the explicit override only. The resolved
+	// Location must not be copied in: that would pin an inherited location.
+	if err := json.Unmarshal(raw, &upd); err != nil {
+		return upd, fmt.Errorf("decode current entity: %w", err)
+	}
+	if existing.Parent != nil {
+		upd.ParentID = existing.Parent.ID
+	}
+	if existing.EntityType != nil {
+		upd.EntityTypeID = existing.EntityType.ID
+	}
+	upd.TagIDs = make([]uuid.UUID, 0, len(existing.Tags))
+	for _, t := range existing.Tags {
+		upd.TagIDs = append(upd.TagIDs, t.ID)
+	}
+	return upd, nil
+}
+
+func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
+		return EntityOut{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return EntityOut{}, err
+	}
+	r.publishMutationEvent(gid)
+	return r.GetOneByGroup(ctx, gid, data.ID)
+}
+
+func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityUpdate) error { //nolint:gocyclo // updates all entity fields, edges, and custom fields
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -2094,8 +2026,9 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 
 	if err := validateQuantity("update entity", data.Quantity); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
+	db := tx.Client()
 
 	// The entity being updated must itself live in the caller's group. The
 	// group predicate on the update below makes a cross-tenant ID a silent
@@ -2107,38 +2040,42 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	if data.ID == uuid.Nil {
 		err := &ent.NotFoundError{}
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
-	if err := assertEntityInGroup(ctx, r.db.Entity, gid, data.ID); err != nil {
+	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ID); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 
 	// See EntityRepository.Create for the rationale on these cross-group
 	// reference checks. Applied before the update so a rejected request never
 	// mutates the row.
-	if err := assertEntityInGroup(ctx, r.db.Entity, gid, data.ParentID); err != nil {
+	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ParentID); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
-	if err := assertEntityTypeInGroup(ctx, r.db.EntityType, gid, data.EntityTypeID); err != nil {
+	if err := assertEntityTypeInGroup(ctx, db.EntityType, gid, data.EntityTypeID); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
-	if err := assertTagsInGroup(ctx, r.db.Tag, gid, data.TagIDs); err != nil {
+	if err := assertTagsInGroup(ctx, db.Tag, gid, data.TagIDs); err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
+	}
+
+	if err := validateGarageShape(ctx, db, gid, data.ID, &data.Quantity, data.EntityTypeID); err != nil {
+		return err
 	}
 
 	// parentID may come back rewritten; see repo_entity_location.go.
-	parentID, locationOverride, err := resolveMove(ctx, r.db.Entity, gid, data.ID, data.ParentID, data.LocationID)
+	parentID, locationOverride, err := resolveMove(ctx, db.Entity, gid, data.ID, data.ParentID, data.LocationID)
 	if err != nil {
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 	span.SetAttributes(attribute.Bool("entity.location_override.set", locationOverride != uuid.Nil))
 
-	q := r.db.Entity.Update().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
+	q := db.Entity.Update().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
 		SetName(data.Name).
 		SetDescription(data.Description).
 		SetSerialNumber(data.SerialNumber).
@@ -2194,14 +2131,14 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	}
 
 	tagsCtx, tagsSpan := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup.tags")
-	currentTags, err := r.db.Entity.Query().
+	currentTags, err := db.Entity.Query().
 		Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
 		QueryTag().All(tagsCtx)
 	if err != nil {
 		recordSpanError(tagsSpan, err)
 		tagsSpan.End()
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 
 	set := newIDSet(currentTags)
@@ -2244,7 +2181,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		recordSpanError(execSpan, err)
 		execSpan.End()
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 	execSpan.End()
 
@@ -2253,12 +2190,12 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	// hierarchy on every save before #1591.
 	if data.SyncChildEntityLocations {
 		syncCtx, syncSpan := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup.syncChildLocations")
-		cleared, err := clearChildLocationOverrides(syncCtx, r.db.Entity, gid, data.ID)
+		cleared, err := clearChildLocationOverrides(syncCtx, db.Entity, gid, data.ID)
 		if err != nil {
 			recordSpanError(syncSpan, err)
 			syncSpan.End()
 			recordSpanError(span, err)
-			return EntityOut{}, err
+			return err
 		}
 		syncSpan.SetAttributes(attribute.Int("children.location_overrides.cleared", cleared))
 		syncSpan.End()
@@ -2266,14 +2203,14 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 
 	fieldsCtx, fieldsSpan := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup.fields",
 		trace.WithAttributes(attribute.Int("fields.input.count", len(data.Fields))))
-	fields, err := r.db.EntityField.Query().
+	fields, err := db.EntityField.Query().
 		Where(entityfield.HasEntityWith(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid)))).
 		All(fieldsCtx)
 	if err != nil {
 		recordSpanError(fieldsSpan, err)
 		fieldsSpan.End()
 		recordSpanError(span, err)
-		return EntityOut{}, err
+		return err
 	}
 
 	fieldIds := newIDSet(fields)
@@ -2284,7 +2221,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	// Update Existing Fields
 	for _, f := range data.Fields {
 		if f.ID == uuid.Nil {
-			create := r.db.EntityField.Create().
+			create := db.EntityField.Create().
 				SetEntityID(data.ID).
 				SetType(entityfield.Type(f.Type)).
 				SetName(f.Name).
@@ -2301,13 +2238,13 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 				recordSpanError(fieldsSpan, err)
 				fieldsSpan.End()
 				recordSpanError(span, err)
-				return EntityOut{}, err
+				return err
 			}
 			createdFields++
 			continue
 		}
 
-		opt := r.db.EntityField.Update().
+		opt := db.EntityField.Update().
 			Where(
 				entityfield.ID(f.ID),
 				entityfield.HasEntityWith(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))),
@@ -2328,7 +2265,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 			recordSpanError(fieldsSpan, err)
 			fieldsSpan.End()
 			recordSpanError(span, err)
-			return EntityOut{}, err
+			return err
 		}
 		updatedFields++
 
@@ -2337,7 +2274,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 
 	deletedFields := 0
 	if fieldIds.Len() > 0 {
-		deletedFields, err = r.db.EntityField.Delete().
+		deletedFields, err = db.EntityField.Delete().
 			Where(
 				entityfield.IDIn(fieldIds.Slice()...),
 				entityfield.HasEntityWith(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))),
@@ -2346,7 +2283,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 			recordSpanError(fieldsSpan, err)
 			fieldsSpan.End()
 			recordSpanError(span, err)
-			return EntityOut{}, err
+			return err
 		}
 	}
 	fieldsSpan.SetAttributes(
@@ -2355,15 +2292,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		attribute.Int("fields.deleted.count", deletedFields),
 	)
 	fieldsSpan.End()
-
-	r.publishMutationEvent(gid)
-	// Fetch the returned record scoped to the caller's group. The update above is
-	// group-scoped and a no-op across tenants, so an unscoped GetOne would return
-	// another group's entity in the response body. GetOneByGroup returns not-found
-	// for a foreign entity, matching the 404 behavior of GET/DELETE.
-	out, err := r.GetOneByGroup(ctx, gid, data.ID)
-	recordSpanError(span, err)
-	return out, err
+	return nil
 }
 
 // ErrOptimisticConflict is returned when an atomic updated_at precondition fails.
@@ -2478,6 +2407,28 @@ func patchSyncTags(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, want []uu
 	return nil
 }
 
+func validateEntityPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID, data EntityPatch) error {
+	if id == uuid.Nil {
+		return &ent.NotFoundError{}
+	}
+	if err := assertEntityInGroup(ctx, db.Entity, gid, id); err != nil {
+		return err
+	}
+	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ParentID); err != nil {
+		return err
+	}
+	if err := assertEntityTypeInGroup(ctx, db.EntityType, gid, data.EntityTypeID); err != nil {
+		return err
+	}
+	// Nil leaves tags alone, while an empty slice explicitly clears them.
+	if data.TagIDs != nil {
+		if err := assertTagsInGroup(ctx, db.Tag, gid, data.TagIDs); err != nil {
+			return err
+		}
+	}
+	return validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID)
+}
+
 func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data EntityPatch) error {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Patch",
 		trace.WithAttributes(
@@ -2492,26 +2443,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		))
 	defer span.End()
 
-	// See EntityRepository.Create for the rationale on these cross-group
-	// reference checks. data.TagIDs == nil means "leave tags alone"; a non-nil
-	// (possibly empty) slice means "set tags to this exact list", and only the
-	// latter needs validation.
-	if err := assertEntityInGroup(ctx, r.db.Entity, gid, data.ParentID); err != nil {
-		recordSpanError(span, err)
-		return err
-	}
-	if err := assertEntityTypeInGroup(ctx, r.db.EntityType, gid, data.EntityTypeID); err != nil {
-		recordSpanError(span, err)
-		return err
-	}
-	if data.TagIDs != nil {
-		if err := assertTagsInGroup(ctx, r.db.Tag, gid, data.TagIDs); err != nil {
-			recordSpanError(span, err)
-			return err
-		}
-	}
-
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
 		return err
@@ -2524,6 +2456,11 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 			}
 		}
 	}()
+
+	if err := validateEntityPatch(ctx, tx.Client(), gid, id, data); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
 
 	q := tx.Entity.Update().
 		Where(
@@ -2893,7 +2830,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		))
 	defer span.End()
 
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
 		return EntityOut{}, err
@@ -2912,6 +2849,22 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 	if err != nil {
 		recordSpanError(span, err)
 		return EntityOut{}, err
+	}
+
+	history, err := garageHistoryCount(ctx, tx.Client(), gid, id)
+	if err != nil {
+		return EntityOut{}, err
+	}
+	if history > 0 {
+		originalEntity.SerialNumber = ""
+		originalEntity.Archived = false
+		originalEntity.SoldTo = ""
+		originalEntity.SoldPrice = 0
+		originalEntity.SoldNotes = ""
+		originalEntity.SoldDate = types.Date{}
+		options.CopyMaintenance = false
+		options.CopyAttachments = false
+		options.CopyCustomFields = false
 	}
 
 	nextAssetID, err := r.GetHighestAssetIDTx(ctx, tx, gid)
@@ -3395,20 +3348,7 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 
 // DeleteContainerByGroup deletes a container entity by group.
 func (r *EntityRepository) DeleteContainerByGroup(ctx context.Context, gid, id uuid.UUID) error {
-	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.DeleteContainerByGroup",
-		trace.WithAttributes(
-			attribute.String("group.id", gid.String()),
-			attribute.String("entity.id", id.String()),
-		))
-	defer span.End()
-
-	_, err := r.db.Entity.Delete().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).Exec(ctx)
-	if err != nil {
-		recordSpanError(span, err)
-		return err
-	}
-	r.publishMutationEvent(gid)
-	return nil
+	return r.DeleteByGroup(ctx, gid, id)
 }
 
 // ============================================================================

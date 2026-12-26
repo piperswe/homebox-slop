@@ -126,6 +126,20 @@ func (_c *ExportCreate) SetNillableArtifactPath(v *string) *ExportCreate {
 	return _c
 }
 
+// SetConfirmedImportCurrency sets the "confirmed_import_currency" field.
+func (_c *ExportCreate) SetConfirmedImportCurrency(v string) *ExportCreate {
+	_c.mutation.SetConfirmedImportCurrency(v)
+	return _c
+}
+
+// SetNillableConfirmedImportCurrency sets the "confirmed_import_currency" field if the given value is not nil.
+func (_c *ExportCreate) SetNillableConfirmedImportCurrency(v *string) *ExportCreate {
+	if v != nil {
+		_c.SetConfirmedImportCurrency(*v)
+	}
+	return _c
+}
+
 // SetSizeBytes sets the "size_bytes" field.
 func (_c *ExportCreate) SetSizeBytes(v int64) *ExportCreate {
 	_c.mutation.SetSizeBytes(v)
@@ -228,6 +242,10 @@ func (_c *ExportCreate) defaults() {
 		v := export.DefaultProgress
 		_c.mutation.SetProgress(v)
 	}
+	if _, ok := _c.mutation.ConfirmedImportCurrency(); !ok {
+		v := export.DefaultConfirmedImportCurrency
+		_c.mutation.SetConfirmedImportCurrency(v)
+	}
 	if _, ok := _c.mutation.SizeBytes(); !ok {
 		v := export.DefaultSizeBytes
 		_c.mutation.SetSizeBytes(v)
@@ -267,6 +285,14 @@ func (_c *ExportCreate) check() error {
 	}
 	if _, ok := _c.mutation.Progress(); !ok {
 		return &ValidationError{Name: "progress", err: errors.New(`ent: missing required field "Export.progress"`)}
+	}
+	if _, ok := _c.mutation.ConfirmedImportCurrency(); !ok {
+		return &ValidationError{Name: "confirmed_import_currency", err: errors.New(`ent: missing required field "Export.confirmed_import_currency"`)}
+	}
+	if v, ok := _c.mutation.ConfirmedImportCurrency(); ok {
+		if err := export.ConfirmedImportCurrencyValidator(v); err != nil {
+			return &ValidationError{Name: "confirmed_import_currency", err: fmt.Errorf(`ent: validator failed for field "Export.confirmed_import_currency": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.SizeBytes(); !ok {
 		return &ValidationError{Name: "size_bytes", err: errors.New(`ent: missing required field "Export.size_bytes"`)}
@@ -341,6 +367,10 @@ func (_c *ExportCreate) createSpec() (*Export, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ArtifactPath(); ok {
 		_spec.SetField(export.FieldArtifactPath, field.TypeString, value)
 		_node.ArtifactPath = value
+	}
+	if value, ok := _c.mutation.ConfirmedImportCurrency(); ok {
+		_spec.SetField(export.FieldConfirmedImportCurrency, field.TypeString, value)
+		_node.ConfirmedImportCurrency = value
 	}
 	if value, ok := _c.mutation.SizeBytes(); ok {
 		_spec.SetField(export.FieldSizeBytes, field.TypeInt64, value)

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -203,7 +204,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	_, readSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.readCsv")
 	sheet := reporting.IOSheet{}
 
-	err := sheet.Read(data)
+	err := svc.readInventoryCSV(ctx, gid, &sheet, data)
 	if err != nil {
 		recordServiceSpanError(readSpan, err)
 		readSpan.End()
@@ -502,6 +503,47 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	importSpan.SetAttributes(attribute.Int("rows.imported.count", finished))
 	span.SetAttributes(attribute.Int("rows.imported.count", finished))
 	return finished, nil
+}
+
+func (svc *EntityService) readInventoryCSV(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, input io.Reader) error {
+	if err := sheet.Read(input); err != nil {
+		return err
+	}
+	return svc.preflightGarageCSV(ctx, gid, sheet.Rows)
+}
+
+// Check every matched row before creating any of the import's tags,
+// locations or items. Sale and archive edits can then use ordinary item writes.
+func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID, rows []reporting.ExportCSVRow) error {
+	for i, row := range rows {
+		if row.ImportRef == "" {
+			continue
+		}
+		item, err := svc.repo.Entities.GetByRef(ctx, gid, row.ImportRef)
+		if ent.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		hasHistory, err := svc.repo.Entities.HasGarageHistory(ctx, gid, item.ID)
+		if err != nil {
+			return err
+		}
+		if !hasHistory {
+			continue
+		}
+		if row.Quantity != 1 {
+			return fmt.Errorf("CSV row %d: %w", i+2, repo.ErrGarageIdentity)
+		}
+		if row.Manufacturer != item.Manufacturer || row.ModelNumber != item.ModelNumber ||
+			row.SerialNumber != item.SerialNumber || (!row.AssetID.Nil() && row.AssetID != item.AssetID) ||
+			row.Archived != item.Archived || !row.SoldDate.Time().Equal(item.SoldDate.Time()) ||
+			row.SoldTo != item.SoldTo || row.SoldPrice != item.SoldPrice || row.SoldNotes != item.SoldNotes {
+			return fmt.Errorf("CSV row %d: %w", i+2, repo.ErrGarageReview)
+		}
+	}
+	return nil
 }
 
 // csvImportRowLocation resolves the leaf location for a CSV import row, creating

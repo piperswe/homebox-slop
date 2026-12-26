@@ -8,6 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
@@ -16,6 +18,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
@@ -107,6 +111,48 @@ func init() {
 	attachmentDescID := attachmentMixinFields0[0].Descriptor()
 	// attachment.DefaultID holds the default value on creation for the id field.
 	attachment.DefaultID = attachmentDescID.Default.(func() uuid.UUID)
+	attachmentcleanupjobMixin := schema.AttachmentCleanupJob{}.Mixin()
+	attachmentcleanupjobMixinFields0 := attachmentcleanupjobMixin[0].Fields()
+	_ = attachmentcleanupjobMixinFields0
+	attachmentcleanupjobFields := schema.AttachmentCleanupJob{}.Fields()
+	_ = attachmentcleanupjobFields
+	// attachmentcleanupjobDescCreatedAt is the schema descriptor for created_at field.
+	attachmentcleanupjobDescCreatedAt := attachmentcleanupjobMixinFields0[1].Descriptor()
+	// attachmentcleanupjob.DefaultCreatedAt holds the default value on creation for the created_at field.
+	attachmentcleanupjob.DefaultCreatedAt = attachmentcleanupjobDescCreatedAt.Default.(func() time.Time)
+	// attachmentcleanupjobDescUpdatedAt is the schema descriptor for updated_at field.
+	attachmentcleanupjobDescUpdatedAt := attachmentcleanupjobMixinFields0[2].Descriptor()
+	// attachmentcleanupjob.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	attachmentcleanupjob.DefaultUpdatedAt = attachmentcleanupjobDescUpdatedAt.Default.(func() time.Time)
+	// attachmentcleanupjob.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	attachmentcleanupjob.UpdateDefaultUpdatedAt = attachmentcleanupjobDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// attachmentcleanupjobDescPath is the schema descriptor for path field.
+	attachmentcleanupjobDescPath := attachmentcleanupjobFields[0].Descriptor()
+	// attachmentcleanupjob.PathValidator is a validator for the "path" field. It is called by the builders before save.
+	attachmentcleanupjob.PathValidator = attachmentcleanupjobDescPath.Validators[0].(func(string) error)
+	// attachmentcleanupjobDescID is the schema descriptor for id field.
+	attachmentcleanupjobDescID := attachmentcleanupjobMixinFields0[0].Descriptor()
+	// attachmentcleanupjob.DefaultID holds the default value on creation for the id field.
+	attachmentcleanupjob.DefaultID = attachmentcleanupjobDescID.Default.(func() uuid.UUID)
+	attachmentexportpinMixin := schema.AttachmentExportPin{}.Mixin()
+	attachmentexportpinMixinFields0 := attachmentexportpinMixin[0].Fields()
+	_ = attachmentexportpinMixinFields0
+	attachmentexportpinFields := schema.AttachmentExportPin{}.Fields()
+	_ = attachmentexportpinFields
+	// attachmentexportpinDescCreatedAt is the schema descriptor for created_at field.
+	attachmentexportpinDescCreatedAt := attachmentexportpinMixinFields0[1].Descriptor()
+	// attachmentexportpin.DefaultCreatedAt holds the default value on creation for the created_at field.
+	attachmentexportpin.DefaultCreatedAt = attachmentexportpinDescCreatedAt.Default.(func() time.Time)
+	// attachmentexportpinDescUpdatedAt is the schema descriptor for updated_at field.
+	attachmentexportpinDescUpdatedAt := attachmentexportpinMixinFields0[2].Descriptor()
+	// attachmentexportpin.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	attachmentexportpin.DefaultUpdatedAt = attachmentexportpinDescUpdatedAt.Default.(func() time.Time)
+	// attachmentexportpin.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	attachmentexportpin.UpdateDefaultUpdatedAt = attachmentexportpinDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// attachmentexportpinDescID is the schema descriptor for id field.
+	attachmentexportpinDescID := attachmentexportpinMixinFields0[0].Descriptor()
+	// attachmentexportpin.DefaultID holds the default value on creation for the id field.
+	attachmentexportpin.DefaultID = attachmentexportpinDescID.Default.(func() uuid.UUID)
 	authrolesFields := schema.AuthRoles{}.Fields()
 	_ = authrolesFields
 	authtokensMixin := schema.AuthTokens{}.Mixin()
@@ -459,12 +505,18 @@ func init() {
 	exportDescProgress := exportFields[3].Descriptor()
 	// export.DefaultProgress holds the default value on creation for the progress field.
 	export.DefaultProgress = exportDescProgress.Default.(int)
+	// exportDescConfirmedImportCurrency is the schema descriptor for confirmed_import_currency field.
+	exportDescConfirmedImportCurrency := exportFields[5].Descriptor()
+	// export.DefaultConfirmedImportCurrency holds the default value on creation for the confirmed_import_currency field.
+	export.DefaultConfirmedImportCurrency = exportDescConfirmedImportCurrency.Default.(string)
+	// export.ConfirmedImportCurrencyValidator is a validator for the "confirmed_import_currency" field. It is called by the builders before save.
+	export.ConfirmedImportCurrencyValidator = exportDescConfirmedImportCurrency.Validators[0].(func(string) error)
 	// exportDescSizeBytes is the schema descriptor for size_bytes field.
-	exportDescSizeBytes := exportFields[5].Descriptor()
+	exportDescSizeBytes := exportFields[6].Descriptor()
 	// export.DefaultSizeBytes holds the default value on creation for the size_bytes field.
 	export.DefaultSizeBytes = exportDescSizeBytes.Default.(int64)
 	// exportDescError is the schema descriptor for error field.
-	exportDescError := exportFields[6].Descriptor()
+	exportDescError := exportFields[7].Descriptor()
 	// export.ErrorValidator is a validator for the "error" field. It is called by the builders before save.
 	export.ErrorValidator = exportDescError.Validators[0].(func(string) error)
 	// exportDescID is the schema descriptor for id field.
@@ -581,6 +633,182 @@ func init() {
 	federatedtokenDescID := federatedtokenMixinFields0[0].Descriptor()
 	// federatedtoken.DefaultID holds the default value on creation for the id field.
 	federatedtoken.DefaultID = federatedtokenDescID.Default.(func() uuid.UUID)
+	garagecommandreceiptMixin := schema.GarageCommandReceipt{}.Mixin()
+	garagecommandreceiptMixinFields0 := garagecommandreceiptMixin[0].Fields()
+	_ = garagecommandreceiptMixinFields0
+	garagecommandreceiptFields := schema.GarageCommandReceipt{}.Fields()
+	_ = garagecommandreceiptFields
+	// garagecommandreceiptDescCreatedAt is the schema descriptor for created_at field.
+	garagecommandreceiptDescCreatedAt := garagecommandreceiptMixinFields0[1].Descriptor()
+	// garagecommandreceipt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garagecommandreceipt.DefaultCreatedAt = garagecommandreceiptDescCreatedAt.Default.(func() time.Time)
+	// garagecommandreceiptDescUpdatedAt is the schema descriptor for updated_at field.
+	garagecommandreceiptDescUpdatedAt := garagecommandreceiptMixinFields0[2].Descriptor()
+	// garagecommandreceipt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garagecommandreceipt.DefaultUpdatedAt = garagecommandreceiptDescUpdatedAt.Default.(func() time.Time)
+	// garagecommandreceipt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garagecommandreceipt.UpdateDefaultUpdatedAt = garagecommandreceiptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garagecommandreceiptDescCaller is the schema descriptor for caller field.
+	garagecommandreceiptDescCaller := garagecommandreceiptFields[0].Descriptor()
+	// garagecommandreceipt.CallerValidator is a validator for the "caller" field. It is called by the builders before save.
+	garagecommandreceipt.CallerValidator = func() func(string) error {
+		validators := garagecommandreceiptDescCaller.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(caller string) error {
+			for _, fn := range fns {
+				if err := fn(caller); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagecommandreceiptDescCommand is the schema descriptor for command field.
+	garagecommandreceiptDescCommand := garagecommandreceiptFields[1].Descriptor()
+	// garagecommandreceipt.CommandValidator is a validator for the "command" field. It is called by the builders before save.
+	garagecommandreceipt.CommandValidator = func() func(string) error {
+		validators := garagecommandreceiptDescCommand.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(command string) error {
+			for _, fn := range fns {
+				if err := fn(command); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagecommandreceiptDescRequestKey is the schema descriptor for request_key field.
+	garagecommandreceiptDescRequestKey := garagecommandreceiptFields[2].Descriptor()
+	// garagecommandreceipt.RequestKeyValidator is a validator for the "request_key" field. It is called by the builders before save.
+	garagecommandreceipt.RequestKeyValidator = func() func(string) error {
+		validators := garagecommandreceiptDescRequestKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(request_key string) error {
+			for _, fn := range fns {
+				if err := fn(request_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagecommandreceiptDescPayloadDigest is the schema descriptor for payload_digest field.
+	garagecommandreceiptDescPayloadDigest := garagecommandreceiptFields[3].Descriptor()
+	// garagecommandreceipt.PayloadDigestValidator is a validator for the "payload_digest" field. It is called by the builders before save.
+	garagecommandreceipt.PayloadDigestValidator = func() func(string) error {
+		validators := garagecommandreceiptDescPayloadDigest.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(payload_digest string) error {
+			for _, fn := range fns {
+				if err := fn(payload_digest); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagecommandreceiptDescResultRef is the schema descriptor for result_ref field.
+	garagecommandreceiptDescResultRef := garagecommandreceiptFields[4].Descriptor()
+	// garagecommandreceipt.ResultRefValidator is a validator for the "result_ref" field. It is called by the builders before save.
+	garagecommandreceipt.ResultRefValidator = func() func(string) error {
+		validators := garagecommandreceiptDescResultRef.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(result_ref string) error {
+			for _, fn := range fns {
+				if err := fn(result_ref); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagecommandreceiptDescID is the schema descriptor for id field.
+	garagecommandreceiptDescID := garagecommandreceiptMixinFields0[0].Descriptor()
+	// garagecommandreceipt.DefaultID holds the default value on creation for the id field.
+	garagecommandreceipt.DefaultID = garagecommandreceiptDescID.Default.(func() uuid.UUID)
+	garagecorrectionMixin := schema.GarageCorrection{}.Mixin()
+	garagecorrectionMixinFields0 := garagecorrectionMixin[0].Fields()
+	_ = garagecorrectionMixinFields0
+	garagecorrectionFields := schema.GarageCorrection{}.Fields()
+	_ = garagecorrectionFields
+	// garagecorrectionDescCreatedAt is the schema descriptor for created_at field.
+	garagecorrectionDescCreatedAt := garagecorrectionMixinFields0[1].Descriptor()
+	// garagecorrection.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garagecorrection.DefaultCreatedAt = garagecorrectionDescCreatedAt.Default.(func() time.Time)
+	// garagecorrectionDescUpdatedAt is the schema descriptor for updated_at field.
+	garagecorrectionDescUpdatedAt := garagecorrectionMixinFields0[2].Descriptor()
+	// garagecorrection.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garagecorrection.DefaultUpdatedAt = garagecorrectionDescUpdatedAt.Default.(func() time.Time)
+	// garagecorrection.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garagecorrection.UpdateDefaultUpdatedAt = garagecorrectionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garagecorrectionDescActorLabel is the schema descriptor for actor_label field.
+	garagecorrectionDescActorLabel := garagecorrectionFields[2].Descriptor()
+	// garagecorrection.ActorLabelValidator is a validator for the "actor_label" field. It is called by the builders before save.
+	garagecorrection.ActorLabelValidator = func() func(string) error {
+		validators := garagecorrectionDescActorLabel.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(actor_label string) error {
+			for _, fn := range fns {
+				if err := fn(actor_label); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagecorrectionDescHistorical is the schema descriptor for historical field.
+	garagecorrectionDescHistorical := garagecorrectionFields[3].Descriptor()
+	// garagecorrection.DefaultHistorical holds the default value on creation for the historical field.
+	garagecorrection.DefaultHistorical = garagecorrectionDescHistorical.Default.(bool)
+	// garagecorrectionDescReason is the schema descriptor for reason field.
+	garagecorrectionDescReason := garagecorrectionFields[4].Descriptor()
+	// garagecorrection.ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
+	garagecorrection.ReasonValidator = func() func(string) error {
+		validators := garagecorrectionDescReason.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(reason string) error {
+			for _, fn := range fns {
+				if err := fn(reason); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garagecorrectionDescOldValue is the schema descriptor for old_value field.
+	garagecorrectionDescOldValue := garagecorrectionFields[5].Descriptor()
+	// garagecorrection.OldValueValidator is a validator for the "old_value" field. It is called by the builders before save.
+	garagecorrection.OldValueValidator = garagecorrectionDescOldValue.Validators[0].(func(string) error)
+	// garagecorrectionDescNewValue is the schema descriptor for new_value field.
+	garagecorrectionDescNewValue := garagecorrectionFields[6].Descriptor()
+	// garagecorrection.NewValueValidator is a validator for the "new_value" field. It is called by the builders before save.
+	garagecorrection.NewValueValidator = garagecorrectionDescNewValue.Validators[0].(func(string) error)
+	// garagecorrectionDescID is the schema descriptor for id field.
+	garagecorrectionDescID := garagecorrectionMixinFields0[0].Descriptor()
+	// garagecorrection.DefaultID holds the default value on creation for the id field.
+	garagecorrection.DefaultID = garagecorrectionDescID.Default.(func() uuid.UUID)
 	groupMixin := schema.Group{}.Mixin()
 	groupMixinFields0 := groupMixin[0].Fields()
 	_ = groupMixinFields0
@@ -618,6 +846,20 @@ func init() {
 	groupDescCurrency := groupFields[1].Descriptor()
 	// group.DefaultCurrency holds the default value on creation for the currency field.
 	group.DefaultCurrency = groupDescCurrency.Default.(string)
+	// groupDescGarageEnabled is the schema descriptor for garage_enabled field.
+	groupDescGarageEnabled := groupFields[4].Descriptor()
+	// group.DefaultGarageEnabled holds the default value on creation for the garage_enabled field.
+	group.DefaultGarageEnabled = groupDescGarageEnabled.Default.(bool)
+	// groupDescGarageTimeZone is the schema descriptor for garage_time_zone field.
+	groupDescGarageTimeZone := groupFields[5].Descriptor()
+	// group.DefaultGarageTimeZone holds the default value on creation for the garage_time_zone field.
+	group.DefaultGarageTimeZone = groupDescGarageTimeZone.Default.(string)
+	// group.GarageTimeZoneValidator is a validator for the "garage_time_zone" field. It is called by the builders before save.
+	group.GarageTimeZoneValidator = groupDescGarageTimeZone.Validators[0].(func(string) error)
+	// groupDescGarageEffectsPaused is the schema descriptor for garage_effects_paused field.
+	groupDescGarageEffectsPaused := groupFields[6].Descriptor()
+	// group.DefaultGarageEffectsPaused holds the default value on creation for the garage_effects_paused field.
+	group.DefaultGarageEffectsPaused = groupDescGarageEffectsPaused.Default.(bool)
 	// groupDescID is the schema descriptor for id field.
 	groupDescID := groupMixinFields0[0].Descriptor()
 	// group.DefaultID holds the default value on creation for the id field.

@@ -429,7 +429,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeConflict, Code: errCodeConflict, Conflict: true, Error: err.Error()})
 						continue
 					}
-					upd, err := entityUpdateFrom(existing)
+					upd, err := existing.AsUpdate()
 					if err != nil {
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeError, Error: err.Error()})
 						continue
@@ -612,7 +612,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: "would_move"})
 						continue
 					}
-					upd, err := entityUpdateFrom(existing)
+					upd, err := existing.AsUpdate()
 					if err != nil {
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeError, Error: err.Error()})
 						continue
@@ -695,7 +695,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeConflict, Code: errCodeConflict, Conflict: true, Error: err.Error()})
 						continue
 					}
-					upd, err := entityUpdateFrom(existing)
+					upd, err := existing.AsUpdate()
 					if err != nil {
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeError, Error: err.Error()})
 						continue

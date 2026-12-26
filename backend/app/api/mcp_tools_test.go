@@ -507,6 +507,7 @@ func TestMCPLocationsDelete(t *testing.T) {
 	require.FileExists(t, file)
 
 	o.ok("locations_delete", map[string]any{"id": shed})
+	require.NoError(t, o.a.repos.Attachments.CleanupFiles(ctx, time.Now()))
 	assert.NoFileExists(t, file)
 }
 

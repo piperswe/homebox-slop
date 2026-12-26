@@ -16,6 +16,7 @@ type AllServices struct {
 	Entities          *EntityService
 	BackgroundService *BackgroundService
 	Exports           *ExportService
+	Garage            *GarageService
 	Currencies        *currencies.CurrencyRegistry
 	WorkloadIdentity  *WorkloadIdentityService
 	Passkeys          *PasskeyService
@@ -37,6 +38,7 @@ type options struct {
 	passkeys             config.PasskeysConf
 	appOptions           config.Options
 	oidcConfig           config.OIDCConf
+	garage               config.GarageConf
 }
 
 func WithAutoIncrementAssetID(v bool) func(*options) {
@@ -49,6 +51,10 @@ func WithCurrencies(v []currencies.Currency) func(*options) {
 	return func(o *options) {
 		o.currencies = v
 	}
+}
+
+func WithGarageConfig(cfg config.GarageConf) OptionsFunc {
+	return func(o *options) { o.garage = cfg }
 }
 
 func WithNotifierConfig(v *config.NotifierConf) func(*options) {
@@ -131,8 +137,9 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 
 	userSvc := &UserService{repos: repos, mailer: options.mailer}
 	return &AllServices{
-		User:  userSvc,
-		Group: &GroupService{repos},
+		User:   userSvc,
+		Group:  &GroupService{repos},
+		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop},
 		Entities: &EntityService{
 			repo:                 repos,
 			autoIncrementAssetID: options.autoIncrementAssetID,

@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -25,10 +26,9 @@ type GroupRepository struct {
 	db               *ent.Client
 	groupMapper      MapFunc[*ent.Group, Group]
 	invitationMapper MapFunc[*ent.GroupInvitationToken, GroupInvitation]
-	attachments      *AttachmentRepo
 }
 
-func NewGroupRepository(db *ent.Client, attachments *AttachmentRepo) *GroupRepository {
+func NewGroupRepository(db *ent.Client) *GroupRepository {
 	gmap := func(g *ent.Group) Group {
 		return Group{
 			ID:        g.ID,
@@ -39,6 +39,7 @@ func NewGroupRepository(db *ent.Client, attachments *AttachmentRepo) *GroupRepos
 
 			ContactMessage: g.ContactMessage,
 			ContactDetails: g.ContactDetails,
+			Garage:         GarageSettings{Enabled: g.GarageEnabled, TimeZone: g.GarageTimeZone, RemindersPaused: g.GarageEffectsPaused},
 		}
 	}
 
@@ -55,7 +56,6 @@ func NewGroupRepository(db *ent.Client, attachments *AttachmentRepo) *GroupRepos
 		db:               db,
 		groupMapper:      gmap,
 		invitationMapper: imap,
-		attachments:      attachments,
 	}
 }
 
@@ -67,8 +67,9 @@ type (
 		UpdatedAt time.Time `json:"updatedAt,omitempty"`
 		Currency  string    `json:"currency,omitempty"`
 
-		ContactMessage string `json:"contactMessage"`
-		ContactDetails string `json:"contactDetails"`
+		ContactMessage string         `json:"contactMessage"`
+		ContactDetails string         `json:"contactDetails"`
+		Garage         GarageSettings `json:"garage"`
 	}
 
 	GroupUpdate struct {
@@ -77,8 +78,9 @@ type (
 
 		// Nil leaves the stored value alone, so callers that only know about
 		// name and currency do not erase it.
-		ContactMessage *string `json:"contactMessage,omitempty" validate:"omitempty,max=1000" extensions:"x-nullable,x-omitempty"`
-		ContactDetails *string `json:"contactDetails,omitempty" validate:"omitempty,max=500"  extensions:"x-nullable,x-omitempty"`
+		ContactMessage *string               `json:"contactMessage,omitempty" validate:"omitempty,max=1000"       extensions:"x-nullable,x-omitempty"`
+		ContactDetails *string               `json:"contactDetails,omitempty" validate:"omitempty,max=500"        extensions:"x-nullable,x-omitempty"`
+		Garage         *GarageSettingsUpdate `json:"garage,omitempty"         extensions:"x-nullable,x-omitempty"`
 	}
 
 	GroupInvitationCreate struct {
@@ -336,9 +338,31 @@ func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID u
 }
 
 func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data GroupUpdate) (Group, error) {
-	q := r.db.Group.UpdateOneID(id).
-		SetName(data.Name).
-		SetCurrency(strings.ToLower(data.Currency))
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return Group{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	current, err := tx.Group.Get(ctx, id)
+	if err != nil {
+		return Group{}, err
+	}
+	currency := strings.ToLower(data.Currency)
+	q := tx.Group.UpdateOneID(id).SetName(data.Name)
+	if currency != current.Currency {
+		q.SetCurrency(currency)
+	}
+
+	if data.Garage != nil {
+		settings := data.Garage
+		if settings.TimeZone != nil {
+			if err := ValidateGarageTimeZone(*settings.TimeZone); err != nil {
+				return Group{}, err
+			}
+			q.SetGarageTimeZone(*settings.TimeZone)
+		}
+		q.SetNillableGarageEnabled(settings.Enabled).SetNillableGarageEffectsPaused(settings.RemindersPaused)
+	}
 
 	if data.ContactMessage != nil {
 		q.SetContactMessage(strings.TrimSpace(*data.ContactMessage))
@@ -347,9 +371,17 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 		q.SetContactDetails(strings.TrimSpace(*data.ContactDetails))
 	}
 
-	entity, err := q.Save(ctx)
-
-	return r.groupMapper.MapErr(entity, err)
+	ownerGroup, err := q.Save(ctx)
+	if err != nil {
+		if currency != current.Currency && ent.IsConstraintError(err) {
+			return Group{}, errors.Join(ErrGarageCurrencyLocked, err)
+		}
+		return Group{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Group{}, err
+	}
+	return r.groupMapper.Map(ownerGroup), nil
 }
 
 func (r *GroupRepository) GroupByID(ctx context.Context, id uuid.UUID) (Group, error) {
@@ -359,87 +391,33 @@ func (r *GroupRepository) GroupByID(ctx context.Context, id uuid.UUID) (Group, e
 // GroupDelete deletes the group and everything in it. It returns the IDs of any
 // personal collections created for members who had no other membership.
 func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
-	tx, err := r.db.Tx(ctx)
+	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
+	defer func() { _ = tx.Rollback() }()
 
-	itm, err := tx.Entity.Query().
-		Where(entity.HasGroupWith(group.ID(id))).
-		WithAttachments().
-		All(ctx)
-	if err != nil {
-		if rerr := tx.Rollback(); rerr != nil {
-			log.Error().Err(rerr).Msg("failed to rollback transaction")
-		}
+	if _, err := deleteEntities(ctx, tx, id); err != nil {
 		return nil, err
 	}
-
-	// Keep attachment row operations on the same transaction.
-	attachments := *r.attachments
-	attachments.db = tx.Client()
-
-	// Delete all attachments (and their files) before deleting the entities.
-	for _, it := range itm {
-		for _, att := range it.Edges.Attachments {
-			if err := attachments.Delete(ctx, id, att.ID); err != nil {
-				log.Err(err).Str("attachment_id", att.ID.String()).Msg("failed to delete attachment during group deletion")
-				// Continue with other attachments even if one fails.
-			}
-		}
-	}
-
-	// Delete all entities from the database
-	if _, err := tx.Entity.Delete().
-		Where(entity.HasGroupWith(group.ID(id))).
-		Exec(ctx); err != nil {
-		if rerr := tx.Rollback(); rerr != nil {
-			log.Error().Err(rerr).Msg("failed to rollback transaction")
-		}
-		return nil, err
-	}
-
-	// Delete any associated notifiers
-	if _, err := tx.Notifier.Delete().
-		Where(notifier.HasGroupWith(group.ID(id))).
-		Exec(ctx); err != nil {
-		if rerr := tx.Rollback(); rerr != nil {
-			log.Error().Err(rerr).Msg("failed to rollback transaction")
-		}
+	if _, err := tx.Notifier.Delete().Where(notifier.HasGroupWith(group.ID(id))).Exec(ctx); err != nil {
 		return nil, err
 	}
 
 	// Move every member's default group off this one before it goes away.
-	// Otherwise the FK's ON DELETE SET NULL blanks default_group_id, and a
-	// member whose only collection this was is left with no tenant at all.
-	members, err := tx.UserGroup.Query().
-		Where(usergroup.GroupID(id)).
-		All(ctx)
+	members, err := tx.UserGroup.Query().Where(usergroup.GroupID(id)).All(ctx)
 	if err != nil {
-		if rerr := tx.Rollback(); rerr != nil {
-			log.Error().Err(rerr).Msg("failed to rollback transaction")
-		}
 		return nil, err
 	}
-
 	created, err := reassignDefaultGroups(ctx, tx, id, lo.Map(members, func(m *ent.UserGroup, _ int) uuid.UUID {
 		return m.UserID
 	}))
 	if err != nil {
-		if rerr := tx.Rollback(); rerr != nil {
-			log.Error().Err(rerr).Msg("failed to rollback transaction")
-		}
 		return nil, err
 	}
-
-	// Delete the group
 	if err := tx.Group.DeleteOneID(id).Exec(ctx); err != nil {
-		if rerr := tx.Rollback(); rerr != nil {
-			log.Error().Err(rerr).Msg("failed to rollback transaction")
-		}
 		return nil, err
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}

@@ -12,6 +12,14 @@ func (_m *Attachment) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *AttachmentCleanupJob) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *AttachmentExportPin) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *AuthRoles) GetID() int {
 	return _m.ID
 }
@@ -45,6 +53,14 @@ func (_m *FederatedCredential) GetID() uuid.UUID {
 }
 
 func (_m *FederatedToken) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageCommandReceipt) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageCorrection) GetID() uuid.UUID {
 	return _m.ID
 }
 

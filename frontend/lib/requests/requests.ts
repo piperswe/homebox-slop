@@ -148,33 +148,25 @@ export class Requests {
   }
 
   private async do<T>(method: Method, rargs: RequestArgs<unknown>): Promise<TResponse<T>> {
-    const payload: RequestInit = {
-      method,
-      ...(rargs.signal ? { signal: rargs.signal } : {}),
-      headers: {
-        ...rargs.headers,
-        ...this.headers,
-      } as Record<string, string>,
-    };
+    const explicit = new Headers();
+    for (const [name, value] of Object.entries(rargs.headers ?? {})) explicit.set(name, value);
+    const headers = new Headers(explicit);
+    for (const [name, value] of Object.entries(this.headers)) headers.set(name, value);
 
-    const token = this.token();
-    if (token !== "" && payload.headers !== undefined) {
-      // @ts-expect-error - we know that the header is there
-      payload.headers["Authorization"] = token;
-    }
-
+    const payload: RequestInit = { method, signal: rargs.signal, headers };
     if (this.methodSupportsBody(method)) {
       if (rargs.data) {
         payload.body = rargs.data;
       } else {
-        // @ts-expect-error - we know that the header is there
-        payload.headers["Content-Type"] = "application/json";
+        headers.set("Content-Type", "application/json");
         payload.body = JSON.stringify(rargs.body);
       }
     }
 
     const url = this.url(rargs.url);
     const isRead = method === Method.GET;
+    const token = this.token();
+    const session = hooks?.session?.();
 
     if (!isRead && hooks && !hooks.isExempt(url) && (await hooks.refuseWrite(method, url))) {
       // Refused, not queued: nothing is sent later.
@@ -182,10 +174,16 @@ export class Requests {
     }
 
     if (isRead && hooks) {
-      payload.headers = { ...(payload.headers as Record<string, string>), ...hooks.getHeaders() };
+      for (const [name, value] of Object.entries(hooks.getHeaders())) headers.set(name, value);
     }
+    const tenant = explicit.get("X-Tenant");
+    if (tenant !== null) headers.set("X-Tenant", tenant);
 
-    const session = hooks?.session?.();
+    if (token !== "") headers.set("Authorization", token);
+
+    // Collection changes can cancel a write while the offline guard is waiting.
+    rargs.signal?.throwIfAborted();
+    if (hooks?.session?.() !== session) return { ...noResponse<T>(false), refused: true };
     const upload = !isRead && !!rargs.data;
     const started = performance.now();
     let response: Response;
@@ -206,7 +204,7 @@ export class Requests {
     this.callExchangeListeners({ method, url, durationMs: performance.now() - started, response });
     // An answer to an ended session says nothing about the current one: a late
     // 401 must not sign the next person out.
-    const current = () => hooks?.session?.() === session;
+    const current = () => !rargs.signal?.aborted && hooks?.session?.() === session;
     if (current()) this.callResponseInterceptors(response, payload);
 
     const data: T = await (async () => {

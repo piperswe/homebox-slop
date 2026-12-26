@@ -88,6 +88,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/v1.ActionAmountResult"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/actions/zero-item-time-fields:
     post:
       security:
@@ -347,6 +353,12 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/entities/tree:
     get:
       security:
@@ -417,6 +429,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityOut"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     delete:
       security:
         - Bearer: []
@@ -430,9 +448,20 @@ paths:
           required: true
           schema:
             type: string
+        - description: Confirm permanent deletion of Garage history
+          name: confirmGarageHistory
+          in: query
+          schema:
+            type: boolean
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     patch:
       security:
         - Bearer: []
@@ -460,6 +489,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityOut"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   "/v1/entities/{id}/attachments":
     post:
       security:
@@ -574,6 +609,18 @@ paths:
               schema:
                 type: string
                 format: binary
+        "404":
+          description: Not Found
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     put:
       security:
         - Bearer: []
@@ -629,6 +676,33 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+  "/v1/entities/{id}/deletion-preview":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Entities
+      summary: Preview dependent history before removing an entity
+      parameters:
+        - description: Entity ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.EntityDeletionPreview"
   "/v1/entities/{id}/duplicate":
     post:
       security:
@@ -806,6 +880,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityTypeSummary"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
     delete:
       security:
         - Bearer: []
@@ -944,6 +1024,9 @@ paths:
                   description: Export zip
                   type: string
                   format: binary
+                confirmedCurrency:
+                  description: Destination currency confirmed by owner
+                  type: string
               required:
                 - file
         required: true
@@ -1017,6 +1100,12 @@ paths:
       responses:
         "204":
           description: No Content
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/groups/all:
     get:
       security:
@@ -1196,6 +1285,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.ValueOverTime"
+  /v1/groups/statistics/search-index:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Statistics
+      summary: Get search embedding index progress
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/search.IndexProgress"
   /v1/groups/statistics/tags:
     get:
       security:
@@ -3475,6 +3578,53 @@ components:
           description: Credential holds the value of the credential edge.
           allOf:
             - $ref: "#/components/schemas/ent.FederatedCredential"
+    ent.GarageCommandReceipt:
+      type: object
+      properties:
+        caller:
+          description: Caller holds the value of the "caller" field.
+          type: string
+        command:
+          description: Command holds the value of the "command" field.
+          type: string
+        created_at:
+          description: CreatedAt holds the value of the "created_at" field.
+          type: string
+        edges:
+          description: >-
+            Edges holds the relations/edges for other nodes in the graph.
+
+            The values are being populated by the GarageCommandReceiptQuery when eager-loading is set.
+          allOf:
+            - $ref: "#/components/schemas/ent.GarageCommandReceiptEdges"
+        expires_at:
+          description: ExpiresAt holds the value of the "expires_at" field.
+          type: string
+        group_id:
+          description: GroupID holds the value of the "group_id" field.
+          type: string
+        id:
+          description: ID of the ent.
+          type: string
+        payload_digest:
+          description: PayloadDigest holds the value of the "payload_digest" field.
+          type: string
+        request_key:
+          description: RequestKey holds the value of the "request_key" field.
+          type: string
+        result_ref:
+          description: ResultRef holds the value of the "result_ref" field.
+          type: string
+        updated_at:
+          description: UpdatedAt holds the value of the "updated_at" field.
+          type: string
+    ent.GarageCommandReceiptEdges:
+      type: object
+      properties:
+        group:
+          description: Group holds the value of the group edge.
+          allOf:
+            - $ref: "#/components/schemas/ent.Group"
     ent.Group:
       type: object
       properties:
@@ -3497,6 +3647,16 @@ components:
             The values are being populated by the GroupQuery when eager-loading is set.
           allOf:
             - $ref: "#/components/schemas/ent.GroupEdges"
+        garage_effects_paused:
+          description: GarageEffectsPaused holds the value of the "garage_effects_paused"
+            field.
+          type: boolean
+        garage_enabled:
+          description: GarageEnabled holds the value of the "garage_enabled" field.
+          type: boolean
+        garage_time_zone:
+          description: GarageTimeZone holds the value of the "garage_time_zone" field.
+          type: string
         id:
           description: ID of the ent.
           type: string
@@ -3529,6 +3689,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ent.Export"
+        garage_command_receipts:
+          description: GarageCommandReceipts holds the value of the
+            garage_command_receipts edge.
+          type: array
+          items:
+            $ref: "#/components/schemas/ent.GarageCommandReceipt"
         invitation_tokens:
           description: InvitationTokens holds the value of the invitation_tokens edge.
           type: array
@@ -4518,6 +4684,15 @@ components:
           type: array
           items:
             type: string
+    repo.EntityDeletionPreview:
+      type: object
+      properties:
+        attachments:
+          type: integer
+        garageCorrections:
+          type: integer
+        maintenanceEntries:
+          type: integer
     repo.EntityFieldData:
       type: object
       required:
@@ -5237,6 +5412,30 @@ components:
           type: string
         userId:
           type: string
+    repo.GarageSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        remindersPaused:
+          type: boolean
+        timeZone:
+          type: string
+    repo.GarageSettingsUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          x-omitempty: true
+          nullable: true
+        remindersPaused:
+          type: boolean
+          x-omitempty: true
+          nullable: true
+        timeZone:
+          type: string
+          x-omitempty: true
+          nullable: true
     repo.Group:
       type: object
       properties:
@@ -5248,6 +5447,8 @@ components:
           type: string
         currency:
           type: string
+        garage:
+          $ref: "#/components/schemas/repo.GarageSettings"
         id:
           type: string
         name:
@@ -5298,6 +5499,11 @@ components:
           nullable: true
         currency:
           type: string
+        garage:
+          allOf:
+            - $ref: "#/components/schemas/repo.GarageSettingsUpdate"
+          x-omitempty: true
+          nullable: true
         name:
           type: string
     repo.ItemAttachment:
@@ -6002,6 +6208,32 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+    search.IndexCounts:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        indexed:
+          type: integer
+        noSignal:
+          type: integer
+        ready:
+          type: boolean
+        stale:
+          type: integer
+        total:
+          type: integer
+    search.IndexProgress:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        experimental:
+          type: boolean
+        photos:
+          $ref: "#/components/schemas/search.IndexCounts"
+        text:
+          $ref: "#/components/schemas/search.IndexCounts"
     services.Latest:
       type: object
       properties:

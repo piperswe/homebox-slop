@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/json"
 	"hash/crc32"
 	"io"
 	"strings"
@@ -36,7 +37,12 @@ func exportGroup(t *testing.T, gid uuid.UUID) (string, int64) {
 
 func runImportInto(t *testing.T, dst uuid.UUID, key string, size int64) {
 	t.Helper()
-	row, err := tRepos.Exports.CreateImport(context.Background(), dst, key, size)
+	runConfirmedImportInto(t, dst, key, size, "")
+}
+
+func runConfirmedImportInto(t *testing.T, dst uuid.UUID, key string, size int64, currency string) {
+	t.Helper()
+	row, err := tRepos.Exports.CreateImport(context.Background(), dst, key, size, currency)
 	require.NoError(t, err)
 	tSvc.Exports.RunImport(context.Background(), dst, tUser.ID, row.ID)
 	got, err := tRepos.Exports.Get(context.Background(), dst, row.ID)
@@ -101,14 +107,10 @@ func TestImport_KeepsValueHistory(t *testing.T) {
 	src, dst := newValueGroup(t), newValueGroup(t)
 	addSnapshot(t, dst.ID, "2026-01-01", 1)
 
-	// An archive with no history (as made before this feature) leaves it alone.
+	// A legacy archive with no history leaves it alone.
 	key, _ := exportGroup(t, src.ID)
-	importKey, size := rewrittenImportZip(t, ctx, key, dst.ID, func(zw *zip.Writer, name string, data []byte) {
-		if name != "value_snapshots.json" {
-			writeZipEntry(t, zw, name, data)
-		}
-	})
-	runImportInto(t, dst.ID, importKey, size)
+	importKey, size := legacyImportZip(t, ctx, key, dst.ID)
+	runConfirmedImportInto(t, dst.ID, importKey, size, "USD")
 	require.Len(t, valueHistory(t, dst.ID), 1)
 
 	// An overlapping date keeps the existing row; a new date is added.
@@ -196,7 +198,7 @@ func TestImport_FailedRestoreRemovesOnlyItsHistory(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	row, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, size)
+	row, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, size, "")
 	require.NoError(t, err)
 	tSvc.Exports.RunImport(ctx, dst.ID, tUser.ID, row.ID)
 	got, err := tRepos.Exports.Get(ctx, dst.ID, row.ID)
@@ -233,31 +235,24 @@ func TestImport_KeepsOneAutomaticPointPerMonth(t *testing.T) {
 	assert.Equal(t, map[string]bool{"2026-01-10": true, "2026-01-15": false, "2026-02-15": true}, got)
 }
 
-// Shutdown cancels the import's context; the clean-up still has to run.
-func TestImport_UndoRunsAfterCancel(t *testing.T) {
-	g := newValueGroup(t)
-	addSnapshot(t, g.ID, "2026-01-01", 1)
-	id := valueHistory(t, g.ID)[0].ID.String()
-
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	tSvc.Exports.undoImport(ctx, g.ID, []keptRow{{table: "value_snapshots", pkCol: "id", id: id}})
-
-	assert.Empty(t, valueHistory(t, g.ID))
-}
-
-// A point a client writes while an import is still restoring files is theirs,
-// and survives that import being undone.
-func TestImport_UndoKeepsRewrittenPoint(t *testing.T) {
-	ctx := context.Background()
-	g := newValueGroup(t)
-	addSnapshot(t, g.ID, "2026-01-01", 1)
-	imported := valueHistory(t, g.ID)[0].ID.String()
-
-	require.NoError(t, tRepos.Value.ImportSnapshot(ctx, g.ID, repo.ValueSnapshot{Date: "2026-01-01", Total: 5}))
-	tSvc.Exports.undoImport(ctx, g.ID, []keptRow{{table: "value_snapshots", pkCol: "id", id: imported}})
-
-	history := valueHistory(t, g.ID)
-	require.Len(t, history, 1)
-	assert.InDelta(t, 5, history[0].Total, 0.001)
+func legacyImportZip(t *testing.T, ctx context.Context, key string, gid uuid.UUID) (string, int64) {
+	t.Helper()
+	return rewrittenImportZip(t, ctx, key, gid, func(zw *zip.Writer, name string, data []byte) {
+		switch name {
+		case "value_snapshots.json", "garage_corrections.json":
+			return
+		case manifestFile:
+			var manifest Manifest
+			require.NoError(t, json.Unmarshal(data, &manifest))
+			manifest.SchemaVersion = 1
+			manifest.Garage = nil
+			manifest.SourceCurrency = ""
+			delete(manifest.Counts, "garage_corrections")
+			delete(manifest.Counts, "value_snapshots")
+			var err error
+			data, err = json.Marshal(manifest)
+			require.NoError(t, err)
+		}
+		writeZipEntry(t, zw, name, data)
+	})
 }

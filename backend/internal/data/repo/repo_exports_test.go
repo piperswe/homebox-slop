@@ -30,7 +30,7 @@ func TestExportCreateReservesOneGroupSlot(t *testing.T) {
 	_, err = tClient.Export.Create().SetGroupID(firstGroup.ID).SetCollectionSlot(firstGroup.ID).Save(ctx)
 	require.True(t, ent.IsConstraintError(err), "duplicate reservation returned %v", err)
 
-	_, err = tRepos.Exports.CreateImport(ctx, firstGroup.ID, "import.zip", 0)
+	_, err = tRepos.Exports.CreateImport(ctx, firstGroup.ID, "import.zip", 0, "")
 	require.NoError(t, err)
 
 	other, err := tRepos.Exports.Create(ctx, secondGroup.ID)

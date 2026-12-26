@@ -126,12 +126,8 @@
                   <td class="py-2">
                     <span>{{ b.status }}</span>
                     <span v-if="b.status === 'running'"> ({{ b.progress }}%)</span>
-                    <span
-                      v-if="b.status === 'failed' && b.error"
-                      class="block text-xs text-destructive"
-                      :title="b.error"
-                    >
-                      {{ $t("tools.backups_set.failed") }}
+                    <span v-if="b.status === 'failed' && b.error" class="block break-words text-xs text-destructive">
+                      {{ b.error }}
                     </span>
                   </td>
                   <td class="py-2">{{ b.status === "completed" ? formatBytes(b.sizeBytes) : "—" }}</td>
@@ -158,6 +154,16 @@
           <DetailAction>
             <template #title>{{ $t("tools.backups_set.restore") }}</template>
             {{ $t("tools.backups_set.restore_sub") }}
+            <label class="mt-3 block max-w-sm">
+              <span class="block text-sm font-medium">{{ $t("garage.restore.currency") }}</span>
+              <input
+                v-model="restoreCurrency"
+                :disabled="!prefs.collectionId"
+                maxlength="10"
+                class="w-full rounded-md border bg-background px-3 py-2"
+              />
+              <span class="block text-xs text-muted-foreground">{{ $t("garage.restore.currency_help") }}</span>
+            </label>
             <template #action>
               <input
                 ref="restoreInput"
@@ -168,7 +174,13 @@
                 aria-hidden="true"
                 @change="onRestoreFile"
               />
-              <Button v-write-guard class="min-w-52 grow" size="lg" @click="restoreInput?.click()">
+              <Button
+                v-write-guard
+                class="min-w-52 grow"
+                size="lg"
+                :disabled="!prefs.collectionId"
+                @click="pickRestoreFile"
+              >
                 {{ $t("tools.backups_set.restore_button") }}
               </Button>
             </template>
@@ -368,18 +380,45 @@
   // ---------------------------------------------------------------------------
 
   const backups = ref<CollectionExport[]>([]);
+  const restoreCurrency = ref("");
   const restoreInput = ref<HTMLInputElement | null>(null);
 
+  let backupScope = new AbortController();
+  let restorePickerSignal: AbortSignal | undefined;
+  onScopeDispose(() => backupScope.abort());
+
   async function refreshBackups() {
-    const { data, error } = await api.backups.list();
-    if (error || !data) {
-      return;
+    const collectionId = prefs.value.collectionId;
+    const { signal } = backupScope;
+    if (!collectionId) return;
+
+    try {
+      const { data, error } = await api.backups.list(collectionId, signal);
+      if (error || !data || signal.aborted) return;
+
+      const isRestored = (job: CollectionExport) => job.kind === "import" && job.status === "completed";
+      const completed = new Set(backups.value.filter(isRestored).map(job => job.id));
+      backups.value = data.items ?? [];
+      if (backups.value.some(job => isRestored(job) && !completed.has(job.id))) {
+        const group = await api.group.get(collectionId, true, signal);
+        if (group.data && !signal.aborted) setCurrency(group.data.currency);
+      }
+    } catch (e) {
+      if (!signal.aborted) throw e;
     }
-    backups.value = data.items ?? [];
   }
 
-  // Initial fetch + live refresh on export/import lifecycle events.
-  refreshBackups();
+  watch(
+    () => prefs.value.collectionId,
+    () => {
+      backupScope.abort();
+      backupScope = new AbortController();
+      backups.value = [];
+      restoreCurrency.value = "";
+      void refreshBackups();
+    },
+    { immediate: true, flush: "sync" }
+  );
   onServerEvent(ServerEvent.ExportMutation, refreshBackups);
   onServerEvent(ServerEvent.ImportMutation, refreshBackups);
 
@@ -404,26 +443,47 @@
   }
 
   async function startBackup() {
-    const { error } = await api.backups.startExport();
-    if (error) {
-      toast.error(t("tools.toast.backup_start_failed"));
-      return;
+    const collectionId = prefs.value.collectionId;
+    const { signal } = backupScope;
+    if (!collectionId) return;
+
+    try {
+      const { error } = await api.backups.startExport(collectionId, signal);
+      if (signal.aborted) return;
+      if (error) {
+        toast.error(t("tools.toast.backup_start_failed"));
+        return;
+      }
+      toast.success(t("tools.toast.backup_started"));
+      await refreshBackups();
+    } catch (e) {
+      if (!signal.aborted) throw e;
     }
-    toast.success(t("tools.toast.backup_started"));
-    await refreshBackups();
   }
 
   async function deleteBackup(id: string) {
+    const collectionId = prefs.value.collectionId;
+    const { signal } = backupScope;
+    if (!collectionId) return;
     const { isCanceled } = await confirm.open(t("tools.backups_set.delete_confirm"));
-    if (isCanceled) {
-      return;
+    if (isCanceled || signal.aborted) return;
+
+    try {
+      const { error } = await api.backups.delete(id, collectionId, signal);
+      if (signal.aborted) return;
+      if (error) {
+        toast.error(t("tools.toast.backup_delete_failed"));
+        return;
+      }
+      await refreshBackups();
+    } catch (e) {
+      if (!signal.aborted) throw e;
     }
-    const { error } = await api.backups.delete(id);
-    if (error) {
-      toast.error(t("tools.toast.backup_delete_failed"));
-      return;
-    }
-    await refreshBackups();
+  }
+
+  function pickRestoreFile() {
+    restorePickerSignal = backupScope.signal;
+    restoreInput.value?.click();
   }
 
   async function onRestoreFile(e: Event) {
@@ -431,20 +491,33 @@
     const file = input.files?.[0];
     // Reset so the user can re-pick the same file later if needed.
     input.value = "";
-    if (!file) {
-      return;
+    const collectionId = prefs.value.collectionId;
+    const signal = restorePickerSignal;
+    restorePickerSignal = undefined;
+    if (!file || !collectionId || !signal || signal.aborted) return;
+
+    const currency = restoreCurrency.value.trim().toUpperCase();
+    if (currency) {
+      const { isCanceled } = await confirm.open(t("garage.restore.confirm_currency", { currency }));
+      if (isCanceled || signal.aborted) return;
     }
-    const { error, status } = await api.backups.importZip(file);
-    if (error) {
-      // 409 = empty-group precondition failed.
-      if (status === 409) {
-        toast.error(t("tools.toast.restore_requires_empty"));
-      } else {
-        toast.error(t("tools.toast.restore_failed"));
+
+    try {
+      const { error, status } = await api.backups.importZip(file, currency, collectionId, signal);
+      if (signal.aborted) return;
+      if (error) {
+        // 409 = empty-group precondition failed.
+        if (status === 409) {
+          toast.error(t("tools.toast.restore_requires_empty"));
+        } else {
+          toast.error(t("tools.toast.restore_failed"));
+        }
+        return;
       }
-      return;
+      toast.success(t("tools.toast.restore_started"));
+    } catch (e) {
+      if (!signal.aborted) throw e;
     }
-    toast.success(t("tools.toast.restore_started"));
   }
 
   const wipeInventory = async () => {

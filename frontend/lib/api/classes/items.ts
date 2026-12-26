@@ -1,6 +1,7 @@
 import { BaseAPI, route } from "../base";
 import type {
   EntityCreate,
+  EntityDeletionPreview,
   EntityListResult,
   EntityOut,
   EntityPatch,
@@ -174,8 +175,14 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<EntityOut>({ url: route(`/entities/${id}`, { live: 1 }) });
   }
 
-  delete(id: string) {
-    return this.http.delete<void>({ url: route(`/entities/${id}`) });
+  deletionPreview(id: string) {
+    return this.http.get<EntityDeletionPreview>({ url: route(`/entities/${id}/deletion-preview`, { live: 1 }) });
+  }
+
+  delete(id: string, confirmGarageHistory = false) {
+    return this.http.delete<void>({
+      url: route(`/entities/${id}`, confirmGarageHistory ? { confirmGarageHistory } : {}),
+    });
   }
 
   async update(id: string, item: EntityUpdate) {
