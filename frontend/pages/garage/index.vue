@@ -42,7 +42,8 @@
     request = current;
     if (!cursor) page.value = undefined;
     failure.value = false;
-    if (!tenant.value || !session.value || readOnly.value) return;
+    const groupId = tenant.value;
+    if (!groupId || !session.value || readOnly.value) return;
     const previous = page.value?.vehicles ?? [];
     const params = {
       q: submittedSearch.value,
@@ -55,11 +56,11 @@
           }),
     };
     loading.value = true;
-    const result = await garageRequest(api.list(tenant.value, params, current.signal), current.signal);
-    if (!result) return;
+    const result = await garageRequest(api.list(groupId, params, current.signal), current.signal);
+    if (!result || groupId !== tenant.value) return;
     loading.value = false;
-    failure.value = result.error;
-    if (!result.error) page.value = { ...result.data, vehicles: [...previous, ...result.data.vehicles] };
+    failure.value = result.error || result.data.groupId !== groupId;
+    if (!failure.value) page.value = { ...result.data, vehicles: [...previous, ...result.data.vehicles] };
   }
 
   watch(

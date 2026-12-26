@@ -44,7 +44,7 @@ export function useUserApi(): UserClient {
   // observers miss requests that never get a response.
   requests.addExchangeListener(apiLog.record);
   requests.addResponseInterceptor(logger);
-  requests.addResponseInterceptor(async r => {
+  requests.addResponseInterceptor(async (r, request) => {
     if (r.status === 401) {
       console.error("unauthorized request, invalidating session");
       authCtx.invalidateSession();
@@ -61,6 +61,8 @@ export function useUserApi(): UserClient {
         const body = (await r.json().catch(() => null)) as { error?: string } | null;
 
         if (body?.error === "user does not have access to the requested tenant") {
+          const tenant = new Headers(request?.headers).get("X-Tenant");
+          if (request?.signal?.aborted || (tenant && prefs.value.collectionId !== tenant)) return;
           console.log("user does not have access to the requested tenant");
           if (window.location.pathname == "/") {
             // do nothing

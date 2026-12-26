@@ -10562,6 +10562,9 @@ const docTemplate = `{
                 "enabled": {
                     "type": "boolean"
                 },
+                "groupId": {
+                    "type": "string"
+                },
                 "nextCursor": {
                     "type": "string",
                     "x-nullable": true,

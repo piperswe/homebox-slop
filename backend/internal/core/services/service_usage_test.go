@@ -78,12 +78,11 @@ func TestUsagePersistenceDatabaseParity(t *testing.T) {
 func usageMigrationFixture(t *testing.T, dialect, dsn string, upgrade bool) garageFixture {
 	t.Helper()
 	if !upgrade {
-		return newGarageFixture(t, dialect, dsn, false)
+		return newGarageFixture(t, dialect, dsn, 0)
 	}
-	const precedingM1Version = 20261231000005
 	var itemID uuid.UUID
 	var priorContext Context
-	fixture := newGarageFixtureFrom(t, dialect, dsn, precedingM1Version, func(f garageFixture, _ uuid.UUID) {
+	fixture := newGarageFixtureFrom(t, dialect, dsn, vehicleProfilesVersion, func(f garageFixture) {
 		var item repo.EntityOut
 		priorContext, item = usageFixture(t, f)
 		itemID = item.ID
@@ -304,7 +303,7 @@ func checkUsageRestore(t *testing.T, f garageFixture, sc Context, item repo.Enti
 }
 
 func TestUsageCollectionPauseKeepsReadsAvailable(t *testing.T) {
-	f := newGarageFixture(t, config.DriverSqlite3, "", false)
+	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
 	sc, item := usageFixture(t, f)
 	meter, err := f.svc.Garage.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{
 		MeterSettings: repo.MeterSettings{Name: "Counter", Dimension: garage.Cycles, Mode: garage.Counter, DisplayUnit: "cycles"},
@@ -332,7 +331,7 @@ func TestUsageCollectionPauseKeepsReadsAvailable(t *testing.T) {
 func TestUsageForecastFollowsItemLifecycle(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			sc, item := usageFixture(t, f)
 			history := lifecycleUsageMeter(t, f, sc, item.ID, "confirmed reading rate", nil)
 			override := lifecycleUsageMeter(t, f, sc, item.ID, "annual override", new("72.5"))

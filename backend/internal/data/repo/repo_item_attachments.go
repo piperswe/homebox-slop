@@ -3,7 +3,6 @@ package repo
 import (
 	"bytes"
 	"context"
-	"crypto/md5"
 	"errors"
 	"fmt"
 	"image"
@@ -270,7 +269,7 @@ func (r *AttachmentRepo) GetFullPath(relativePath string) string {
 }
 
 // ComputeContentPath computes the exact content-addressed relative blob path
-// and hex blake3 key used by UploadFile for deduplication checks.
+// and hex blake3 key used for upload deduplication.
 func (r *AttachmentRepo) ComputeContentPath(gid uuid.UUID, content []byte) (string, string) {
 	hashOut := make([]byte, 32)
 	blake3.DeriveKey(gid.String(), content, hashOut)
@@ -400,27 +399,43 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.writeAttachment")
 	defer span.End()
 
-	tx, err := beginStorageMutation(ctx, r.db)
-	if err != nil {
-		return nil, err
-	}
-	var stagedPath string
-	defer func() { r.closeAttachmentWrite(ctx, tx, stagedPath) }()
-
-	itemGroup, err := tx.Entity.Query().Where(entity.ID(itemID)).QueryGroup().Only(ctx)
+	initialGroup, err := r.db.Entity.Query().Where(entity.ID(itemID)).QueryGroup().Only(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if oldID != uuid.Nil {
-		if itemGroup.ID != gid {
+		if initialGroup.ID != gid {
 			return nil, errors.New("replacement item belongs to a different collection")
 		}
-		old, err := tx.Attachment.Query().Where(attachment.ID(oldID),
-			attachment.HasEntityWith(entity.ID(itemID))).WithThumbnail().Only(ctx)
-		if err != nil {
+		if err := r.checkReplacementRemovable(ctx, gid, itemID, oldID); err != nil {
 			return nil, err
 		}
-		if err := deleteAttachmentRows(ctx, tx, gid, []*ent.Attachment{old}); err != nil {
+	}
+
+	staged, err := r.stageAttachment(ctx, initialGroup.ID, doc.Content)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if staged.token != uuid.Nil {
+			r.abandonStagedAttachment(ctx, staged)
+		}
+	}()
+
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	itemGroup, err := tx.Entity.Query().Where(entity.ID(itemID)).QueryGroup().Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if initialGroup.ID != itemGroup.ID {
+		return nil, ErrInvalidAttachmentReference
+	}
+	if oldID != uuid.Nil {
+		if err := removeReplacementTarget(ctx, tx, gid, itemID, oldID); err != nil {
 			return nil, err
 		}
 	}
@@ -442,20 +457,18 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 		bldr.SetPrimary(primary)
 	}
 
-	result, err := r.uploadFile(ctx, itemGroup.ID, doc)
-	stagedPath = result.Path
+	saved, err := bldr.SetMimeType(staged.ContentType).SetPath(staged.Path).Save(ctx)
 	if err != nil {
 		return nil, err
 	}
-	saved, err := bldr.SetMimeType(result.ContentType).SetPath(result.Path).Save(ctx)
-	if err != nil {
+	if err := staged.publish(ctx, tx); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
-	stagedPath = ""
+	staged.token = uuid.Nil
 	if r.thumbnail.Enabled {
 		if err := r.enqueueThumbnail(ctx, itemGroup.ID, saved); err != nil {
 			// The attachment transaction is committed. A thumbnail can be
@@ -464,6 +477,26 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 		}
 	}
 	return saved, nil
+}
+
+// Check restrictive document references before uploading. The final
+// transaction repeats the same check because references can change meanwhile.
+func (r *AttachmentRepo) checkReplacementRemovable(ctx context.Context, gid, itemID, oldID uuid.UUID) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	return removeReplacementTarget(ctx, tx, gid, itemID, oldID)
+}
+
+func removeReplacementTarget(ctx context.Context, tx *ent.Tx, gid, itemID, oldID uuid.UUID) error {
+	old, err := tx.Attachment.Query().Where(attachment.ID(oldID),
+		attachment.HasEntityWith(entity.ID(itemID), entity.HasGroupWith(group.ID(gid)))).WithThumbnail().Only(ctx)
+	if err != nil {
+		return err
+	}
+	return deleteAttachmentRows(ctx, tx, gid, []*ent.Attachment{old})
 }
 
 func (r *AttachmentRepo) enqueueThumbnail(ctx context.Context, gid uuid.UUID, saved *ent.Attachment) error {
@@ -633,38 +666,43 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, gid, attachmentID 
 		return err
 	}
 
-	// Decoding and encoding are outside SQLite's writer reservation. The
-	// source key is immutable, and the locked recheck prevents a deleted or
-	// replaced attachment from being linked to the prepared thumbnail.
+	thumbTitle := title + "-thumb"
+	staged, err := r.stageAttachment(ctx, gid, bytes.NewReader(rendered))
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if staged.token != uuid.Nil {
+			r.abandonStagedAttachment(ctx, staged)
+		}
+	}()
+
+	// The source key is immutable. Recheck the row after rendering and
+	// staging so a concurrent deletion or replacement cannot leave an edge.
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
 	}
-	var stagedPath string
-	defer func() { r.closeAttachmentWrite(ctx, tx, stagedPath) }()
+	defer func() { _ = tx.Rollback() }()
 	original, err = attachmentForThumbnail(ctx, tx.Attachment, gid, attachmentID, path)
 	if err != nil || original.Edges.Thumbnail != nil {
 		return err
 	}
-
-	thumbTitle := title + "-thumb"
-	result, err := r.uploadFile(ctx, gid, ItemCreateAttachment{Title: thumbTitle, Content: bytes.NewReader(rendered)})
-	stagedPath = result.Path
-	if err != nil {
-		return err
-	}
 	thumbnail, err := tx.Attachment.Create().SetTitle(thumbTitle).SetType(attachment.TypeThumbnail).
-		SetPath(result.Path).SetMimeType("image/webp").Save(ctx)
+		SetPath(staged.Path).SetMimeType("image/webp").Save(ctx)
 	if err != nil {
 		return err
 	}
 	if err := tx.Attachment.UpdateOneID(attachmentID).SetThumbnail(thumbnail).Exec(ctx); err != nil {
 		return err
 	}
+	if err := staged.publish(ctx, tx); err != nil {
+		return err
+	}
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	stagedPath = ""
+	staged.token = uuid.Nil
 	return nil
 }
 
@@ -837,71 +875,6 @@ func (r *AttachmentRepo) CreateMissingThumbnails(ctx context.Context, groupId uu
 type UploadResult struct {
 	Path        string
 	ContentType string
-}
-
-func (r *AttachmentRepo) uploadFile(ctx context.Context, gid uuid.UUID, doc ItemCreateAttachment) (UploadResult, error) {
-	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.UploadFile")
-	defer span.End()
-
-	// Prepare for the hashing of the file contents
-	hashOut := make([]byte, 32)
-
-	// Use a buffer to store content for blake3 key derivation and storage
-	// While buffering, we compute MD5 and blake3 hashes in parallel for efficiency
-	buf := new(bytes.Buffer)
-
-	// Create hash writers
-	blake3Hasher := blake3.New()
-	md5Hasher := md5.New()
-
-	// Use MultiWriter to write to buffer and both hashers simultaneously
-	multiWriter := io.MultiWriter(buf, blake3Hasher, md5Hasher)
-
-	_, err := io.Copy(multiWriter, doc.Content)
-	if err != nil {
-		log.Err(err).Msg("failed to read file content")
-		return UploadResult{}, err
-	}
-
-	// Now the buffer contains all the data, and streaming hashes are computed
-	contentBytes := buf.Bytes()
-
-	// Derive the blake3 key using the group ID as context
-	// Note: DeriveKey requires the full content buffer (not streaming)
-	blake3.DeriveKey(gid.String(), contentBytes, hashOut)
-
-	// Write the file to the blob storage bucket which might be a local file system or cloud storage
-	bucket, err := blob.OpenBucket(ctx, r.GetConnString())
-	if err != nil {
-		log.Err(err).Msg("failed to open bucket")
-		return UploadResult{}, err
-	}
-	defer func(bucket *blob.Bucket) {
-		err := bucket.Close()
-		if err != nil {
-			log.Err(err).Msg("failed to close bucket")
-		}
-	}(bucket)
-
-	contentType := detectContentType(contentBytes)
-	options := &blob.WriterOptions{
-		ContentType: contentType,
-		ContentMD5:  md5Hasher.Sum(nil),
-	}
-	relativePath := r.path(gid, fmt.Sprintf("%x", hashOut))
-	fullPath := r.fullPath(relativePath)
-	exists, err := bucket.Exists(ctx, fullPath)
-	if err != nil {
-		return UploadResult{}, err
-	}
-	result := UploadResult{Path: relativePath, ContentType: contentType}
-	if !exists {
-		err = bucket.WriteAll(ctx, fullPath, contentBytes, options)
-	}
-	if err != nil {
-		log.Err(err).Msg("failed to write file to bucket")
-	}
-	return result, err
 }
 
 // detectContentType is http.DetectContentType plus the phone video containers

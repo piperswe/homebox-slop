@@ -61,6 +61,20 @@ func (_c *AttachmentCleanupJobCreate) SetRunAfter(v time.Time) *AttachmentCleanu
 	return _c
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (_c *AttachmentCleanupJobCreate) SetClaimToken(v uuid.UUID) *AttachmentCleanupJobCreate {
+	_c.mutation.SetClaimToken(v)
+	return _c
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_c *AttachmentCleanupJobCreate) SetNillableClaimToken(v *uuid.UUID) *AttachmentCleanupJobCreate {
+	if v != nil {
+		_c.SetClaimToken(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AttachmentCleanupJobCreate) SetID(v uuid.UUID) *AttachmentCleanupJobCreate {
 	_c.mutation.SetID(v)
@@ -193,6 +207,10 @@ func (_c *AttachmentCleanupJobCreate) createSpec() (*AttachmentCleanupJob, *sqlg
 	if value, ok := _c.mutation.RunAfter(); ok {
 		_spec.SetField(attachmentcleanupjob.FieldRunAfter, field.TypeTime, value)
 		_node.RunAfter = value
+	}
+	if value, ok := _c.mutation.ClaimToken(); ok {
+		_spec.SetField(attachmentcleanupjob.FieldClaimToken, field.TypeUUID, value)
+		_node.ClaimToken = &value
 	}
 	return _node, _spec
 }

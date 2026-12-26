@@ -20,6 +20,7 @@
 
   const api = useUserApi();
   const garageNavigation = useGarageNavigation();
+  const prefs = useViewPreferences();
   const { selectedCollection, load: reloadCollections } = useCollections();
 
   const loading = ref(true);
@@ -37,19 +38,14 @@
   const contactMessage = ref("");
   const contactDetails = ref("");
 
-  const loadSettings = async () => {
-    const collectionId = selectedCollection.value?.id;
-    if (!collectionId) {
-      loading.value = false;
-      return;
-    }
+  let collectionScope = new AbortController();
+  onScopeDispose(() => collectionScope.abort());
 
-    loading.value = true;
-    error.value = null;
-
+  const loadSettings = async (collectionId: string, signal: AbortSignal) => {
     try {
       if (!currencies.value.length) {
         const respCurrencies = await api.group.currencies();
+        if (signal.aborted) return;
         if (respCurrencies.error) {
           toast.error(t("profile.toast.failed_get_currencies"));
         } else if (respCurrencies.data) {
@@ -57,8 +53,8 @@
         }
       }
 
-      const res = await api.group.get(collectionId);
-      if (selectedCollection.value?.id !== collectionId) return;
+      const res = await api.group.get(collectionId, false, signal);
+      if (signal.aborted) return;
       if (res.error || !res.data) {
         const msg = t("errors.api_failure") + String(res.error ?? "");
         error.value = msg;
@@ -75,30 +71,42 @@
       contactMessage.value = res.data.contactMessage;
       contactDetails.value = res.data.contactDetails;
     } catch (e) {
+      if (signal.aborted) return;
       const msg = (e as Error).message ?? String(e);
       error.value = msg;
       toast.error(msg);
     } finally {
-      if (selectedCollection.value?.id === collectionId) loading.value = false;
+      if (!signal.aborted) loading.value = false;
     }
   };
 
   watch(
-    () => selectedCollection.value?.id,
-    () => {
-      void loadSettings();
+    () => prefs.value.collectionId,
+    collectionId => {
+      collectionScope.abort();
+      collectionScope = new AbortController();
+      group.value = null;
+      saving.value = false;
+      error.value = null;
+      loading.value = !!collectionId;
+      if (collectionId) void loadSettings(collectionId, collectionScope.signal);
     },
-    { immediate: true }
+    { immediate: true, flush: "sync" }
   );
 
   watch(
     currencyCode,
-    async () => {
-      if (!currencyCode.value) return;
+    async (code, _, onCleanup) => {
+      if (!code) return;
+      let stale = false;
+      onCleanup(() => (stale = true));
+      let example = `${code} 1000`;
       try {
-        currencyExample.value = await fmtCurrencyAsync(1000, currencyCode.value, getLocaleCode());
+        example = await fmtCurrencyAsync(1000, code, getLocaleCode());
       } catch {
-        currencyExample.value = `${currencyCode.value} 1000`;
+        // Keep the example readable if currency formatting fails.
+      } finally {
+        if (!stale) currencyExample.value = example;
       }
     },
     { immediate: true }
@@ -106,8 +114,9 @@
 
   const save = async () => {
     const collectionId = group.value?.id;
-    if (!collectionId || selectedCollection.value?.id !== collectionId) return;
+    if (!collectionId || prefs.value.collectionId !== collectionId) return;
 
+    const { signal } = collectionScope;
     saving.value = true;
     error.value = null;
 
@@ -124,9 +133,11 @@
           contactMessage: contactMessage.value,
           contactDetails: contactDetails.value,
         },
-        collectionId
+        collectionId,
+        signal
       );
 
+      if (signal.aborted) return;
       if (res.error || !res.data) {
         const body = res.data;
         const serverError = body && typeof body === "object" && "error" in body ? body.error : undefined;
@@ -137,7 +148,6 @@
         return;
       }
 
-      if (selectedCollection.value?.id !== collectionId) return;
       group.value = res.data;
       setCurrency(res.data.currency);
       garageNavigation.setEnabled(collectionId, res.data.garage.enabled);
@@ -145,11 +155,12 @@
 
       await reloadCollections();
     } catch (e) {
+      if (signal.aborted) return;
       const msg = (e as Error).message ?? String(e);
       error.value = msg;
       toast.error(msg);
     } finally {
-      saving.value = false;
+      if (!signal.aborted) saving.value = false;
     }
   };
 </script>
@@ -165,7 +176,7 @@
         {{ $t("components.collection.selector.select_collection") }}
       </div>
 
-      <div v-else class="space-y-4 rounded-md border bg-card p-4">
+      <div v-else-if="group" class="space-y-4 rounded-md border bg-card p-4">
         <FormTextField v-model="name" :label="$t('global.name')" />
 
         <div>

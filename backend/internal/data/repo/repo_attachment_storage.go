@@ -93,7 +93,7 @@ func deleteAttachmentRows(ctx context.Context, tx *ent.Tx, gid uuid.UUID, origin
 	paths := make(map[string]struct{}, len(originals))
 	addPath := func(a *ent.Attachment) {
 		if !isExternalLink(a.MimeType) && strings.HasPrefix(normalizePath(a.Path), gid.String()+"/documents/") {
-			paths[a.Path] = struct{}{}
+			paths[normalizePath(a.Path)] = struct{}{}
 		}
 	}
 
@@ -170,62 +170,100 @@ func (r *AttachmentRepo) CleanupFiles(ctx context.Context, now time.Time) error 
 	return errors.Join(errs...)
 }
 
+// cleanupFile claims a single key under the same gate as publishers, then
+// releases the database transaction before opening or deleting from storage.
 func (r *AttachmentRepo) cleanupFile(ctx context.Context, id uuid.UUID, now time.Time) error {
+	deleteCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	deadline, _ := deleteCtx.Deadline()
+	job, claim, err := r.claimCleanup(deleteCtx, id, now, deadline.Add(blobClaimGrace))
+	if err != nil || claim == uuid.Nil {
+		return err
+	}
+
+	bucket, err := blob.OpenBucket(deleteCtx, r.GetConnString())
+	if err != nil {
+		// Opening failed before a delete could be sent. Retry on the next pass.
+		return errors.Join(err, r.releaseBlobClaim(ctx, job.Path, claim, now.Add(time.Minute)))
+	}
+	defer func() { _ = bucket.Close() }()
+	err = bucket.Delete(deleteCtx, r.fullPath(job.Path))
+	if err != nil && gcerrors.Code(err) != gcerrors.NotFound {
+		// Keep the claim until its lease expires if the delete outcome is
+		// unknown. Reuploads must wait for the storage operation to drain.
+		return fmt.Errorf("remove attachment blob: %w", err)
+	}
+
+	finishCtx, finish := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer finish()
+	_, err = r.db.AttachmentCleanupJob.Delete().Where(attachmentcleanupjob.ID(id), attachmentcleanupjob.ClaimTokenEQ(claim)).Exec(finishCtx)
+	return err
+}
+
+func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, expires time.Time) (*ent.AttachmentCleanupJob, uuid.UUID, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
-		return err
+		return nil, uuid.Nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
 	job, err := tx.AttachmentCleanupJob.Get(ctx, id)
 	if ent.IsNotFound(err) || (err == nil && job.RunAfter.After(now)) {
-		return nil
+		return nil, uuid.Nil, nil
 	}
 	if err != nil {
-		return err
+		return nil, uuid.Nil, err
 	}
 
-	// The lock spans the final reference and pin checks, external deletion,
-	// and commit. Publishers register their protection under the same lock.
-	referenced, err := tx.Attachment.Query().Where(attachment.Path(job.Path)).Exist(ctx)
+	// Jobs from older builds may use a legacy Windows key. Move the job
+	// into the canonical namespace before taking a claim for remote I/O.
+	key := normalizePath(job.Path)
+	if job.Path != key {
+		if key != "" {
+			if err := queueAttachmentCleanup(ctx, tx, key); err != nil {
+				return nil, uuid.Nil, err
+			}
+		}
+		err := tx.AttachmentCleanupJob.DeleteOneID(id).Exec(ctx)
+		if err == nil {
+			err = tx.Commit()
+		}
+		return nil, uuid.Nil, err
+	}
+
+	referenced, err := tx.Attachment.Query().Where(
+		attachment.PathIn(key, strings.ReplaceAll(key, "/", "\\")),
+	).Exist(ctx)
 	if err != nil {
-		return err
+		return nil, uuid.Nil, err
 	}
-	if !referenced {
-		owner, _, _ := strings.Cut(normalizePath(job.Path), "/")
-		if gid, err := uuid.Parse(owner); err == nil {
-			pinned, err := tx.AttachmentExportPin.Query().Where(
-				attachmentexportpin.GroupID(gid), attachmentexportpin.ExpiresAtGT(now)).Exist(ctx)
-			if err != nil {
-				return err
+	if referenced {
+		if err := tx.AttachmentCleanupJob.DeleteOneID(id).Exec(ctx); err != nil {
+			return nil, uuid.Nil, err
+		}
+		return nil, uuid.Nil, tx.Commit()
+	}
+
+	owner, _, _ := strings.Cut(key, "/")
+	if gid, err := uuid.Parse(owner); err == nil {
+		pinned, err := tx.AttachmentExportPin.Query().Where(
+			attachmentexportpin.GroupID(gid), attachmentexportpin.ExpiresAtGT(now)).Exist(ctx)
+		if err != nil {
+			return nil, uuid.Nil, err
+		}
+		if pinned {
+			if err := tx.AttachmentCleanupJob.UpdateOneID(id).ClearClaimToken().SetRunAfter(now.Add(time.Minute)).Exec(ctx); err != nil {
+				return nil, uuid.Nil, err
 			}
-			if pinned {
-				if err := tx.AttachmentCleanupJob.UpdateOneID(id).SetRunAfter(now.Add(time.Minute)).Exec(ctx); err != nil {
-					return err
-				}
-				return tx.Commit()
-			}
+			return nil, uuid.Nil, tx.Commit()
 		}
 	}
 
-	if !referenced {
-		bucket, deleteErr := blob.OpenBucket(ctx, r.GetConnString())
-		if deleteErr == nil {
-			deleteErr = bucket.Delete(ctx, r.fullPath(job.Path))
-			_ = bucket.Close()
-		}
-		if deleteErr != nil && gcerrors.Code(deleteErr) != gcerrors.NotFound {
-			retryErr := tx.AttachmentCleanupJob.UpdateOneID(id).SetRunAfter(now.Add(time.Minute)).Exec(ctx)
-			if retryErr == nil {
-				retryErr = tx.Commit()
-			}
-			return errors.Join(fmt.Errorf("remove attachment blob: %w", deleteErr), retryErr)
-		}
+	claim := uuid.New()
+	if err := tx.AttachmentCleanupJob.UpdateOneID(id).SetClaimToken(claim).SetRunAfter(expires).Exec(ctx); err != nil {
+		return nil, uuid.Nil, err
 	}
-	if err := tx.AttachmentCleanupJob.DeleteOneID(id).Exec(ctx); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return job, claim, tx.Commit()
 }
 
 func (r *AttachmentRepo) deleteOrReplaceTarget(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID) (*ent.Attachment, error) {
@@ -268,18 +306,6 @@ func (r *AttachmentRepo) CheckItemAttachmentsRemovable(ctx context.Context, gid,
 	return deleteAttachmentRows(ctx, tx, gid, files)
 }
 
-func (r *AttachmentRepo) closeAttachmentWrite(ctx context.Context, tx *ent.Tx, stagedPath string) {
-	_ = tx.Rollback()
-	if stagedPath == "" {
-		return
-	}
-	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
-	defer cancel()
-	if err := r.ScheduleFileCleanup(cleanupCtx, []string{stagedPath}); err != nil {
-		log.Err(err).Msg("could not queue uncommitted attachment for cleanup")
-	}
-}
-
 // ReserveStagedFiles records cleanup before an import can upload anything.
 // Staging keys are unique to the attempt. After expiration an abandoned
 // upload is reclaimed even if its collection or job was deleted.
@@ -306,7 +332,7 @@ func (r *AttachmentRepo) ReserveStagedFiles(ctx context.Context, paths []string,
 func (r *AttachmentRepo) FinishStagedFiles(ctx context.Context, paths []string) error {
 	now := time.Now()
 	for batch := range slices.Chunk(paths, 128) {
-		if _, err := r.db.AttachmentCleanupJob.Update().Where(attachmentcleanupjob.PathIn(batch...)).
+		if _, err := r.db.AttachmentCleanupJob.Update().Where(attachmentcleanupjob.PathIn(batch...), attachmentcleanupjob.ClaimTokenIsNil()).
 			SetRunAfter(now).Save(ctx); err != nil {
 			return err
 		}

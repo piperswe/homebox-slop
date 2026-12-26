@@ -611,7 +611,9 @@
         current = false;
       });
       const response = await garageSettingsAPI.get(tenant);
-      if (current && !response.error) garageNavigation.setEnabled(tenant, response.data.garage.enabled);
+      if (current && !response.error && response.data.id === tenant) {
+        garageNavigation.setEnabled(tenant, response.data.garage.enabled);
+      }
     },
     { immediate: true }
   );

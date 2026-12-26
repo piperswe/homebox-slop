@@ -102,7 +102,9 @@ describe("write guard", () => {
     const { requests } = setup({ status: "unreachable", owner: "u1" });
 
     expect(await requests.get({ url: "/api/v1/tags" })).toMatchObject({ fromCache: true, error: false });
-    expect(fetcher.mock.calls[0]![1].headers).toMatchObject({ "X-HB-Offline": "1", "X-HB-Owner": "u1" });
+    const headers = new Headers(fetcher.mock.calls[0]![1].headers);
+    expect(headers.get("X-HB-Offline")).toBe("1");
+    expect(headers.get("X-HB-Owner")).toBe("u1");
   });
 });
 

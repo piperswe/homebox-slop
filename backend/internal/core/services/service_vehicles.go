@@ -44,6 +44,7 @@ func (s *GarageService) Vehicles(ctx Context, q repo.VehicleQuery, candidates, s
 	default:
 		page, err = s.repos.Garage.ListVehicles(ctx, ctx.GID, q)
 	}
+	page.GroupID = ctx.GID
 	page.Enabled, page.CanWrite = g.Garage.Enabled, g.Garage.Enabled && !s.emergencyStop
 	return page, err
 }

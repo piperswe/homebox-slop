@@ -279,10 +279,11 @@ func usageLocalDay(ctx context.Context, db *ent.Client, gid uuid.UUID, now time.
 }
 
 func checkUsageSale(item *ent.Entity, date, source string) error {
-	if garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active && source != "manual" {
+	lifecycle := garage.ItemLifecycle(item.Archived, item.SoldDate)
+	if lifecycle != garage.Active && source != "manual" {
 		return fmt.Errorf("%w: only manual history can be recorded for former or archived items", garage.ErrUsageInput)
 	}
-	if garage.HasSale(item.SoldDate) && date > item.SoldDate.Format(time.DateOnly) {
+	if lifecycle == garage.Former && date > item.SoldDate.Format(time.DateOnly) {
 		return fmt.Errorf("%w: enter an observation on or before the item's sale date", garage.ErrUsageInput)
 	}
 	return nil
