@@ -240,6 +240,16 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/meters/{meterId}/readings/{readingId}/preview", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrectionPreview(), userMW...))
 		r.Get("/entities/{id}/meters/{meterId}/readings/{readingId}/corrections", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrections(), userMW...))
 
+		connectorOwnerMW := slices.Clip(append(slices.Clone(accountOwnerMW), a.mwRequireInteractiveSession))
+		r.Get("/entities/{id}/connectors", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectors(), connectorOwnerMW...))
+		r.Post("/entities/{id}/connectors", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorIssue(), append(connectorOwnerMW, a.mwCSRFOriginCheck(true))...))
+		r.Post("/entities/{id}/connectors/{connectorId}/rotate", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorRotate(), append(connectorOwnerMW, a.mwCSRFOriginCheck(true))...))
+		r.Delete("/entities/{id}/connectors/{connectorId}", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorRevoke(), append(connectorOwnerMW, a.mwCSRFOriginCheck(false))...))
+		r.Delete("/entities/{id}/connector-drafts/{draftId}", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorDraftDismiss(), append(connectorOwnerMW, a.mwCSRFOriginCheck(false))...))
+		r.Post("/garage/integration/readings", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorReadingIngest()))
+		r.Post("/garage/integration/diagnostic-drafts", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorDiagnosticIngest()))
+		r.Get("/garage/integration/summary", chain.ToHandlerFunc(v1Ctrl.HandleGarageConnectorSummary()))
+
 		// Garage maintenance catalog.
 		r.Get("/garage/catalog/identities", chain.ToHandlerFunc(v1Ctrl.HandleCatalogIdentities(), userMW...))
 		r.Post("/entities/{id}/catalog/matches", chain.ToHandlerFunc(v1Ctrl.HandleCatalogMatches(), userMW...))

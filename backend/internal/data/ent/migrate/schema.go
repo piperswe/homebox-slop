@@ -655,6 +655,114 @@ var (
 			},
 		},
 	}
+	// GarageConnectorDraftsColumns holds the columns for the "garage_connector_drafts" table.
+	GarageConnectorDraftsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "fingerprint", Type: field.TypeString, Size: 64},
+		{Name: "observed_at", Type: field.TypeTime},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "value", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "unit", Type: field.TypeString, Size: 2, Default: ""},
+		{Name: "codes", Type: field.TypeJSON, Nullable: true},
+		{Name: "reason", Type: field.TypeEnum, Enums: []string{"diagnostics", "stale", "reset", "jump"}},
+		{Name: "state", Type: field.TypeEnum, Enums: []string{"pending", "dismissed", "confirmed"}, Default: "pending"},
+		{Name: "grant_id", Type: field.TypeUUID},
+	}
+	// GarageConnectorDraftsTable holds the schema information for the "garage_connector_drafts" table.
+	GarageConnectorDraftsTable = &schema.Table{
+		Name:       "garage_connector_drafts",
+		Columns:    GarageConnectorDraftsColumns,
+		PrimaryKey: []*schema.Column{GarageConnectorDraftsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_connector_drafts_garage_connector_grants_grant",
+				Columns:    []*schema.Column{GarageConnectorDraftsColumns[11]},
+				RefColumns: []*schema.Column{GarageConnectorGrantsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garageconnectordraft_grant_id_fingerprint",
+				Unique:  true,
+				Columns: []*schema.Column{GarageConnectorDraftsColumns[11], GarageConnectorDraftsColumns[3]},
+			},
+			{
+				Name:    "garageconnectordraft_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{GarageConnectorDraftsColumns[5]},
+			},
+		},
+	}
+	// GarageConnectorGrantsColumns holds the columns for the "garage_connector_grants" table.
+	GarageConnectorGrantsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "source", Type: field.TypeEnum, Enums: []string{"bmw-cardata", "elm327-obd2"}},
+		{Name: "allow_readings", Type: field.TypeBool},
+		{Name: "allow_summary", Type: field.TypeBool},
+		{Name: "secret_digest", Type: field.TypeBytes, Nullable: true},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_sync_at", Type: field.TypeTime, Nullable: true},
+		{Name: "source_clock", Type: field.TypeTime, Nullable: true},
+		{Name: "rate_window", Type: field.TypeTime, Nullable: true},
+		{Name: "rate_count", Type: field.TypeInt, Default: 0},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "meter_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageConnectorGrantsTable holds the schema information for the "garage_connector_grants" table.
+	GarageConnectorGrantsTable = &schema.Table{
+		Name:       "garage_connector_grants",
+		Columns:    GarageConnectorGrantsColumns,
+		PrimaryKey: []*schema.Column{GarageConnectorGrantsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_connector_grants_groups_group",
+				Columns:    []*schema.Column{GarageConnectorGrantsColumns[13]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_connector_grants_entities_entity",
+				Columns:    []*schema.Column{GarageConnectorGrantsColumns[14]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_connector_grants_usage_meters_meter",
+				Columns:    []*schema.Column{GarageConnectorGrantsColumns[15]},
+				RefColumns: []*schema.Column{UsageMetersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garageconnectorgrant_entity_id_source",
+				Unique:  true,
+				Columns: []*schema.Column{GarageConnectorGrantsColumns[14], GarageConnectorGrantsColumns[3]},
+			},
+			{
+				Name:    "garageconnectorgrant_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageConnectorGrantsColumns[13]},
+			},
+			{
+				Name:    "garageconnectorgrant_meter_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageConnectorGrantsColumns[15]},
+			},
+			{
+				Name:    "garageconnectorgrant_secret_digest",
+				Unique:  true,
+				Columns: []*schema.Column{GarageConnectorGrantsColumns[6]},
+			},
+		},
+	}
 	// GarageCorrectionsColumns holds the columns for the "garage_corrections" table.
 	GarageCorrectionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -3070,6 +3178,8 @@ var (
 		FederatedCredentialsTable,
 		FederatedTokensTable,
 		GarageCommandReceiptsTable,
+		GarageConnectorDraftsTable,
+		GarageConnectorGrantsTable,
 		GarageCorrectionsTable,
 		GarageDeadlinesTable,
 		GarageDeliveriesTable,
@@ -3149,6 +3259,10 @@ func init() {
 	FederatedCredentialsTable.ForeignKeys[0].RefTable = UsersTable
 	FederatedTokensTable.ForeignKeys[0].RefTable = FederatedCredentialsTable
 	GarageCommandReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageConnectorDraftsTable.ForeignKeys[0].RefTable = GarageConnectorGrantsTable
+	GarageConnectorGrantsTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageConnectorGrantsTable.ForeignKeys[1].RefTable = EntitiesTable
+	GarageConnectorGrantsTable.ForeignKeys[2].RefTable = UsageMetersTable
 	GarageCorrectionsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageCorrectionsTable.ForeignKeys[1].RefTable = UsersTable
 	GarageDeadlinesTable.ForeignKeys[0].RefTable = EntitiesTable

@@ -61,6 +61,11 @@ func registerPurgeTasks(app *app, runner *graceful.Runner) {
 			log.Err(err).Msg("purge expired Garage receipts")
 		}
 	}))
+	runner.AddPlugin(NewTask("garage-connector-draft-expiry", time.Hour, func(ctx context.Context) {
+		if err := app.repos.Garage.PurgeConnectorDrafts(ctx, time.Now()); err != nil {
+			log.Err(err).Msg("purge expired Garage connector drafts")
+		}
+	}))
 	runner.AddPlugin(NewTask("attachment-file-cleanup", time.Minute, func(ctx context.Context) {
 		if err := app.repos.Attachments.CleanupFiles(ctx, time.Now()); err != nil {
 			log.Err(err).Msg("process attachment file cleanup")

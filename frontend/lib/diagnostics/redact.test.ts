@@ -25,6 +25,7 @@ describe("sanitizePath", () => {
 
   test("redacts token-like path segments", () => {
     expect(sanitizePath(`/x/${TOKEN}`)).toBe("/x/[redacted]");
+    expect(sanitizePath("/x/hbg_connector-secret")).toBe("/x/[redacted]");
   });
 
   test("drops the probe cache-buster", () => {
@@ -39,6 +40,7 @@ describe("redactText", () => {
     `session ${TOKEN} expired`,
     `key hb_abcDEF123 rejected`,
     `hbwi_zzz`,
+    `hbg_connector-secret`,
     `{"password":"hunter2","token":"short123"}`,
     `password=hunter2&x=1`,
     `Cookie: hb.auth.session=true; other=short123`,
@@ -47,7 +49,7 @@ describe("redactText", () => {
     `GET https://h/api?access_token=short123 failed`,
   ])("removes the secret from %s", input => {
     const out = redactText(input);
-    for (const secret of [TOKEN, "short123", "hunter2", "abcDEF123", "zzz", "eyJzdWIiOi"]) {
+    for (const secret of [TOKEN, "short123", "hunter2", "abcDEF123", "zzz", "eyJzdWIiOi", "connector-secret"]) {
       expect(out).not.toContain(secret);
     }
   });

@@ -1,0 +1,79 @@
+---
+title: Garage data connections
+description: Connect a local adapter to an explicitly selected Garage vehicle.
+---
+
+Garage has two experimental sources. Each adapter runs on a computer you control. A collection owner chooses the vehicle, scopes and expiry in **Data connections** on the vehicle page. The page shows the last successful submission and the newest source timestamp. Use manual Garage history whenever a connection is unavailable.
+
+| Source | Reads | Requirements | Validation |
+| --- | --- | --- | --- |
+| BMW CarData customer REST | Actual odometer in `km` or `mi` and BMW's UTC observation timestamp | Compatible EU-market BMW with an active SIM, a linked ConnectedDrive account and CarData consent as the primary user | Public specification and local replay. Live account and US availability remain unverified. |
+| ELM327 OBD-II | Stored emissions-related trouble codes from mode 03 and the local scan timestamp | USB serial ELM327 and a compatible ISO 15765-4 CAN vehicle with 11-bit IDs at 500 kbit/s | Public data sheet and serial replay. Physical vehicle and device validation remain pending. |
+
+BMW provides eligible customers free personal access. [BMW CarData terms](https://www.bmw.de/de-de/mybmw/api/policy/download/CARDATA_TAC)
+
+The OBD-II adapter sends a fixed sequence to configure the serial interface and read stored codes. It requests no vehicle identifiers, position or odometer. BMW requests a container restricted to the odometer descriptor. Both adapters submit only the selected observation to Homebox. Neither adapter controls the vehicle or clears faults. [ELM327 data sheet](https://www.elmelectronics.com/wp-content/uploads/2020/05/ELM327DSL.pdf)
+
+## Prepare the local adapter
+
+Build the command from the repository using the pinned Go toolchain.
+
+```sh
+cd backend
+go build -o garage-adapter ./app/tools/garage-adapter
+```
+
+Keep a separate local JSON file per vehicle and source, with owner-only file permissions such as `0600`. Insert the one-time Homebox grant in the local file. Choose an HTTPS Homebox URL. A loopback HTTP URL also works for a local Homebox instance. Include the server's base path when one is configured.
+
+### BMW CarData
+
+1. Create a customer client in My BMW, subscribe to the CarData REST API and use BMW's device-code flow to issue a local access token with `cardata:api:read`. Choose the linked vehicle for which you are the primary user. [BMW setup](https://bmw-cardata.bmwgroup.com/customer/public/api-documentation/Id-Technical-registration_Step-2)
+2. In BMW's REST API create a container with exactly one `technicalDescriptors` entry, `vehicle.vehicle.travelledDistance`. Keep the returned container ID for the local configuration. Each sample uses two BMW requests to verify the container and retrieve the odometer. BMW documents a limit of 50 requests per day across its customer APIs. The adapter shares a rolling 24-hour budget across runs by the same local OS user and counts each request, including preview runs and failures. It records BMW's `Retry-After` on throttling and backs off for a day when BMW supplies no usable wait time. Use one adapter host per BMW account and budget separately for calls from other clients. [BMW REST details](https://bmw-cardata.bmwgroup.com/customer/public/api-documentation/Id-Technical-registration_Step-4) [BMW REST specification](https://bmw-cardata.bmwgroup.com/customer/public/api-specification)
+3. In Homebox, select **Connect BMW CarData** on the same vehicle and review the primary distance meter and requested scopes. Authorize odometer submission to import observations. Summary access is optional and exposes the latest observed value, date and freshness for that meter. Generate the grant and save it beside the BMW configuration on the adapter computer.
+
+```json
+{
+  "homeboxUrl": "https://homebox.example",
+  "homeboxGrant": "<Homebox reading grant>",
+  "bmw": {
+    "vin": "<BMW vehicle VIN>",
+    "containerId": "<odometer-only container ID>",
+    "accessToken": "<BMW access token>"
+  }
+}
+```
+
+Run `./garage-adapter -source bmw -config ./vehicle-bmw.json` to preview the sample locally. Compare its unit and value to the vehicle's actual odometer. Add `-submit` once the vehicle mapping and sample look correct. On BMW token expiry, refresh the token locally using BMW's flow and replace the local value. To withdraw BMW consent, use My BMW. **Disconnect and revoke** withdraws the Homebox grant immediately. The authorizations are independent.
+
+### ELM327 OBD-II
+
+Use a serial device dedicated to the selected vehicle for the duration of the scan. Choose the baud rate specified by the adapter. The command accepts `9600`, `38400` and `115200`. Select the existing Garage vehicle before issuing its separate diagnostic-draft grant. Never reuse a vehicle's local configuration on another vehicle.
+
+```json
+{
+  "homeboxUrl": "https://homebox.example",
+  "homeboxGrant": "<Homebox diagnostic-draft grant>",
+  "obd": {
+    "device": "/dev/ttyUSB0",
+    "baud": 38400
+  }
+}
+```
+
+Run `./garage-adapter -source obd -config ./vehicle-obd.json` to preview a single scan locally. Use `-submit` to submit the codes for review. A scan with no stored codes creates no draft. A missing or unsupported response is reported separately. A diagnostic draft has no effect on the vehicle's issue history until a signed-in owner selects an existing issue and confirms the observation.
+
+## Submission and recovery
+
+Connector requests use `Authorization: Bearer <connector secret>` on dedicated routes. A request never chooses the collection, vehicle, meter or source. The grant fixes those targets. Homebox limits each grant to 12 requests per minute and each request body to 4 KiB. An issued grant can last up to 30 days. Replacing the secret invalidates the old secret immediately. Disconnecting revokes the grant. Keep the new secret only in the local adapter configuration.
+
+| Scope | Route | Payload |
+| --- | --- | --- |
+| Odometer submission | `POST /api/v1/garage/integration/readings` | `observedAt` in RFC 3339 format, exact decimal string `value`, and `unit` of `km` or `mi` |
+| Meter summary | `GET /api/v1/garage/integration/summary` | No body or target parameters. Includes the latest confirmed value and its date. The summary treats observations more than seven calendar days old as stale. |
+| Diagnostic drafts | `POST /api/v1/garage/integration/diagnostic-drafts` | `observedAt` in RFC 3339 format and up to 30 `codes`. A separate owner-issued vehicle grant is required. |
+
+For normal odometer feeds, the first valid sample of each collection calendar day can enter the meter history. Garage returns `sampled` for another valid sample that day and `duplicate` for a replay. Values above 10 million km, future timestamps and unsupported units fail validation. Readings older than the last confirmed observation, readings delayed more than seven days, counter decreases and unusually large increases go to **Samples to review**. Inspect the source and use the normal meter workflow to record a verified correction, rollover or replacement. Homebox caps automated BMW readings at 5,000 per collection. Confirmed readings remain available for manual history and archive recovery.
+
+Homebox retains at most 64 drafts per binding for 30 days, including dismissed or confirmed drafts so repeated submissions are deduplicated. A collection archive includes confirmed history with its source label and reading deduplication key. Grants, their digests, and unconfirmed drafts stay outside the archive. After restoring a collection, enable the new connection for the remapped vehicle and meter and issue a new secret.
+
+An authorized live validation should compare BMW's odometer and timestamp against the mapped vehicle and exercise expiry, reconnection and withdrawal. Validate a physical ELM327 separately against a compatible vehicle and compare its mode 03 results with a trusted scan. Fixture tests and database restores do not establish physical or live compatibility.

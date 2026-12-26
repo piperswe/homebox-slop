@@ -213,6 +213,30 @@ func (f GarageCommandReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageCommandReceiptMutation", m)
 }
 
+// The GarageConnectorDraftFunc type is an adapter to allow the use of ordinary
+// function as GarageConnectorDraft mutator.
+type GarageConnectorDraftFunc func(context.Context, *ent.GarageConnectorDraftMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageConnectorDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageConnectorDraftMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageConnectorDraftMutation", m)
+}
+
+// The GarageConnectorGrantFunc type is an adapter to allow the use of ordinary
+// function as GarageConnectorGrant mutator.
+type GarageConnectorGrantFunc func(context.Context, *ent.GarageConnectorGrantMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageConnectorGrantFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageConnectorGrantMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageConnectorGrantMutation", m)
+}
+
 // The GarageCorrectionFunc type is an adapter to allow the use of ordinary
 // function as GarageCorrection mutator.
 type GarageCorrectionFunc func(context.Context, *ent.GarageCorrectionMutation) (ent.Value, error)

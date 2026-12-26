@@ -10,7 +10,7 @@ self.addEventListener("activate", event => {
             requests
               .filter(request => {
                 const url = new URL(request.url);
-                return /\/api\/v1\/(?:garage|maintenance|entities\/[^/]+\/(?:vehicle|meters|maintenance|visits|service-history|service-operations|historical-services|equipment-roles|schedules|catalog|issues|inspections|inspection-checklists|restoration-projects))(?:\/|$)/.test(url.pathname) ||
+                return /\/api\/v1\/(?:garage|maintenance|entities\/[^/]+\/(?:vehicle|meters|maintenance|visits|service-history|service-operations|historical-services|equipment-roles|schedules|catalog|issues|inspections|inspection-checklists|restoration-projects|connectors|connector-drafts))(?:\/|$)/.test(url.pathname) ||
                   (/\/api\/v1\/entities\/[^/]+\/attachments\/[^/]+$/.test(url.pathname) && (url.searchParams.has("garagePhoto") || url.searchParams.has("garageEvidence")));
               })
               .map(request => cache.delete(request))

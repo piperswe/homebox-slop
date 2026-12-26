@@ -1684,6 +1684,32 @@ definitions:
     - StatusRunning
     - StatusCompleted
     - StatusFailed
+  garage.ConnectorDiagnostics:
+    properties:
+      codes:
+        items:
+          type: string
+        type: array
+      observedAt:
+        type: string
+    type: object
+  garage.ConnectorReading:
+    properties:
+      observedAt:
+        type: string
+      unit:
+        type: string
+      value:
+        type: string
+    type: object
+  garage.ConnectorSource:
+    enum:
+    - bmw-cardata
+    - elm327-obd2
+    type: string
+    x-enum-varnames:
+    - ConnectorBMW
+    - ConnectorOBD
   garage.CounterTransition:
     properties:
       capacity:
@@ -2712,6 +2738,121 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+    type: object
+  repo.ConnectorDraftView:
+    properties:
+      codes:
+        items:
+          type: string
+        type: array
+      expiresAt:
+        type: string
+      id:
+        type: string
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      observedAt:
+        type: string
+      reason:
+        type: string
+      source:
+        $ref: '#/definitions/garage.ConnectorSource'
+      unit:
+        type: string
+      value:
+        type: string
+    type: object
+  repo.ConnectorGrantInput:
+    properties:
+      allowReadings:
+        type: boolean
+      allowSummary:
+        type: boolean
+      consent:
+        type: boolean
+      expiresAt:
+        type: string
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      source:
+        $ref: '#/definitions/garage.ConnectorSource'
+    type: object
+  repo.ConnectorGrantIssued:
+    properties:
+      grant:
+        $ref: '#/definitions/repo.ConnectorGrantView'
+      secret:
+        type: string
+    type: object
+  repo.ConnectorGrantView:
+    properties:
+      allowReadings:
+        type: boolean
+      allowSummary:
+        type: boolean
+      expiresAt:
+        type: string
+      id:
+        type: string
+      lastSyncAt:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revokedAt:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      source:
+        $ref: '#/definitions/garage.ConnectorSource'
+      sourceClock:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ConnectorResult:
+    properties:
+      status:
+        type: string
+    type: object
+  repo.ConnectorSummary:
+    properties:
+      lastSyncAt:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      readingDate:
+        type: string
+      source:
+        $ref: '#/definitions/garage.ConnectorSource'
+      sourceClock:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      stale:
+        type: boolean
+      unit:
+        type: string
+      value:
+        type: string
+    type: object
+  repo.ConnectorView:
+    properties:
+      drafts:
+        items:
+          $ref: '#/definitions/repo.ConnectorDraftView'
+        type: array
+      grants:
+        items:
+          $ref: '#/definitions/repo.ConnectorGrantView'
+        type: array
     type: object
   repo.CoverageItem:
     properties:
@@ -7957,6 +8098,128 @@ paths:
       summary: Preview the selected catalog rules and their projected deadlines
       tags:
       - Garage
+  /v1/entities/{id}/connector-drafts/{draftId}:
+    delete:
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Draft ID
+        in: path
+        name: draftId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Dismiss a connector draft
+      tags:
+      - Garage
+  /v1/entities/{id}/connectors:
+    get:
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ConnectorView'
+      security:
+      - Bearer: []
+      summary: List an item's connector grants and pending drafts
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Scopes, target, consent and expiry
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ConnectorGrantInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ConnectorGrantIssued'
+      security:
+      - Bearer: []
+      summary: Consent to a scoped connector grant and reveal its secret once
+      tags:
+      - Garage
+  /v1/entities/{id}/connectors/{connectorId}:
+    delete:
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Connector grant ID
+        in: path
+        name: connectorId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Disconnect a connector and revoke its active secret
+      tags:
+      - Garage
+  /v1/entities/{id}/connectors/{connectorId}/rotate:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Connector grant ID
+        in: path
+        name: connectorId
+        required: true
+        type: string
+      - description: Existing scopes, explicit consent and new expiry
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ConnectorGrantInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ConnectorGrantIssued'
+      security:
+      - Bearer: []
+      summary: Replace a connector secret with the same scope
+      tags:
+      - Garage
   /v1/entities/{id}/deletion-preview:
     get:
       parameters:
@@ -10492,6 +10755,66 @@ paths:
       summary: List supported vehicle kinds and capabilities
       tags:
       - Garage
+  /v1/garage/integration/diagnostic-drafts:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Stored codes from one scan
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/garage.ConnectorDiagnostics'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ConnectorResult'
+      security:
+      - GarageConnector: []
+      summary: Submit stored codes for human review using a diagnostic draft grant
+      tags:
+      - Garage Connectors
+  /v1/garage/integration/readings:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Observed counter sample
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/garage.ConnectorReading'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ConnectorResult'
+      security:
+      - GarageConnector: []
+      summary: Submit one odometer sample using a reading grant
+      tags:
+      - Garage Connectors
+  /v1/garage/integration/summary:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ConnectorSummary'
+      security:
+      - GarageConnector: []
+      summary: Read the bound meter's latest value and freshness using a summary grant
+      tags:
+      - Garage Connectors
   /v1/garage/operations:
     get:
       produces:
@@ -12730,6 +13053,11 @@ schemes:
 securityDefinitions:
   Bearer:
     description: '"Type ''Bearer TOKEN'' to correctly set the API Key"'
+    in: header
+    name: Authorization
+    type: apiKey
+  GarageConnector:
+    description: Provide 'Bearer' followed by a scoped Garage connector secret.
     in: header
     name: Authorization
     type: apiKey

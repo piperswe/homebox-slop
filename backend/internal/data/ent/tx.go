@@ -46,6 +46,10 @@ type Tx struct {
 	FederatedToken *FederatedTokenClient
 	// GarageCommandReceipt is the client for interacting with the GarageCommandReceipt builders.
 	GarageCommandReceipt *GarageCommandReceiptClient
+	// GarageConnectorDraft is the client for interacting with the GarageConnectorDraft builders.
+	GarageConnectorDraft *GarageConnectorDraftClient
+	// GarageConnectorGrant is the client for interacting with the GarageConnectorGrant builders.
+	GarageConnectorGrant *GarageConnectorGrantClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
 	// GarageDeadline is the client for interacting with the GarageDeadline builders.
@@ -296,6 +300,8 @@ func (tx *Tx) init() {
 	tx.FederatedCredential = NewFederatedCredentialClient(tx.config)
 	tx.FederatedToken = NewFederatedTokenClient(tx.config)
 	tx.GarageCommandReceipt = NewGarageCommandReceiptClient(tx.config)
+	tx.GarageConnectorDraft = NewGarageConnectorDraftClient(tx.config)
+	tx.GarageConnectorGrant = NewGarageConnectorGrantClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
 	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)

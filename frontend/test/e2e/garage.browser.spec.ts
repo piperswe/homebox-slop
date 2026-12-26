@@ -135,6 +135,67 @@ test("switches collections without exposing a vehicle from the previous collecti
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
 });
 
+test("reviews BMW access, keeps the grant secret transient, and revokes it", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 760 });
+  const { session, headers } = await setupGarage(request);
+  const vehicle = await request.post("/api/v1/entities", { headers, data: { name: "Connector fixture", quantity: 1 } });
+  expect(vehicle.ok()).toBeTruthy();
+  const { id } = await vehicle.json();
+  const path = `/api/v1/entities/${id}`;
+  const profile = await request.put(`${path}/vehicle`, {
+    headers,
+    data: { kind: "automobile", requestKey: "connector-profile" },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const meter = await request.post(`${path}/meters`, {
+    headers,
+    data: {
+      name: "Fixture odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "km",
+      primary: true,
+      requestKey: "connector-meter",
+    },
+  });
+  expect(meter.ok()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}`);
+  const panel = page.getByRole("region", { name: "Data connections" });
+  await panel.getByRole("button", { name: "Connect BMW CarData" }).click();
+  await expect(panel.getByText(/compatible EU-market BMW/)).toBeVisible();
+  await expect(panel.getByText(/Fixture odometer/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Generate secret" })).toBeDisabled();
+  await panel.getByLabel("Allow reading the latest meter value and freshness").check();
+  await panel.getByLabel(/I authorize the selected access/).check();
+  await panel.getByRole("button", { name: "Generate secret" }).press("Enter");
+  const field = panel.getByRole("textbox", { name: /Copy this secret/ });
+  await expect(field).toBeVisible();
+  const secret = await field.inputValue();
+  expect(secret).toMatch(/^hbg_/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+
+  const apiSecret = { Authorization: `Bearer ${secret}` };
+  const readings = "/api/v1/garage/integration/readings";
+  const sample = { value: "4000", unit: "km", observedAt: new Date(Date.now() - 5000).toISOString() };
+  const result = await request.post(readings, { headers: apiSecret, data: sample });
+  expect(await result.json()).toEqual({ status: "accepted" });
+  await page.reload();
+  await expect(field).toHaveCount(0);
+  await expect(panel.getByText("Grant active")).toBeVisible();
+  await panel.getByRole("button", { name: "Disconnect and revoke" }).click();
+  await expect(panel.getByText("Disconnected", { exact: true })).toBeVisible();
+  expect((await request.post(readings, { headers: apiSecret, data: sample })).status()).toBe(401);
+  await expect(
+    page
+      .getByRole("region", { name: "Usage" })
+      .getByRole("definition")
+      .filter({ hasText: /BMW CarData$/ })
+  ).toBeVisible();
+});
+
 test.describe("collection recovery on a mounted Garage page", () => {
   test.use({ serviceWorkers: "block" });
 

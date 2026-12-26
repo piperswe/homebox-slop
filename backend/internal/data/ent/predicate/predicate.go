@@ -57,6 +57,12 @@ type FederatedToken func(*sql.Selector)
 // GarageCommandReceipt is the predicate function for garagecommandreceipt builders.
 type GarageCommandReceipt func(*sql.Selector)
 
+// GarageConnectorDraft is the predicate function for garageconnectordraft builders.
+type GarageConnectorDraft func(*sql.Selector)
+
+// GarageConnectorGrant is the predicate function for garageconnectorgrant builders.
+type GarageConnectorGrant func(*sql.Selector)
+
 // GarageCorrection is the predicate function for garagecorrection builders.
 type GarageCorrection func(*sql.Selector)
 

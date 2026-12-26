@@ -4,6 +4,7 @@
   import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import ConnectorPanel from "~/components/Garage/ConnectorPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import {
@@ -286,6 +287,11 @@
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
         @changed="item => item === id && schedulePanel?.refresh()"
+      />
+      <ConnectorPanel
+        v-if="detail.profile"
+        :item-id="id"
+        :can-connect="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
       />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">

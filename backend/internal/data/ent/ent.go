@@ -29,6 +29,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectordraft"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectorgrant"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
@@ -157,6 +159,8 @@ func checkColumn(t, c string) error {
 			federatedcredential.Table:         federatedcredential.ValidColumn,
 			federatedtoken.Table:              federatedtoken.ValidColumn,
 			garagecommandreceipt.Table:        garagecommandreceipt.ValidColumn,
+			garageconnectordraft.Table:        garageconnectordraft.ValidColumn,
+			garageconnectorgrant.Table:        garageconnectorgrant.ValidColumn,
 			garagecorrection.Table:            garagecorrection.ValidColumn,
 			garagedeadline.Table:              garagedeadline.ValidColumn,
 			garagedelivery.Table:              garagedelivery.ValidColumn,
