@@ -21,7 +21,7 @@ func serviceError(err error) error {
 	switch {
 	case errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrStructuredMaintenance),
 		errors.Is(err, repo.ErrServiceReading), errors.Is(err, repo.ErrServiceInvoice), errors.Is(err, repo.ErrServiceReconciled),
-		errors.Is(err, repo.ErrScheduleSessionHistory):
+		errors.Is(err, repo.ErrScheduleSessionHistory), errors.Is(err, repo.ErrScheduleProjectionLimit):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case errors.Is(err, garage.ErrServiceInput), errors.Is(err, garage.ErrServiceInterval), errors.Is(err, catalog.ErrInput):
 		return validate.NewRequestError(err, http.StatusBadRequest)

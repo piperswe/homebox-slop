@@ -164,6 +164,9 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if err != nil {
 		return out, err
 	}
+	if out.before.limited[itemID] {
+		return out, ErrScheduleProjectionLimit
+	}
 	before, err := catalogDecisionSnapshot(out.before, item, collection, today, now)
 	if err != nil {
 		return out, err
@@ -387,6 +390,9 @@ func (r *GarageRepository) applyCatalog(ctx context.Context, tx *ent.Tx, gid, it
 		data, err := loadScheduleData(ctx, tx.Client(), gid, []uuid.UUID{itemID}, prepared.today)
 		if err != nil {
 			return ServiceScheduleSnapshot{}, err
+		}
+		if data.limited[itemID] {
+			return ServiceScheduleSnapshot{}, ErrScheduleProjectionLimit
 		}
 		return data.snapshot(prepared.item, prepared.collection, prepared.today, now, false)
 	}

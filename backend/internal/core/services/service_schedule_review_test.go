@@ -26,7 +26,7 @@ func TestScheduleConditionReviewDecisionsDatabaseParity(t *testing.T) {
 			const signal = "condition_review_indicator"
 			_, err = g.SaveScheduleRule(sc, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
 				ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
-					Name: "Condition check", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: "inspection_recorded"},
+					Name: "Condition check", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: scheduleInspectEffect},
 					OperationRevision: 1, Mode: "condition", ConditionSignal: signal, ConditionCompare: garage.ServiceConditionIndicator, Confirmed: true,
 				},
 				RequestKey: "condition-review-rule",

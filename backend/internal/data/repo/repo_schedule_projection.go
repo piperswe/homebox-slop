@@ -23,6 +23,14 @@ func (d scheduleData) projectSnapshot(item *ent.Entity, collection *ent.Group, t
 	for _, row := range d.contexts[item.ID] {
 		out.Contexts = append(out.Contexts, scheduleContextView(row))
 	}
+	if d.limited[item.ID] {
+		out.ProjectionLimited = true
+		out.Upcoming = []garage.ServiceUpcomingGroup{}
+		for _, plan := range d.plans[item.ID] {
+			out.Plans = append(out.Plans, SchedulePlanView{ID: plan.ID, Revision: plan.Revision, SchedulePlanSettings: planSettingsFromRow(plan), Rules: []ScheduleRuleView{}})
+		}
+		return out, nil
+	}
 	observations := []garage.ServiceConditionObservation{}
 	for _, row := range d.conditions[item.ID] {
 		view := scheduleConditionView(row)
@@ -216,8 +224,8 @@ func projectScheduleTask(input garage.ServiceIntervalInputs, task garage.Service
 		return garage.EvaluateServiceStorageTask(task, garage.ServiceStoragePeriod{ID: row.ID, From: row.Date, Return: row.FinishDate}, input, evidence)
 	default:
 		event := garage.ServiceEventOccurrence{ID: row.ID, Date: row.Date, TimeZone: row.TimeZone, CompletedOn: row.FinishDate, Cancelled: row.Cancelled || seriesCancelled}
-		for session := 1; session <= row.SessionCount; session++ {
-			event.Sessions = append(event.Sessions, garage.ServiceSession{Number: session, Opened: session <= row.SessionsOpened, Closed: session <= row.SessionsClosed})
+		if task.Phase == garage.ServiceEventPreSession {
+			event.Sessions = []garage.ServiceSession{{Number: task.Session, Opened: task.Session <= row.SessionsOpened, Closed: task.Session <= row.SessionsClosed}}
 		}
 		return garage.EvaluateServiceEventTask(task, event, now, input, evidence)
 	}

@@ -29,8 +29,8 @@ func serviceScheduleTools(env *Env) []ToolDef {
 			},
 		},
 		{
-			Name: "vehicles_upcoming_maintenance", Description: "Read upcoming derived work and independent plan reasons for one item or a page of active collection items. Snoozed work remains visible.",
-			InputSchema: schemaObj(map[string]any{"id": propSafeID("Optional item UUID"), serviceCursor: propSafeID("Item cursor"), usageLimit: propInt("Page size", intPtr(1), intPtr(100))}),
+			Name: "vehicles_upcoming_maintenance", Description: "Read upcoming derived work and independent plan reasons for one item or a page of active collection items. Snoozed work remains visible. Items over the schedule budget have projectionLimited set.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Optional item UUID"), serviceCursor: propSafeID("Item cursor"), usageLimit: propInt("Requested page size. Scans up to 5 items per page. Follow nextCursor to continue.", intPtr(1), intPtr(100))}),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, err := authContext(ctx)
 				if err != nil {
@@ -42,7 +42,7 @@ func serviceScheduleTools(env *Env) []ToolDef {
 						return nil, err
 					}
 					out, err := env.Services.Garage.ServiceSchedules(auth, item, time.Now())
-					return map[string]any{"itemId": item, "today": out.Today, "upcoming": out.Upcoming}, err
+					return map[string]any{"itemId": item, "today": out.Today, "upcoming": out.Upcoming, "projectionLimited": out.ProjectionLimited}, err
 				}
 				cursor, err := optionalUsageID(args, serviceCursor)
 				if err != nil {
