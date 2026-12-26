@@ -1,0 +1,19 @@
+mise.toml
+  s_97b78eb6e5e924::t_91fc1057d1a3e0 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a40c94de63e50308f8ddb98a39bfac97b69bfb0",
+  "prompts": {},
+  "sessions": {
+    "s_97b78eb6e5e924": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4f00da9fffeGlHcI1dXqXFwIR",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
