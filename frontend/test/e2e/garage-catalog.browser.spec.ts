@@ -30,7 +30,7 @@ test("adopts an edited offline catalog interval and retains its published value"
   expect(profile.ok(), await profile.text()).toBeTruthy();
   await setSessionCookies(page, session);
   await page.goto(`/item/${itemId}/maintenance`);
-  const catalog = page.getByTestId("garage-catalog");
+  let catalog = page.getByTestId("garage-catalog");
   await catalog.getByRole("button", { name: "Find recommendations" }).click();
   await expect(catalog.getByText("Recurring interval · 6 month", { exact: true })).toBeVisible();
   await catalog.getByRole("checkbox", { name: "Inspect bicycle drivetrain" }).check();
@@ -39,7 +39,7 @@ test("adopts an edited offline catalog interval and retains its published value"
   await catalog.getByRole("checkbox", { name: "Edit this interval" }).check();
   await catalog.getByRole("spinbutton", { name: "Months", exact: true }).fill("8");
   await catalog.getByRole("button", { name: "Preview selected rules" }).click();
-  const preview = catalog.getByTestId("catalog-preview");
+  let preview = catalog.getByTestId("catalog-preview");
   await expect(preview.getByText("8 Months", { exact: false })).toBeVisible();
   const before = await (await request.get(`${base}/schedules`, { headers })).json();
   expect(before.plans).toEqual([]);
@@ -105,7 +105,13 @@ test("adopts an edited offline catalog interval and retains its published value"
     },
   });
   expect(correction.ok(), await correction.text()).toBeTruthy();
-  await page.reload();
+  const context = page.context();
+  await page.close();
+  const reviewPage = await context.newPage();
+  await reviewPage.setViewportSize({ width: 390, height: 844 });
+  await reviewPage.goto(`/item/${itemId}/maintenance`);
+  catalog = reviewPage.getByTestId("garage-catalog");
+  preview = catalog.getByTestId("catalog-preview");
   await expect(await openCatalog()).toHaveValue(planId);
   await catalog
     .getByRole("checkbox", { name: /Inspect bicycle drivetrain rear drivetrain Reconfirm applicability/ })

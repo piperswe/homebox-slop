@@ -35,6 +35,7 @@
   const api = useUserApi();
   const confirm = useConfirm();
   const route = useRoute();
+  const router = useRouter();
   const { tenant, session, readOnly } = useGarageContext();
   const history = ref<ServiceHistoryPage>();
   const loading = ref(false);
@@ -95,6 +96,15 @@
     readDetails.value = undefined;
   }
 
+  async function dismissEditor() {
+    const appointmentId = editAppointment.value?.id;
+    close();
+    if (!appointmentId || route.query.appointment !== appointmentId) return;
+    const query = { ...route.query };
+    delete query.appointment;
+    await router.replace({ path: route.path, query, hash: route.hash });
+  }
+
   async function load(reset = true) {
     controller?.abort();
     const ctl = new AbortController();
@@ -136,11 +146,14 @@
   }
 
   async function openRequestedRecord() {
-    if (!props.itemId || !history.value) return;
     const appointment = typeof route.query.appointment === "string" ? route.query.appointment : "";
     const visit = typeof route.query.visit === "string" ? route.query.visit : "";
     const requested = appointment ? `appointment/${appointment}` : visit ? `visit/${visit}` : "";
-    if (!requested || confirmedQuery.value === requested) return;
+    if (!requested) {
+      confirmedQuery.value = "";
+      return;
+    }
+    if (!props.itemId || !history.value || confirmedQuery.value === requested) return;
     confirmedQuery.value = requested;
     if (appointment) await openAppointment(appointment);
     else await openVisit(visit);
@@ -473,7 +486,7 @@
           :visit="editVisit"
           :legacy="legacyEntry"
           :appointment="editAppointment"
-          @close="close"
+          @close="dismissEditor"
           @saved="changed"
         />
         <Button

@@ -221,6 +221,9 @@ func validateGarageShape(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 		if err != nil {
 			return err
 		}
+		if err := validateRestorationReferenceType(ctx, db, gid, becomingLocation, entity.ID(id)); err != nil {
+			return err
+		}
 	}
 	if err := validateSupplyShape(ctx, db, gid, id, becomingLocation, quantity); err != nil {
 		return err

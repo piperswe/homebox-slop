@@ -16,12 +16,14 @@
     groupId: string;
     today: string;
     statuses: GarageServicePlanProgress[];
+    projectionLimited: boolean;
     roleNames: Record<string, string>;
     canWrite: boolean;
   }>();
   const { t } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
+  const route = useRoute();
   const { tenant, session, readOnly } = useGarageContext();
   const owner = session.value;
   const current = computed(
@@ -40,6 +42,14 @@
 
   function key(ref: GarageServiceOccurrenceKey) {
     return [ref.revisionId, ref.anchorId, ref.slot, ref.contextId, ref.phase, ref.session].join("/");
+  }
+
+  function completeLocation(appointment: string) {
+    const path = `/item/${props.itemId}/maintenance`;
+    if (route.path === path) {
+      return { path, query: { ...route.query, appointment }, hash: route.hash };
+    }
+    return { path, query: { appointment } };
   }
 
   const candidates = computed(() =>
@@ -115,7 +125,15 @@
   }
 
   async function save() {
-    if (!current.value || !props.canWrite || !draft.value || busy.value || invalidTargets.value.length) return;
+    if (
+      !current.value ||
+      !props.canWrite ||
+      props.projectionLimited ||
+      !draft.value ||
+      busy.value ||
+      invalidTargets.value.length
+    )
+      return;
     busy.value = true;
     error.value = "";
     try {
@@ -192,7 +210,13 @@
   <section class="space-y-3 border-t pt-4" data-testid="service-appointments">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="font-semibold">{{ t("garage.appointments.title") }}</h3>
-      <Button v-if="canWrite && candidates.length && !draft" type="button" size="sm" variant="outline" @click="edit()">
+      <Button
+        v-if="canWrite && !projectionLimited && candidates.length && !draft"
+        type="button"
+        size="sm"
+        variant="outline"
+        @click="edit()"
+      >
         {{ t("garage.appointments.book") }}
       </Button>
     </div>
@@ -202,7 +226,11 @@
     <p v-if="loading" role="status" class="text-sm">
       {{ t("global.loading") }}
     </p>
-    <form v-if="draft && canWrite && current" class="space-y-3 rounded-md border p-3" @submit.prevent="save">
+    <form
+      v-if="draft && canWrite && current && !projectionLimited"
+      class="space-y-3 rounded-md border p-3"
+      @submit.prevent="save"
+    >
       <fieldset :disabled="busy" class="space-y-3">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">
@@ -277,17 +305,19 @@
             </p>
           </div>
           <div v-if="row.state === 'pending' && canWrite" class="flex flex-wrap gap-2">
-            <Button as-child size="sm">
-              <NuxtLink
-                :to="{
-                  path: `/item/${itemId}/maintenance`,
-                  query: { appointment: row.id },
-                }"
-              >
+            <Button v-if="!projectionLimited" as-child size="sm">
+              <NuxtLink :to="completeLocation(row.id)">
                 {{ t("maintenance.list.complete") }}
               </NuxtLink>
             </Button>
-            <Button type="button" variant="outline" size="sm" :disabled="busy" @click="edit(row)">
+            <Button
+              v-if="!projectionLimited"
+              type="button"
+              variant="outline"
+              size="sm"
+              :disabled="busy"
+              @click="edit(row)"
+            >
               {{ t("garage.appointments.reschedule") }}
             </Button>
             <Button type="button" variant="ghost" size="sm" :disabled="busy" @click="cancel(row)">
