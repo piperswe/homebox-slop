@@ -1,6 +1,7 @@
 package services
 
 import (
+	"archive/zip"
 	"context"
 	"database/sql"
 	"fmt"
@@ -95,11 +96,22 @@ func verifyGaragePerformanceArchive(t *testing.T, src garageFixture, sc Context,
 	upload := dc.GID.String() + "/imports/" + uuid.NewString() + ".zip"
 	writer, err := target.NewWriter(dc, dest.repos.Attachments.GetFullPath(upload), nil)
 	require.NoError(t, err)
-	copied, err := io.Copy(writer, reader)
+	inspect, err := os.CreateTemp(t.TempDir(), "collection-*.zip")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = inspect.Close() })
+	copied, err := io.Copy(io.MultiWriter(writer, inspect), reader)
 	closeErr := writer.Close()
 	require.NoError(t, err)
 	require.NoError(t, closeErr)
 	require.Equal(t, size, copied)
+	packed, err := zip.NewReader(inspect, copied)
+	require.NoError(t, err)
+	var expanded, largest uint64
+	for _, file := range packed.File {
+		expanded += file.UncompressedSize64
+		largest = max(largest, file.UncompressedSize64)
+	}
+	t.Logf("archive entries=%d expanded_bytes=%d largest_entry_bytes=%d", len(packed.File), expanded, largest)
 	restore, err := dest.repos.Exports.CreateImport(dc, dc.GID, upload, size, "")
 	require.NoError(t, err)
 	start = time.Now()
@@ -169,7 +181,13 @@ func seedGaragePerformanceVehicle(t *testing.T, f garageFixture, sc Context, ind
 func measureGaragePerformance(t *testing.T, f garageFixture, sc Context, fleet []garagePerformanceVehicle, count *garageStatementCounter) {
 	t.Helper()
 	g := f.svc.Garage
-	observe := func(name string, samples int, run func(int)) uint64 {
+	type budget struct {
+		queries uint64
+		median  time.Duration
+		alloc   uint64
+	}
+	const mib = 1 << 20
+	observe := func(name string, samples int, limit budget, run func(int)) uint64 {
 		t.Helper()
 		startCount := count.count.Load()
 		var before, after runtime.MemStats
@@ -186,23 +204,32 @@ func measureGaragePerformance(t *testing.T, f garageFixture, sc Context, fleet [
 		slices.Sort(latencies)
 		queries := count.count.Load() - startCount
 		require.Positive(t, queries)
+		median := latencies[samples/2]
+		allocated := (after.TotalAlloc - before.TotalAlloc) / uint64(samples)
+		retained := int64(after.HeapAlloc) - int64(before.HeapAlloc)
 		t.Logf("%s samples=%d p50=%s max=%s sql/sample=%.2f alloc_bytes/sample=%d retained_heap_delta_bytes=%d",
-			name, samples, latencies[samples/2], latencies[samples-1], float64(queries)/float64(samples),
-			(after.TotalAlloc-before.TotalAlloc)/uint64(samples), int64(after.HeapAlloc)-int64(before.HeapAlloc))
+			name, samples, median, latencies[samples-1], float64(queries)/float64(samples), allocated, retained)
+		assertGaragePerformanceBudget(t, name, queries, median, allocated, retained,
+			limit.queries*uint64(samples), limit.median, limit.alloc)
 		return queries
 	}
 	for _, size := range []int{1, len(fleet)} {
-		observe(fmt.Sprintf("garage-list-%d", size), 5, func(int) {
+		observe(fmt.Sprintf("garage-list-%d", size), 5, budget{5, 500 * time.Millisecond, 2 * mib}, func(int) {
 			page, err := g.Vehicles(sc, repo.VehicleQuery{Limit: size}, false, false)
 			require.NoError(t, err)
 			require.Len(t, page.Vehicles, size)
 		})
-		observe(fmt.Sprintf("maintenance-list-%d", size), 5, func(int) {
-			_, err := g.ServiceUpcoming(sc, uuid.Nil, size, usageTestNow)
+		observe(fmt.Sprintf("maintenance-first-page-request-%d", size), 5, budget{32, 3 * time.Second, 32 * mib}, func(int) {
+			page, err := g.ServiceUpcoming(sc, uuid.Nil, size, usageTestNow)
 			require.NoError(t, err)
+			require.NotEmpty(t, page.Items)
+			for _, item := range page.Items {
+				require.False(t, item.ProjectionLimited)
+				require.NotEmpty(t, item.Upcoming)
+			}
 		})
 	}
-	observe("garage-detail", 5, func(int) {
+	observe("garage-detail", 5, budget{64, 2 * time.Second, 16 * mib}, func(int) {
 		_, err := g.Vehicle(sc, fleet[0].item, false, true)
 		require.NoError(t, err)
 		_, err = g.ServiceSchedules(sc, fleet[0].item, usageTestNow)
@@ -210,7 +237,7 @@ func measureGaragePerformance(t *testing.T, f garageFixture, sc Context, fleet [
 		_, err = g.ServiceHistory(sc, fleet[0].item, uuid.Nil, uuid.Nil, 30, usageTestNow)
 		require.NoError(t, err)
 	})
-	observe("parallel-readings", 5, func(attempt int) {
+	observe("parallel-readings", 5, budget{36, 2 * time.Second, 24 * mib}, func(attempt int) {
 		done := make(chan error, 2)
 		for index, record := range fleet[:2] {
 			go func() {
@@ -224,16 +251,22 @@ func measureGaragePerformance(t *testing.T, f garageFixture, sc Context, fleet [
 			require.NoError(t, <-done)
 		}
 	})
+	for _, record := range fleet[:2] {
+		history, err := g.MeterHistory(sc, record.item, record.meter, uuid.Nil, 10, usageTestNow)
+		require.NoError(t, err)
+		require.NotNil(t, history.Latest)
+		require.Equal(t, "20004", history.Latest.Known)
+	}
 	store, _ := setupReleaseReminder(t, f, sc, fleet[0].item)
 	sorted := slices.Clone(fleet)
 	slices.SortFunc(sorted, func(a, b garagePerformanceVehicle) int { return strings.Compare(a.item.String(), b.item.String()) })
 	const projectionSamples = 5
-	single := observe("reminder-projection-1", projectionSamples, func(int) {
+	single := observe("reminder-projection-1", projectionSamples, budget{34, 2 * time.Second, 16 * mib}, func(int) {
 		page, _, err := store.Page(sc, sc.GID, sorted[len(sorted)-2].item, usageTestNow)
 		require.NoError(t, err)
 		require.Len(t, page, 1)
 	})
-	firstPage := observe("reminder-projection-page", projectionSamples, func(int) {
+	firstPage := observe("reminder-projection-page", projectionSamples, budget{34, 6 * time.Second, 160 * mib}, func(int) {
 		page, _, err := store.Page(sc, sc.GID, uuid.Nil, usageTestNow)
 		require.NoError(t, err)
 		require.Greater(t, len(page), 1)
@@ -241,9 +274,31 @@ func measureGaragePerformance(t *testing.T, f garageFixture, sc Context, fleet [
 	// All vehicles have the same kinds of evidence. The wider page may need one
 	// cursor query, but must not add a query for each vehicle it projects.
 	require.LessOrEqual(t, firstPage, single+projectionSamples)
-	observe("reminder-daily", 3, func(attempt int) {
+	// Delivery bookkeeping is per notice. The ceiling here includes all stored
+	// notices as well as the paged projection measured above.
+	observe("reminder-daily", 3, budget{200 + 45*uint64(len(fleet)), 90 * time.Second, 768 * mib}, func(attempt int) {
 		now := func() time.Time { return usageTestNow.AddDate(0, 0, attempt) }
-		send := func(context.Context, reminders.Dispatch) reminders.Result { return reminders.Accepted }
+		sent := 0
+		send := func(context.Context, reminders.Dispatch) reminders.Result {
+			sent++
+			return reminders.Accepted
+		}
 		require.NoError(t, f.svc.BackgroundService.sweepGarageReminders(sc, now, send, false))
+		if attempt == 0 {
+			require.Equal(t, len(fleet), sent)
+		} else {
+			require.Zero(t, sent)
+		}
 	})
+}
+
+func assertGaragePerformanceBudget(t *testing.T, operation string, queries uint64, median time.Duration, allocated uint64, retained int64,
+	maxQueries uint64, maxMedian time.Duration, maxAllocated uint64) {
+	t.Helper()
+	require.LessOrEqual(t, queries, maxQueries, operation+" SQL statement budget")
+	if os.Getenv("HOMEBOX_GARAGE_PERF") == "full" {
+		require.LessOrEqual(t, median, maxMedian, operation+" median latency budget")
+		require.LessOrEqual(t, allocated, maxAllocated, operation+" allocated bytes budget")
+		require.LessOrEqual(t, retained, int64(32<<20), operation+" retained heap growth budget")
+	}
 }

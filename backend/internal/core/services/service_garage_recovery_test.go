@@ -69,6 +69,7 @@ func checkReleaseGarageList(t *testing.T, g *GarageService, sc Context) {
 const releaseEvidenceTitle = "Synthetic service statement"
 const releaseEvidenceOriginal = "Synthetic Garage release evidence."
 const releasePriorPayer = "previous_owner"
+const releaseHistoricalPrecision = "month"
 
 func seedReleaseRecovery(t *testing.T, f garageFixture, sc Context, item uuid.UUID) []byte {
 	t.Helper()
@@ -78,7 +79,7 @@ func seedReleaseRecovery(t *testing.T, f garageFixture, sc Context, item uuid.UU
 	require.NoError(t, err)
 	history, err := f.svc.Garage.SaveHistoricalService(sc, item, uuid.Nil, repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "m13-prior-owner"}, Title: "Previous-owner oil change",
-		HistoricalDate: garage.HistoricalDate{Precision: "month", DateFrom: "2023-12-01", DateTo: "2023-12-31"},
+		HistoricalDate: garage.HistoricalDate{Precision: releaseHistoricalPrecision, DateFrom: "2023-12-01", DateTo: "2023-12-31"},
 		Confidence:     "verified", Provenance: "invoice",
 		ServiceCost: garage.ServiceCost{Payer: releasePriorPayer, CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(3200))},
 		Lines:       []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},

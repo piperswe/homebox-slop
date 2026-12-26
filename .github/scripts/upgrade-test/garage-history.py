@@ -24,6 +24,7 @@ CHECKPOINTS = {
     "design": ("0e829c26d8da3a69a94ec6060738d9b7a89d453d", 20261230000001, 1),
     "pre-m0": ("a85df3d1212928efd460a32dcee5c3443c08a295", 20261230000001, 1),
     "m0": ("f88e61e952e3a8b893dc7c1ef38aa6cc7b1b3d8c", 20261231000004, 2),
+    "m5": ("3e683869d0649936940f0b22a1fd5c091715fbb8", 20261231000010, 8),
 }
 ENGINES = ("sqlite3", "postgres")
 POSTGRES_IMAGE = "postgres:17-alpine"
