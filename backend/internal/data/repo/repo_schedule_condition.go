@@ -87,6 +87,9 @@ func (r *GarageRepository) SaveScheduleCondition(ctx context.Context, tx *ent.Tx
 			SetSignal(settings.Signal).SetDate(settings.Date).SetDayOrder(settings.Order).SetValue(settings.Value).SetUnit(settings.Unit).
 			SetMethod(settings.Method).SetSource(settings.Source).SetIndicatedDue(settings.IndicatedDue).SetAfterService(settings.AfterService).
 			SetVerified(settings.Verified).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
+		if err == nil {
+			err = checkScheduleBudget(ctx, tx.Client(), gid, itemID)
+		}
 		return id, err
 	}
 	row, err := scheduleConditionsForItem(tx.Client(), gid, itemID).Where(scheduleconditionreport.ID(id)).Only(ctx)

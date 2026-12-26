@@ -7152,7 +7152,7 @@ paths:
   /v1/entities/{id}/schedules:
     get:
       description: An item over the schedule budget returns projectionLimited with
-        bounded plan and event metadata for recovery.
+        bounded plan, event, and condition report metadata for recovery.
       parameters:
       - description: Item ID
         in: path

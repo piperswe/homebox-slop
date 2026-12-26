@@ -25,9 +25,12 @@ func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today st
 		for _, plan := range d.plans[item.ID] {
 			out.Plans = append(out.Plans, SchedulePlanView{ID: plan.ID, Revision: plan.Revision, SchedulePlanSettings: planSettingsFromRow(plan), Rules: []ScheduleRuleView{}})
 		}
+		for _, row := range d.conditions[item.ID] {
+			out.Conditions = append(out.Conditions, scheduleConditionView(row))
+		}
 		return out, nil
 	}
-	observations := []garage.ServiceConditionObservation{}
+	observations := make(map[scheduleConditionKey][]garage.ServiceConditionObservation)
 	for _, row := range d.conditions[item.ID] {
 		view := scheduleConditionView(row)
 		out.Conditions = append(out.Conditions, view)
@@ -37,7 +40,8 @@ func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today st
 			// the independently recorded observation and its date intact.
 			condition.At.Visit, condition.AfterService = uuid.Nil, false
 		}
-		observations = append(observations, condition)
+		key := scheduleConditionKey{role: condition.Target.RoleID, signal: condition.Signal}
+		observations[key] = append(observations[key], condition)
 	}
 	input := garage.ServiceIntervalInputs{Today: today, Completions: d.byItem[item.ID], Meters: d.meters, Decisions: d.decisions}
 	for _, plan := range d.plans[item.ID] {
@@ -54,7 +58,8 @@ func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today st
 			}
 			view.Rules = append(view.Rules, revision)
 			input.Suppression = scheduleSuppression(out, view, revision, paused)
-			statuses, err := d.evaluateRule(input, plan, rule, row, definition, observations, now)
+			key := scheduleConditionKey{role: definition.Target.RoleID, signal: definition.ConditionSignal}
+			statuses, err := d.evaluateRule(input, plan, rule, row, definition, observations[key], now)
 			if err != nil {
 				return ServiceScheduleSnapshot{}, err
 			}
@@ -67,6 +72,11 @@ func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today st
 	}
 	out.Upcoming = garage.UpcomingService(out.Statuses)
 	return out, nil
+}
+
+type scheduleConditionKey struct {
+	role   uuid.UUID
+	signal string
 }
 
 func scheduleSuppression(item ServiceScheduleSnapshot, plan SchedulePlanView, rule ScheduleRuleView, paused bool) string {

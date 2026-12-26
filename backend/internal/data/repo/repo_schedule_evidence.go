@@ -22,8 +22,25 @@ func loadScheduleMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, item
 	if len(meterIDs) == 0 {
 		return meters, nil
 	}
-	rows, err := db.UsageMeter.Query().Where(usagemeter.IDIn(slices.Collect(maps.Keys(meterIDs))...), usagemeter.EntityIDIn(itemIDs...),
-		usagemeter.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).WithSegments().WithReadings().All(ctx)
+	query := db.UsageMeter.Query().Where(usagemeter.IDIn(slices.Collect(maps.Keys(meterIDs))...), usagemeter.EntityIDIn(itemIDs...),
+		usagemeter.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
+	const maxMeterEvidence = 20000
+	readings, err := query.Clone().QueryReadings().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	remaining := maxMeterEvidence - readings
+	if remaining < 0 {
+		return nil, ErrScheduleProjectionLimit
+	}
+	segments, err := query.Clone().QuerySegments().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if segments > remaining {
+		return nil, ErrScheduleProjectionLimit
+	}
+	rows, err := query.WithSegments().WithReadings().All(ctx)
 	if err != nil {
 		return nil, err
 	}
