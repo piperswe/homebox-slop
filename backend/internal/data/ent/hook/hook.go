@@ -345,6 +345,18 @@ func (f GarageDocumentEvidenceFunc) Mutate(ctx context.Context, m ent.Mutation) 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageDocumentEvidenceMutation", m)
 }
 
+// The GarageEnergyEventFunc type is an adapter to allow the use of ordinary
+// function as GarageEnergyEvent mutator.
+type GarageEnergyEventFunc func(context.Context, *ent.GarageEnergyEventMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageEnergyEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageEnergyEventMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageEnergyEventMutation", m)
+}
+
 // The GarageExpenseFunc type is an adapter to allow the use of ordinary
 // function as GarageExpense mutator.
 type GarageExpenseFunc func(context.Context, *ent.GarageExpenseMutation) (ent.Value, error)

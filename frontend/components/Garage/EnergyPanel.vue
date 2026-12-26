@@ -1,0 +1,298 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import EnergyForm from "~/components/Garage/EnergyForm.vue";
+  import {
+    GarageEnergyStream,
+    type EnergyEventView,
+    type EnergyPage,
+    type GarageEnergyInterval,
+  } from "~/lib/api/types/data-contracts";
+  import type { QueryValue } from "~/lib/api/base/urls";
+  import { formatEnergyAmount, formatEnergyDecimal } from "~/lib/garage-energy";
+
+  const props = defineProps<{ itemId: string }>();
+  const emit = defineEmits<{ changed: [] }>();
+  const { t, locale } = useI18n();
+  const api = useUserApi();
+  const confirm = useConfirm();
+  const { tenant, session, readOnly } = useGarageContext();
+  const page = ref<EnergyPage>();
+  const loading = ref(false);
+  const error = ref("");
+  const from = ref("");
+  const through = ref("");
+  const stream = ref("");
+  const showStations = ref(false);
+  const display = ref("");
+  const editing = ref<EnergyEventView>();
+  const editStream = ref<GarageEnergyStream>();
+  let request: AbortController | undefined;
+
+  function close() {
+    editing.value = undefined;
+    editStream.value = undefined;
+  }
+
+  async function load(cursor?: string) {
+    request?.abort();
+    error.value = "";
+    loading.value = false;
+    if (!cursor) {
+      page.value = undefined;
+      close();
+    }
+    if (!tenant.value || !session.value || readOnly.value) return;
+    const ctl = new AbortController();
+    const gid = tenant.value;
+    const id = props.itemId;
+    request = ctl;
+    loading.value = true;
+    const filters: Record<string, QueryValue> = { from: from.value, through: through.value, stream: stream.value };
+    if (showStations.value) filters.includeStations = true;
+    if (cursor) filters.cursor = cursor;
+    const current = () => !ctl.signal.aborted && gid === tenant.value && id === props.itemId;
+    try {
+      const result = await garageRequest(api.garage.energy(gid, id, filters, ctl.signal), ctl.signal);
+      if (!result || !current()) return;
+      if (result.error || result.data.groupId !== gid || result.data.entityId !== id) {
+        error.value = t("garage.energy.load_error");
+        return;
+      }
+      if (cursor && page.value) result.data.events = [...page.value.events, ...result.data.events];
+      page.value = result.data;
+    } catch {
+      if (current()) error.value = t("garage.energy.load_error");
+    } finally {
+      if (request === ctl) loading.value = false;
+    }
+  }
+
+  watch(
+    [tenant, session, readOnly, () => props.itemId],
+    () => {
+      from.value = "";
+      through.value = "";
+      stream.value = "";
+      showStations.value = false;
+      display.value = "";
+      void load();
+    },
+    { immediate: true, flush: "sync" }
+  );
+  watch(showStations, () => void load(), { flush: "sync" });
+  onScopeDispose(() => request?.abort());
+  defineExpose({ refresh: () => load() });
+
+  const displayUnit = computed(() => display.value || (page.value?.distanceUnit === "mi" ? "mi" : "km"));
+  const costDistance = computed(() => (displayUnit.value === "km" ? "km" : "mi"));
+
+  function day(value: string) {
+    return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: "UTC" }).format(
+      new Date(value + "T00:00Z")
+    );
+  }
+
+  function efficiency(interval: GarageEnergyInterval) {
+    const number = (value: string) => formatEnergyDecimal(value, locale.value);
+    if (interval.mpgUs && interval.mpgImperial && interval.litersPer100Km) {
+      if (displayUnit.value === "mi") return t("garage.energy.us_mpg", { value: number(interval.mpgUs) });
+      if (displayUnit.value === "imp") return t("garage.energy.imp_mpg", { value: number(interval.mpgImperial) });
+      return t("garage.energy.liters_100_km", { value: number(interval.litersPer100Km) });
+    }
+    if (interval.kWhPer100Km && interval.kWhPer100Mi && interval.basis) {
+      const value = number(displayUnit.value === "km" ? interval.kWhPer100Km : interval.kWhPer100Mi);
+      return t("garage.energy.kwh_per_distance", {
+        value,
+        basis: t(`garage.energy.${interval.basis}`),
+        unit: costDistance.value,
+      });
+    }
+    return "";
+  }
+
+  function edit(record: EnergyEventView) {
+    editing.value = record;
+    editStream.value = record.stream;
+  }
+
+  async function saved() {
+    emit("changed");
+    await load();
+  }
+
+  async function remove(record: EnergyEventView) {
+    if (!page.value?.canWrite || readOnly.value) return;
+    const gid = page.value.groupId;
+    const id = props.itemId;
+    const currentSession = session.value;
+    const current = () =>
+      tenant.value === gid && session.value === currentSession && props.itemId === id && !readOnly.value;
+    const answer = await confirm.open(t("garage.energy.remove_confirm"));
+    if (answer.isCanceled || !current()) return;
+    try {
+      const result = await api.garage.deleteEnergy(gid, id, record.id, record.revision, crypto.randomUUID());
+      if (!current()) return;
+      if (result.error) error.value = t("garage.energy.save_error");
+      else await saved();
+    } catch {
+      if (current()) error.value = t("garage.energy.save_error");
+    }
+  }
+</script>
+
+<template>
+  <section class="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
+    <h2 class="text-lg font-semibold">{{ $t("garage.energy.title") }}</h2>
+    <p v-if="readOnly" role="status">{{ $t("garage.offline") }}</p>
+    <p v-if="loading" role="status">{{ $t("global.loading") }}</p>
+    <div v-if="error" role="alert" class="flex flex-wrap items-center gap-2">
+      <p>{{ error }}</p>
+      <Button variant="outline" @click="load()">{{ $t("garage.retry") }}</Button>
+    </div>
+    <template v-if="page">
+      <form class="flex flex-wrap items-end gap-2" @submit.prevent="load()">
+        <label class="grid gap-1 text-sm">
+          {{ $t("garage.energy.stream") }}
+          <select v-model="stream" class="min-h-9 rounded-md border bg-background px-2">
+            <option value="">{{ $t("garage.energy.both") }}</option>
+            <option value="fuel">{{ $t("garage.energy.fuel") }}</option>
+            <option value="charging">{{ $t("garage.energy.charging") }}</option>
+          </select>
+        </label>
+        <label class="grid gap-1 text-sm">
+          {{ $t("garage.energy.from") }}
+          <input
+            v-model="from"
+            class="min-h-9 rounded-md border bg-background px-2"
+            type="date"
+            :max="through || undefined"
+          />
+        </label>
+        <label class="grid gap-1 text-sm">
+          {{ $t("garage.energy.through") }}
+          <input
+            v-model="through"
+            class="min-h-9 rounded-md border bg-background px-2"
+            type="date"
+            :min="from || undefined"
+          />
+        </label>
+        <Button type="submit" variant="outline">{{ $t("garage.energy.filter") }}</Button>
+      </form>
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="grid gap-1 text-sm">
+          {{ $t("garage.energy.display") }}
+          <select v-model="display" class="min-h-9 rounded-md border bg-background px-2">
+            <option value="">{{ $t("garage.energy.vehicle_units") }}</option>
+            <option value="mi">{{ $t("garage.energy.us") }}</option>
+            <option value="imp">{{ $t("garage.energy.imperial") }}</option>
+            <option value="km">{{ $t("garage.energy.metric") }}</option>
+          </select>
+        </label>
+        <label class="flex min-h-9 items-center gap-2 text-sm">
+          <input v-model="showStations" type="checkbox" />
+          {{ $t("garage.energy.show_stations") }}
+        </label>
+      </div>
+      <div v-if="page.canWrite && !editStream" class="flex flex-wrap gap-2">
+        <Button variant="outline" @click="editStream = GarageEnergyStream.Fuel">{{
+          $t("garage.energy.new_fuel")
+        }}</Button>
+        <Button variant="outline" @click="editStream = GarageEnergyStream.Charging">{{
+          $t("garage.energy.new_charge")
+        }}</Button>
+      </div>
+      <EnergyForm
+        v-if="page.canWrite && editStream"
+        :key="editing?.id ?? editStream"
+        :page="page"
+        :stream="editStream"
+        :current="editing"
+        :show-stations="showStations"
+        @cancel="close"
+        @saved="saved"
+      />
+      <p v-if="page.mixedTravel" class="text-sm text-muted-foreground">{{ $t("garage.energy.mixed_travel") }}</p>
+      <div v-for="trend in page.trends" :key="trend.stream" class="space-y-2">
+        <h3 class="font-semibold">{{ $t(`garage.energy.${trend.stream}`) }}</h3>
+        <ul v-if="trend.costs.length" class="flex flex-wrap gap-2 text-sm" :aria-label="$t('garage.energy.spending')">
+          <li v-for="cost in trend.costs" :key="cost.currency" class="rounded-md border px-2 py-1">
+            {{ $t("garage.energy.spent", { cost: formatEnergyAmount(cost.total, cost.currency, locale) }) }}
+          </li>
+        </ul>
+        <p v-if="trend.missingPriceCount" class="text-sm text-muted-foreground">
+          {{ $t("garage.energy.missing_prices", { count: trend.missingPriceCount }) }}
+        </p>
+        <p v-if="!trend.intervals.length" class="text-sm text-muted-foreground">
+          {{ $t("garage.energy.no_intervals") }}
+        </p>
+        <ol v-else class="divide-y rounded-md border">
+          <li v-for="(interval, index) in trend.intervals" :key="index" class="space-y-1 p-2 text-sm">
+            <p class="font-medium">{{ day(interval.startDay) }} – {{ day(interval.endDay) }}</p>
+            <p v-if="interval.gap" class="text-muted-foreground">{{ $t(`garage.energy.gaps.${interval.gap}`) }}</p>
+            <p v-if="efficiency(interval)">{{ efficiency(interval) }}</p>
+            <p v-if="interval.usageEstimated" class="text-muted-foreground">
+              {{ $t("garage.energy.estimated_charge") }}
+            </p>
+            <template v-for="cost in interval.costs" :key="cost.currency">
+              <p v-if="costDistance === 'km' ? cost.perKm : cost.perMile">
+                {{
+                  $t("garage.energy.cost_rate", {
+                    cost: formatEnergyDecimal((costDistance === "km" ? cost.perKm : cost.perMile)!, locale, 8),
+                    currency: cost.currency,
+                    unit: costDistance,
+                  })
+                }}
+              </p>
+            </template>
+            <p v-if="interval.missingPriceCount" class="text-muted-foreground">
+              {{ $t("garage.energy.missing_prices", { count: interval.missingPriceCount }) }}
+            </p>
+          </li>
+        </ol>
+        <p v-if="trend.earlierIntervals" class="text-sm text-muted-foreground">
+          {{ $t("garage.energy.earlier_intervals", { count: trend.earlierIntervals }) }}
+        </p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-semibold">{{ $t("garage.energy.observations") }}</h3>
+        <p v-if="!page.events.length" class="text-sm text-muted-foreground">{{ $t("garage.energy.empty") }}</p>
+        <ul v-else class="divide-y rounded-md border">
+          <li
+            v-for="record in page.events"
+            :key="record.id"
+            class="flex flex-wrap items-center justify-between gap-2 p-2 text-sm"
+          >
+            <div class="min-w-0">
+              <p class="font-medium">
+                {{ day(record.localDate) }} · {{ record.localTime }} · {{ $t(`garage.energy.${record.stream}`) }}
+              </p>
+              <p>
+                {{ formatEnergyDecimal(record.quantity, locale, 6) }} {{ $t(`garage.energy.units.${record.unit}`) }} ·
+                {{ $t(record.full ? "garage.energy.full" : "garage.energy.partial") }} ·
+                {{
+                  record.expense.amount == null
+                    ? $t("garage.energy.unknown_price")
+                    : formatEnergyAmount(record.expense.amount, record.expense.currency, locale)
+                }}
+              </p>
+              <p v-if="record.station" class="break-words">{{ record.station }}</p>
+            </div>
+            <div v-if="page.canWrite" class="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" @click="edit(record)">{{ $t("garage.energy.edit") }}</Button>
+              <Button size="sm" variant="ghost" @click="remove(record)">{{ $t("garage.energy.remove") }}</Button>
+            </div>
+          </li>
+        </ul>
+        <Button
+          v-if="page.nextCursor"
+          variant="outline"
+          :disabled="loading"
+          @click="load(page.nextCursor ?? undefined)"
+          >{{ $t("garage.energy.more") }}</Button
+        >
+      </div>
+    </template>
+  </section>
+</template>

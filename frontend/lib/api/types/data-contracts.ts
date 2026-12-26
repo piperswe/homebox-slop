@@ -124,6 +124,17 @@ export enum GarageInstallationActionKind {
   CorrectFit = "correct",
 }
 
+export enum GarageEnergyStream {
+  Fuel = "fuel",
+  Charging = "charging",
+}
+
+export enum GarageEnergyBasis {
+  Dispensed = "dispensed",
+  Wall = "wall",
+  Battery = "battery",
+}
+
 export enum GarageDimension {
   Distance = "distance",
   Duration = "duration",
@@ -1362,6 +1373,42 @@ export interface GarageCurrencyTotal {
   currency: string;
 }
 
+export interface GarageEnergyCost {
+  currency: string;
+  perKm?: string | null;
+  perMile?: string | null;
+  total: string;
+}
+
+export interface GarageEnergyInterval {
+  basis?: GarageEnergyBasis | null;
+  costs: GarageEnergyCost[];
+  distanceKm?: string | null;
+  distanceMi?: string | null;
+  endDay: string;
+  endId: string;
+  gap?: string | null;
+  kWh?: string | null;
+  kWhPer100Km?: string | null;
+  kWhPer100Mi?: string | null;
+  liters?: string | null;
+  litersPer100Km?: string | null;
+  missingPriceCount: number;
+  mpgImperial?: string | null;
+  mpgUs?: string | null;
+  startDay: string;
+  startId: string;
+  usageEstimated: boolean;
+}
+
+export interface GarageEnergyTrend {
+  costs: GarageEnergyCost[];
+  earlierIntervals: number;
+  intervals: GarageEnergyInterval[];
+  missingPriceCount: number;
+  stream: GarageEnergyStream;
+}
+
 export interface GarageInspectionAnswer {
   outcome: string;
   value: string;
@@ -2008,6 +2055,84 @@ export interface DuplicateOptions {
   copyPrefix: string;
 }
 
+export interface EnergyEventView {
+  at: string;
+  basis: GarageEnergyBasis;
+  endCharge?: number | null;
+  energyType: string;
+  expense: EnergyExpenseView;
+  full: boolean;
+  gapBefore: boolean;
+  id: string;
+  localDate: string;
+  localTime: string;
+  quantity: string;
+  readingId?: string | null;
+  revision: number;
+  station?: string | null;
+  stream: GarageEnergyStream;
+  unit: string;
+}
+
+export interface EnergyExpenseView {
+  amount?: string | null;
+  currency: string;
+  id: string;
+}
+
+export interface EnergyPage {
+  canWrite: boolean;
+  currency: string;
+  distanceUnit: string;
+  entityId: string;
+  events: EnergyEventView[];
+  groupId: string;
+  mixedTravel: boolean;
+  nextCursor?: string | null;
+  timeZone: string;
+  trends: GarageEnergyTrend[];
+}
+
+export interface EnergyPriceInput {
+  amount?: string | null;
+  currency?: string | null;
+}
+
+export interface EnergyReadingOption {
+  id: string;
+  localTime: string;
+  meter: string;
+  order: number;
+  quantity: string;
+  unit: string;
+}
+
+export interface EnergySources {
+  day: string;
+  entityId: string;
+  expenses: EnergyExpenseView[];
+  groupId: string;
+  readings: EnergyReadingOption[];
+}
+
+export interface EnergyUpdate {
+  at: string;
+  basis: GarageEnergyBasis;
+  endCharge?: number | null;
+  energyType: string;
+  expectedRevision: number;
+  expenseId?: string | null;
+  full: boolean;
+  gapBefore: boolean;
+  price?: EnergyPriceInput | null;
+  quantity: string;
+  readingId?: string | null;
+  requestKey: string;
+  station?: string | null;
+  stream: GarageEnergyStream;
+  unit: string;
+}
+
 export interface EntityCreate {
   /** @maxLength 1000 */
   description: string;
@@ -2036,6 +2161,7 @@ export interface EntityCreate {
 
 export interface EntityDeletionPreview {
   attachments: number;
+  energyEvents: number;
   equipmentRoles: number;
   garageCorrections: number;
   garageCoverageTerms: number;

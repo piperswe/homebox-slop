@@ -2181,6 +2181,263 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/energy": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read fuel and charging history, observed costs and trends",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "fuel or charging",
+                        "name": "stream",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Inclusive first collection-local date",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Inclusive last collection-local date",
+                        "name": "through",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor from the preceding page",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Show privately stored station names for collection members",
+                        "name": "includeStations",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnergyPage"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record a fuel stop or charge session with one expense",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Observation and optional existing expense or manual price",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnergyUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnergyEventView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/energy/sources": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List matching existing expenses and distance readings available to link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "fuel or charging",
+                        "name": "stream",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Observation timestamp in RFC 3339",
+                        "name": "at",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnergySources"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/energy/{eventId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Correct an energy observation or link to a matching expense",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Energy event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Observation with current revision and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnergyUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnergyEventView"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Remove an observation, retain its expense and mark the resulting gap",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Energy event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Current event revision",
+                        "name": "expectedRevision",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Unique retry key",
+                        "name": "requestKey",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/equipment-roles": {
             "get": {
                 "security": [
@@ -14705,6 +14962,165 @@ const docTemplate = `{
                 "Volume"
             ]
         },
+        "garage.EnergyBasis": {
+            "type": "string",
+            "enum": [
+                "dispensed",
+                "wall",
+                "battery"
+            ],
+            "x-enum-varnames": [
+                "Dispensed",
+                "Wall",
+                "Battery"
+            ]
+        },
+        "garage.EnergyCost": {
+            "type": "object",
+            "properties": {
+                "currency": {
+                    "type": "string"
+                },
+                "perKm": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "perMile": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "total": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.EnergyInterval": {
+            "type": "object",
+            "properties": {
+                "basis": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.EnergyBasis"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "costs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.EnergyCost"
+                    }
+                },
+                "distanceKm": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "distanceMi": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "endDay": {
+                    "type": "string"
+                },
+                "endId": {
+                    "type": "string"
+                },
+                "gap": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kWh": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kWhPer100Km": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kWhPer100Mi": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "liters": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "litersPer100Km": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "missingPriceCount": {
+                    "type": "integer"
+                },
+                "mpgImperial": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "mpgUs": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "startDay": {
+                    "type": "string"
+                },
+                "startId": {
+                    "type": "string"
+                },
+                "usageEstimated": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "garage.EnergyStream": {
+            "type": "string",
+            "enum": [
+                "fuel",
+                "charging"
+            ],
+            "x-enum-varnames": [
+                "Fuel",
+                "Charging"
+            ]
+        },
+        "garage.EnergyTrend": {
+            "type": "object",
+            "properties": {
+                "costs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.EnergyCost"
+                    }
+                },
+                "earlierIntervals": {
+                    "type": "integer"
+                },
+                "intervals": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.EnergyInterval"
+                    }
+                },
+                "missingPriceCount": {
+                    "type": "integer"
+                },
+                "stream": {
+                    "$ref": "#/definitions/garage.EnergyStream"
+                }
+            }
+        },
         "garage.InspectionAnswer": {
             "type": "object",
             "properties": {
@@ -16694,6 +17110,252 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.EnergyEventView": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string"
+                },
+                "basis": {
+                    "$ref": "#/definitions/garage.EnergyBasis"
+                },
+                "endCharge": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "energyType": {
+                    "type": "string"
+                },
+                "expense": {
+                    "$ref": "#/definitions/repo.EnergyExpenseView"
+                },
+                "full": {
+                    "type": "boolean"
+                },
+                "gapBefore": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "localDate": {
+                    "type": "string"
+                },
+                "localTime": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "string"
+                },
+                "readingId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "station": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stream": {
+                    "$ref": "#/definitions/garage.EnergyStream"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.EnergyExpenseView": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.EnergyPage": {
+            "type": "object",
+            "properties": {
+                "canWrite": {
+                    "type": "boolean"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "distanceUnit": {
+                    "type": "string"
+                },
+                "entityId": {
+                    "type": "string"
+                },
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EnergyEventView"
+                    }
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "mixedTravel": {
+                    "type": "boolean"
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "timeZone": {
+                    "type": "string"
+                },
+                "trends": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.EnergyTrend"
+                    }
+                }
+            }
+        },
+        "repo.EnergyPriceInput": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "currency": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.EnergyReadingOption": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "localTime": {
+                    "type": "string"
+                },
+                "meter": {
+                    "type": "string"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "quantity": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.EnergySources": {
+            "type": "object",
+            "properties": {
+                "day": {
+                    "type": "string"
+                },
+                "entityId": {
+                    "type": "string"
+                },
+                "expenses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EnergyExpenseView"
+                    }
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "readings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EnergyReadingOption"
+                    }
+                }
+            }
+        },
+        "repo.EnergyUpdate": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string"
+                },
+                "basis": {
+                    "$ref": "#/definitions/garage.EnergyBasis"
+                },
+                "endCharge": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "energyType": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "expenseId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "full": {
+                    "type": "boolean"
+                },
+                "gapBefore": {
+                    "type": "boolean"
+                },
+                "price": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EnergyPriceInput"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "quantity": {
+                    "type": "string"
+                },
+                "readingId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "station": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stream": {
+                    "$ref": "#/definitions/garage.EnergyStream"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.EntityCreate": {
             "type": "object",
             "required": [
@@ -16761,6 +17423,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "attachments": {
+                    "type": "integer"
+                },
+                "energyEvents": {
                     "type": "integer"
                 },
                 "equipmentRoles": {

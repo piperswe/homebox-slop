@@ -33,6 +33,8 @@ describe("Garage presentation", () => {
     "/api/v1/entities/item/appointments?limit=10",
     "/boxes/api/v1/entities/item/appointments/booking",
     "/api/v1/entities/item/attachments/photo?garagePhoto=true",
+    "/api/v1/entities/item/energy?includeStations=true",
+    "/api/v1/entities/item/energy/sources",
   ])("fetches sensitive Garage reads through the network %s", path => {
     expect(isGarageRequest({ url: new URL(path, "http://localhost") })).toBe(true);
   });

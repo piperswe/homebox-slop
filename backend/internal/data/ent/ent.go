@@ -40,6 +40,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
@@ -190,6 +191,7 @@ func checkColumn(t, c string) error {
 			garagedelivery.Table:              garagedelivery.ValidColumn,
 			garagedocument.Table:              garagedocument.ValidColumn,
 			garagedocumentevidence.Table:      garagedocumentevidence.ValidColumn,
+			garageenergyevent.Table:           garageenergyevent.ValidColumn,
 			garageexpense.Table:               garageexpense.ValidColumn,
 			garageinspection.Table:            garageinspection.ValidColumn,
 			garageinspectionchecklist.Table:   garageinspectionchecklist.ValidColumn,
