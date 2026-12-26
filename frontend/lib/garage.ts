@@ -19,5 +19,12 @@ export function formatVehicleDate(event: VehicleActivity, locale: string, timeZo
 }
 
 export function hasGarageDeletionHistory(preview: EntityDeletionPreview | null | undefined): boolean {
-  return Boolean(preview?.garageCorrections || preview?.vehicleProfiles || preview?.usageMeters);
+  return Boolean(
+    preview?.garageCorrections ||
+    preview?.vehicleProfiles ||
+    preview?.usageMeters ||
+    preview?.serviceVisits ||
+    preview?.historicalServices ||
+    preview?.equipmentRoles
+  );
 }

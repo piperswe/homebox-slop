@@ -1,0 +1,41 @@
+import { describe, expect, test } from "vitest";
+import { historicalBounds, minorUnits, decimalAmount, formattedServiceAmount } from "./garage-service";
+import { isGarageRequest } from "./offline/garage";
+
+describe("Garage service values", () => {
+  test("keeps unknown amounts distinct from zero and respects minor units", () => {
+    expect(minorUnits("", 2)).toBeNull();
+    expect(minorUnits("0", 2)).toBe(0);
+    expect(minorUnits("295", 2)).toBe(29500);
+    expect(minorUnits("-8.25", 2)).toBe(-825);
+    expect(minorUnits("123", 0)).toBe(123);
+    expect(minorUnits("1.023", 3)).toBe(1023);
+    expect(() => minorUnits("123.4", 0)).toThrow();
+    expect(decimalAmount(1023, 3)).toBe("1.023");
+  });
+
+  test("uses bounds without selecting a day for partial evidence", () => {
+    expect(historicalBounds("unknown", "", "")).toEqual({});
+    expect(historicalBounds("year", "2023", "")).toEqual({ dateFrom: "2023-01-01", dateTo: "2023-12-31" });
+    expect(historicalBounds("month", "2024-02", "")).toEqual({ dateFrom: "2024-02-01", dateTo: "2024-02-29" });
+  });
+
+  test("formats prices at stored precision and keeps a custom currency code visible", () => {
+    expect(formattedServiceAmount(82510, 3, "usd", "en-US")).toBe("$82.510");
+    expect(formattedServiceAmount(82510, 3, "slsh", "de-DE")).toBe("82,510 SLSH");
+  });
+});
+
+test.each([
+  "/api/v1/maintenance",
+  "/api/v1/entities/item/maintenance",
+  "/api/v1/entities/item/service-history",
+  "/api/v1/entities/item/visits/record",
+  "/api/v1/entities/item/historical-services/record",
+  "/api/v1/entities/item/equipment-roles",
+  "/api/v1/entities/item/service-operations/answers",
+  "/api/v1/garage/service-invoices/record",
+  "/api/v1/entities/item/attachments/receipt?garageEvidence=true",
+])("keeps %s out of the offline cache", path => {
+  expect(isGarageRequest({ url: new URL(path, "https://homebox.example") })).toBe(true);
+});

@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -120,4 +122,83 @@ func TestMaintenanceEntryRepository_GetAllMaintenance_FutureCompletedDate(t *tes
 	all, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{})
 	require.NoError(t, err)
 	assert.Len(t, all, 2)
+}
+
+func TestMaintenanceCollectionMidnight(t *testing.T) {
+	ctx := t.Context()
+	now := time.Date(2025, 1, 2, 0, 30, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		zone   string
+		status MaintenanceFilterStatus
+	}{
+		{"Pacific/Honolulu", MaintenanceFilterStatusScheduled},
+		{"Pacific/Auckland", MaintenanceFilterStatusCompleted},
+	} {
+		t.Run(tc.zone, func(t *testing.T) {
+			g, err := tRepos.Groups.GroupCreate(ctx, tc.zone, uuid.Nil)
+			require.NoError(t, err)
+			_, err = tRepos.Groups.GroupUpdate(ctx, g.ID, GroupUpdate{
+				Name: g.Name, Currency: g.Currency, Garage: &GarageSettingsUpdate{TimeZone: &tc.zone},
+			})
+			require.NoError(t, err)
+			item, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Calendar fixture", Quantity: 1})
+			require.NoError(t, err)
+			_, err = tRepos.MaintEntry.Create(ctx, g.ID, item.ID, MaintenanceEntryCreate{
+				Name: "Date-only entry", CompletedDate: types.DateFromString("2025-01-02"),
+			})
+			require.NoError(t, err)
+			rows, err := tRepos.MaintEntry.listMaintenance(ctx, g.ID, &item.ID, MaintenanceFilters{Status: tc.status}, now)
+			require.NoError(t, err)
+			require.Len(t, rows, 1)
+			require.Equal(t, tc.status, rows[0].EffectiveStatus)
+		})
+	}
+}
+
+func TestMaintenanceNullCompletionRemainsScheduled(t *testing.T) {
+	ctx := t.Context()
+	g, err := tRepos.Groups.GroupCreate(ctx, "Legacy null completion", uuid.Nil)
+	require.NoError(t, err)
+	item, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Legacy scheduled item", Quantity: 1})
+	require.NoError(t, err)
+	day := types.DateFromString("2025-03-01")
+	entry, err := tRepos.MaintEntry.Create(ctx, g.ID, item.ID, MaintenanceEntryCreate{Name: "Legacy service", ScheduledDate: day})
+	require.NoError(t, err)
+	require.NoError(t, tRepos.MaintEntry.db.MaintenanceEntry.UpdateOneID(entry.ID).ClearDate().Exec(ctx))
+	rows, err := tRepos.MaintEntry.listMaintenance(ctx, g.ID, &item.ID, MaintenanceFilters{Status: MaintenanceFilterStatusScheduled}, day.Time())
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.Empty(t, rows[0].Today)
+	due, err := tRepos.MaintEntry.GetScheduled(ctx, g.ID, day)
+	require.NoError(t, err)
+	require.Len(t, due, 1)
+	require.Equal(t, entry.ID, due[0].ID)
+}
+
+func TestLegacyMaintenanceUsesSuppliedBrowserDay(t *testing.T) {
+	ctx := t.Context()
+	g, err := tRepos.Groups.GroupCreate(ctx, "Legacy browser calendar", uuid.Nil)
+	require.NoError(t, err)
+	item, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Legacy local date", Quantity: 1})
+	require.NoError(t, err)
+	_, err = tRepos.MaintEntry.Create(ctx, g.ID, item.ID, MaintenanceEntryCreate{
+		Name: "Completed in Sydney", CompletedDate: types.DateFromString("2026-12-26"),
+	})
+	require.NoError(t, err)
+	utc := time.Date(2026, 12, 25, 21, 0, 0, 0, time.UTC)
+	filter := MaintenanceFilters{Status: MaintenanceFilterStatusCompleted, LocalDate: "2026-12-26"}
+	rows, err := tRepos.MaintEntry.listMaintenance(ctx, g.ID, &item.ID, filter, utc)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.Empty(t, rows[0].Today)
+	require.Equal(t, MaintenanceFilterStatusCompleted, rows[0].EffectiveStatus)
+
+	// Enabling the collection calendar makes browser time irrelevant.
+	_, err = tRepos.Groups.GroupUpdate(ctx, g.ID, GroupUpdate{
+		Name: g.Name, Currency: g.Currency, Garage: &GarageSettingsUpdate{Enabled: new(true), TimeZone: new("UTC")},
+	})
+	require.NoError(t, err)
+	rows, err = tRepos.MaintEntry.listMaintenance(ctx, g.ID, &item.ID, filter, utc)
+	require.NoError(t, err)
+	require.Empty(t, rows)
 }

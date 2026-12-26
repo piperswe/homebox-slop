@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagecorrectionlink"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
@@ -271,6 +272,15 @@ func (h meterHistory) plan(ctx context.Context, db *ent.Client, gid uuid.UUID, i
 	if id != uuid.Nil {
 		if err := h.replaceRecord(&p, change); err != nil {
 			return p, err
+		}
+		if p.old.ObservedDate != p.observation.At.Date {
+			linked, err := db.ServiceVisit.Query().Where(servicevisit.ReadingID(id)).Exist(ctx)
+			if err != nil {
+				return p, err
+			}
+			if linked {
+				return p, ErrServiceReading
+			}
 		}
 	} else {
 		id = uuid.New()

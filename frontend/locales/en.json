@@ -2604,5 +2604,500 @@
         "today": "Expires today",
         "window": "Expiring soon means within",
         "window_days": "{days} days"
+    },
+    "service_log": {
+        "catalog": {
+            "ac_desiccant": {
+                "replace": "Replace A/C desiccant"
+            },
+            "ac_refrigerant": {
+                "replace": "Recover and recharge specified A/C circuit"
+            },
+            "awd_clutch_fluid": {
+                "replace": "Exchange all-wheel-drive clutch fluid"
+            },
+            "battery_12v": {
+                "replace": "Replace 12-volt auxiliary battery",
+                "test": "Test 12-volt auxiliary battery"
+            },
+            "bottom_bracket": {
+                "inspect": "Inspect bottom bracket"
+            },
+            "brake_cable": {
+                "inspect": "Inspect mechanical brake cable",
+                "replace": "Replace mechanical brake cable"
+            },
+            "brake_caliper": {
+                "repair": "Repair brake caliper"
+            },
+            "brake_fluid": {
+                "inspect": "Inspect brake fluid level or visible condition",
+                "replace": "Exchange brake fluid",
+                "test": "Test brake fluid condition",
+                "top_up": "Top up brake fluid"
+            },
+            "brake_pad": {
+                "inspect": "Inspect brake pad",
+                "measure": "Measure brake pad lining thickness",
+                "replace": "Replace brake pad"
+            },
+            "brake_rotor": {
+                "inspect": "Inspect brake rotor",
+                "replace": "Replace brake rotor"
+            },
+            "brake_system": {
+                "bleed": "Bleed hydraulic brakes",
+                "inspect": "Inspect brake system"
+            },
+            "cabin_air_filter": {
+                "replace": "Replace cabin air filter"
+            },
+            "carburetor": {
+                "adjust": "Adjust carburetor",
+                "inspect": "Inspect carburetor",
+                "rebuild": "Rebuild carburetor",
+                "synchronize": "Synchronize carburetors"
+            },
+            "cargo_accessory": {
+                "install": "Install bicycle cargo or passenger accessory"
+            },
+            "cassette": {
+                "inspect": "Inspect bicycle cassette",
+                "replace": "Replace bicycle cassette"
+            },
+            "charge_port": {
+                "inspect": "Inspect vehicle charge inlet"
+            },
+            "chassis_fastener": {
+                "inspect": "Inspect chassis or frame fastener"
+            },
+            "chassis_joint": {
+                "lubricate": "Lubricate chassis grease point"
+            },
+            "coolant": {
+                "inspect": "Check engine coolant level and condition",
+                "measure": "Measure engine coolant freeze protection",
+                "replace": "Exchange engine coolant",
+                "top_up": "Top up engine coolant"
+            },
+            "cooling_system": {
+                "repair": "Repair engine cooling system",
+                "test": "Pressure-test engine cooling system"
+            },
+            "cv_joint": {
+                "inspect": "Inspect CV joint"
+            },
+            "cvt_belt": {
+                "replace": "Replace scooter CVT belt"
+            },
+            "derailleur": {
+                "adjust": "Adjust bicycle derailleur"
+            },
+            "diagnostic_system": {
+                "diagnose": "Diagnose reported fault"
+            },
+            "differential": {
+                "inspect": "Inspect differential for leaks"
+            },
+            "drive_belt": {
+                "adjust": "Adjust external drive belt tension",
+                "inspect": "Inspect external final-drive belt",
+                "replace": "Replace external final-drive belt"
+            },
+            "drive_chain": {
+                "adjust": "Adjust chain slack or tension",
+                "inspect": "Inspect final-drive chain",
+                "lubricate": "Lubricate final-drive chain",
+                "measure": "Measure chain slack or elongation",
+                "replace": "Replace final-drive chain"
+            },
+            "ebike_system": {
+                "diagnose": "Diagnose electric bicycle assist system",
+                "inspect": "Inspect electric bicycle assist system"
+            },
+            "electric_drive_gear_oil": {
+                "replace": "Replace electric drive unit gearbox oil"
+            },
+            "electrical_harness": {
+                "repair": "Repair electrical wiring or connector"
+            },
+            "engine_air_filter": {
+                "inspect": "Inspect engine air filter",
+                "replace": "Replace engine air filter"
+            },
+            "engine_compression": {
+                "test": "Record cylinder compression"
+            },
+            "engine_oil": {
+                "inspect": "Check engine oil level and condition",
+                "replace": "Change engine oil",
+                "top_up": "Top up engine oil"
+            },
+            "engine_oil_filter": {
+                "replace": "Replace engine oil filter"
+            },
+            "ev_coolant": {
+                "replace": "Exchange electric-drive coolant in the confirmed circuit"
+            },
+            "exhaust_system": {
+                "install": "Install exhaust modification"
+            },
+            "exterior_finish": {
+                "clean": "Clean exterior surfaces"
+            },
+            "final_drive_oil": {
+                "inspect": "Inspect motorcycle or scooter final-drive oil",
+                "replace": "Change motorcycle or scooter final-drive oil"
+            },
+            "firmware": {
+                "install": "Install or reinstall documented firmware"
+            },
+            "fluid_circuit": {
+                "replace": "Exchange shared or dedicated fluid"
+            },
+            "fork_lower_legs": {
+                "service": "Service bicycle fork lower legs"
+            },
+            "frame": {
+                "inspect": "Inspect frame or structural body"
+            },
+            "front_differential_oil": {
+                "replace": "Change front differential oil"
+            },
+            "fuel_filter": {
+                "replace": "Replace fuel filter"
+            },
+            "headset": {
+                "service": "Service bicycle headset"
+            },
+            "heater_coolant": {
+                "replace": "Exchange dedicated cabin heater coolant"
+            },
+            "high_voltage_system": {
+                "test": "Test high-voltage isolation"
+            },
+            "hvac": {
+                "diagnose": "Diagnose cabin heating and air conditioning"
+            },
+            "ignition_points": {
+                "inspect": "Inspect breaker points"
+            },
+            "ignition_system": {
+                "install": "Install ignition conversion"
+            },
+            "inner_tube": {
+                "replace": "Replace inner tube"
+            },
+            "interior_trim": {
+                "clean": "Detail cabin trim and upholstery"
+            },
+            "internal_gear_hub": {
+                "inspect": "Inspect internal gear hub",
+                "service": "Service internal gear hub"
+            },
+            "internal_gear_hub_oil": {
+                "replace": "Change internal gear hub oil"
+            },
+            "lighting": {
+                "inspect": "Inspect vehicle lighting",
+                "replace": "Replace vehicle lighting"
+            },
+            "paint_finish": {
+                "service": "Polish or correct paint"
+            },
+            "power_steering_fluid": {
+                "replace": "Exchange power steering fluid"
+            },
+            "pre_purchase_inspection": {
+                "inspect": "Perform pre-purchase condition inspection"
+            },
+            "primary_chaincase_oil": {
+                "replace": "Change primary chaincase oil"
+            },
+            "propeller_shaft": {
+                "lubricate": "Lubricate propeller shaft"
+            },
+            "rear_differential_oil": {
+                "replace": "Change rear differential oil"
+            },
+            "rear_shock": {
+                "service": "Service rear shock"
+            },
+            "reduction_gear_oil": {
+                "replace": "Exchange reduction gear oil"
+            },
+            "registration": {
+                "record": "Record documented road registration issuance",
+                "service": "Record documented road registration renewal"
+            },
+            "return_to_use": {
+                "inspect": "Complete a return-to-use check"
+            },
+            "rotary_engine": {
+                "inspect": "Record rotary engine observations"
+            },
+            "seasonal_storage": {
+                "record": "Record seasonal storage"
+            },
+            "shaft_final_drive": {
+                "inspect": "Inspect shaft final drive"
+            },
+            "shift_cable": {
+                "inspect": "Inspect shift cable",
+                "replace": "Replace shift cable"
+            },
+            "shock_strut": {
+                "replace": "Replace automotive shock or strut"
+            },
+            "shop_fee": {
+                "record": "Record standalone shop fee"
+            },
+            "shop_labor": {
+                "record": "Record standalone labor charge"
+            },
+            "spark_plug": {
+                "inspect": "Inspect spark plug",
+                "replace": "Replace spark plug"
+            },
+            "spark_plug_wire": {
+                "inspect": "Inspect spark plug wire",
+                "replace": "Replace spark plug wire"
+            },
+            "spoke": {
+                "adjust": "Adjust wheel spoke"
+            },
+            "statutory_emissions_inspection": {
+                "test": "Record official emissions inspection outcome"
+            },
+            "statutory_safety_inspection": {
+                "inspect": "Record official safety inspection outcome"
+            },
+            "steering_system": {
+                "inspect": "Inspect steering system"
+            },
+            "suspension": {
+                "inspect": "Inspect suspension system"
+            },
+            "suspension_fork": {
+                "inspect": "Inspect suspension fork",
+                "service": "Service suspension fork"
+            },
+            "tie_rod": {
+                "inspect": "Inspect steering tie rod"
+            },
+            "tire": {
+                "inspect": "Inspect tire",
+                "measure": "Measure tire pressure or tread",
+                "repair": "Repair tire puncture",
+                "replace": "Replace tire",
+                "rotate": "Rotate tire"
+            },
+            "tire_sealant": {
+                "replace": "Replace tubeless sealant",
+                "top_up": "Top up tubeless sealant"
+            },
+            "traction_battery": {
+                "inspect": "Inspect traction battery"
+            },
+            "traction_battery_coolant": {
+                "replace": "Exchange dedicated traction battery coolant"
+            },
+            "transfer_case_oil": {
+                "replace": "Change transfer case fluid"
+            },
+            "transmission": {
+                "diagnose": "Diagnose transmission assembly",
+                "inspect": "Inspect transmission for leaks",
+                "repair": "Repair transmission assembly"
+            },
+            "transmission_filter": {
+                "replace": "Replace transmission filter"
+            },
+            "transmission_fluid": {
+                "inspect": "Inspect transmission fluid",
+                "replace": "Exchange transmission fluid",
+                "top_up": "Top up transmission fluid"
+            },
+            "valve_clearance": {
+                "adjust": "Adjust valve clearance",
+                "inspect": "Inspect valve clearance",
+                "measure": "Measure valve clearance"
+            },
+            "vehicle": {
+                "inspect": "Inspect vehicle or complete bicycle",
+                "service": "Record documented service package"
+            },
+            "wheel": {
+                "adjust": "True compatible spoked wheel",
+                "align": "Align vehicle wheel geometry",
+                "balance": "Balance wheel",
+                "inspect": "Inspect wheel",
+                "true": "True wheel"
+            },
+            "wheel_bearing": {
+                "inspect": "Inspect wheel bearing",
+                "replace": "Replace wheel bearing"
+            },
+            "wheel_hub": {
+                "service": "Service bicycle wheel hub"
+            },
+            "wheel_rim": {
+                "inspect": "Inspect wheel rim"
+            }
+        },
+        "suggest_answers": "Find previous answers",
+        "no_answers": "No saved answers for this operation and role.",
+        "use_answers": "Use these answers",
+        "heading": "Service history",
+        "visit": "Service visit",
+        "historical": "Historical service evidence",
+        "new_visit": "Log service visit",
+        "new_history": "Add historical evidence",
+        "quick": "Quick mode",
+        "detailed": "Detailed mode",
+        "title": "Title",
+        "name": "Name",
+        "date": "Completed date",
+        "exact_date": "Exact completed date",
+        "reported_date": "Reported date",
+        "end_date": "End date",
+        "precision": "Date precision",
+        "provenance": "Source",
+        "confidence": "Confidence",
+        "payer": "Who paid?",
+        "cost_kind": "Cost status",
+        "total": "Total ({currency})",
+        "notes": "Notes",
+        "provider": "Service provider",
+        "invoice": "Invoice number",
+        "receipt": "Receipt",
+        "reported_reading": "Reported reading",
+        "reading": "Confirmed reading ({unit})",
+        "reading_order": "Same-day order",
+        "meter": "Meter",
+        "same_day": "Confirm a separate same-day reading",
+        "keep_reading": "Keep the linked reading",
+        "unit": "Unit",
+        "unit_for": "Unit for {field}",
+        "operations": "Operations",
+        "operation": "Operation",
+        "operation_required": "Choose an operation for every line.",
+        "line": "Line {number}",
+        "line_notes": "Line notes",
+        "all_operations": "Show all operations",
+        "role": "Component role",
+        "whole_item": "Whole item",
+        "amount": "Amount",
+        "parts": "Parts",
+        "labor": "Labor",
+        "discount": "Discount (negative amount)",
+        "follow_up": "Follow-up requested",
+        "move_up": "Move up",
+        "move_down": "Move down",
+        "remove_line": "Remove line",
+        "add_line": "Add operation",
+        "evidence": "Evidence",
+        "linked_file": "Linked file",
+        "attachment": "Existing attachment",
+        "evidence_kind": "Evidence type",
+        "history_evidence": "Service history",
+        "link_file": "Link file",
+        "unlink": "Unlink",
+        "unlink_confirm": "Remove the evidence link? The original file stays attached to its item.",
+        "clear_line_prices_confirm": "Switch to unknown cost and clear all operation prices? The operations and their details will be kept.",
+        "effects": "Service effects",
+        "unallocated": "Unallocated amount: {amount}",
+        "save": "Save service record",
+        "preview": "Preview effects",
+        "cancel": "Cancel",
+        "none": "None",
+        "choose": "Choose…",
+        "unknown": "Unknown",
+        "confirm_legacy": "Confirm the actual completion date for this existing entry.",
+        "load_error": "Service records could not be loaded.",
+        "save_error": "The record could not be saved. Check the details and refresh if it changed.",
+        "offline": "Service records require an online connection.",
+        "loading": "Loading service records…",
+        "empty": "No service records yet.",
+        "details": "Service details",
+        "open_item": "Open item maintenance",
+        "more": "Load more",
+        "reconcile": "Reconcile to a dated visit",
+        "reconciled_notice": "This visit retains a historical source. Undo reconciliation to move its lines back before making corrections.",
+        "undo_reconciliation": "Undo reconciliation",
+        "undo_confirm": "Move these lines back to the original historical evidence and remove the dated visit?",
+        "delete_record": "Delete service record",
+        "delete_confirm": "Delete this service record and its effects? Independently stored readings and files are kept.",
+        "directory": "Providers, roles and operations",
+        "new_provider": "New provider",
+        "new_role": "New component role",
+        "new_operation": "New custom operation",
+        "contact": "Contact",
+        "location": "Location",
+        "diy": "DIY provider",
+        "retired": "Retired",
+        "component": "Component key",
+        "position": "Position",
+        "operation_key": "Custom operation key",
+        "effect": "Effect",
+        "field_key": "Field key",
+        "field_type": "Field type",
+        "field_options": "Units or choices, separated by commas",
+        "required": "Required",
+        "remove_field": "Remove field",
+        "add_field": "Add typed field",
+        "shared_invoice": "Shared invoice",
+        "find_item": "Find an item",
+        "item": "Item",
+        "allocation": "Allocation {number}",
+        "change_allocation_item": "Change this item and clear the operations entered for it?",
+        "add_allocation": "Add item allocation",
+        "invoice_total_required": "Enter the paid invoice total.",
+        "delete_invoice": "Delete invoice and visits",
+        "delete_invoice_confirm": "Delete this invoice and all its allocated visits and effects? Existing readings and files are kept.",
+        "enrich": "Add service details",
+        "filters": "Service filters",
+        "operation_filter": "Operation key",
+        "provider_filter": "Provider ID",
+        "from": "From date",
+        "to": "Through date",
+        "min_miles": "Minimum miles",
+        "max_miles": "Maximum miles",
+        "apply_filters": "Apply filters",
+        "precisions": {
+            "day": "Exact day",
+            "month": "Month only",
+            "year": "Year only",
+            "range": "Date range",
+            "unknown": "Unknown date"
+        },
+        "payers": {
+            "current_owner": "Current owner",
+            "previous_owner": "Previous owner",
+            "unknown": "Unknown payer"
+        },
+        "costs": {
+            "unknown": "Unknown cost",
+            "actual": "Actual paid amount",
+            "no_charge": "No charge",
+            "estimate": "Estimate"
+        },
+        "sources": {
+            "invoice": "Invoice",
+            "service_book": "Service book",
+            "seller": "Seller report",
+            "recollection": "Recollection",
+            "other": "Other evidence"
+        },
+        "confidences": {
+            "verified": "Verified",
+            "reported": "Reported",
+            "uncertain": "Uncertain"
+        },
+        "directory_tabs": {
+            "providers": "Providers",
+            "roles": "Component roles",
+            "catalog": "Custom operations"
+        }
     }
 }

@@ -36,12 +36,20 @@ func (svc *BackgroundService) SendNotifiersToday(ctx context.Context) error {
 		return err
 	}
 
-	today := types.DateFromTime(time.Now())
+	now := time.Now()
 
 	warrantyTarget := types.DateFromTime(time.Now().AddDate(0, 0, warrantyNotifyLeadDays))
 
 	for i := range groups {
 		group := groups[i]
+		today := types.DateFromTime(now)
+		if group.Garage.UsesCollectionCalendar() {
+			zone, err := time.LoadLocation(group.Garage.TimeZone)
+			if err != nil {
+				return err
+			}
+			today = types.DateFromTime(now.In(zone))
+		}
 
 		entries, err := svc.repos.MaintEntry.GetScheduled(ctx, group.ID, today)
 		if err != nil {

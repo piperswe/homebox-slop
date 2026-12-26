@@ -32,6 +32,8 @@ type Tx struct {
 	EntityTemplate *EntityTemplateClient
 	// EntityType is the client for interacting with the EntityType builders.
 	EntityType *EntityTypeClient
+	// EquipmentRole is the client for interacting with the EquipmentRole builders.
+	EquipmentRole *EquipmentRoleClient
 	// Export is the client for interacting with the Export builders.
 	Export *ExportClient
 	// FederatedCredential is the client for interacting with the FederatedCredential builders.
@@ -42,10 +44,16 @@ type Tx struct {
 	GarageCommandReceipt *GarageCommandReceiptClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageProvider is the client for interacting with the GarageProvider builders.
+	GarageProvider *GarageProviderClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
 	GroupInvitationToken *GroupInvitationTokenClient
+	// HistoricalEvent is the client for interacting with the HistoricalEvent builders.
+	HistoricalEvent *HistoricalEventClient
+	// InvoiceAllocation is the client for interacting with the InvoiceAllocation builders.
+	InvoiceAllocation *InvoiceAllocationClient
 	// LabelTemplate is the client for interacting with the LabelTemplate builders.
 	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
@@ -60,6 +68,16 @@ type Tx struct {
 	PasskeyCredential *PasskeyCredentialClient
 	// PasswordResetTokens is the client for interacting with the PasswordResetTokens builders.
 	PasswordResetTokens *PasswordResetTokensClient
+	// ServiceEvidence is the client for interacting with the ServiceEvidence builders.
+	ServiceEvidence *ServiceEvidenceClient
+	// ServiceInvoice is the client for interacting with the ServiceInvoice builders.
+	ServiceInvoice *ServiceInvoiceClient
+	// ServiceLine is the client for interacting with the ServiceLine builders.
+	ServiceLine *ServiceLineClient
+	// ServiceOperationRevision is the client for interacting with the ServiceOperationRevision builders.
+	ServiceOperationRevision *ServiceOperationRevisionClient
+	// ServiceVisit is the client for interacting with the ServiceVisit builders.
+	ServiceVisit *ServiceVisitClient
 	// Tag is the client for interacting with the Tag builders.
 	Tag *TagClient
 	// TemplateField is the client for interacting with the TemplateField builders.
@@ -219,13 +237,17 @@ func (tx *Tx) init() {
 	tx.EntityField = NewEntityFieldClient(tx.config)
 	tx.EntityTemplate = NewEntityTemplateClient(tx.config)
 	tx.EntityType = NewEntityTypeClient(tx.config)
+	tx.EquipmentRole = NewEquipmentRoleClient(tx.config)
 	tx.Export = NewExportClient(tx.config)
 	tx.FederatedCredential = NewFederatedCredentialClient(tx.config)
 	tx.FederatedToken = NewFederatedTokenClient(tx.config)
 	tx.GarageCommandReceipt = NewGarageCommandReceiptClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
+	tx.GarageProvider = NewGarageProviderClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
+	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)
+	tx.InvoiceAllocation = NewInvoiceAllocationClient(tx.config)
 	tx.LabelTemplate = NewLabelTemplateClient(tx.config)
 	tx.MaintenanceEntry = NewMaintenanceEntryClient(tx.config)
 	tx.MeterSegment = NewMeterSegmentClient(tx.config)
@@ -233,6 +255,11 @@ func (tx *Tx) init() {
 	tx.PasskeyChallenge = NewPasskeyChallengeClient(tx.config)
 	tx.PasskeyCredential = NewPasskeyCredentialClient(tx.config)
 	tx.PasswordResetTokens = NewPasswordResetTokensClient(tx.config)
+	tx.ServiceEvidence = NewServiceEvidenceClient(tx.config)
+	tx.ServiceInvoice = NewServiceInvoiceClient(tx.config)
+	tx.ServiceLine = NewServiceLineClient(tx.config)
+	tx.ServiceOperationRevision = NewServiceOperationRevisionClient(tx.config)
+	tx.ServiceVisit = NewServiceVisitClient(tx.config)
 	tx.Tag = NewTagClient(tx.config)
 	tx.TemplateField = NewTemplateFieldClient(tx.config)
 	tx.UsageCorrectionLink = NewUsageCorrectionLinkClient(tx.config)

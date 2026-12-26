@@ -35,11 +35,25 @@ The REST meter routes are under `/api/v1/entities/{id}/meters`. Meter history an
 
 The equivalent MCP tools are `meters_list`, `meters_history`, `meters_save`, `meters_record_reading` and `meters_reading_corrections`. Use `vehicles_record_odometer` to record an observation on a tracked vehicle's primary distance meter. The write tools require inventory write access. Usage pages need a connection to the Homebox server to fetch or change readings. They work on a local network without third-party services. Usage data is neither stored in offline caches nor queued for later writes.
 
+## Record a service visit
+
+Use **Log service visit** in the vehicle overview or the item's Maintenance tab. Quick mode records an exact completed date and the known cost. Detailed mode adds a shop or DIY provider, invoice number, counter reading, evidence and ordered operations. Browse providers, component roles and custom operations from **Providers, roles and operations**. A role identifies a position on one item, such as a rear hub or a front brake. Select the role when you want the service to apply to that position.
+
+Operation details can include measurements with units, findings, follow-up and parts, labor or discounts. **Preview effects** validates the same inputs used to save and shows the unallocated amount. An inspection, top-up or adjustment records its own effect. The operation revision and recorded provider name stay attached to the visit when the catalog or directory changes. Use **Find previous answers** to review answers from another visit with the same operation revision and role.
+
+For a shared invoice, enter one paid total and one allocation per item. The allocations must sum to the exact total before any visit is saved. Maintenance totals count confirmed current-owner amounts in collection currency. An estimate, unknown amount or previous-owner expense can be recorded separately. A no-charge current-owner visit contributes zero to spending. A collection with priced service records retains its currency. An existing file can be linked as evidence without duplicating it. Homebox prevents deletion of a file or its owning item while another record still depends on the file.
+
+Use **Add historical evidence** for a service book, receipt or recollection with an incomplete date. Record the reported precision, source, confidence and payer. Leave unreported readings and costs empty. A reported reading is kept with the evidence, separately from the confirmed meter series. When you establish the exact date, reconcile the event to a visit. It appears once in the timeline and preserves its source and payer. Undo reconciliation to return the original lines to the historical event.
+
+Changes to the configured decimal places for a currency apply when you first price a record. Existing priced visits, historical records, and invoices retain their original precision for display and editing.
+
+The original Maintenance editor supports plain entries. Use **Add service details** to enrich a completed entry in place, or correct and confirm its completion date if it was missing or future-dated. Garage and Maintenance use the same dated entry. The selected collection's calendar controls status, including legacy entries. Former and archived items can preserve historical evidence. Connect to the server to view or change structured service records.
+
 ## Restore an archive
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 4 archives include meters, counter segments, confirmed readings and their correction links. Version 3 adds vehicle profiles, and versions 1–3 can still be restored without usage history. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 5 archives include service providers, positioned roles, custom operation revisions, visits, historical evidence, invoices and allocations. Version 4 adds usage history, and version 3 adds vehicle profiles. Homebox can restore versions 1–5. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.

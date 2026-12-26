@@ -279,7 +279,11 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	assert.Equal(t, coverage, afterCoverage)
 	afterMaintenance, err := f.repos.MaintEntry.GetMaintenanceByItemID(ctx, src.ID, drill.ID, repo.MaintenanceFilters{})
 	require.NoError(t, err)
-	assert.Equal(t, maintenance, afterMaintenance)
+	require.Len(t, afterMaintenance, len(maintenance))
+	for i := range maintenance {
+		assert.Equal(t, maintenance[i].MaintenanceEntry, afterMaintenance[i].MaintenanceEntry)
+		assert.Equal(t, "Europe/Paris", afterMaintenance[i].TimeZone)
+	}
 	setEnabled(true)
 
 	srcContext := Context{Context: ctx, GID: src.ID, UID: owner.ID}
@@ -513,67 +517,42 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	assert.Zero(t, copies)
 
-	m1, err := f.repos.Groups.GroupCreate(ctx, "Restore v3", owner.ID)
+	checkLegacyGarageRestores(t, f, ctx, owner.ID, drill.Name, date, raw, run)
+}
+
+func checkLegacyGarageRestores(t *testing.T, f garageFixture, ctx context.Context, ownerID uuid.UUID, drillName string, date types.Date,
+	raw []byte, run func(uuid.UUID, []byte, string) repo.ExportOut) {
+	t.Helper()
+
+	legacyUsage, err := f.repos.Groups.GroupCreate(ctx, "Restore v4", ownerID)
 	require.NoError(t, err)
-	v3 := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
-		for _, spec := range usageArchiveTables {
-			if name == spec.name+".json" {
-				return nil
-			}
-		}
-		if name != manifestFile {
-			return data
-		}
-		var mf Manifest
-		require.NoError(t, json.Unmarshal(data, &mf))
-		mf.SchemaVersion = 3
-		for _, spec := range usageArchiveTables {
-			delete(mf.Counts, spec.name)
-		}
-		revised, err := json.Marshal(mf)
-		require.NoError(t, err)
-		return revised
-	})
+	v4Job := run(legacyUsage.ID, garageArchiveForVersion(t, raw, 4), "EUR")
+	require.Equal(t, "completed", v4Job.Status, v4Job.Error)
+
+	m1, err := f.repos.Groups.GroupCreate(ctx, "Restore v3", ownerID)
+	require.NoError(t, err)
+	v3 := garageArchiveForVersion(t, raw, 3)
 	m1Job := run(m1.ID, v3, "EUR")
 	require.Equal(t, "completed", m1Job.Status, m1Job.Error)
-	m1Context := Context{Context: ctx, GID: m1.ID, UID: owner.ID}
+	m1Context := Context{Context: ctx, GID: m1.ID, UID: ownerID}
 	m1Page, err := f.svc.Garage.Vehicles(m1Context, repo.VehicleQuery{}, false, false)
 	require.NoError(t, err)
 	require.Len(t, m1Page.Vehicles, 2)
 
-	m0, err := f.repos.Groups.GroupCreate(ctx, "Restore v2", owner.ID)
+	m0, err := f.repos.Groups.GroupCreate(ctx, "Restore v2", ownerID)
 	require.NoError(t, err)
-	v2 := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
-		switch name {
-		case "vehicle_profiles.json", "usage_meters.json", "meter_segments.json", "usage_readings.json", "usage_correction_links.json":
-			return nil
-		case manifestFile:
-			var mf Manifest
-			require.NoError(t, json.Unmarshal(data, &mf))
-			mf.SchemaVersion = 2
-			delete(mf.Counts, "vehicle_profiles")
-			for _, spec := range usageArchiveTables {
-				delete(mf.Counts, spec.name)
-			}
-			data, err = json.Marshal(mf)
-			require.NoError(t, err)
-		}
-		return data
-	})
+	v2 := garageArchiveForVersion(t, raw, 2)
 	m0Job := run(m0.ID, v2, "EUR")
 	require.Equal(t, "completed", m0Job.Status, m0Job.Error)
-	m0Context := Context{Context: ctx, GID: m0.ID, UID: owner.ID}
+	m0Context := Context{Context: ctx, GID: m0.ID, UID: ownerID}
 	m0Page, err := f.svc.Garage.Vehicles(m0Context, repo.VehicleQuery{}, false, false)
 	require.NoError(t, err)
 	assert.Empty(t, m0Page.Vehicles)
 
-	legacy, err := f.repos.Groups.GroupCreate(ctx, "Legacy restore", owner.ID)
+	legacy, err := f.repos.Groups.GroupCreate(ctx, "Legacy restore", ownerID)
 	require.NoError(t, err)
-	v1 := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
-		switch name {
-		case "garage_corrections.json", "vehicle_profiles.json", "usage_meters.json", "meter_segments.json", "usage_readings.json", "usage_correction_links.json":
-			return nil
-		case "maintenance_entries.json":
+	v1 := rewriteGarageArchive(t, garageArchiveForVersion(t, raw, 1), func(name string, data []byte) []byte {
+		if name == "maintenance_entries.json" {
 			var rows []map[string]any
 			require.NoError(t, json.Unmarshal(data, &rows))
 			for _, row := range rows {
@@ -589,14 +568,6 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 			var err error
 			data, err = json.Marshal(rows)
 			require.NoError(t, err)
-
-		case manifestFile:
-			var mf Manifest
-			require.NoError(t, json.Unmarshal(data, &mf))
-			mf.SchemaVersion, mf.Garage, mf.SourceCurrency = 1, nil, ""
-			var err error
-			data, err = json.Marshal(mf)
-			require.NoError(t, err)
 		}
 		return data
 	})
@@ -604,10 +575,10 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	assert.Contains(t, failed.Error, "confirm destination currency USD")
 	success := run(legacy.ID, v1, "USD")
 	require.Equal(t, "completed", success.Status, success.Error)
-	g, err = f.repos.Groups.GroupByID(ctx, legacy.ID)
+	g, err := f.repos.Groups.GroupByID(ctx, legacy.ID)
 	require.NoError(t, err)
 	assert.Equal(t, repo.GarageSettings{TimeZone: "UTC", RemindersPaused: true}, g.Garage)
-	legacyDrill, err := f.client.Entity.Query().Where(entity.HasGroupWith(group.ID(legacy.ID)), entity.Name(drill.Name)).Only(ctx)
+	legacyDrill, err := f.client.Entity.Query().Where(entity.HasGroupWith(group.ID(legacy.ID)), entity.Name(drillName)).Only(ctx)
 	require.NoError(t, err)
 	legacyVisits, err := f.repos.MaintEntry.GetMaintenanceByItemID(ctx, legacy.ID, legacyDrill.ID, repo.MaintenanceFilters{})
 	require.NoError(t, err)
@@ -624,6 +595,34 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 			t.Fatalf("unexpected legacy maintenance entry %q", visit.Name)
 		}
 	}
+}
+
+func garageArchiveForVersion(t *testing.T, raw []byte, version int) []byte {
+	t.Helper()
+	return rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
+		for _, spec := range exportTables {
+			if spec.firstVersion > version && name == spec.name+".json" {
+				return nil
+			}
+		}
+		if name != manifestFile {
+			return data
+		}
+		var mf Manifest
+		require.NoError(t, json.Unmarshal(data, &mf))
+		mf.SchemaVersion = version
+		if version == 1 {
+			mf.Garage, mf.SourceCurrency = nil, ""
+		}
+		for _, spec := range exportTables {
+			if spec.firstVersion > version {
+				delete(mf.Counts, spec.name)
+			}
+		}
+		out, err := json.Marshal(mf)
+		require.NoError(t, err)
+		return out
+	})
 }
 
 func rewriteGarageArchive(t *testing.T, raw []byte, rewrite func(string, []byte) []byte) []byte {

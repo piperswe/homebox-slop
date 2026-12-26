@@ -125,3 +125,11 @@ func (cs *CurrencyRegistry) IsSupported(code string) bool {
 	defer cs.mu.RUnlock()
 	return lo.HasKey(cs.registry, upper)
 }
+
+// Decimals returns the number of minor-unit digits for a configured currency.
+func (cs *CurrencyRegistry) Decimals(code string) (int, bool) {
+	cs.mu.RLock()
+	defer cs.mu.RUnlock()
+	currency, found := cs.registry[strings.ToUpper(code)]
+	return currency.Decimals, found
+}

@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
 var (
@@ -239,7 +240,7 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 		if identifiers {
 			out.Profile.Identifiers = &VehicleIdentifiers{VIN: p.Vin, FrameNumber: p.FrameNumber, ItemSerial: item.SerialNumber}
 		}
-		out.Activity, out.PendingMaintenance, err = r.vehicleActivity(ctx, item, p)
+		out.Activity, out.PendingMaintenance, err = r.vehicleActivity(ctx, gid, item, p)
 	}
 	return out, err
 }
@@ -259,7 +260,7 @@ func profileData(p *ent.VehicleProfile, definitions garage.VehicleDefinitions) *
 	}
 }
 
-func (r *GarageRepository) vehicleActivity(ctx context.Context, item *ent.Entity, profile *ent.VehicleProfile) ([]VehicleActivity, int, error) {
+func (r *GarageRepository) vehicleActivity(ctx context.Context, gid uuid.UUID, item *ent.Entity, profile *ent.VehicleProfile) ([]VehicleActivity, int, error) {
 	const maxEvents = 30
 	activity := []VehicleActivity{{At: profile.CreatedAt, Kind: "enabled"}}
 	if !profile.UpdatedAt.Equal(profile.CreatedAt) {
@@ -271,8 +272,12 @@ func (r *GarageRepository) vehicleActivity(ctx context.Context, item *ent.Entity
 	if garage.HasInventoryDate(item.PurchaseDate) {
 		activity = append(activity, VehicleActivity{At: item.PurchaseDate, Kind: "purchased"})
 	}
-	completed, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(item.ID),
-		maintenanceentry.DateGTE(firstInventoryDate)).Order(ent.Desc(maintenanceentry.FieldDate, maintenanceentry.FieldID)).
+	day, err := usageLocalDay(ctx, r.db, gid, time.Now())
+	if err != nil {
+		return nil, 0, err
+	}
+	completion := completedMaintenance(types.DateFromString(day).Time())
+	completed, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(item.ID), completion).Order(ent.Desc(maintenanceentry.FieldDate, maintenanceentry.FieldID)).
 		Limit(maxEvents).Select(maintenanceentry.FieldDate, maintenanceentry.FieldName).All(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -292,7 +297,7 @@ func (r *GarageRepository) vehicleActivity(ctx context.Context, item *ent.Entity
 	slices.SortStableFunc(activity, func(a, b VehicleActivity) int { return b.At.Compare(a.At) })
 	pending, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(item.ID),
 		maintenanceentry.ScheduledDateGTE(firstInventoryDate),
-		maintenanceentry.Or(maintenanceentry.DateIsNil(), maintenanceentry.DateLT(firstInventoryDate))).Count(ctx)
+		scheduledMaintenance(types.DateFromString(day).Time())).Count(ctx)
 	return activity[:min(len(activity), maxEvents)], pending, err
 }
 

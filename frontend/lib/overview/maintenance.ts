@@ -2,13 +2,21 @@ import { dateOrEmpty } from "./dates";
 
 export type Urgency = "completed" | "overdue" | "upcoming" | "unscheduled";
 
-type Dated = { completedDate?: Date | string | null; scheduledDate?: Date | string | null };
+type Dated = {
+  completedDate?: Date | string | null;
+  scheduledDate?: Date | string | null;
+  effectiveStatus?: string;
+  today?: string;
+};
 
 export function maintenanceUrgency(entry: Dated, today: string): Urgency {
-  if (dateOrEmpty(entry.completedDate)) return "completed";
+  const cutoff = entry.today || today;
+  const completed = dateOrEmpty(entry.completedDate);
+  if (entry.today && entry.effectiveStatus ? entry.effectiveStatus === "completed" : completed && completed <= cutoff)
+    return "completed";
   const scheduled = dateOrEmpty(entry.scheduledDate);
   if (!scheduled) return "unscheduled";
-  return scheduled < today ? "overdue" : "upcoming";
+  return scheduled < cutoff ? "overdue" : "upcoming";
 }
 
 export function urgencyCounts(entries: Dated[], today: string): Record<Urgency, number> {

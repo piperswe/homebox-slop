@@ -15,7 +15,7 @@ import type {
   TreeItem,
 } from "../types/data-contracts";
 import type { AttachmentTypes } from "../types/non-generated";
-import type { MaintenanceFilters } from "./maintenance.ts";
+import { maintenanceQuery, type MaintenanceFilters } from "./maintenance.ts";
 import type { Requests } from "~~/lib/requests";
 
 export type ItemsQuery = {
@@ -110,9 +110,10 @@ export class FieldsAPI extends BaseAPI {
 }
 
 export class ItemMaintenanceAPI extends BaseAPI {
-  getLog(itemId: string, filters: MaintenanceFilters = {}) {
+  getLog(itemId: string, filters: MaintenanceFilters = {}, tenant?: string) {
     return this.http.get<MaintenanceEntryWithDetails[]>({
-      url: route(`/entities/${itemId}/maintenance`, { status: filters.status?.toString() }),
+      url: route(`/entities/${itemId}/maintenance`, maintenanceQuery(filters)),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
 
@@ -140,8 +141,11 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<EntityPath[]>({ url: route(`/entities/${id}/path`) });
   }
 
-  async getAll(q: ItemsQuery = {}) {
-    const payload = await this.http.get<EntityListResult>({ url: route("/entities", q) });
+  async getAll(q: ItemsQuery = {}, tenant?: string) {
+    const payload = await this.http.get<EntityListResult>({
+      url: route("/entities", q),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
+    });
     return payload;
   }
 
@@ -176,8 +180,11 @@ export class ItemsApi extends BaseAPI {
   }
 
   /** `get` that is never answered from the service worker's cache. */
-  getLive(id: string) {
-    return this.http.get<EntityOut>({ url: route(`/entities/${id}`, { live: 1 }) });
+  getLive(id: string, tenant?: string) {
+    return this.http.get<EntityOut>({
+      url: route(`/entities/${id}`, { live: 1 }),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
+    });
   }
 
   deletionPreview(id: string) {

@@ -9,7 +9,7 @@ test.each([
   [entry("", "2026-12-24"), "upcoming"],
   [entry("", "2027-01-01"), "upcoming"],
   [entry("2026-12-01", "2026-11-01"), "completed"],
-  [entry("2027-01-01", ""), "completed"],
+  [entry("2027-01-01", ""), "unscheduled"],
   [entry("0001-01-01", "2026-12-23"), "overdue"],
   [entry("", ""), "unscheduled"],
   [entry("", "0001-01-01"), "unscheduled"],
@@ -24,4 +24,22 @@ test("urgencyCounts tallies every class", () => {
     upcoming: 0,
     unscheduled: 0,
   });
+});
+
+test("uses server status and collection date instead of the browser day", () => {
+  expect(
+    maintenanceUrgency({ completedDate: "2026-12-25", effectiveStatus: "completed", today: "2026-12-25" }, today)
+  ).toBe("completed");
+  expect(
+    maintenanceUrgency(
+      { completedDate: today, scheduledDate: "2026-12-23", effectiveStatus: "scheduled", today: "2026-12-23" },
+      today
+    )
+  ).toBe("upcoming");
+});
+
+test("uses the browser date east of UTC when the collection calendar is disabled", () => {
+  const entry = { completedDate: "2026-12-26", scheduledDate: "2026-12-24", effectiveStatus: "scheduled", today: "" };
+  expect(maintenanceUrgency(entry, "2026-12-26")).toBe("completed");
+  expect(urgencyCounts([entry], "2026-12-26")).toEqual({ completed: 1, overdue: 0, upcoming: 0, unscheduled: 0 });
 });

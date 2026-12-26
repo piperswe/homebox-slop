@@ -1515,6 +1515,88 @@ definitions:
       key:
         type: string
     type: object
+  garage.OperationDefinition:
+    properties:
+      action:
+        type: string
+      category:
+        type: string
+      component:
+        type: string
+      effect:
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/garage.ServiceField'
+        type: array
+      key:
+        type: string
+      kinds:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      label:
+        type: string
+      positions:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+    type: object
+  garage.ServiceAnswer:
+    properties:
+      unit:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      value:
+        type: string
+    type: object
+  garage.ServiceCost:
+    properties:
+      costKind:
+        type: string
+      currency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      payer:
+        type: string
+      totalMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  garage.ServiceField:
+    properties:
+      choices:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      id:
+        type: string
+      label:
+        type: string
+      required:
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
+      type:
+        type: string
+      units:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+    type: object
   garage.TransitionKind:
     enum:
     - replacement
@@ -1951,9 +2033,15 @@ definitions:
     properties:
       attachments:
         type: integer
+      equipmentRoles:
+        type: integer
       garageCorrections:
         type: integer
+      historicalServices:
+        type: integer
       maintenanceEntries:
+        type: integer
+      serviceVisits:
         type: integer
       usageMeters:
         type: integer
@@ -2600,6 +2688,32 @@ definitions:
     required:
     - name
     type: object
+  repo.EquipmentRoleUpdate:
+    properties:
+      component:
+        type: string
+      expectedRevision:
+        type: integer
+      name:
+        type: string
+      position:
+        type: string
+      requestKey:
+        type: string
+      retired:
+        type: boolean
+    type: object
+  repo.EvidenceLink:
+    properties:
+      attachmentId:
+        type: string
+      itemId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        type: string
+    type: object
   repo.ExportOut:
     properties:
       artifactPath:
@@ -2775,6 +2889,128 @@ definitions:
         x-omitempty: true
       name:
         type: string
+    type: object
+  repo.HistoricalService:
+    properties:
+      confidence:
+        type: string
+      costKind:
+        type: string
+      currency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      currencyExponent:
+        type: integer
+      dateFrom:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dateTo:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      id:
+        type: string
+      itemId:
+        type: string
+      lines:
+        items:
+          $ref: '#/definitions/repo.ServiceLineView'
+        type: array
+      notes:
+        type: string
+      payer:
+        type: string
+      precision:
+        type: string
+      provenance:
+        type: string
+      providerId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      providerName:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      readingUnit:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      reconciledVisitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      reportedReading:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      title:
+        type: string
+      totalMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.HistoricalServiceInput:
+    properties:
+      confidence:
+        type: string
+      costKind:
+        type: string
+      currency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dateFrom:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dateTo:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      expectedRevision:
+        type: integer
+      lines:
+        items:
+          $ref: '#/definitions/repo.ServiceLineInput'
+        type: array
+      notes:
+        type: string
+      payer:
+        type: string
+      precision:
+        type: string
+      provenance:
+        type: string
+      providerId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      readingUnit:
+        type: string
+      reportedReading:
+        type: string
+      requestKey:
+        type: string
+      title:
+        type: string
+      totalMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.ItemAttachment:
     properties:
@@ -3032,8 +3268,16 @@ definitions:
       cost:
         example: "0"
         type: string
+      countsAsSpend:
+        type: boolean
+      currencyExponent:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
       description:
         type: string
+      effectiveStatus:
+        $ref: '#/definitions/repo.MaintenanceFilterStatus'
       id:
         type: string
       itemID:
@@ -3042,7 +3286,28 @@ definitions:
         type: string
       name:
         type: string
+      providerId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      providerName:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       scheduledDate:
+        type: string
+      serviceCost:
+        allOf:
+        - $ref: '#/definitions/garage.ServiceCost'
+        x-nullable: true
+        x-omitempty: true
+      serviceVisitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      timeZone:
+        type: string
+      today:
         type: string
     type: object
   repo.MaintenanceFilterStatus:
@@ -3177,6 +3442,17 @@ definitions:
     required:
     - name
     type: object
+  repo.OperationUpdate:
+    properties:
+      definition:
+        $ref: '#/definitions/garage.OperationDefinition'
+      expectedRevision:
+        type: integer
+      requestKey:
+        type: string
+      retired:
+        type: boolean
+    type: object
   repo.PaginationResult-repo_EntitySummary:
     properties:
       items:
@@ -3211,6 +3487,25 @@ definitions:
         type: string
       userId:
         type: string
+    type: object
+  repo.ProviderUpdate:
+    properties:
+      contact:
+        type: string
+      diy:
+        type: boolean
+      expectedRevision:
+        type: integer
+      location:
+        type: string
+      name:
+        type: string
+      notes:
+        type: string
+      requestKey:
+        type: string
+      retired:
+        type: boolean
     type: object
   repo.PublicContact:
     properties:
@@ -3310,6 +3605,434 @@ definitions:
         x-omitempty: true
       unit:
         type: string
+    type: object
+  repo.ReconcileServiceInput:
+    properties:
+      date:
+        type: string
+      expectedRevision:
+        type: integer
+      reading:
+        allOf:
+        - $ref: '#/definitions/repo.VisitReading'
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+    type: object
+  repo.ServiceAnswerSuggestion:
+    properties:
+      answers:
+        additionalProperties:
+          $ref: '#/definitions/garage.ServiceAnswer'
+        type: object
+      date:
+        type: string
+    type: object
+  repo.ServiceCommand:
+    properties:
+      expectedRevision:
+        type: integer
+      requestKey:
+        type: string
+    type: object
+  repo.ServiceHistoryPage:
+    properties:
+      canWrite:
+        type: boolean
+      currency:
+        type: string
+      currencyExponent:
+        type: integer
+      groupId:
+        type: string
+      historical:
+        items:
+          $ref: '#/definitions/repo.HistoricalService'
+        type: array
+      itemId:
+        type: string
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
+      nextHistorical:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      nextVisit:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      timeZone:
+        type: string
+      today:
+        type: string
+      visits:
+        items:
+          $ref: '#/definitions/repo.ServiceVisit'
+        type: array
+    type: object
+  repo.ServiceInvoiceInput:
+    properties:
+      currency:
+        type: string
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      expectedRevision:
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/repo.ServiceInvoiceItem'
+        type: array
+      number:
+        type: string
+      providerId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      totalMinor:
+        type: integer
+    type: object
+  repo.ServiceInvoiceItem:
+    properties:
+      itemId:
+        type: string
+      visit:
+        $ref: '#/definitions/repo.ServiceVisitInput'
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ServiceInvoiceView:
+    properties:
+      currency:
+        type: string
+      currencyExponent:
+        type: integer
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      id:
+        type: string
+      number:
+        type: string
+      providerId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      providerName:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      totalMinor:
+        type: integer
+      visits:
+        items:
+          $ref: '#/definitions/repo.ServiceVisit'
+        type: array
+    type: object
+  repo.ServiceLineInput:
+    properties:
+      amountMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      answers:
+        additionalProperties:
+          $ref: '#/definitions/garage.ServiceAnswer'
+        type: object
+      discountMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      followUp:
+        type: boolean
+      laborMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      lineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      notes:
+        type: string
+      operationKey:
+        type: string
+      operationRevision:
+        type: integer
+      partsMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ServiceLineView:
+    properties:
+      amountMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      answers:
+        additionalProperties:
+          $ref: '#/definitions/garage.ServiceAnswer'
+        type: object
+      definition:
+        $ref: '#/definitions/garage.OperationDefinition'
+      discountMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      followUp:
+        type: boolean
+      id:
+        type: string
+      laborMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      lineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      notes:
+        type: string
+      operationKey:
+        type: string
+      operationRevision:
+        type: integer
+      order:
+        type: integer
+      partsMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ServiceOperation:
+    properties:
+      action:
+        type: string
+      category:
+        type: string
+      component:
+        type: string
+      custom:
+        type: boolean
+      effect:
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/garage.ServiceField'
+        type: array
+      key:
+        type: string
+      kinds:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      label:
+        type: string
+      positions:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      retired:
+        type: boolean
+      revision:
+        type: integer
+      suggested:
+        type: boolean
+    type: object
+  repo.ServiceProvider:
+    properties:
+      contact:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      diy:
+        type: boolean
+      id:
+        type: string
+      location:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      notes:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      retired:
+        type: boolean
+      revision:
+        type: integer
+    type: object
+  repo.ServiceReadingView:
+    properties:
+      dimension:
+        type: string
+      id:
+        type: string
+      meterId:
+        type: string
+      unit:
+        type: string
+      value:
+        type: string
+    type: object
+  repo.ServiceRole:
+    properties:
+      component:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      position:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      retired:
+        type: boolean
+      revision:
+        type: integer
+    type: object
+  repo.ServiceVisit:
+    properties:
+      costKind:
+        type: string
+      currency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      currencyExponent:
+        type: integer
+      date:
+        type: string
+      entryId:
+        type: string
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      id:
+        type: string
+      invoiceId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      invoiceNumber:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      itemId:
+        type: string
+      lines:
+        items:
+          $ref: '#/definitions/repo.ServiceLineView'
+        type: array
+      notes:
+        type: string
+      payer:
+        type: string
+      providerId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      providerName:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      reading:
+        allOf:
+        - $ref: '#/definitions/repo.ServiceReadingView'
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      sourceHistoryId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      title:
+        type: string
+      totalMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      unallocatedMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ServiceVisitInput:
+    properties:
+      confirmLegacyDate:
+        type: boolean
+      costKind:
+        type: string
+      currency:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      date:
+        type: string
+      evidence:
+        items:
+          $ref: '#/definitions/repo.EvidenceLink'
+        type: array
+      expectedRevision:
+        type: integer
+      invoiceNumber:
+        type: string
+      legacyEntryId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      lines:
+        items:
+          $ref: '#/definitions/repo.ServiceLineInput'
+        type: array
+      notes:
+        type: string
+      payer:
+        type: string
+      providerId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      reading:
+        allOf:
+        - $ref: '#/definitions/repo.VisitReading'
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      title:
+        type: string
+      totalMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.TagCreate:
     properties:
@@ -3888,6 +4611,24 @@ definitions:
     required:
     - kind
     - requestKey
+    type: object
+  repo.VisitReading:
+    properties:
+      confirmSameDay:
+        type: boolean
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      observation:
+        allOf:
+        - $ref: '#/definitions/garage.UsageObservation'
+        x-nullable: true
+        x-omitempty: true
+      readingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
     type: object
   search.IndexCounts:
     properties:
@@ -4956,6 +5697,267 @@ paths:
       summary: Duplicate Entity
       tags:
       - Entities
+  /v1/entities/{id}/equipment-roles:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.ServiceRole'
+            type: array
+      security:
+      - Bearer: []
+      summary: Equipment Roles
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.EquipmentRoleUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ServiceRole'
+      security:
+      - Bearer: []
+      summary: Create Equipment Role
+      tags:
+      - Garage
+  /v1/entities/{id}/equipment-roles/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.EquipmentRoleUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceRole'
+      security:
+      - Bearer: []
+      summary: Update Equipment Role
+      tags:
+      - Garage
+  /v1/entities/{id}/historical-services:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.HistoricalServiceInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.HistoricalService'
+      security:
+      - Bearer: []
+      summary: Create Historical Service
+      tags:
+      - Garage
+  /v1/entities/{id}/historical-services/{recordId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: expectedRevision
+        type: integer
+      - in: query
+        name: requestKey
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Delete Historical Service
+      tags:
+      - Garage
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.HistoricalService'
+      security:
+      - Bearer: []
+      summary: Historical Service
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.HistoricalServiceInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.HistoricalService'
+      security:
+      - Bearer: []
+      summary: Update Historical Service
+      tags:
+      - Garage
+  /v1/entities/{id}/historical-services/{recordId}/reconcile:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ReconcileServiceInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ServiceVisit'
+      security:
+      - Bearer: []
+      summary: Reconcile Historical Service
+      tags:
+      - Garage
+  /v1/entities/{id}/historical-services/{recordId}/undo-reconciliation:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceCommand'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.HistoricalService'
+      security:
+      - Bearer: []
+      summary: Undo Service Reconciliation
+      tags:
+      - Garage
   /v1/entities/{id}/maintenance:
     get:
       parameters:
@@ -4964,6 +5966,44 @@ paths:
         name: id
         required: true
         type: string
+      - in: query
+        name: dateFrom
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: dateTo
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - description: |-
+          LocalDate lets browser clients filter date-only entries on their own day
+          when the collection calendar is disabled.
+        in: query
+        name: localDate
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: mileageMax
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: mileageMin
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: operation
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: providerId
+        type: string
+        x-nullable: true
+        x-omitempty: true
       - enum:
         - scheduled
         - completed
@@ -5337,6 +6377,95 @@ paths:
       summary: Get the full path of an entity
       tags:
       - Entities
+  /v1/entities/{id}/service-history:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Visit cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Historical cursor
+        in: query
+        name: historicalCursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceHistoryPage'
+      security:
+      - Bearer: []
+      summary: Item Service History
+      tags:
+      - Garage
+  /v1/entities/{id}/service-operations:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.ServiceOperation'
+            type: array
+      security:
+      - Bearer: []
+      summary: Item Service Catalog
+      tags:
+      - Garage
+  /v1/entities/{id}/service-operations/answers:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Operation key
+        in: query
+        name: operation
+        required: true
+        type: string
+      - description: Operation revision
+        in: query
+        name: revision
+        required: true
+        type: integer
+      - description: Equipment role ID
+        in: query
+        name: roleId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceAnswerSuggestion'
+      security:
+      - Bearer: []
+      summary: Suggest prior answers for the same operation revision and component
+        role
+      tags:
+      - Garage
   /v1/entities/{id}/vehicle:
     get:
       parameters:
@@ -5414,6 +6543,180 @@ paths:
       security:
       - Bearer: []
       summary: Review identifier conflicts before saving a vehicle profile
+      tags:
+      - Garage
+  /v1/entities/{id}/visits:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceVisitInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ServiceVisit'
+      security:
+      - Bearer: []
+      summary: Create Service Visit
+      tags:
+      - Garage
+  /v1/entities/{id}/visits/{recordId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: expectedRevision
+        type: integer
+      - in: query
+        name: requestKey
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Delete Service Visit
+      tags:
+      - Garage
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceVisit'
+      security:
+      - Bearer: []
+      summary: Service Visit
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceVisitInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceVisit'
+      security:
+      - Bearer: []
+      summary: Update Service Visit
+      tags:
+      - Garage
+  /v1/entities/{id}/visits/{recordId}/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceVisitInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceVisit'
+      security:
+      - Bearer: []
+      summary: Preview Service Visit Edit
+      tags:
+      - Garage
+  /v1/entities/{id}/visits/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceVisitInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceVisit'
+      security:
+      - Bearer: []
+      summary: Preview Service Visit
       tags:
       - Garage
   /v1/entities/export:
@@ -5649,6 +6952,230 @@ paths:
       security:
       - Bearer: []
       summary: List supported vehicle kinds and capabilities
+      tags:
+      - Garage
+  /v1/garage/operations:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.ServiceOperation'
+            type: array
+      security:
+      - Bearer: []
+      summary: Service Catalog
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.OperationUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceOperation'
+      security:
+      - Bearer: []
+      summary: Save Service Operation
+      tags:
+      - Garage
+  /v1/garage/providers:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.ServiceProvider'
+            type: array
+      security:
+      - Bearer: []
+      summary: Service Providers
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ProviderUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ServiceProvider'
+      security:
+      - Bearer: []
+      summary: Create Service Provider
+      tags:
+      - Garage
+  /v1/garage/providers/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ProviderUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceProvider'
+      security:
+      - Bearer: []
+      summary: Update Service Provider
+      tags:
+      - Garage
+  /v1/garage/service-history:
+    get:
+      parameters:
+      - description: Visit cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Historical cursor
+        in: query
+        name: historicalCursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceHistoryPage'
+      security:
+      - Bearer: []
+      summary: All Service History
+      tags:
+      - Garage
+  /v1/garage/service-invoices:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceInvoiceInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ServiceInvoiceView'
+      security:
+      - Bearer: []
+      summary: Create Service Invoice
+      tags:
+      - Garage
+  /v1/garage/service-invoices/{recordId}:
+    delete:
+      parameters:
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: expectedRevision
+        type: integer
+      - in: query
+        name: requestKey
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Delete Service Invoice
+      tags:
+      - Garage
+    get:
+      parameters:
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceInvoiceView'
+      security:
+      - Bearer: []
+      summary: Service Invoice
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ServiceInvoiceInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceInvoiceView'
+      security:
+      - Bearer: []
+      summary: Update Service Invoice
       tags:
       - Garage
   /v1/group/exports:
@@ -6442,6 +7969,44 @@ paths:
   /v1/maintenance:
     get:
       parameters:
+      - in: query
+        name: dateFrom
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: dateTo
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - description: |-
+          LocalDate lets browser clients filter date-only entries on their own day
+          when the collection calendar is disabled.
+        in: query
+        name: localDate
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: mileageMax
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: mileageMin
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: operation
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: providerId
+        type: string
+        x-nullable: true
+        x-omitempty: true
       - enum:
         - scheduled
         - completed

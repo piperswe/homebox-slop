@@ -10,6 +10,8 @@
   import MdiPlus from "~icons/mdi/plus";
   import MdiWrenchClock from "~icons/mdi/wrench-clock";
   import MdiContentDuplicate from "~icons/mdi/content-duplicate";
+  import ServicePanel from "~/components/Garage/ServicePanel.vue";
+  import type { MaintenanceFilters } from "~/lib/api/classes/maintenance";
   import MaintenanceEditModal from "~~/components/Maintenance/EditModal.vue";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import { Badge } from "@/components/ui/badge";
@@ -23,6 +25,7 @@
   import { toast } from "@/components/ui/sonner";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { toDateOnlyString } from "~/lib/datelib/dateOnly";
+  import { formattedServiceAmount } from "~/lib/garage-service";
   import { maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
   import { DialogID } from "../ui/dialog-provider/utils";
 
@@ -40,95 +43,88 @@
     },
   });
 
-  const {
-    data: maintenanceDataList,
-    pending: listPending,
-    refresh: refreshList,
-  } = useAsyncData(
-    // the collection-wide and per-item lists must not share data
-    `maintenance-list-${props.currentItemId ?? "all"}`,
-    async () => {
-      const { data, error } =
-        props.currentItemId !== undefined
-          ? await api.items.maintenance.getLog(props.currentItemId, { status: maintenanceFilterStatus.value })
-          : await api.maintenance.getAll({ status: maintenanceFilterStatus.value });
-      return error ? [] : data;
-    },
-    {
-      watch: [maintenanceFilterStatus],
-    }
-  );
-
-  // The urgency counts cover every entry, whichever filter the list shows.
-  const {
-    data: allEntries,
-    pending: summaryPending,
-    refresh: refreshSummary,
-  } = useAsyncData(`maintenance-summary-${props.currentItemId ?? "all"}`, async () => {
-    const filters = { status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth };
-    const { data, error } =
-      props.currentItemId !== undefined
-        ? await api.items.maintenance.getLog(props.currentItemId, filters)
-        : await api.maintenance.getAll(filters);
-    return error ? null : data;
+  const { tenant, session, readOnly } = useGarageContext();
+  const garageNavigation = useGarageNavigation();
+  const servicePanel = ref<InstanceType<typeof ServicePanel>>();
+  const draftFilters = reactive({
+    operation: "",
+    providerId: "",
+    dateFrom: "",
+    dateTo: "",
+    mileageMin: "",
+    mileageMax: "",
   });
-
+  const applied = ref<MaintenanceFilters>({});
+  const maintenanceDataList = ref<MaintenanceEntryWithDetails[]>([]);
+  const allEntries = ref<MaintenanceEntryWithDetails[]>([]);
+  const loadError = ref(false);
   const { today, refresh: refreshToday } = useToday();
+  let refreshId = 0;
 
-  function refresh() {
+  async function refresh() {
     refreshToday();
-    refreshList();
-    refreshSummary();
+    const token = ++refreshId;
+    const groupId = tenant.value;
+    const user = session.value;
+    const item = props.currentItemId;
+    if (!groupId || !user || readOnly.value) return;
+    const get = (filters: MaintenanceFilters) => {
+      const query = { ...filters, localDate: today.value };
+      return item ? api.items.maintenance.getLog(item, query, groupId) : api.maintenance.getAll(query, groupId);
+    };
+    const [list, summary] = await Promise.all([
+      get({ ...applied.value, status: maintenanceFilterStatus.value }),
+      get({ status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth }),
+    ]);
+    if (
+      token !== refreshId ||
+      groupId !== tenant.value ||
+      user !== session.value ||
+      item !== props.currentItemId ||
+      readOnly.value
+    )
+      return;
+    loadError.value = list.error || summary.error;
+    maintenanceDataList.value = list.error ? [] : list.data;
+    allEntries.value = summary.error ? [] : summary.data;
   }
+
+  watch(
+    [tenant, session, readOnly, () => props.currentItemId],
+    () => {
+      maintenanceDataList.value = [];
+      allEntries.value = [];
+      applied.value = {};
+      Object.assign(draftFilters, {
+        operation: "",
+        providerId: "",
+        dateFrom: "",
+        dateTo: "",
+        mileageMin: "",
+        mileageMax: "",
+      });
+      loadError.value = false;
+      void refresh();
+    },
+    { immediate: true, flush: "sync" }
+  );
+  watch([maintenanceFilterStatus, applied], () => void refresh());
   onPageVisible(refresh);
+  onPageRefresh(refresh);
 
   const urgencyCards = computed(() => {
-    if (!allEntries.value) return [];
     const counts = urgencyCounts(allEntries.value, today.value);
     return (["overdue", "upcoming", "completed"] as const).map(id => ({ id, count: counts[id] }));
   });
 
-  const filterKey = () => `${props.currentItemId} ${maintenanceFilterStatus.value}`;
-  onDataRefresh(
-    maintenanceDataList,
-    listPending,
-    async () =>
-      unwrap(
-        props.currentItemId !== undefined
-          ? await api.items.maintenance.getLog(props.currentItemId, { status: maintenanceFilterStatus.value })
-          : await api.maintenance.getAll({ status: maintenanceFilterStatus.value })
-      ),
-    filterKey
-  );
-  // the urgency counts, and the day they are counted from
-  onDataRefresh(
-    allEntries,
-    summaryPending,
-    async () => {
-      const filters = { status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth };
-      return unwrap(
-        props.currentItemId !== undefined
-          ? await api.items.maintenance.getLog(props.currentItemId, filters)
-          : await api.maintenance.getAll(filters)
-      );
-    },
-    () => props.currentItemId
-  );
-  onPageRefresh(async () => refreshToday());
-
+  const isCompleted = (entry: MaintenanceEntryWithDetails) => maintenanceUrgency(entry, today.value) === "completed";
   const isOverdue = (entry: MaintenanceEntry) => maintenanceUrgency(entry, today.value) === "overdue";
 
   const stats = computed(() => {
-    console.log(maintenanceDataList);
-    if (!maintenanceDataList.value) return [];
-
-    const count = maintenanceDataList.value ? maintenanceDataList.value.length || 0 : 0;
-    let total = 0;
-    maintenanceDataList.value.forEach(item => {
-      total += parseFloat(item.cost);
-    });
-
-    const average = count > 0 ? total / count : 0;
+    const count = maintenanceDataList.value.length;
+    const included = maintenanceDataList.value.filter(row => row.countsAsSpend);
+    const total = included.reduce((sum, row) => sum + parseFloat(row.cost), 0);
+    const average = included.length > 0 ? total / included.length : 0;
 
     return [
       {
@@ -167,12 +163,12 @@
     refresh();
   }
 
-  async function completeEntry(maintenanceEntry: MaintenanceEntry) {
+  async function completeEntry(maintenanceEntry: MaintenanceEntryWithDetails) {
     const { error } = await api.maintenance.update(maintenanceEntry.id, {
       name: maintenanceEntry.name,
       // Local YYYY-MM-DD — using a Date object would JSON-stringify to UTC and
       // shift the day for users east of UTC.
-      completedDate: toDateOnlyString(new Date()),
+      completedDate: maintenanceEntry.today || toDateOnlyString(new Date()),
       scheduledDate: (maintenanceEntry.scheduledDate as string) ?? "",
       description: maintenanceEntry.description,
       cost: maintenanceEntry.cost,
@@ -256,8 +252,42 @@
       </Button>
     </div>
   </section>
+  <ServicePanel
+    v-if="garageNavigation.enabled.value || maintenanceDataList.some(row => row.serviceVisitId)"
+    ref="servicePanel"
+    maintenance
+    :item-id="props.currentItemId"
+    :show-history="maintenanceFilterStatus !== MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
+    @changed="refresh"
+  />
   <section>
-    <!-- begin -->
+    <p v-if="readOnly" class="text-sm text-muted-foreground">{{ t("service_log.offline") }}</p>
+    <p v-else-if="loadError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
+    <details v-if="garageNavigation.enabled.value && !readOnly" class="mb-4 rounded border p-3">
+      <summary>{{ t("service_log.filters") }}</summary>
+      <form class="mt-3 grid gap-2 sm:grid-cols-3" @submit.prevent="applied = { ...draftFilters }">
+        <label
+          v-for="[field, label] in Object.entries({
+            operation: 'operation_filter',
+            providerId: 'provider_filter',
+            dateFrom: 'from',
+            dateTo: 'to',
+            mileageMin: 'min_miles',
+            mileageMax: 'max_miles',
+          })"
+          :key="field"
+          class="grid gap-1"
+        >
+          {{ t(`service_log.${label}`)
+          }}<input
+            v-model="draftFilters[field as keyof typeof draftFilters]"
+            :type="field.startsWith('date') ? 'date' : 'text'"
+            class="min-w-0 rounded border bg-background p-2"
+          />
+        </label>
+        <Button type="submit" size="sm">{{ t("service_log.apply_filters") }}</Button>
+      </form>
+    </details>
     <MaintenanceEditModal ref="maintenanceEditModal" @changed="refresh" />
     <div class="container space-y-6">
       <BaseCard v-for="e in maintenanceDataList" :key="e.id" :class="{ 'border-destructive': isOverdue(e) }">
@@ -274,7 +304,7 @@
           <template #description>
             <div class="flex flex-wrap gap-2">
               <Badge v-if="isOverdue(e)" variant="destructive">{{ $t("maintenance.urgency.overdue") }}</Badge>
-              <Badge v-if="validDate(e.completedDate)" variant="outline">
+              <Badge v-if="isCompleted(e)" variant="outline">
                 <MdiCheck class="mr-2" />
                 <DateTime :date="e.completedDate" format="human" datetime-type="date" />
               </Badge>
@@ -282,11 +312,34 @@
                 <MdiCalendar class="mr-2" />
                 <DateTime :date="e.scheduledDate" format="human" datetime-type="date" />
               </Badge>
-              <TooltipProvider :delay-duration="0">
+              <Badge v-if="e.providerName" variant="outline">{{ e.providerName }}</Badge>
+              <Badge v-if="e.serviceCost && !e.countsAsSpend" variant="outline">
+                {{ t(`service_log.payers.${e.serviceCost.payer}`) }} ·
+                {{ t(`service_log.costs.${e.serviceCost.costKind}`) }}
+                <span v-if="e.serviceCost.totalMinor != null">
+                  &nbsp;{{
+                    formattedServiceAmount(
+                      e.serviceCost.totalMinor,
+                      e.currencyExponent ?? 0,
+                      e.serviceCost.currency || "USD",
+                      getLocaleCode()
+                    )
+                  }}
+                </span>
+              </Badge>
+              <TooltipProvider v-if="e.countsAsSpend" :delay-duration="0">
                 <Tooltip>
                   <TooltipTrigger>
                     <Badge>
-                      <Currency :amount="e.cost" />
+                      <span v-if="e.serviceCost?.totalMinor != null && e.serviceCost.currency">{{
+                        formattedServiceAmount(
+                          e.serviceCost.totalMinor,
+                          e.currencyExponent ?? 0,
+                          e.serviceCost.currency,
+                          getLocaleCode()
+                        )
+                      }}</span>
+                      <Currency v-else :amount="e.cost" />
                     </Badge>
                   </TooltipTrigger>
                   <TooltipContent> {{ $t("maintenance.modal.cost") }} </TooltipContent>
@@ -299,58 +352,72 @@
           <Markdown :source="e.description" />
         </div>
         <ButtonGroup class="flex flex-wrap justify-end p-4">
-          <Button
-            size="sm"
-            @click="
-              openDialog(DialogID.EditMaintenance, {
-                params: { type: 'update', maintenanceEntry: e },
-                onClose: result => {
-                  if (result) {
-                    refresh();
-                  }
-                },
-              })
-            "
-          >
-            <MdiEdit />
-            {{ $t("maintenance.list.edit") }}
-          </Button>
-          <Button
-            v-if="!validDate(e.completedDate)"
-            v-write-guard
-            size="sm"
-            variant="outline"
-            @click="completeEntry(e)"
-          >
-            <MdiCheck />
-            {{ $t("maintenance.list.complete") }}
-          </Button>
-          <Button
-            v-write-guard
-            size="sm"
-            variant="outline"
-            @click="
-              openDialog(DialogID.EditMaintenance, {
-                params: {
-                  type: 'duplicate',
-                  maintenanceEntry: e,
-                  itemId: props.currentItemId ?? (e as MaintenanceEntryWithDetails).itemID,
-                },
-                onClose: result => {
-                  if (result) {
-                    refresh();
-                  }
-                },
-              })
-            "
-          >
-            <MdiContentDuplicate />
-            {{ $t("maintenance.list.duplicate") }}
-          </Button>
-          <Button v-write-guard size="sm" variant="destructive" @click="deleteEntry(e.id)">
-            <MdiDelete />
-            {{ $t("maintenance.list.delete") }}
-          </Button>
+          <template v-if="e.serviceVisitId">
+            <Button v-if="props.currentItemId" size="sm" @click="servicePanel?.openVisit(e.serviceVisitId)">{{
+              t("service_log.details")
+            }}</Button>
+            <Button v-else as-child size="sm">
+              <NuxtLink :to="{ path: `/item/${e.itemID}/maintenance`, query: { visit: e.serviceVisitId } }">{{
+                t("service_log.details")
+              }}</NuxtLink>
+            </Button>
+          </template>
+          <template v-else>
+            <Button
+              v-if="garageNavigation.enabled.value && props.currentItemId"
+              v-write-guard
+              size="sm"
+              variant="outline"
+              @click="servicePanel?.enrich(e)"
+              >{{ t("service_log.enrich") }}</Button
+            >
+            <Button
+              size="sm"
+              @click="
+                openDialog(DialogID.EditMaintenance, {
+                  params: { type: 'update', maintenanceEntry: e },
+                  onClose: result => {
+                    if (result) {
+                      refresh();
+                    }
+                  },
+                })
+              "
+            >
+              <MdiEdit />
+              {{ $t("maintenance.list.edit") }}
+            </Button>
+            <Button v-if="!isCompleted(e)" v-write-guard size="sm" variant="outline" @click="completeEntry(e)">
+              <MdiCheck />
+              {{ $t("maintenance.list.complete") }}
+            </Button>
+            <Button
+              v-write-guard
+              size="sm"
+              variant="outline"
+              @click="
+                openDialog(DialogID.EditMaintenance, {
+                  params: {
+                    type: 'duplicate',
+                    maintenanceEntry: e,
+                    itemId: props.currentItemId ?? (e as MaintenanceEntryWithDetails).itemID,
+                  },
+                  onClose: result => {
+                    if (result) {
+                      refresh();
+                    }
+                  },
+                })
+              "
+            >
+              <MdiContentDuplicate />
+              {{ $t("maintenance.list.duplicate") }}
+            </Button>
+            <Button v-write-guard size="sm" variant="destructive" @click="deleteEntry(e.id)">
+              <MdiDelete />
+              {{ $t("maintenance.list.delete") }}
+            </Button>
+          </template>
         </ButtonGroup>
       </BaseCard>
       <div v-if="props.currentItemId" class="hidden first:block">

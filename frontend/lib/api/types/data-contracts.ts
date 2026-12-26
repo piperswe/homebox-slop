@@ -1041,6 +1041,40 @@ export interface GarageMeterUnit {
   key: string;
 }
 
+export interface GarageOperationDefinition {
+  action: string;
+  category: string;
+  component: string;
+  effect: string;
+  fields: GarageServiceField[];
+  key: string;
+  kinds?: string[] | null;
+  label: string;
+  positions?: string[] | null;
+  revision: number;
+}
+
+export interface GarageServiceAnswer {
+  unit?: string | null;
+  value: string;
+}
+
+export interface GarageServiceCost {
+  costKind: string;
+  currency?: string | null;
+  payer: string;
+  totalMinor?: number | null;
+}
+
+export interface GarageServiceField {
+  choices?: string[] | null;
+  id: string;
+  label: string;
+  required?: boolean | null;
+  type: string;
+  units?: string[] | null;
+}
+
 export interface GarageUsageForecast {
   annualUse: string;
   asOf: string;
@@ -1279,8 +1313,11 @@ export interface EntityCreate {
 
 export interface EntityDeletionPreview {
   attachments: number;
+  equipmentRoles: number;
   garageCorrections: number;
+  historicalServices: number;
   maintenanceEntries: number;
+  serviceVisits: number;
   usageMeters: number;
   usageReadings: number;
   vehicleProfiles: number;
@@ -1609,6 +1646,21 @@ export interface EntityUpdate {
   warrantyExpires: Date | string;
 }
 
+export interface EquipmentRoleUpdate {
+  component: string;
+  expectedRevision: number;
+  name: string;
+  position: string;
+  requestKey: string;
+  retired: boolean;
+}
+
+export interface EvidenceLink {
+  attachmentId: string;
+  itemId?: string | null;
+  kind: string;
+}
+
 export interface ExportOut {
   artifactPath: string;
   createdAt: Date | string;
@@ -1718,6 +1770,52 @@ export interface GroupUpdate {
   currency: string;
   garage?: GarageSettingsUpdate | null;
   name: string;
+}
+
+export interface HistoricalService {
+  confidence: string;
+  costKind: string;
+  currency?: string | null;
+  currencyExponent: number;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  evidence: EvidenceLink[];
+  id: string;
+  itemId: string;
+  lines: ServiceLineView[];
+  notes: string;
+  payer: string;
+  precision: string;
+  provenance: string;
+  providerId?: string | null;
+  providerName?: string | null;
+  readingUnit?: string | null;
+  reconciledVisitId?: string | null;
+  reportedReading?: string | null;
+  revision: number;
+  title: string;
+  totalMinor?: number | null;
+}
+
+export interface HistoricalServiceInput {
+  confidence: string;
+  costKind: string;
+  currency?: string | null;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  evidence: EvidenceLink[];
+  expectedRevision: number;
+  lines: ServiceLineInput[];
+  notes: string;
+  payer: string;
+  precision: string;
+  provenance: string;
+  providerId?: string | null;
+  readingUnit: string;
+  reportedReading: string;
+  requestKey: string;
+  title: string;
+  totalMinor?: number | null;
 }
 
 export interface ItemAttachment {
@@ -1876,12 +1974,21 @@ export interface MaintenanceEntryWithDetails {
   completedDate: Date | string;
   /** @example "0" */
   cost: string;
+  countsAsSpend: boolean;
+  currencyExponent?: number | null;
   description: string;
+  effectiveStatus: MaintenanceFilterStatus;
   id: string;
   itemID: string;
   itemName: string;
   name: string;
+  providerId?: string | null;
+  providerName?: string | null;
   scheduledDate: Date | string;
+  serviceCost?: GarageServiceCost | null;
+  serviceVisitId?: string | null;
+  timeZone: string;
+  today: string;
 }
 
 export interface MeterList {
@@ -1952,6 +2059,13 @@ export interface NotifierUpdate {
   url?: string | null;
 }
 
+export interface OperationUpdate {
+  definition: GarageOperationDefinition;
+  expectedRevision: number;
+  requestKey: string;
+  retired: boolean;
+}
+
 export interface PaginationResultEntitySummary {
   items: EntitySummary[];
   page: number;
@@ -1969,6 +2083,17 @@ export interface PasskeyOut {
   lastUsedAt?: string | null;
   name: string;
   userId: string;
+}
+
+export interface ProviderUpdate {
+  contact: string;
+  diy: boolean;
+  expectedRevision: number;
+  location: string;
+  name: string;
+  notes: string;
+  requestKey: string;
+  retired: boolean;
 }
 
 export interface PublicContact {
@@ -2016,6 +2141,186 @@ export interface ReadingView {
   transition?: GarageCounterTransition | null;
   tripStart?: GarageUsagePoint | null;
   unit: string;
+}
+
+export interface ReconcileServiceInput {
+  date: Date | string;
+  expectedRevision: number;
+  reading?: VisitReading | null;
+  requestKey: string;
+}
+
+export interface ServiceAnswerSuggestion {
+  answers: Record<string, GarageServiceAnswer>;
+  date: Date | string;
+}
+
+export interface ServiceCommand {
+  expectedRevision: number;
+  requestKey: string;
+}
+
+export interface ServiceHistoryPage {
+  canWrite: boolean;
+  currency: string;
+  currencyExponent: number;
+  groupId: string;
+  historical: HistoricalService[];
+  itemId: string;
+  lifecycle: GarageLifecycle;
+  nextHistorical?: string | null;
+  nextVisit?: string | null;
+  timeZone: string;
+  today: string;
+  visits: ServiceVisit[];
+}
+
+export interface ServiceInvoiceInput {
+  currency: string;
+  evidence: EvidenceLink[];
+  expectedRevision: number;
+  items: ServiceInvoiceItem[];
+  number: string;
+  providerId?: string | null;
+  requestKey: string;
+  totalMinor: number;
+}
+
+export interface ServiceInvoiceItem {
+  itemId: string;
+  visit: ServiceVisitInput;
+  visitId?: string | null;
+}
+
+export interface ServiceInvoiceView {
+  currency: string;
+  currencyExponent: number;
+  evidence: EvidenceLink[];
+  id: string;
+  number: string;
+  providerId?: string | null;
+  providerName?: string | null;
+  revision: number;
+  totalMinor: number;
+  visits: ServiceVisit[];
+}
+
+export interface ServiceLineInput {
+  amountMinor?: number | null;
+  answers: Record<string, GarageServiceAnswer>;
+  discountMinor?: number | null;
+  followUp: boolean;
+  laborMinor?: number | null;
+  lineId?: string | null;
+  notes: string;
+  operationKey: string;
+  operationRevision: number;
+  partsMinor?: number | null;
+  roleId?: string | null;
+}
+
+export interface ServiceLineView {
+  amountMinor?: number | null;
+  answers: Record<string, GarageServiceAnswer>;
+  definition: GarageOperationDefinition;
+  discountMinor?: number | null;
+  followUp: boolean;
+  id: string;
+  laborMinor?: number | null;
+  lineId?: string | null;
+  notes: string;
+  operationKey: string;
+  operationRevision: number;
+  order: number;
+  partsMinor?: number | null;
+  roleId?: string | null;
+}
+
+export interface ServiceOperation {
+  action: string;
+  category: string;
+  component: string;
+  custom: boolean;
+  effect: string;
+  fields: GarageServiceField[];
+  key: string;
+  kinds?: string[] | null;
+  label: string;
+  positions?: string[] | null;
+  retired: boolean;
+  revision: number;
+  suggested: boolean;
+}
+
+export interface ServiceProvider {
+  contact?: string | null;
+  diy: boolean;
+  id: string;
+  location?: string | null;
+  name: string;
+  notes?: string | null;
+  retired: boolean;
+  revision: number;
+}
+
+export interface ServiceReadingView {
+  dimension: string;
+  id: string;
+  meterId: string;
+  unit: string;
+  value: string;
+}
+
+export interface ServiceRole {
+  component: string;
+  id: string;
+  name: string;
+  position?: string | null;
+  retired: boolean;
+  revision: number;
+}
+
+export interface ServiceVisit {
+  costKind: string;
+  currency?: string | null;
+  currencyExponent: number;
+  date: Date | string;
+  entryId: string;
+  evidence: EvidenceLink[];
+  id: string;
+  invoiceId?: string | null;
+  invoiceNumber?: string | null;
+  itemId: string;
+  lines: ServiceLineView[];
+  notes: string;
+  payer: string;
+  providerId?: string | null;
+  providerName?: string | null;
+  reading?: ServiceReadingView | null;
+  revision: number;
+  sourceHistoryId?: string | null;
+  title: string;
+  totalMinor?: number | null;
+  unallocatedMinor?: number | null;
+}
+
+export interface ServiceVisitInput {
+  confirmLegacyDate: boolean;
+  costKind: string;
+  currency?: string | null;
+  date: Date | string;
+  evidence: EvidenceLink[];
+  expectedRevision: number;
+  invoiceNumber: string;
+  legacyEntryId?: string | null;
+  lines: ServiceLineInput[];
+  notes: string;
+  payer: string;
+  providerId?: string | null;
+  reading?: VisitReading | null;
+  requestKey: string;
+  title: string;
+  totalMinor?: number | null;
 }
 
 export interface TagCreate {
@@ -2319,6 +2624,13 @@ export interface VehicleUpdate {
   reviewIdentifiers: boolean;
   trim: string;
   vin: string;
+}
+
+export interface VisitReading {
+  confirmSameDay: boolean;
+  meterId?: string | null;
+  observation?: GarageUsageObservation | null;
+  readingId?: string | null;
 }
 
 export interface SearchIndexCounts {

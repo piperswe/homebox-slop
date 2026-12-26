@@ -238,6 +238,11 @@ func TestImport_KeepsOneAutomaticPointPerMonth(t *testing.T) {
 func legacyImportZip(t *testing.T, ctx context.Context, key string, gid uuid.UUID) (string, int64) {
 	t.Helper()
 	return rewrittenImportZip(t, ctx, key, gid, func(zw *zip.Writer, name string, data []byte) {
+		for _, spec := range exportTables {
+			if spec.firstVersion > 1 && name == spec.name+".json" {
+				return
+			}
+		}
 		switch name {
 		case "value_snapshots.json", "garage_corrections.json", "vehicle_profiles.json", "usage_meters.json", "meter_segments.json", "usage_readings.json", "usage_correction_links.json":
 			return
@@ -249,8 +254,10 @@ func legacyImportZip(t *testing.T, ctx context.Context, key string, gid uuid.UUI
 			manifest.SourceCurrency = ""
 			delete(manifest.Counts, "garage_corrections")
 			delete(manifest.Counts, "vehicle_profiles")
-			for _, spec := range usageArchiveTables {
-				delete(manifest.Counts, spec.name)
+			for _, spec := range exportTables {
+				if spec.firstVersion > 1 {
+					delete(manifest.Counts, spec.name)
+				}
 			}
 			delete(manifest.Counts, "value_snapshots")
 			var err error

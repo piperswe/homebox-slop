@@ -27,6 +27,12 @@ type GarageSettings struct {
 	RemindersPaused bool   `json:"remindersPaused"`
 }
 
+// UsesCollectionCalendar preserves the legacy local clock for collections
+// that never enabled Garage or chose a non-default time zone.
+func (g GarageSettings) UsesCollectionCalendar() bool {
+	return g.Enabled || (g.TimeZone != "" && g.TimeZone != "UTC")
+}
+
 type GarageSettingsUpdate struct {
 	Enabled         *bool   `json:"enabled,omitempty"         extensions:"x-nullable,x-omitempty"`
 	TimeZone        *string `json:"timeZone,omitempty"        extensions:"x-nullable,x-omitempty"`
@@ -173,7 +179,11 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 		return 0, err
 	}
 	meters, err := db.UsageMeter.Query().Where(usagemeter.EntityIDIn(entityIDs...), usagemeter.HasEntityWith(scope)).Count(ctx)
-	return corrections + profiles + meters, err
+	if err != nil {
+		return 0, err
+	}
+	service, err := countServiceInventory(ctx, db, gid, entityIDs...)
+	return corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles, err
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.

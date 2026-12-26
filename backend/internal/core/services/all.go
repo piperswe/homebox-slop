@@ -136,10 +136,11 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	}
 
 	userSvc := &UserService{repos: repos, mailer: options.mailer}
+	currencyRegistry := currencies.NewCurrencyService(options.currencies)
 	return &AllServices{
 		User:   userSvc,
 		Group:  &GroupService{repos},
-		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop},
+		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry},
 		Entities: &EntityService{
 			repo:                 repos,
 			autoIncrementAssetID: options.autoIncrementAssetID,
@@ -157,7 +158,7 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 			pubSubConn: options.pubSubConn,
 			dialect:    options.dialect,
 		},
-		Currencies:       currencies.NewCurrencyService(options.currencies),
+		Currencies:       currencyRegistry,
 		WorkloadIdentity: NewWorkloadIdentityService(repos, options.workloadIdentity),
 		Passkeys:         NewPasskeyService(repos, userSvc, options.passkeys, options.appOptions, options.oidcConfig),
 	}

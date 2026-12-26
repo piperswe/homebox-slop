@@ -1,0 +1,189 @@
+package tools
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+)
+
+const (
+	serviceCursor     = "cursor"
+	serviceRequestKey = "requestKey"
+)
+
+func serviceTools(env *Env) []ToolDef {
+	return []ToolDef{
+		{
+			Name: "vehicles_service_history", Description: "List completed visits and unreconciled historical evidence for a Homebox item. Unknown dates and costs remain unknown.",
+			InputSchema: schemaObj(map[string]any{
+				"id": propSafeID("Item UUID"), serviceCursor: propSafeID("Next visit cursor"),
+				"historicalCursor": propSafeID("Next historical cursor"), usageLimit: propInt("Page size", intPtr(1), intPtr(100)),
+			}, "id"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, _, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				visit, err := optionalUsageID(args, serviceCursor)
+				if err != nil {
+					return nil, err
+				}
+				history, err := optionalUsageID(args, "historicalCursor")
+				if err != nil {
+					return nil, err
+				}
+				limit, _ := getInt(args, usageLimit)
+				return env.Services.Garage.ServiceHistory(auth, item, visit, history, limit, time.Now())
+			},
+		},
+		{
+			Name: "vehicles_service_operations", Description: "List operation revisions, typed fields and suggested operations for an item.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID")}, "id"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, _, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				return env.Services.Garage.ServiceOperations(auth, item)
+			},
+		},
+		{
+			Name:        "vehicles_get_service_visit",
+			Description: "Read an authorized service visit including line IDs, recorded answers, price breakdowns, and attachment references.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID")}, "id", "recordId"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, record, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				return env.Services.Garage.ServiceVisit(auth, item, record)
+			},
+		},
+
+		{
+			Name: "vehicles_log_service", Write: true,
+			Description: "Preview or save a completed service visit. New visits need a title, date, payer and cost kind. To edit, supply the visit ID and revision. Omitted fields stay unchanged. Supplied line and evidence arrays replace those lists.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID when editing"),
+				"preview": propBool("Run full validation and return the preview without saving"), "visit": serviceVisitSchema()}, "id", "visit"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, record, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				visit, err := decodeUsagePayload[repo.ServiceVisitInput](args, "visit")
+				if err != nil {
+					return nil, err
+				}
+				if record != uuid.Nil {
+					if raw, ok := args["visit"].(map[string]any); ok {
+						visit.EditFields = make(map[string]bool, len(raw))
+						for key := range raw {
+							visit.EditFields[key] = true
+						}
+					}
+				}
+				preview, _ := args["preview"].(bool)
+				return env.Services.Garage.SaveServiceVisit(auth, item, record, visit, preview, time.Now())
+			},
+		},
+		{
+			Name: "vehicles_delete_service", Write: true,
+			Annotations: &ToolAnnotations{Destructive: true},
+			Description: "Delete one standalone structured service visit after reviewing its effects. Its confirmed readings and attachments are preserved.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID"),
+				serviceRequestKey: propStr("Unique retry key"), "expectedRevision": propInt("Current revision", intPtr(1), nil)},
+				"id", "recordId", serviceRequestKey, "expectedRevision"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, record, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				key, _ := args[serviceRequestKey].(string)
+				revision, _ := getInt(args, "expectedRevision")
+				err = env.Services.Garage.DeleteServiceVisit(auth, item, record, repo.ServiceCommand{RequestKey: key, ExpectedRevision: revision}, time.Now())
+				return map[string]any{"id": record, resDeleted: err == nil}, err
+			},
+		},
+		{
+			Name: "vehicles_reconcile_service_history", Write: true,
+			Description: "Reconcile reported service to an exact day within its date bounds while preserving original evidence and payer.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Historical event UUID"),
+				serviceRequestKey: propStr("Unique retry key"), "expectedRevision": propInt("Current revision", intPtr(1), nil),
+				"date": propStr("Exact completed date in YYYY-MM-DD"), "readingId": propSafeID("Independently confirmed reading UUID")},
+				"id", "recordId", serviceRequestKey, "expectedRevision", "date"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, record, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				key, _ := args[serviceRequestKey].(string)
+				revision, _ := getInt(args, "expectedRevision")
+				date, _ := args["date"].(string)
+				in := repo.ReconcileServiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: key, ExpectedRevision: revision}, Date: date}
+				if _, present := args["readingId"]; present {
+					reading, err := requireUUID(args, "readingId")
+					if err != nil {
+						return nil, err
+					}
+					in.Reading = &repo.VisitReading{ReadingID: &reading}
+				}
+				out, err := env.Services.Garage.ReconcileHistoricalService(auth, item, record, in, time.Now())
+				out.Evidence = nil
+				return out, err
+			},
+		},
+	}
+}
+
+func serviceArgs(ctx context.Context, args map[string]any) (services.Context, uuid.UUID, uuid.UUID, error) {
+	auth, err := authContext(ctx)
+	if err != nil {
+		return auth, uuid.Nil, uuid.Nil, err
+	}
+	item, err := requireUUID(args, "id")
+	if err != nil {
+		return auth, uuid.Nil, uuid.Nil, err
+	}
+	record, err := optionalUsageID(args, "recordId")
+	return auth, item, record, err
+}
+
+func serviceVisitSchema() map[string]any {
+	const maxCost = 1000000000000
+	amount := propInt("Amount in exact integer minor units", intPtr(0), intPtr(maxCost))
+	answer := schemaObj(map[string]any{"value": propStr("Typed value, encoded as a string"), "unit": propStr("Catalog unit key")}, "value")
+	line := schemaObj(map[string]any{
+		"operationKey": propStr("Operation catalog key"), "operationRevision": propInt("Operation revision", intPtr(1), nil),
+		"lineId": propSafeID("Existing line UUID to retain its identity"), "roleId": propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", "additionalProperties": answer},
+		"followUp": propBool("Request follow-up"), "notes": propStr("Line notes"),
+		"amountMinor": propInt("Signed amount in integer minor units", intPtr(-maxCost), intPtr(maxCost)), "partsMinor": amount,
+		"laborMinor": amount, "discountMinor": propInt("Discount in signed integer minor units", intPtr(-maxCost), intPtr(0)),
+	}, "operationKey", "operationRevision")
+	evidence := schemaObj(map[string]any{"attachmentId": propSafeID("Existing attachment UUID"),
+		"kind": propEnum("Evidence type", "receipt", "service_history")}, "attachmentId", "kind")
+	observation := schemaObj(map[string]any{"at": schemaObj(map[string]any{"date": propStr("YYYY-MM-DD"), "time": propStr("HH:MM"),
+		"order": propInt("Same-day order", intPtr(1), intPtr(1000000))}, "date", "order"),
+		"rawValue": propStr("Decimal observation"), "unit": propStr("Meter unit key")}, "at", "rawValue", "unit")
+	reading := schemaObj(map[string]any{
+		"readingId": propSafeID("Existing reading"), "meterId": propSafeID("Counter UUID"),
+		"observation": observation, "confirmSameDay": propBool("Accept a separate, explicitly ordered same-day reading"),
+	})
+	reading["type"] = []string{"object", "null"}
+
+	return schemaObj(map[string]any{
+		serviceRequestKey: propStr("Unique retry key"), "expectedRevision": propInt("Current revision for edit", intPtr(0), nil),
+		"legacyEntryId":     propSafeID("Plain maintenance entry UUID to enrich"),
+		"confirmLegacyDate": propBool("Confirm the actual completion day on enrichment"),
+		"title":             propStr("Visit title"), "notes": propStr("Visit notes"), "date": propStr("YYYY-MM-DD completion date"),
+		"providerId": propNullableID("Provider UUID, or null to clear"), "invoiceNumber": propStr("Invoice reference"),
+		"payer":    propEnum("Payer", "current_owner", "previous_owner", "unknown"),
+		"costKind": propEnum("Cost kind", "actual", "no_charge", "estimate", "unknown"),
+		"currency": propStr("Collection currency when priced"), "totalMinor": amount,
+		"lines":    map[string]any{"type": "array", "items": line, "maxItems": 100},
+		"evidence": map[string]any{"type": "array", "items": evidence, "maxItems": 25},
+		"reading":  reading,
+	})
+}

@@ -36,6 +36,9 @@ type EntityTemplate func(*sql.Selector)
 // EntityType is the predicate function for entitytype builders.
 type EntityType func(*sql.Selector)
 
+// EquipmentRole is the predicate function for equipmentrole builders.
+type EquipmentRole func(*sql.Selector)
+
 // Export is the predicate function for export builders.
 type Export func(*sql.Selector)
 
@@ -51,11 +54,20 @@ type GarageCommandReceipt func(*sql.Selector)
 // GarageCorrection is the predicate function for garagecorrection builders.
 type GarageCorrection func(*sql.Selector)
 
+// GarageProvider is the predicate function for garageprovider builders.
+type GarageProvider func(*sql.Selector)
+
 // Group is the predicate function for group builders.
 type Group func(*sql.Selector)
 
 // GroupInvitationToken is the predicate function for groupinvitationtoken builders.
 type GroupInvitationToken func(*sql.Selector)
+
+// HistoricalEvent is the predicate function for historicalevent builders.
+type HistoricalEvent func(*sql.Selector)
+
+// InvoiceAllocation is the predicate function for invoiceallocation builders.
+type InvoiceAllocation func(*sql.Selector)
 
 // LabelTemplate is the predicate function for labeltemplate builders.
 type LabelTemplate func(*sql.Selector)
@@ -77,6 +89,21 @@ type PasskeyCredential func(*sql.Selector)
 
 // PasswordResetTokens is the predicate function for passwordresettokens builders.
 type PasswordResetTokens func(*sql.Selector)
+
+// ServiceEvidence is the predicate function for serviceevidence builders.
+type ServiceEvidence func(*sql.Selector)
+
+// ServiceInvoice is the predicate function for serviceinvoice builders.
+type ServiceInvoice func(*sql.Selector)
+
+// ServiceLine is the predicate function for serviceline builders.
+type ServiceLine func(*sql.Selector)
+
+// ServiceOperationRevision is the predicate function for serviceoperationrevision builders.
+type ServiceOperationRevision func(*sql.Selector)
+
+// ServiceVisit is the predicate function for servicevisit builders.
+type ServiceVisit func(*sql.Selector)
 
 // Tag is the predicate function for tag builders.
 type Tag func(*sql.Selector)

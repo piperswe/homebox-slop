@@ -1,0 +1,462 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import type {
+  HistoricalService,
+  MaintenanceEntryWithDetails,
+  ServiceInvoiceView,
+  ServiceVisit,
+} from "../../lib/api/types/data-contracts";
+import { setSessionCookies } from "./session";
+
+async function serviceSession(request: APIRequestContext, enabled = true, currency?: string) {
+  const email = `garage-service-${crypto.randomUUID()}@example.com`;
+  const password = "Garage service browser fixture";
+  const registration = await request.post("/api/v1/users/register", {
+    data: { name: "Garage service fixture", email, password },
+  });
+  expect(registration.status()).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const collection = await (await request.get("/api/v1/groups", { headers })).json();
+  expect(
+    (
+      await request.put("/api/v1/groups", {
+        headers,
+        data: { name: collection.name, currency: currency ?? collection.currency, garage: { enabled } },
+      })
+    ).ok()
+  ).toBeTruthy();
+
+  return { session, headers };
+}
+
+test("displays structured Maintenance prices in a built-in four-letter currency", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request, true, "slsh");
+  const item = await serviceFixtureItem(request, headers, "Somaliland shilling fixture");
+  const itemPath = `/api/v1/entities/${item.id}`;
+  const legacy = await request.post(`${itemPath}/maintenance`, {
+    headers,
+    data: { name: "Original entry", completedDate: "2025-12-01", cost: "12.50" },
+  });
+  expect(legacy.ok(), await legacy.text()).toBeTruthy();
+  for (const [costKind, totalMinor] of [
+    ["actual", 8251],
+    ["estimate", 1520],
+  ] as const) {
+    const saved = await request.post(`${itemPath}/visits`, {
+      headers,
+      data: {
+        requestKey: crypto.randomUUID(),
+        title: `${costKind} maintenance`,
+        date: "2025-12-01",
+        payer: "current_owner",
+        costKind,
+        currency: "slsh",
+        totalMinor,
+      },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+  }
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${item.id}/maintenance`);
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  await expect(page.getByText("Original entry", { exact: true })).toBeVisible();
+  await expect(page.getByText("82.51 SLSH", { exact: true })).toBeVisible();
+  await expect(page.getByText("15.20 SLSH", { exact: true })).toBeVisible();
+});
+
+for (const recordKind of ["visit", "history"] as const) {
+  test(`confirms clearing incompatible line prices from an existing ${recordKind}`, async ({ page, request }) => {
+    const { session, headers } = await serviceSession(request);
+    const item = await serviceFixtureItem(request, headers, "Clear line price fixture");
+    const historical = recordKind === "history";
+    const path = `/api/v1/entities/${item.id}/${historical ? "historical-services" : "visits"}`;
+    const creation = await request.post(path, {
+      headers,
+      data: {
+        requestKey: crypto.randomUUID(),
+        title: "Keep priced operation details",
+        ...(historical
+          ? { precision: "unknown", confidence: "reported", provenance: "invoice" }
+          : { date: "2025-12-01" }),
+        payer: "current_owner",
+        costKind: "actual",
+        currency: "usd",
+        totalMinor: 8251,
+        lines: [
+          {
+            operationKey: "engine_oil.replace",
+            operationRevision: 1,
+            amountMinor: 3504,
+            notes: "Keep these notes",
+            followUp: true,
+            answers: { product: { value: "Fixture oil" } },
+          },
+          {
+            operationKey: "engine_oil_filter.replace",
+            operationRevision: 1,
+            answers: {},
+            partsMinor: 1000,
+            laborMinor: 1500,
+            discountMinor: -250,
+          },
+        ],
+      },
+    });
+    expect(creation.ok(), await creation.text()).toBeTruthy();
+    const before: HistoricalService | ServiceVisit = await creation.json();
+    const recordPath = `${path}/${before.id}`;
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${item.id}`);
+    await page.getByRole("button", { name: "Service details" }).click();
+    const cost = page.getByRole("combobox", { name: "Cost status", exact: true });
+    const dialog = page.getByRole("alertdialog");
+    await cost.selectOption("unknown");
+    await expect(dialog).toContainText("clear all operation prices");
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(cost).toHaveValue("actual");
+    await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
+    await expect(page.getByLabel("Amount", { exact: true }).first()).toHaveValue("35.04");
+    await expect(page.getByLabel("Parts", { exact: true }).last()).toHaveValue("10.00");
+    await expect(page.getByLabel("Labor", { exact: true }).last()).toHaveValue("15.00");
+    await expect(page.getByLabel("Discount (negative amount)", { exact: true }).last()).toHaveValue("-2.50");
+    await cost.selectOption("unknown");
+    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(cost).toHaveValue("unknown");
+    await expect(page.getByLabel("Amount", { exact: true })).toHaveCount(0);
+
+    if (!historical) {
+      const preview = page.waitForResponse(response => response.url().endsWith(`${recordPath}/preview`));
+      await page.getByRole("button", { name: "Preview effects" }).click();
+      const response = await preview;
+      expect(response.ok(), await response.text()).toBeTruthy();
+      expect((await response.json()).costKind).toBe("unknown");
+      expect((await (await request.get(recordPath, { headers })).json()).costKind).toBe("actual");
+    }
+
+    const saving = page.waitForResponse(r => r.url().endsWith(recordPath) && r.request().method() === "PUT");
+    await page.getByRole("button", { name: "Save service record" }).click();
+    const saved = await saving;
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+    await page.getByRole("button", { name: "Service details" }).click();
+    await expect(cost).toHaveValue("unknown");
+    await expect(page.getByLabel("Line notes", { exact: true }).first()).toHaveValue("Keep these notes");
+    const reopened = await request.get(recordPath, { headers });
+    const after: HistoricalService | ServiceVisit = await reopened.json();
+    expect(after.totalMinor ?? null).toBeNull();
+    expect(after.costKind).toBe("unknown");
+    expect(after.lines).toEqual(
+      before.lines.map(({ amountMinor, partsMinor, laborMinor, discountMinor, ...line }) => line)
+    );
+  });
+}
+
+async function serviceFixtureItem(request: APIRequestContext, headers: Record<string, string>, name: string) {
+  const item = await (
+    await request.post("/api/v1/entities", {
+      headers,
+      data: { name, quantity: 1, tagIds: [] },
+    })
+  ).json();
+  expect(
+    (
+      await request.put(`/api/v1/entities/${item.id}/vehicle`, {
+        headers,
+        data: { kind: "automobile", requestKey: crypto.randomUUID() },
+      })
+    ).ok()
+  ).toBeTruthy();
+
+  return item as { id: string; name: string };
+}
+
+async function showCurrencyPrecision(page: Page, itemId: string, currencyExponent: number) {
+  // Simulate a change to the configured currency while retaining stored records.
+  await page.route(`**/api/v1/entities/${itemId}/service-history`, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), currencyExponent } });
+  });
+}
+
+test("logs a detailed visit on a phone and opens the same visit from Maintenance", async ({ page, request }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const { session, headers } = await serviceSession(request);
+  const item = await serviceFixtureItem(request, headers, "Service fixture vehicle");
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  await page.getByRole("button", { name: "Log service visit" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Oil service fixture");
+  await page.getByRole("button", { name: "Detailed mode" }).press("Enter");
+  await page.getByRole("button", { name: "Add operation" }).click();
+  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("engine_oil.replace");
+  await expect(page.getByText("fluid exchanged", { exact: true })).toBeVisible();
+  const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
+  await page.getByRole("button", { name: "Preview effects" }).click();
+  expect((await preview).ok()).toBeTruthy();
+  await page.getByRole("button", { name: "Save service record" }).click();
+  await expect(page.getByText("Oil service fixture", { exact: true }).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+
+  await page.goto(`/item/${item.id}/maintenance`);
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  await expect(page.getByText("Oil service fixture", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Service details" }).click();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/maintenance");
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  await page.getByRole("link", { name: "Service details" }).click();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
+});
+
+test("keeps visit and line prices when editing a record saved at the previous currency precision", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request);
+  const item = await serviceFixtureItem(request, headers, "Visit price precision");
+  const visits = `/api/v1/entities/${item.id}/visits`;
+  const creation = await request.post(visits, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      title: "Visit before precision change",
+      date: "2025-12-01",
+      payer: "current_owner",
+      costKind: "actual",
+      currency: "usd",
+      totalMinor: 8251,
+      lines: [{ operationKey: "engine_oil.replace", operationRevision: 1, amountMinor: 3504 }],
+    },
+  });
+  expect(creation.ok(), await creation.text()).toBeTruthy();
+  const visit: ServiceVisit = await creation.json();
+  const path = `${visits}/${visit.id}`;
+  await showCurrencyPrecision(page, item.id, 1);
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  await page.getByRole("button", { name: "Service details" }).click();
+  await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
+  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
+  await page.getByLabel("Title", { exact: true }).fill("Visit after precision change");
+  const saving = page.waitForResponse(r => r.url().endsWith(path) && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const save = await saving;
+  expect(save.ok(), await save.text()).toBeTruthy();
+  const saved: ServiceVisit = await save.json();
+  expect(saved.currencyExponent).toBe(2);
+  expect(saved.totalMinor).toBe(8251);
+  expect(saved.lines[0]).toMatchObject({ id: visit.lines[0]?.id, amountMinor: 3504 });
+
+  await page.getByRole("button", { name: "Service details" }).click();
+  await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
+  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
+  const maintenance = await request.get(`/api/v1/entities/${item.id}/maintenance?status=completed`, { headers });
+  expect(maintenance.ok(), await maintenance.text()).toBeTruthy();
+  const entries: MaintenanceEntryWithDetails[] = await maintenance.json();
+  expect(Number(entries.find(entry => entry.serviceVisitId === visit.id)?.cost)).toBe(82.51);
+});
+
+test("edits allocated operations and retains visit links when correcting the invoice split", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(60_000);
+  const { session, headers } = await serviceSession(request);
+  const first = await serviceFixtureItem(request, headers, "First invoice vehicle");
+  const second = await serviceFixtureItem(request, headers, "Second invoice vehicle");
+  const roleFor = async (item: typeof first, name: string, position: string) => {
+    const result = await request.post(`/api/v1/entities/${item.id}/equipment-roles`, {
+      headers,
+      data: { name, position, component: "brake_pad", requestKey: crypto.randomUUID() },
+    });
+    expect(result.ok(), await result.text()).toBeTruthy();
+    return (await result.json()).id as string;
+  };
+  const frontBrake = await roleFor(first, "First vehicle front brakes", "front");
+  const rearBrake = await roleFor(second, "Second vehicle rear brakes", "rear");
+  const date = "2025-12-01";
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${first.id}`);
+  await page.getByRole("button", { name: "Shared invoice", exact: true }).click();
+  await page.getByLabel(/Total \(/).fill("295");
+  const one = page.getByRole("group", { name: "Allocation 1", exact: true });
+  const two = page.getByRole("group", { name: "Allocation 2", exact: true });
+  await one.getByLabel("Title", { exact: true }).fill("First allocated service");
+  await one.getByLabel("Completed date").fill(date);
+  await one.getByLabel("Amount", { exact: true }).fill("180");
+  await two.getByRole("combobox", { name: "Item", exact: true }).selectOption(second.id);
+  await two.getByLabel("Title", { exact: true }).fill("Second allocated service");
+  await two.getByLabel("Completed date").fill(date);
+  await two.getByLabel("Amount", { exact: true }).fill("115");
+
+  for (const [row, itemId, owned, foreign] of [
+    [one, first.id, frontBrake, rearBrake],
+    [two, second.id, rearBrake, frontBrake],
+  ] as const) {
+    await row.getByRole("button", { name: "Add operation" }).click();
+    await row.getByRole("combobox", { name: "Operation", exact: true }).selectOption("brake_pad.replace");
+    const picker = row.getByRole("combobox", { name: "Component role" });
+    await expect(picker.locator(`option[value="${foreign}"]`)).toHaveCount(0);
+    await picker.selectOption(owned);
+    await row.getByLabel("Amount", { exact: true }).last().fill("25.04");
+    const suggestionResponse = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return (
+        url.pathname.endsWith(`/entities/${itemId}/service-operations/answers`) &&
+        url.searchParams.get("roleId") === owned
+      );
+    });
+    await row.getByRole("button", { name: "Find previous answers" }).click();
+    expect((await suggestionResponse).ok()).toBeTruthy();
+  }
+  const invoiceResponse = page.waitForResponse(
+    response => response.url().endsWith("/garage/service-invoices") && response.request().method() === "POST"
+  );
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const createdResponse = await invoiceResponse;
+  expect(createdResponse.ok(), await createdResponse.text()).toBeTruthy();
+  const created: ServiceInvoiceView = await createdResponse.json();
+  const visit = created.visits.find(v => v.itemId === first.id)!;
+  expect(visit.lines[0]?.definition.effect).toBe("component_replaced");
+  expect(visit.lines[0]?.roleId).toBe(frontBrake);
+  expect(created.visits.find(v => v.itemId === second.id)?.lines[0]?.roleId).toBe(rearBrake);
+
+  // Add independent visit references so subsequent form edits verify that both survive.
+  const meters = `/api/v1/entities/${first.id}/meters`;
+  const meterResult = await request.post(meters, {
+    headers,
+    data: {
+      name: "Odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "mi",
+      primary: true,
+      requestKey: "invoice-fixture-meter",
+    },
+  });
+  expect(meterResult.ok(), await meterResult.text()).toBeTruthy();
+  const meter = await meterResult.json();
+  const readingResult = await request.post(`${meters}/${meter.id}/readings`, {
+    headers,
+    data: {
+      at: { date, order: 1 },
+      rawValue: "1950",
+      unit: "mi",
+      requestKey: "invoice-fixture-reading",
+    },
+  });
+  expect(readingResult.ok(), await readingResult.text()).toBeTruthy();
+  const reading = await readingResult.json();
+  const attachment = await request.post(`/api/v1/entities/${first.id}/attachments/external`, {
+    headers,
+    data: {
+      source_type: "link",
+      external_id: "https://example.test/brake-record",
+      title: "Brake receipt",
+      attachment_type: "manual",
+    },
+  });
+  expect(attachment.ok(), await attachment.text()).toBeTruthy();
+  const original = (await attachment.json()).attachments[0].id;
+  const invoicePath = `/api/v1/garage/service-invoices/${created.id}`;
+  const seeded = await request.put(invoicePath, {
+    headers,
+    data: {
+      ...created,
+      expectedRevision: created.revision,
+      requestKey: "invoice-visit-refs",
+      items: created.visits.map(v => ({
+        itemId: v.itemId,
+        visitId: v.id,
+        visit: {
+          ...v,
+          expectedRevision: v.revision,
+          lines: v.lines.map(line => ({ ...line, lineId: line.id })),
+          reading: v.id === visit.id ? { readingId: reading.id } : undefined,
+          evidence: v.id === visit.id ? [{ attachmentId: original, kind: "receipt" }] : [],
+        },
+      })),
+    },
+  });
+  expect(seeded.ok(), await seeded.text()).toBeTruthy();
+
+  await showCurrencyPrecision(page, first.id, 1);
+  await page.goto(`/garage/${first.id}`);
+  await page.getByRole("button", { name: "Service details" }).click();
+  const index = created.visits.findIndex(v => v.id === visit.id);
+  const target = page.getByRole("group", { name: `Allocation ${index + 1}`, exact: true });
+  await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
+  await expect(target.getByLabel("Amount", { exact: true }).first()).toHaveValue("180.00");
+  await expect(target.getByLabel("Amount", { exact: true }).last()).toHaveValue("25.04");
+  await target.getByLabel("Line notes", { exact: true }).fill("Retained line with revised notes");
+  const editedResponse = page.waitForResponse(
+    response => response.url().endsWith(invoicePath) && response.request().method() === "PUT"
+  );
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const edit = await editedResponse;
+  expect(edit.ok(), await edit.text()).toBeTruthy();
+  const edited: ServiceInvoiceView = await edit.json();
+  const editedVisit = edited.visits.find(v => v.id === visit.id)!;
+  expect(edited).toMatchObject({ currencyExponent: 2, totalMinor: 29500 });
+  expect(editedVisit.totalMinor).toBe(18000);
+  expect(editedVisit.lines[0]?.id).toBe(visit.lines[0]?.id);
+  expect(editedVisit.lines[0]?.amountMinor).toBe(2504);
+  expect(editedVisit.lines[0]?.notes).toBe("Retained line with revised notes");
+  expect(editedVisit.reading?.id).toBe(reading.id);
+  expect(editedVisit.evidence.map(link => link.attachmentId)).toEqual([original]);
+
+  await page.getByRole("button", { name: "Service details" }).click();
+  await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
+  // The form follows the server order, which is stable across edits.
+  for (const [i, v] of edited.visits.entries()) {
+    const allocation = page.getByRole("group", { name: `Allocation ${i + 1}`, exact: true });
+    await allocation
+      .getByLabel("Amount", { exact: true })
+      .first()
+      .fill(v.id === visit.id ? "185" : "110");
+  }
+  const correctedResponse = page.waitForResponse(
+    response => response.url().endsWith(invoicePath) && response.request().method() === "PUT"
+  );
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const correction = await correctedResponse;
+  expect(correction.ok(), await correction.text()).toBeTruthy();
+  const corrected: ServiceInvoiceView = await correction.json();
+  const correctedVisit = corrected.visits.find(v => v.id === visit.id)!;
+  expect(correctedVisit.totalMinor).toBe(18500);
+  expect(correctedVisit.lines).toEqual(editedVisit.lines);
+  expect(correctedVisit.evidence).toEqual(editedVisit.evidence);
+  expect(correctedVisit.reading).toEqual(editedVisit.reading);
+});
+
+test.describe("legacy Maintenance east of UTC", () => {
+  test.use({ timezoneId: "Australia/Sydney" });
+
+  test("completes and filters an entry on the browser's local date", async ({ page, request }) => {
+    const { session, headers } = await serviceSession(request, false);
+    const item = await request.post("/api/v1/entities", {
+      headers,
+      data: { name: "Legacy calendar fixture", quantity: 1 },
+    });
+    expect(item.ok(), await item.text()).toBeTruthy();
+    const { id } = await item.json();
+    const utcDay = new Date().toISOString().slice(0, 10);
+    const entry = await request.post(`/api/v1/entities/${id}/maintenance`, {
+      headers,
+      data: { name: "Local completion fixture", scheduledDate: utcDay, cost: "0" },
+    });
+    expect(entry.ok(), await entry.text()).toBeTruthy();
+    await page.clock.setFixedTime(new Date(`${utcDay}T21:00:00Z`));
+    await setSessionCookies(page, session);
+    await page.goto(`/item/${id}/maintenance`);
+    await page.getByRole("button", { name: "Complete", exact: true }).click();
+    await expect(page.getByText("Local completion fixture")).toHaveCount(0);
+    await page.getByRole("button", { name: "Completed", exact: true }).click();
+    await expect(page.getByText("Local completion fixture")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Complete", exact: true })).toHaveCount(0);
+  });
+});
