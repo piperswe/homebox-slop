@@ -32,7 +32,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = serviceArchiveVersion
+const ExportSchemaVersion = scheduleArchiveVersion
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -147,7 +147,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append(append([]tableSpec{
+var exportTables = append(append(append([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -254,7 +254,7 @@ var exportTables = append(append([]tableSpec{
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...), serviceArchiveTables...)
+}, usageArchiveTables...), serviceArchiveTables...), scheduleArchiveTables...)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1087,6 +1087,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if mf.SchemaVersion >= serviceArchiveVersion {
 		if err := repo.ValidateRestoredService(ctx, tx, s.dialect, gid); err != nil {
 			return fmt.Errorf("restore service history: %w", err)
+		}
+	}
+	if mf.SchemaVersion >= scheduleArchiveVersion {
+		if err := repo.ValidateRestoredSchedules(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore service schedules: %w", err)
 		}
 	}
 

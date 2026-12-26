@@ -101,6 +101,7 @@ type ServiceDecisionKind string
 const (
 	ServiceSnooze ServiceDecisionKind = "snooze"
 	ServiceSkip   ServiceDecisionKind = "skip"
+	ServiceClear  ServiceDecisionKind = "clear"
 )
 
 type ServiceOccurrenceDecision struct {
@@ -110,7 +111,7 @@ type ServiceOccurrenceDecision struct {
 	UntilDate  string               `json:"untilDate,omitempty"`
 	// UntilUsage is a normalized observed meter total with the specified
 	// continuity, independent of the rule's elapsed usage or any projection.
-	UntilUsage *ServiceSnoozeUsage `json:"untilUsage,omitempty"`
+	UntilUsage *ServiceSnoozeUsage `json:"untilUsage,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 type ServiceSnoozeUsage struct {
@@ -181,7 +182,7 @@ func evaluateRollingInterval(rule ServiceIntervalRule, input ServiceIntervalInpu
 	case rule.Mode == ServiceOnce && baseline.completed:
 		result.State = ScheduleCompleted
 		return result, nil
-	case rule.Mode == ServiceOnce && baseline.phase == ServicePhaseSubsequent:
+	case rule.Mode == ServiceOnce && baseline.phase != ServicePhaseInitial:
 		result.review("unknown_initial_service")
 		return result, nil
 	case rule.Initial != nil && baseline.phase == "":
@@ -295,6 +296,8 @@ func (r *ServiceIntervalProgress) applyDecision(input ServiceIntervalInputs) {
 		if !snoozeExpired(decision, input) {
 			r.Decision = &decision
 		}
+	case ServiceClear:
+		r.Decision = nil
 	}
 }
 

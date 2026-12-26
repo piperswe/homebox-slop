@@ -130,7 +130,7 @@ func counterDifference(from string, latest *UsageSample, bound bool) (intervalMe
 	return intervalMeterUse{quantity: current.Sub(current, start), latest: latest, bound: bound, reason: "usage_history_gap"}, nil
 }
 
-func intervalTripUse(point ServicePoint, samples []UsageSample, records map[uuid.UUID]UsageObservation) (intervalMeterUse, error) {
+func intervalTripUse(point ServicePoint, meterID uuid.UUID, samples []UsageSample, records map[uuid.UUID]UsageObservation) (intervalMeterUse, error) {
 	out := intervalMeterUse{latest: &samples[len(samples)-1], reason: "missing_service_date"}
 	if point.Dates.Earliest == "" {
 		return out, nil
@@ -142,12 +142,11 @@ func intervalTripUse(point ServicePoint, samples []UsageSample, records map[uuid
 		if !ok || observation.TripStart == nil {
 			return intervalMeterUse{}, fmt.Errorf("%w: missing trip boundaries", ErrServiceInterval)
 		}
-		end, known := compareServicePoints(dayPoint(observation.At.Date, observation.At.Order), point)
+		end, known := compareServicePoints(usageSchedulePoint(observation.At, meterID), point)
 		if known && end <= 0 {
 			continue
 		}
-		begin := observation.TripStart
-		start, known := compareServicePoints(dayPoint(begin.Date, begin.Order), point)
+		start, known := compareServicePoints(usageSchedulePoint(*observation.TripStart, meterID), point)
 		if !known || start < 0 {
 			out.bound = true
 			continue
@@ -167,7 +166,7 @@ func usageSinceService(today string, baseline intervalBaseline, meterID uuid.UUI
 		return intervalMeterUse{reason: "missing_meter_reading"}, nil
 	}
 	if history.Usage.Mode == Trips {
-		return intervalTripUse(baseline.point, samples, history.Observations)
+		return intervalTripUse(baseline.point, meterID, samples, history.Observations)
 	}
 	return intervalCounterUse(baseline, meterID, samples)
 }

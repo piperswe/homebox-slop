@@ -37,7 +37,7 @@ func (r ServiceDateRange) validate() error {
 
 func parseScheduleDay(day string) (time.Time, error) {
 	value, err := time.Parse(time.DateOnly, day)
-	if err != nil || value.Year() < 1800 || value.Format(time.DateOnly) != day {
+	if err != nil || value.Year() < 100 || value.Format(time.DateOnly) != day {
 		return time.Time{}, fmt.Errorf("%w: use a local calendar date", ErrServiceInterval)
 	}
 	return value, nil

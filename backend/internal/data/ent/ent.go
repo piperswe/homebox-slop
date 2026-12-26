@@ -40,6 +40,14 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleplan"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulelimit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
@@ -142,6 +150,14 @@ func checkColumn(t, c string) error {
 			passkeychallenge.Table:         passkeychallenge.ValidColumn,
 			passkeycredential.Table:        passkeycredential.ValidColumn,
 			passwordresettokens.Table:      passwordresettokens.ValidColumn,
+			schedulecompletion.Table:       schedulecompletion.ValidColumn,
+			scheduleconditionreport.Table:  scheduleconditionreport.ValidColumn,
+			schedulecontext.Table:          schedulecontext.ValidColumn,
+			scheduledecision.Table:         scheduledecision.ValidColumn,
+			scheduleplan.Table:             scheduleplan.ValidColumn,
+			schedulerule.Table:             schedulerule.ValidColumn,
+			schedulerulelimit.Table:        schedulerulelimit.ValidColumn,
+			schedulerulerevision.Table:     schedulerulerevision.ValidColumn,
 			serviceevidence.Table:          serviceevidence.ValidColumn,
 			serviceinvoice.Table:           serviceinvoice.ValidColumn,
 			serviceline.Table:              serviceline.ValidColumn,

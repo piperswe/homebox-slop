@@ -3,6 +3,7 @@
   import BaseContainer from "@/components/Base/Container.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import MaintenanceListView from "~/components/Maintenance/ListView.vue";
+  import UpcomingServicePanel from "~/components/Garage/UpcomingServicePanel.vue";
 
   const { t } = useI18n();
 
@@ -18,6 +19,7 @@
   <div>
     <BaseContainer class="flex flex-col gap-4">
       <BaseSectionHeader as="h1"> {{ $t("menu.maintenance") }} </BaseSectionHeader>
+      <UpcomingServicePanel />
       <MaintenanceListView />
     </BaseContainer>
   </div>

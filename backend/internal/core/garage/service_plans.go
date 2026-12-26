@@ -59,9 +59,15 @@ func (p ServicePlanSchedule) Suppression(today string) string {
 }
 
 type ServicePlanProgress struct {
-	PlanID uuid.UUID `json:"planId"`
+	PlanID   uuid.UUID `json:"planId"`
+	PlanName string    `json:"planName"`
+	RuleName string    `json:"ruleName"`
 	ServiceIntervalProgress
-	Window *ServiceDateRange `json:"window,omitempty"`
+	Window             *ServiceDateRange            `json:"window,omitempty"`
+	CompletionID       uuid.UUID                    `json:"completionId,omitempty"`
+	Condition          *ServiceConditionObservation `json:"condition,omitempty"`
+	ConditionAge       *ServiceDayRange             `json:"conditionAgeDays,omitempty"`
+	ConditionThreshold string                       `json:"conditionThreshold,omitempty"`
 }
 
 type ServiceUpcomingGroup struct {
@@ -88,7 +94,8 @@ func UpcomingService(current []ServicePlanProgress) []ServiceUpcomingGroup {
 	byWork := map[serviceUpcomingKey]int{}
 	groups := []ServiceUpcomingGroup{}
 	for _, reason := range current {
-		if reason.Suppression != "" || reason.State == ScheduleCancelled || reason.State == ScheduleCompleted || (reason.Decision != nil && reason.Decision.Kind == ServiceSkip) {
+		if reason.Suppression != "" || reason.State == ScheduleCancelled || reason.State == ScheduleCompleted || reason.State == ScheduleWaiting ||
+			(reason.Decision != nil && reason.Decision.Kind == ServiceSkip) {
 			continue
 		}
 		key := serviceUpcomingKey{

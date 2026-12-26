@@ -240,6 +240,27 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/meters/{meterId}/readings/{readingId}/preview", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrectionPreview(), userMW...))
 		r.Get("/entities/{id}/meters/{meterId}/readings/{readingId}/corrections", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrections(), userMW...))
 
+		// Garage schedules and derived status.
+		r.Get("/garage/upcoming-maintenance", chain.ToHandlerFunc(v1Ctrl.HandleUpcomingService(), userMW...))
+		r.Get("/entities/{id}/schedules", chain.ToHandlerFunc(v1Ctrl.HandleServiceSchedules(), userMW...))
+		r.Get("/entities/{id}/schedules/{planId}/rules/{ruleId}/revisions", chain.ToHandlerFunc(v1Ctrl.HandleScheduleRuleRevisions(), userMW...))
+		r.Post("/entities/{id}/schedules", chain.ToHandlerFunc(v1Ctrl.HandleCreateSchedulePlan(), userMW...))
+		r.Put("/entities/{id}/schedules/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateSchedulePlan(), userMW...))
+		r.Post("/entities/{id}/schedules/{recordId}/clone", chain.ToHandlerFunc(v1Ctrl.HandleCloneSchedulePlan(), userMW...))
+		r.Delete("/entities/{id}/schedules/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteSchedulePlan(), userMW...))
+		r.Post("/entities/{id}/schedules/{planId}/rules", chain.ToHandlerFunc(v1Ctrl.HandleCreateScheduleRule(), userMW...))
+		r.Put("/entities/{id}/schedules/{planId}/rules/{ruleId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateScheduleRule(), userMW...))
+		r.Post("/entities/{id}/schedules/{planId}/rules/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewScheduleRule(), userMW...))
+		r.Post("/entities/{id}/schedules/{planId}/rules/{ruleId}/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewScheduleRuleEdit(), userMW...))
+		r.Post("/entities/{id}/schedules/events", chain.ToHandlerFunc(v1Ctrl.HandleCreateScheduleContext(), userMW...))
+		r.Put("/entities/{id}/schedules/events/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateScheduleContext(), userMW...))
+		r.Delete("/entities/{id}/schedules/events/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteScheduleContext(), userMW...))
+		r.Post("/entities/{id}/schedules/conditions", chain.ToHandlerFunc(v1Ctrl.HandleCreateScheduleCondition(), userMW...))
+		r.Put("/entities/{id}/schedules/conditions/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateScheduleCondition(), userMW...))
+		r.Delete("/entities/{id}/schedules/conditions/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteScheduleCondition(), userMW...))
+		r.Post("/entities/{id}/schedules/decisions", chain.ToHandlerFunc(v1Ctrl.HandleApplyScheduleDecision(), userMW...))
+		r.Post("/entities/{id}/schedules/completions", chain.ToHandlerFunc(v1Ctrl.HandleLinkScheduleCompletion(), userMW...))
+
 		// Structured Garage maintenance
 		r.Get("/garage/providers", chain.ToHandlerFunc(v1Ctrl.HandleServiceProviders(), userMW...))
 		r.Post("/garage/providers", chain.ToHandlerFunc(v1Ctrl.HandleCreateServiceProvider(), userMW...))

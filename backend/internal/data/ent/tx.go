@@ -68,6 +68,22 @@ type Tx struct {
 	PasskeyCredential *PasskeyCredentialClient
 	// PasswordResetTokens is the client for interacting with the PasswordResetTokens builders.
 	PasswordResetTokens *PasswordResetTokensClient
+	// ScheduleCompletion is the client for interacting with the ScheduleCompletion builders.
+	ScheduleCompletion *ScheduleCompletionClient
+	// ScheduleConditionReport is the client for interacting with the ScheduleConditionReport builders.
+	ScheduleConditionReport *ScheduleConditionReportClient
+	// ScheduleContext is the client for interacting with the ScheduleContext builders.
+	ScheduleContext *ScheduleContextClient
+	// ScheduleDecision is the client for interacting with the ScheduleDecision builders.
+	ScheduleDecision *ScheduleDecisionClient
+	// SchedulePlan is the client for interacting with the SchedulePlan builders.
+	SchedulePlan *SchedulePlanClient
+	// ScheduleRule is the client for interacting with the ScheduleRule builders.
+	ScheduleRule *ScheduleRuleClient
+	// ScheduleRuleLimit is the client for interacting with the ScheduleRuleLimit builders.
+	ScheduleRuleLimit *ScheduleRuleLimitClient
+	// ScheduleRuleRevision is the client for interacting with the ScheduleRuleRevision builders.
+	ScheduleRuleRevision *ScheduleRuleRevisionClient
 	// ServiceEvidence is the client for interacting with the ServiceEvidence builders.
 	ServiceEvidence *ServiceEvidenceClient
 	// ServiceInvoice is the client for interacting with the ServiceInvoice builders.
@@ -255,6 +271,14 @@ func (tx *Tx) init() {
 	tx.PasskeyChallenge = NewPasskeyChallengeClient(tx.config)
 	tx.PasskeyCredential = NewPasskeyCredentialClient(tx.config)
 	tx.PasswordResetTokens = NewPasswordResetTokensClient(tx.config)
+	tx.ScheduleCompletion = NewScheduleCompletionClient(tx.config)
+	tx.ScheduleConditionReport = NewScheduleConditionReportClient(tx.config)
+	tx.ScheduleContext = NewScheduleContextClient(tx.config)
+	tx.ScheduleDecision = NewScheduleDecisionClient(tx.config)
+	tx.SchedulePlan = NewSchedulePlanClient(tx.config)
+	tx.ScheduleRule = NewScheduleRuleClient(tx.config)
+	tx.ScheduleRuleLimit = NewScheduleRuleLimitClient(tx.config)
+	tx.ScheduleRuleRevision = NewScheduleRuleRevisionClient(tx.config)
 	tx.ServiceEvidence = NewServiceEvidenceClient(tx.config)
 	tx.ServiceInvoice = NewServiceInvoiceClient(tx.config)
 	tx.ServiceLine = NewServiceLineClient(tx.config)

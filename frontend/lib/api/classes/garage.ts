@@ -29,6 +29,17 @@ import type {
   ServiceRole,
   ServiceVisit,
   ServiceVisitInput,
+  ScheduleCompletionUpdate,
+  ScheduleConditionUpdate,
+  ScheduleContextUpdate,
+  ScheduleDecisionUpdate,
+  SchedulePlanClone,
+  SchedulePlanUpdate,
+  ScheduleRuleRevisions,
+  ScheduleRuleUpdate,
+  ScheduleWriteResult,
+  ServiceScheduleSnapshot,
+  ServiceUpcomingPage,
 } from "../types/data-contracts";
 
 export class GarageAPI extends BaseAPI {
@@ -139,6 +150,128 @@ export class GarageAPI extends BaseAPI {
   serviceHistory(tenant: string, itemId?: string, params: Record<string, QueryValue> = {}, signal?: AbortSignal) {
     const path = itemId ? `/entities/${itemId}/service-history` : "/garage/service-history";
     return this.http.get<ServiceHistoryPage>({ url: route(path, params), headers: { "X-Tenant": tenant }, signal });
+  }
+
+  serviceSchedules(tenant: string, itemId: string, signal?: AbortSignal) {
+    return this.http.get<ServiceScheduleSnapshot>({
+      url: route(`/entities/${itemId}/schedules`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  upcomingService(tenant: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<ServiceUpcomingPage>({
+      url: route("/garage/upcoming-maintenance", cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveSchedulePlan(
+    tenant: string,
+    itemId: string,
+    id: string | undefined,
+    body: SchedulePlanUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules`, id, body, signal);
+  }
+
+  cloneSchedulePlan(tenant: string, itemId: string, id: string, body: SchedulePlanClone, signal?: AbortSignal) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/${id}/clone`, undefined, body, signal);
+  }
+
+  saveScheduleRule(
+    tenant: string,
+    itemId: string,
+    planId: string,
+    id: string | undefined,
+    body: ScheduleRuleUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/${planId}/rules`, id, body, signal);
+  }
+
+  previewScheduleRule(
+    tenant: string,
+    itemId: string,
+    planId: string,
+    id: string | undefined,
+    body: ScheduleRuleUpdate,
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/schedules/${planId}/rules` + (id ? `/${id}` : "");
+    return this.http.post<ScheduleRuleUpdate, ServiceScheduleSnapshot>({
+      url: route(`${path}/preview`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  scheduleRuleRevisions(
+    tenant: string,
+    itemId: string,
+    planId: string,
+    ruleId: string,
+    before?: number,
+    signal?: AbortSignal
+  ) {
+    return this.http.get<ScheduleRuleRevisions>({
+      url: route(`/entities/${itemId}/schedules/${planId}/rules/${ruleId}/revisions`, before ? { before } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveScheduleContext(
+    tenant: string,
+    itemId: string,
+    id: string | undefined,
+    body: ScheduleContextUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/events`, id, body, signal);
+  }
+
+  saveScheduleCondition(
+    tenant: string,
+    itemId: string,
+    id: string | undefined,
+    body: ScheduleConditionUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/conditions`, id, body, signal);
+  }
+
+  applyScheduleDecision(tenant: string, itemId: string, body: ScheduleDecisionUpdate, signal?: AbortSignal) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/decisions`, undefined, body, signal);
+  }
+
+  linkScheduleCompletion(tenant: string, itemId: string, body: ScheduleCompletionUpdate, signal?: AbortSignal) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/completions`, undefined, body, signal);
+  }
+
+  deleteScheduleRecord(
+    tenant: string,
+    itemId: string,
+    resource: "plan" | "events" | "conditions",
+    id: string,
+    input: Pick<SchedulePlanUpdate, "requestKey" | "expectedRevision">
+  ) {
+    const path = `/entities/${itemId}/schedules` + (resource === "plan" ? "" : `/${resource}`);
+    return this.http.delete<ScheduleWriteResult>({
+      url: route(`${path}/${id}`, { ...input }),
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
+  private scheduleSave<T>(tenant: string, path: string, id: string | undefined, body: T, signal?: AbortSignal) {
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<T, ScheduleWriteResult>({ url: route(`${path}/${id}`), headers, body, signal })
+      : this.http.post<T, ScheduleWriteResult>({ url: route(path), headers, body, signal });
   }
 
   serviceOperations(tenant: string, itemId: string, signal?: AbortSignal) {

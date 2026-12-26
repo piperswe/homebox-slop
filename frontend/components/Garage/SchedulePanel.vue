@@ -1,0 +1,656 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import { Input } from "~/components/ui/input";
+  import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
+  import ScheduleRuleForm from "~/components/Garage/ScheduleRuleForm.vue";
+  import ScheduleContextForm from "~/components/Garage/ScheduleContextForm.vue";
+  import ScheduleConditionForm from "~/components/Garage/ScheduleConditionForm.vue";
+  import {
+    GarageServiceDecisionKind,
+    GarageServicePlanBasis,
+    type GarageServicePlanProgress,
+    type MeterList,
+    type ScheduleConditionView,
+    type ScheduleContextView,
+    type SchedulePlanUpdate,
+    type SchedulePlanView,
+    type ScheduleRuleUpdate,
+    type ScheduleRuleView,
+    type ServiceHistoryPage,
+    type ServiceOperation,
+    type ServiceRole,
+    type ServiceScheduleSnapshot,
+  } from "~/lib/api/types/data-contracts";
+  import {
+    scheduleConditionDraft,
+    scheduleContextDraft,
+    schedulePlanDraft,
+    scheduleRuleDraft,
+    wholeItemRole,
+    type ScheduleConditionDraft,
+    type ScheduleContextDraft,
+  } from "~/lib/garage-schedules";
+
+  const props = defineProps<{ itemId: string }>();
+  const { t } = useI18n();
+  const api = useUserApi();
+  const confirm = useConfirm();
+  const { tenant, session, readOnly } = useGarageContext();
+  const data = shallowRef<ServiceScheduleSnapshot>();
+  const meters = shallowRef<MeterList>();
+  const operations = shallowRef<ServiceOperation[]>([]);
+  const roles = shallowRef<ServiceRole[]>([]);
+  const history = shallowRef<ServiceHistoryPage>();
+  const loading = ref(false);
+  const busy = ref(false);
+  const error = ref("");
+  const basisFilter = ref("");
+  const canWrite = computed(() => !!data.value?.canWrite && !readOnly.value);
+  const plans = computed(() =>
+    (data.value?.plans ?? []).filter(plan => !basisFilter.value || plan.basis === basisFilter.value)
+  );
+  const statuses = computed(() =>
+    (data.value?.statuses ?? []).filter(status => plans.value.some(plan => plan.id === status.planId))
+  );
+  const planNames = computed(() => Object.fromEntries((data.value?.plans ?? []).map(plan => [plan.id, plan.name])));
+  const ruleNames = computed(() =>
+    Object.fromEntries((data.value?.plans ?? []).flatMap(plan => plan.rules.map(rule => [rule.id, rule.name])))
+  );
+  const roleNames = computed(() => Object.fromEntries(roles.value.map(role => [role.id, role.name])));
+  const contextNames = computed(() =>
+    Object.fromEntries((data.value?.contexts ?? []).map(context => [context.id, context.name]))
+  );
+
+  const planDraft = ref<SchedulePlanUpdate>();
+  const planEditId = ref<string>();
+  const clone = shallowRef<SchedulePlanView>();
+  const cloneName = ref("");
+  const ruleDraft = ref<ScheduleRuleUpdate>();
+  const rulePlanId = ref("");
+  const ruleEditId = ref<string>();
+  const rulePreview = shallowRef<GarageServicePlanProgress[]>();
+  const revisionHistory = shallowRef<{ rule: ScheduleRuleView; rules: ScheduleRuleView[]; next: number }>();
+  const contextDraft = ref<ScheduleContextDraft>();
+  const contextEditId = ref<string>();
+  const conditionDraft = ref<ScheduleConditionDraft>();
+  const conditionEditId = ref<string>();
+  const occurrence = shallowRef<GarageServicePlanProgress>();
+  const occurrenceDecision = ref<GarageServiceDecisionKind | "complete">(GarageServiceDecisionKind.ServiceSnooze);
+  const untilDate = ref("");
+  const reason = ref("");
+  const lineId = ref("");
+
+  const candidateLines = computed(() => {
+    const target = occurrence.value?.target;
+    if (!target) return [];
+    return [...(history.value?.visits ?? []), ...(history.value?.historical ?? [])].flatMap(visit =>
+      visit.lines
+        .filter(
+          line =>
+            line.operationKey === target.operation &&
+            line.definition.effect === target.effect &&
+            (line.roleId || wholeItemRole) === target.roleId
+        )
+        .map(line => ({
+          id: line.id,
+          label: `${"date" in visit ? visit.date : visit.dateFrom || ""} · ${visit.title}`,
+        }))
+    );
+  });
+
+  let requests: AbortController | undefined;
+  function closeEditors() {
+    planDraft.value = undefined;
+    clone.value = undefined;
+    ruleDraft.value = undefined;
+    rulePreview.value = undefined;
+    revisionHistory.value = undefined;
+    contextDraft.value = undefined;
+    conditionDraft.value = undefined;
+    occurrence.value = undefined;
+    error.value = "";
+  }
+
+  async function load(reset = false) {
+    requests?.abort();
+    const controller = new AbortController();
+    requests = controller;
+    if (reset) {
+      data.value = undefined;
+      meters.value = undefined;
+      history.value = undefined;
+      operations.value = [];
+      roles.value = [];
+      busy.value = false;
+      closeEditors();
+    }
+    const groupId = tenant.value;
+    const itemId = props.itemId;
+    if (!groupId || !session.value || readOnly.value || !itemId) return;
+    loading.value = true;
+    const result = await garageRequest(
+      api.garage.serviceSchedules(groupId, itemId, controller.signal),
+      controller.signal
+    );
+    if (!result) return;
+    loading.value = false;
+    if (result.error) {
+      if (result.status !== 404 && result.status !== 409) error.value = t("garage.load_error");
+      return;
+    }
+    if (result.data.groupId !== groupId || result.data.itemId !== itemId) return;
+    data.value = result.data;
+    if (!result.data.enabled || (!reset && operations.value.length > 0)) return;
+    const refs = await garageRequest(
+      Promise.all([
+        api.garage.serviceOperations(groupId, itemId, controller.signal),
+        api.garage.equipmentRoles(groupId, itemId, controller.signal),
+        api.garage.meters(groupId, itemId, null, controller.signal),
+        api.garage.serviceHistory(groupId, itemId, {}, controller.signal),
+      ]),
+      controller.signal
+    );
+    if (!refs) return;
+    if (!refs[0].error) operations.value = refs[0].data;
+    if (!refs[1].error) roles.value = refs[1].data;
+    if (!refs[2].error) meters.value = refs[2].data;
+    if (!refs[3].error) history.value = refs[3].data;
+  }
+
+  watch([tenant, session, readOnly, () => props.itemId], () => void load(true), { immediate: true, flush: "sync" });
+  onPageRefresh(() => load(true));
+  onScopeDispose(() => requests?.abort());
+
+  async function run<T>(
+    action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>
+  ) {
+    const groupId = tenant.value;
+    const scope = requests;
+    if (!groupId || data.value?.groupId !== groupId || !scope || busy.value || !canWrite.value) return;
+    busy.value = true;
+    error.value = "";
+    const response = await garageRequest(action(groupId, props.itemId, scope.signal), scope.signal);
+    if (scope !== requests) return;
+    busy.value = false;
+    if (!response) return;
+    if (response.error) {
+      const details = response.data as { error?: string } | undefined;
+      error.value = details?.error || t("garage.schedules.save_error");
+      return;
+    }
+    return response.data;
+  }
+
+  async function saved<T>(
+    action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>
+  ) {
+    if (await run(action)) {
+      closeEditors();
+      await load();
+    }
+  }
+
+  function editPlan(plan?: SchedulePlanView) {
+    closeEditors();
+    planEditId.value = plan?.id;
+    planDraft.value = schedulePlanDraft(plan);
+  }
+
+  function savePlan() {
+    const draft = planDraft.value;
+    if (draft)
+      return saved((id, item, signal) => api.garage.saveSchedulePlan(id, item, planEditId.value, draft, signal));
+  }
+
+  function editClone(plan: SchedulePlanView) {
+    closeEditors();
+    clone.value = plan;
+    cloneName.value = t("garage.schedules.copy_name", { name: plan.name });
+  }
+
+  function saveClone() {
+    const plan = clone.value;
+    if (!plan) return;
+    return saved((id, item, signal) =>
+      api.garage.cloneSchedulePlan(
+        id,
+        item,
+        plan.id,
+        {
+          name: cloneName.value,
+          expectedRevision: plan.revision,
+          requestKey: crypto.randomUUID(),
+        },
+        signal
+      )
+    );
+  }
+
+  function editRule(plan: SchedulePlanView, rule?: ScheduleRuleView) {
+    closeEditors();
+    rulePlanId.value = plan.id;
+    ruleEditId.value = rule?.id;
+    ruleDraft.value = scheduleRuleDraft(rule);
+  }
+
+  function rulePayload(): ScheduleRuleUpdate | undefined {
+    const draft = ruleDraft.value;
+    if (!draft) return;
+    const isInterval = ["rolling", "fixed", "once"].includes(draft.mode);
+    const baseline = {
+      earliest: draft.baseline.earliest || draft.baseline.latest,
+      latest: draft.baseline.latest || draft.baseline.earliest,
+    };
+    return {
+      ...draft,
+      baseline,
+      limits: isInterval
+        ? draft.limits.map(limit => ({ ...limit, baselineReadingId: limit.baselineReadingId || undefined }))
+        : [],
+      conditionUnit: draft.conditionComparison === "reported_due" ? "" : draft.conditionUnit,
+      conditionThreshold: draft.conditionComparison === "reported_due" ? "" : draft.conditionThreshold,
+    };
+  }
+
+  function saveRule() {
+    const payload = rulePayload();
+    if (payload)
+      return saved((id, item, signal) =>
+        api.garage.saveScheduleRule(id, item, rulePlanId.value, ruleEditId.value, payload, signal)
+      );
+  }
+
+  async function previewRule() {
+    const draft = rulePayload();
+    if (!draft) return;
+    const result = await run((id, item, signal) =>
+      api.garage.previewScheduleRule(id, item, rulePlanId.value, ruleEditId.value, draft, signal)
+    );
+    if (result) {
+      const id =
+        ruleEditId.value ??
+        result.plans.find(plan => plan.id === rulePlanId.value)?.rules.find(rule => rule.name === draft.name)?.id;
+      rulePreview.value = result.statuses.filter(status => status.ruleId === id);
+    }
+  }
+
+  async function showRevisions(rule: ScheduleRuleView, before?: number) {
+    const group = tenant.value;
+    const scope = requests;
+    if (!group || !scope || data.value?.groupId !== group) return;
+    const result = await garageRequest(
+      api.garage.scheduleRuleRevisions(group, props.itemId, rule.planId, rule.id, before, scope.signal),
+      scope.signal
+    );
+    if (result?.error) error.value = t("garage.load_error");
+    else if (result)
+      revisionHistory.value = {
+        rule,
+        rules: before ? [...(revisionHistory.value?.rules ?? []), ...result.data.rules] : result.data.rules,
+        next: result.data.nextBefore,
+      };
+  }
+
+  function editContext(context?: ScheduleContextView) {
+    closeEditors();
+    if (!data.value) return;
+    contextEditId.value = context?.id;
+    contextDraft.value = scheduleContextDraft(data.value.today, data.value.timeZone, context);
+  }
+
+  function saveContext() {
+    const draft = contextDraft.value;
+    if (draft)
+      return saved((id, item, signal) => api.garage.saveScheduleContext(id, item, contextEditId.value, draft, signal));
+  }
+
+  function editCondition(report?: ScheduleConditionView) {
+    closeEditors();
+    if (!data.value) return;
+    conditionEditId.value = report?.id;
+    conditionDraft.value = scheduleConditionDraft(data.value.today, report);
+  }
+
+  function saveCondition() {
+    const draft = conditionDraft.value;
+    if (draft)
+      return saved((id, item, signal) =>
+        api.garage.saveScheduleCondition(id, item, conditionEditId.value, draft, signal)
+      );
+  }
+
+  async function remove(resource: "plan" | "events" | "conditions", id: string, revision: number, name: string) {
+    const scope = requests;
+    const { isCanceled } = await confirm.open({ message: t("garage.schedules.confirm_delete", { name }) });
+    if (isCanceled || scope !== requests) return;
+    return saved((groupId, itemId) =>
+      api.garage.deleteScheduleRecord(groupId, itemId, resource, id, {
+        expectedRevision: revision,
+        requestKey: crypto.randomUUID(),
+      })
+    );
+  }
+
+  function selectOccurrence(status: GarageServicePlanProgress) {
+    closeEditors();
+    occurrence.value = status;
+    occurrenceDecision.value = GarageServiceDecisionKind.ServiceSnooze;
+    untilDate.value = "";
+    reason.value = "";
+    lineId.value = "";
+  }
+
+  function saveOccurrence() {
+    const status = occurrence.value;
+    if (!status) return;
+    const key = status.occurrence;
+    const kind = occurrenceDecision.value;
+    if (kind === "complete") {
+      return saved((groupId, itemId, signal) =>
+        api.garage.linkScheduleCompletion(
+          groupId,
+          itemId,
+          { occurrence: key, serviceLineId: lineId.value, requestKey: crypto.randomUUID() },
+          signal
+        )
+      );
+    }
+    return saved((groupId, itemId, signal) =>
+      api.garage.applyScheduleDecision(
+        groupId,
+        itemId,
+        {
+          occurrence: key,
+          kind,
+          reason: reason.value,
+          untilDate: kind === "snooze" ? untilDate.value : "",
+          requestKey: crypto.randomUUID(),
+        },
+        signal
+      )
+    );
+  }
+</script>
+
+<template>
+  <section
+    v-if="data?.enabled || error"
+    class="space-y-4 rounded-lg border bg-card p-4"
+    data-testid="service-schedules"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-lg font-semibold">{{ t("garage.schedules.title") }}</h2>
+      <label class="flex items-center gap-2 text-sm"
+        >{{ t("garage.schedules.filter_plans") }}
+        <select v-model="basisFilter" class="h-9 rounded-md border bg-background px-2">
+          <option value="">{{ t("garage.schedules.all_plans") }}</option>
+          <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
+            {{ t(`garage.schedules.basis.${basis}`) }}
+          </option>
+        </select>
+      </label>
+    </div>
+    <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+    <p v-if="loading" role="status">{{ t("global.loading") }}</p>
+    <details :open="statuses.length > 0">
+      <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>
+      <ScheduleStatusList
+        v-if="statuses.length"
+        :statuses="statuses"
+        :plan-names="planNames"
+        :rule-names="ruleNames"
+        :role-names="roleNames"
+        :context-names="contextNames"
+        :can-write="canWrite"
+        @select="selectOccurrence"
+      />
+      <p v-else class="mt-2 text-sm text-muted-foreground">{{ t("garage.schedules.no_status") }}</p>
+    </details>
+    <form v-if="occurrence && canWrite" class="grid gap-2 rounded border p-3" @submit.prevent="saveOccurrence">
+      <h3 class="font-medium">{{ ruleNames[occurrence.ruleId] }}</h3>
+      <label class="grid gap-1"
+        >{{ t("garage.schedules.action") }}
+        <select v-model="occurrenceDecision" class="h-9 rounded-md border bg-background px-2">
+          <option value="snooze">{{ t("garage.schedules.decision.snooze") }}</option>
+          <option value="skip">{{ t("garage.schedules.decision.skip") }}</option>
+          <option value="clear">{{ t("garage.schedules.decision.clear") }}</option>
+          <option v-if="contextNames[occurrence.occurrence.contextId]" value="complete">
+            {{ t("garage.schedules.link_work") }}
+          </option>
+        </select>
+      </label>
+      <label v-if="occurrenceDecision === 'snooze'" class="grid gap-1"
+        >{{ t("garage.schedules.until") }}<Input v-model="untilDate" type="date" required
+      /></label>
+      <label v-if="occurrenceDecision === 'skip'" class="grid gap-1"
+        >{{ t("garage.schedules.reason_label") }}<Input v-model="reason" required maxlength="800"
+      /></label>
+      <label v-if="occurrenceDecision === 'complete'" class="grid gap-1"
+        >{{ t("garage.schedules.qualifying_work") }}
+        <select v-model="lineId" class="h-9 rounded-md border bg-background px-2" required>
+          <option value="" disabled>{{ t("garage.schedules.select_work") }}</option>
+          <option v-for="line in candidateLines" :key="line.id" :value="line.id">{{ line.label }}</option>
+        </select>
+      </label>
+      <div class="flex gap-2">
+        <Button type="submit" :disabled="busy">{{ t("global.save") }}</Button><Button
+          type="button"
+          variant="ghost"
+          @click="closeEditors"
+          >{{ t("global.cancel") }}</Button
+        >
+      </div>
+    </form>
+    <details open class="space-y-2">
+      <summary class="cursor-pointer font-medium">{{ t("garage.schedules.plans") }}</summary>
+      <article v-for="plan in plans" :key="plan.id" class="space-y-2 rounded border p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-semibold">{{ plan.name }}</h3>
+            <p class="text-sm text-muted-foreground">
+              {{ t(`garage.schedules.basis.${plan.basis}`) }} ·
+              {{ t(plan.enabled ? "garage.schedules.enabled" : "garage.schedules.paused") }}
+            </p>
+          </div>
+          <div v-if="canWrite" class="flex flex-wrap gap-1">
+            <Button size="sm" variant="outline" @click="editRule(plan)">{{ t("garage.schedules.add_rule") }}</Button>
+            <Button size="sm" variant="ghost" @click="editPlan(plan)">{{ t("global.edit") }}</Button>
+            <Button size="sm" variant="ghost" @click="editClone(plan)">{{ t("garage.schedules.clone") }}</Button>
+            <Button size="sm" variant="ghost" @click="remove('plan', plan.id, plan.revision, plan.name)">{{
+              t("global.delete")
+            }}</Button>
+          </div>
+        </div>
+        <ul class="divide-y text-sm">
+          <li v-for="rule in plan.rules" :key="rule.id" class="flex flex-wrap items-center justify-between gap-2 py-1">
+            <div>
+              <span>{{ rule.name }}</span><span class="ml-2 text-muted-foreground"
+                >{{ t(`garage.schedules.mode.${rule.mode}`) }}{{ rule.sourceName ? ` · ${rule.sourceName}` : "" }}</span
+              >
+            </div>
+            <div class="flex gap-1">
+              <Button v-if="canWrite" size="sm" variant="ghost" @click="editRule(plan, rule)">{{
+                t("global.edit")
+              }}</Button>
+              <Button size="sm" variant="ghost" @click="showRevisions(rule)">{{
+                t("garage.schedules.revisions")
+              }}</Button>
+            </div>
+          </li>
+        </ul>
+      </article>
+      <Button v-if="canWrite" variant="outline" @click="editPlan()">{{ t("garage.schedules.add_plan") }}</Button>
+    </details>
+    <form v-if="planDraft && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="savePlan">
+      <div class="grid gap-2 sm:grid-cols-2">
+        <label class="grid gap-1"
+          >{{ t("garage.schedules.name") }}<Input v-model="planDraft.name" required maxlength="200"
+        /></label>
+        <label class="grid gap-1"
+          >{{ t("garage.schedules.plan_basis")
+          }}<select v-model="planDraft.basis" class="h-9 rounded-md border bg-background px-2">
+            <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
+              {{ t(`garage.schedules.basis.${basis}`) }}
+            </option>
+          </select></label
+        >
+        <label class="grid gap-1"
+          >{{ t("garage.schedules.start_date") }}<Input v-model="planDraft.from" type="date"
+        /></label>
+        <label class="grid gap-1"
+          >{{ t("garage.schedules.end_date") }}<Input v-model="planDraft.through" type="date"
+        /></label>
+      </div>
+      <label class="flex items-center gap-2"
+        ><input v-model="planDraft.enabled" type="checkbox" />{{ t("garage.schedules.enabled") }}</label
+      >
+      <label class="flex items-center gap-2"
+        ><input v-model="planDraft.severeDuty" type="checkbox" />{{ t("garage.schedules.severe_duty") }}</label
+      >
+      <div class="flex gap-2">
+        <Button type="submit" :disabled="busy">{{ t("global.save") }}</Button><Button
+          type="button"
+          variant="ghost"
+          @click="closeEditors"
+          >{{ t("global.cancel") }}</Button
+        >
+      </div>
+    </form>
+    <form v-if="clone && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="saveClone">
+      <label class="grid gap-1"
+        >{{ t("garage.schedules.clone_name") }}<Input v-model="cloneName" required maxlength="200"
+      /></label>
+      <div class="flex gap-2">
+        <Button type="submit" :disabled="busy">{{ t("garage.schedules.clone") }}</Button><Button
+          type="button"
+          variant="ghost"
+          @click="closeEditors"
+          >{{ t("global.cancel") }}</Button
+        >
+      </div>
+    </form>
+    <ScheduleRuleForm
+      v-if="ruleDraft && canWrite"
+      v-model="ruleDraft"
+      :operations="operations"
+      :roles="roles"
+      :meters="meters"
+      :busy="busy"
+      @save="saveRule"
+      @preview="previewRule"
+      @cancel="closeEditors"
+    />
+    <section v-if="rulePreview" class="rounded border p-3" aria-live="polite">
+      <h3 class="font-medium">{{ t("garage.schedules.preview_rule") }}</h3>
+      <ScheduleStatusList :statuses="rulePreview" :rule-names="ruleNames" :plan-names="planNames" />
+    </section>
+    <section v-if="revisionHistory" class="space-y-2 rounded border p-3">
+      <h3 class="font-medium">{{ revisionHistory.rule.name }} · {{ t("garage.schedules.revisions") }}</h3>
+      <ul class="divide-y text-sm">
+        <li v-for="rule in revisionHistory.rules" :key="rule.revisionId" class="py-2">
+          <p>
+            {{ t("garage.schedules.revision", { number: rule.revision }) }} · {{ rule.sourceName }}
+            {{ rule.sourceReference }}
+          </p>
+          <p v-for="limit in rule.limits" :key="limit.variant" class="text-muted-foreground">
+            {{ t(`garage.schedules.variant.${limit.variant}`) }} ·
+            {{
+              [
+                limit.months ? t("garage.schedules.count_months", { count: limit.months }) : "",
+                limit.days ? t("garage.schedules.count_days", { count: limit.days }) : "",
+                limit.amount ? `${limit.amount} ${limit.unit}` : "",
+              ]
+                .filter(Boolean)
+                .join(" / ")
+            }}
+            <span v-if="limit.sourceMonths || limit.sourceDays || limit.sourceAmount">
+              · {{ t("garage.schedules.original_guidance") }}
+              {{
+                [
+                  limit.sourceMonths ? t("garage.schedules.count_months", { count: limit.sourceMonths }) : "",
+                  limit.sourceDays ? t("garage.schedules.count_days", { count: limit.sourceDays }) : "",
+                  limit.sourceAmount ? `${limit.sourceAmount} ${limit.sourceUnit}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" / ")
+              }}</span
+            >
+          </p>
+        </li>
+      </ul>
+      <Button
+        v-if="revisionHistory.next"
+        size="sm"
+        variant="outline"
+        @click="showRevisions(revisionHistory.rule, revisionHistory.next)"
+        >{{ t("garage.schedules.load_more") }}</Button
+      >
+      <Button size="sm" variant="ghost" @click="revisionHistory = undefined">{{ t("global.close") }}</Button>
+    </section>
+    <details class="space-y-2" :open="!!contextDraft">
+      <summary class="cursor-pointer font-medium">{{ t("garage.schedules.events_storage") }}</summary>
+      <ul class="divide-y text-sm">
+        <li
+          v-for="event in data?.contexts"
+          :key="event.id"
+          class="flex flex-wrap items-center justify-between gap-2 py-2"
+        >
+          <p>
+            {{ event.name }} · {{ t(`garage.schedules.context.${event.kind}`) }} · {{ event.date
+            }}<span v-if="event.cancelled"> · {{ t("garage.schedules.state.cancelled") }}</span>
+          </p>
+          <div v-if="canWrite" class="flex gap-1">
+            <Button variant="ghost" size="sm" @click="editContext(event)">{{ t("global.edit") }}</Button><Button
+              variant="ghost"
+              size="sm"
+              @click="remove('events', event.id, event.revision, event.name)"
+              >{{ t("global.delete") }}</Button
+            >
+          </div>
+        </li>
+      </ul>
+      <Button v-if="canWrite" variant="outline" @click="editContext()">{{ t("garage.schedules.add_event") }}</Button>
+      <ScheduleContextForm
+        v-if="contextDraft && canWrite"
+        v-model="contextDraft"
+        :contexts="data?.contexts ?? []"
+        :busy="busy"
+        @save="saveContext"
+        @cancel="closeEditors"
+      />
+    </details>
+    <details class="space-y-2" :open="!!conditionDraft">
+      <summary class="cursor-pointer font-medium">{{ t("garage.schedules.conditions") }}</summary>
+      <ul class="divide-y text-sm">
+        <li
+          v-for="report in data?.conditions"
+          :key="report.id"
+          class="flex flex-wrap items-center justify-between gap-2 py-2"
+        >
+          <p>{{ report.signal }} · {{ report.date }} · {{ report.value }} {{ report.unit }}</p>
+          <div v-if="canWrite" class="flex gap-1">
+            <Button variant="ghost" size="sm" @click="editCondition(report)">{{ t("global.edit") }}</Button><Button
+              variant="ghost"
+              size="sm"
+              @click="remove('conditions', report.id, report.revision, report.signal)"
+              >{{ t("global.delete") }}</Button
+            >
+          </div>
+        </li>
+      </ul>
+      <Button v-if="canWrite" variant="outline" @click="editCondition()">{{
+        t("garage.schedules.add_condition")
+      }}</Button>
+      <ScheduleConditionForm
+        v-if="conditionDraft && canWrite"
+        v-model="conditionDraft"
+        :roles="roles"
+        :visits="history?.visits ?? []"
+        :busy="busy"
+        @save="saveCondition"
+        @cancel="closeEditors"
+      />
+    </details>
+  </section>
+</template>

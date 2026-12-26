@@ -1098,6 +1098,411 @@ var (
 			},
 		},
 	}
+	// ScheduleCompletionsColumns holds the columns for the "schedule_completions" table.
+	ScheduleCompletionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "session", Type: field.TypeInt, Default: 0},
+		{Name: "window_from", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "window_through", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "schedule_revision_id", Type: field.TypeUUID},
+		{Name: "context_id", Type: field.TypeUUID},
+		{Name: "line_id", Type: field.TypeUUID},
+	}
+	// ScheduleCompletionsTable holds the schema information for the "schedule_completions" table.
+	ScheduleCompletionsTable = &schema.Table{
+		Name:       "schedule_completions",
+		Columns:    ScheduleCompletionsColumns,
+		PrimaryKey: []*schema.Column{ScheduleCompletionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_completions_schedule_rule_revisions_schedule_revision",
+				Columns:    []*schema.Column{ScheduleCompletionsColumns[6]},
+				RefColumns: []*schema.Column{ScheduleRuleRevisionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_completions_schedule_contexts_context",
+				Columns:    []*schema.Column{ScheduleCompletionsColumns[7]},
+				RefColumns: []*schema.Column{ScheduleContextsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_completions_service_lines_line",
+				Columns:    []*schema.Column{ScheduleCompletionsColumns[8]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "schedulecompletion_schedule_revision_id_context_id_session",
+				Unique:  true,
+				Columns: []*schema.Column{ScheduleCompletionsColumns[6], ScheduleCompletionsColumns[7], ScheduleCompletionsColumns[3]},
+			},
+		},
+	}
+	// ScheduleConditionReportsColumns holds the columns for the "schedule_condition_reports" table.
+	ScheduleConditionReportsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "signal", Type: field.TypeString, Size: 120},
+		{Name: "date", Type: field.TypeString, Size: 10},
+		{Name: "day_order", Type: field.TypeInt, Default: 0},
+		{Name: "value", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "unit", Type: field.TypeString, Size: 30, Default: ""},
+		{Name: "method", Type: field.TypeString, Size: 250, Default: ""},
+		{Name: "source", Type: field.TypeString, Size: 250, Default: ""},
+		{Name: "indicated_due", Type: field.TypeBool, Default: false},
+		{Name: "after_service", Type: field.TypeBool, Default: false},
+		{Name: "verified", Type: field.TypeBool, Default: false},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "role_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "visit_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ScheduleConditionReportsTable holds the schema information for the "schedule_condition_reports" table.
+	ScheduleConditionReportsTable = &schema.Table{
+		Name:       "schedule_condition_reports",
+		Columns:    ScheduleConditionReportsColumns,
+		PrimaryKey: []*schema.Column{ScheduleConditionReportsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_condition_reports_entities_entity",
+				Columns:    []*schema.Column{ScheduleConditionReportsColumns[14]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_condition_reports_equipment_roles_role",
+				Columns:    []*schema.Column{ScheduleConditionReportsColumns[15]},
+				RefColumns: []*schema.Column{EquipmentRolesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "schedule_condition_reports_service_visits_visit",
+				Columns:    []*schema.Column{ScheduleConditionReportsColumns[16]},
+				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "scheduleconditionreport_entity_id_signal_date_id",
+				Unique:  false,
+				Columns: []*schema.Column{ScheduleConditionReportsColumns[14], ScheduleConditionReportsColumns[3], ScheduleConditionReportsColumns[4], ScheduleConditionReportsColumns[0]},
+			},
+		},
+	}
+	// ScheduleContextsColumns holds the columns for the "schedule_contexts" table.
+	ScheduleContextsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 12},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "date", Type: field.TypeString, Size: 10},
+		{Name: "finish_date", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "time_zone", Type: field.TypeString, Size: 100},
+		{Name: "occurrence", Type: field.TypeInt, Default: 1},
+		{Name: "repeat_months", Type: field.TypeInt, Default: 0},
+		{Name: "repeat_days", Type: field.TypeInt, Default: 0},
+		{Name: "series_date", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "cancelled", Type: field.TypeBool, Default: false},
+		{Name: "session_count", Type: field.TypeInt, Default: 0},
+		{Name: "sessions_opened", Type: field.TypeInt, Default: 0},
+		{Name: "sessions_closed", Type: field.TypeInt, Default: 0},
+		{Name: "distance", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "distance_unit", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "duration", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "duration_unit", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "series_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ScheduleContextsTable holds the schema information for the "schedule_contexts" table.
+	ScheduleContextsTable = &schema.Table{
+		Name:       "schedule_contexts",
+		Columns:    ScheduleContextsColumns,
+		PrimaryKey: []*schema.Column{ScheduleContextsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_contexts_entities_entity",
+				Columns:    []*schema.Column{ScheduleContextsColumns[21]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_contexts_schedule_contexts_occurrences",
+				Columns:    []*schema.Column{ScheduleContextsColumns[22]},
+				RefColumns: []*schema.Column{ScheduleContextsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "schedulecontext_entity_id_kind_date_id",
+				Unique:  false,
+				Columns: []*schema.Column{ScheduleContextsColumns[21], ScheduleContextsColumns[3], ScheduleContextsColumns[5], ScheduleContextsColumns[0]},
+			},
+			{
+				Name:    "schedulecontext_series_id_occurrence",
+				Unique:  true,
+				Columns: []*schema.Column{ScheduleContextsColumns[22], ScheduleContextsColumns[8]},
+			},
+		},
+	}
+	// ScheduleDecisionsColumns holds the columns for the "schedule_decisions" table.
+	ScheduleDecisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "starting_baseline", Type: field.TypeBool, Default: false},
+		{Name: "slot", Type: field.TypeInt},
+		{Name: "phase", Type: field.TypeString, Size: 24, Default: ""},
+		{Name: "session", Type: field.TypeInt, Default: 0},
+		{Name: "kind", Type: field.TypeString, Size: 12},
+		{Name: "reason", Type: field.TypeString, Size: 800, Default: ""},
+		{Name: "until_date", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "until_quantity", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "until_continuity", Type: field.TypeInt, Default: 0},
+		{Name: "schedule_revision_id", Type: field.TypeUUID},
+		{Name: "baseline_line_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "context_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "condition_report_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "until_meter_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ScheduleDecisionsTable holds the schema information for the "schedule_decisions" table.
+	ScheduleDecisionsTable = &schema.Table{
+		Name:       "schedule_decisions",
+		Columns:    ScheduleDecisionsColumns,
+		PrimaryKey: []*schema.Column{ScheduleDecisionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_decisions_schedule_rule_revisions_schedule_revision",
+				Columns:    []*schema.Column{ScheduleDecisionsColumns[12]},
+				RefColumns: []*schema.Column{ScheduleRuleRevisionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_decisions_service_lines_baseline_line",
+				Columns:    []*schema.Column{ScheduleDecisionsColumns[13]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_decisions_schedule_contexts_context",
+				Columns:    []*schema.Column{ScheduleDecisionsColumns[14]},
+				RefColumns: []*schema.Column{ScheduleContextsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_decisions_schedule_condition_reports_condition_report",
+				Columns:    []*schema.Column{ScheduleDecisionsColumns[15]},
+				RefColumns: []*schema.Column{ScheduleConditionReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_decisions_usage_meters_until_meter",
+				Columns:    []*schema.Column{ScheduleDecisionsColumns[16]},
+				RefColumns: []*schema.Column{UsageMetersColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "scheduledecision_schedule_revision_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ScheduleDecisionsColumns[12], ScheduleDecisionsColumns[1], ScheduleDecisionsColumns[0]},
+			},
+		},
+	}
+	// SchedulePlansColumns holds the columns for the "schedule_plans" table.
+	SchedulePlansColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "basis", Type: field.TypeString, Size: 20},
+		{Name: "enabled", Type: field.TypeBool, Default: false},
+		{Name: "severe_duty", Type: field.TypeBool, Default: false},
+		{Name: "active_from", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "active_through", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// SchedulePlansTable holds the schema information for the "schedule_plans" table.
+	SchedulePlansTable = &schema.Table{
+		Name:       "schedule_plans",
+		Columns:    SchedulePlansColumns,
+		PrimaryKey: []*schema.Column{SchedulePlansColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_plans_entities_entity",
+				Columns:    []*schema.Column{SchedulePlansColumns[10]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "scheduleplan_entity_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{SchedulePlansColumns[10], SchedulePlansColumns[0]},
+			},
+		},
+	}
+	// ScheduleRulesColumns holds the columns for the "schedule_rules" table.
+	ScheduleRulesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "retired", Type: field.TypeBool, Default: false},
+		{Name: "plan_id", Type: field.TypeUUID},
+	}
+	// ScheduleRulesTable holds the schema information for the "schedule_rules" table.
+	ScheduleRulesTable = &schema.Table{
+		Name:       "schedule_rules",
+		Columns:    ScheduleRulesColumns,
+		PrimaryKey: []*schema.Column{ScheduleRulesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_rules_schedule_plans_plan",
+				Columns:    []*schema.Column{ScheduleRulesColumns[4]},
+				RefColumns: []*schema.Column{SchedulePlansColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "schedulerule_plan_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{ScheduleRulesColumns[4], ScheduleRulesColumns[0]},
+			},
+		},
+	}
+	// ScheduleRuleLimitsColumns holds the columns for the "schedule_rule_limits" table.
+	ScheduleRuleLimitsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "variant", Type: field.TypeString, Size: 20},
+		{Name: "months", Type: field.TypeInt, Default: 0},
+		{Name: "days", Type: field.TypeInt, Default: 0},
+		{Name: "lead_days", Type: field.TypeInt, Default: 0},
+		{Name: "amount", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "unit", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "lead_usage", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "baseline_lifetime", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "source_months", Type: field.TypeInt, Default: 0},
+		{Name: "source_days", Type: field.TypeInt, Default: 0},
+		{Name: "source_amount", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "source_unit", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "schedule_revision_id", Type: field.TypeUUID},
+		{Name: "meter_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "baseline_reading_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ScheduleRuleLimitsTable holds the schema information for the "schedule_rule_limits" table.
+	ScheduleRuleLimitsTable = &schema.Table{
+		Name:       "schedule_rule_limits",
+		Columns:    ScheduleRuleLimitsColumns,
+		PrimaryKey: []*schema.Column{ScheduleRuleLimitsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_rule_limits_schedule_rule_revisions_schedule_revision",
+				Columns:    []*schema.Column{ScheduleRuleLimitsColumns[15]},
+				RefColumns: []*schema.Column{ScheduleRuleRevisionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_rule_limits_usage_meters_meter",
+				Columns:    []*schema.Column{ScheduleRuleLimitsColumns[16]},
+				RefColumns: []*schema.Column{UsageMetersColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "schedule_rule_limits_usage_readings_baseline_reading",
+				Columns:    []*schema.Column{ScheduleRuleLimitsColumns[17]},
+				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "schedulerulelimit_schedule_revision_id_variant",
+				Unique:  true,
+				Columns: []*schema.Column{ScheduleRuleLimitsColumns[15], ScheduleRuleLimitsColumns[3]},
+			},
+		},
+	}
+	// ScheduleRuleRevisionsColumns holds the columns for the "schedule_rule_revisions" table.
+	ScheduleRuleRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "revision", Type: field.TypeInt},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "operation_key", Type: field.TypeString, Size: 100},
+		{Name: "operation_revision", Type: field.TypeInt},
+		{Name: "effect", Type: field.TypeString, Size: 60},
+		{Name: "mode", Type: field.TypeString, Size: 24},
+		{Name: "confirmed", Type: field.TypeBool, Default: false},
+		{Name: "source_name", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "source_reference", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "effective_from", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "eligible_from", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "baseline_from", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "baseline_through", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "baseline_order", Type: field.TypeInt, Default: 0},
+		{Name: "baseline_phase", Type: field.TypeString, Size: 12, Default: ""},
+		{Name: "fixed_first_slot", Type: field.TypeInt, Default: 0},
+		{Name: "fixed_early_days", Type: field.TypeInt, Default: 0},
+		{Name: "fixed_early_usage", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "condition_signal", Type: field.TypeString, Size: 120, Default: ""},
+		{Name: "condition_comparison", Type: field.TypeString, Size: 25, Default: ""},
+		{Name: "condition_threshold", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "condition_unit", Type: field.TypeString, Size: 30, Default: ""},
+		{Name: "task_days", Type: field.TypeInt, Default: 0},
+		{Name: "riding_only", Type: field.TypeBool, Default: false},
+		{Name: "rule_id", Type: field.TypeUUID},
+		{Name: "role_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "operation_revision_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ScheduleRuleRevisionsTable holds the schema information for the "schedule_rule_revisions" table.
+	ScheduleRuleRevisionsTable = &schema.Table{
+		Name:       "schedule_rule_revisions",
+		Columns:    ScheduleRuleRevisionsColumns,
+		PrimaryKey: []*schema.Column{ScheduleRuleRevisionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "schedule_rule_revisions_schedule_rules_rule",
+				Columns:    []*schema.Column{ScheduleRuleRevisionsColumns[27]},
+				RefColumns: []*schema.Column{ScheduleRulesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_rule_revisions_equipment_roles_role",
+				Columns:    []*schema.Column{ScheduleRuleRevisionsColumns[28]},
+				RefColumns: []*schema.Column{EquipmentRolesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "schedule_rule_revisions_service_operation_revisions_operation",
+				Columns:    []*schema.Column{ScheduleRuleRevisionsColumns[29]},
+				RefColumns: []*schema.Column{ServiceOperationRevisionsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "schedulerulerevision_rule_id_revision",
+				Unique:  true,
+				Columns: []*schema.Column{ScheduleRuleRevisionsColumns[27], ScheduleRuleRevisionsColumns[3]},
+			},
+		},
+	}
 	// ServiceEvidencesColumns holds the columns for the "service_evidences" table.
 	ServiceEvidencesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1786,6 +2191,14 @@ var (
 		PasskeyChallengesTable,
 		PasskeyCredentialsTable,
 		PasswordResetTokensTable,
+		ScheduleCompletionsTable,
+		ScheduleConditionReportsTable,
+		ScheduleContextsTable,
+		ScheduleDecisionsTable,
+		SchedulePlansTable,
+		ScheduleRulesTable,
+		ScheduleRuleLimitsTable,
+		ScheduleRuleRevisionsTable,
 		ServiceEvidencesTable,
 		ServiceInvoicesTable,
 		ServiceLinesTable,
@@ -1843,6 +2256,27 @@ func init() {
 	PasskeyChallengesTable.ForeignKeys[0].RefTable = UsersTable
 	PasskeyCredentialsTable.ForeignKeys[0].RefTable = UsersTable
 	PasswordResetTokensTable.ForeignKeys[0].RefTable = UsersTable
+	ScheduleCompletionsTable.ForeignKeys[0].RefTable = ScheduleRuleRevisionsTable
+	ScheduleCompletionsTable.ForeignKeys[1].RefTable = ScheduleContextsTable
+	ScheduleCompletionsTable.ForeignKeys[2].RefTable = ServiceLinesTable
+	ScheduleConditionReportsTable.ForeignKeys[0].RefTable = EntitiesTable
+	ScheduleConditionReportsTable.ForeignKeys[1].RefTable = EquipmentRolesTable
+	ScheduleConditionReportsTable.ForeignKeys[2].RefTable = ServiceVisitsTable
+	ScheduleContextsTable.ForeignKeys[0].RefTable = EntitiesTable
+	ScheduleContextsTable.ForeignKeys[1].RefTable = ScheduleContextsTable
+	ScheduleDecisionsTable.ForeignKeys[0].RefTable = ScheduleRuleRevisionsTable
+	ScheduleDecisionsTable.ForeignKeys[1].RefTable = ServiceLinesTable
+	ScheduleDecisionsTable.ForeignKeys[2].RefTable = ScheduleContextsTable
+	ScheduleDecisionsTable.ForeignKeys[3].RefTable = ScheduleConditionReportsTable
+	ScheduleDecisionsTable.ForeignKeys[4].RefTable = UsageMetersTable
+	SchedulePlansTable.ForeignKeys[0].RefTable = EntitiesTable
+	ScheduleRulesTable.ForeignKeys[0].RefTable = SchedulePlansTable
+	ScheduleRuleLimitsTable.ForeignKeys[0].RefTable = ScheduleRuleRevisionsTable
+	ScheduleRuleLimitsTable.ForeignKeys[1].RefTable = UsageMetersTable
+	ScheduleRuleLimitsTable.ForeignKeys[2].RefTable = UsageReadingsTable
+	ScheduleRuleRevisionsTable.ForeignKeys[0].RefTable = ScheduleRulesTable
+	ScheduleRuleRevisionsTable.ForeignKeys[1].RefTable = EquipmentRolesTable
+	ScheduleRuleRevisionsTable.ForeignKeys[2].RefTable = ServiceOperationRevisionsTable
 	ServiceEvidencesTable.ForeignKeys[0].RefTable = ServiceVisitsTable
 	ServiceEvidencesTable.ForeignKeys[1].RefTable = HistoricalEventsTable
 	ServiceEvidencesTable.ForeignKeys[2].RefTable = ServiceInvoicesTable

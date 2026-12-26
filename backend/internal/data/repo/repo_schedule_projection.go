@@ -1,0 +1,183 @@
+package repo
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+)
+
+func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today string, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
+	lifecycle := garage.ItemLifecycle(item.Archived, item.SoldDate)
+	out := ServiceScheduleSnapshot{
+		GroupID: collection.ID, ItemID: item.ID, Enabled: collection.GarageEnabled, Lifecycle: lifecycle,
+		Today: today, TimeZone: collection.GarageTimeZone, CanWrite: collection.GarageEnabled && !paused && lifecycle == garage.Active,
+		Plans: []SchedulePlanView{}, Statuses: []garage.ServicePlanProgress{}, Contexts: []ScheduleContextView{}, Conditions: []ScheduleConditionView{},
+	}
+	for _, row := range d.contexts[item.ID] {
+		out.Contexts = append(out.Contexts, scheduleContextView(row))
+	}
+	observations := []garage.ServiceConditionObservation{}
+	for _, row := range d.conditions[item.ID] {
+		view := scheduleConditionView(row)
+		out.Conditions = append(out.Conditions, view)
+		observations = append(observations, view.observation())
+	}
+	input := garage.ServiceIntervalInputs{Today: today, Completions: d.byItem[item.ID], Meters: d.meters, Decisions: d.decisions}
+	for _, plan := range d.plans[item.ID] {
+		view := SchedulePlanView{ID: plan.ID, Revision: plan.Revision, SchedulePlanSettings: planSettingsFromRow(plan), Rules: []ScheduleRuleView{}}
+		for _, rule := range plan.Edges.Rules {
+			row := d.revisions[rule.ID]
+			if row == nil {
+				return ServiceScheduleSnapshot{}, garage.ErrServiceInterval
+			}
+			definition := scheduleDefinitionFromRow(row)
+			revision, err := scheduleRuleView(rule, row, definition)
+			if err != nil {
+				return ServiceScheduleSnapshot{}, err
+			}
+			view.Rules = append(view.Rules, revision)
+			input.Suppression = scheduleSuppression(out, view, revision, paused)
+			statuses, err := d.evaluateRule(input, plan, rule, row, definition, observations, now)
+			if err != nil {
+				return ServiceScheduleSnapshot{}, err
+			}
+			for index := range statuses {
+				statuses[index].PlanName, statuses[index].RuleName = plan.Name, row.Name
+			}
+			out.Statuses = append(out.Statuses, statuses...)
+		}
+		out.Plans = append(out.Plans, view)
+	}
+	out.Upcoming = garage.UpcomingService(out.Statuses)
+	return out, nil
+}
+
+func scheduleSuppression(item ServiceScheduleSnapshot, plan SchedulePlanView, rule ScheduleRuleView, paused bool) string {
+	switch {
+	case !item.Enabled:
+		return "garage_disabled"
+	case item.Lifecycle != garage.Active:
+		return string(item.Lifecycle)
+	case paused:
+		return "writes_paused"
+	case rule.Retired:
+		return "rule_retired"
+	case !rule.Confirmed:
+		return "interval_needs_confirmation"
+	case rule.EffectiveFrom != "" && item.Today < rule.EffectiveFrom:
+		return "outside_rule_dates"
+	default:
+		return plan.schedule(plan.ID).Suppression(item.Today)
+	}
+}
+
+func (d scheduleData) evaluateRule(input garage.ServiceIntervalInputs, plan *ent.SchedulePlan, rule *ent.ScheduleRule, row *ent.ScheduleRuleRevision, def ScheduleRuleDefinition, observations []garage.ServiceConditionObservation, now time.Time) ([]garage.ServicePlanProgress, error) {
+	storage := currentScheduleStorage(d.contexts[plan.EntityID], input.Today)
+	if input.Suppression == "" && storage != nil && def.RidingOnly {
+		input.Suppression = "in_storage"
+	}
+	switch row.Mode {
+	case string(garage.ServiceRolling), string(garage.ServiceOnce), string(garage.ServiceFixed):
+		status, err := garage.EvaluateServiceInterval(def.interval(rule.ID, row.ID, plan.SevereDuty, row.FixedFirstSlot), input)
+		return []garage.ServicePlanProgress{{PlanID: plan.ID, ServiceIntervalProgress: status}}, err
+	case scheduleConditionMode:
+		status, err := garage.EvaluateServiceCondition(def.condition(rule.ID, row.ID), input, observations)
+		return []garage.ServicePlanProgress{{
+			PlanID: plan.ID, ServiceIntervalProgress: status.ServiceIntervalProgress, Condition: status.Observation,
+			ConditionAge: status.Age, ConditionThreshold: status.Threshold,
+		}}, err
+	default:
+		return d.evaluateScheduleTasks(input, plan, rule, row, def, storage, now)
+	}
+}
+
+func currentScheduleStorage(contexts []*ent.ScheduleContext, today string) *garage.ServiceStoragePeriod {
+	for _, c := range contexts {
+		if c.Kind != scheduleStorage || c.Cancelled {
+			continue
+		}
+		period := garage.ServiceStoragePeriod{ID: c.ID, From: c.Date, Return: c.FinishDate}
+		if period.Contains(today) {
+			return &period
+		}
+	}
+	return nil
+}
+
+func (d scheduleData) evaluateScheduleTasks(input garage.ServiceIntervalInputs, plan *ent.SchedulePlan, rule *ent.ScheduleRule, row *ent.ScheduleRuleRevision, def ScheduleRuleDefinition, storage *garage.ServiceStoragePeriod, now time.Time) ([]garage.ServicePlanProgress, error) {
+	phase := garage.ServiceTaskPhase(row.Mode)
+	var statuses []garage.ServicePlanProgress
+	contexts := d.contexts[plan.EntityID]
+	cancelled := make(map[uuid.UUID]bool, len(contexts))
+	for _, c := range contexts {
+		cancelled[c.ID] = c.Cancelled
+	}
+	for _, c := range contexts {
+		if !scheduleTaskUsesContext(phase, c.Kind) || (def.EffectiveFrom != "" && c.Date < def.EffectiveFrom) {
+			continue
+		}
+		first, last := 0, 0
+		if phase == garage.ServiceEventPreSession {
+			first, last = 1, c.SessionCount
+		}
+		for session := first; session <= last; session++ {
+			taskInput := input
+			if storage != nil && phase == garage.ServiceEventPreSession && taskInput.Suppression == "" {
+				taskInput.Suppression = "in_storage"
+			}
+			task := def.task(rule.ID, row.ID, session)
+			status, err := d.evaluateTask(taskInput, task, c, cancelled[optionalScheduleID(c.SeriesID)], storage, now)
+			if err != nil {
+				return nil, err
+			}
+			statuses = append(statuses, garage.ServicePlanProgress{
+				PlanID: plan.ID, ServiceIntervalProgress: status.ServiceIntervalProgress, Window: status.Window, CompletionID: status.CompletionID,
+			})
+		}
+	}
+	return statuses, nil
+}
+
+func scheduleTaskUsesContext(phase garage.ServiceTaskPhase, kind string) bool {
+	switch phase {
+	case garage.ServicePreRide:
+		return kind == scheduleRide
+	case garage.ServiceStoragePrep, garage.ServiceStorageReturn:
+		return kind == scheduleStorage
+	case garage.ServiceEventPreparation, garage.ServiceEventPreSession, garage.ServiceEventPost:
+		return kind == scheduleTrack
+	default:
+		return false
+	}
+}
+
+func (d scheduleData) evaluateTask(input garage.ServiceIntervalInputs, task garage.ServiceContextTask, row *ent.ScheduleContext, seriesCancelled bool, storage *garage.ServiceStoragePeriod, now time.Time) (garage.ServiceTaskProgress, error) {
+	key := garage.ServiceOccurrenceKey{RevisionID: task.RevisionID, ContextID: row.ID, Slot: 1, Phase: string(task.Phase), Session: task.Session}
+	var evidence *garage.ServiceTaskCompletion
+	if done := d.finish[key]; done != nil {
+		evidence = &garage.ServiceTaskCompletion{Occurrence: key, Service: d.byLine[done.LineID],
+			Window: garage.ServiceDateRange{Earliest: done.WindowFrom, Latest: done.WindowThrough}}
+	}
+	if row.Cancelled && row.Kind != scheduleTrack && evidence == nil {
+		return garage.ServiceTaskProgress{ServiceIntervalProgress: garage.ServiceIntervalProgress{
+			RuleID: task.RuleID, Target: task.Target, Occurrence: key, State: garage.ScheduleCancelled, Reasons: []string{},
+		}}, nil
+	}
+	switch row.Kind {
+	case scheduleRide:
+		if row.Date > input.Today {
+			row = &ent.ScheduleContext{ID: row.ID}
+		}
+		return garage.EvaluatePreRideTask(task, row.ID, garage.ServiceSession{Number: 1, Opened: row.SessionsOpened > 0, Closed: row.SessionsClosed > 0}, storage, input, evidence)
+	case scheduleStorage:
+		return garage.EvaluateServiceStorageTask(task, garage.ServiceStoragePeriod{ID: row.ID, From: row.Date, Return: row.FinishDate}, input, evidence)
+	default:
+		event := garage.ServiceEventOccurrence{ID: row.ID, Date: row.Date, TimeZone: row.TimeZone, CompletedOn: row.FinishDate, Cancelled: row.Cancelled || seriesCancelled}
+		for session := 1; session <= row.SessionCount; session++ {
+			event.Sessions = append(event.Sessions, garage.ServiceSession{Number: session, Opened: session <= row.SessionsOpened, Closed: session <= row.SessionsClosed})
+		}
+		return garage.EvaluateServiceEventTask(task, event, now, input, evidence)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"maps"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -19,20 +20,34 @@ type ServiceTarget struct {
 // ServicePoint preserves incomplete dates. Same-day order is usable only if
 // the source provides a common ordering for both points being compared.
 type ServicePoint struct {
-	Dates ServiceDateRange `json:"dates"`
-	Order int              `json:"order,omitempty"`
-	Visit uuid.UUID        `json:"visitId,omitempty"`
+	Dates      ServiceDateRange `json:"dates"`
+	Order      int              `json:"order,omitempty"`
+	OrderMeter uuid.UUID        `json:"orderMeterId,omitempty"`
+	LocalTime  string           `json:"localTime,omitempty"`
+	Visit      uuid.UUID        `json:"visitId,omitempty"`
 }
 
 func (p ServicePoint) validate() error {
 	if p.Order < 0 || (p.Order > 0 && !p.Dates.exact()) {
 		return fmt.Errorf("%w: order requires an exact service date", ErrServiceInterval)
 	}
+	if p.LocalTime != "" {
+		value, err := time.Parse("15:04", p.LocalTime)
+		if err != nil || !p.Dates.exact() || value.Format("15:04") != p.LocalTime {
+			return fmt.Errorf("%w: use a local time of day for an exact service date", ErrServiceInterval)
+		}
+	}
 	return p.Dates.validate()
 }
 
 func dayPoint(date string, order int) ServicePoint {
 	return ServicePoint{Dates: ServiceDateRange{Earliest: date, Latest: date}, Order: order}
+}
+
+func usageSchedulePoint(point UsagePoint, meterID uuid.UUID) ServicePoint {
+	out := dayPoint(point.Date, point.Order)
+	out.OrderMeter, out.LocalTime = meterID, point.Time
+	return out
 }
 
 func compareServicePoints(a, b ServicePoint) (order int, known bool) {
@@ -47,11 +62,16 @@ func compareServicePoints(a, b ServicePoint) (order int, known bool) {
 		return -1, true
 	case a.Dates.Earliest > b.Dates.Latest:
 		return 1, true
-	case a.Dates.exact() && a.Dates == b.Dates && a.Order > 0 && b.Order > 0:
-		return cmp.Compare(a.Order, b.Order), true
-	default:
-		return 0, false
 	}
+	if a.Dates.exact() && a.Dates == b.Dates {
+		if a.LocalTime != "" && b.LocalTime != "" && a.LocalTime != b.LocalTime {
+			return cmp.Compare(a.LocalTime, b.LocalTime), true
+		}
+		if a.Order > 0 && b.Order > 0 && a.OrderMeter == b.OrderMeter {
+			return cmp.Compare(a.Order, b.Order), true
+		}
+	}
+	return 0, false
 }
 
 type ServiceUsageAnchor struct {

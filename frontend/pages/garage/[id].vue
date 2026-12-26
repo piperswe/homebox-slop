@@ -3,6 +3,7 @@
   import { Button } from "~/components/ui/button";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import {
     GarageLifecycle,
@@ -262,6 +263,7 @@
         {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
       </p>
 
+      <SchedulePanel v-if="detail.profile" :item-id="id" />
       <MeterPanel
         v-if="detail.profile"
         :key="`${id}:${detail.lifecycle}`"

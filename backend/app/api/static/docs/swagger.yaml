@@ -1548,6 +1548,26 @@ definitions:
       revision:
         type: integer
     type: object
+  garage.ScheduleState:
+    enum:
+    - upcoming
+    - due_soon
+    - due
+    - overdue
+    - review
+    - completed
+    - waiting
+    - cancelled
+    type: string
+    x-enum-varnames:
+    - ScheduleUpcoming
+    - ScheduleDueSoon
+    - ScheduleDue
+    - ScheduleOverdue
+    - ScheduleReview
+    - ScheduleCompleted
+    - ScheduleWaiting
+    - ScheduleCancelled
   garage.ServiceAnswer:
     properties:
       unit:
@@ -1556,6 +1576,54 @@ definitions:
         x-omitempty: true
       value:
         type: string
+    type: object
+  garage.ServiceCalendarProgress:
+    properties:
+      due:
+        $ref: '#/definitions/garage.ServiceDateRange'
+      elapsedDays:
+        $ref: '#/definitions/garage.ServiceDayRange'
+      reason:
+        type: string
+      remainingDays:
+        $ref: '#/definitions/garage.ServiceDayRange'
+      state:
+        $ref: '#/definitions/garage.ScheduleState'
+    type: object
+  garage.ServiceConditionComparison:
+    enum:
+    - at_or_below
+    - at_or_above
+    - reported_due
+    type: string
+    x-enum-varnames:
+    - ServiceConditionMinimum
+    - ServiceConditionMaximum
+    - ServiceConditionIndicator
+  garage.ServiceConditionObservation:
+    properties:
+      afterService:
+        type: boolean
+      at:
+        $ref: '#/definitions/garage.ServicePoint'
+      id:
+        type: string
+      indicatedDue:
+        type: boolean
+      method:
+        type: string
+      signal:
+        type: string
+      source:
+        type: string
+      target:
+        $ref: '#/definitions/garage.ServiceTarget'
+      unit:
+        type: string
+      value:
+        type: string
+      verified:
+        type: boolean
     type: object
   garage.ServiceCost:
     properties:
@@ -1572,6 +1640,30 @@ definitions:
         x-nullable: true
         x-omitempty: true
     type: object
+  garage.ServiceDateRange:
+    properties:
+      earliest:
+        type: string
+      latest:
+        type: string
+    type: object
+  garage.ServiceDayRange:
+    properties:
+      maximum:
+        type: integer
+      minimum:
+        type: integer
+    type: object
+  garage.ServiceDecisionKind:
+    enum:
+    - snooze
+    - skip
+    - clear
+    type: string
+    x-enum-varnames:
+    - ServiceSnooze
+    - ServiceSkip
+    - ServiceClear
   garage.ServiceField:
     properties:
       choices:
@@ -1596,6 +1688,197 @@ definitions:
         type: array
         x-nullable: true
         x-omitempty: true
+    type: object
+  garage.ServiceIntervalPhase:
+    enum:
+    - initial
+    - subsequent
+    type: string
+    x-enum-varnames:
+    - ServicePhaseInitial
+    - ServicePhaseSubsequent
+  garage.ServiceOccurrenceDecision:
+    properties:
+      kind:
+        $ref: '#/definitions/garage.ServiceDecisionKind'
+      occurrence:
+        $ref: '#/definitions/garage.ServiceOccurrenceKey'
+      reason:
+        type: string
+      untilDate:
+        type: string
+      untilUsage:
+        allOf:
+        - $ref: '#/definitions/garage.ServiceSnoozeUsage'
+        description: |-
+          UntilUsage is a normalized observed meter total with the specified
+          continuity, independent of the rule's elapsed usage or any projection.
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  garage.ServiceOccurrenceKey:
+    properties:
+      anchorId:
+        type: string
+      contextId:
+        type: string
+      phase:
+        type: string
+      revisionId:
+        type: string
+      session:
+        type: integer
+      slot:
+        type: integer
+    type: object
+  garage.ServicePlanBasis:
+    enum:
+    - manufacturer
+    - preventive
+    - track
+    type: string
+    x-enum-varnames:
+    - ServicePlanManufacturer
+    - ServicePlanPreventive
+    - ServicePlanTrack
+  garage.ServicePlanProgress:
+    properties:
+      baseline:
+        $ref: '#/definitions/garage.ServiceDateRange'
+      baselineId:
+        type: string
+      calendar:
+        $ref: '#/definitions/garage.ServiceCalendarProgress'
+      completionId:
+        type: string
+      condition:
+        $ref: '#/definitions/garage.ServiceConditionObservation'
+      conditionAgeDays:
+        $ref: '#/definitions/garage.ServiceDayRange'
+      conditionThreshold:
+        type: string
+      decision:
+        $ref: '#/definitions/garage.ServiceOccurrenceDecision'
+      missed:
+        items:
+          $ref: '#/definitions/garage.ServiceSlotRange'
+        type: array
+      occurrence:
+        $ref: '#/definitions/garage.ServiceOccurrenceKey'
+      planId:
+        type: string
+      planName:
+        type: string
+      reasons:
+        items:
+          type: string
+        type: array
+      ruleId:
+        type: string
+      ruleName:
+        type: string
+      skipped:
+        items:
+          $ref: '#/definitions/garage.ServiceOccurrenceKey'
+        type: array
+      state:
+        $ref: '#/definitions/garage.ScheduleState'
+      suppression:
+        type: string
+      target:
+        $ref: '#/definitions/garage.ServiceTarget'
+      unresolved:
+        type: boolean
+      usage:
+        $ref: '#/definitions/garage.ServiceUsageProgress'
+      window:
+        $ref: '#/definitions/garage.ServiceDateRange'
+    type: object
+  garage.ServicePoint:
+    properties:
+      dates:
+        $ref: '#/definitions/garage.ServiceDateRange'
+      localTime:
+        type: string
+      order:
+        type: integer
+      orderMeterId:
+        type: string
+      visitId:
+        type: string
+    type: object
+  garage.ServiceSlotRange:
+    properties:
+      first:
+        type: integer
+      last:
+        type: integer
+    type: object
+  garage.ServiceSnoozeUsage:
+    properties:
+      continuity:
+        type: integer
+      meterId:
+        type: string
+      quantity:
+        type: string
+    type: object
+  garage.ServiceTarget:
+    properties:
+      effect:
+        type: string
+      operation:
+        type: string
+      roleId:
+        type: string
+    type: object
+  garage.ServiceUpcomingGroup:
+    properties:
+      actionable:
+        type: boolean
+      contextId:
+        type: string
+      earliestDue:
+        type: string
+      phase:
+        type: string
+      reasons:
+        items:
+          $ref: '#/definitions/garage.ServicePlanProgress'
+        type: array
+      session:
+        type: integer
+      state:
+        $ref: '#/definitions/garage.ScheduleState'
+      target:
+        $ref: '#/definitions/garage.ServiceTarget'
+    type: object
+  garage.ServiceUsageProgress:
+    properties:
+      consumptionPercent:
+        type: string
+      elapsed:
+        type: string
+      lowerBound:
+        type: boolean
+      measured:
+        type: string
+      measuredAt:
+        type: string
+      measurementAgeDays:
+        type: integer
+      projectedDueDate:
+        type: string
+      reason:
+        type: string
+      remaining:
+        type: string
+      state:
+        $ref: '#/definitions/garage.ScheduleState'
+      threshold:
+        type: string
+      unit:
+        type: string
     type: object
   garage.TransitionKind:
     enum:
@@ -2040,6 +2323,12 @@ definitions:
       historicalServices:
         type: integer
       maintenanceEntries:
+        type: integer
+      scheduleConditions:
+        type: integer
+      scheduleContexts:
+        type: integer
+      schedulePlans:
         type: integer
       serviceVisits:
         type: integer
@@ -3620,6 +3909,409 @@ definitions:
       requestKey:
         type: string
     type: object
+  repo.ScheduleCompletionUpdate:
+    properties:
+      expectedLink:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      occurrence:
+        $ref: '#/definitions/garage.ServiceOccurrenceKey'
+      requestKey:
+        type: string
+      serviceLineId:
+        type: string
+    type: object
+  repo.ScheduleConditionUpdate:
+    properties:
+      afterService:
+        type: boolean
+      date:
+        type: string
+      expectedRevision:
+        type: integer
+      indicatedDue:
+        type: boolean
+      method:
+        type: string
+      order:
+        type: integer
+      requestKey:
+        type: string
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      signal:
+        type: string
+      source:
+        type: string
+      unit:
+        type: string
+      value:
+        type: string
+      verified:
+        type: boolean
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ScheduleConditionView:
+    properties:
+      afterService:
+        type: boolean
+      date:
+        type: string
+      id:
+        type: string
+      indicatedDue:
+        type: boolean
+      method:
+        type: string
+      order:
+        type: integer
+      revision:
+        type: integer
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      signal:
+        type: string
+      source:
+        type: string
+      unit:
+        type: string
+      value:
+        type: string
+      verified:
+        type: boolean
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ScheduleContextUpdate:
+    properties:
+      cancelled:
+        type: boolean
+      date:
+        type: string
+      distance:
+        type: string
+      distanceUnit:
+        type: string
+      duration:
+        type: string
+      durationUnit:
+        type: string
+      expectedRevision:
+        type: integer
+      finishDate:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      occurrence:
+        type: integer
+      repeatDays:
+        type: integer
+      repeatMonths:
+        type: integer
+      requestKey:
+        type: string
+      seriesDate:
+        type: string
+      seriesId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      sessionCount:
+        type: integer
+      sessionsClosed:
+        type: integer
+      sessionsOpened:
+        type: integer
+      timeZone:
+        type: string
+    type: object
+  repo.ScheduleContextView:
+    properties:
+      cancelled:
+        type: boolean
+      date:
+        type: string
+      distance:
+        type: string
+      distanceUnit:
+        type: string
+      duration:
+        type: string
+      durationUnit:
+        type: string
+      finishDate:
+        type: string
+      id:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      occurrence:
+        type: integer
+      repeatDays:
+        type: integer
+      repeatMonths:
+        type: integer
+      revision:
+        type: integer
+      seriesDate:
+        type: string
+      seriesId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      sessionCount:
+        type: integer
+      sessionsClosed:
+        type: integer
+      sessionsOpened:
+        type: integer
+      timeZone:
+        type: string
+    type: object
+  repo.ScheduleDecisionUpdate:
+    properties:
+      kind:
+        $ref: '#/definitions/garage.ServiceDecisionKind'
+      occurrence:
+        $ref: '#/definitions/garage.ServiceOccurrenceKey'
+      reason:
+        type: string
+      requestKey:
+        type: string
+      untilDate:
+        type: string
+      untilUsage:
+        allOf:
+        - $ref: '#/definitions/garage.ServiceSnoozeUsage'
+        description: |-
+          UntilUsage is a normalized observed meter total with the specified
+          continuity, independent of the rule's elapsed usage or any projection.
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ScheduleLimitSettings:
+    properties:
+      amount:
+        type: string
+      baselineLifetime:
+        type: string
+      baselineReadingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      days:
+        type: integer
+      dimension:
+        $ref: '#/definitions/garage.Dimension'
+      leadDays:
+        type: integer
+      leadUsage:
+        type: string
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      months:
+        type: integer
+      sourceAmount:
+        type: string
+      sourceDays:
+        type: integer
+      sourceMonths:
+        type: integer
+      sourceUnit:
+        type: string
+      unit:
+        type: string
+      variant:
+        type: string
+    type: object
+  repo.SchedulePlanClone:
+    properties:
+      expectedRevision:
+        type: integer
+      name:
+        type: string
+      requestKey:
+        type: string
+    type: object
+  repo.SchedulePlanUpdate:
+    properties:
+      basis:
+        $ref: '#/definitions/garage.ServicePlanBasis'
+      enabled:
+        type: boolean
+      expectedRevision:
+        type: integer
+      from:
+        type: string
+      name:
+        type: string
+      requestKey:
+        type: string
+      severeDuty:
+        type: boolean
+      through:
+        type: string
+    type: object
+  repo.SchedulePlanView:
+    properties:
+      basis:
+        $ref: '#/definitions/garage.ServicePlanBasis'
+      enabled:
+        type: boolean
+      from:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      revision:
+        type: integer
+      rules:
+        items:
+          $ref: '#/definitions/repo.ScheduleRuleView'
+        type: array
+      severeDuty:
+        type: boolean
+      through:
+        type: string
+    type: object
+  repo.ScheduleRuleRevisions:
+    properties:
+      nextBefore:
+        type: integer
+      rules:
+        items:
+          $ref: '#/definitions/repo.ScheduleRuleView'
+        type: array
+    type: object
+  repo.ScheduleRuleUpdate:
+    properties:
+      baseline:
+        $ref: '#/definitions/garage.ServiceDateRange'
+      baselineOrder:
+        type: integer
+      baselinePhase:
+        $ref: '#/definitions/garage.ServiceIntervalPhase'
+      conditionComparison:
+        $ref: '#/definitions/garage.ServiceConditionComparison'
+      conditionSignal:
+        type: string
+      conditionThreshold:
+        type: string
+      conditionUnit:
+        type: string
+      confirmed:
+        type: boolean
+      effectiveFrom:
+        type: string
+      eligibleFrom:
+        type: string
+      expectedRevision:
+        type: integer
+      fixedEarlyDays:
+        type: integer
+      fixedEarlyUsage:
+        type: string
+      limits:
+        items:
+          $ref: '#/definitions/repo.ScheduleLimitSettings'
+        type: array
+      mode:
+        type: string
+      name:
+        type: string
+      operationRevision:
+        type: integer
+      requestKey:
+        type: string
+      retired:
+        type: boolean
+      ridingOnly:
+        type: boolean
+      sourceName:
+        type: string
+      sourceReference:
+        type: string
+      target:
+        $ref: '#/definitions/garage.ServiceTarget'
+      taskDays:
+        type: integer
+    type: object
+  repo.ScheduleRuleView:
+    properties:
+      baseline:
+        $ref: '#/definitions/garage.ServiceDateRange'
+      baselineOrder:
+        type: integer
+      baselinePhase:
+        $ref: '#/definitions/garage.ServiceIntervalPhase'
+      conditionComparison:
+        $ref: '#/definitions/garage.ServiceConditionComparison'
+      conditionSignal:
+        type: string
+      conditionThreshold:
+        type: string
+      conditionUnit:
+        type: string
+      confirmed:
+        type: boolean
+      effectiveFrom:
+        type: string
+      eligibleFrom:
+        type: string
+      fixedEarlyDays:
+        type: integer
+      fixedEarlyUsage:
+        type: string
+      fixedFirstSlot:
+        type: integer
+      id:
+        type: string
+      limits:
+        items:
+          $ref: '#/definitions/repo.ScheduleLimitSettings'
+        type: array
+      mode:
+        type: string
+      name:
+        type: string
+      operationRevision:
+        type: integer
+      planId:
+        type: string
+      retired:
+        type: boolean
+      revision:
+        type: integer
+      revisionId:
+        type: string
+      ridingOnly:
+        type: boolean
+      sourceName:
+        type: string
+      sourceReference:
+        type: string
+      target:
+        $ref: '#/definitions/garage.ServiceTarget'
+      taskDays:
+        type: integer
+    type: object
   repo.ServiceAnswerSuggestion:
     properties:
       answers:
@@ -3915,6 +4607,71 @@ definitions:
         type: boolean
       revision:
         type: integer
+    type: object
+  repo.ServiceScheduleSnapshot:
+    properties:
+      canWrite:
+        type: boolean
+      conditions:
+        items:
+          $ref: '#/definitions/repo.ScheduleConditionView'
+        type: array
+      contexts:
+        items:
+          $ref: '#/definitions/repo.ScheduleContextView'
+        type: array
+      enabled:
+        type: boolean
+      groupId:
+        type: string
+      itemId:
+        type: string
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
+      plans:
+        items:
+          $ref: '#/definitions/repo.SchedulePlanView'
+        type: array
+      statuses:
+        items:
+          $ref: '#/definitions/garage.ServicePlanProgress'
+        type: array
+      timeZone:
+        type: string
+      today:
+        type: string
+      upcoming:
+        items:
+          $ref: '#/definitions/garage.ServiceUpcomingGroup'
+        type: array
+    type: object
+  repo.ServiceUpcomingItem:
+    properties:
+      itemId:
+        type: string
+      name:
+        type: string
+      upcoming:
+        items:
+          $ref: '#/definitions/garage.ServiceUpcomingGroup'
+        type: array
+    type: object
+  repo.ServiceUpcomingPage:
+    properties:
+      enabled:
+        type: boolean
+      groupId:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/repo.ServiceUpcomingItem'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      today:
+        type: string
     type: object
   repo.ServiceVisit:
     properties:
@@ -4459,6 +5216,8 @@ definitions:
         type: string
       pendingMaintenance:
         type: integer
+      pendingSchedules:
+        type: integer
       photoId:
         type: string
         x-nullable: true
@@ -4661,6 +5420,11 @@ definitions:
       date:
         type: string
       version:
+        type: string
+    type: object
+  services.ScheduleWriteResult:
+    properties:
+      id:
         type: string
     type: object
   services.UserRegistration:
@@ -6377,6 +7141,565 @@ paths:
       summary: Get the full path of an entity
       tags:
       - Entities
+  /v1/entities/{id}/schedules:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceScheduleSnapshot'
+      security:
+      - Bearer: []
+      summary: Get an item's plans, events, component status and upcoming service
+      tags:
+      - Garage
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.SchedulePlanUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Create service plan
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/{planId}/rules:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan ID
+        in: path
+        name: planId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleRuleUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Create a service rule
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/{planId}/rules/{ruleId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan ID
+        in: path
+        name: planId
+        required: true
+        type: string
+      - description: Rule ID
+        in: path
+        name: ruleId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleRuleUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Create a revision of a service rule
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/{planId}/rules/{ruleId}/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan ID
+        in: path
+        name: planId
+        required: true
+        type: string
+      - description: Rule ID
+        in: path
+        name: ruleId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleRuleUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceScheduleSnapshot'
+      security:
+      - Bearer: []
+      summary: Preview an edited service rule
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/{planId}/rules/{ruleId}/revisions:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan ID
+        in: path
+        name: planId
+        required: true
+        type: string
+      - description: Rule ID
+        in: path
+        name: ruleId
+        required: true
+        type: string
+      - description: Show earlier revisions
+        in: query
+        name: before
+        type: integer
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ScheduleRuleRevisions'
+      security:
+      - Bearer: []
+      summary: List immutable service rule revisions
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/{planId}/rules/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan ID
+        in: path
+        name: planId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleRuleUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceScheduleSnapshot'
+      security:
+      - Bearer: []
+      summary: Preview a service rule before saving
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/{recordId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: expectedRevision
+        type: integer
+      - in: query
+        name: requestKey
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Permanently delete a service plan
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.SchedulePlanUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Edit service plan
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/{recordId}/clone:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.SchedulePlanClone'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Clone service plan and its current rule revisions
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/completions:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleCompletionUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Link qualifying service to a scoped checklist occurrence
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/conditions:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleConditionUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Record a component measurement or condition
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/conditions/{recordId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: expectedRevision
+        type: integer
+      - in: query
+        name: requestKey
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Permanently delete a component observation
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleConditionUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Correct a component measurement or condition
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/decisions:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleDecisionUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Snooze, skip or clear a service occurrence decision
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/events:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleContextUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Create a track occurrence, ride or storage period
+      tags:
+      - Garage
+  /v1/entities/{id}/schedules/events/{recordId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: expectedRevision
+        type: integer
+      - in: query
+        name: requestKey
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Permanently delete a scheduled event or storage period
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Record ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Command input
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ScheduleContextUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ScheduleWriteResult'
+      security:
+      - Bearer: []
+      summary: Edit a scheduled event, ride or storage period
+      tags:
+      - Garage
   /v1/entities/{id}/service-history:
     get:
       parameters:
@@ -7176,6 +8499,29 @@ paths:
       security:
       - Bearer: []
       summary: Update Service Invoice
+      tags:
+      - Garage
+  /v1/garage/upcoming-maintenance:
+    get:
+      parameters:
+      - description: Item cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ServiceUpcomingPage'
+      security:
+      - Bearer: []
+      summary: List upcoming service across the active collection
       tags:
       - Garage
   /v1/group/exports:

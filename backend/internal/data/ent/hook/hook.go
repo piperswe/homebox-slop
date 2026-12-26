@@ -345,6 +345,102 @@ func (f PasswordResetTokensFunc) Mutate(ctx context.Context, m ent.Mutation) (en
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PasswordResetTokensMutation", m)
 }
 
+// The ScheduleCompletionFunc type is an adapter to allow the use of ordinary
+// function as ScheduleCompletion mutator.
+type ScheduleCompletionFunc func(context.Context, *ent.ScheduleCompletionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScheduleCompletionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScheduleCompletionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScheduleCompletionMutation", m)
+}
+
+// The ScheduleConditionReportFunc type is an adapter to allow the use of ordinary
+// function as ScheduleConditionReport mutator.
+type ScheduleConditionReportFunc func(context.Context, *ent.ScheduleConditionReportMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScheduleConditionReportFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScheduleConditionReportMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScheduleConditionReportMutation", m)
+}
+
+// The ScheduleContextFunc type is an adapter to allow the use of ordinary
+// function as ScheduleContext mutator.
+type ScheduleContextFunc func(context.Context, *ent.ScheduleContextMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScheduleContextFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScheduleContextMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScheduleContextMutation", m)
+}
+
+// The ScheduleDecisionFunc type is an adapter to allow the use of ordinary
+// function as ScheduleDecision mutator.
+type ScheduleDecisionFunc func(context.Context, *ent.ScheduleDecisionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScheduleDecisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScheduleDecisionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScheduleDecisionMutation", m)
+}
+
+// The SchedulePlanFunc type is an adapter to allow the use of ordinary
+// function as SchedulePlan mutator.
+type SchedulePlanFunc func(context.Context, *ent.SchedulePlanMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SchedulePlanFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SchedulePlanMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SchedulePlanMutation", m)
+}
+
+// The ScheduleRuleFunc type is an adapter to allow the use of ordinary
+// function as ScheduleRule mutator.
+type ScheduleRuleFunc func(context.Context, *ent.ScheduleRuleMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScheduleRuleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScheduleRuleMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScheduleRuleMutation", m)
+}
+
+// The ScheduleRuleLimitFunc type is an adapter to allow the use of ordinary
+// function as ScheduleRuleLimit mutator.
+type ScheduleRuleLimitFunc func(context.Context, *ent.ScheduleRuleLimitMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScheduleRuleLimitFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScheduleRuleLimitMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScheduleRuleLimitMutation", m)
+}
+
+// The ScheduleRuleRevisionFunc type is an adapter to allow the use of ordinary
+// function as ScheduleRuleRevision mutator.
+type ScheduleRuleRevisionFunc func(context.Context, *ent.ScheduleRuleRevisionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScheduleRuleRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScheduleRuleRevisionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScheduleRuleRevisionMutation", m)
+}
+
 // The ServiceEvidenceFunc type is an adapter to allow the use of ordinary
 // function as ServiceEvidence mutator.
 type ServiceEvidenceFunc func(context.Context, *ent.ServiceEvidenceMutation) (ent.Value, error)
