@@ -1,0 +1,55 @@
+backend/internal/data/repo/repo_vehicles.go
+  s_183634da4a569c::t_e1dba0392d9358 300
+frontend/components/Garage/ServicePanel.vue
+  s_183634da4a569c::t_e1dba0392d9358 396-401
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_183634da4a569c::t_e1dba0392d9358 88
+docs/superpowers/plans/garage-m3-handoff.md
+  s_183634da4a569c::t_e1dba0392d9358 22-24
+frontend/components/Garage/ServiceInvoiceForm.vue
+  s_183634da4a569c::t_e1dba0392d9358 99-102
+backend/internal/data/repo/repo_garage.go
+  s_183634da4a569c::t_e1dba0392d9358 30-35
+backend/internal/core/services/service_background.go
+  s_183634da4a569c::t_e1dba0392d9358 45-51
+backend/internal/data/repo/repo_service_directory.go
+  s_183634da4a569c::t_e1dba0392d9358 122,124-127,139-143
+backend/internal/data/repo/repo_maintenance.go
+  s_183634da4a569c::t_e1dba0392d9358 60-63,76-84,93,112,215-217
+backend/app/api/service_visits_test.go
+  s_183634da4a569c::t_78ea6331d0921c 14,16,20,52,81-172
+backend/internal/core/services/service_maintenance_garage.go
+  s_183634da4a569c::t_bbcd6a9041b3cf 103-104
+backend/internal/core/services/service_maintenance_garage_test.go
+  s_183634da4a569c::t_e29f6c31bd40d1 15,205-212,241
+backend/internal/data/repo/repo_maintenance_entry_test.go
+  s_183634da4a569c::t_89a2b85ad7baa2 157-176
+backend/internal/data/repo/repo_service_history.go
+  s_183634da4a569c::t_5bc435afe1ef7b 39,42-45,96
+backend/internal/data/repo/repo_service_restore.go
+  s_183634da4a569c::t_58eb23bb62df60 136,143-145,165,173
+backend/internal/data/repo/repo_service_types.go
+  s_183634da4a569c::t_8ad576a7f3cd81 106-108
+backend/internal/data/repo/repo_service_visit.go
+  s_183634da4a569c::t_4dc248458988e0 89,92,112,126-151,160-221
+backend/internal/mcp/tools/service_visits.go
+  s_183634da4a569c::t_3ab6b81517b8aa 53-65,68,80-87,89,94,160,183
+docs/src/content/docs/en/api/mcp.mdx
+  s_183634da4a569c::t_32d43dde4e2156 176,178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4591c2582942d45440c09515eb7b8dd2265c273",
+  "prompts": {},
+  "sessions": {
+    "s_183634da4a569c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b127-a632-7533-8be6-a0198840e6e4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
