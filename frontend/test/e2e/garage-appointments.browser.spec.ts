@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+import { expect, test, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
 import type {
   CatalogAdoptionPreview,
@@ -158,12 +158,36 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await expect(page.getByText(/This item exceeds the schedule limit/)).toHaveCount(0);
   await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toBeVisible();
   await page.unroute(scheduleRoute);
+
+  const editor = page.getByRole("form", { name: "Complete service appointment" });
+  const complete = bookedRow.getByRole("link", { name: "Complete", exact: true });
+  await page.goto(`/item/${car.id}/maintenance?appointment=${booked.id}&source=garage`);
+  await expect(editor).toBeVisible();
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page).toHaveURL(url => url.search === "?source=garage");
+
   await appointments.getByRole("button", { name: "Book service", exact: true }).click();
   const pendingDraft = appointments.getByLabel("Title", { exact: true });
   await pendingDraft.fill("Unsaved second booking");
-  await page.getByRole("button", { name: "Complete", exact: true }).click();
-  const editor = page.getByRole("form", { name: "Complete service appointment" });
+  await complete.click();
+  await expect(page).toHaveURL(
+    url => url.searchParams.get("appointment") === booked.id && url.searchParams.get("source") === "garage"
+  );
+  const serviceTitle = editor.getByLabel("Title", { exact: true });
+  await serviceTitle.fill("Unsaved completion");
+  const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === `${root}/appointments`);
+  await pullToRefresh(page);
+  await refreshed;
+  await expect(serviceTitle).toHaveValue("Unsaved completion");
+  await expect(pendingDraft).toHaveValue("Unsaved second booking");
+
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page).toHaveURL(url => url.search === "?source=garage");
+  await complete.click();
   await expect(editor).toBeVisible();
+  await expect(serviceTitle).toHaveValue("Workshop booking");
   const oil = editor.getByRole("group", { name: "Work performed" }).locator("div").filter({ hasText: "Oil service" });
   await oil.getByRole("button", { name: "Add actual work", exact: true }).click();
   const preview = page.waitForResponse(response =>
@@ -197,6 +221,11 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   expect(closed.targets.find((target: { name: string }) => target.name === "Condition inspection").outcome).toBe(
     "deferred"
   );
+  await bookedRow.getByRole("link", { name: "Service details", exact: true }).click();
+  await expect(page).toHaveURL(url => url.searchParams.get("visit") === closed.visitId);
+  await expect(page.getByRole("form", { name: "Service visit" }).getByLabel("Title", { exact: true })).toHaveValue(
+    "Workshop booking"
+  );
   const schedules = await json<ServiceScheduleSnapshot>(await request.get(`${root}/schedules`, { headers }));
   const outstanding = schedules.statuses.find(status => status.ruleName === "Condition inspection");
   expect(outstanding?.state).toMatch(/due|overdue/);
@@ -220,8 +249,22 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
     );
     const externalBooking = appointments.getByText(name, { exact: true });
     await expect(externalBooking).toHaveCount(0);
-    const main = page.locator("main").first();
-    await main.evaluate(main => {
+    await pullToRefresh(page);
+    await expect(externalBooking).toBeVisible();
+    await json<ServiceAppointmentView>(
+      await request.post(`${root}/appointments/${changed.id}/cancel`, {
+        headers,
+        data: { expectedRevision: changed.revision, requestKey: crypto.randomUUID() },
+      })
+    );
+  }
+});
+
+async function pullToRefresh(page: Page) {
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
       window.scrollTo({ top: 0, behavior: "instant" });
       for (const [type, y] of [
         ["touchstart", 300],
@@ -233,15 +276,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
         main.dispatchEvent(event);
       }
     });
-    await expect(externalBooking).toBeVisible();
-    await json<ServiceAppointmentView>(
-      await request.post(`${root}/appointments/${changed.id}/cancel`, {
-        headers,
-        data: { expectedRevision: changed.revision, requestKey: crypto.randomUUID() },
-      })
-    );
-  }
-});
+}
 
 type VehicleFixture = {
   make: string;
