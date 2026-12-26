@@ -166,6 +166,10 @@ func verifyMountedWarranty(t *testing.T, f garageFixture) {
 			}
 		}
 	}
+	checkWheelVisitMeasurement(t, f, sc, car.ID, tire.ItemID)
+	originalMeasurements, err := g.WheelMeasurements(sc, tire.ItemID, uuid.Nil, 10)
+	require.NoError(t, err)
+	require.Len(t, originalMeasurements.Measurements, 1)
 	archive := exportReminderFixture(t, f, sc)
 	for _, version := range []int{wheelsArchiveVersion, ownershipArchiveVersion} {
 		dest := sc
@@ -178,6 +182,14 @@ func verifyMountedWarranty(t *testing.T, f garageFixture) {
 		}
 		restored := importReminderFixture(t, f, dest, bytes)
 		require.Equal(t, "completed", restored.Status, restored.Error)
+		restoredTire, err := f.client.Entity.Query().Where(entity.Name(tire.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(dest)
+		require.NoError(t, err)
+		measurements, err := g.WheelMeasurements(dest, restoredTire.ID, uuid.Nil, 10)
+		require.NoError(t, err)
+		require.Len(t, measurements.Measurements, 1)
+		require.Equal(t, &restoredTire.ID, measurements.Measurements[0].TireID)
+		require.Equal(t, originalMeasurements.Measurements[0].WheelObservation, measurements.Measurements[0].WheelObservation)
+		require.NotEqual(t, originalMeasurements.Measurements[0].ID, measurements.Measurements[0].ID)
 		setItem, err := f.client.Entity.Query().Where(entity.Name(set.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(dest)
 		require.NoError(t, err)
 		wheel, err := f.client.GarageWheelItem.Query().Where(garagewheelitem.ItemID(setItem.ID)).Only(dest)

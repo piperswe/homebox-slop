@@ -101,7 +101,7 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await page.context().setOffline(false);
 });
 
-test("a changed energy timestamp offers readings from the new time", async ({ page, request }) => {
+test("an energy edit stays open while a replacement odometer reading is recorded", async ({ page, request }) => {
   const { session, headers, id, api } = await createEnergyVehicle(request);
   const meter = await request.post(api + "/meters", {
     headers,
@@ -116,16 +116,18 @@ test("a changed energy timestamp offers readings from the new time", async ({ pa
   });
   expect(meter.ok()).toBeTruthy();
   const { id: meterId } = await meter.json();
-  const read = async (time: string, order: number, rawValue: string) => {
-    const receipt = await request.post(api + `/meters/${meterId}/readings`, {
-      headers,
-      data: { at: { date: "2024-03-01", time, order }, rawValue, unit: "mi", requestKey: `energy-reading-${order}` },
-    });
-    expect(receipt.ok()).toBeTruthy();
-    return (await receipt.json()).id as string;
-  };
-  const originalReading = await read("12:00", 1, "1000");
-  const laterReading = await read("13:00", 2, "1010");
+  const readingsPath = `${api}/meters/${meterId}/readings`;
+  const receipt = await request.post(readingsPath, {
+    headers,
+    data: {
+      at: { date: "2024-03-01", time: "12:00", order: 1 },
+      rawValue: "1000",
+      unit: "mi",
+      requestKey: "energy-reading-original",
+    },
+  });
+  expect(receipt.ok()).toBeTruthy();
+  const { id: originalReading } = await receipt.json();
   const entry = await request.post(api + "/energy", {
     headers,
     data: {
@@ -151,10 +153,28 @@ test("a changed energy timestamp offers readings from the new time", async ({ pa
   const reading = energy.getByRole("combobox", { name: "Distance reading from this stop or session" });
   await expect(reading).toHaveValue(originalReading);
   const timestamp = energy.getByLabel(/Date and time/);
+  const quantity = energy.getByLabel("Quantity", { exact: true });
   await timestamp.fill("2024-03-01T13:00");
-  await expect(reading.getByRole("option", { name: /1010 mi/ })).toBeAttached();
+  await quantity.fill("5");
   await expect(reading).toHaveValue("");
   await expect(reading.locator(`option[value="${originalReading}"]`)).toHaveCount(0);
+
+  const usage = page.getByRole("region", { name: "Usage" });
+  await usage.getByRole("button", { name: "Record reading" }).click();
+  await usage.getByLabel("Observation date", { exact: true }).fill("2024-03-01");
+  await usage.getByLabel("Observation time (optional)", { exact: true }).fill("13:00");
+  await usage.getByLabel("Order on that date", { exact: true }).fill("2");
+  await usage.getByLabel("Value shown on the counter").fill("1010");
+  const recorded = page.waitForResponse(
+    response => response.request().method() === "POST" && new URL(response.url()).pathname === readingsPath
+  );
+  await usage.getByRole("button", { name: "Save", exact: true }).click();
+  const readingResponse = await recorded;
+  expect(readingResponse.ok()).toBeTruthy();
+  const { id: laterReading } = await readingResponse.json();
+  await expect(reading.getByRole("option", { name: /1010 mi/ })).toBeAttached();
+  await expect(timestamp).toHaveValue("2024-03-01T13:00");
+  await expect(quantity).toHaveValue("5");
   await reading.selectOption(laterReading);
   const saved = page.waitForResponse(
     response => response.request().method() === "PUT" && new URL(response.url()).pathname === `${api}/energy/${eventId}`
@@ -164,5 +184,40 @@ test("a changed energy timestamp offers readings from the new time", async ({ pa
   await expect(timestamp).toHaveCount(0);
 
   const history = await request.get(api + "/energy?stream=fuel", { headers });
-  expect((await history.json()).events[0]).toMatchObject({ readingId: laterReading, localTime: "13:00" });
+  expect((await history.json()).events[0]).toMatchObject({
+    readingId: laterReading,
+    localTime: "13:00",
+    quantity: "5",
+  });
+});
+
+test("loads more observations with the last applied filters", async ({ page, request }) => {
+  const { session, headers, id, api } = await createEnergyVehicle(request);
+  for (let day = 1; day <= 31; day++) {
+    const at = new Date(Date.UTC(2024, 2, day, 18)).toISOString();
+    const result = await request.post(api + "/energy", {
+      headers,
+      data: {
+        at,
+        stream: "fuel",
+        energyType: "gasoline",
+        basis: "dispensed",
+        quantity: day === 1 ? "3" : "4",
+        unit: "gal_us",
+        requestKey: `energy-page-${day}`,
+      },
+    });
+    expect(result.ok()).toBeTruthy();
+  }
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}`);
+  const energy = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
+  await energy.getByRole("combobox", { name: "Energy stream", exact: true }).selectOption("charging");
+  await energy.getByRole("button", { name: "Load more observations" }).click();
+  await expect(energy.getByText(/3 US gallons/)).toBeVisible();
+  await energy.getByRole("button", { name: "Apply period" }).click();
+  await expect(energy.getByText("No stops or sessions in this period.")).toBeVisible();
 });

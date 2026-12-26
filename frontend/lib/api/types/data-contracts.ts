@@ -2091,6 +2091,7 @@ export interface EnergyPage {
   mixedTravel: boolean;
   nextCursor?: string | null;
   timeZone: string;
+  trendLimited: boolean;
   trends: GarageEnergyTrend[];
 }
 
@@ -2113,6 +2114,7 @@ export interface EnergySources {
   entityId: string;
   expenses: EnergyExpenseView[];
   groupId: string;
+  limited: boolean;
   readings: EnergyReadingOption[];
 }
 

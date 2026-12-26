@@ -193,11 +193,15 @@ func mirrorLatestValuation(ctx context.Context, tx *ent.Tx, gid uuid.UUID, item 
 		return err
 	}
 	legacyDay := types.DateFromDBTime(item.EstimatedMarketValueDate).String()
-	legacyIsOld := old != nil && old.Date == legacyDay && item.EstimatedMarketValue != nil &&
-		*item.EstimatedMarketValue == float64(old.AmountMinor)/math.Pow10(old.CurrencyExponent) && item.EstimatedMarketValueJustification == old.Source
+	legacyIsOld := old != nil && inventoryValuationMatches(item, legacyDay, old.Date, old.Source, old.AmountMinor, old.CurrencyExponent)
 	if latest.Date < legacyDay && !legacyIsOld {
 		return nil
 	}
 	return tx.Entity.UpdateOneID(item.ID).SetEstimatedMarketValue(float64(latest.AmountMinor) / math.Pow10(latest.CurrencyExponent)).
 		SetEstimatedMarketValueDate(types.DateFromString(latest.Date).Time()).SetEstimatedMarketValueJustification(latest.Source).Exec(ctx)
+}
+
+func inventoryValuationMatches(item *ent.Entity, inventoryDay, valuationDay, source string, minor int64, exponent int) bool {
+	return inventoryDay == valuationDay && item.EstimatedMarketValue != nil &&
+		*item.EstimatedMarketValue == float64(minor)/math.Pow10(exponent) && item.EstimatedMarketValueJustification == source
 }

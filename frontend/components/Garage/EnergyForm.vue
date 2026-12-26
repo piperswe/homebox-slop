@@ -15,6 +15,7 @@
     stream: EnergyUpdate["stream"];
     current?: EnergyEventView;
     showStations: boolean;
+    sourcesVersion: number;
   }>();
   const emit = defineEmits<{ saved: []; cancel: [] }>();
   const { t, locale } = useI18n();
@@ -100,7 +101,10 @@
     },
     { flush: "sync" }
   );
-  watch([at, tenant, session, readOnly], () => void loadSources(), { immediate: true, flush: "sync" });
+  watch([at, tenant, session, readOnly, () => props.sourcesVersion], () => void loadSources(), {
+    immediate: true,
+    flush: "sync",
+  });
   onScopeDispose(() => {
     optionsRequest?.abort();
     saveRequest?.abort();
@@ -293,6 +297,7 @@
       </label>
     </fieldset>
     <p v-if="fetching" role="status" class="text-sm">{{ $t("global.loading") }}</p>
+    <p v-if="sources?.limited" role="status" class="text-sm">{{ $t("garage.energy.sources_limited") }}</p>
     <p v-if="sourceError" role="alert" class="text-sm">{{ $t("garage.energy.sources_error") }}</p>
     <p v-if="error" role="alert" class="text-sm">{{ error }}</p>
     <div class="flex flex-wrap gap-2">

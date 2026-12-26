@@ -17,6 +17,8 @@ import (
 
 const buyerHistoryMaxRows = 1500
 
+var errBuyerHistoryRowLimit = fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
+
 func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UUID, fields garage.BuyerHistorySelection, now time.Time) (garage.BuyerHistoryInput, []*ent.Attachment, error) {
 	var out garage.BuyerHistoryInput
 	if err := fields.Validate(); err != nil {
@@ -76,7 +78,7 @@ func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UU
 		}
 	}
 	if len(out.Entries)+len(parts)+len(provenance)+len(projects) > buyerHistoryMaxRows {
-		return out, nil, fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
+		return out, nil, errBuyerHistoryRowLimit
 	}
 	out.Entries = append(out.Entries, parts...)
 	out.Entries = append(out.Entries, provenance...)
@@ -121,7 +123,7 @@ func buyerServiceEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 		return nil, err
 	}
 	if len(vrows)+len(hrows)+len(lrows) > buyerHistoryMaxRows {
-		return nil, fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
+		return nil, errBuyerHistoryRowLimit
 	}
 	entries, err := combineBuyerServiceEntries(ctx, db, vrows, hrows)
 	if err != nil {

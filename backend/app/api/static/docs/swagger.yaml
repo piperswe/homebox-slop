@@ -3566,6 +3566,8 @@ definitions:
         x-omitempty: true
       timeZone:
         type: string
+      trendLimited:
+        type: boolean
       trends:
         items:
           $ref: '#/definitions/garage.EnergyTrend'
@@ -3609,6 +3611,8 @@ definitions:
         type: array
       groupId:
         type: string
+      limited:
+        type: boolean
       readings:
         items:
           $ref: '#/definitions/repo.EnergyReadingOption'

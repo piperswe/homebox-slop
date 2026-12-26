@@ -56,6 +56,11 @@ func (GarageEnergyEvent) Indexes() []ent.Index {
 		index.Fields("reading_id"),
 		index.Fields("entity_id", "stream", "occurred_at").Unique().
 			Annotations(entsql.IndexWhere("NOT removed")),
+		index.Fields("entity_id", "occurred_at", "id").StorageKey("garageenergyevent_active_timeline").
+			Annotations(entsql.IndexWhere("NOT removed")),
+		index.Fields("entity_id", "stream", "occurred_at").StorageKey("garageenergyevent_stream_timeline"),
+		index.Fields("entity_id", "stream", "occurred_at").StorageKey("garageenergyevent_stream_resets").
+			Annotations(entsql.IndexWhere("removed OR gap_before OR is_full")),
 		index.Fields("entity_id", "local_date"),
 	}
 }

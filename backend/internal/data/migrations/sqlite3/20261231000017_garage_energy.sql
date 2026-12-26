@@ -31,6 +31,10 @@ CREATE UNIQUE INDEX garageenergyevent_expense_id ON garage_energy_events(expense
 CREATE INDEX garageenergyevent_reading_id ON garage_energy_events(reading_id);
 CREATE UNIQUE INDEX garageenergyevent_entity_id_stream_occurred_at
     ON garage_energy_events(entity_id, stream, occurred_at) WHERE NOT removed;
+CREATE INDEX garageenergyevent_active_timeline ON garage_energy_events(entity_id, occurred_at, id) WHERE NOT removed;
+CREATE INDEX garageenergyevent_stream_timeline ON garage_energy_events(entity_id, stream, occurred_at);
+CREATE INDEX garageenergyevent_stream_resets ON garage_energy_events(entity_id, stream, occurred_at)
+    WHERE removed OR gap_before OR is_full;
 CREATE INDEX garageenergyevent_entity_id_local_date ON garage_energy_events(entity_id, local_date);
 
 -- +goose Down

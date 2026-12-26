@@ -3,11 +3,11 @@ package repo
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -36,16 +36,17 @@ type EnergyEventView struct {
 }
 
 type EnergyPage struct {
-	GroupID     uuid.UUID            `json:"groupId"`
-	EntityID    uuid.UUID            `json:"entityId"`
-	Currency    string               `json:"currency"`
-	TimeZone    string               `json:"timeZone"`
-	Distance    string               `json:"distanceUnit"`
-	MixedTravel bool                 `json:"mixedTravel"`
-	CanWrite    bool                 `json:"canWrite"`
-	Events      []EnergyEventView    `json:"events"`
-	Trends      []garage.EnergyTrend `json:"trends"`
-	NextCursor  *uuid.UUID           `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
+	GroupID      uuid.UUID            `json:"groupId"`
+	EntityID     uuid.UUID            `json:"entityId"`
+	Currency     string               `json:"currency"`
+	TimeZone     string               `json:"timeZone"`
+	Distance     string               `json:"distanceUnit"`
+	MixedTravel  bool                 `json:"mixedTravel"`
+	CanWrite     bool                 `json:"canWrite"`
+	Events       []EnergyEventView    `json:"events"`
+	Trends       []garage.EnergyTrend `json:"trends"`
+	TrendLimited bool                 `json:"trendLimited"`
+	NextCursor   *uuid.UUID           `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 type EnergyReadingOption struct {
@@ -63,6 +64,7 @@ type EnergySources struct {
 	Day      string                `json:"day"`
 	Readings []EnergyReadingOption `json:"readings"`
 	Expenses []EnergyExpenseView   `json:"expenses"`
+	Limited  bool                  `json:"limited"`
 }
 
 func energyExpenseView(expense *ent.GarageExpense) EnergyExpenseView {
@@ -125,17 +127,7 @@ func (r *GarageRepository) EnergyHistory(ctx context.Context, gid, itemID uuid.U
 	if err != nil {
 		return EnergyPage{}, err
 	}
-	query := energyForItem(tx.Client(), gid, itemID)
-	if period.Stream != "" {
-		query.Where(garageenergyevent.StreamEQ(garageenergyevent.Stream(period.Stream)))
-	}
-	rows, err := query.WithExpense(func(q *ent.GarageExpenseQuery) {
-		q.Where(garageexpense.GroupID(gid), garageexpense.EntityID(itemID))
-	}).WithReading().Order(ent.Desc(garageenergyevent.FieldOccurredAt, garageenergyevent.FieldID)).All(ctx)
-	if err != nil {
-		return EnergyPage{}, err
-	}
-	readings, err := energyReadingHistory(ctx, tx.Client(), gid, itemID, rows)
+	rows, err := energyHistoryPage(ctx, tx.Client(), gid, itemID, period, cursor, size)
 	if err != nil {
 		return EnergyPage{}, err
 	}
@@ -143,40 +135,46 @@ func (r *GarageRepository) EnergyHistory(ctx context.Context, gid, itemID uuid.U
 	out := EnergyPage{GroupID: gid, EntityID: itemID, Currency: collection.Currency, TimeZone: collection.GarageTimeZone,
 		CanWrite: collection.GarageEnabled && !paused, Distance: profile.DistanceUnit,
 		MixedTravel: profile.Propulsion == "hybrid", Events: []EnergyEventView{}}
-	observations := make([]garage.EnergyObservation, 0, len(rows))
-	pastCursor := cursor == uuid.Nil
+	if len(rows) > size {
+		rows = rows[:size]
+		out.NextCursor = &rows[size-1].ID
+	}
 	for _, row := range rows {
-		observation, err := energyObservation(row, readings, gid, itemID)
-		if err != nil {
-			return EnergyPage{}, err
+		if row.Edges.Expense == nil {
+			return EnergyPage{}, fmt.Errorf("%w: energy expense is missing", garage.ErrEnergyInput)
 		}
-		observations = append(observations, observation)
-		if row.Removed || !period.Includes(row.LocalDate) {
-			continue
-		}
-		switch {
-		case !pastCursor:
-			pastCursor = row.ID == cursor
-		case len(out.Events) < size:
-			out.Events = append(out.Events, energyEventView(row, includeStations))
-		case out.NextCursor == nil:
-			out.NextCursor = &out.Events[len(out.Events)-1].ID
-		}
+		out.Events = append(out.Events, energyEventView(row, includeStations))
 	}
-	if !pastCursor {
-		return EnergyPage{}, &ent.NotFoundError{}
-	}
-	out.Trends, err = garage.EnergyTrends(observations, period)
-	for i := range out.Trends {
-		trend := &out.Trends[i]
-		slices.Reverse(trend.Intervals)
-		const maxIntervals = 100
-		if count := len(trend.Intervals); count > maxIntervals {
-			trend.EarlierIntervals = count - maxIntervals
-			trend.Intervals = trend.Intervals[:maxIntervals]
-		}
-	}
+	out.Trends, out.TrendLimited, err = energyHistoryTrends(ctx, tx.Client(), gid, itemID, period)
 	return out, err
+}
+
+func energyHistoryPage(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, period garage.EnergyPeriod, cursor uuid.UUID, size int) ([]*ent.GarageEnergyEvent, error) {
+	query := energyForItem(db, gid, itemID).Where(garageenergyevent.Removed(false))
+	if period.Stream != "" {
+		query.Where(garageenergyevent.StreamEQ(garageenergyevent.Stream(period.Stream)))
+	}
+	lower, upper := energyPeriodTimes(period)
+	if period.From != "" {
+		query.Where(garageenergyevent.LocalDateGTE(period.From), garageenergyevent.OccurredAtGTE(lower))
+	}
+	if period.Through != "" {
+		query.Where(garageenergyevent.LocalDateLTE(period.Through))
+		if !upper.IsZero() {
+			query.Where(garageenergyevent.OccurredAtLT(upper))
+		}
+	}
+	if cursor != uuid.Nil {
+		last, err := query.Clone().Where(garageenergyevent.IDEQ(cursor)).Select(garageenergyevent.FieldOccurredAt).Only(ctx)
+		if err != nil {
+			return nil, err
+		}
+		query.Where(garageenergyevent.OccurredAtLTE(last.OccurredAt),
+			garageenergyevent.Or(garageenergyevent.OccurredAtLT(last.OccurredAt), garageenergyevent.IDLT(cursor)))
+	}
+	return query.Limit(size + 1).WithExpense(func(q *ent.GarageExpenseQuery) {
+		q.Where(garageexpense.GroupID(gid), garageexpense.EntityID(itemID))
+	}).Order(ent.Desc(garageenergyevent.FieldOccurredAt, garageenergyevent.FieldID)).All(ctx)
 }
 
 func energyObservation(row *ent.GarageEnergyEvent, readings map[uuid.UUID]*garage.EnergyReading, gid, itemID uuid.UUID) (garage.EnergyObservation, error) {
@@ -203,47 +201,6 @@ func energyObservation(row *ent.GarageEnergyEvent, readings map[uuid.UUID]*garag
 	return out, nil
 }
 
-func energyReadingHistory(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, events []*ent.GarageEnergyEvent) (map[uuid.UUID]*garage.EnergyReading, error) {
-	meterIDs, readingIDs := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
-	for _, event := range events {
-		if reading := event.Edges.Reading; reading != nil {
-			meterIDs[reading.MeterID], readingIDs[reading.ID] = true, true
-		}
-	}
-	readings := make(map[uuid.UUID]*garage.EnergyReading, len(readingIDs))
-	if len(readingIDs) == 0 {
-		return readings, nil
-	}
-	meters, err := energyReadingMeters(db, gid, itemID).WithReadings().WithSegments().All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, meter := range meters {
-		if !meterIDs[meter.ID] {
-			continue
-		}
-		state, err := unpackMeterHistory(meter)
-		if err != nil {
-			return nil, err
-		}
-		history, err := state.replay()
-		if err != nil {
-			return nil, err
-		}
-		if err := state.validateStored(history); err != nil {
-			return nil, err
-		}
-		for _, sample := range history.Samples {
-			if readingIDs[sample.ID] {
-				row := state.readings[sample.ID]
-				readings[row.ID] = &garage.EnergyReading{MeterID: meter.ID, KnownKM: sample.Known, Continuity: sample.Continuity,
-					At: garage.UsagePoint{Date: row.ObservedDate, Time: row.ObservedTime, Order: row.DayOrder}}
-			}
-		}
-	}
-	return readings, nil
-}
-
 func (r *GarageRepository) EnergySources(ctx context.Context, gid, itemID uuid.UUID, stream garage.EnergyStream, at time.Time) (EnergySources, error) {
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
@@ -258,37 +215,33 @@ func (r *GarageRepository) EnergySources(ctx context.Context, gid, itemID uuid.U
 		return EnergySources{}, err
 	}
 	out := EnergySources{GroupID: gid, EntityID: itemID, Day: day, Readings: []EnergyReadingOption{}, Expenses: []EnergyExpenseView{}}
+	const maxChoices = 100
 	readings, err := energyReadingMeters(tx.Client(), gid, itemID).QueryReadings().Where(usagereading.ObservedDateEQ(day),
 		usagereading.ObservedTimeIn("", clock)).WithMeter(func(q *ent.UsageMeterQuery) { q.Select(usagemeter.FieldName) }).
-		Order(ent.Asc(usagereading.FieldDayOrder, usagereading.FieldID)).All(ctx)
+		Order(ent.Asc(usagereading.FieldDayOrder, usagereading.FieldID)).Limit(maxChoices + 1).All(ctx)
 	if err != nil {
 		return out, err
 	}
-	for _, row := range readings {
+	out.Limited = len(readings) > maxChoices
+	for _, row := range readings[:min(len(readings), maxChoices)] {
 		out.Readings = append(out.Readings, EnergyReadingOption{ID: row.ID, Meter: row.Edges.Meter.Name,
 			Quantity: row.RawValue, Unit: row.RawUnit, LocalTime: row.ObservedTime, Order: row.DayOrder})
 	}
 	expenses, err := tx.GarageExpense.Query().Where(garageexpense.GroupIDEQ(gid), garageexpense.EntityIDEQ(itemID),
 		garageexpense.CategoryEQ(string(energyCategory(stream))), garageexpense.KindEQ(garage.ExpenseCharge),
-		garageexpense.DateEQ(day)).Order(ent.Asc(garageexpense.FieldID)).All(ctx)
+		garageexpense.DateEQ(day), unlinkedEnergyExpense).Order(ent.Asc(garageexpense.FieldID)).Limit(maxChoices + 1).All(ctx)
 	if err != nil {
 		return out, err
 	}
-	linkedRows, err := energyForItem(tx.Client(), gid, itemID).Where(garageenergyevent.LocalDateEQ(day),
-		garageenergyevent.ExpenseIDNotNil()).Select(garageenergyevent.FieldExpenseID).All(ctx)
-	if err != nil {
-		return out, err
-	}
-	linked := make(map[uuid.UUID]bool, len(linkedRows))
-	for _, row := range linkedRows {
-		if row.ExpenseID != nil {
-			linked[*row.ExpenseID] = true
-		}
-	}
-	for _, expense := range expenses {
-		if !linked[expense.ID] {
-			out.Expenses = append(out.Expenses, energyExpenseView(expense))
-		}
+	out.Limited = out.Limited || len(expenses) > maxChoices
+	for _, expense := range expenses[:min(len(expenses), maxChoices)] {
+		out.Expenses = append(out.Expenses, energyExpenseView(expense))
 	}
 	return out, nil
+}
+
+func unlinkedEnergyExpense(s *entsql.Selector) {
+	events := entsql.Table(garageenergyevent.Table)
+	s.Where(entsql.NotExists(entsql.Select(events.C(garageenergyevent.FieldExpenseID)).From(events).
+		Where(entsql.ColumnsEQ(events.C(garageenergyevent.FieldExpenseID), s.C(garageexpense.FieldID)))))
 }

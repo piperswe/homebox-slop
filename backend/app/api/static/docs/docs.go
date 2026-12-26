@@ -17226,6 +17226,9 @@ const docTemplate = `{
                 "timeZone": {
                     "type": "string"
                 },
+                "trendLimited": {
+                    "type": "boolean"
+                },
                 "trends": {
                     "type": "array",
                     "items": {
@@ -17289,6 +17292,9 @@ const docTemplate = `{
                 },
                 "groupId": {
                     "type": "string"
+                },
+                "limited": {
+                    "type": "boolean"
                 },
                 "readings": {
                     "type": "array",

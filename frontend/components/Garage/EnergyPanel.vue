@@ -27,6 +27,8 @@
   const display = ref("");
   const editing = ref<EnergyEventView>();
   const editStream = ref<GarageEnergyStream>();
+  const sourcesVersion = ref(0);
+  let appliedPeriod = { from: "", through: "", stream: "" };
   let request: AbortController | undefined;
 
   function close() {
@@ -34,11 +36,11 @@
     editStream.value = undefined;
   }
 
-  async function load(cursor?: string) {
+  async function load(cursor?: string, preserveEditor = false) {
     request?.abort();
     error.value = "";
     loading.value = false;
-    if (!cursor) {
+    if (!cursor && !preserveEditor) {
       page.value = undefined;
       close();
     }
@@ -48,7 +50,7 @@
     const id = props.itemId;
     request = ctl;
     loading.value = true;
-    const filters: Record<string, QueryValue> = { from: from.value, through: through.value, stream: stream.value };
+    const filters: Record<string, QueryValue> = { ...appliedPeriod };
     if (showStations.value) filters.includeStations = true;
     if (cursor) filters.cursor = cursor;
     const current = () => !ctl.signal.aborted && gid === tenant.value && id === props.itemId;
@@ -68,12 +70,24 @@
     }
   }
 
+  function applyPeriod() {
+    appliedPeriod = { from: from.value, through: through.value, stream: stream.value };
+    return load();
+  }
+
+  function refresh() {
+    if (!editStream.value) return load();
+    sourcesVersion.value++;
+    return load(undefined, true);
+  }
+
   watch(
     [tenant, session, readOnly, () => props.itemId],
     () => {
       from.value = "";
       through.value = "";
       stream.value = "";
+      appliedPeriod = { from: "", through: "", stream: "" };
       showStations.value = false;
       display.value = "";
       void load();
@@ -82,7 +96,7 @@
   );
   watch(showStations, () => void load(), { flush: "sync" });
   onScopeDispose(() => request?.abort());
-  defineExpose({ refresh: () => load() });
+  defineExpose({ refresh });
 
   const displayUnit = computed(() => display.value || (page.value?.distanceUnit === "mi" ? "mi" : "km"));
   const costDistance = computed(() => (displayUnit.value === "km" ? "km" : "mi"));
@@ -134,7 +148,10 @@
       const result = await api.garage.deleteEnergy(gid, id, record.id, record.revision, crypto.randomUUID());
       if (!current()) return;
       if (result.error) error.value = t("garage.energy.save_error");
-      else await saved();
+      else {
+        emit("changed");
+        await refresh();
+      }
     } catch {
       if (current()) error.value = t("garage.energy.save_error");
     }
@@ -148,10 +165,10 @@
     <p v-if="loading" role="status">{{ $t("global.loading") }}</p>
     <div v-if="error" role="alert" class="flex flex-wrap items-center gap-2">
       <p>{{ error }}</p>
-      <Button variant="outline" @click="load()">{{ $t("garage.retry") }}</Button>
+      <Button variant="outline" @click="refresh()">{{ $t("garage.retry") }}</Button>
     </div>
     <template v-if="page">
-      <form class="flex flex-wrap items-end gap-2" @submit.prevent="load()">
+      <form class="flex flex-wrap items-end gap-2" @submit.prevent="applyPeriod">
         <label class="grid gap-1 text-sm">
           {{ $t("garage.energy.stream") }}
           <select v-model="stream" class="min-h-9 rounded-md border bg-background px-2">
@@ -210,10 +227,14 @@
         :stream="editStream"
         :current="editing"
         :show-stations="showStations"
+        :sources-version="sourcesVersion"
         @cancel="close"
         @saved="saved"
       />
       <p v-if="page.mixedTravel" class="text-sm text-muted-foreground">{{ $t("garage.energy.mixed_travel") }}</p>
+      <p v-if="page.trendLimited" role="status" class="text-sm text-muted-foreground">
+        {{ $t("garage.energy.trend_limited") }}
+      </p>
       <div v-for="trend in page.trends" :key="trend.stream" class="space-y-2">
         <h3 class="font-semibold">{{ $t(`garage.energy.${trend.stream}`) }}</h3>
         <ul v-if="trend.costs.length" class="flex flex-wrap gap-2 text-sm" :aria-label="$t('garage.energy.spending')">

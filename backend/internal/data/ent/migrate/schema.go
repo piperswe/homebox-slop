@@ -1462,6 +1462,27 @@ var (
 				},
 			},
 			{
+				Name:    "garageenergyevent_active_timeline",
+				Unique:  false,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[4], GarageEnergyEventsColumns[0]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "NOT removed",
+				},
+			},
+			{
+				Name:    "garageenergyevent_stream_timeline",
+				Unique:  false,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[3], GarageEnergyEventsColumns[4]},
+			},
+			{
+				Name:    "garageenergyevent_stream_resets",
+				Unique:  false,
+				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[3], GarageEnergyEventsColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "removed OR gap_before OR is_full",
+				},
+			},
+			{
 				Name:    "garageenergyevent_entity_id_local_date",
 				Unique:  false,
 				Columns: []*schema.Column{GarageEnergyEventsColumns[17], GarageEnergyEventsColumns[5]},

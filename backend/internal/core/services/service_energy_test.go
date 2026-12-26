@@ -20,6 +20,8 @@ import (
 	"gocloud.dev/blob"
 )
 
+const dayBeforeEnergyClose = "2024-03-04"
+
 func testEnergyUpdate(day int, quantity string, full bool, key string) repo.EnergyUpdate {
 	return repo.EnergyUpdate{
 		EnergyMeasurement: garage.EnergyMeasurement{Stream: garage.Fuel, EnergyType: "gasoline", Basis: garage.Dispensed,
@@ -137,7 +139,7 @@ func runEnergyLifecycle(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	adjustment.RequestKey = "stale-price"
 	_, err = svc.SaveGarageExpense(sc, item.ID, last.Expense.ID, adjustment, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrServiceRevision)
-	adjustment.Date, adjustment.ExpectedRevision, adjustment.RequestKey = "2024-03-04", adjusted.Revision, "move-linked"
+	adjustment.Date, adjustment.ExpectedRevision, adjustment.RequestKey = dayBeforeEnergyClose, adjusted.Revision, "move-linked"
 	_, err = svc.SaveGarageExpense(sc, item.ID, last.Expense.ID, adjustment, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrEnergyExpenseInUse)
 	require.ErrorIs(t, svc.DeleteGarageExpense(sc, item.ID, last.Expense.ID,
@@ -247,7 +249,7 @@ func checkEnergyArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 		require.NoError(t, json.Unmarshal(data, &rows))
 		for _, row := range rows {
 			if row["id"] == last.ID.String() {
-				row["local_date"] = "2024-03-04"
+				row["local_date"] = dayBeforeEnergyClose
 			}
 		}
 		out, err := json.Marshal(rows)
@@ -277,6 +279,7 @@ func checkEnergyArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	require.Equal(t, first.Station, page.Events[2].Station)
 	require.True(t, page.CanWrite)
 	require.Empty(t, page.Trends[0].Intervals[0].MPGUS)
+	checkRestoredEnergyTimestamps(t, f, dest, restored.ID, last.At, page.Events[0].ID, len(page.Events))
 	require.NoError(t, f.repos.Entities.DeleteWithGarageConfirmation(dest, dst.ID, restored.ID, true))
 	require.False(t, f.client.GarageEnergyEvent.Query().Where(garageenergyevent.EntityIDEQ(restored.ID)).ExistX(dest))
 
@@ -302,4 +305,28 @@ func checkEnergyArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	result = restore(prior.ID, legacy)
 	require.Equal(t, "completed", result.Status, result.Error)
 	require.Equal(t, 3, f.client.GarageExpense.Query().Where(garageexpense.GroupIDEQ(prior.ID)).CountX(sc))
+}
+
+func checkRestoredEnergyTimestamps(t *testing.T, f garageFixture, dest Context, itemID uuid.UUID, restoredAt time.Time, restoredID uuid.UUID, expenseCount int) {
+	t.Helper()
+	duplicate := testEnergyUpdate(6, "3", false, "restored-duplicate-time")
+	duplicate.At = restoredAt
+	_, err := f.svc.Garage.SaveEnergy(dest, itemID, uuid.Nil, duplicate, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrEnergyTimestamp)
+	require.Equal(t, expenseCount, f.client.GarageExpense.Query().Where(garageexpense.EntityIDEQ(itemID)).CountX(dest))
+
+	later := testEnergyUpdate(6, "3", false, "later-energy-stop")
+	later.At = restoredAt.Add(time.Hour)
+	added, err := f.svc.Garage.SaveEnergy(dest, itemID, uuid.Nil, later, usageTestNow)
+	require.NoError(t, err)
+	history, err := f.svc.Garage.EnergyHistory(dest, itemID, garage.EnergyPeriod{Stream: garage.Fuel}, uuid.Nil, 1, false)
+	require.NoError(t, err)
+	require.Len(t, history.Events, 1)
+	require.Equal(t, added.ID, history.Events[0].ID)
+	require.NotNil(t, history.NextCursor)
+	next, err := f.svc.Garage.EnergyHistory(dest, itemID, garage.EnergyPeriod{Stream: garage.Fuel}, *history.NextCursor, 1, false)
+	require.NoError(t, err)
+	require.Len(t, next.Events, 1)
+	require.Equal(t, restoredID, next.Events[0].ID)
+	require.Equal(t, next.Events[0].LocalDate, history.Events[0].LocalDate)
 }
