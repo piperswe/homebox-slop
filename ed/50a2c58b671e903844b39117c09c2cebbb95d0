@@ -1,0 +1,42 @@
+frontend/lib/api/classes/garage.ts
+  s_1ac9f4b0d9ec2c::t_0b310ccb9603ba 4-9,161-209
+  s_5375d2b6915b62::t_48c52a338f78bb 210
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_1ac9f4b0d9ec2c::t_c37bf5a5bb963f 1-75
+frontend/lib/garage-catalog.ts
+  s_1ac9f4b0d9ec2c::t_0b310ccb9603ba 1-48
+frontend/components/Garage/CatalogRuleEditor.vue
+  s_1ac9f4b0d9ec2c::t_0b310ccb9603ba 1-157
+frontend/components/Garage/ScheduleStatusList.vue
+  s_1ac9f4b0d9ec2c::t_0b310ccb9603ba 120
+frontend/components/Garage/CatalogPanel.vue
+  s_1ac9f4b0d9ec2c::t_77205fa89d7160 1-503
+frontend/components/Garage/SchedulePanel.vue
+  s_1ac9f4b0d9ec2c::t_0b310ccb9603ba 5,513-522
+frontend/locales/en.json
+  s_1ac9f4b0d9ec2c::t_f79b2ec8da81a7 1188-1239,1413-1415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ed50a2c58b671e903844b39117c09c2cebbb95d0",
+  "prompts": {},
+  "sessions": {
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
