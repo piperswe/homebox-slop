@@ -161,7 +161,15 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 		return out, err
 	}
 	out.item, out.collection, out.today = item, collection, today
-	out.before, err = loadScheduleData(ctx, db, gid, []uuid.UUID{itemID}, today)
+	selectedRules := make(map[uuid.UUID]bool)
+	for _, selection := range in.Selections {
+		if selection.RuleID != nil {
+			selectedRules[*selection.RuleID] = true
+		}
+	}
+	out.before, err = loadScheduleDataForWheelRules(ctx, db, gid, []uuid.UUID{itemID}, today, func(revision *ent.ScheduleRuleRevision) bool {
+		return selectedRules[revision.RuleID]
+	})
 	if err != nil {
 		return out, err
 	}
@@ -420,7 +428,9 @@ func (r *GarageRepository) applyCatalog(ctx context.Context, tx *ent.Tx, gid, it
 		ids = append(ids, id)
 	}
 	load := func() (ServiceScheduleSnapshot, error) {
-		data, err := loadScheduleData(ctx, tx.Client(), gid, []uuid.UUID{itemID}, prepared.today)
+		data, err := loadScheduleDataForWheelRules(ctx, tx.Client(), gid, []uuid.UUID{itemID}, prepared.today, func(revision *ent.ScheduleRuleRevision) bool {
+			return slices.Contains(ids, revision.RuleID)
+		})
 		if err != nil {
 			return ServiceScheduleSnapshot{}, err
 		}

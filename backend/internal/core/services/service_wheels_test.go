@@ -39,6 +39,60 @@ func TestGarageWheelsDatabaseParity(t *testing.T) {
 	}
 }
 
+func TestNestedWheelServiceOnRemovalDay(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			t.Run("service before ancestor dismount", func(t *testing.T) { checkNestedWheelServiceOnRemovalDay(t, f, true) })
+			t.Run("tire dismount before service", func(t *testing.T) { checkNestedWheelServiceOnRemovalDay(t, f, false) })
+		})
+	}
+}
+
+func checkNestedWheelServiceOnRemovalDay(t *testing.T, f garageFixture, serviceFirst bool) {
+	t.Helper()
+	sc, car := usageFixture(t, f)
+	const position, fitDay, removalDay = "front_left", "2025-10-01", "2025-10-03"
+	registerWheelVehicle(t, f, sc, car.ID, wheelTestAutomobile)
+	set := wheelFixture(t, f, sc, "Nested service set", garage.WheelSpec{Kind: garage.WheelSetKind, Layout: "four"}, nil)
+	wheel := wheelFixture(t, f, sc, "Nested service wheel", garage.WheelSpec{Kind: garage.WheelKind}, nil)
+	tire := wheelFixture(t, f, sc, "Outgoing service tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	fitted := saveWheelFit(t, f, sc, wheelFit(set.ItemID, car.ID, "", fitDay, 1),
+		wheelFit(wheel.ItemID, set.ItemID, position, fitDay, 1), wheelFit(tire.ItemID, wheel.ItemID, garage.WheelNestedSlot, fitDay, 1))
+	tireMount := wheelActionPart(t, fitted, tire.ItemID)
+	role, err := f.svc.Garage.SaveEquipmentRole(sc, car.ID, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()},
+		Name: "Tire replacement corner", Component: garage.TireKind, Position: position}, usageTestNow)
+	require.NoError(t, err)
+	line := serviceLine("tire.replace", nil)
+	line.RoleID = &role.ID
+	line.PhysicalTarget = &repo.ServiceComponentTarget{PartID: tire.ItemID, InstallationID: &tireMount.ID}
+	log := func(day string) (repo.ServiceVisit, error) {
+		return f.svc.Garage.SaveServiceVisit(sc, car.ID, uuid.Nil, repo.ServiceVisitInput{
+			ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()}, Title: "Replace outgoing tire", Date: day,
+			ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Lines: []repo.ServiceLineInput{line},
+		}, false, usageTestNow)
+	}
+	var visit repo.ServiceVisit
+	if serviceFirst {
+		visit, err = log(removalDay)
+		require.NoError(t, err)
+		saveWheelFit(t, f, sc, wheelRemove(wheelActionPart(t, fitted, set.ItemID), removalDay, 1))
+	} else {
+		saveWheelFit(t, f, sc, wheelRemove(tireMount, removalDay, 1))
+		visit, err = log(removalDay)
+		require.NoError(t, err)
+	}
+	work, err := f.svc.Garage.ComponentWork(sc, tire.ItemID, uuid.Nil, 10)
+	require.NoError(t, err)
+	require.Len(t, work.Work, 1)
+	require.Equal(t, &visit.ID, work.Work[0].VisitID)
+	require.Equal(t, &tireMount.ID, work.Work[0].InstallationID)
+	for _, day := range []string{"2025-09-30", "2025-10-04"} {
+		_, err := log(day)
+		require.ErrorIs(t, err, garage.ErrInstallationConflict)
+	}
+}
+
 func wheelUpgradeFixture(t *testing.T, driver string) garageFixture {
 	t.Helper()
 	var scope Context
