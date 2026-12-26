@@ -1,3 +1,5 @@
+ARG PLAYWRIGHT_VERSION=1.66.1
+
 # Base image with mise. Build stages use Debian (glibc) so the mise-installed
 # Go, Node.js, and Rust toolchains run natively.
 FROM mirror.gcr.io/library/debian:trixie-slim AS mise
@@ -92,15 +94,41 @@ COPY --from=mcp-apps-builder /src/backend/internal/mcp/apps/dist/*.html ./intern
 
 # Use cache for Go build artifacts
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    if [ "$TARGETARCH" = "arm" ] || [ "$TARGETARCH" = "riscv64" ];  \
-    then echo "nodynamic" $TARGETOS $TARGETARCH; CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build \
         -ldflags "-s -w -X main.commit=$COMMIT -X main.buildTime=$BUILD_TIME -X main.version=$VERSION" \
-        -tags nodynamic -o /go/bin/api -v ./app/api/*.go; \
-    else \
-         echo $TARGETOS $TARGETARCH; CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build \
-        -ldflags "-s -w -X main.commit=$COMMIT -X main.buildTime=$BUILD_TIME -X main.version=$VERSION" \
-        -o /go/bin/api -v ./app/api/*.go; \
-    fi
+        -tags nodynamic -o /go/bin/api -v ./app/api/*.go
+
+FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble AS playwright-base
+
+# CI supplies this stage as a named context. Source builds install the same dependencies here.
+FROM playwright-base AS playwright-dependencies
+COPY .github/scripts/install-playwright-deps.sh /tmp/install-playwright-deps.sh
+RUN --mount=from=frontend-dependencies,source=/app/node_modules,target=/locked-deps \
+    mkdir -p /app/frontend \
+    && sh /tmp/install-playwright-deps.sh /locked-deps /app/frontend
+
+# E2E runtime. Keep production last so it remains the default target.
+FROM playwright-base AS playwright
+ARG PLAYWRIGHT_VERSION
+WORKDIR /app/frontend
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=playwright-dependencies /app/frontend/node_modules ./node_modules
+RUN test -x node_modules/.bin/playwright \
+    && test "$(node -p "require('./node_modules/@playwright/test/package.json').version")" = "$PLAYWRIGHT_VERSION"
+COPY --from=builder /go/bin/api /app/homebox
+COPY frontend/package.json ./
+COPY frontend/lib/api/types/data-contracts.ts ./lib/api/types/
+COPY frontend/public/no-image.jpg ./public/
+COPY frontend/test ./test
+
+ENV E2E_API_BINARY=/app/homebox \
+    HBOX_LOG_LEVEL=debug \
+    HBOX_OPTIONS_ALLOW_REGISTRATION=true
+ENTRYPOINT ["sh", "./test/run-playwright.sh"]
 
 # Production stage
 FROM mirror.gcr.io/library/alpine:latest
@@ -110,13 +138,11 @@ ENV HBOX_STORAGE_PREFIX_PATH=data
 ENV HBOX_DATABASE_SQLITE_PATH=/data/homebox.db?_pragma=busy_timeout=2000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite
 
 # Install necessary runtime dependencies
-RUN apk --no-cache add ca-certificates wget mosquitto-clients poppler-utils && \
-    if [ "$TARGETARCH" != "arm" ] || [ "$TARGETARCH" != "riscv64" ]; then apk --no-cache add libwebp libavif libheif libjxl; fi
+RUN apk --no-cache add ca-certificates wget mosquitto-clients poppler-utils
 
 # Create application directory and copy over built Go binary
 RUN mkdir /app
-COPY --from=builder /go/bin/api /app
-RUN chmod +x /app/api
+COPY --from=builder --chmod=755 /go/bin/api /app
 
 # Labels and configuration for the final image
 LABEL Name=homebox Version=0.0.1

@@ -6,6 +6,7 @@
     @click="feedback.unlockAudio()"
   >
     <video ref="videoEl" class="size-full object-cover" autoplay muted playsinline poster="data:image/gif,AAAA" />
+    <ScannerScanFeedback :video="videoEl" :frame="camera.scanFrame.value" :status-target="scanStatus" />
 
     <BoxFinderFlashOverlay :kind="feedback.flash.value" />
 
@@ -46,6 +47,7 @@
         </div>
       </header>
 
+      <div ref="scanStatus" class="relative" />
       <div class="grow" />
 
       <footer class="pointer-events-auto flex flex-col items-center gap-2 bg-background/80 p-3 backdrop-blur-sm">
@@ -120,6 +122,7 @@
   import BoxFinderMatchPanel from "@/components/BoxFinder/MatchPanel.vue";
   import BoxFinderSettingsPanel from "@/components/BoxFinder/SettingsPanel.vue";
   import BoxFinderTargetPicker from "@/components/BoxFinder/TargetPicker.vue";
+  import ScannerScanFeedback from "@/components/Scanner/ScanFeedback.vue";
   import { useBoxCamera } from "@/composables/use-box-camera";
   import { useBoxFeedback } from "@/composables/use-box-feedback";
   import { originOptions, resolveTarget, targetFromRef } from "~~/lib/box-finder/resolve";
@@ -145,6 +148,7 @@
   useHead({ title: computed(() => `HomeBox | ${t("box_finder.title")}`) });
 
   const videoEl = ref<HTMLVideoElement>();
+  const scanStatus = ref<HTMLDivElement>();
   const panel = ref<"picker" | "settings" | "match" | null>(null);
   const targetRef = shallowRef<TargetRef | null>(null);
   const options = shallowRef<TargetRef[]>([]);

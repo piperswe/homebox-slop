@@ -112,42 +112,16 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -ldflags "-s -w -X main.commit=$COMMIT -X main.buildTime=$BUILD_TIME -X main.version=$VERSION" \
         -tags nodynamic -o /go/bin/api -v ./app/api/*.go
 
-RUN chmod +x /go/bin/api
-RUN mkdir /app
-RUN mkdir /data
+FROM go-base AS healthcheck-builder
+ARG TARGETOS
+ARG TARGETARCH
+RUN mkdir /app /data
 
-# ---------- Build static healthcheck helper ----------
-# A small Go program that GETs the status URL and exits 0 on 2xx.
-# It reads HBOX_WEB_APP_BASE itself, a URL as first argument overrides it.
-RUN cat > /tmp/healthcheck.go <<'EOF'
-package main
-import (
-  "fmt"
-  "net/http"
-  "os"
-  "strings"
-  "time"
-)
-func main() {
-  // Same result as Go's normalizePath(): "homebox" -> "/homebox/"
-  base := strings.Trim(os.Getenv("HBOX_WEB_APP_BASE"), "/")
-  if base != "" { base += "/" }
-  url := "http://127.0.0.1:7745/" + base + "api/v1/status"
-  if len(os.Args) > 1 { url = os.Args[1] }
-  c := &http.Client{ Timeout: 3 * time.Second }
-  resp, err := c.Get(url)
-  if err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
-  resp.Body.Close()
-  if resp.StatusCode/100 != 2 {
-    fmt.Fprintln(os.Stderr, "unexpected status:", resp.StatusCode)
-    os.Exit(1)
-  }
-}
-EOF
-
+# CI supplies this stage as a named context alongside the API binary.
+COPY backend/app/tools/healthcheck/main.go /tmp/healthcheck.go
 RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -ldflags "-s -w" -o /go/bin/hc /tmp/healthcheck.go
+    go build -trimpath -buildvcs=false -ldflags "-s -w" -o /go/bin/hc /tmp/healthcheck.go
 
 # ---------------------------------------
 # Production stage
@@ -159,12 +133,12 @@ ENV HBOX_STORAGE_PREFIX_PATH=data
 ENV HBOX_DATABASE_SQLITE_PATH=/data/homebox.db?_pragma=busy_timeout=2000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite
 
 # Create application directory and copy over built Go binary and assets
-COPY --from=builder --chown=65532:65532 /app /app
+COPY --from=healthcheck-builder --chown=65532:65532 /app /app
 COPY --from=builder --chown=65532:65532 --chmod=755 /go/bin/api /app
-COPY --from=builder --chown=65532:65532 /data /data
+COPY --from=healthcheck-builder --chown=65532:65532 /data /data
 
 # Copy the healthcheck helper
-COPY --from=builder --chown=65532:65532 --chmod=755 /go/bin/hc /app/healthcheck
+COPY --from=healthcheck-builder --chown=65532:65532 --chmod=755 /go/bin/hc /app/healthcheck
 
 # Labels and configuration for the final image
 LABEL Name=homebox Version=0.0.1

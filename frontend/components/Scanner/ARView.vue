@@ -2,6 +2,7 @@
   <div ref="container" class="relative h-[var(--safe-screen-height)] w-full overflow-hidden bg-black">
     <!-- Camera feed -->
     <video ref="videoEl" class="size-full object-cover" autoplay muted playsinline poster="data:image/gif,AAAA" />
+    <ScannerScanFeedback :video="videoEl" :frame="scanFrame" full-screen />
 
     <!-- Error state -->
     <div v-if="error" class="absolute inset-0 flex items-center justify-center bg-background/90 p-6">
@@ -47,14 +48,25 @@
   import { Button } from "@/components/ui/button";
   import ScannerAROverlayCard from "@/components/Scanner/AROverlayCard.vue";
   import ScannerARControls from "@/components/Scanner/ARControls.vue";
+  import ScannerScanFeedback from "@/components/Scanner/ScanFeedback.vue";
   import MdiAlertCircleOutline from "~icons/mdi/alert-circle-outline";
 
   const { t } = useI18n();
   const videoEl = ref<HTMLVideoElement>();
   const container = ref<HTMLDivElement>();
 
-  const { isScanning, error, detections, torchAvailable, torchOn, toggleTorch, startCamera, stopCamera, switchCamera } =
-    useBarcodeDetector(videoEl);
+  const {
+    isScanning,
+    error,
+    detections,
+    scanFrame,
+    torchAvailable,
+    torchOn,
+    toggleTorch,
+    startCamera,
+    stopCamera,
+    switchCamera,
+  } = useBarcodeDetector(videoEl);
 
   let lastDetectionCount = 0;
   watch(detections, val => {

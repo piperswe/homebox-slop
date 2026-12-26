@@ -21,27 +21,158 @@ on:
       - 'ptouch-wasm/**'
       - 'mise.toml'
       - 'mise.lock'
+      - '.mise/**'
+      - 'Taskfile.yml'
       - 'Dockerfile*'
       - '.dockerignore'
       - '.github/workflows/partial-docker.yaml'
       - '.github/workflows/partial-backend.yaml'
       - '.github/workflows/partial-frontend.yaml'
+      - '.github/workflows/partial-integration.yaml'
+      - '.github/workflows/partial-api-build.yaml'
+      - '.github/scripts/check-ci-image.sh'
+      - '.github/scripts/install-playwright-deps.sh'
       - '.github/workflows/e2e-partial.yaml'
       - '.github/workflows/pull-requests.yaml'
 
 jobs:
+  wasm:
+    name: Build label printing WASM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: rust
+      - name: Cache wasm-bindgen CLI
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ptouch-wasm/target/tools
+          key: ${{ runner.os }}-${{ runner.arch }}-wasm-bindgen-${{ hashFiles('ptouch-wasm/Cargo.toml', 'ptouch-wasm/Cargo.lock', 'ptouch-wasm/rust-toolchain.toml', 'mise.lock') }}
+      - run: ./ptouch-wasm/build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: label-printing-wasm
+          path: frontend/lib/ptouch/pkg/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - run: cargo test --locked
+        working-directory: ptouch-wasm
+
+  frontend-assets:
+    name: Build frontend assets
+    needs: wasm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: node pnpm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: label-printing-wasm
+          path: frontend/lib/ptouch/pkg
+      - name: Build Nuxt
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          test -s .output/public/index.html
+          test -d .output/public/_nuxt
+          tar -C .output/public -czf "$RUNNER_TEMP/frontend-static.tar.gz" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frontend-static
+          path: ${{ runner.temp }}/frontend-static.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - name: Package Playwright dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/playwright-context/app/frontend"
+          sh .github/scripts/install-playwright-deps.sh "$PWD/frontend/node_modules" \
+            "$RUNNER_TEMP/playwright-context/app/frontend"
+          tar -C "$RUNNER_TEMP/playwright-context" -czf "$RUNNER_TEMP/playwright-deps.tar.gz" app/frontend/node_modules
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playwright-deps
+          path: ${{ runner.temp }}/playwright-deps.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+
+  mcp-apps:
+    name: Build and typecheck MCP Apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install_args: node pnpm task
+      - run: |
+          task mcp-apps:build
+          task mcp-apps:check
+          test -s backend/internal/mcp/apps/dist/inventory-explorer.html
+          test -s backend/internal/mcp/apps/dist/spend-dashboard.html
+          tar -C backend/internal/mcp/apps/dist -czf "$RUNNER_TEMP/mcp-apps.tar.gz" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mcp-apps
+          path: ${{ runner.temp }}/mcp-apps.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+
+  api-amd64:
+    name: API (linux/amd64)
+    needs: [frontend-assets, mcp-apps]
+    uses: ./.github/workflows/partial-api-build.yaml
+    with:
+      arch: amd64
+
+  api-arm64:
+    name: API (linux/arm64)
+    needs: [frontend-assets, mcp-apps]
+    uses: ./.github/workflows/partial-api-build.yaml
+    with:
+      arch: arm64
+
   backend-tests:
     name: "Backend Server Tests"
+    needs: mcp-apps
     uses: ./.github/workflows/partial-backend.yaml
 
   frontend-tests:
     name: "Frontend Tests"
+    needs: wasm
     uses: ./.github/workflows/partial-frontend.yaml
+
+  integration-tests:
+    name: "Frontend integration tests"
+    needs: api-amd64
+    uses: ./.github/workflows/partial-integration.yaml
 
   e2e-tests:
     name: "End-to-End Playwright Tests"
+    needs: api-amd64
     uses: ./.github/workflows/e2e-partial.yaml
 
-  docker-builds:
-    name: "Docker Images"
+  docker-amd64:
+    name: Docker images (amd64)
+    needs: api-amd64
     uses: ./.github/workflows/partial-docker.yaml
+    with:
+      arch: amd64
+      api-sha256: ${{ needs.api-amd64.outputs.sha256 }}
+
+  docker-arm64:
+    name: Docker images (arm64)
+    needs: api-arm64
+    uses: ./.github/workflows/partial-docker.yaml
+    with:
+      arch: arm64
+      api-sha256: ${{ needs.api-arm64.outputs.sha256 }}

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { BarcodeDecoderFatalError, type BarcodeDecoder, type DetectedBarcode } from "../scan/decoder";
+import type { ScanFrame } from "../scan/result";
 import { createScanSession } from "./scan-session";
 
 const sample: DetectedBarcode = {
@@ -38,6 +39,10 @@ function fakeVideo() {
   return video;
 }
 
+function capturedFrame(barcodes: DetectedBarcode[]): ScanFrame {
+  return { width: 640, height: 480, barcodes, unreadable: [] };
+}
+
 interface FakeDecoderControl {
   decoder: BarcodeDecoder;
   dispose: ReturnType<typeof vi.fn>;
@@ -62,7 +67,7 @@ function harness(intervalMs = 10, observeEmptyFrames = false) {
         resolveReady = res;
         rejectReady = rej;
       });
-      let pendingDecode: { resolve: (b: DetectedBarcode[]) => void; reject: (e: unknown) => void } | null = null;
+      let pendingDecode: { resolve: (frame: ScanFrame | null) => void; reject: (e: unknown) => void } | null = null;
       const dispose = vi.fn();
       const ctrl: FakeDecoderControl = {
         dispose,
@@ -72,7 +77,7 @@ function harness(intervalMs = 10, observeEmptyFrames = false) {
         nextDecode(barcodes) {
           const p = pendingDecode;
           pendingDecode = null;
-          p?.resolve(barcodes);
+          p?.resolve(capturedFrame(barcodes));
         },
         failDecode(err) {
           const p = pendingDecode;
@@ -83,7 +88,7 @@ function harness(intervalMs = 10, observeEmptyFrames = false) {
           ready: () => readyPromise,
           decode: () => {
             ctrl.decodeCalls++;
-            return new Promise<DetectedBarcode[]>((res, rej) => {
+            return new Promise<ScanFrame | null>((res, rej) => {
               pendingDecode = { resolve: res, reject: rej };
             });
           },
@@ -128,7 +133,7 @@ describe("createScanSession", () => {
     expect(decoders[0]!.decodeCalls).toBe(1);
     decoders[0]!.nextDecode([sample]);
     await flush();
-    expect(onDetect).toHaveBeenCalledWith([sample]);
+    expect(onDetect).toHaveBeenCalledWith(capturedFrame([sample]));
 
     session.stop();
     expect(cam.stop).toHaveBeenCalled();
@@ -151,7 +156,7 @@ describe("createScanSession", () => {
     await vi.advanceTimersByTimeAsync(15);
     decoders[0]!.nextDecode([]);
     await flush();
-    expect(onDetect.mock.calls).toEqual(observeEmptyFrames ? [[[]]] : []);
+    expect(onDetect.mock.calls).toEqual(observeEmptyFrames ? [[capturedFrame([])]] : []);
     session.stop();
   });
 

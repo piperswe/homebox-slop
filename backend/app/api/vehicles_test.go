@@ -14,6 +14,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
+const testGarageAutomobile = "automobile"
+
 func enableTestGarage(t *testing.T, o *mcpOwner) {
 	t.Helper()
 	ctx := context.Background()
@@ -51,7 +53,7 @@ func TestGarageVehicleRESTAndMCPParity(t *testing.T) {
 		return res
 	}
 
-	put := do(http.MethodPut, path, repo.VehicleUpdate{Kind: "automobile", VIN: vin, RequestKey: "rest-enable"}, o.gid)
+	put := do(http.MethodPut, path, repo.VehicleUpdate{Kind: testGarageAutomobile, VIN: vin, RequestKey: "rest-enable"}, o.gid)
 	require.Equal(t, http.StatusOK, put.Code, put.Body.String())
 	require.NotContains(t, put.Body.String(), vin)
 	list := do(http.MethodGet, "/api/v1/garage?lifecycle=active", nil, o.gid)

@@ -34,7 +34,7 @@ func TestUsageRESTAndMCPParity(t *testing.T) {
 		require.Equal(t, "private, no-store", out.Header().Get("Cache-Control"))
 		return out
 	}
-	profile := do(http.MethodPut, itemsPath+"/vehicle", repo.VehicleUpdate{Kind: "automobile", RequestKey: "profile"}, o.gid)
+	profile := do(http.MethodPut, itemsPath+"/vehicle", repo.VehicleUpdate{Kind: testGarageAutomobile, RequestKey: "profile"}, o.gid)
 	require.Equal(t, http.StatusOK, profile.Code, profile.Body.String())
 	meterPath := itemsPath + "/meters"
 	meterID := o.create("meters_save", map[string]any{

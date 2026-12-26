@@ -86,17 +86,18 @@
             </Button>
           </div>
         </div>
-        <div class="relative">
+        <div class="relative overflow-hidden rounded-lg">
           <!-- eslint-disable tailwindcss/no-custom-classname -->
           <video
             ref="video"
-            class="aspect-video max-sm:aspect-auto w-full rounded-lg bg-muted shadow max-sm:h-[65dvh] max-sm:object-cover"
+            class="aspect-video max-sm:aspect-auto block w-full bg-muted object-contain max-sm:h-[65dvh] max-sm:object-cover"
             autoplay
             muted
             playsinline
             poster="data:image/gif,AAAA"
           />
           <!-- eslint-enable tailwindcss/no-custom-classname -->
+          <ScannerScanFeedback :video="video" :frame="scanFrame" />
           <Button
             v-if="torchAvailable"
             :variant="torchOn ? 'default' : 'secondary'"
@@ -145,13 +146,14 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from "vue";
+  import { computed, ref, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import { Dialog, DialogHeader, DialogScrollContent, DialogTitle } from "@/components/ui/dialog";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { Button } from "@/components/ui/button";
   import LocationSelector from "@/components/Location/Selector.vue";
+  import ScannerScanFeedback from "@/components/Scanner/ScanFeedback.vue";
   import MdiBarcode from "~icons/mdi/barcode";
   import MdiAlertCircleOutline from "~icons/mdi/alert-circle-outline";
   import MdiCameraOutline from "~icons/mdi/camera-outline";
@@ -162,6 +164,7 @@
   import { useDocumentVisibility } from "@vueuse/core";
   import { isProductFormat, scanDestination, parseAssetId } from "@/lib/scan/classify";
   import { parseScanResult } from "@/composables/utils";
+  import type { ScanFrame } from "@/lib/scan/result";
   import { setTorch, torchSupported, videoTrack } from "@/lib/camera/torch";
   import { createScanSession } from "@/lib/camera/scan-session";
   import { useDialog } from "@/components/ui/dialog-provider";
@@ -175,6 +178,7 @@
   const selectedSource = ref<string | null>(null);
   const loading = ref(false);
   const video = ref<HTMLVideoElement>();
+  const scanFrame = shallowRef<ScanFrame | null>(null);
   const scan = createScanSession(undefined, { observeEmptyFrames: true });
   const errorMessage = ref<string | null>(null);
   const detectedBarcode = ref<string>("");
@@ -227,6 +231,7 @@
   // A hidden page can lose the torch, so come back with it off.
   const visibility = useDocumentVisibility();
   watch(visibility, state => {
+    if (state === "hidden") scanFrame.value = null;
     if (state === "visible" && torchOn.value) void applyTorch(false);
   });
 
@@ -386,6 +391,7 @@
     bulk.stop();
     dropLookup();
     scan.stop();
+    scanFrame.value = null;
     resetTorch();
     sources.value = [];
     selectedSource.value = null;
@@ -408,6 +414,7 @@
     if (!open.value || !newSource) return;
     dropLookup();
     scan.stop();
+    scanFrame.value = null;
     resetTorch();
 
     try {
@@ -421,8 +428,10 @@
       const started = await scan.start(
         constraints,
         video.value!,
-        barcodes => {
+        frame => {
           if (!open.value) return;
+          if (visibility.value !== "hidden") scanFrame.value = frame;
+          const { barcodes } = frame;
           const wasBulkActive = bulkActive.value;
           bulk.observe(barcodes);
           if (wasBulkActive || !barcodes.length) return;
@@ -443,6 +452,7 @@
           });
         },
         err => {
+          scanFrame.value = null;
           resetTorch();
           handleError(err);
         }

@@ -68,6 +68,8 @@ type Tx struct {
 	GarageDocument *GarageDocumentClient
 	// GarageDocumentEvidence is the client for interacting with the GarageDocumentEvidence builders.
 	GarageDocumentEvidence *GarageDocumentEvidenceClient
+	// GarageEnergyEvent is the client for interacting with the GarageEnergyEvent builders.
+	GarageEnergyEvent *GarageEnergyEventClient
 	// GarageExpense is the client for interacting with the GarageExpense builders.
 	GarageExpense *GarageExpenseClient
 	// GarageInspection is the client for interacting with the GarageInspection builders.
@@ -351,6 +353,7 @@ func (tx *Tx) init() {
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
 	tx.GarageDocument = NewGarageDocumentClient(tx.config)
 	tx.GarageDocumentEvidence = NewGarageDocumentEvidenceClient(tx.config)
+	tx.GarageEnergyEvent = NewGarageEnergyEventClient(tx.config)
 	tx.GarageExpense = NewGarageExpenseClient(tx.config)
 	tx.GarageInspection = NewGarageInspectionClient(tx.config)
 	tx.GarageInspectionChecklist = NewGarageInspectionChecklistClient(tx.config)
