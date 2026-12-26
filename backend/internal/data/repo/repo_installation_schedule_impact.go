@@ -14,10 +14,11 @@ import (
 )
 
 type InstallationScheduleImpact struct {
-	ItemID       uuid.UUID                       `json:"itemId"`
-	ItemName     string                          `json:"itemName"`
-	Deadlines    []InstallationDeadlineImpact    `json:"deadlines"`
-	Appointments []InstallationAppointmentImpact `json:"appointments"`
+	ItemID            uuid.UUID                       `json:"itemId"`
+	ItemName          string                          `json:"itemName"`
+	ProjectionLimited bool                            `json:"projectionLimited,omitempty"`
+	Deadlines         []InstallationDeadlineImpact    `json:"deadlines"`
+	Appointments      []InstallationAppointmentImpact `json:"appointments"`
 }
 
 type InstallationDeadlineState struct {
@@ -44,10 +45,11 @@ type InstallationAppointmentImpact struct {
 }
 
 type installationScheduleSnapshot struct {
-	id           uuid.UUID
-	name         string
-	statuses     []garage.ServicePlanProgress
-	appointments []installationAppointmentSnapshot
+	id                uuid.UUID
+	name              string
+	projectionLimited bool
+	statuses          []garage.ServicePlanProgress
+	appointments      []installationAppointmentSnapshot
 }
 
 type installationAppointmentSnapshot struct {
@@ -103,7 +105,8 @@ func readInstallationScheduleImpact(ctx context.Context, db *ent.Client, collect
 		if err != nil {
 			return nil, err
 		}
-		result = append(result, installationScheduleSnapshot{id, item.Name, snapshot.Statuses, appointments})
+		result = append(result, installationScheduleSnapshot{id: id, name: item.Name, projectionLimited: snapshot.ProjectionLimited,
+			statuses: snapshot.Statuses, appointments: appointments})
 	}
 	return result, nil
 }
@@ -147,21 +150,10 @@ func compareInstallationScheduleImpact(before, after []installationScheduleSnaps
 	for i, current := range after {
 		previous := before[i]
 		impact := InstallationScheduleImpact{ItemID: current.id, ItemName: current.name,
-			Deadlines: []InstallationDeadlineImpact{}, Appointments: []InstallationAppointmentImpact{}}
-		oldStatuses := appointmentStatuses(previous.statuses)
-		for _, progress := range current.statuses {
-			old := installationDeadlineState(oldStatuses[progress.Occurrence])
-			updated := installationDeadlineState(progress)
-			if updated != nil && (old == nil || *old != *updated) {
-				impact.Deadlines = append(impact.Deadlines, InstallationDeadlineImpact{progress.Occurrence, progress.RuleName, old, updated})
-			}
-			delete(oldStatuses, progress.Occurrence)
-		}
-		for _, progress := range previous.statuses {
-			if _, removed := oldStatuses[progress.Occurrence]; removed {
-				impact.Deadlines = append(impact.Deadlines, InstallationDeadlineImpact{Occurrence: progress.Occurrence, RuleName: progress.RuleName,
-					Before: installationDeadlineState(progress)})
-			}
+			ProjectionLimited: previous.projectionLimited || current.projectionLimited,
+			Deadlines:         []InstallationDeadlineImpact{}, Appointments: []InstallationAppointmentImpact{}}
+		if !impact.ProjectionLimited {
+			impact.Deadlines = compareInstallationDeadlines(previous.statuses, current.statuses)
 		}
 		oldAvailability := make(map[uuid.UUID]bool, len(previous.appointments))
 		for _, target := range previous.appointments {
@@ -169,12 +161,32 @@ func compareInstallationScheduleImpact(before, after []installationScheduleSnaps
 		}
 		for _, target := range current.appointments {
 			target.WasAvailable = oldAvailability[target.TargetID]
-			if target.affectedRole || target.WasAvailable != target.Available {
+			if impact.ProjectionLimited || target.affectedRole || target.WasAvailable != target.Available {
 				impact.Appointments = append(impact.Appointments, target.InstallationAppointmentImpact)
 			}
 		}
-		if len(impact.Deadlines) > 0 || len(impact.Appointments) > 0 {
+		if impact.ProjectionLimited || len(impact.Deadlines) > 0 || len(impact.Appointments) > 0 {
 			changes = append(changes, impact)
+		}
+	}
+	return changes
+}
+
+func compareInstallationDeadlines(before, after []garage.ServicePlanProgress) []InstallationDeadlineImpact {
+	changes := []InstallationDeadlineImpact{}
+	oldStatuses := appointmentStatuses(before)
+	for _, progress := range after {
+		old := installationDeadlineState(oldStatuses[progress.Occurrence])
+		updated := installationDeadlineState(progress)
+		if updated != nil && (old == nil || *old != *updated) {
+			changes = append(changes, InstallationDeadlineImpact{progress.Occurrence, progress.RuleName, old, updated})
+		}
+		delete(oldStatuses, progress.Occurrence)
+	}
+	for _, progress := range before {
+		if _, removed := oldStatuses[progress.Occurrence]; removed {
+			changes = append(changes, InstallationDeadlineImpact{Occurrence: progress.Occurrence, RuleName: progress.RuleName,
+				Before: installationDeadlineState(progress)})
 		}
 	}
 	return changes

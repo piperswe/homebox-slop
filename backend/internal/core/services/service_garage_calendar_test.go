@@ -55,8 +55,68 @@ func TestGarageReminderEventCalendar(t *testing.T) {
 				fake.sweep(clock.Add(16*time.Minute), false)
 				require.Equal(t, events, fake.sent)
 			})
+			t.Run("ride snooze ends at ride midnight", func(t *testing.T) {
+				verifyRideReminderCalendar(t, f)
+			})
 		})
 	}
+}
+
+func verifyRideReminderCalendar(t *testing.T, f garageFixture) {
+	t.Helper()
+	now := time.Date(2026, 12, 26, 14, 55, 0, 0, time.UTC)
+	sc, item := usageFixture(t, f)
+	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+	require.NoError(t, err)
+	collection, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{
+		Name: collection.Name, Currency: collection.Currency,
+		Garage: &repo.GarageSettingsUpdate{TimeZone: new("UTC"), RemindersPaused: new(false)},
+	})
+	require.NoError(t, err)
+	_, err = f.repos.Notifiers.Create(sc, sc.GID, sc.UID, repo.NotifierCreate{
+		Name: "Pre-ride fixture", URL: "ride-calendar-stub", IsActive: true,
+	})
+	require.NoError(t, err)
+	g := f.svc.Garage
+	plan, err := g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Ride check", Basis: garage.ServicePlanPreventive, Enabled: true},
+		RequestKey:           "ride-calendar-plan",
+	}, now)
+	require.NoError(t, err)
+	_, err = g.SaveScheduleRule(sc, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
+		RequestKey: "ride-calendar-rule",
+		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{Name: "Inspect before riding",
+			Target: garage.ServiceTarget{Operation: appointmentInspect, Effect: appointmentInspection},
+			Mode:   string(garage.ServicePreRide), OperationRevision: 1, Confirmed: true},
+	}, now)
+	require.NoError(t, err)
+	ride, err := g.SaveScheduleContext(sc, item.ID, uuid.Nil, repo.ScheduleContextUpdate{
+		RequestKey: "ride-calendar-event",
+		ScheduleContextSettings: repo.ScheduleContextSettings{
+			Kind: "ride", Name: "Tokyo ride", Date: now.Format(time.DateOnly), TimeZone: "Asia/Tokyo", SessionCount: 1, SessionsOpened: 1,
+		},
+	}, now)
+	require.NoError(t, err)
+	state, err := g.ServiceSchedules(sc, item.ID, now)
+	require.NoError(t, err)
+	require.Len(t, state.Statuses, 1)
+	_, err = g.ApplyScheduleDecision(sc, item.ID, repo.ScheduleDecisionUpdate{
+		RequestKey: "ride-calendar-snooze",
+		ServiceOccurrenceDecision: garage.ServiceOccurrenceDecision{
+			Occurrence: state.Statuses[0].Occurrence, Kind: garage.ServiceSnooze, UntilDate: now.AddDate(0, 0, 1).Format(time.DateOnly),
+		},
+	}, now)
+	require.NoError(t, err)
+
+	fake := newEventReminderClock(t, f, sc, collection, now)
+	fake.sweep(now, true)
+	fake.expectNext("2026-12-26T15:00:00Z")
+	fake.sweep(now.Add(4*time.Minute), false)
+	require.Empty(t, fake.sent)
+	fake.sweep(now.Add(5*time.Minute), false)
+	require.Equal(t, []uuid.UUID{ride.ID}, fake.sent)
+	fake.sweep(now.Add(time.Hour), true)
+	require.Equal(t, []uuid.UUID{ride.ID}, fake.sent)
 }
 
 type eventReminderClock struct {

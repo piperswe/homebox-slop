@@ -15,6 +15,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
@@ -57,6 +60,97 @@ func TestCatalogLimitValidationBeforeDatabase(t *testing.T) {
 		_, err = repository.AdoptCatalog(ctx, nil, ctx.GID, item, plan, nil, in, usageTestNow)
 		require.ErrorIs(t, err, garage.ErrServiceInterval)
 	}
+}
+
+func TestCatalogAdoptionProjectionBudget(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) { testCatalogAdoptionBudget(t, dialect) })
+	}
+}
+
+func testCatalogAdoptionBudget(t *testing.T, dialect string) {
+	t.Helper()
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+	sc, item := usageFixture(t, f)
+	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
+	require.NoError(t, err)
+	_, err = f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "budget-profile",
+		VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
+	require.NoError(t, err)
+	bundle := catalog.Bundle{Schema: 1, Version: "1", Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}}
+	var selections []repo.CatalogSelection
+	for _, operation := range []string{scheduleInspectKey, "drivetrain.inspect"} {
+		key := "local.budget." + operation
+		bundle.Rules = append(bundle.Rules, catalog.Rule{Key: key, Revision: 1, Operation: operation, OperationRevision: 1, Effect: catalogInspectionEffect, Mode: string(garage.ServiceRolling),
+			Applies: catalog.Scope{Kind: catalogBicycle, Make: "Fixture Cycles", Model: "Road", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
+			Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "6", Unit: "month"}}}},
+			Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Budget test", Edition: "1", URL: "https://example.test/local", Locator: "Inspection"}}})
+		selections = append(selections, repo.CatalogSelection{Key: key, Baseline: garage.ServiceDateRange{Earliest: catalogBaselineDay, Latest: catalogBaselineDay}})
+	}
+	g := New(f.repos, WithScheduleCatalog(loadTestCatalog(t, bundle))).Garage
+	plan, err := g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{RequestKey: "budget-plan",
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Budget test", Basis: garage.ServicePlanTrack, Enabled: true}}, usageTestNow)
+	require.NoError(t, err)
+	const trackContext = "track"
+	var lastContext uuid.UUID
+	for _, sessions := range []int{100, 5} {
+		key := fmt.Sprintf("event-%d", sessions)
+		added, err := g.SaveScheduleContext(sc, item.ID, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: key,
+			ScheduleContextSettings: repo.ScheduleContextSettings{Kind: trackContext, Name: key, Date: scheduleEventDay, TimeZone: scheduleTestZone, SessionCount: sessions}}, usageTestNow)
+		require.NoError(t, err)
+		lastContext = added.ID
+	}
+	addRule := func(n int, mode garage.ServiceTaskPhase, limits []repo.ScheduleLimitSettings) {
+		t.Helper()
+		key := fmt.Sprintf("budget-rule-%d", n)
+		_, err := g.SaveScheduleRule(sc, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{RequestKey: key,
+			ScheduleRuleDefinition: repo.ScheduleRuleDefinition{Name: key, Mode: string(mode), Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: scheduleInspectEffect},
+				OperationRevision: 1, Confirmed: true, Limits: limits}}, usageTestNow)
+		require.NoError(t, err)
+	}
+	for n := range 19 {
+		addRule(n, garage.ServiceEventPreSession, nil)
+	}
+	limits := []repo.ScheduleLimitSettings{{Variant: catalogRepeat, Months: 6}}
+	for n := 19; n < 22; n++ {
+		addRule(n, garage.ServiceTaskPhase(garage.ServiceRolling), limits)
+	}
+	match := repo.CatalogMatchInput{Duty: catalog.Normal}
+	matched, err := g.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
+	require.NoError(t, err)
+	in := repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: matched.CatalogHash, NewPlanName: "Catalog recommendations", RequestKey: "adopt-at-budget", Selections: selections}
+	preview, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, preview.Changes, 2)
+	in.PreviewToken = preview.Token
+
+	// Only one of the two selected rules would fit. Preview rolls back both the
+	// provisional plan and the first rule, and the earlier token is stale.
+	addRule(22, garage.ServiceTaskPhase(garage.ServiceRolling), limits)
+	before, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, before.Statuses, 1999)
+	_, err = g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+	after, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, before.Plans, after.Plans)
+
+	// Simulate a legacy item already beyond its aggregate budget.
+	require.NoError(t, f.client.ScheduleContext.UpdateOneID(lastContext).SetSessionCount(6).Exec(sc))
+	limited, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.True(t, limited.ProjectionLimited)
+	require.Empty(t, limited.Statuses)
+	_, err = g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	sources, err := f.client.ScheduleCatalogSource.Query().Count(sc)
+	require.NoError(t, err)
+	require.Zero(t, sources)
 }
 
 func TestCatalogAdoptionDatabaseParity(t *testing.T) {
@@ -382,6 +476,55 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 	require.Equal(t, 1, restoredReview)
 	confirm(0, 5, correctionDay, whole.Lines[0].ID)
 	assertReview(0)
+
+	// These replacement lines affect assembly applicability, even though the
+	// schedule targets the pads and does not load them as completions.
+	const extraReplacements = 4096 - 4
+	replacement, err := f.client.ServiceLine.Get(sc, whole.Lines[0].ID)
+	require.NoError(t, err)
+	seedCatalogServiceLines(t, f.client, sc, whole.ID, replacement, replacement.Effect, extraReplacements)
+	within, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.False(t, within.ProjectionLimited)
+	logReplacement("replacement over the projection budget", "brake_caliper.replace", nil)
+	other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Independent condition schedule", Quantity: 1})
+	require.NoError(t, err)
+	seedBudgetConditionRule(t, g, sc, other.ID)
+	_, err = g.SaveScheduleCondition(sc, other.ID, uuid.Nil, repo.ScheduleConditionUpdate{
+		ScheduleConditionSettings: repo.ScheduleConditionSettings{Signal: budgetConditionSignal, Date: scheduleEventDay, Verified: true, IndicatedDue: true},
+		RequestKey:                "independent-condition",
+	}, usageTestNow)
+	require.NoError(t, err)
+	limited, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.True(t, limited.ProjectionLimited)
+	require.Empty(t, limited.Statuses)
+	page, err := g.ServiceUpcoming(sc, uuid.Nil, 5, usageTestNow)
+	require.NoError(t, err)
+	entries := make(map[uuid.UUID]repo.ServiceUpcomingItem)
+	for _, entry := range page.Items {
+		entries[entry.ItemID] = entry
+	}
+	require.True(t, entries[item.ID].ProjectionLimited)
+	require.False(t, entries[other.ID].ProjectionLimited)
+	require.Len(t, entries[other.ID].Upcoming, 1)
+	_, err = g.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	_, err = g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+}
+
+func seedCatalogServiceLines(t *testing.T, client *ent.Client, sc Context, visitID uuid.UUID, source *ent.ServiceLine, effect string, count int) {
+	t.Helper()
+	for offset := 0; offset < count; offset += 200 {
+		batch := make([]*ent.ServiceLineCreate, 0, min(200, count-offset))
+		for n := range cap(batch) {
+			batch = append(batch, client.ServiceLine.Create().SetVisitID(visitID).SetLineOrder(source.LineOrder+1+offset+n).
+				SetOperationKey(source.OperationKey).SetOperationRevision(source.OperationRevision).SetAction(source.Action).
+				SetEffect(effect).SetCategory(source.Category).SetDefinition(source.Definition).SetAnswers(source.Answers))
+		}
+		require.NoError(t, client.ServiceLine.CreateBulk(batch...).Exec(sc))
+	}
 }
 
 func TestCatalogPreviewsInvalidateWhenServiceEvidenceChanges(t *testing.T) {
@@ -445,7 +588,7 @@ func testCatalogServiceEvidence(t *testing.T, dialect string, paused bool) {
 	before := preview.Changes[0].NewStatus[0]
 	require.Equal(t, catalogBaselineDay, before.Baseline.Latest)
 	completion := "2026-06-15"
-	_, err = g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{
+	visit, err := g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "completed-inspection"}, Title: "Drivetrain inspection", Date: completion,
 		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost}, Lines: []repo.ServiceLineInput{serviceLine(rule.Operation, nil)},
 	}, false, usageTestNow)
@@ -457,20 +600,43 @@ func testCatalogServiceEvidence(t *testing.T, dialect string, paused bool) {
 	require.NoError(t, err)
 	require.NotEqual(t, preview.Token, updated.Token)
 	require.Equal(t, completion, updated.Changes[0].NewStatus[0].Baseline.Latest)
+	if !paused {
+		source, err := f.client.ServiceLine.Get(sc, visit.Lines[0].ID)
+		require.NoError(t, err)
+		const extraLines = 4096
+		seedCatalogServiceLines(t, f.client, sc, visit.ID, source, "other_effect", extraLines)
+		unchanged, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.NoError(t, err)
+		require.Equal(t, updated.Token, unchanged.Token)
+		lines := []predicate.ServiceLine{serviceline.VisitID(visit.ID), serviceline.IDNEQ(source.ID)}
+		require.NoError(t, f.client.ServiceLine.Update().Where(lines...).SetEffect(source.Effect).Exec(sc))
+		_, err = g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+		in.PreviewToken = updated.Token
+		_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+		stillEmpty, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+		require.NoError(t, err)
+		require.Empty(t, stillEmpty.Plans)
+		_, err = f.client.ServiceLine.Delete().Where(lines...).Exec(sc)
+		require.NoError(t, err)
+	}
 	in.PreviewToken = updated.Token
 	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
 }
 
 func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {
-	for _, kind := range []garage.ServiceDecisionKind{garage.ServiceSkip, garage.ServiceSnooze} {
-		t.Run(string(kind), func(t *testing.T) { testCatalogUpdateCarriesDecision(t, kind) })
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		for _, kind := range []garage.ServiceDecisionKind{garage.ServiceSkip, garage.ServiceSnooze} {
+			t.Run(dialect+"/"+string(kind), func(t *testing.T) { testCatalogUpdateCarriesDecision(t, dialect, kind) })
+		}
 	}
 }
 
-func testCatalogUpdateCarriesDecision(t *testing.T, kind garage.ServiceDecisionKind) {
+func testCatalogUpdateCarriesDecision(t *testing.T, dialect string, kind garage.ServiceDecisionKind) {
 	t.Helper()
-	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	sc, item := usageFixture(t, f)
 	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
 	require.NoError(t, err)
@@ -530,6 +696,33 @@ func testCatalogUpdateCarriesDecision(t *testing.T, kind garage.ServiceDecisionK
 	diff, err = newService.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
 	in.PreviewToken = diff.Token
+	t.Run("decision budget", func(t *testing.T) {
+		const budget = 4096
+		key := decision.Occurrence
+		historicalSlot := key.Slot + 1
+		for remaining := budget - 1; remaining > 0; remaining -= 200 {
+			batch := make([]*ent.ScheduleDecisionCreate, 0, min(remaining, 200))
+			for range cap(batch) {
+				batch = append(batch, f.client.ScheduleDecision.Create().SetScheduleRevisionID(key.RevisionID).
+					SetSlot(historicalSlot).SetPhase(key.Phase).SetKind(string(garage.ServiceClear)))
+			}
+			require.NoError(t, f.client.ScheduleDecision.CreateBulk(batch...).Exec(sc))
+		}
+		defer func() {
+			_, err := f.client.ScheduleDecision.Delete().Where(scheduledecision.ScheduleRevisionID(key.RevisionID), scheduledecision.Slot(historicalSlot)).Exec(sc)
+			require.NoError(t, err)
+		}()
+		_, err := newService.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+		_, err = newService.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+		count, err := f.client.ScheduleDecision.Query().Count(sc)
+		require.NoError(t, err)
+		require.Equal(t, budget, count)
+		after, err := old.ServiceSchedules(sc, item.ID, usageTestNow)
+		require.NoError(t, err)
+		require.Equal(t, review, after)
+	})
 	_, err = newService.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
 	current, err = newService.ServiceSchedules(sc, item.ID, usageTestNow)

@@ -2,7 +2,7 @@ package repo
 
 import (
 	"context"
-	"maps"
+	"errors"
 	"slices"
 	"time"
 
@@ -23,24 +23,26 @@ import (
 )
 
 type ServiceScheduleSnapshot struct {
-	GroupID    uuid.UUID                     `json:"groupId"`
-	ItemID     uuid.UUID                     `json:"itemId"`
-	Today      string                        `json:"today"`
-	TimeZone   string                        `json:"timeZone"`
-	CanWrite   bool                          `json:"canWrite"`
-	Enabled    bool                          `json:"enabled"`
-	Lifecycle  garage.Lifecycle              `json:"lifecycle"`
-	Plans      []SchedulePlanView            `json:"plans"`
-	Statuses   []garage.ServicePlanProgress  `json:"statuses"`
-	Upcoming   []garage.ServiceUpcomingGroup `json:"upcoming"`
-	Contexts   []ScheduleContextView         `json:"contexts"`
-	Conditions []ScheduleConditionView       `json:"conditions"`
+	GroupID           uuid.UUID                     `json:"groupId"`
+	ItemID            uuid.UUID                     `json:"itemId"`
+	Today             string                        `json:"today"`
+	TimeZone          string                        `json:"timeZone"`
+	CanWrite          bool                          `json:"canWrite"`
+	ProjectionLimited bool                          `json:"projectionLimited,omitempty"`
+	Enabled           bool                          `json:"enabled"`
+	Lifecycle         garage.Lifecycle              `json:"lifecycle"`
+	Plans             []SchedulePlanView            `json:"plans"`
+	Statuses          []garage.ServicePlanProgress  `json:"statuses"`
+	Upcoming          []garage.ServiceUpcomingGroup `json:"upcoming"`
+	Contexts          []ScheduleContextView         `json:"contexts"`
+	Conditions        []ScheduleConditionView       `json:"conditions"`
 }
 
 type ServiceUpcomingItem struct {
-	ItemID   uuid.UUID                     `json:"itemId"`
-	Name     string                        `json:"name"`
-	Upcoming []garage.ServiceUpcomingGroup `json:"upcoming"`
+	ItemID            uuid.UUID                     `json:"itemId"`
+	Name              string                        `json:"name"`
+	Upcoming          []garage.ServiceUpcomingGroup `json:"upcoming"`
+	ProjectionLimited bool                          `json:"projectionLimited,omitempty"`
 }
 
 type ServiceUpcomingPage struct {
@@ -52,17 +54,19 @@ type ServiceUpcomingPage struct {
 }
 
 type scheduleData struct {
-	plans      map[uuid.UUID][]*ent.SchedulePlan
-	revisions  map[uuid.UUID]*ent.ScheduleRuleRevision
-	contexts   map[uuid.UUID][]*ent.ScheduleContext
-	conditions map[uuid.UUID][]*ent.ScheduleConditionReport
-	finish     map[garage.ServiceOccurrenceKey]*ent.ScheduleCompletion
-	decisions  map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision
-	byLine     map[uuid.UUID]garage.ServiceCompletion
-	byItem     map[uuid.UUID][]garage.ServiceCompletion
-	meters     map[uuid.UUID]garage.ServiceMeterHistory
-	catalog    catalogStatusData
-	wheels     wheelConditionSource
+	limited       map[uuid.UUID]bool
+	plans         map[uuid.UUID][]*ent.SchedulePlan
+	revisions     map[uuid.UUID]*ent.ScheduleRuleRevision
+	contexts      map[uuid.UUID][]*ent.ScheduleContext
+	conditions    map[uuid.UUID][]*ent.ScheduleConditionReport
+	finish        map[garage.ServiceOccurrenceKey]*ent.ScheduleCompletion
+	decisions     map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision
+	byLine        map[uuid.UUID]garage.ServiceCompletion
+	byItem        map[uuid.UUID][]garage.ServiceCompletion
+	meters        map[uuid.UUID]garage.ServiceMeterHistory
+	catalog       map[uuid.UUID]catalogStatusData
+	wheels        map[uuid.UUID]wheelConditionSource
+	wheelTimeline *wheelTimeline
 }
 
 func (r *GarageRepository) ServiceSchedules(ctx context.Context, gid, itemID uuid.UUID, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
@@ -73,6 +77,9 @@ func (r *GarageRepository) ServiceSchedulesOnResume(ctx context.Context, gid, it
 	snapshot, err := r.scheduleItemSnapshot(ctx, gid, itemID, now, false, true)
 	if err != nil {
 		return 0, err
+	}
+	if snapshot.ProjectionLimited {
+		return 0, ErrScheduleProjectionLimit
 	}
 	pending := 0
 	for _, group := range snapshot.Upcoming {
@@ -114,6 +121,7 @@ func (r *GarageRepository) scheduleItemSnapshot(ctx context.Context, gid, itemID
 }
 
 func (r *GarageRepository) ServiceUpcoming(ctx context.Context, gid, cursor uuid.UUID, limit int, now time.Time, paused bool) (ServiceUpcomingPage, error) {
+	limit = max(1, min(limit, maxUpcomingItemsPerPage))
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
 		return ServiceUpcomingPage{}, err
@@ -149,8 +157,10 @@ func (r *GarageRepository) ServiceUpcoming(ctx context.Context, gid, cursor uuid
 		if err != nil {
 			return page, err
 		}
-		if len(status.Upcoming) != 0 {
-			page.Items = append(page.Items, ServiceUpcomingItem{ItemID: item.ID, Name: item.Name, Upcoming: status.Upcoming})
+		if len(status.Upcoming) != 0 || status.ProjectionLimited {
+			page.Items = append(page.Items, ServiceUpcomingItem{
+				ItemID: item.ID, Name: item.Name, Upcoming: status.Upcoming, ProjectionLimited: status.ProjectionLimited,
+			})
 		}
 	}
 	return page, nil
@@ -173,45 +183,103 @@ func hasEnabledSchedulePlan(sel *entsql.Selector) {
 
 func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) (scheduleData, error) {
 	d := scheduleData{
-		plans: make(map[uuid.UUID][]*ent.SchedulePlan), revisions: make(map[uuid.UUID]*ent.ScheduleRuleRevision),
+		limited: make(map[uuid.UUID]bool),
+		plans:   make(map[uuid.UUID][]*ent.SchedulePlan), revisions: make(map[uuid.UUID]*ent.ScheduleRuleRevision),
 		contexts: make(map[uuid.UUID][]*ent.ScheduleContext), conditions: make(map[uuid.UUID][]*ent.ScheduleConditionReport),
 		finish: make(map[garage.ServiceOccurrenceKey]*ent.ScheduleCompletion), decisions: make(map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision),
 		byLine: make(map[uuid.UUID]garage.ServiceCompletion), byItem: make(map[uuid.UUID][]garage.ServiceCompletion),
+		meters: make(map[uuid.UUID]garage.ServiceMeterHistory), catalog: make(map[uuid.UUID]catalogStatusData),
+		wheels: make(map[uuid.UUID]wheelConditionSource),
 	}
 	if len(ids) == 0 {
 		return d, nil
 	}
-	plans, err := db.SchedulePlan.Query().Where(scheduleplan.EntityIDIn(ids...), scheduleplan.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
-		Order(ent.Asc(scheduleplan.FieldName, scheduleplan.FieldID)).WithRules(func(q *ent.ScheduleRuleQuery) { q.Order(ent.Asc(schedulerule.FieldID)) }).All(ctx)
+	budgets, err := scheduleBudgets(ctx, db, gid, ids)
 	if err != nil {
 		return d, err
 	}
-	var ruleIDs []uuid.UUID
+	readable := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if budget := budgets[id]; budget != nil && budget.exceedsLimit() {
+			d.limited[id] = true
+			continue
+		}
+		readable = append(readable, id)
+	}
+	if len(ids) == 1 && len(readable) == 0 {
+		err = d.loadScheduleRecovery(ctx, db, gid, ids[0])
+		return d, err
+	}
+	err = d.loadReadableSchedules(ctx, db, gid, readable, today)
+	return d, err
+}
+
+const recoveryConditionPage = 50
+
+func (d *scheduleData) loadScheduleRecovery(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID) error {
+	plans, err := schedulePlansForItem(db, gid, itemID).Order(ent.Asc(scheduleplan.FieldName, scheduleplan.FieldID)).Limit(maxItemSchedulePlans).All(ctx)
+	if err != nil {
+		return err
+	}
+	contexts, err := scheduleContextsForItem(db, gid, itemID).Order(ent.Asc(schedulecontext.FieldDate, schedulecontext.FieldID)).Limit(maxItemScheduleContexts).All(ctx)
+	if err != nil {
+		return err
+	}
+	conditions, err := scheduleConditionsForItem(db, gid, itemID).
+		Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).Limit(recoveryConditionPage).All(ctx)
+	if err != nil {
+		return err
+	}
+	d.plans[itemID], d.contexts[itemID], d.conditions[itemID] = plans, contexts, conditions
+	return nil
+}
+
+func (d *scheduleData) loadReadableSchedules(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	plans, err := db.SchedulePlan.Query().Where(scheduleplan.EntityIDIn(ids...), scheduleplan.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
+		Order(ent.Asc(scheduleplan.FieldName, scheduleplan.FieldID)).WithRules(func(q *ent.ScheduleRuleQuery) { q.Order(ent.Asc(schedulerule.FieldID)) }).All(ctx)
+	if err != nil {
+		return err
+	}
 	for _, plan := range plans {
 		d.plans[plan.EntityID] = append(d.plans[plan.EntityID], plan)
-		for _, rule := range plan.Edges.Rules {
-			ruleIDs = append(ruleIDs, rule.ID)
-		}
 	}
 	contexts, err := db.ScheduleContext.Query().Where(schedulecontext.EntityIDIn(ids...),
 		schedulecontext.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Order(ent.Asc(schedulecontext.FieldDate, schedulecontext.FieldID)).All(ctx)
 	if err != nil {
-		return d, err
+		return err
 	}
 	for _, row := range contexts {
 		d.contexts[row.EntityID] = append(d.contexts[row.EntityID], row)
 	}
-	conditions, err := db.ScheduleConditionReport.Query().Where(scheduleconditionreport.EntityIDIn(ids...),
-		scheduleconditionreport.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
-		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).All(ctx)
-	if err != nil {
-		return d, err
+	for _, itemID := range ids {
+		conditions, err := scheduleConditionsForItem(db, gid, itemID).
+			WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).
+			Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).
+			Limit(maxItemScheduleReports + 1).All(ctx)
+		if err != nil {
+			return err
+		}
+		d.conditions[itemID] = conditions
+		if len(conditions) > maxItemScheduleReports {
+			d.limited[itemID] = true
+			continue
+		}
+		var ruleIDs []uuid.UUID
+		for _, plan := range d.plans[itemID] {
+			for _, rule := range plan.Edges.Rules {
+				ruleIDs = append(ruleIDs, rule.ID)
+			}
+		}
+		if err := d.loadRuleEvidence(ctx, db, gid, itemID, ruleIDs, today); errors.Is(err, ErrScheduleProjectionLimit) {
+			d.limited[itemID] = true
+		} else if err != nil {
+			return err
+		}
 	}
-	for _, row := range conditions {
-		d.conditions[row.EntityID] = append(d.conditions[row.EntityID], row)
-	}
-	err = d.loadRuleEvidence(ctx, db, gid, ids, ruleIDs, today)
-	return d, err
+	return nil
 }
 
 func latestScheduleRevisions(ctx context.Context, db *ent.Client, ruleIDs []uuid.UUID) ([]*ent.ScheduleRuleRevision, error) {
@@ -224,7 +292,7 @@ func latestScheduleRevisions(ctx context.Context, db *ent.Client, ruleIDs []uuid
 	}).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).WithRole().WithCatalogSources(withCatalogSource).All(ctx)
 }
 
-func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, ids, ruleIDs []uuid.UUID, today string) error {
+func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, today string) error {
 	if len(ruleIDs) == 0 {
 		return nil
 	}
@@ -233,12 +301,15 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 		return err
 	}
 	meters := make(map[uuid.UUID]bool)
-	operations := make(map[string]bool)
+	targets := make(map[garage.ServiceTarget]bool)
 	revisionIDs := make([]uuid.UUID, 0, len(revisions))
 	for _, revision := range revisions {
 		d.revisions[revision.RuleID] = revision
 		revisionIDs = append(revisionIDs, revision.ID)
-		operations[revision.OperationKey] = true
+		switch revision.Mode {
+		case string(garage.ServiceRolling), string(garage.ServiceOnce), string(garage.ServiceFixed), scheduleConditionMode:
+			targets[scheduleTargetFromRow(revision)] = true
+		}
 		for _, limit := range revision.Edges.Limits {
 			if limit.MeterID != nil {
 				meters[*limit.MeterID] = true
@@ -246,16 +317,17 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 		}
 	}
 	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool { return catalogSource(row) != nil }) {
-		d.catalog, err = loadCatalogStatus(ctx, db, gid, ids)
+		data, err := loadCatalogStatus(ctx, db, gid, itemID)
 		if err != nil {
 			return err
 		}
+		d.catalog[itemID] = data
 	}
 	if slices.ContainsFunc(revisions, func(row *ent.ScheduleRuleRevision) bool {
-		return row.Mode == scheduleConditionMode && wheelConditionKind(row.ConditionSignal) != "" && row.ConditionUnit != ""
+		return usesWheelConditions(row.Mode, row.ConditionSignal, row.ConditionUnit) &&
+			(row.RoleID == nil || wheelConditionRole(row.Edges.Role))
 	}) {
-		d.wheels, err = loadWheelConditionSource(ctx, db, gid, ids, garage.UsagePoint{Date: today, Order: 1_000_000})
-		if err != nil {
+		if err := d.loadScheduleWheelEvidence(ctx, db, gid, itemID, today); err != nil {
 			return err
 		}
 	}
@@ -271,26 +343,23 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 			meters[*row.UntilMeterID] = true
 		}
 	}
-	d.meters, err = loadScheduleMeters(ctx, db, gid, ids, meters, today)
+	history, err := loadScheduleMeters(ctx, db, gid, []uuid.UUID{itemID}, meters, today)
 	if err != nil {
 		return err
 	}
-	lines, err := scheduleServiceLines(db, gid, ids...).Where(serviceline.OperationKeyIn(slices.Collect(maps.Keys(operations))...)).All(ctx)
-	if err != nil {
-		return err
+	for id, meter := range history {
+		d.meters[id] = meter
 	}
-	for _, line := range lines {
-		itemID, completion := scheduleServiceEvidence(line)
-		if itemID != uuid.Nil {
-			d.byItem[itemID] = append(d.byItem[itemID], completion)
-			d.byLine[line.ID] = completion
-		}
-	}
+	return d.loadScheduleCompletionEvidence(ctx, db, gid, itemID, ruleIDs, targets)
+}
+
+func (d *scheduleData) loadScheduleCompletionEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, targets map[garage.ServiceTarget]bool) error {
 	finished, err := db.ScheduleCompletion.Query().Where(schedulecompletion.HasScheduleRevisionWith(schedulerulerevision.RuleIDIn(ruleIDs...))).
 		WithScheduleRevision().All(ctx)
 	if err != nil {
 		return err
 	}
+	lineIDs := make([]uuid.UUID, 0, len(finished))
 	for _, row := range finished {
 		original := row.Edges.ScheduleRevision
 		current := d.revisions[original.RuleID]
@@ -300,6 +369,31 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 		key := scheduleTaskKey(current.ID, row.ContextID, current.Mode, row.Session)
 		if old := d.finish[key]; old == nil || old.Edges.ScheduleRevision.Revision < original.Revision {
 			d.finish[key] = row
+			lineIDs = append(lineIDs, row.LineID)
+		}
+	}
+	return d.loadScheduleServiceLines(ctx, db, gid, itemID, targets, lineIDs)
+}
+
+func (d *scheduleData) loadScheduleServiceLines(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, targets map[garage.ServiceTarget]bool, lineIDs []uuid.UUID) error {
+	if len(targets) == 0 && len(lineIDs) == 0 {
+		return nil
+	}
+	matches := scheduleTargetLinePredicates(targets)
+	if len(lineIDs) > 0 {
+		matches = append(matches, serviceline.IDIn(lineIDs...))
+	}
+	lines, err := boundedScheduleServiceLines(ctx, scheduleServiceLines(db, gid, itemID).Where(serviceline.Or(matches...)))
+	if err != nil {
+		return err
+	}
+	for _, line := range lines {
+		owner, completion := scheduleServiceEvidence(line)
+		if owner == itemID {
+			d.byLine[line.ID] = completion
+			if targets[completion.Target] {
+				d.byItem[itemID] = append(d.byItem[itemID], completion)
+			}
 		}
 	}
 	return nil

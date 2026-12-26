@@ -7,6 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
@@ -15,6 +17,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+)
+
+const (
+	wheelConditionTestMode   = "condition"
+	wheelConditionTestEffect = "component_replaced"
 )
 
 func TestWheelConditionEvidenceFollowsPhysicalTire(t *testing.T) {
@@ -31,6 +38,101 @@ func TestWheelConditionEvidenceFollowsPhysicalTire(t *testing.T) {
 			checkCorrectedWheelConditionRestore(t, f)
 		})
 	}
+}
+
+func TestWheelConditionScheduleEvidenceBudget(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			checkWheelConditionScheduleBudget(t, newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0))
+		})
+	}
+}
+
+func checkWheelConditionScheduleBudget(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, car := usageFixture(t, f)
+	const corner = "front_left"
+	_, err := f.client.Entity.UpdateOneID(car.ID).SetManufacturer("Fixture Auto").SetModelNumber("Touring").Save(sc)
+	require.NoError(t, err)
+	_, err = f.svc.Garage.SaveVehicle(sc, car.ID, repo.VehicleUpdate{Kind: wheelTestAutomobile, RequestKey: "wheel-budget-profile",
+		VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
+	require.NoError(t, err)
+	rule := catalog.Rule{
+		Key: "local.tire-budget", Revision: 1, Mode: wheelConditionTestMode, Operation: "tire.replace", OperationRevision: 1, Effect: wheelConditionTestEffect,
+		Applies: catalog.Scope{Kind: wheelTestAutomobile, Make: "Fixture Auto", Model: "Touring", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
+		Condition: &catalog.Condition{Signal: garage.WheelTread, Comparison: garage.ServiceConditionMinimum,
+			Threshold: &catalog.Value{Amount: "3", Unit: "mm"}},
+		Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Tires", Edition: "1", URL: testCatalogSourceURL, Locator: "Tread"}},
+	}
+	index := loadTestCatalog(t, catalog.Bundle{Schema: 1, Version: "1", Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}, Rules: []catalog.Rule{rule}})
+	g := New(f.repos, WithScheduleCatalog(index)).Garage
+	role, err := g.SaveEquipmentRole(sc, car.ID, uuid.Nil, repo.EquipmentRoleUpdate{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "wheel-budget-role"}, Name: "Front left tire", Component: garage.TireKind, Position: corner,
+	}, usageTestNow)
+	require.NoError(t, err)
+	in := repo.CatalogAdoptionInput{CatalogMatchInput: repo.CatalogMatchInput{Duty: catalog.Normal}, CatalogHash: index.Digest(),
+		NewPlanName: "Tire inspection", RequestKey: "wheel-budget-adoption", Selections: []repo.CatalogSelection{{Key: rule.Key, RoleID: &role.ID}}}
+	latest := saveConditionWheelReading(t, f, sc, car.ID, corner, garage.WheelObservation{
+		At: garage.UsagePoint{Date: "2026-12-24", Order: 1}, Kind: garage.WheelTread, Value: "2", Unit: "mm",
+	})
+	preview, err := g.PreviewCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, latest.ID, *preview.Changes[0].NewStatus[0].Condition.WheelMeasurementID)
+	in.PreviewToken = preview.Token
+	saveConditionWheelReading(t, f, sc, car.ID, corner, garage.WheelObservation{
+		At: garage.UsagePoint{Date: "2026-12-23", Order: 1}, Kind: garage.WheelTread, Value: "4", Unit: "mm",
+	})
+	_, err = g.AdoptCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+
+	const nativeReports = 499
+	rows := make([]*ent.ScheduleConditionReportCreate, 0, nativeReports)
+	for range nativeReports {
+		rows = append(rows, f.client.ScheduleConditionReport.Create().SetEntityID(car.ID).SetSignal("unrelated signal").SetDate(scheduleEventDay))
+	}
+	native, err := f.client.ScheduleConditionReport.CreateBulk(rows...).Save(sc)
+	require.NoError(t, err)
+	_, err = g.PreviewCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	require.NoError(t, f.client.ScheduleConditionReport.DeleteOneID(native[0].ID).Exec(sc))
+	preview, err = g.PreviewCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	in.PreviewToken = preview.Token
+	_, err = g.AdoptCatalog(sc, car.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+
+	require.NoError(t, f.client.ScheduleConditionReport.DeleteOneID(native[1].ID).Exec(sc))
+	report, err := g.SaveScheduleCondition(sc, car.ID, uuid.Nil, repo.ScheduleConditionUpdate{RequestKey: "wheel-budget-native-latest",
+		ScheduleConditionSettings: repo.ScheduleConditionSettings{RoleID: &role.ID, Signal: garage.WheelTread,
+			Date: "2026-12-25", Value: "2.5", Unit: "mm", Verified: true},
+	}, usageTestNow)
+	require.NoError(t, err)
+	exact, err := g.ServiceSchedules(sc, car.ID, usageTestNow)
+	require.NoError(t, err)
+	require.False(t, exact.ProjectionLimited)
+	require.Equal(t, report.ID, exact.Statuses[0].Occurrence.ContextID)
+
+	other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Independent schedule", Quantity: 1})
+	require.NoError(t, err)
+	seedBudgetConditionRule(t, g, sc, other.ID)
+	saveConditionWheelReading(t, f, sc, car.ID, corner, garage.WheelObservation{
+		At: garage.UsagePoint{Date: "2026-12-22", Order: 1}, Kind: garage.WheelTread, Value: "4", Unit: "mm",
+	})
+	limited, err := g.ServiceSchedules(sc, car.ID, usageTestNow)
+	require.NoError(t, err)
+	require.True(t, limited.ProjectionLimited)
+	require.Empty(t, limited.Statuses)
+	require.Len(t, limited.Conditions, 50)
+	page, err := g.ServiceUpcoming(sc, uuid.Nil, 5, usageTestNow)
+	require.NoError(t, err)
+	items := make(map[uuid.UUID]repo.ServiceUpcomingItem)
+	for _, item := range page.Items {
+		items[item.ItemID] = item
+	}
+	require.Len(t, items, 2)
+	require.True(t, items[car.ID].ProjectionLimited)
+	require.False(t, items[other.ID].ProjectionLimited)
+	require.Len(t, items[other.ID].Upcoming, 1)
 }
 
 func checkWheelConditionSchedule(t *testing.T, f garageFixture, sc Context, car repo.EntityOut) {
@@ -124,8 +226,8 @@ func addWheelConditionRule(t *testing.T, f garageFixture, sc Context, car uuid.U
 	require.NoError(t, err)
 	_, err = g.SaveScheduleRule(sc, car, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{RequestKey: uuid.NewString(),
 		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
-			Name: "Check measured tire", Target: garage.ServiceTarget{Operation: "tire.replace", RoleID: roleID, Effect: "component_replaced"},
-			OperationRevision: 1, Mode: "condition", Confirmed: true, SourceName: "Fixture",
+			Name: "Check measured tire", Target: garage.ServiceTarget{Operation: "tire.replace", RoleID: roleID, Effect: wheelConditionTestEffect},
+			OperationRevision: 1, Mode: wheelConditionTestMode, Confirmed: true, SourceName: "Fixture",
 			ConditionSignal: signal, ConditionCompare: garage.ServiceConditionMinimum, ConditionThreshold: threshold, ConditionUnit: unit,
 		}}, usageTestNow)
 	require.NoError(t, err)

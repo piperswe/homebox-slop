@@ -85,6 +85,18 @@ func ValidateRestoredSchedules(ctx context.Context, tx *sql.Tx, dbDialect string
 		}
 	}
 	db := ent.NewClient(ent.Driver(entsql.NewDriver(strings.TrimSuffix(dbDialect, "3"), entsql.Conn{ExecQuerier: tx})))
+	budgets, err := scheduleBudgets(ctx, db, gid, nil)
+	if err != nil {
+		return err
+	}
+	for itemID, budget := range budgets {
+		if budget.exceedsLimit() {
+			return fmt.Errorf("item %s: %w", itemID, ErrScheduleProjectionLimit)
+		}
+		if budget.modes[""] > 0 {
+			return fmt.Errorf("%w: restored schedule rule is missing its revision", garage.ErrServiceInterval)
+		}
+	}
 	if err := validateRestoredSchedulePlans(ctx, db, gid); err != nil {
 		return err
 	}
