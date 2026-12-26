@@ -78,6 +78,18 @@ func mapMaintenanceEntry(entry *ent.MaintenanceEntry) MaintenanceEntry {
 }
 
 func (r *MaintenanceEntryRepository) GetScheduled(ctx context.Context, gid uuid.UUID, dt types.Date) ([]MaintenanceEntry, error) {
+	g, err := r.db.Group.Get(ctx, gid)
+	if ent.IsNotFound(err) {
+		return []MaintenanceEntry{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	settings := GarageSettings{Enabled: g.GarageEnabled, TimeZone: g.GarageTimeZone}
+	incomplete := maintenanceentry.Or(maintenanceentry.DateIsNil(), maintenanceentry.DateEQ(time.Time{}))
+	if settings.UsesCollectionCalendar() {
+		incomplete = scheduledMaintenance(dt.Time())
+	}
 	entries, err := r.db.MaintenanceEntry.Query().
 		Where(
 			maintenanceentry.HasEntityWith(
@@ -85,7 +97,7 @@ func (r *MaintenanceEntryRepository) GetScheduled(ctx context.Context, gid uuid.
 				entity.Or(entity.Not(entity.HasVehicleProfile()), vehicleActivePredicate()),
 			),
 			maintenanceentry.ScheduledDate(dt.Time()),
-			scheduledMaintenance(dt.Time()),
+			incomplete,
 		).
 		All(ctx)
 

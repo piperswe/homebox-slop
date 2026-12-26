@@ -44,8 +44,9 @@ func serviceDay(zone string, now time.Time) (string, error) {
 }
 
 func checkVisitDate(item *ent.Entity, day, today string) error {
-	if !garage.ValidServiceDay(day) || day > today {
-		return fmt.Errorf("%w: enter a completed date on or before today", garage.ErrServiceInput)
+	date, err := time.Parse(time.DateOnly, day)
+	if err != nil || !garage.HasInventoryDate(date) || day > today {
+		return fmt.Errorf("%w: enter a completed date from year 0100 through today", garage.ErrServiceInput)
 	}
 	if garage.HasInventoryDate(item.SoldDate) && day > types.DateFromDBTime(item.SoldDate).String() {
 		return fmt.Errorf("%w: the visit date follows the item's sale date", garage.ErrServiceInput)

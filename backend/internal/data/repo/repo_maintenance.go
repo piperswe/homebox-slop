@@ -217,7 +217,7 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 	for _, row := range rows {
 		mapped := MaintenanceEntryWithDetails{MaintenanceEntry: mapMaintenanceEntry(row), ItemName: row.Edges.Entity.Name,
 			ItemID: row.EntityID, Today: today, TimeZone: zone, EffectiveStatus: MaintenanceFilterStatusScheduled, CountsAsSpend: true}
-		if day := mapped.CompletedDate.String(); garage.HasInventoryDate(row.Date) && day <= today {
+		if day := mapped.CompletedDate.String(); garage.HasInventoryDate(mapped.CompletedDate.Time()) && day <= today {
 			mapped.EffectiveStatus = MaintenanceFilterStatusCompleted
 		}
 		if zone == "" {
