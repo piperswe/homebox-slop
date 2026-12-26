@@ -2129,6 +2129,11 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		return err
 	}
 
+	if err := refreshResumedIssueFollowups(ctx, tx, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
 	// parentID may come back rewritten; see repo_entity_location.go.
 	parentID, locationOverride, err := resolveMove(ctx, db.Entity, gid, data.ID, data.ParentID, data.LocationID)
 	if err != nil {
@@ -2523,6 +2528,11 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}()
 
 	if err := validateEntityPatch(ctx, tx.Client(), gid, id, data); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	if err := refreshResumedIssueFollowups(ctx, tx, gid, id, data.Archived, nil, data.ConfirmGarageResume); err != nil {
 		recordSpanError(span, err)
 		return err
 	}

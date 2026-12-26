@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
@@ -25,6 +26,18 @@ func hasOpenIssueFollowup(sel *entsql.Selector) {
 			entsql.NEQ(issues.C(garageissue.FieldState), string(garage.IssueResolved)),
 			entsql.EQ(followups.C(garageissuefollowup.FieldClosedDate), ""),
 		))))
+}
+
+func refreshResumedIssueFollowups(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
+	retired := retiredVehicleForResume(archived, soldDate)
+	if retired == nil || confirmed {
+		return nil
+	}
+	hasFollowups, err := tx.Entity.Query().Where(entity.ID(itemID), entity.HasGroupWith(group.ID(gid)), retired, hasOpenIssueFollowup).Exist(ctx)
+	if err != nil || !hasFollowups {
+		return err
+	}
+	return markActiveGarageRemindersDirty(ctx, tx, gid)
 }
 
 func issueFollowupNotices(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) (map[uuid.UUID][]reminders.Notice, error) {

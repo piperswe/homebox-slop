@@ -1,6 +1,6 @@
 # Garage M9 integration contract
 
-M9 reserves Goose migration `20261231000014` and archive version 12 after M8. The underlying Garage item remains the owner and a vehicle profile is optional for recording defects, inspections, and restoration work.
+M9 reserves Goose migration `20261231000014` and archive version 12 after M8. The underlying Garage item remains the owner and a vehicle profile is optional for recording defects, inspections, and restoration work. Former and archived items retain read-only history. The timeline sorts by event date and then by a per-issue sequence that survives archive restore. Both read views use the same date and event ID cursor.
 
 ## M10 reporting
 

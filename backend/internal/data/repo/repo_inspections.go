@@ -36,7 +36,7 @@ type IssueInspectionInput struct {
 }
 
 func (r *GarageRepository) SaveIssueChecklist(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in IssueChecklistInput, now time.Time) (uuid.UUID, error) {
-	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
 		return uuid.Nil, err
 	}
 	if err := errors.Join(garage.IssueText("checklist name", in.Name, 200, true), garage.ValidateInspectionChecks(in.Checks)); err != nil {
@@ -71,7 +71,7 @@ func (r *GarageRepository) SaveIssueChecklist(ctx context.Context, tx *ent.Tx, g
 }
 
 func (r *GarageRepository) RecordIssueInspection(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, in IssueInspectionInput, now time.Time) (uuid.UUID, error) {
-	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+	if err := checkIssueWritable(ctx, tx.Client(), gid, itemID); err != nil {
 		return uuid.Nil, err
 	}
 	day, err := garageIssueDay(ctx, tx.Client(), gid, now)

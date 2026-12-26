@@ -21294,28 +21294,30 @@ func (m *GarageInspectionChecklistMutation) ResetEdge(name string) error {
 // GarageIssueMutation represents an operation that mutates the GarageIssue nodes in the graph.
 type GarageIssueMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *uuid.UUID
-	created_at          *time.Time
-	updated_at          *time.Time
-	inspection_check    *int
-	addinspection_check *int
-	title               *string
-	symptoms            *string
-	severity            *string
-	state               *string
-	first_date          *string
-	revision            *int
-	addrevision         *int
-	clearedFields       map[string]struct{}
-	entity              *uuid.UUID
-	clearedentity       bool
-	inspection          *uuid.UUID
-	clearedinspection   bool
-	done                bool
-	oldValue            func(context.Context) (*GarageIssue, error)
-	predicates          []predicate.GarageIssue
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	inspection_check     *int
+	addinspection_check  *int
+	title                *string
+	symptoms             *string
+	severity             *string
+	state                *string
+	first_date           *string
+	revision             *int
+	addrevision          *int
+	timeline_sequence    *int
+	addtimeline_sequence *int
+	clearedFields        map[string]struct{}
+	entity               *uuid.UUID
+	clearedentity        bool
+	inspection           *uuid.UUID
+	clearedinspection    bool
+	done                 bool
+	oldValue             func(context.Context) (*GarageIssue, error)
+	predicates           []predicate.GarageIssue
 }
 
 var _ ent.Mutation = (*GarageIssueMutation)(nil)
@@ -21885,6 +21887,62 @@ func (m *GarageIssueMutation) ResetRevision() {
 	m.addrevision = nil
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (m *GarageIssueMutation) SetTimelineSequence(i int) {
+	m.timeline_sequence = &i
+	m.addtimeline_sequence = nil
+}
+
+// TimelineSequence returns the value of the "timeline_sequence" field in the mutation.
+func (m *GarageIssueMutation) TimelineSequence() (r int, exists bool) {
+	v := m.timeline_sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimelineSequence returns the old "timeline_sequence" field's value of the GarageIssue entity.
+// If the GarageIssue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageIssueMutation) OldTimelineSequence(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimelineSequence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimelineSequence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimelineSequence: %w", err)
+	}
+	return oldValue.TimelineSequence, nil
+}
+
+// AddTimelineSequence adds i to the "timeline_sequence" field.
+func (m *GarageIssueMutation) AddTimelineSequence(i int) {
+	if m.addtimeline_sequence != nil {
+		*m.addtimeline_sequence += i
+	} else {
+		m.addtimeline_sequence = &i
+	}
+}
+
+// AddedTimelineSequence returns the value that was added to the "timeline_sequence" field in this mutation.
+func (m *GarageIssueMutation) AddedTimelineSequence() (r int, exists bool) {
+	v := m.addtimeline_sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTimelineSequence resets all changes to the "timeline_sequence" field.
+func (m *GarageIssueMutation) ResetTimelineSequence() {
+	m.timeline_sequence = nil
+	m.addtimeline_sequence = nil
+}
+
 // ClearEntity clears the "entity" edge to the Entity entity.
 func (m *GarageIssueMutation) ClearEntity() {
 	m.clearedentity = true
@@ -21973,7 +22031,7 @@ func (m *GarageIssueMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GarageIssueMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, garageissue.FieldCreatedAt)
 	}
@@ -22007,6 +22065,9 @@ func (m *GarageIssueMutation) Fields() []string {
 	if m.revision != nil {
 		fields = append(fields, garageissue.FieldRevision)
 	}
+	if m.timeline_sequence != nil {
+		fields = append(fields, garageissue.FieldTimelineSequence)
+	}
 	return fields
 }
 
@@ -22037,6 +22098,8 @@ func (m *GarageIssueMutation) Field(name string) (ent.Value, bool) {
 		return m.FirstDate()
 	case garageissue.FieldRevision:
 		return m.Revision()
+	case garageissue.FieldTimelineSequence:
+		return m.TimelineSequence()
 	}
 	return nil, false
 }
@@ -22068,6 +22131,8 @@ func (m *GarageIssueMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldFirstDate(ctx)
 	case garageissue.FieldRevision:
 		return m.OldRevision(ctx)
+	case garageissue.FieldTimelineSequence:
+		return m.OldTimelineSequence(ctx)
 	}
 	return nil, fmt.Errorf("unknown GarageIssue field %s", name)
 }
@@ -22154,6 +22219,13 @@ func (m *GarageIssueMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRevision(v)
 		return nil
+	case garageissue.FieldTimelineSequence:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimelineSequence(v)
+		return nil
 	}
 	return fmt.Errorf("unknown GarageIssue field %s", name)
 }
@@ -22168,6 +22240,9 @@ func (m *GarageIssueMutation) AddedFields() []string {
 	if m.addrevision != nil {
 		fields = append(fields, garageissue.FieldRevision)
 	}
+	if m.addtimeline_sequence != nil {
+		fields = append(fields, garageissue.FieldTimelineSequence)
+	}
 	return fields
 }
 
@@ -22180,6 +22255,8 @@ func (m *GarageIssueMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedInspectionCheck()
 	case garageissue.FieldRevision:
 		return m.AddedRevision()
+	case garageissue.FieldTimelineSequence:
+		return m.AddedTimelineSequence()
 	}
 	return nil, false
 }
@@ -22202,6 +22279,13 @@ func (m *GarageIssueMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddRevision(v)
+		return nil
+	case garageissue.FieldTimelineSequence:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTimelineSequence(v)
 		return nil
 	}
 	return fmt.Errorf("unknown GarageIssue numeric field %s", name)
@@ -22277,6 +22361,9 @@ func (m *GarageIssueMutation) ResetField(name string) error {
 		return nil
 	case garageissue.FieldRevision:
 		m.ResetRevision()
+		return nil
+	case garageissue.FieldTimelineSequence:
+		m.ResetTimelineSequence()
 		return nil
 	}
 	return fmt.Errorf("unknown GarageIssue field %s", name)
@@ -24031,22 +24118,24 @@ func (m *GarageIssueFollowupMutation) ResetEdge(name string) error {
 // GarageIssueTransitionMutation represents an operation that mutates the GarageIssueTransition nodes in the graph.
 type GarageIssueTransitionMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	revision      *int
-	addrevision   *int
-	state         *string
-	date          *string
-	notes         *string
-	clearedFields map[string]struct{}
-	issue         *uuid.UUID
-	clearedissue  bool
-	done          bool
-	oldValue      func(context.Context) (*GarageIssueTransition, error)
-	predicates    []predicate.GarageIssueTransition
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	revision             *int
+	addrevision          *int
+	state                *string
+	date                 *string
+	timeline_sequence    *int
+	addtimeline_sequence *int
+	notes                *string
+	clearedFields        map[string]struct{}
+	issue                *uuid.UUID
+	clearedissue         bool
+	done                 bool
+	oldValue             func(context.Context) (*GarageIssueTransition, error)
+	predicates           []predicate.GarageIssueTransition
 }
 
 var _ ent.Mutation = (*GarageIssueTransitionMutation)(nil)
@@ -24389,6 +24478,62 @@ func (m *GarageIssueTransitionMutation) ResetDate() {
 	m.date = nil
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (m *GarageIssueTransitionMutation) SetTimelineSequence(i int) {
+	m.timeline_sequence = &i
+	m.addtimeline_sequence = nil
+}
+
+// TimelineSequence returns the value of the "timeline_sequence" field in the mutation.
+func (m *GarageIssueTransitionMutation) TimelineSequence() (r int, exists bool) {
+	v := m.timeline_sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimelineSequence returns the old "timeline_sequence" field's value of the GarageIssueTransition entity.
+// If the GarageIssueTransition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageIssueTransitionMutation) OldTimelineSequence(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimelineSequence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimelineSequence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimelineSequence: %w", err)
+	}
+	return oldValue.TimelineSequence, nil
+}
+
+// AddTimelineSequence adds i to the "timeline_sequence" field.
+func (m *GarageIssueTransitionMutation) AddTimelineSequence(i int) {
+	if m.addtimeline_sequence != nil {
+		*m.addtimeline_sequence += i
+	} else {
+		m.addtimeline_sequence = &i
+	}
+}
+
+// AddedTimelineSequence returns the value that was added to the "timeline_sequence" field in this mutation.
+func (m *GarageIssueTransitionMutation) AddedTimelineSequence() (r int, exists bool) {
+	v := m.addtimeline_sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTimelineSequence resets all changes to the "timeline_sequence" field.
+func (m *GarageIssueTransitionMutation) ResetTimelineSequence() {
+	m.timeline_sequence = nil
+	m.addtimeline_sequence = nil
+}
+
 // SetNotes sets the "notes" field.
 func (m *GarageIssueTransitionMutation) SetNotes(s string) {
 	m.notes = &s
@@ -24486,7 +24631,7 @@ func (m *GarageIssueTransitionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GarageIssueTransitionMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, garageissuetransition.FieldCreatedAt)
 	}
@@ -24504,6 +24649,9 @@ func (m *GarageIssueTransitionMutation) Fields() []string {
 	}
 	if m.date != nil {
 		fields = append(fields, garageissuetransition.FieldDate)
+	}
+	if m.timeline_sequence != nil {
+		fields = append(fields, garageissuetransition.FieldTimelineSequence)
 	}
 	if m.notes != nil {
 		fields = append(fields, garageissuetransition.FieldNotes)
@@ -24528,6 +24676,8 @@ func (m *GarageIssueTransitionMutation) Field(name string) (ent.Value, bool) {
 		return m.State()
 	case garageissuetransition.FieldDate:
 		return m.Date()
+	case garageissuetransition.FieldTimelineSequence:
+		return m.TimelineSequence()
 	case garageissuetransition.FieldNotes:
 		return m.Notes()
 	}
@@ -24551,6 +24701,8 @@ func (m *GarageIssueTransitionMutation) OldField(ctx context.Context, name strin
 		return m.OldState(ctx)
 	case garageissuetransition.FieldDate:
 		return m.OldDate(ctx)
+	case garageissuetransition.FieldTimelineSequence:
+		return m.OldTimelineSequence(ctx)
 	case garageissuetransition.FieldNotes:
 		return m.OldNotes(ctx)
 	}
@@ -24604,6 +24756,13 @@ func (m *GarageIssueTransitionMutation) SetField(name string, value ent.Value) e
 		}
 		m.SetDate(v)
 		return nil
+	case garageissuetransition.FieldTimelineSequence:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimelineSequence(v)
+		return nil
 	case garageissuetransition.FieldNotes:
 		v, ok := value.(string)
 		if !ok {
@@ -24622,6 +24781,9 @@ func (m *GarageIssueTransitionMutation) AddedFields() []string {
 	if m.addrevision != nil {
 		fields = append(fields, garageissuetransition.FieldRevision)
 	}
+	if m.addtimeline_sequence != nil {
+		fields = append(fields, garageissuetransition.FieldTimelineSequence)
+	}
 	return fields
 }
 
@@ -24632,6 +24794,8 @@ func (m *GarageIssueTransitionMutation) AddedField(name string) (ent.Value, bool
 	switch name {
 	case garageissuetransition.FieldRevision:
 		return m.AddedRevision()
+	case garageissuetransition.FieldTimelineSequence:
+		return m.AddedTimelineSequence()
 	}
 	return nil, false
 }
@@ -24647,6 +24811,13 @@ func (m *GarageIssueTransitionMutation) AddField(name string, value ent.Value) e
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddRevision(v)
+		return nil
+	case garageissuetransition.FieldTimelineSequence:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTimelineSequence(v)
 		return nil
 	}
 	return fmt.Errorf("unknown GarageIssueTransition numeric field %s", name)
@@ -24692,6 +24863,9 @@ func (m *GarageIssueTransitionMutation) ResetField(name string) error {
 		return nil
 	case garageissuetransition.FieldDate:
 		m.ResetDate()
+		return nil
+	case garageissuetransition.FieldTimelineSequence:
+		m.ResetTimelineSequence()
 		return nil
 	case garageissuetransition.FieldNotes:
 		m.ResetNotes()
@@ -24777,22 +24951,24 @@ func (m *GarageIssueTransitionMutation) ResetEdge(name string) error {
 // GarageIssueVisitMutation represents an operation that mutates the GarageIssueVisit nodes in the graph.
 type GarageIssueVisitMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	date          *string
-	title         *string
-	notes         *string
-	clearedFields map[string]struct{}
-	issue         *uuid.UUID
-	clearedissue  bool
-	visit         *uuid.UUID
-	clearedvisit  bool
-	done          bool
-	oldValue      func(context.Context) (*GarageIssueVisit, error)
-	predicates    []predicate.GarageIssueVisit
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	date                 *string
+	timeline_sequence    *int
+	addtimeline_sequence *int
+	title                *string
+	notes                *string
+	clearedFields        map[string]struct{}
+	issue                *uuid.UUID
+	clearedissue         bool
+	visit                *uuid.UUID
+	clearedvisit         bool
+	done                 bool
+	oldValue             func(context.Context) (*GarageIssueVisit, error)
+	predicates           []predicate.GarageIssueVisit
 }
 
 var _ ent.Mutation = (*GarageIssueVisitMutation)(nil)
@@ -25092,6 +25268,62 @@ func (m *GarageIssueVisitMutation) ResetDate() {
 	m.date = nil
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (m *GarageIssueVisitMutation) SetTimelineSequence(i int) {
+	m.timeline_sequence = &i
+	m.addtimeline_sequence = nil
+}
+
+// TimelineSequence returns the value of the "timeline_sequence" field in the mutation.
+func (m *GarageIssueVisitMutation) TimelineSequence() (r int, exists bool) {
+	v := m.timeline_sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimelineSequence returns the old "timeline_sequence" field's value of the GarageIssueVisit entity.
+// If the GarageIssueVisit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageIssueVisitMutation) OldTimelineSequence(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimelineSequence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimelineSequence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimelineSequence: %w", err)
+	}
+	return oldValue.TimelineSequence, nil
+}
+
+// AddTimelineSequence adds i to the "timeline_sequence" field.
+func (m *GarageIssueVisitMutation) AddTimelineSequence(i int) {
+	if m.addtimeline_sequence != nil {
+		*m.addtimeline_sequence += i
+	} else {
+		m.addtimeline_sequence = &i
+	}
+}
+
+// AddedTimelineSequence returns the value that was added to the "timeline_sequence" field in this mutation.
+func (m *GarageIssueVisitMutation) AddedTimelineSequence() (r int, exists bool) {
+	v := m.addtimeline_sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTimelineSequence resets all changes to the "timeline_sequence" field.
+func (m *GarageIssueVisitMutation) ResetTimelineSequence() {
+	m.timeline_sequence = nil
+	m.addtimeline_sequence = nil
+}
+
 // SetTitle sets the "title" field.
 func (m *GarageIssueVisitMutation) SetTitle(s string) {
 	m.title = &s
@@ -25252,7 +25484,7 @@ func (m *GarageIssueVisitMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GarageIssueVisitMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, garageissuevisit.FieldCreatedAt)
 	}
@@ -25267,6 +25499,9 @@ func (m *GarageIssueVisitMutation) Fields() []string {
 	}
 	if m.date != nil {
 		fields = append(fields, garageissuevisit.FieldDate)
+	}
+	if m.timeline_sequence != nil {
+		fields = append(fields, garageissuevisit.FieldTimelineSequence)
 	}
 	if m.title != nil {
 		fields = append(fields, garageissuevisit.FieldTitle)
@@ -25292,6 +25527,8 @@ func (m *GarageIssueVisitMutation) Field(name string) (ent.Value, bool) {
 		return m.VisitID()
 	case garageissuevisit.FieldDate:
 		return m.Date()
+	case garageissuevisit.FieldTimelineSequence:
+		return m.TimelineSequence()
 	case garageissuevisit.FieldTitle:
 		return m.Title()
 	case garageissuevisit.FieldNotes:
@@ -25315,6 +25552,8 @@ func (m *GarageIssueVisitMutation) OldField(ctx context.Context, name string) (e
 		return m.OldVisitID(ctx)
 	case garageissuevisit.FieldDate:
 		return m.OldDate(ctx)
+	case garageissuevisit.FieldTimelineSequence:
+		return m.OldTimelineSequence(ctx)
 	case garageissuevisit.FieldTitle:
 		return m.OldTitle(ctx)
 	case garageissuevisit.FieldNotes:
@@ -25363,6 +25602,13 @@ func (m *GarageIssueVisitMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetDate(v)
 		return nil
+	case garageissuevisit.FieldTimelineSequence:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimelineSequence(v)
+		return nil
 	case garageissuevisit.FieldTitle:
 		v, ok := value.(string)
 		if !ok {
@@ -25384,13 +25630,21 @@ func (m *GarageIssueVisitMutation) SetField(name string, value ent.Value) error 
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *GarageIssueVisitMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addtimeline_sequence != nil {
+		fields = append(fields, garageissuevisit.FieldTimelineSequence)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *GarageIssueVisitMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case garageissuevisit.FieldTimelineSequence:
+		return m.AddedTimelineSequence()
+	}
 	return nil, false
 }
 
@@ -25399,6 +25653,13 @@ func (m *GarageIssueVisitMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *GarageIssueVisitMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case garageissuevisit.FieldTimelineSequence:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTimelineSequence(v)
+		return nil
 	}
 	return fmt.Errorf("unknown GarageIssueVisit numeric field %s", name)
 }
@@ -25449,6 +25710,9 @@ func (m *GarageIssueVisitMutation) ResetField(name string) error {
 		return nil
 	case garageissuevisit.FieldDate:
 		m.ResetDate()
+		return nil
+	case garageissuevisit.FieldTimelineSequence:
+		m.ResetTimelineSequence()
 		return nil
 	case garageissuevisit.FieldTitle:
 		m.ResetTitle()
@@ -25555,26 +25819,28 @@ func (m *GarageIssueVisitMutation) ResetEdge(name string) error {
 // GarageObservationMutation represents an operation that mutates the GarageObservation nodes in the graph.
 type GarageObservationMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *uuid.UUID
-	created_at     *time.Time
-	updated_at     *time.Time
-	date           *string
-	source         *string
-	symptoms       *string
-	finding        *string
-	private_notes  *string
-	codes          *[]string
-	appendcodes    []string
-	clearedFields  map[string]struct{}
-	issue          *uuid.UUID
-	clearedissue   bool
-	reading        *uuid.UUID
-	clearedreading bool
-	done           bool
-	oldValue       func(context.Context) (*GarageObservation, error)
-	predicates     []predicate.GarageObservation
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	date                 *string
+	timeline_sequence    *int
+	addtimeline_sequence *int
+	source               *string
+	symptoms             *string
+	finding              *string
+	private_notes        *string
+	codes                *[]string
+	appendcodes          []string
+	clearedFields        map[string]struct{}
+	issue                *uuid.UUID
+	clearedissue         bool
+	reading              *uuid.UUID
+	clearedreading       bool
+	done                 bool
+	oldValue             func(context.Context) (*GarageObservation, error)
+	predicates           []predicate.GarageObservation
 }
 
 var _ ent.Mutation = (*GarageObservationMutation)(nil)
@@ -25874,6 +26140,62 @@ func (m *GarageObservationMutation) ResetDate() {
 	m.date = nil
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (m *GarageObservationMutation) SetTimelineSequence(i int) {
+	m.timeline_sequence = &i
+	m.addtimeline_sequence = nil
+}
+
+// TimelineSequence returns the value of the "timeline_sequence" field in the mutation.
+func (m *GarageObservationMutation) TimelineSequence() (r int, exists bool) {
+	v := m.timeline_sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimelineSequence returns the old "timeline_sequence" field's value of the GarageObservation entity.
+// If the GarageObservation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageObservationMutation) OldTimelineSequence(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimelineSequence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimelineSequence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimelineSequence: %w", err)
+	}
+	return oldValue.TimelineSequence, nil
+}
+
+// AddTimelineSequence adds i to the "timeline_sequence" field.
+func (m *GarageObservationMutation) AddTimelineSequence(i int) {
+	if m.addtimeline_sequence != nil {
+		*m.addtimeline_sequence += i
+	} else {
+		m.addtimeline_sequence = &i
+	}
+}
+
+// AddedTimelineSequence returns the value that was added to the "timeline_sequence" field in this mutation.
+func (m *GarageObservationMutation) AddedTimelineSequence() (r int, exists bool) {
+	v := m.addtimeline_sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTimelineSequence resets all changes to the "timeline_sequence" field.
+func (m *GarageObservationMutation) ResetTimelineSequence() {
+	m.timeline_sequence = nil
+	m.addtimeline_sequence = nil
+}
+
 // SetSource sets the "source" field.
 func (m *GarageObservationMutation) SetSource(s string) {
 	m.source = &s
@@ -26157,7 +26479,7 @@ func (m *GarageObservationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GarageObservationMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, garageobservation.FieldCreatedAt)
 	}
@@ -26172,6 +26494,9 @@ func (m *GarageObservationMutation) Fields() []string {
 	}
 	if m.date != nil {
 		fields = append(fields, garageobservation.FieldDate)
+	}
+	if m.timeline_sequence != nil {
+		fields = append(fields, garageobservation.FieldTimelineSequence)
 	}
 	if m.source != nil {
 		fields = append(fields, garageobservation.FieldSource)
@@ -26206,6 +26531,8 @@ func (m *GarageObservationMutation) Field(name string) (ent.Value, bool) {
 		return m.ReadingID()
 	case garageobservation.FieldDate:
 		return m.Date()
+	case garageobservation.FieldTimelineSequence:
+		return m.TimelineSequence()
 	case garageobservation.FieldSource:
 		return m.Source()
 	case garageobservation.FieldSymptoms:
@@ -26235,6 +26562,8 @@ func (m *GarageObservationMutation) OldField(ctx context.Context, name string) (
 		return m.OldReadingID(ctx)
 	case garageobservation.FieldDate:
 		return m.OldDate(ctx)
+	case garageobservation.FieldTimelineSequence:
+		return m.OldTimelineSequence(ctx)
 	case garageobservation.FieldSource:
 		return m.OldSource(ctx)
 	case garageobservation.FieldSymptoms:
@@ -26289,6 +26618,13 @@ func (m *GarageObservationMutation) SetField(name string, value ent.Value) error
 		}
 		m.SetDate(v)
 		return nil
+	case garageobservation.FieldTimelineSequence:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimelineSequence(v)
+		return nil
 	case garageobservation.FieldSource:
 		v, ok := value.(string)
 		if !ok {
@@ -26331,13 +26667,21 @@ func (m *GarageObservationMutation) SetField(name string, value ent.Value) error
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *GarageObservationMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addtimeline_sequence != nil {
+		fields = append(fields, garageobservation.FieldTimelineSequence)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *GarageObservationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case garageobservation.FieldTimelineSequence:
+		return m.AddedTimelineSequence()
+	}
 	return nil, false
 }
 
@@ -26346,6 +26690,13 @@ func (m *GarageObservationMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *GarageObservationMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case garageobservation.FieldTimelineSequence:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTimelineSequence(v)
+		return nil
 	}
 	return fmt.Errorf("unknown GarageObservation numeric field %s", name)
 }
@@ -26396,6 +26747,9 @@ func (m *GarageObservationMutation) ResetField(name string) error {
 		return nil
 	case garageobservation.FieldDate:
 		m.ResetDate()
+		return nil
+	case garageobservation.FieldTimelineSequence:
+		m.ResetTimelineSequence()
 		return nil
 	case garageobservation.FieldSource:
 		m.ResetSource()

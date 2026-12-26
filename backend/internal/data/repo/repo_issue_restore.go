@@ -3,7 +3,9 @@ package repo
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"entgo.io/ent/dialect"
@@ -33,10 +35,22 @@ var restoredIssueChecks = []serviceRestoreCheck{
 		JOIN garage_inspections r ON r.id = i.inspection_id WHERE e.group_entities = ? AND r.entity_id <> e.id`},
 	{"issue chronology or state", `SELECT count(*) FROM garage_issues i JOIN entities e ON e.id = i.entity_id
 		WHERE e.group_entities = ? AND (
-		NOT EXISTS (SELECT 1 FROM garage_issue_transitions t WHERE t.issue_id = i.id AND t.revision = 1 AND t.state = 'open') OR
+		NOT EXISTS (SELECT 1 FROM garage_issue_transitions t WHERE t.issue_id = i.id AND t.revision = 1 AND t.state = 'open' AND t.timeline_sequence = 1) OR
 		i.state <> (SELECT t.state FROM garage_issue_transitions t WHERE t.issue_id = i.id ORDER BY t.revision DESC LIMIT 1) OR
 		EXISTS (SELECT 1 FROM garage_issue_transitions t WHERE t.issue_id = i.id AND t.revision > i.revision) OR
 		(i.state = 'resolved' AND EXISTS (SELECT 1 FROM garage_issue_followups f WHERE f.issue_id = i.id AND f.closed_date = '')))`},
+	{"issue timeline sequence", `SELECT count(*) FROM (
+		SELECT i.id
+		FROM garage_issues i JOIN entities e ON e.id = i.entity_id JOIN (
+			SELECT issue_id, timeline_sequence FROM garage_issue_transitions
+			UNION ALL SELECT issue_id, timeline_sequence FROM garage_observations
+			UNION ALL SELECT issue_id, timeline_sequence FROM garage_issue_visits
+		) AS timeline ON timeline.issue_id = i.id
+		WHERE e.group_entities = ?
+		GROUP BY i.id, i.timeline_sequence
+		HAVING count(DISTINCT timeline.timeline_sequence) <> i.timeline_sequence
+			OR count(*) <> i.timeline_sequence OR max(timeline.timeline_sequence) <> i.timeline_sequence
+	) AS bad_timeline`},
 	{"repair visit references", `SELECT count(*) FROM garage_issue_visits r JOIN garage_issues i ON i.id = r.issue_id
 		JOIN entities e ON e.id = i.entity_id JOIN service_visits v ON v.id = r.visit_id
 		WHERE e.group_entities = ? AND (v.entity_id <> e.id OR v.group_id <> e.group_entities)`},
@@ -47,11 +61,13 @@ var restoredIssueChecks = []serviceRestoreCheck{
 		JOIN garage_restoration_projects p ON p.id = t.project_id JOIN entities e ON e.id = p.entity_id
 		LEFT JOIN garage_issues i ON i.id = t.issue_id LEFT JOIN service_visits v ON v.id = t.visit_id
 		LEFT JOIN entities part ON part.id = t.part_id LEFT JOIN entities location ON location.id = t.location_id
+		LEFT JOIN entity_types part_type ON part_type.id = part.entity_type_entities
+		LEFT JOIN entity_types storage_type ON storage_type.id = location.entity_type_entities
 		WHERE e.group_entities = ? AND (
 		(i.id IS NOT NULL AND i.entity_id <> e.id) OR
 		(v.id IS NOT NULL AND (v.entity_id <> e.id OR v.group_id <> e.group_entities)) OR
-		(part.id IS NOT NULL AND (part.id = e.id OR part.group_entities <> e.group_entities)) OR
-		(location.id IS NOT NULL AND location.group_entities <> e.group_entities))`},
+		(part.id IS NOT NULL AND (part.id = e.id OR part.group_entities <> e.group_entities OR part_type.is_location IS NULL OR part_type.is_location)) OR
+		(location.id IS NOT NULL AND (location.group_entities <> e.group_entities OR storage_type.is_location IS NULL OR NOT storage_type.is_location)))`},
 	{"issue evidence references", `SELECT count(*) FROM garage_issue_evidences a
 		LEFT JOIN garage_observations o ON o.id = a.observation_id LEFT JOIN garage_issues i ON i.id = o.issue_id
 		LEFT JOIN garage_inspections r ON r.id = a.inspection_id LEFT JOIN garage_restoration_tasks t ON t.id = a.task_id
@@ -76,8 +92,65 @@ func ValidateRestoredIssues(ctx context.Context, tx *sql.Tx, dbDialect string, g
 			return fmt.Errorf("invalid %s", check.label)
 		}
 	}
+	if err := validateRestoredIssueTimeline(ctx, tx, dbDialect, gid); err != nil {
+		return err
+	}
 	db := ent.NewClient(ent.Driver(entsql.NewDriver(strings.TrimSuffix(dbDialect, "3"), entsql.Conn{ExecQuerier: tx})))
 	return validateRestoredInspections(ctx, db, gid)
+}
+
+func validateRestoredIssueTimeline(ctx context.Context, tx *sql.Tx, dbDialect string, gid uuid.UUID) error {
+	query := `WITH scoped_issues AS (
+		SELECT i.id, i.first_date FROM garage_issues i JOIN entities e ON e.id = i.entity_id
+		WHERE e.group_entities = ?
+	)
+	SELECT 'first occurrence', NULLIF(first_date, ''), '', '', 0, 0, CAST(NULL AS TEXT) FROM scoped_issues
+	UNION ALL SELECT 'issue transition', t.date, t.state,
+		LAG(t.state, 1, '') OVER issue_transitions, t.timeline_sequence,
+		LAG(t.timeline_sequence, 1, 0) OVER issue_transitions, NULL
+		FROM garage_issue_transitions t JOIN scoped_issues i ON i.id = t.issue_id
+		WINDOW issue_transitions AS (PARTITION BY t.issue_id ORDER BY t.revision)
+	UNION ALL SELECT 'issue observation', o.date, '', '', 0, 0, CAST(o.codes AS TEXT)
+		FROM garage_observations o JOIN scoped_issues i ON i.id = o.issue_id
+	UNION ALL SELECT 'issue repair visit', v.date, '', '', 0, 0, NULL
+		FROM garage_issue_visits v JOIN scoped_issues i ON i.id = v.issue_id
+	UNION ALL SELECT 'issue follow-up due', f.due_date, '', '', 0, 0, NULL
+		FROM garage_issue_followups f JOIN scoped_issues i ON i.id = f.issue_id
+	UNION ALL SELECT 'issue follow-up closure', NULLIF(f.closed_date, ''), '', '', 0, 0, NULL
+		FROM garage_issue_followups f JOIN scoped_issues i ON i.id = f.issue_id`
+	if dbDialect == dialect.Postgres {
+		query = strings.ReplaceAll(query, "?", "$1")
+	}
+	rows, err := tx.QueryContext(ctx, query, gid)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var kind, state, previous string
+		var date, rawCodes sql.NullString
+		var sequence, previousSequence int
+		if err := rows.Scan(&kind, &date, &state, &previous, &sequence, &previousSequence, &rawCodes); err != nil {
+			return err
+		}
+		if date.Valid && garage.IssueDate(date.String, "") != nil {
+			return fmt.Errorf("invalid %s date", kind)
+		}
+		if previous != "" && (!garage.IssueState(previous).CanTransition(garage.IssueState(state)) || sequence <= previousSequence) {
+			return fmt.Errorf("invalid issue transition history")
+		}
+		if rawCodes.Valid {
+			var codes []string
+			if err := json.Unmarshal([]byte(rawCodes.String), &codes); err != nil {
+				return fmt.Errorf("invalid issue observation codes: %w", err)
+			}
+			normalized, err := issueObservationCodes(codes)
+			if err != nil || !slices.Equal(codes, normalized) {
+				return fmt.Errorf("invalid issue observation codes")
+			}
+		}
+	}
+	return rows.Err()
 }
 
 func validateRestoredInspections(ctx context.Context, db *ent.Client, gid uuid.UUID) error {

@@ -125,6 +125,27 @@ func (_u *GarageIssueUpdate) AddRevision(v int) *GarageIssueUpdate {
 	return _u
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (_u *GarageIssueUpdate) SetTimelineSequence(v int) *GarageIssueUpdate {
+	_u.mutation.ResetTimelineSequence()
+	_u.mutation.SetTimelineSequence(v)
+	return _u
+}
+
+// SetNillableTimelineSequence sets the "timeline_sequence" field if the given value is not nil.
+func (_u *GarageIssueUpdate) SetNillableTimelineSequence(v *int) *GarageIssueUpdate {
+	if v != nil {
+		_u.SetTimelineSequence(*v)
+	}
+	return _u
+}
+
+// AddTimelineSequence adds value to the "timeline_sequence" field.
+func (_u *GarageIssueUpdate) AddTimelineSequence(v int) *GarageIssueUpdate {
+	_u.mutation.AddTimelineSequence(v)
+	return _u
+}
+
 // Mutation returns the GarageIssueMutation object of the builder.
 func (_u *GarageIssueUpdate) Mutation() *GarageIssueMutation {
 	return _u.mutation
@@ -198,6 +219,11 @@ func (_u *GarageIssueUpdate) check() error {
 			return &ValidationError{Name: "revision", err: fmt.Errorf(`ent: validator failed for field "GarageIssue.revision": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TimelineSequence(); ok {
+		if err := garageissue.TimelineSequenceValidator(v); err != nil {
+			return &ValidationError{Name: "timeline_sequence", err: fmt.Errorf(`ent: validator failed for field "GarageIssue.timeline_sequence": %w`, err)}
+		}
+	}
 	if _u.mutation.EntityCleared() && len(_u.mutation.EntityIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "GarageIssue.entity"`)
 	}
@@ -242,6 +268,12 @@ func (_u *GarageIssueUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garageissue.FieldRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.TimelineSequence(); ok {
+		_spec.SetField(garageissue.FieldTimelineSequence, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedTimelineSequence(); ok {
+		_spec.AddField(garageissue.FieldTimelineSequence, field.TypeInt, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -360,6 +392,27 @@ func (_u *GarageIssueUpdateOne) AddRevision(v int) *GarageIssueUpdateOne {
 	return _u
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (_u *GarageIssueUpdateOne) SetTimelineSequence(v int) *GarageIssueUpdateOne {
+	_u.mutation.ResetTimelineSequence()
+	_u.mutation.SetTimelineSequence(v)
+	return _u
+}
+
+// SetNillableTimelineSequence sets the "timeline_sequence" field if the given value is not nil.
+func (_u *GarageIssueUpdateOne) SetNillableTimelineSequence(v *int) *GarageIssueUpdateOne {
+	if v != nil {
+		_u.SetTimelineSequence(*v)
+	}
+	return _u
+}
+
+// AddTimelineSequence adds value to the "timeline_sequence" field.
+func (_u *GarageIssueUpdateOne) AddTimelineSequence(v int) *GarageIssueUpdateOne {
+	_u.mutation.AddTimelineSequence(v)
+	return _u
+}
+
 // Mutation returns the GarageIssueMutation object of the builder.
 func (_u *GarageIssueUpdateOne) Mutation() *GarageIssueMutation {
 	return _u.mutation
@@ -446,6 +499,11 @@ func (_u *GarageIssueUpdateOne) check() error {
 			return &ValidationError{Name: "revision", err: fmt.Errorf(`ent: validator failed for field "GarageIssue.revision": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TimelineSequence(); ok {
+		if err := garageissue.TimelineSequenceValidator(v); err != nil {
+			return &ValidationError{Name: "timeline_sequence", err: fmt.Errorf(`ent: validator failed for field "GarageIssue.timeline_sequence": %w`, err)}
+		}
+	}
 	if _u.mutation.EntityCleared() && len(_u.mutation.EntityIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "GarageIssue.entity"`)
 	}
@@ -507,6 +565,12 @@ func (_u *GarageIssueUpdateOne) sqlSave(ctx context.Context) (_node *GarageIssue
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(garageissue.FieldRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.TimelineSequence(); ok {
+		_spec.SetField(garageissue.FieldTimelineSequence, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedTimelineSequence(); ok {
+		_spec.AddField(garageissue.FieldTimelineSequence, field.TypeInt, value)
 	}
 	_node = &GarageIssue{config: _u.config}
 	_spec.Assign = _node.assignValues

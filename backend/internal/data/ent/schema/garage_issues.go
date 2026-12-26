@@ -33,6 +33,7 @@ func (GarageIssue) Fields() []ent.Field {
 		field.String("state").MaxLen(16).Default("open"),
 		field.String("first_date").MaxLen(10).Default(""),
 		field.Int("revision").Positive().Default(1),
+		field.Int("timeline_sequence").Positive().Default(1),
 	}
 }
 func (GarageIssue) Edges() []ent.Edge {
@@ -56,6 +57,7 @@ func (GarageIssueTransition) Fields() []ent.Field {
 		field.Int("revision").Positive().Immutable(),
 		field.String("state").MaxLen(16).Immutable(),
 		field.String("date").MaxLen(10).Immutable(),
+		field.Int("timeline_sequence").Positive().Immutable(),
 		field.String("notes").MaxLen(4000).Default("").Immutable(),
 	}
 }
@@ -66,7 +68,7 @@ func (GarageIssueTransition) Edges() []ent.Edge {
 	}
 }
 func (GarageIssueTransition) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("issue_id", "revision").Unique()}
+	return []ent.Index{index.Fields("issue_id", "revision").Unique(), index.Fields("issue_id", "date", "timeline_sequence")}
 }
 
 func (GarageObservation) Fields() []ent.Field {
@@ -74,6 +76,7 @@ func (GarageObservation) Fields() []ent.Field {
 		field.UUID("issue_id", uuid.UUID{}).Immutable(),
 		field.UUID("reading_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.String("date").MaxLen(10).Immutable(),
+		field.Int("timeline_sequence").Positive().Immutable(),
 		field.String("source").NotEmpty().MaxLen(100).Immutable(),
 		field.String("symptoms").MaxLen(4000).Default("").Immutable(),
 		field.String("finding").MaxLen(4000).Default("").Immutable(),
@@ -90,7 +93,7 @@ func (GarageObservation) Edges() []ent.Edge {
 	}
 }
 func (GarageObservation) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("issue_id", "date", "id"), index.Fields("reading_id")}
+	return []ent.Index{index.Fields("issue_id", "date", "timeline_sequence"), index.Fields("reading_id")}
 }
 
 func (GarageIssueVisit) Fields() []ent.Field {
@@ -98,6 +101,7 @@ func (GarageIssueVisit) Fields() []ent.Field {
 		field.UUID("issue_id", uuid.UUID{}).Immutable(),
 		field.UUID("visit_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.String("date").MaxLen(10).Immutable(),
+		field.Int("timeline_sequence").Positive().Immutable(),
 		field.String("title").NotEmpty().MaxLen(255).Immutable(),
 		field.String("notes").MaxLen(4000).Default("").Immutable(),
 	}
@@ -111,7 +115,7 @@ func (GarageIssueVisit) Edges() []ent.Edge {
 	}
 }
 func (GarageIssueVisit) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("issue_id", "visit_id").Unique(), index.Fields("visit_id")}
+	return []ent.Index{index.Fields("issue_id", "visit_id").Unique(), index.Fields("visit_id"), index.Fields("issue_id", "date", "timeline_sequence")}
 }
 
 func (GarageIssueFollowup) Fields() []ent.Field {

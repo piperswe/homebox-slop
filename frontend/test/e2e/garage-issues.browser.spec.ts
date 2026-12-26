@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
-async function issueVehicle(request: APIRequestContext) {
+async function issueCollection(request: APIRequestContext) {
   const email = `issues-${crypto.randomUUID()}@example.com`;
   const password = "Garage issue fixture password";
   expect(
@@ -17,15 +17,37 @@ async function issueVehicle(request: APIRequestContext) {
     data: { name: group.name, currency: group.currency, garage: { enabled: true } },
   });
   expect(settings.ok(), await settings.text()).toBeTruthy();
-  const item = await (
-    await request.post("/api/v1/entities", { headers, data: { name: "Restoration test vehicle", quantity: 1 } })
-  ).json();
+  return { session, headers, group };
+}
+
+async function createIssueItem(request: APIRequestContext, headers: Record<string, string>, name: string) {
+  const response = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1 } });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return response.json();
+}
+
+async function recordGarage(
+  request: APIRequestContext,
+  headers: Record<string, string>,
+  path: string,
+  data: Record<string, unknown>
+) {
+  const response = await request.post(path, { headers, data });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return response.json();
+}
+
+async function issueVehicle(request: APIRequestContext, profileEnabled = true) {
+  const { session, headers, group } = await issueCollection(request);
+  const item = await createIssueItem(request, headers, "Restoration test vehicle");
   const root = `/api/v1/entities/${item.id}`;
-  const profile = await request.put(root + "/vehicle", {
-    headers,
-    data: { kind: "automobile", expectedRevision: 0, requestKey: "issue-profile" },
-  });
-  expect(profile.ok(), await profile.text()).toBeTruthy();
+  if (profileEnabled) {
+    const profile = await request.put(root + "/vehicle", {
+      headers,
+      data: { kind: "automobile", expectedRevision: 0, requestKey: "issue-profile" },
+    });
+    expect(profile.ok(), await profile.text()).toBeTruthy();
+  }
   const repair = await request.post(root + "/visits", {
     headers,
     data: {
@@ -120,4 +142,150 @@ test("keeps partial restoration work and its storage label without adding a repa
   const history = await (await request.get(root + "/service-history", { headers })).json();
   expect(history.visits).toHaveLength(1);
   expect(history.visits[0].totalMinor).toBe(10000);
+});
+
+test("shows issue, inspection and restoration history for former vehicles without a profile", async ({
+  page,
+  request,
+}) => {
+  const { session, root, headers, item } = await issueVehicle(request, false);
+  const record = (path: string, data: Record<string, unknown>) => recordGarage(request, headers, root + path, data);
+  const issue = await record("/issues", { requestKey: "old-issue", title: "Retained vibration", severity: "high" });
+  await record(`/issues/${issue.id}/transitions`, {
+    requestKey: "retired-resolved",
+    expectedRevision: 1,
+    state: "resolved",
+    notes: "Resolved after repair",
+  });
+  await record(`/issues/${issue.id}/transitions`, {
+    requestKey: "retired-reopened",
+    expectedRevision: 2,
+    state: "reopened",
+    notes: "Vibration recurred",
+  });
+  const checklist = await record("/inspection-checklists", {
+    requestKey: "old-checklist",
+    name: "Retained measurement",
+    checks: [{ name: "Runout", unit: "mm" }],
+  });
+  await record("/inspections", {
+    requestKey: "old-inspection",
+    checklistId: checklist.id,
+    checklistRevision: 1,
+    date: "2026-03-17",
+    answers: [{ outcome: "fail", value: "1.25" }],
+  });
+  await record("/restoration-projects", {
+    requestKey: "old-project",
+    name: "Retained restoration project",
+    status: "active",
+  });
+  await setSessionCookies(page, session);
+
+  for (const lifecycle of [{ archived: true }, { archived: false, soldDate: "2026-03-18" }]) {
+    const saved = await request.put(root, {
+      headers,
+      data: { ...item, ...lifecycle, entityTypeId: item.entityType.id },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+    const detail = await (await request.get(root + "/vehicle", { headers })).json();
+    expect(detail).toMatchObject({ canEnable: false, hasIssueHistory: true });
+    expect(detail.profile).toBeFalsy();
+    const write = await request.post(root + `/issues/${issue.id}/transitions`, {
+      headers,
+      data: {
+        requestKey: "retired-write",
+        expectedRevision: 3,
+        state: "resolved",
+        notes: "A retired vehicle cannot record this change",
+      },
+    });
+    expect(write.status()).toBe(409);
+
+    await page.goto(`/garage/${item.id}`);
+    const panel = page.getByRole("region", { name: "Issues and restoration" });
+    await panel.getByRole("button", { name: /Retained vibration/ }).click();
+    await expect(panel.getByText("Vibration recurred", { exact: true })).toBeVisible();
+    const privateTimeline = panel.getByRole("heading", { name: "Issue timeline", exact: true }).locator("..");
+    await expect(privateTimeline.locator("ol > li").first()).toContainText("Reopened");
+    await expect(privateTimeline.locator("ol > li").nth(1)).toContainText("Resolved");
+    await expect(privateTimeline.locator("ol > li").nth(2)).toContainText("Open");
+    await expect(panel.getByRole("button", { name: "Change state" })).toHaveCount(0);
+    await panel.getByRole("button", { name: "Customer history preview" }).click();
+    const customer = panel.getByRole("heading", { name: "Customer history preview" }).locator("..");
+    await expect(customer.getByRole("listitem").first()).toContainText("Reopened");
+    await expect(customer.getByRole("listitem").nth(1)).toContainText("Resolved");
+    await expect(customer.getByRole("listitem").nth(2)).toContainText("Open");
+
+    await panel.getByRole("button", { name: "Inspections", exact: true }).click();
+    await expect(panel.getByText("1.25 mm")).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Record inspection" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Review failed check" })).toHaveCount(0);
+    await panel.getByRole("button", { name: "Restoration", exact: true }).click();
+    await panel.getByRole("button", { name: /Retained restoration project/ }).click();
+    await expect(panel.getByRole("heading", { name: "Retained restoration project" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Add task" })).toHaveCount(0);
+  }
+});
+
+test("requires explicit deletion of items with only issue, inspection or restoration history", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await issueCollection(request);
+  await setSessionCookies(page, session);
+  for (const recordType of ["issue", "inspection", "restoration"] as const) {
+    const item = await createIssueItem(request, headers, `Delete ${recordType} history`);
+    const root = `/api/v1/entities/${item.id}`;
+    const record = (path: string, data: Record<string, unknown>) => recordGarage(request, headers, root + path, data);
+    let expected: RegExp;
+    let historyPath: string;
+    if (recordType === "issue") {
+      await record("/issues", { requestKey: "delete-issue", title: "Confirm issue removal", severity: "high" });
+      expected = /1 issues/;
+      historyPath = "/issues";
+    } else if (recordType === "inspection") {
+      const checklist = await record("/inspection-checklists", {
+        requestKey: "delete-checklist",
+        name: "Confirm inspection removal",
+        checks: [{ name: "Lights" }],
+      });
+      await record("/inspections", {
+        requestKey: "delete-inspection",
+        checklistId: checklist.id,
+        checklistRevision: 1,
+        date: "2026-03-17",
+        answers: [{ outcome: "pass" }],
+      });
+      expected = /1 inspection checklists, 1 inspection results/;
+      historyPath = "/inspections";
+    } else {
+      await record("/restoration-projects", {
+        requestKey: "delete-project",
+        name: "Confirm restoration removal",
+        status: "active",
+      });
+      expected = /1 restoration projects/;
+      historyPath = "/restoration-projects";
+    }
+    const readHistory = () => request.get(root + historyPath, { headers });
+    const preview = await request.get(root + "/deletion-preview", { headers });
+    expect(preview.ok()).toBeTruthy();
+    expect(await preview.json()).toMatchObject({ vehicleProfiles: 0, serviceVisits: 0 });
+    const before = await (await readHistory()).json();
+    await page.goto(`/item/${item.id}`);
+    const openDelete = async () => {
+      await page.getByRole("button", { name: "More actions", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog.getByText(expected)).toBeVisible();
+      return dialog;
+    };
+    await (await openDelete()).getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    expect(await (await readHistory()).json()).toEqual(before);
+    await (await openDelete()).getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    expect((await readHistory()).status()).toBe(404);
+  }
 });

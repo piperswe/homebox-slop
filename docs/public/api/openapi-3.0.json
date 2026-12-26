@@ -18990,6 +18990,9 @@
                     "groupId": {
                         "type": "string"
                     },
+                    "hasIssueHistory": {
+                        "type": "boolean"
+                    },
                     "itemSerial": {
                         "type": "string",
                         "x-omitempty": true,

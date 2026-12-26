@@ -30,6 +30,8 @@ type GarageIssueVisit struct {
 	VisitID *uuid.UUID `json:"visit_id,omitempty"`
 	// Date holds the value of the "date" field.
 	Date string `json:"date,omitempty"`
+	// TimelineSequence holds the value of the "timeline_sequence" field.
+	TimelineSequence int `json:"timeline_sequence,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// Notes holds the value of the "notes" field.
@@ -80,6 +82,8 @@ func (*GarageIssueVisit) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case garageissuevisit.FieldVisitID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case garageissuevisit.FieldTimelineSequence:
+			values[i] = new(sql.NullInt64)
 		case garageissuevisit.FieldDate, garageissuevisit.FieldTitle, garageissuevisit.FieldNotes:
 			values[i] = new(sql.NullString)
 		case garageissuevisit.FieldCreatedAt, garageissuevisit.FieldUpdatedAt:
@@ -137,6 +141,12 @@ func (_m *GarageIssueVisit) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field date", values[i])
 			} else if value.Valid {
 				_m.Date = value.String
+			}
+		case garageissuevisit.FieldTimelineSequence:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field timeline_sequence", values[i])
+			} else if value.Valid {
+				_m.TimelineSequence = int(value.Int64)
 			}
 		case garageissuevisit.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -212,6 +222,9 @@ func (_m *GarageIssueVisit) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("date=")
 	builder.WriteString(_m.Date)
+	builder.WriteString(", ")
+	builder.WriteString("timeline_sequence=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TimelineSequence))
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)

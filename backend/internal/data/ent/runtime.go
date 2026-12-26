@@ -1187,6 +1187,12 @@ func init() {
 	garageissue.DefaultRevision = garageissueDescRevision.Default.(int)
 	// garageissue.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
 	garageissue.RevisionValidator = garageissueDescRevision.Validators[0].(func(int) error)
+	// garageissueDescTimelineSequence is the schema descriptor for timeline_sequence field.
+	garageissueDescTimelineSequence := garageissueFields[9].Descriptor()
+	// garageissue.DefaultTimelineSequence holds the default value on creation for the timeline_sequence field.
+	garageissue.DefaultTimelineSequence = garageissueDescTimelineSequence.Default.(int)
+	// garageissue.TimelineSequenceValidator is a validator for the "timeline_sequence" field. It is called by the builders before save.
+	garageissue.TimelineSequenceValidator = garageissueDescTimelineSequence.Validators[0].(func(int) error)
 	// garageissueDescID is the schema descriptor for id field.
 	garageissueDescID := garageissueMixinFields0[0].Descriptor()
 	// garageissue.DefaultID holds the default value on creation for the id field.
@@ -1294,8 +1300,12 @@ func init() {
 	garageissuetransitionDescDate := garageissuetransitionFields[3].Descriptor()
 	// garageissuetransition.DateValidator is a validator for the "date" field. It is called by the builders before save.
 	garageissuetransition.DateValidator = garageissuetransitionDescDate.Validators[0].(func(string) error)
+	// garageissuetransitionDescTimelineSequence is the schema descriptor for timeline_sequence field.
+	garageissuetransitionDescTimelineSequence := garageissuetransitionFields[4].Descriptor()
+	// garageissuetransition.TimelineSequenceValidator is a validator for the "timeline_sequence" field. It is called by the builders before save.
+	garageissuetransition.TimelineSequenceValidator = garageissuetransitionDescTimelineSequence.Validators[0].(func(int) error)
 	// garageissuetransitionDescNotes is the schema descriptor for notes field.
-	garageissuetransitionDescNotes := garageissuetransitionFields[4].Descriptor()
+	garageissuetransitionDescNotes := garageissuetransitionFields[5].Descriptor()
 	// garageissuetransition.DefaultNotes holds the default value on creation for the notes field.
 	garageissuetransition.DefaultNotes = garageissuetransitionDescNotes.Default.(string)
 	// garageissuetransition.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
@@ -1323,8 +1333,12 @@ func init() {
 	garageissuevisitDescDate := garageissuevisitFields[2].Descriptor()
 	// garageissuevisit.DateValidator is a validator for the "date" field. It is called by the builders before save.
 	garageissuevisit.DateValidator = garageissuevisitDescDate.Validators[0].(func(string) error)
+	// garageissuevisitDescTimelineSequence is the schema descriptor for timeline_sequence field.
+	garageissuevisitDescTimelineSequence := garageissuevisitFields[3].Descriptor()
+	// garageissuevisit.TimelineSequenceValidator is a validator for the "timeline_sequence" field. It is called by the builders before save.
+	garageissuevisit.TimelineSequenceValidator = garageissuevisitDescTimelineSequence.Validators[0].(func(int) error)
 	// garageissuevisitDescTitle is the schema descriptor for title field.
-	garageissuevisitDescTitle := garageissuevisitFields[3].Descriptor()
+	garageissuevisitDescTitle := garageissuevisitFields[4].Descriptor()
 	// garageissuevisit.TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	garageissuevisit.TitleValidator = func() func(string) error {
 		validators := garageissuevisitDescTitle.Validators
@@ -1342,7 +1356,7 @@ func init() {
 		}
 	}()
 	// garageissuevisitDescNotes is the schema descriptor for notes field.
-	garageissuevisitDescNotes := garageissuevisitFields[4].Descriptor()
+	garageissuevisitDescNotes := garageissuevisitFields[5].Descriptor()
 	// garageissuevisit.DefaultNotes holds the default value on creation for the notes field.
 	garageissuevisit.DefaultNotes = garageissuevisitDescNotes.Default.(string)
 	// garageissuevisit.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
@@ -1370,8 +1384,12 @@ func init() {
 	garageobservationDescDate := garageobservationFields[2].Descriptor()
 	// garageobservation.DateValidator is a validator for the "date" field. It is called by the builders before save.
 	garageobservation.DateValidator = garageobservationDescDate.Validators[0].(func(string) error)
+	// garageobservationDescTimelineSequence is the schema descriptor for timeline_sequence field.
+	garageobservationDescTimelineSequence := garageobservationFields[3].Descriptor()
+	// garageobservation.TimelineSequenceValidator is a validator for the "timeline_sequence" field. It is called by the builders before save.
+	garageobservation.TimelineSequenceValidator = garageobservationDescTimelineSequence.Validators[0].(func(int) error)
 	// garageobservationDescSource is the schema descriptor for source field.
-	garageobservationDescSource := garageobservationFields[3].Descriptor()
+	garageobservationDescSource := garageobservationFields[4].Descriptor()
 	// garageobservation.SourceValidator is a validator for the "source" field. It is called by the builders before save.
 	garageobservation.SourceValidator = func() func(string) error {
 		validators := garageobservationDescSource.Validators
@@ -1389,19 +1407,19 @@ func init() {
 		}
 	}()
 	// garageobservationDescSymptoms is the schema descriptor for symptoms field.
-	garageobservationDescSymptoms := garageobservationFields[4].Descriptor()
+	garageobservationDescSymptoms := garageobservationFields[5].Descriptor()
 	// garageobservation.DefaultSymptoms holds the default value on creation for the symptoms field.
 	garageobservation.DefaultSymptoms = garageobservationDescSymptoms.Default.(string)
 	// garageobservation.SymptomsValidator is a validator for the "symptoms" field. It is called by the builders before save.
 	garageobservation.SymptomsValidator = garageobservationDescSymptoms.Validators[0].(func(string) error)
 	// garageobservationDescFinding is the schema descriptor for finding field.
-	garageobservationDescFinding := garageobservationFields[5].Descriptor()
+	garageobservationDescFinding := garageobservationFields[6].Descriptor()
 	// garageobservation.DefaultFinding holds the default value on creation for the finding field.
 	garageobservation.DefaultFinding = garageobservationDescFinding.Default.(string)
 	// garageobservation.FindingValidator is a validator for the "finding" field. It is called by the builders before save.
 	garageobservation.FindingValidator = garageobservationDescFinding.Validators[0].(func(string) error)
 	// garageobservationDescPrivateNotes is the schema descriptor for private_notes field.
-	garageobservationDescPrivateNotes := garageobservationFields[6].Descriptor()
+	garageobservationDescPrivateNotes := garageobservationFields[7].Descriptor()
 	// garageobservation.DefaultPrivateNotes holds the default value on creation for the private_notes field.
 	garageobservation.DefaultPrivateNotes = garageobservationDescPrivateNotes.Default.(string)
 	// garageobservation.PrivateNotesValidator is a validator for the "private_notes" field. It is called by the builders before save.

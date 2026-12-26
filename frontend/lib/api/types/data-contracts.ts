@@ -3514,6 +3514,7 @@ export interface VehicleDetail {
   entityId: string;
   estimatedMarketValue?: number | null;
   groupId: string;
+  hasIssueHistory: boolean;
   itemSerial?: string | null;
   kind?: string | null;
   lifecycle: GarageLifecycle;

@@ -18255,6 +18255,9 @@ const docTemplate = `{
                 "groupId": {
                     "type": "string"
                 },
+                "hasIssueHistory": {
+                    "type": "boolean"
+                },
                 "itemSerial": {
                     "type": "string",
                     "x-nullable": true,

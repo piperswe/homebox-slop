@@ -153,6 +153,20 @@ func (_c *GarageIssueCreate) SetNillableRevision(v *int) *GarageIssueCreate {
 	return _c
 }
 
+// SetTimelineSequence sets the "timeline_sequence" field.
+func (_c *GarageIssueCreate) SetTimelineSequence(v int) *GarageIssueCreate {
+	_c.mutation.SetTimelineSequence(v)
+	return _c
+}
+
+// SetNillableTimelineSequence sets the "timeline_sequence" field if the given value is not nil.
+func (_c *GarageIssueCreate) SetNillableTimelineSequence(v *int) *GarageIssueCreate {
+	if v != nil {
+		_c.SetTimelineSequence(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *GarageIssueCreate) SetID(v uuid.UUID) *GarageIssueCreate {
 	_c.mutation.SetID(v)
@@ -236,6 +250,10 @@ func (_c *GarageIssueCreate) defaults() {
 		v := garageissue.DefaultRevision
 		_c.mutation.SetRevision(v)
 	}
+	if _, ok := _c.mutation.TimelineSequence(); !ok {
+		v := garageissue.DefaultTimelineSequence
+		_c.mutation.SetTimelineSequence(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := garageissue.DefaultID()
 		_c.mutation.SetID(v)
@@ -304,6 +322,14 @@ func (_c *GarageIssueCreate) check() error {
 	if v, ok := _c.mutation.Revision(); ok {
 		if err := garageissue.RevisionValidator(v); err != nil {
 			return &ValidationError{Name: "revision", err: fmt.Errorf(`ent: validator failed for field "GarageIssue.revision": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.TimelineSequence(); !ok {
+		return &ValidationError{Name: "timeline_sequence", err: errors.New(`ent: missing required field "GarageIssue.timeline_sequence"`)}
+	}
+	if v, ok := _c.mutation.TimelineSequence(); ok {
+		if err := garageissue.TimelineSequenceValidator(v); err != nil {
+			return &ValidationError{Name: "timeline_sequence", err: fmt.Errorf(`ent: validator failed for field "GarageIssue.timeline_sequence": %w`, err)}
 		}
 	}
 	if len(_c.mutation.EntityIDs()) == 0 {
@@ -379,6 +405,10 @@ func (_c *GarageIssueCreate) createSpec() (*GarageIssue, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Revision(); ok {
 		_spec.SetField(garageissue.FieldRevision, field.TypeInt, value)
 		_node.Revision = value
+	}
+	if value, ok := _c.mutation.TimelineSequence(); ok {
+		_spec.SetField(garageissue.FieldTimelineSequence, field.TypeInt, value)
+		_node.TimelineSequence = value
 	}
 	if nodes := _c.mutation.EntityIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

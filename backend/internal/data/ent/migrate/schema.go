@@ -867,9 +867,9 @@ var (
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "garageinspection_entity_id_id",
+				Name:    "garageinspection_entity_id_date_created_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{GarageInspectionsColumns[8], GarageInspectionsColumns[0]},
+				Columns: []*schema.Column{GarageInspectionsColumns[8], GarageInspectionsColumns[5], GarageInspectionsColumns[1], GarageInspectionsColumns[0]},
 			},
 			{
 				Name:    "garageinspection_checklist_id",
@@ -926,6 +926,7 @@ var (
 		{Name: "state", Type: field.TypeString, Size: 16, Default: "open"},
 		{Name: "first_date", Type: field.TypeString, Size: 10, Default: ""},
 		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "timeline_sequence", Type: field.TypeInt, Default: 1},
 		{Name: "entity_id", Type: field.TypeUUID},
 		{Name: "inspection_id", Type: field.TypeUUID, Nullable: true},
 	}
@@ -937,13 +938,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "garage_issues_entities_entity",
-				Columns:    []*schema.Column{GarageIssuesColumns[10]},
+				Columns:    []*schema.Column{GarageIssuesColumns[11]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "garage_issues_garage_inspections_inspection",
-				Columns:    []*schema.Column{GarageIssuesColumns[11]},
+				Columns:    []*schema.Column{GarageIssuesColumns[12]},
 				RefColumns: []*schema.Column{GarageInspectionsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -952,17 +953,17 @@ var (
 			{
 				Name:    "garageissue_entity_id_id",
 				Unique:  false,
-				Columns: []*schema.Column{GarageIssuesColumns[10], GarageIssuesColumns[0]},
+				Columns: []*schema.Column{GarageIssuesColumns[11], GarageIssuesColumns[0]},
 			},
 			{
 				Name:    "garageissue_entity_id_state",
 				Unique:  false,
-				Columns: []*schema.Column{GarageIssuesColumns[10], GarageIssuesColumns[7]},
+				Columns: []*schema.Column{GarageIssuesColumns[11], GarageIssuesColumns[7]},
 			},
 			{
 				Name:    "garageissue_inspection_id_inspection_check",
 				Unique:  true,
-				Columns: []*schema.Column{GarageIssuesColumns[11], GarageIssuesColumns[3]},
+				Columns: []*schema.Column{GarageIssuesColumns[12], GarageIssuesColumns[3]},
 			},
 		},
 	}
@@ -1071,6 +1072,7 @@ var (
 		{Name: "revision", Type: field.TypeInt},
 		{Name: "state", Type: field.TypeString, Size: 16},
 		{Name: "date", Type: field.TypeString, Size: 10},
+		{Name: "timeline_sequence", Type: field.TypeInt},
 		{Name: "notes", Type: field.TypeString, Size: 4000, Default: ""},
 		{Name: "issue_id", Type: field.TypeUUID},
 	}
@@ -1082,7 +1084,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "garage_issue_transitions_garage_issues_issue",
-				Columns:    []*schema.Column{GarageIssueTransitionsColumns[7]},
+				Columns:    []*schema.Column{GarageIssueTransitionsColumns[8]},
 				RefColumns: []*schema.Column{GarageIssuesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1091,7 +1093,12 @@ var (
 			{
 				Name:    "garageissuetransition_issue_id_revision",
 				Unique:  true,
-				Columns: []*schema.Column{GarageIssueTransitionsColumns[7], GarageIssueTransitionsColumns[3]},
+				Columns: []*schema.Column{GarageIssueTransitionsColumns[8], GarageIssueTransitionsColumns[3]},
+			},
+			{
+				Name:    "garageissuetransition_issue_id_date_timeline_sequence",
+				Unique:  false,
+				Columns: []*schema.Column{GarageIssueTransitionsColumns[8], GarageIssueTransitionsColumns[5], GarageIssueTransitionsColumns[6]},
 			},
 		},
 	}
@@ -1101,6 +1108,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "date", Type: field.TypeString, Size: 10},
+		{Name: "timeline_sequence", Type: field.TypeInt},
 		{Name: "title", Type: field.TypeString, Size: 255},
 		{Name: "notes", Type: field.TypeString, Size: 4000, Default: ""},
 		{Name: "issue_id", Type: field.TypeUUID},
@@ -1114,13 +1122,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "garage_issue_visits_garage_issues_issue",
-				Columns:    []*schema.Column{GarageIssueVisitsColumns[6]},
+				Columns:    []*schema.Column{GarageIssueVisitsColumns[7]},
 				RefColumns: []*schema.Column{GarageIssuesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "garage_issue_visits_service_visits_visit",
-				Columns:    []*schema.Column{GarageIssueVisitsColumns[7]},
+				Columns:    []*schema.Column{GarageIssueVisitsColumns[8]},
 				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1129,12 +1137,17 @@ var (
 			{
 				Name:    "garageissuevisit_issue_id_visit_id",
 				Unique:  true,
-				Columns: []*schema.Column{GarageIssueVisitsColumns[6], GarageIssueVisitsColumns[7]},
+				Columns: []*schema.Column{GarageIssueVisitsColumns[7], GarageIssueVisitsColumns[8]},
 			},
 			{
 				Name:    "garageissuevisit_visit_id",
 				Unique:  false,
-				Columns: []*schema.Column{GarageIssueVisitsColumns[7]},
+				Columns: []*schema.Column{GarageIssueVisitsColumns[8]},
+			},
+			{
+				Name:    "garageissuevisit_issue_id_date_timeline_sequence",
+				Unique:  false,
+				Columns: []*schema.Column{GarageIssueVisitsColumns[7], GarageIssueVisitsColumns[3], GarageIssueVisitsColumns[4]},
 			},
 		},
 	}
@@ -1144,6 +1157,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "date", Type: field.TypeString, Size: 10},
+		{Name: "timeline_sequence", Type: field.TypeInt},
 		{Name: "source", Type: field.TypeString, Size: 100},
 		{Name: "symptoms", Type: field.TypeString, Size: 4000, Default: ""},
 		{Name: "finding", Type: field.TypeString, Size: 4000, Default: ""},
@@ -1160,27 +1174,27 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "garage_observations_garage_issues_issue",
-				Columns:    []*schema.Column{GarageObservationsColumns[9]},
+				Columns:    []*schema.Column{GarageObservationsColumns[10]},
 				RefColumns: []*schema.Column{GarageIssuesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "garage_observations_usage_readings_reading",
-				Columns:    []*schema.Column{GarageObservationsColumns[10]},
+				Columns:    []*schema.Column{GarageObservationsColumns[11]},
 				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "garageobservation_issue_id_date_id",
+				Name:    "garageobservation_issue_id_date_timeline_sequence",
 				Unique:  false,
-				Columns: []*schema.Column{GarageObservationsColumns[9], GarageObservationsColumns[3], GarageObservationsColumns[0]},
+				Columns: []*schema.Column{GarageObservationsColumns[10], GarageObservationsColumns[3], GarageObservationsColumns[4]},
 			},
 			{
 				Name:    "garageobservation_reading_id",
 				Unique:  false,
-				Columns: []*schema.Column{GarageObservationsColumns[10]},
+				Columns: []*schema.Column{GarageObservationsColumns[11]},
 			},
 		},
 	}

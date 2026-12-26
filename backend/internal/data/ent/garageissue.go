@@ -42,6 +42,8 @@ type GarageIssue struct {
 	FirstDate string `json:"first_date,omitempty"`
 	// Revision holds the value of the "revision" field.
 	Revision int `json:"revision,omitempty"`
+	// TimelineSequence holds the value of the "timeline_sequence" field.
+	TimelineSequence int `json:"timeline_sequence,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the GarageIssueQuery when eager-loading is set.
 	Edges        GarageIssueEdges `json:"edges"`
@@ -88,7 +90,7 @@ func (*GarageIssue) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case garageissue.FieldInspectionID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case garageissue.FieldInspectionCheck, garageissue.FieldRevision:
+		case garageissue.FieldInspectionCheck, garageissue.FieldRevision, garageissue.FieldTimelineSequence:
 			values[i] = new(sql.NullInt64)
 		case garageissue.FieldTitle, garageissue.FieldSymptoms, garageissue.FieldSeverity, garageissue.FieldState, garageissue.FieldFirstDate:
 			values[i] = new(sql.NullString)
@@ -185,6 +187,12 @@ func (_m *GarageIssue) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Revision = int(value.Int64)
 			}
+		case garageissue.FieldTimelineSequence:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field timeline_sequence", values[i])
+			} else if value.Valid {
+				_m.TimelineSequence = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -267,6 +275,9 @@ func (_m *GarageIssue) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("revision=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Revision))
+	builder.WriteString(", ")
+	builder.WriteString("timeline_sequence=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TimelineSequence))
 	builder.WriteByte(')')
 	return builder.String()
 }

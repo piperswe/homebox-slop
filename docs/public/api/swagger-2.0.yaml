@@ -6429,6 +6429,8 @@ definitions:
         x-omitempty: true
       groupId:
         type: string
+      hasIssueHistory:
+        type: boolean
       itemSerial:
         type: string
         x-nullable: true

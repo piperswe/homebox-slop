@@ -20,6 +20,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
 )
@@ -36,6 +37,7 @@ func TestGarageIssuesLifecycleAndArchive(t *testing.T) {
 			followup, visits := verifyRepeatedRepair(t, f, sc, item.ID, issue)
 			project := verifyRestorationPlan(t, f, sc, item.ID, issue, visits[0])
 			verifyIssueArchive(t, f, sc, item, issue, inspection, followup, project)
+			verifyRetiredIssueHistory(t, f, sc, item.ID, issue, inspection, project)
 			require.ErrorIs(t, f.repos.Entities.DeleteByGroup(sc, sc.GID, item.ID), repo.ErrGarageDelete)
 			preview, err := f.repos.Entities.DeletionPreview(sc, sc.GID, item.ID)
 			require.NoError(t, err)
@@ -139,7 +141,7 @@ func verifyRepeatedRepair(t *testing.T, f garageFixture, sc Context, item, issue
 	_, err = g.TransitionIssue(sc, item, issue, resolve, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrServiceRevision)
 	resolve.RequestKey, resolve.ExpectedRevision, resolve.Notes = "reopened", 2, "Vibration returned"
-	_, err = g.TransitionIssue(sc, item, issue, resolve, usageTestNow.Add(24*time.Hour))
+	_, err = g.TransitionIssue(sc, item, issue, resolve, usageTestNow)
 	require.NoError(t, err)
 	history, err := g.IssueHistory(sc, item, issue, nil, uuid.Nil, 2)
 	require.NoError(t, err)
@@ -151,6 +153,7 @@ func verifyRepeatedRepair(t *testing.T, f garageFixture, sc Context, item, issue
 	require.NoError(t, err)
 	require.Len(t, history.Timeline, 2)
 	require.Len(t, next.Timeline, 5)
+	verifyPagedIssueTimeline(t, g, sc, item, issue)
 	report, err := g.CustomerIssueHistory(sc, item, issue, nil, 20)
 	require.NoError(t, err)
 	jsonReport, err := json.Marshal(report)
@@ -163,6 +166,84 @@ func verifyRepeatedRepair(t *testing.T, f garageFixture, sc Context, item, issue
 	require.Len(t, service.Visits, 2)
 	require.EqualValues(t, 29500, *service.Visits[0].TotalMinor+*service.Visits[1].TotalMinor)
 	return followup.ID, visits
+}
+
+func verifyPagedIssueTimeline(t *testing.T, g *GarageService, sc Context, item, issue uuid.UUID) {
+	t.Helper()
+	want := []repo.CustomerIssueEvent{
+		{Date: issueDay, Kind: "state", State: garage.IssueReopened},
+		{Date: issueDay, Kind: "state", State: garage.IssueResolved},
+		{Date: issueDay, Kind: "visit"},
+		{Date: issueDay, Kind: "observation"},
+		{Date: issueDay, Kind: "state", State: garage.IssueOpen},
+		{Date: "2026-12-23", Kind: "visit"},
+		{Date: "2026-12-23", Kind: "observation"},
+	}
+	var cursor *repo.IssueTimelineCursor
+	for i, expected := range want {
+		private, err := g.IssueHistory(sc, item, issue, cursor, uuid.Nil, 1)
+		require.NoError(t, err)
+		require.Len(t, private.Timeline, 1)
+		event := private.Timeline[0]
+		require.Equal(t, expected, repo.CustomerIssueEvent{Date: event.Date, Kind: event.Kind, State: event.State})
+		customer, err := g.CustomerIssueHistory(sc, item, issue, cursor, 1)
+		require.NoError(t, err)
+		require.Equal(t, []repo.CustomerIssueEvent{expected}, customer.Events)
+		require.Equal(t, private.NextTimeline, customer.Next)
+		cursor = private.NextTimeline
+		if i < len(want)-1 {
+			require.NotNil(t, cursor)
+		}
+	}
+	require.Nil(t, cursor)
+}
+
+func verifyRetiredIssueHistory(t *testing.T, f garageFixture, sc Context, item, issue, inspection, project uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	for _, lifecycle := range []garage.Lifecycle{garage.Archived, garage.Former} {
+		t.Run(string(lifecycle), func(t *testing.T) {
+			change := f.client.Entity.UpdateOneID(item).SetArchived(lifecycle == garage.Archived)
+			if lifecycle == garage.Former {
+				change.SetSoldDate(usageTestNow)
+			}
+			require.NoError(t, change.Exec(sc))
+			detail, err := g.Vehicle(sc, item, false, false)
+			require.NoError(t, err)
+			require.Equal(t, lifecycle, detail.Lifecycle)
+			require.False(t, detail.CanEnable)
+			require.Nil(t, detail.Profile)
+			require.True(t, detail.HasIssueHistory)
+			issues, err := g.Issues(sc, item, uuid.Nil, 10, false)
+			require.NoError(t, err)
+			require.Len(t, issues.Issues, 2)
+			verifyPagedIssueTimeline(t, g, sc, item, issue)
+			inspections, err := g.IssueInspections(sc, item, uuid.Nil, uuid.Nil, 10)
+			require.NoError(t, err)
+			require.Len(t, inspections.Inspections, 1)
+			require.Equal(t, inspection, inspections.Inspections[0].ID)
+			projects, err := g.RestorationProjects(sc, item, uuid.Nil, 10)
+			require.NoError(t, err)
+			require.Len(t, projects.Projects, 1)
+			require.Equal(t, project, projects.Projects[0].ID)
+			_, err = g.RestorationProject(sc, item, project)
+			require.NoError(t, err)
+
+			key := repo.IssueRequest{RequestKey: "retired-" + string(lifecycle)}
+			_, err = g.SaveIssue(sc, item, issue, repo.IssueEdit{IssueRequest: key}, usageTestNow)
+			require.ErrorIs(t, err, repo.ErrVehicleIneligible)
+			_, err = g.TransitionIssue(sc, item, issue, repo.IssueTransitionInput{IssueRequest: key}, usageTestNow)
+			require.ErrorIs(t, err, repo.ErrVehicleIneligible)
+			_, err = g.RecordIssueObservation(sc, item, issue, repo.IssueObservationInput{IssueRequest: key}, usageTestNow)
+			require.ErrorIs(t, err, repo.ErrVehicleIneligible)
+			_, err = g.SaveIssueFollowup(sc, item, issue, uuid.Nil, repo.IssueFollowupInput{IssueRequest: key}, usageTestNow)
+			require.ErrorIs(t, err, repo.ErrVehicleIneligible)
+			_, err = g.RecordIssueInspection(sc, item, repo.IssueInspectionInput{IssueRequest: key}, usageTestNow)
+			require.ErrorIs(t, err, repo.ErrVehicleIneligible)
+			_, err = g.SaveRestorationProject(sc, item, project, repo.RestorationProjectInput{IssueRequest: key}, usageTestNow)
+			require.ErrorIs(t, err, repo.ErrVehicleIneligible)
+		})
+	}
 }
 
 func verifyRestorationPlan(t *testing.T, f garageFixture, sc Context, item, issue, visit uuid.UUID) uuid.UUID {
@@ -243,6 +324,41 @@ func verifyIssueArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	invalid := restoreTo(corrupt)
 	require.Equal(t, "failed", invalid.Status, invalid.Error)
 	require.Contains(t, invalid.Error, "failed check")
+	for _, record := range []struct {
+		table, field string
+		value        any
+		message      string
+	}{
+		{"garage_issue_followups", "due_date", "", "follow-up due date"},
+		{"garage_issue_followups", "closed_date", "2026-02-31", "follow-up closure date"},
+		{"garage_issue_transitions", "date", "invalid", "issue transition date"},
+		{"garage_observations", "codes", `[""]`, "issue observation codes"},
+		{"garage_issues", "first_date", "2026-13-01", "first occurrence date"},
+		{"garage_issue_visits", "date", "", "repair visit date"},
+		{"garage_restoration_tasks", "location_id", nil, "restoration task references"},
+	} {
+		tampered := rewriteGarageArchive(t, data, func(name string, payload []byte) []byte {
+			if name != record.table+".json" {
+				return payload
+			}
+			var rows []map[string]any
+			require.NoError(t, json.Unmarshal(payload, &rows))
+			require.NotEmpty(t, rows)
+			for _, row := range rows {
+				if record.field == "location_id" {
+					row[record.field] = row["part_id"]
+				} else {
+					row[record.field] = record.value
+				}
+			}
+			result, err := json.Marshal(rows)
+			require.NoError(t, err)
+			return result
+		})
+		invalid := restoreTo(tampered)
+		require.Equal(t, "failed", invalid.Status, invalid.Error)
+		require.Contains(t, invalid.Error, record.message)
+	}
 	ready, err := f.svc.Exports.IsGroupReadyForImport(sc, dest.ID)
 	require.NoError(t, err)
 	require.True(t, ready)
@@ -264,6 +380,7 @@ func verifyIssueArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 			detail, err := g.IssueHistory(foreign, restored.ID, row.ID, nil, uuid.Nil, 10)
 			require.NoError(t, err)
 			require.Len(t, detail.Timeline, 7)
+			verifyPagedIssueTimeline(t, g, foreign, restored.ID, row.ID)
 			require.NotNil(t, detail.InspectionID)
 			require.NotEqual(t, inspection, *detail.InspectionID)
 			require.NotEqual(t, followup, detail.Followups[0].ID)
@@ -286,6 +403,46 @@ func verifyIssueArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	contents, err := bucket.ReadAll(sc, f.repos.Attachments.GetFullPath(attachment.Path))
 	require.NoError(t, err)
 	require.Equal(t, "original trim evidence", string(contents))
+}
+
+func TestGarageIssueInspectionsUseRecordedDates(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := usageFixture(t, f)
+			g := f.svc.Garage
+			checklist, err := g.SaveIssueChecklist(sc, item.ID, uuid.Nil, repo.IssueChecklistInput{
+				IssueRequest: repo.IssueRequest{RequestKey: "list-order"}, Name: "Walkaround",
+				Checks: []garage.InspectionCheck{{Name: "Panels"}},
+			}, usageTestNow)
+			require.NoError(t, err)
+			report := func(key, date string, now time.Time) uuid.UUID {
+				t.Helper()
+				result, err := g.RecordIssueInspection(sc, item.ID, repo.IssueInspectionInput{
+					IssueRequest: repo.IssueRequest{RequestKey: key}, ChecklistID: checklist.ID, ChecklistRevision: 1,
+					Date: date, Answers: []garage.InspectionAnswer{{Outcome: "pass"}},
+				}, now)
+				require.NoError(t, err)
+				return result.ID
+			}
+			first := report("first", issueDay, usageTestNow)
+			older := report("backdated", "2026-12-24", usageTestNow.Add(time.Minute))
+			second := report("second-same-date", issueDay, usageTestNow.Add(2*time.Minute))
+			var cursor uuid.UUID
+			for i, id := range []uuid.UUID{second, first, older} {
+				page, err := g.IssueInspections(sc, item.ID, uuid.Nil, cursor, 1)
+				require.NoError(t, err)
+				require.Len(t, page.Inspections, 1)
+				require.Equal(t, id, page.Inspections[0].ID)
+				if i < 2 {
+					require.NotNil(t, page.NextReport)
+					cursor = *page.NextReport
+				} else {
+					require.Nil(t, page.NextReport)
+				}
+			}
+		})
+	}
 }
 
 func TestGarageIssuesConcurrentTransition(t *testing.T) {
@@ -337,7 +494,35 @@ func TestGarageIssueFollowupSharedDelivery(t *testing.T) {
 			first, err := g.SaveIssueFollowup(sc, item.ID, issue, uuid.Nil, input, usageTestNow)
 			require.NoError(t, err)
 			store := f.repos.Garage.ReminderStore(false)
+			readGeneration := func() int64 {
+				t.Helper()
+				run, err := store.RunState(sc, sc.GID)
+				require.NoError(t, err)
+				require.NotNil(t, run)
+				return run.DesiredGeneration
+			}
+			generation := readGeneration()
+			require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(true)}))
 			items, _, err := store.Page(sc, sc.GID, uuid.Nil, usageTestNow)
+			require.NoError(t, err)
+			require.Empty(t, items)
+			require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false)}))
+			require.Greater(t, readGeneration(), generation)
+
+			update, err := item.AsUpdate()
+			require.NoError(t, err)
+			update.SoldDate = types.DateFromDBTime(usageTestNow)
+			_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
+			require.NoError(t, err)
+			generation = readGeneration()
+			items, _, err = store.Page(sc, sc.GID, uuid.Nil, usageTestNow)
+			require.NoError(t, err)
+			require.Empty(t, items)
+			update.SoldDate = types.Date{}
+			_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
+			require.NoError(t, err)
+			require.Greater(t, readGeneration(), generation)
+			items, _, err = store.Page(sc, sc.GID, uuid.Nil, usageTestNow)
 			require.NoError(t, err)
 			require.Len(t, items, 1, "an issue-only item must enter the shared evaluation")
 			require.Equal(t, item.ID, items[0].ID)
