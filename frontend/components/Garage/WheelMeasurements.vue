@@ -108,6 +108,7 @@
       basis: row?.basis ?? "cold",
       location: row?.location ?? "",
       position: row?.position ?? (props.selected || props.positions[0] || ""),
+      positionOnly: !!row?.position && !row.tireId,
       tireId: row?.tireId,
       lineId: row?.lineId,
       reason: "",
@@ -179,6 +180,10 @@
               {{ t(`garage_wheels.position.${position}`) }}
             </option>
           </select>
+        </label>
+        <label v-if="positions.length" class="flex min-h-11 items-center gap-2 text-sm">
+          <input v-model="draft.positionOnly" type="checkbox" @change="draft.tireId = undefined" />
+          {{ t("garage_wheels.position_only") }}
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_wheels.observed_value") }}

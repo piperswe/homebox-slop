@@ -2690,6 +2690,7 @@ export interface TireSetsPage {
   canWrite: boolean;
   groupId: string;
   layout: string;
+  mountedSets: TireSetView[];
   nextCursor?: string | null;
   positions: WheelPositionView[];
   tireSets: TireSetView[];
@@ -3011,6 +3012,7 @@ export interface WheelMeasurementInput {
   lineId?: string | null;
   location: string;
   position: string;
+  positionOnly: boolean;
   reason: string;
   requestKey: string;
   tireId?: string | null;

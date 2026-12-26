@@ -33,17 +33,18 @@ type TireSetView struct {
 }
 
 type TireSetsPage struct {
-	GroupID    uuid.UUID           `json:"groupId"`
-	Today      string              `json:"today"`
-	CanWrite   bool                `json:"canWrite"`
-	Layout     string              `json:"layout"`
-	Positions  []WheelPositionView `json:"positions"`
-	TireSets   []TireSetView       `json:"tireSets"`
-	NextCursor *uuid.UUID          `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
+	GroupID     uuid.UUID           `json:"groupId"`
+	Today       string              `json:"today"`
+	CanWrite    bool                `json:"canWrite"`
+	Layout      string              `json:"layout"`
+	Positions   []WheelPositionView `json:"positions"`
+	TireSets    []TireSetView       `json:"tireSets"`
+	MountedSets []TireSetView       `json:"mountedSets"`
+	NextCursor  *uuid.UUID          `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.UUID, limit int, now time.Time, emergencyStop bool) (TireSetsPage, error) {
-	page := TireSetsPage{GroupID: gid, Positions: []WheelPositionView{}, TireSets: []TireSetView{}}
+	page := TireSetsPage{GroupID: gid, Positions: []WheelPositionView{}, TireSets: []TireSetView{}, MountedSets: []TireSetView{}}
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
 		return page, err
@@ -71,8 +72,12 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 	if err != nil {
 		return page, err
 	}
-	page.Layout = timeline.specs[item].Layout
-	positions := timeline.specs[item].Positions
+	hostSpec := timeline.specs[item]
+	page.Layout = hostSpec.Layout
+	positions := hostSpec.Positions
+	if hostSpec.Kind == garage.WheelKind || hostSpec.Kind == garage.TireKind {
+		positions = []string{garage.WheelNestedSlot}
+	}
 	if profile := host.Edges.VehicleProfile; profile != nil {
 		page.Layout = profile.WheelLayout
 		positions = garage.FindWheelLayout(page.Layout).Positions
@@ -80,15 +85,18 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 	at := garage.UsagePoint{Date: page.Today, Order: 1_000_000}
 	visible := make(map[string][]installationState)
 	covered := make(map[string]uuid.UUID)
+	var mountedSetIDs []uuid.UUID
 	for id, spec := range timeline.specs {
 		mounted := timeline.mountAt(id, at, true)
 		if spec.Kind == garage.WheelSetKind && mounted.HostID == item {
+			mountedSetIDs = append(mountedSetIDs, id)
 			for _, position := range spec.Positions {
 				covered[position] = id
 			}
 			continue
 		}
-		if position, found := timeline.positionOf(id, item, at, true); found && position != "" {
+		if position, found := timeline.positionOf(id, item, at, true); found && slices.Contains(positions, position) &&
+			(position != garage.WheelNestedSlot || mounted.HostID == item) {
 			visible[position] = append(visible[position], mounted)
 		}
 	}
@@ -97,7 +105,13 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 		return page, err
 	}
 	page.NextCursor = more
-	names, err := wheelMountNames(ctx, db, gid, timeline, visible, rows, at)
+	mountedRows, err := wheelViewQuery(db, gid).Where(garagewheelitem.ItemIDIn(mountedSetIDs...)).
+		Order(ent.Asc(garagewheelitem.FieldID)).All(ctx)
+	if err != nil {
+		return page, err
+	}
+	allRows := append(slices.Clone(mountedRows), rows...)
+	names, err := wheelMountNames(ctx, db, gid, timeline, visible, allRows, at)
 	if err != nil {
 		return page, err
 	}
@@ -117,11 +131,14 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 		})
 		page.Positions = append(page.Positions, entry)
 	}
-	page.TireSets, err = buildTireSetViews(ctx, db, timeline, names, rows, at)
+	page.MountedSets, page.TireSets, err = buildTireSetPages(ctx, db, timeline, names, mountedRows, rows, at)
 	return page, err
 }
 
 func wheelSetsForPage(ctx context.Context, db *ent.Client, gid, item uuid.UUID, layout string, cursor uuid.UUID, limit int, timeline wheelTimeline) ([]*ent.GarageWheelItem, *uuid.UUID, error) {
+	if layout == "" || layout == "none" {
+		return nil, nil, nil
+	}
 	var previous []uuid.UUID
 	for id, spec := range timeline.specs {
 		if spec.Kind == garage.WheelSetKind && slices.ContainsFunc(timeline.byPart[id], func(state installationState) bool { return state.HostID == item }) {
@@ -139,6 +156,35 @@ func wheelSetsForPage(ctx context.Context, db *ent.Client, gid, item uuid.UUID, 
 		return rows, nil, err
 	}
 	return rows[:limit], &rows[limit-1].ID, nil
+}
+
+func buildTireSetPages(ctx context.Context, db *ent.Client, timeline wheelTimeline, names map[uuid.UUID]string, mounted, candidates []*ent.GarageWheelItem, at garage.UsagePoint) ([]TireSetView, []TireSetView, error) {
+	mountedViews, err := buildTireSetViews(ctx, db, timeline, names, mounted, at)
+	if err != nil {
+		return nil, nil, err
+	}
+	byID := make(map[uuid.UUID]TireSetView, len(mountedViews))
+	for _, view := range mountedViews {
+		byID[view.ItemID] = view
+	}
+	var remaining []*ent.GarageWheelItem
+	for _, row := range candidates {
+		if _, exists := byID[row.ItemID]; !exists {
+			remaining = append(remaining, row)
+		}
+	}
+	newViews, err := buildTireSetViews(ctx, db, timeline, names, remaining, at)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, view := range newViews {
+		byID[view.ItemID] = view
+	}
+	views := make([]TireSetView, 0, len(candidates))
+	for _, row := range candidates {
+		views = append(views, byID[row.ItemID])
+	}
+	return mountedViews, views, nil
 }
 
 func wheelMountNames(ctx context.Context, db *ent.Client, gid uuid.UUID, timeline wheelTimeline, positions map[string][]installationState, sets []*ent.GarageWheelItem, at garage.UsagePoint) (map[uuid.UUID]string, error) {

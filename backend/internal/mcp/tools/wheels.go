@@ -142,7 +142,8 @@ func wheelMeasurementSchema() map[string]any {
 		"value": propStr("Exact observed decimal"), "unit": propEnum("Observed unit", "kPa", "kpa", "psi", "bar", "mm", "in", "in_32"),
 		"basis": propEnum("Pressure basis", "", "cold", "hot", "unknown"), wheelLocation: propStr("Tread measurement location"),
 		"position": propStr("Wheel position at measurement"), "tireId": propSafeID("Physical tire UUID when known"),
-		"lineId": propSafeID("Related measurement or inspection service line"), "reason": propStr("Correction reason"),
+		"positionOnly": propBool("Record the position without claiming the physical tire identity"),
+		"lineId":       propSafeID("Related measurement or inspection service line"), "reason": propStr("Correction reason"),
 	}, serviceRequestKey, serviceExpectedRevision, "at", "kind", "value", "unit")
 }
 

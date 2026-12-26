@@ -4831,6 +4831,10 @@ definitions:
         type: string
       layout:
         type: string
+      mountedSets:
+        items:
+          $ref: '#/definitions/repo.TireSetView'
+        type: array
       nextCursor:
         type: string
         x-nullable: true
@@ -5516,6 +5520,8 @@ definitions:
         type: string
       position:
         type: string
+      positionOnly:
+        type: boolean
       reason:
         type: string
       requestKey:

@@ -9576,6 +9576,10 @@ components:
           type: string
         layout:
           type: string
+        mountedSets:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.TireSetView"
         nextCursor:
           type: string
           x-omitempty: true
@@ -10261,6 +10265,8 @@ components:
           type: string
         position:
           type: string
+        positionOnly:
+          type: boolean
         reason:
           type: string
         requestKey:

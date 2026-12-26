@@ -20,10 +20,11 @@ import (
 type WheelMeasurementInput struct {
 	ServiceCommand
 	garage.WheelObservation
-	Position string     `json:"position"`
-	TireID   *uuid.UUID `json:"tireId,omitempty" extensions:"x-nullable,x-omitempty"`
-	LineID   *uuid.UUID `json:"lineId,omitempty" extensions:"x-nullable,x-omitempty"`
-	Reason   string     `json:"reason"`
+	Position     string     `json:"position"`
+	PositionOnly bool       `json:"positionOnly"`
+	TireID       *uuid.UUID `json:"tireId,omitempty" extensions:"x-nullable,x-omitempty"`
+	LineID       *uuid.UUID `json:"lineId,omitempty" extensions:"x-nullable,x-omitempty"`
+	Reason       string     `json:"reason"`
 }
 
 type WheelMeasurementView struct {
@@ -128,6 +129,9 @@ func (r *GarageRepository) SaveWheelMeasurement(ctx context.Context, tx *ent.Tx,
 	if err := checkVisitDate(host, in.At.Date, today); err != nil {
 		return uuid.Nil, err
 	}
+	if id == uuid.Nil && in.At.Date == today && garage.ItemLifecycle(host.Archived, host.SoldDate) != garage.Active {
+		return uuid.Nil, fmt.Errorf("%w: live observations are paused on this item", garage.ErrInstallationConflict)
+	}
 	states, err := readInstallationTimeline(ctx, db, gid)
 	if err != nil {
 		return uuid.Nil, err
@@ -161,6 +165,13 @@ func wheelMeasurementTarget(ctx context.Context, tx *ent.Tx, item uuid.UUID, in 
 	}
 	if !slices.Contains(positions, in.Position) {
 		return nil, nil, fmt.Errorf("%w: select a wheel position in the configured layout", garage.ErrInstallationInput)
+	}
+	if in.PositionOnly {
+		if in.TireID != nil {
+			return nil, nil, fmt.Errorf("%w: a position-only measurement has no physical tire target", garage.ErrInstallationInput)
+		}
+		role, err = ensureWheelRole(ctx, tx, item, garage.TireKind, in.Position)
+		return role, nil, err
 	}
 	for part, partSpec := range timeline.specs {
 		if partSpec.Kind != garage.TireKind {

@@ -45,8 +45,17 @@
   const tableId = useId();
   const availableLayouts = computed(() => props.layouts ?? loadedLayouts.value);
   const unit = computed(() => (props.distanceUnit === "mi" ? "mi" : "km"));
+  const displayedSets = computed(() => {
+    const mounted = page.value?.mountedSets ?? [];
+    const mountedIDs = new Set(mounted.map(set => set.itemId));
+    return [...mounted, ...(page.value?.tireSets.filter(set => !mountedIDs.has(set.itemId)) ?? [])];
+  });
+  const measurementPositions = computed(
+    () => page.value?.positions.map(row => row.position).filter(position => position !== "mounted") ?? []
+  );
   const isVisible = computed(
-    () => !!props.vehicleKind || !!physical.value || (!!props.canRegister && !!page.value?.canWrite)
+    () =>
+      !!props.vehicleKind || !!physical.value || (!!props.canRegister && !!page.value?.canWrite && !page.value.layout)
   );
   let controller: AbortController | undefined;
 
@@ -131,7 +140,7 @@
 
   function changeover(set: TireSetView) {
     const occupied =
-      page.value?.tireSets.filter(
+      page.value?.mountedSets.filter(
         other =>
           other.mount?.hostId === props.itemId &&
           other.itemId !== set.itemId &&
@@ -156,7 +165,7 @@
   const rotation = computed(() => {
     if (props.vehicleKind !== "automobile" || page.value?.layout !== "four" || page.value.positions.length !== 4)
       return;
-    const sets = page.value.tireSets.filter(set => set.mount?.hostId === props.itemId);
+    const sets = page.value.mountedSets;
     if (sets.some(set => set.rearSize && set.rearSize.toLowerCase() !== set.size.toLowerCase())) return;
     const mounts = page.value.positions.map(row => ({
       position: row.position,
@@ -256,6 +265,37 @@
           {{ t("garage_wheels.fields.manufactureCode") }} ·
           {{ [physical.manufactureCode, physical.manufacturedOn].filter(Boolean).join(" · ") }}
         </p>
+        <dl
+          v-if="
+            physical.loadRating ||
+            physical.speedRating ||
+            physical.breakInDistance ||
+            physical.warrantyDistance ||
+            physical.warrantyMonths ||
+            physical.warrantyNotes
+          "
+          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1"
+        >
+          <template
+            v-for="field in [
+              'loadRating',
+              'speedRating',
+              'breakInDistance',
+              'warrantyDistance',
+              'warrantyMonths',
+              'warrantyNotes',
+            ] as const"
+            :key="field"
+          >
+            <dt v-if="physical[field]" class="font-medium">{{ t(`garage_wheels.fields.${field}`) }}</dt>
+            <dd v-if="physical[field]" class="break-words">
+              {{ physical[field] }} <span v-if="field === 'breakInDistance'">{{ physical.breakInUnit }}</span><span
+                v-if="field === 'warrantyDistance'"
+                >{{ physical.warrantyUnit }}</span
+              >
+            </dd>
+          </template>
+        </dl>
         <NuxtLink v-if="physical.storage" class="block underline" :to="`/location/${physical.storage.id}`">{{
           physical.storage.name
         }}</NuxtLink>
@@ -335,9 +375,9 @@
       </div>
       <section v-if="vehicleKind && page.layout !== 'none'" class="space-y-2">
         <h3 class="font-semibold">{{ t("garage_wheels.sets") }}</h3>
-        <p v-if="!page.tireSets.length" class="text-sm text-muted-foreground">{{ t("garage_wheels.no_sets") }}</p>
+        <p v-if="!displayedSets.length" class="text-sm text-muted-foreground">{{ t("garage_wheels.no_sets") }}</p>
         <ul class="grid gap-2 sm:grid-cols-2">
-          <li v-for="set in page.tireSets" :key="set.itemId" class="space-y-1 rounded border p-3 text-sm">
+          <li v-for="set in displayedSets" :key="set.itemId" class="space-y-1 rounded border p-3 text-sm">
             <NuxtLink :to="`/item/${set.itemId}`" class="font-medium underline">{{ set.name }}</NuxtLink>
             <p v-if="set.size || set.rearSize">{{ [set.size, set.rearSize].filter(Boolean).join(" / ") }}</p>
             <p v-if="set.mount">{{ t("garage_wheels.mounted_on", { name: set.mount.hostName }) }}</p>
@@ -379,7 +419,7 @@
         v-if="page.positions.length || (physical && ['wheel', 'tire'].includes(physical.kind))"
         :item-id="itemId"
         :today="page.today"
-        :positions="page.positions.map(row => row.position)"
+        :positions="measurementPositions"
         :selected="selected"
         :can-write="page.canWrite"
       />

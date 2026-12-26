@@ -58,8 +58,10 @@ func (t wheelTimeline) positionOf(part, host uuid.UUID, at garage.UsagePoint, op
 		}
 		mount := t.mountAt(part, at, opening)
 		part = mount.HostID
-		if role := t.role(mount); role != nil && isWheelCornerRole(role) {
-			position = role.Position
+		if role := t.role(mount); role != nil {
+			if isWheelCornerRole(role) || (position == "" && role.Position == garage.WheelNestedSlot) {
+				position = role.Position
+			}
 		}
 	}
 	return "", false

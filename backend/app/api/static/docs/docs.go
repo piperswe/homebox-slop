@@ -14108,6 +14108,12 @@ const docTemplate = `{
                 "layout": {
                     "type": "string"
                 },
+                "mountedSets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.TireSetView"
+                    }
+                },
                 "nextCursor": {
                     "type": "string",
                     "x-nullable": true,
@@ -15128,6 +15134,9 @@ const docTemplate = `{
                 },
                 "position": {
                     "type": "string"
+                },
+                "positionOnly": {
+                    "type": "boolean"
                 },
                 "reason": {
                     "type": "string"

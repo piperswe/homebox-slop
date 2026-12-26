@@ -2641,6 +2641,7 @@
         "off_vehicle": "Off vehicle",
         "tire_record": "Open tire record",
         "position_label": "Position",
+        "position_only": "Physical tire identity unconfirmed",
         "diagram": "Wheel position diagram",
         "positions": "Current wheel positions",
         "fitted": "Fitted items",
@@ -2717,7 +2718,9 @@
         },
         "warnings": {
             "fitment_unverified": "Review the current fitment and manufacturer requirements before moving or fitting these parts.",
-            "custom_rotation": "This records a custom rotation. Confirm the chosen positions suit the actual assemblies."
+            "custom_rotation": "This records a custom rotation. Confirm the chosen positions suit the actual assemblies.",
+            "recorded_fit_conditions": "Compatibility evidence lists conditions for this position.",
+            "recorded_incompatibility": "Compatibility evidence reports an incompatibility at this position."
         }
     },
     "garage_parts": {

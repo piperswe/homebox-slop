@@ -14735,6 +14735,12 @@
                     "layout": {
                         "type": "string"
                     },
+                    "mountedSets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.TireSetView"
+                        }
+                    },
                     "nextCursor": {
                         "type": "string",
                         "x-omitempty": true,
@@ -15755,6 +15761,9 @@
                     },
                     "position": {
                         "type": "string"
+                    },
+                    "positionOnly": {
+                        "type": "boolean"
                     },
                     "reason": {
                         "type": "string"

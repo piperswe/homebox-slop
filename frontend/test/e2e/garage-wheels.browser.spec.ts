@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { TireSetsPage } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
 test("changes a seasonal set and records pressure from the keyboard on a narrow screen", async ({ page, request }) => {
@@ -23,30 +24,55 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     return (await item.json()).id as string;
   }
 
+  async function register(id: string, kind: string, specification: Record<string, unknown> = {}) {
+    const response = await request.put(`/api/v1/entities/${id}/wheel-item`, {
+      headers,
+      data: { kind, requestKey: crypto.randomUUID(), ...specification },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+
+  async function mount(day: string, assignments: [string, string, string][]) {
+    const response = await request.post("/api/v1/garage/wheel-fitments", {
+      headers,
+      data: {
+        requestKey: crypto.randomUUID(),
+        confirmWarnings: true,
+        changes: assignments.map(([partId, hostId, position]) => ({
+          kind: "fit",
+          partId,
+          hostId,
+          position,
+          at: { date: day, order: 1 },
+        })),
+      },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+
   const car = await create("Wheel browser car");
   const winter = await create("Browser winter set");
   const summer = await create("Browser summer set");
+  const rear = await create("Browser rear pair");
   const profile = await request.put(`/api/v1/entities/${car}/vehicle`, {
     headers,
     data: { kind: "automobile", requestKey: crypto.randomUUID() },
   });
   expect(profile.ok(), await profile.text()).toBeTruthy();
   for (const set of [winter, summer]) {
-    const wheel = await request.put(`/api/v1/entities/${set}/wheel-item`, {
-      headers,
-      data: { kind: "tire_set", layout: "four", requestKey: crypto.randomUUID() },
-    });
-    expect(wheel.ok(), await wheel.text()).toBeTruthy();
+    await register(set, "tire_set", { layout: "four", positions: ["front_left", "front_right"] });
   }
-  const fit = await request.post("/api/v1/garage/wheel-fitments", {
-    headers,
-    data: {
-      requestKey: crypto.randomUUID(),
-      confirmWarnings: true,
-      changes: [{ kind: "fit", partId: winter, hostId: car, position: "", at: { date: "2025-01-01", order: 1 } }],
-    },
+  await register(rear, "tire_set", { layout: "four", positions: ["rear_left", "rear_right"] });
+  await mount("2025-01-01", [
+    [winter, car, ""],
+    [rear, car, ""],
+  ]);
+  await page.route(`**/api/v1/entities/${car}/tire-sets*`, async route => {
+    const response = await route.fetch();
+    const data: TireSetsPage = await response.json();
+    // In this browser fixture incumbents occur outside the candidate page.
+    await route.fulfill({ response, json: { ...data, tireSets: data.tireSets.filter(set => !set.mount) } });
   });
-  expect(fit.ok(), await fit.text()).toBeTruthy();
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${car}`);
@@ -74,5 +100,34 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await panel.getByRole("checkbox", { name: "I reviewed the fitment and recorded changes." }).check();
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(nextSet.getByText("Mounted on Wheel browser car")).toBeVisible();
+  const rearPair = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser rear pair" }) });
+  await expect(rearPair.getByText("Mounted on Wheel browser car")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  const wheel = await create("Browser front wheel");
+  const tire = await create("Browser individual tire");
+  const tube = await create("Browser individual tube");
+  await register(wheel, "wheel");
+  await register(tire, "tire");
+  await register(tube, "inner_tube");
+  await mount("2025-07-01", [
+    [wheel, summer, "front_right"],
+    [tire, wheel, "mounted"],
+    [tube, tire, "mounted"],
+  ]);
+
+  for (const [host, component] of [
+    [wheel, "Browser individual tire"],
+    [tire, "Browser individual tube"],
+  ]) {
+    await page.goto(`/item/${host}`);
+    const station = panel.getByRole("table", { name: "Current wheel positions" });
+    await expect(station.getByRole("link", { name: component })).toBeVisible();
+    await station.getByRole("button", { name: "Dismount", exact: true }).click();
+    await panel.getByRole("button", { name: "Preview fitment", exact: true }).click();
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(station.getByRole("link", { name: component })).toHaveCount(0);
+    await page.reload();
+    await expect(station.getByText("No fitment recorded")).toBeVisible();
+  }
 });

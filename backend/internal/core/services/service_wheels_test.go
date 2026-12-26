@@ -31,6 +31,7 @@ func TestGarageWheelsDatabaseParity(t *testing.T) {
 			checkWheelVisitMeasurement(t, f, sc, car.ID, tire.ItemID)
 			checkNestedWheelWork(t, f, sc, car.ID, tire.ItemID)
 			checkPartialSetConcurrency(t, f, sc)
+			checkStaggeredRotationWarning(t, f, sc)
 			checkBikeWheelsetChanges(t, f, sc)
 			checkWheelArchiveAndWipe(t, f, sc, set)
 		})
@@ -278,6 +279,7 @@ func checkPartialSetConcurrency(t *testing.T, f garageFixture, ctx Context) {
 	for _, position := range page.Positions {
 		require.NotNil(t, position.SetID)
 	}
+	checkMountedSetsBeyondPage(t, f, ctx, host.ID, rear.ItemID)
 	loose := wheelFixture(t, f, ctx, "Loose front tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
 	role, err := f.svc.Garage.SaveEquipmentRole(ctx, host.ID, uuid.Nil, repo.EquipmentRoleUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()}, Name: "Loose front left tire", Component: garage.TireKind, Position: "front_left",
@@ -292,6 +294,57 @@ func checkPartialSetConcurrency(t *testing.T, f garageFixture, ctx Context) {
 	capabilities := vehicle.Profile.Capabilities
 	capabilities.WheelLayout = "inline"
 	_, err = f.svc.Garage.SaveVehicle(ctx, host.ID, repo.VehicleUpdate{Kind: wheelTestAutomobile, ExpectedRevision: vehicle.Profile.Revision, RequestKey: uuid.NewString(), Capabilities: &capabilities}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrInstallationConflict)
+}
+
+func checkMountedSetsBeyondPage(t *testing.T, f garageFixture, ctx Context, host, rear uuid.UUID) {
+	t.Helper()
+	// Place all candidates ahead of the UUIDv4 incumbents by ID so neither
+	// currently mounted partial set can appear on the first candidate page.
+	for index := byte(1); index <= 32; index++ {
+		var id uuid.UUID
+		id[15] = index
+		candidate := newGaragePartItem(t, f, ctx, "Stored alternate car set", 1)
+		require.NoError(t, f.client.GarageWheelItem.Create().SetID(id).SetItemID(candidate.ID).
+			SetKind(garage.WheelSetKind).SetLayout("four").SetCoverage("front_left,front_right,rear_left,rear_right").Exec(ctx))
+	}
+	page, err := f.svc.Garage.TireSets(ctx, host, uuid.Nil, 30, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, page.TireSets, 30)
+	require.NotNil(t, page.NextCursor)
+	require.Len(t, page.MountedSets, 2)
+	require.True(t, slices.ContainsFunc(page.MountedSets, func(set repo.TireSetView) bool { return set.ItemID == rear }))
+	for _, set := range page.TireSets {
+		require.Nil(t, set.Mount)
+	}
+	for _, set := range page.MountedSets {
+		require.NotNil(t, set.Mount)
+		require.Equal(t, host, set.Mount.HostID)
+		require.Len(t, set.Positions, 2)
+	}
+}
+
+func checkStaggeredRotationWarning(t *testing.T, f garageFixture, ctx Context) {
+	t.Helper()
+	set := wheelFixture(t, f, ctx, "Staggered street set", garage.WheelSpec{
+		Kind: garage.WheelSetKind, Layout: "four", Size: "225/40R18", RearSize: "255/35R18",
+	}, nil)
+	positions := garage.FindWheelLayout("four").Positions
+	var fitted []repo.WheelFitmentChange
+	for _, position := range positions {
+		tire := wheelFixture(t, f, ctx, "Reported matching tire", garage.WheelSpec{Kind: garage.TireKind, Size: "225/40R18"}, nil)
+		fitted = append(fitted, wheelFit(tire.ItemID, set.ItemID, position, "2025-02-04", 1))
+	}
+	action := saveWheelFit(t, f, ctx, fitted...)
+	rotation := repo.WheelFitmentInput{RequestKey: uuid.NewString(), Rotate: true}
+	for i, entry := range fitted {
+		rotation.Changes = append(rotation.Changes, wheelTransfer(wheelActionPart(t, action, entry.PartID), set.ItemID,
+			positions[(i+2)%len(positions)], "2025-02-05", 1))
+	}
+	preview, err := f.svc.Garage.ChangeWheelFitment(ctx, rotation, true, usageTestNow)
+	require.NoError(t, err)
+	require.Contains(t, preview.Warnings, "custom_rotation")
+	_, err = f.svc.Garage.ChangeWheelFitment(ctx, rotation, false, usageTestNow)
 	require.ErrorIs(t, err, garage.ErrInstallationConflict)
 }
 
@@ -316,6 +369,7 @@ func checkBikeWheelsetChanges(t *testing.T, f garageFixture, ctx Context) {
 	require.Len(t, page.Positions, 2)
 	require.Len(t, page.Positions[1].Mounted, 3)
 	require.True(t, slices.ContainsFunc(page.Positions[1].Mounted, func(row repo.WheelPositionItemView) bool { return row.PartID == tube.ItemID }))
+	checkDirectWheelContents(t, f, ctx, wheel.ItemID, tire.ItemID, tube.ItemID)
 	line := serviceLine("tire_sealant.top_up", nil)
 	line.Answers = map[string]garage.ServiceAnswer{"volume": {Value: "30", Unit: "ml"}}
 	_, err = f.svc.Garage.SaveServiceVisit(ctx, host.ID, uuid.Nil, repo.ServiceVisitInput{
@@ -323,6 +377,26 @@ func checkBikeWheelsetChanges(t *testing.T, f garageFixture, ctx Context) {
 		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Lines: []repo.ServiceLineInput{line},
 	}, false, usageTestNow)
 	require.NoError(t, err)
+}
+
+func checkDirectWheelContents(t *testing.T, f garageFixture, ctx Context, wheel, tire, tube uuid.UUID) {
+	t.Helper()
+	for _, pair := range [][2]uuid.UUID{{wheel, tire}, {tire, tube}} {
+		page, err := f.svc.Garage.TireSets(ctx, pair[0], uuid.Nil, 30, usageTestNow)
+		require.NoError(t, err)
+		require.Len(t, page.Positions, 1)
+		slot := page.Positions[0]
+		require.Equal(t, garage.WheelNestedSlot, slot.Position)
+		require.Len(t, slot.Mounted, 1)
+		require.Equal(t, pair[1], slot.Mounted[0].PartID)
+		saveWheelFit(t, f, ctx, wheelRemove(slot.Mounted[0].InstallationView, "2025-03-05", 2))
+		page, err = f.svc.Garage.TireSets(ctx, pair[0], uuid.Nil, 30, usageTestNow)
+		require.NoError(t, err)
+		require.Empty(t, page.Positions[0].Mounted)
+	}
+	foreign, _ := usageFixture(t, f)
+	_, err := f.svc.Garage.TireSets(foreign, tire, uuid.Nil, 30, usageTestNow)
+	require.Error(t, err)
 }
 
 func checkWheelArchiveAndWipe(t *testing.T, f garageFixture, ctx Context, set *repo.WheelItemView) {

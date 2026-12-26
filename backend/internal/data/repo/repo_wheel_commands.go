@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
@@ -60,14 +61,11 @@ func (r *GarageRepository) ApplyWheelFitment(ctx context.Context, tx *ent.Tx, gi
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if len(warnings) > 0 && !in.ConfirmWarnings && !preview {
-		return uuid.Nil, fmt.Errorf("%w: review the wheel fitment warnings before recording it", garage.ErrInstallationConflict)
-	}
 	readings, err := r.wheelOdometers(ctx, tx, gid, in, now)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	command := InstallationCommandInput{Reason: wheelFitmentReason(in.Reason, warnings)}
+	command := InstallationCommandInput{}
 	for _, entry := range in.Changes {
 		change, err := prepareWheelFitment(ctx, tx, gid, timeline, entry, readings)
 		if err != nil {
@@ -75,7 +73,51 @@ func (r *GarageRepository) ApplyWheelFitment(ctx context.Context, tx *ent.Tx, gi
 		}
 		command.Changes = append(command.Changes, change)
 	}
+	evidence, err := wheelCompatibilityWarnings(ctx, tx.Client(), gid, command.Changes)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	warnings = append(warnings, evidence...)
+	if len(warnings) > 0 && !in.ConfirmWarnings && !preview {
+		return uuid.Nil, fmt.Errorf("%w: review the wheel fitment warnings before recording it", garage.ErrInstallationConflict)
+	}
+	command.Reason = wheelFitmentReason(in.Reason, warnings)
 	return r.ApplyInstallation(ctx, tx, gid, actor, command, now)
+}
+
+func wheelCompatibilityWarnings(ctx context.Context, db *ent.Client, gid uuid.UUID, changes []InstallationChangeInput) ([]string, error) {
+	type fit struct{ part, role uuid.UUID }
+	fitments := make(map[fit]bool)
+	var parts, roles []uuid.UUID
+	for _, change := range changes {
+		if change.RoleID != nil {
+			fitments[fit{change.PartID, *change.RoleID}] = true
+			parts = append(parts, change.PartID)
+			roles = append(roles, *change.RoleID)
+		}
+	}
+	if len(parts) == 0 {
+		return nil, nil
+	}
+	rows, err := db.GarageCompatibilityEvidence.Query().Where(garagecompatibilityevidence.GroupID(gid),
+		garagecompatibilityevidence.PartIDIn(parts...), garagecompatibilityevidence.RoleIDIn(roles...),
+		garagecompatibilityevidence.StateIn(garagecompatibilityevidence.StateIncompatible, garagecompatibilityevidence.StateConditional)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var warnings []string
+	for _, entry := range rows {
+		if !fitments[fit{entry.PartID, entry.RoleID}] {
+			continue
+		}
+		if entry.State == garagecompatibilityevidence.StateIncompatible {
+			warnings = append(warnings, "recorded_incompatibility")
+		} else {
+			warnings = append(warnings, "recorded_fit_conditions")
+		}
+	}
+	slices.Sort(warnings)
+	return slices.Compact(warnings), nil
 }
 
 func wheelFitmentReason(reason string, warnings []string) string {
@@ -133,6 +175,10 @@ func validateWheelRotation(changes []WheelFitmentChange, timeline wheelTimeline,
 
 func standardWheelRotation(changes []WheelFitmentChange, timeline wheelTimeline, states map[uuid.UUID]installationState) bool {
 	if len(changes) != len(garage.FindWheelLayout("four").Positions) {
+		return false
+	}
+	set := timeline.specs[optionalID(changes[0].HostID)]
+	if set.Kind == garage.WheelSetKind && set.RearSize != "" && !strings.EqualFold(set.Size, set.RearSize) {
 		return false
 	}
 	size := timeline.specs[changes[0].PartID].Size
