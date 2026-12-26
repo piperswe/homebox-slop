@@ -151,12 +151,13 @@
       lines,
     };
     if (service.value === "history") {
+      const historyPrecision = reading.value ? "day" : precision.value;
       decisions.push({
         row: 0,
         history: {
           ...base,
-          precision: precision.value,
-          ...historicalBounds(precision.value, date.value, endDate.value),
+          precision: historyPrecision,
+          ...historicalBounds(historyPrecision, date.value, endDate.value),
           confidence: "reported",
           provenance: "invoice",
           reportedReading: "",
@@ -178,22 +179,25 @@
   function appointmentDecision(visit: ServiceVisitInput): CaptureDecision {
     const booked = appointment.value;
     if (!booked) throw new Error(t("capture.appointment_required"));
-    const lines = new Map<string, number>();
+    const wholeItem = "00000000-0000-0000-0000-000000000000";
     const work = booked.targets
       .filter(target => performed.value.includes(target.id))
       .map(target => {
         const op = operationFor(target);
         if (!op || !target.available) throw new Error(t("capture.booked_operation_required"));
         const roleID = target.target.roleId;
-        const identity = `${op.key}/${roleID}`;
-        let lineIndex = lines.get(identity);
-        if (lineIndex === undefined) {
+        let lineIndex = visit.lines.findIndex(
+          line =>
+            line.operationKey === op.key &&
+            line.operationRevision === op.revision &&
+            (line.roleId ?? wholeItem) === roleID
+        );
+        if (lineIndex < 0) {
           lineIndex = visit.lines.length;
-          lines.set(identity, lineIndex);
           visit.lines.push({
             operationKey: op.key,
             operationRevision: op.revision,
-            roleId: roleID === "00000000-0000-0000-0000-000000000000" ? undefined : roleID,
+            roleId: roleID === wholeItem ? undefined : roleID,
             answers: {},
             followUp: false,
             notes: "",
@@ -400,7 +404,7 @@
               :class="inputClass"
             />
           </label>
-          <label v-if="service === 'history' && precision === 'range'" class="grid gap-1">
+          <label v-if="service === 'history' && !reading && precision === 'range'" class="grid gap-1">
             {{ t("capture.end_date") }}<input v-model="endDate" type="date" :class="inputClass" />
           </label>
           <template v-if="reading">

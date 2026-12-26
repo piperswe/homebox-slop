@@ -8,9 +8,18 @@ import (
 
 const MaxFields = 60
 
-var fieldKinds = []string{
+var invoiceFieldKinds = []string{
 	"vehicle", "shop", "date", "odometer", "unit", "invoice", "currency", "total",
 	"subtotal", "tax", "fee", "credit", "operation", "component", "historical_event",
+}
+
+var odometerFieldKinds = []string{"vehicle", "date", "odometer", "unit"}
+
+func captureFieldKinds(task string) []string {
+	if task == "odometer" {
+		return odometerFieldKinds
+	}
+	return invoiceFieldKinds
 }
 
 type Field struct {
@@ -28,11 +37,10 @@ func (e Extraction) Validate(task string, pages []Page) error {
 	if e.Fields == nil || len(e.Fields) > MaxFields {
 		return ErrOutput
 	}
-	allowed := make(map[string]bool, len(fieldKinds))
-	for _, kind := range fieldKinds {
-		if task != "odometer" || kind == "vehicle" || kind == "date" || kind == "odometer" || kind == "unit" {
-			allowed[kind] = true
-		}
+	kinds := captureFieldKinds(task)
+	allowed := make(map[string]bool, len(kinds))
+	for _, kind := range kinds {
+		allowed[kind] = true
 	}
 	selected := make(map[int]bool, len(pages))
 	for _, page := range pages {
@@ -47,7 +55,7 @@ func (e Extraction) Validate(task string, pages []Page) error {
 	return nil
 }
 
-func extractionSchema() any {
+func extractionSchema(task string) any {
 	return map[string]any{
 		"type": "object", "additionalProperties": false, "required": []string{"fields"},
 		"properties": map[string]any{
@@ -57,7 +65,7 @@ func extractionSchema() any {
 					"type": "object", "additionalProperties": false,
 					"required": []string{"kind", "value", "page", "uncertain"},
 					"properties": map[string]any{
-						"kind":      map[string]any{"type": "string", "enum": fieldKinds},
+						"kind":      map[string]any{"type": "string", "enum": captureFieldKinds(task)},
 						"value":     map[string]any{"type": "string"},
 						"page":      map[string]any{"type": "integer"},
 						"uncertain": map[string]any{"type": "boolean"},

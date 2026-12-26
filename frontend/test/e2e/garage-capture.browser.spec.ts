@@ -5,6 +5,7 @@ import type {
   ServiceAppointmentPage,
   ServiceAppointmentView,
   ServiceScheduleSnapshot,
+  ServiceVisit,
 } from "../../lib/api/types/data-contracts";
 
 test.use({ serviceWorkers: "block" });
@@ -267,27 +268,46 @@ test("finds and completes an older pending booking from invoice review", async (
     enabled: true,
     requestKey: "capture-booking-plan",
   });
-  for (const name of ["Older inspection", "Later inspection"]) {
+  const roles = await Promise.all(
+    ["front", "rear"].map(position =>
+      save<{ id: string }>("post", `${root}/equipment-roles`, {
+        name: `${position} inspection role`,
+        component: "vehicle",
+        position,
+        requestKey: `capture-role-${position}`,
+      })
+    )
+  );
+  const inspections = [
+    { name: "Older inspection" },
+    { name: "Later inspection" },
+    ...roles.map((role, index) => ({ name: `Role inspection ${index + 1}`, roleId: role.id })),
+  ];
+  for (const rule of inspections) {
     await save("post", `${root}/schedules/${plan.id}/rules`, {
-      name,
-      target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+      name: rule.name,
+      target: {
+        operation: "vehicle.inspect",
+        effect: "inspection_recorded",
+        roleId: "roleId" in rule ? rule.roleId : undefined,
+      },
       operationRevision: 1,
       mode: "rolling",
       confirmed: true,
       baseline: { earliest: "2025-01-01", latest: "2025-01-01" },
       limits: [{ variant: "subsequent", months: 12 }],
-      requestKey: `capture-rule-${name}`,
+      requestKey: `capture-rule-${rule.name}`,
     });
   }
   const schedule: ServiceScheduleSnapshot = await (await request.get(`${root}/schedules`, { headers })).json();
-  const book = (name: string, ruleName: string) =>
+  const book = (name: string, ...ruleNames: string[]) =>
     save<ServiceAppointmentView>("post", `${root}/appointments`, {
       name,
       requestKey: `capture-appointment-${name}`,
       scheduledDate: "2025-08-01",
-      targets: [schedule.statuses.find(status => status.ruleName === ruleName)?.occurrence],
+      targets: ruleNames.map(ruleName => schedule.statuses.find(status => status.ruleName === ruleName)?.occurrence),
     });
-  const pending = await book("Older pending booking", "Older inspection");
+  const pending = await book("Older pending booking", "Older inspection", "Role inspection 1", "Role inspection 2");
   for (let i = 0; i < 31; i++) {
     const canceled = await book(`Newer canceled booking ${i}`, "Later inspection");
     const response = await request.post(`${root}/appointments/${canceled.id}/cancel`, {
@@ -308,7 +328,10 @@ test("finds and completes an older pending booking from invoice review", async (
     task: "invoice",
     provider: "openrouter",
     model: "fixture/invoice",
-    fields: [{ kind: "date", value: "2025-08-01", page: 1, uncertain: false }],
+    fields: [
+      { kind: "date", value: "2025-08-01", page: 1, uncertain: false },
+      { kind: "total", value: "125.00", page: 1, uncertain: false },
+    ],
     pages: [1],
     headers: [],
     csvRows: [],
@@ -327,6 +350,9 @@ test("finds and completes an older pending booking from invoice review", async (
     expect(id).toBe(pending.id);
     expect(completion.expectedRevision).toBe(pending.revision);
     expect(completion.performed.map(work => work.targetId)).toEqual(pending.targets.map(target => target.id));
+    expect(completion.performed.map(work => work.lineIndex)).toEqual([0, 1, 2]);
+    expect(completion.visit.lines.map(line => line.roleId ?? null)).toEqual([null, ...roles.map(role => role.id)]);
+    expect(completion.visit.lines.map(line => line.amountMinor ?? null)).toEqual([12500, null, null]);
     const visit = await save<{ id: string }>("post", `${root}/appointments/${id}/complete`, completion);
     await route.fulfill({ json: { confirmationId: visit.id, count: 1 } });
   });
@@ -355,6 +381,11 @@ test("finds and completes an older pending booking from invoice review", async (
   await expect(bookings.getByRole("option")).toHaveCount(2);
   await bookings.selectOption(pending.id);
   await review.getByRole("checkbox", { name: "Older inspection" }).check();
+  await review.getByRole("checkbox", { name: "Role inspection 1" }).check();
+  await review.getByRole("checkbox", { name: "Role inspection 2" }).check();
+  await review.getByRole("combobox", { name: "Operation suggestion", exact: true }).selectOption("vehicle.inspect");
+  await review.getByRole("checkbox", { name: "Record the actual cost" }).check();
+  await review.getByRole("textbox", { name: "Operation amount in collection currency" }).fill("125.00");
   await review.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
   await review.getByRole("button", { name: "Confirm selected records" }).click();
   await expect(panel.getByRole("status").filter({ hasText: "Saved 1 reviewed record(s)." })).toBeVisible();
@@ -363,5 +394,9 @@ test("finds and completes an older pending booking from invoice review", async (
   ).json();
   expect(closed.state).toBe("completed");
   expect(closed.visitId).toBeTruthy();
-  expect(closed.targets.map(target => target.outcome)).toEqual(["performed"]);
+  expect(closed.targets.map(target => target.outcome)).toEqual(["performed", "performed", "performed"]);
+  const visit: ServiceVisit = await (await request.get(`${root}/visits/${closed.visitId}`, { headers })).json();
+  expect(visit.lines.map(line => line.roleId ?? null)).toEqual([null, ...roles.map(role => role.id)]);
+  expect(visit.lines.map(line => line.amountMinor ?? null)).toEqual([12500, null, null]);
+  expect(closed.targets.map(target => target.performedLineId)).toEqual(visit.lines.map(line => line.id));
 });

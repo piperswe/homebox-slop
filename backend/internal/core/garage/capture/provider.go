@@ -120,7 +120,7 @@ func (p *provider) payload(task string, pages []Page) ([]byte, error) {
 		parts = append(parts, messagePart{Type: "text", Text: section})
 		plain.WriteString(section + "\n\n")
 	}
-	schema := extractionSchema()
+	schema := extractionSchema(task)
 	var content any = parts
 	var jsonSchema any = map[string]any{"name": "garage_capture", "strict": true, "schema": schema}
 	if p.nativeJSON {

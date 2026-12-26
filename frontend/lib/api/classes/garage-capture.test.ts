@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { overrideParts } from "../base";
 import type { CaptureConfirmation, CaptureRun } from "../types/data-contracts";
@@ -50,5 +52,44 @@ describe("Garage capture client", () => {
     expect(
       isGarageRequest({ url: new URL("/homebox/api/v1/entities/vehicle/capture/reviewed", "http://example.test") })
     ).toBe(true);
+  });
+
+  it("purges older cached capture drafts and retains ordinary offline inventory", async () => {
+    const base = "https://homebox.test/homebox/api/v1/entities";
+    const inventory = `${base}/vehicle`;
+    const attachment = `${base}/vehicle/attachments/photo`;
+    const entries = new Map([
+      ["old-runtime", new Set([inventory, `${base}/vehicle/capture`])],
+      ["other-runtime", new Set([attachment, `${base}/vehicle/capture/draft?source=example`])],
+    ]);
+    const addEventListener = vi.fn();
+    const script = readFileSync(new URL("../../../public/garage-cache-upgrade.js", import.meta.url), "utf8");
+    runInNewContext(script, {
+      URL,
+      self: { addEventListener },
+      caches: {
+        keys: async () => [...entries.keys()],
+        open: async (name: string) => {
+          const cached = entries.get(name);
+          if (!cached) throw new Error(`Unexpected cache ${name}`);
+          return {
+            keys: async () => [...cached].map(url => ({ url })),
+            delete: async ({ url }: { url: string }) => cached.delete(url),
+          };
+        },
+      },
+    });
+    expect(addEventListener).toHaveBeenCalledExactlyOnceWith("activate", expect.any(Function));
+    const activate = addEventListener.mock.calls[0]?.[1];
+    const waitUntil = vi.fn();
+    activate({ waitUntil });
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    await waitUntil.mock.calls[0]?.[0];
+    expect(entries).toEqual(
+      new Map([
+        ["old-runtime", new Set([inventory])],
+        ["other-runtime", new Set([attachment])],
+      ])
+    );
   });
 });

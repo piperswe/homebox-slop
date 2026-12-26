@@ -128,6 +128,11 @@ func TestCaptureProviderFixtures(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, []Field{{Kind: "total", Value: "125.00", Page: 2}}, got.Fields)
 			require.Equal(t, 1, requests)
+			payload, err := p.payload(config.CaptureOdometer, pages)
+			require.NoError(t, err)
+			var odometerRequest map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(payload, &odometerRequest))
+			require.Contains(t, string(odometerRequest["response_format"]), `"enum":["vehicle","date","odometer","unit"]`)
 			if !tc.vision {
 				_, err := p.Extract(t.Context(), config.CaptureInvoice, []Page{{Number: 1, JPEG: []byte{1}}})
 				require.ErrorIs(t, err, ErrModel)
