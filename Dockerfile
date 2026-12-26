@@ -98,8 +98,17 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -ldflags "-s -w -X main.commit=$COMMIT -X main.buildTime=$BUILD_TIME -X main.version=$VERSION" \
         -tags nodynamic -o /go/bin/api -v ./app/api/*.go
 
-# E2E stage. Keep production last so it remains the default target.
-FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble AS playwright
+FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble AS playwright-base
+
+# CI supplies this stage as a named context. Source builds install the same dependencies here.
+FROM playwright-base AS playwright-dependencies
+COPY .github/scripts/install-playwright-deps.sh /tmp/install-playwright-deps.sh
+RUN --mount=from=frontend-dependencies,source=/app/node_modules,target=/locked-deps \
+    mkdir -p /app/frontend \
+    && sh /tmp/install-playwright-deps.sh /locked-deps /app/frontend
+
+# E2E runtime. Keep production last so it remains the default target.
+FROM playwright-base AS playwright
 ARG PLAYWRIGHT_VERSION
 WORKDIR /app/frontend
 
@@ -107,13 +116,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
-# Read the versions from the frozen frontend install and ship only the E2E dependencies.
-RUN --mount=from=frontend-dependencies,source=/app/node_modules,target=/locked-deps \
-    test "$(node -p "require('/locked-deps/@playwright/test/package.json').version")" = "$PLAYWRIGHT_VERSION" \
-    && zxing_version=$(node -p "require('/locked-deps/zxing-wasm/package.json').version") \
-    && npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund \
-        "@playwright/test@$PLAYWRIGHT_VERSION" "zxing-wasm@$zxing_version"
-
+COPY --from=playwright-dependencies /app/frontend/node_modules ./node_modules
+RUN test -x node_modules/.bin/playwright \
+    && test "$(node -p "require('./node_modules/@playwright/test/package.json').version")" = "$PLAYWRIGHT_VERSION"
 COPY --from=builder /go/bin/api /app/homebox
 COPY frontend/package.json ./
 COPY frontend/lib/api/types/data-contracts.ts ./lib/api/types/
@@ -137,8 +142,7 @@ RUN apk --no-cache add ca-certificates wget mosquitto-clients poppler-utils
 
 # Create application directory and copy over built Go binary
 RUN mkdir /app
-COPY --from=builder /go/bin/api /app
-RUN chmod +x /app/api
+COPY --from=builder --chmod=755 /go/bin/api /app
 
 # Labels and configuration for the final image
 LABEL Name=homebox Version=0.0.1

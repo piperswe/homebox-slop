@@ -55,6 +55,7 @@ jobs:
           platforms: linux/${{ inputs.arch }}
           build-contexts: |
             builder=${{ runner.temp }}/api-context
+            healthcheck-builder=${{ runner.temp }}/api-context
           tags: homebox-ci:package
           load: true
           push: false

@@ -56,15 +56,17 @@ jobs:
           GOOS: linux
           GOARCH: ${{ inputs.arch }}
         run: |
-          mkdir -p "$RUNNER_TEMP/api-context/go/bin"
+          mkdir -p "$RUNNER_TEMP/api-context/"{app,data,go/bin}
           go build -tags nodynamic -trimpath -buildvcs=false -ldflags "-s -w" \
             -o "$RUNNER_TEMP/api-context/go/bin/api" ./app/api/*.go
+          go build -trimpath -buildvcs=false -ldflags "-s -w" \
+            -o "$RUNNER_TEMP/api-context/go/bin/hc" ./app/tools/healthcheck
       - name: Package API
         id: package
         run: |
           cd "$RUNNER_TEMP/api-context"
           printf 'sha256=%s\n' "$(sha256sum go/bin/api | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          tar -czf "$RUNNER_TEMP/api.tar.gz" go/bin/api
+          tar -czf "$RUNNER_TEMP/api.tar.gz" app data go
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: api-linux-${{ inputs.arch }}

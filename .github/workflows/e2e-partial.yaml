@@ -30,6 +30,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/api-context"
           tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP/api-context"
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: playwright-deps
+          path: ${{ runner.temp }}
+
+      - name: Extract Playwright dependency context
+        run: |
+          mkdir -p "$RUNNER_TEMP/playwright-context"
+          tar -xzf "$RUNNER_TEMP/playwright-deps.tar.gz" -C "$RUNNER_TEMP/playwright-context"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
         with:
@@ -45,6 +55,7 @@ jobs:
           tags: ${{ env.PLAYWRIGHT_IMAGE }}
           build-contexts: |
             builder=${{ runner.temp }}/api-context
+            playwright-dependencies=${{ runner.temp }}/playwright-context
           cache-from: type=gha,scope=linux-amd64
           outputs: type=docker,dest=${{ runner.temp }}/playwright-image.tar
 
