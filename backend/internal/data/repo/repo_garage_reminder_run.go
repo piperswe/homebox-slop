@@ -14,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 const reminderPageSize = 32
@@ -281,11 +282,26 @@ func parkInactiveRetries(ctx context.Context, tx *ent.Tx, gid uuid.UUID, items [
 }
 
 func (s GarageReminderStore) ExpireInterrupted(ctx context.Context, gid uuid.UUID, now time.Time) error {
-	_, err := s.db.GarageDelivery.Update().Where(
+	expired := []predicate.GarageDelivery{
 		garagedelivery.HasDeadlineWith(garagedeadline.HasEntityWith(entity.HasGroupWith(group.ID(gid)))),
 		garagedelivery.StateEQ(garagedelivery.StateSending), garagedelivery.NextAtLTE(now),
-	).SetState(garagedelivery.StateUncertain).ClearNextAt().SetUpdatedAt(now).Save(ctx)
-	return err
+	}
+	pending, err := s.db.GarageDelivery.Query().Where(expired...).Exist(ctx)
+	if err != nil || !pending {
+		return err
+	}
+	tx, err := beginStorageMutation(ctx, s.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	// Recheck after taking the same lock as claim and resolve.
+	_, err = tx.GarageDelivery.Update().Where(expired...).
+		SetState(garagedelivery.StateUncertain).ClearNextAt().SetUpdatedAt(now).Save(ctx)
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func quietRestoredReminders(ctx context.Context, tx *ent.Tx, collection *ent.Group, now time.Time) error {

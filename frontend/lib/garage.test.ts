@@ -22,6 +22,8 @@ describe("Garage presentation", () => {
     "/boxes/api/v1/garage/definitions",
     "/api/v1/entities/item/vehicle?identifiers=true",
     "/boxes/api/v1/entities/item/appointments",
+    "/api/v1/entities/item/appointments?limit=10",
+    "/boxes/api/v1/entities/item/appointments/booking",
     "/api/v1/entities/item/installations",
     "/api/v1/entities/item/components",
     "/api/v1/entities/item/tire-sets",

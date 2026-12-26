@@ -88,6 +88,7 @@ func EvaluateServiceCondition(rule ServiceConditionRule, input ServiceIntervalIn
 	}
 	if baseline.unresolved {
 		result.review("uncertain_service_chronology")
+		result.applyDecision(input)
 		return result, nil
 	}
 	latest, ambiguous, err := latestConditionObservation(rule, input.Today, baseline, observations)
@@ -97,19 +98,18 @@ func EvaluateServiceCondition(rule ServiceConditionRule, input ServiceIntervalIn
 	switch {
 	case ambiguous:
 		result.review("uncertain_measurement_chronology")
-		return result, nil
 	case latest == nil:
 		result.review("unmeasured_condition")
-		return result, nil
+	default:
+		result.Observation = latest
+		result.Occurrence.ContextID = latest.ID
+		result.Occurrence.Phase = "condition"
+		result.Age = &ServiceDayRange{
+			Minimum: calendarDays(latest.At.Dates.Latest, input.Today), Maximum: calendarDays(latest.At.Dates.Earliest, input.Today),
+		}
+		state, reason := conditionState(rule, *latest)
+		result.accept(state, reason)
 	}
-	result.Observation = latest
-	result.Occurrence.ContextID = latest.ID
-	result.Occurrence.Phase = "condition"
-	result.Age = &ServiceDayRange{
-		Minimum: calendarDays(latest.At.Dates.Latest, input.Today), Maximum: calendarDays(latest.At.Dates.Earliest, input.Today),
-	}
-	state, reason := conditionState(rule, *latest)
-	result.accept(state, reason)
 	result.applyDecision(input)
 	return result, nil
 }

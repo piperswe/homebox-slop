@@ -420,8 +420,10 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 	return id.String(), q.Exec(ctx)
 }
 
-func checkVehicleResume(ctx context.Context, db *ent.Client, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
-	if archived == nil || *archived || confirmed || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
+// prepareGarageResume checks the old lifecycle before writing the new one.
+// Invalidation shares the inventory transaction and is rolled back on failure.
+func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
+	if archived == nil || *archived || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
 		return nil
 	}
 	retired := entity.Archived(true)
@@ -431,13 +433,16 @@ func checkVehicleResume(ctx context.Context, db *ent.Client, gid, id uuid.UUID, 
 		// A patch that only unarchives a sold vehicle keeps it in Former.
 		retired = entity.And(retired, entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
 	}
-	exists, err := db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)),
-		entity.HasVehicleProfile(), retired).Exist(ctx)
+	item, err := tx.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), retired,
+		entity.Or(entity.HasVehicleProfile(), hasEnabledSchedulePlan)).WithVehicleProfile().Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	if exists {
+	if item.Edges.VehicleProfile != nil && !confirmed {
 		return ErrGarageResume
 	}
-	return nil
+	return markActiveGarageRemindersDirty(ctx, tx, gid)
 }
