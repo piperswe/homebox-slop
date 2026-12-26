@@ -1,0 +1,227 @@
+package repo
+
+import (
+	"context"
+	"math/big"
+	"slices"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
+)
+
+// WheelConditionEvidence points to the original observation and carries the
+// exact comparison value in the condition rule's requested unit.
+type WheelConditionEvidence struct {
+	Measurement WheelMeasurementView
+	Value       string
+	Unit        string
+}
+
+type wheelConditionSource struct {
+	timeline wheelTimeline
+	at       garage.UsagePoint
+	rows     []*ent.GarageWheelMeasurement
+}
+
+// WheelConditionObservations reads wheel evidence for a physical tire or a
+// vehicle corner without creating duplicate schedule-condition rows.
+func (r *GarageRepository) WheelConditionObservations(ctx context.Context, gid, item uuid.UUID, position, signal, unit string, at garage.UsagePoint) ([]WheelConditionEvidence, error) {
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := assertEntityInGroup(ctx, tx.Entity, gid, item); err != nil {
+		return nil, err
+	}
+	source, err := loadWheelConditionSource(ctx, tx.Client(), gid, []uuid.UUID{item}, at)
+	if err != nil {
+		return nil, err
+	}
+	return source.observations(item, position, signal, unit)
+}
+
+func loadWheelConditionSource(ctx context.Context, db *ent.Client, gid uuid.UUID, items []uuid.UUID, at garage.UsagePoint) (wheelConditionSource, error) {
+	source := wheelConditionSource{at: at}
+	states, err := readInstallationTimeline(ctx, db, gid)
+	if err != nil {
+		return source, err
+	}
+	source.timeline, err = loadWheelTimeline(ctx, db, gid, states)
+	if err != nil {
+		return source, err
+	}
+	var tires []uuid.UUID
+	for tire, spec := range source.timeline.specs {
+		if spec.Kind == garage.TireKind && slices.ContainsFunc(items, func(item uuid.UUID) bool {
+			_, mounted := source.timeline.positionOf(tire, item, at, true)
+			return mounted
+		}) {
+			tires = append(tires, tire)
+		}
+	}
+	ids := append(slices.Clone(items), tires...)
+	source.rows, err = db.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(gid),
+		garagewheelmeasurement.ObservedDateLTE(at.Date), garagewheelmeasurement.Or(garagewheelmeasurement.ItemIDIn(ids...),
+			garagewheelmeasurement.TireIDIn(tires...))).WithRole().WithLine().All(ctx)
+	return source, err
+}
+
+func (s wheelConditionSource) mountedTire(item uuid.UUID, position string) uuid.UUID {
+	if position == "" && s.timeline.specs[item].Kind == garage.TireKind {
+		return item
+	}
+	for part, spec := range s.timeline.specs {
+		if spec.Kind == garage.TireKind {
+			if corner, found := s.timeline.positionOf(part, item, s.at, true); found && corner == position {
+				return part
+			}
+		}
+	}
+	return uuid.Nil
+}
+
+func (s wheelConditionSource) lastCornerChange(item uuid.UUID, position string) garage.UsagePoint {
+	var latest garage.UsagePoint
+	consider := func(mount installationState, at garage.UsagePoint, opening bool) {
+		if garage.CompareUsagePoints(at, latest) <= 0 || garage.CompareUsagePoints(at, s.at) > 0 {
+			return
+		}
+		spec := s.timeline.specs[mount.PartID]
+		if spec.Kind == garage.WheelSetKind {
+			if mount.HostID == item && slices.Contains(spec.Positions, position) {
+				latest = at
+			}
+			return
+		}
+		role := s.timeline.role(mount)
+		if role == nil {
+			return
+		}
+		isNestedTire := spec.Kind == garage.TireKind && role.Position == garage.WheelNestedSlot
+		if isWheelCornerRole(role) || isNestedTire {
+			if corner, found := s.timeline.positionOf(mount.PartID, item, at, opening); found && corner == position {
+				latest = at
+			}
+		}
+	}
+	for _, mounts := range s.timeline.byPart {
+		for _, mount := range mounts {
+			consider(mount, mount.Start, true)
+			if mount.End != nil {
+				consider(mount, *mount.End, false)
+			}
+		}
+	}
+	return latest
+}
+
+func (s wheelConditionSource) observations(item uuid.UUID, position, signal, unit string) ([]WheelConditionEvidence, error) {
+	out := []WheelConditionEvidence{}
+	kind := wheelConditionKind(signal)
+	if kind == "" || (position == "" && s.timeline.specs[item].Kind != garage.TireKind) {
+		return out, nil
+	}
+	factor, _, err := garage.NormalizeWheelQuantity(kind, "1", unit)
+	if err != nil {
+		return out, nil
+	}
+	tire := s.mountedTire(item, position)
+	var lastChange garage.UsagePoint
+	if tire == uuid.Nil {
+		lastChange = s.lastCornerChange(item, position)
+	}
+	unitSize, _ := new(big.Rat).SetString(factor)
+	treadAt := make(map[garage.UsagePoint]int)
+	for _, row := range s.rows {
+		at := readWheelObservation(row).At
+		if row.Kind != kind || (kind == garage.WheelPressure && row.Basis != "cold") ||
+			garage.CompareUsagePoints(at, s.at) > 0 || (at.Date == s.at.Date && s.at.Time != "" && at.Time > s.at.Time) {
+			continue
+		}
+		if tire != uuid.Nil {
+			if row.ItemID != tire && optionalID(row.TireID) != tire {
+				continue
+			}
+		} else if row.ItemID != item || row.TireID != nil || row.Edges.Role == nil || row.Edges.Role.Position != position ||
+			garage.CompareUsagePoints(at, lastChange) < 0 {
+			continue
+		}
+		measurement, err := wheelMeasurementView(row)
+		if err != nil {
+			return nil, err
+		}
+		value, _ := new(big.Rat).SetString(measurement.CanonicalValue)
+		value.Quo(value, unitSize)
+		evidence := WheelConditionEvidence{Measurement: measurement, Value: value.RatString(), Unit: unit}
+		if kind == garage.WheelTread {
+			if earlier, exists := treadAt[at]; exists {
+				previous, _ := new(big.Rat).SetString(out[earlier].Value)
+				if value.Cmp(previous) < 0 || (value.Cmp(previous) == 0 && slices.Compare(row.ID[:], out[earlier].Measurement.ID[:]) < 0) {
+					out[earlier] = evidence
+				}
+				continue
+			}
+			treadAt[at] = len(out)
+		}
+		out = append(out, evidence)
+	}
+	return out, nil
+}
+
+func (s wheelConditionSource) projectCondition(item uuid.UUID, role *ent.EquipmentRole, rule garage.ServiceConditionRule) ([]garage.ServiceConditionObservation, error) {
+	if rule.Comparison == garage.ServiceConditionIndicator {
+		return nil, nil
+	}
+	position := ""
+	if role != nil {
+		if role.Component != garage.TireKind || !knownWheelPosition(role.Position) {
+			return nil, nil
+		}
+		position = role.Position
+	}
+	evidence, err := s.observations(item, position, rule.Signal, rule.Unit)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]garage.ServiceConditionObservation, 0, len(evidence))
+	for _, observation := range evidence {
+		row := observation.Measurement
+		result = append(result, garage.ServiceConditionObservation{
+			ID: row.ID, Target: rule.Target, Signal: rule.Signal, Value: row.Value, Unit: row.Unit,
+			Method: row.Basis, Verified: true, WheelMeasurementID: &row.ID, WheelVisitID: row.VisitID,
+			ComparisonValue: observation.Value, ComparisonUnit: observation.Unit,
+			// Wheel order is local to the observation owner. An associated
+			// visit is provenance and does not assert post-service ordering.
+			At: garage.ServicePoint{Dates: garage.ServiceDateRange{Earliest: row.At.Date, Latest: row.At.Date},
+				Order: row.At.Order, OrderMeter: row.ItemID, LocalTime: row.At.Time},
+		})
+	}
+	return result, nil
+}
+
+func isWheelConditionReference(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (bool, error) {
+	return db.GarageWheelMeasurement.Query().Where(garagewheelmeasurement.GroupID(gid), garagewheelmeasurement.ID(id)).Exist(ctx)
+}
+
+func wheelConditionKind(signal string) string {
+	switch signal {
+	case "cold_pressure":
+		return garage.WheelPressure
+	case garage.WheelTread:
+		return garage.WheelTread
+	default:
+		return ""
+	}
+}
+
+// Decisions and bookings preserve which observation backed an occurrence at
+// the time. Corrections can later change its basis, position or tire link.
+// Current eligibility is checked by projection. Restore validates the stable
+// collection boundary, source kind and rule revision.
+const restoredWheelConditionMismatch = `wheel.id IS NOT NULL AND (
+	wheel.group_id <> e.group_entities OR r.mode <> 'condition' OR
+	NOT ((r.condition_signal = 'tread_depth' AND wheel.kind = 'tread_depth') OR
+	     (r.condition_signal = 'cold_pressure' AND wheel.kind = 'pressure')))`

@@ -71,7 +71,7 @@ func issueTools(env *Env) []ToolDef {
 		scheduleWriteTool("vehicles_issue_observe", "Append a dated symptom, finding, diagnostic code, or linked reading to an existing issue.",
 			scheduleWriteSchema(map[string]any{
 				"date": propStr("Observation date"), "source": propStr("Observer or source"), "symptoms": propStr("Observed symptoms"),
-				"finding": propStr("Technician finding"), "privateNotes": propStr("Private notes"), "readingId": propSafeID("Confirmed reading UUID"),
+				"finding": propStr("Technician finding"), "privateNotes": propStr("Private notes"), keyReadingID: propSafeID("Confirmed reading UUID"),
 				"codes":            map[string]any{"type": schemaTypeArray, keyItems: propStr("Diagnostic code"), appointmentMaxItems: 30},
 				issueEvidenceField: issueEvidenceSchema(),
 			}, "date", "source"), true, false, env, (*services.GarageService).RecordIssueObservation),
@@ -107,7 +107,7 @@ func issueTools(env *Env) []ToolDef {
 				"name": propStr("Task name"), "position": propInt("Task order", intPtr(0), intPtr(10000)),
 				"phase":          propStr("teardown, storage, sourcing, work, reassembly, or verification"),
 				issueStatusField: propStr("planned, active, blocked, or completed"), "progress": propInt("Completion percent", intPtr(0), intPtr(100)),
-				"issueId": propSafeID("Issue UUID"), "visitId": propSafeID("Visit UUID"), "partId": propSafeID("Inventory part UUID"),
+				"issueId": propSafeID("Issue UUID"), "visitId": propSafeID("Visit UUID"), keyPartID: propSafeID("Inventory part UUID"),
 				"locationId": propSafeID("Inventory location UUID"), "storageLabel": propStr("Label on stored parts or their container"),
 				"partWanted": propStr("Part sought"), "sourcing": propStr("Supplier or sourcing notes"), "reversal": propStr("Reversal instructions"),
 				"privateNotes": propStr("Private notes"), "estimateMinor": propInt("Estimate in minor units", intPtr(0), nil),

@@ -91,6 +91,11 @@ func ConditionReportID(v uuid.UUID) predicate.ServiceAppointmentTarget {
 	return predicate.ServiceAppointmentTarget(sql.FieldEQ(FieldConditionReportID, v))
 }
 
+// WheelMeasurementID applies equality check predicate on the "wheel_measurement_id" field. It's identical to WheelMeasurementIDEQ.
+func WheelMeasurementID(v uuid.UUID) predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(sql.FieldEQ(FieldWheelMeasurementID, v))
+}
+
 // Slot applies equality check predicate on the "slot" field. It's identical to SlotEQ.
 func Slot(v int) predicate.ServiceAppointmentTarget {
 	return predicate.ServiceAppointmentTarget(sql.FieldEQ(FieldSlot, v))
@@ -324,6 +329,36 @@ func ConditionReportIDIsNil() predicate.ServiceAppointmentTarget {
 // ConditionReportIDNotNil applies the NotNil predicate on the "condition_report_id" field.
 func ConditionReportIDNotNil() predicate.ServiceAppointmentTarget {
 	return predicate.ServiceAppointmentTarget(sql.FieldNotNull(FieldConditionReportID))
+}
+
+// WheelMeasurementIDEQ applies the EQ predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDEQ(v uuid.UUID) predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(sql.FieldEQ(FieldWheelMeasurementID, v))
+}
+
+// WheelMeasurementIDNEQ applies the NEQ predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDNEQ(v uuid.UUID) predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(sql.FieldNEQ(FieldWheelMeasurementID, v))
+}
+
+// WheelMeasurementIDIn applies the In predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDIn(vs ...uuid.UUID) predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(sql.FieldIn(FieldWheelMeasurementID, vs...))
+}
+
+// WheelMeasurementIDNotIn applies the NotIn predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDNotIn(vs ...uuid.UUID) predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(sql.FieldNotIn(FieldWheelMeasurementID, vs...))
+}
+
+// WheelMeasurementIDIsNil applies the IsNil predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDIsNil() predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(sql.FieldIsNull(FieldWheelMeasurementID))
+}
+
+// WheelMeasurementIDNotNil applies the NotNil predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDNotNil() predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(sql.FieldNotNull(FieldWheelMeasurementID))
 }
 
 // BaselineKindEQ applies the EQ predicate on the "baseline_kind" field.
@@ -688,6 +723,29 @@ func HasConditionReport() predicate.ServiceAppointmentTarget {
 func HasConditionReportWith(preds ...predicate.ScheduleConditionReport) predicate.ServiceAppointmentTarget {
 	return predicate.ServiceAppointmentTarget(func(s *sql.Selector) {
 		step := newConditionReportStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasWheelMeasurement applies the HasEdge predicate on the "wheel_measurement" edge.
+func HasWheelMeasurement() predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, WheelMeasurementTable, WheelMeasurementColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasWheelMeasurementWith applies the HasEdge predicate on the "wheel_measurement" edge with a given conditions (other predicates).
+func HasWheelMeasurementWith(preds ...predicate.GarageWheelMeasurement) predicate.ServiceAppointmentTarget {
+	return predicate.ServiceAppointmentTarget(func(s *sql.Selector) {
+		step := newWheelMeasurementStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

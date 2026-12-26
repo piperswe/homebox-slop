@@ -152,7 +152,11 @@ func (r *GarageRepository) ListUsageMeters(ctx context.Context, gid, itemID, cur
 	out := MeterList{GroupID: gid, EntityID: itemID, Eligible: meterEligible(item),
 		Lifecycle: garage.ItemLifecycle(item.Archived, item.SoldDate), Today: now.In(zone).Format(time.DateOnly), TimeZone: zone.String(),
 		Meters: []MeterSummary{}, Units: garage.MeterUnits()}
-	out.CanWrite = out.Eligible && collection.GarageEnabled && !paused
+	stock, err := hasSupplyHistory(ctx, r.db, gid, itemID)
+	if err != nil {
+		return MeterList{}, err
+	}
+	out.CanWrite = out.Eligible && !stock && collection.GarageEnabled && !paused
 	query := usageMetersForItem(r.db, gid, itemID)
 	if cursor != uuid.Nil {
 		exists, err := query.Clone().Where(usagemeter.ID(cursor)).Exist(ctx)
@@ -198,6 +202,9 @@ func (r *GarageRepository) SaveUsageMeter(ctx context.Context, tx *ent.Tx, gid, 
 	}
 	if !meterEligible(item) {
 		return uuid.Nil, ErrGarageIdentity
+	}
+	if err := requirePhysicalItem(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
 	}
 	if update.Primary {
 		if err := checkPrimaryUsageMeter(ctx, tx, itemID, meterID); err != nil {

@@ -14,6 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -231,6 +232,13 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 	out := VehicleDetail{VehicleSummary: summarizeVehicle(item), GroupID: gid, CanEnable: eligibleVehicle(item),
 		PhotoID: itemDetails.ImageID, PurchasePrice: item.PurchasePrice, EstimatedMarketValue: item.EstimatedMarketValue,
 		Activity: []VehicleActivity{}}
+	if out.CanEnable {
+		stock, err := hasSupplyHistory(ctx, r.db, gid, id)
+		if err != nil {
+			return VehicleDetail{}, err
+		}
+		out.CanEnable = !stock
+	}
 	records, err := countIssueInventory(ctx, r.db, gid, id)
 	if err != nil {
 		return VehicleDetail{}, err
@@ -322,6 +330,9 @@ func reviewVehicle(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent
 	if existing == nil && !eligibleVehicle(item) {
 		return VehicleReview{}, ErrVehicleIneligible
 	}
+	if err := requirePhysicalItem(ctx, db, gid, item.ID); err != nil {
+		return VehicleReview{}, err
+	}
 	if existing != nil && !profileData(existing, definitions).Editable {
 		return VehicleReview{}, ErrVehicleKind
 	}
@@ -375,7 +386,19 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 		return "", ErrVehicleKind
 	}
 	p := item.Edges.VehicleProfile
+	if p == nil || p.WheelLayout != update.Capabilities.WheelLayout {
+		if err := checkVehicleWheelLayout(ctx, tx.Client(), gid, id, update.Capabilities.WheelLayout); err != nil {
+			return "", err
+		}
+	}
 	if p == nil {
+		tracked, err := wheelItems(tx.Client(), gid).Where(garagewheelitem.ItemID(id)).Exist(ctx)
+		if err != nil {
+			return "", err
+		}
+		if tracked {
+			return "", ErrVehicleIneligible
+		}
 		return id.String(), tx.VehicleProfile.Create().SetEntityID(id).SetCreatedAt(now).SetUpdatedAt(now).
 			SetRevision(1).SetKind(kind.Key).SetDefinitionVersion(kind.Version).
 			SetNillableModelYear(update.ModelYear).SetMarket(update.Market).SetGeneration(update.Generation).
@@ -404,9 +427,12 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 	return id.String(), q.Exec(ctx)
 }
 
+// prepareGarageResume checks the old lifecycle before writing the new one. An
+// active resumption invalidates reminders once, including linked warranties.
+// Invalidation shares the inventory transaction and is rolled back on failure.
 func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
 	if archived == nil || *archived || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
-		return nil
+		return markLinkedWarrantyRemindersDirty(ctx, tx, gid, id)
 	}
 	retired := entity.Archived(true)
 	if soldDate != nil {
@@ -418,7 +444,7 @@ func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, arc
 	item, err := tx.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), retired,
 		entity.Or(entity.HasVehicleProfile(), hasEnabledSchedulePlan, hasOpenIssueFollowup)).WithVehicleProfile().Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil
+		return markLinkedWarrantyRemindersDirty(ctx, tx, gid, id)
 	}
 	if err != nil {
 		return err
@@ -426,5 +452,12 @@ func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, arc
 	if item.Edges.VehicleProfile != nil && !confirmed {
 		return ErrGarageResume
 	}
-	return markActiveGarageRemindersDirty(ctx, tx, gid)
+	collection, err := tx.Group.Get(ctx, gid)
+	if err != nil {
+		return err
+	}
+	if !collection.GarageEnabled || collection.GarageEffectsPaused {
+		return markLinkedWarrantyRemindersDirty(ctx, tx, gid, id)
+	}
+	return markGarageRemindersDirty(ctx, tx, gid)
 }

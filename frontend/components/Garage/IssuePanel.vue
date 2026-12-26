@@ -3,6 +3,7 @@
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import IssueEvidencePicker from "~/components/Garage/IssueEvidencePicker.vue";
+  import WorkDocumentLinks from "~/components/Garage/WorkDocumentLinks.vue";
   import {
     GarageIssueState,
     type CustomerIssueEvidence,
@@ -397,6 +398,16 @@
           >{{ $t("garage.load_more") }}</Button
         >
       </div>
+      <WorkDocumentLinks
+        :key="detail.id"
+        :group-id="group"
+        :item-id="item"
+        :owner-id="detail.id"
+        :can-write="canWrite"
+        :links="detail.documents"
+        owner="issues"
+        @changed="readIssue(detail.id)"
+      />
       <h4 class="font-semibold">{{ $t("garage.issues.timeline") }}</h4>
       <ol class="space-y-2">
         <li v-for="event in detail.timeline" :key="event.id" class="space-y-1 border-l-2 pl-3 text-sm">

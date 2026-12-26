@@ -431,3 +431,81 @@ func (ctrl *V1Controller) HandleCreateRestorationTask() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleUpdateRestorationTask() errchain.HandlerFunc {
 	return issueChildEndpoint(true, http.StatusOK, ctrl.svc.Garage.SaveRestorationTask)
 }
+
+// HandleLinkIssueDocument godoc
+//
+//	@Summary	Link an indexed document and issue record
+//	@Tags		Garage
+//	@Accept		json
+//	@Produce	json
+//	@Param		id			path		string					true	"Item ID"
+//	@Param		parentId	path		string					true	"Parent record ID"
+//	@Param		payload		body		repo.WorkDocumentInput	true	"Command input"
+//	@Success	201			{object}	services.IssueWriteResult
+//	@Router		/v1/entities/{id}/issues/{parentId}/documents [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleLinkIssueDocument() errchain.HandlerFunc {
+	return issueChildEndpoint(false, http.StatusCreated,
+		func(auth services.Context, itemID, parentID, _ uuid.UUID, input repo.WorkDocumentInput, now time.Time) (services.IssueWriteResult, error) {
+			return ctrl.svc.Garage.LinkWorkDocument(auth, itemID, parentID, repo.WorkDocumentIssue, input, now)
+		})
+}
+
+// HandleUnlinkIssueDocument godoc
+//
+//	@Summary	Unlink an indexed document and issue record
+//	@Tags		Garage
+//	@Accept		json
+//	@Produce	json
+//	@Param		id			path		string				true	"Item ID"
+//	@Param		parentId	path		string				true	"Parent record ID"
+//	@Param		recordId	path		string				true	"Document link ID"
+//	@Param		payload		body		repo.IssueRequest	true	"Command input"
+//	@Success	200			{object}	services.IssueWriteResult
+//	@Router		/v1/entities/{id}/issues/{parentId}/documents/{recordId}/unlink [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleUnlinkIssueDocument() errchain.HandlerFunc {
+	return issueChildEndpoint(true, http.StatusOK,
+		func(auth services.Context, itemID, parentID, linkID uuid.UUID, input repo.IssueRequest, now time.Time) (services.IssueWriteResult, error) {
+			return ctrl.svc.Garage.UnlinkWorkDocument(auth, itemID, parentID, linkID, repo.WorkDocumentIssue, input, now)
+		})
+}
+
+// HandleLinkRestorationDocument godoc
+//
+//	@Summary	Link an indexed document and restoration record
+//	@Tags		Garage
+//	@Accept		json
+//	@Produce	json
+//	@Param		id			path		string					true	"Item ID"
+//	@Param		parentId	path		string					true	"Parent record ID"
+//	@Param		payload		body		repo.WorkDocumentInput	true	"Command input"
+//	@Success	201			{object}	services.IssueWriteResult
+//	@Router		/v1/entities/{id}/restoration-projects/{parentId}/documents [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleLinkRestorationDocument() errchain.HandlerFunc {
+	return issueChildEndpoint(false, http.StatusCreated,
+		func(auth services.Context, itemID, parentID, _ uuid.UUID, input repo.WorkDocumentInput, now time.Time) (services.IssueWriteResult, error) {
+			return ctrl.svc.Garage.LinkWorkDocument(auth, itemID, parentID, repo.WorkDocumentProject, input, now)
+		})
+}
+
+// HandleUnlinkRestorationDocument godoc
+//
+//	@Summary	Unlink an indexed document and restoration record
+//	@Tags		Garage
+//	@Accept		json
+//	@Produce	json
+//	@Param		id			path		string				true	"Item ID"
+//	@Param		parentId	path		string				true	"Parent record ID"
+//	@Param		recordId	path		string				true	"Document link ID"
+//	@Param		payload		body		repo.IssueRequest	true	"Command input"
+//	@Success	200			{object}	services.IssueWriteResult
+//	@Router		/v1/entities/{id}/restoration-projects/{parentId}/documents/{recordId}/unlink [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleUnlinkRestorationDocument() errchain.HandlerFunc {
+	return issueChildEndpoint(true, http.StatusOK,
+		func(auth services.Context, itemID, parentID, linkID uuid.UUID, input repo.IssueRequest, now time.Time) (services.IssueWriteResult, error) {
+			return ctrl.svc.Garage.UnlinkWorkDocument(auth, itemID, parentID, linkID, repo.WorkDocumentProject, input, now)
+		})
+}

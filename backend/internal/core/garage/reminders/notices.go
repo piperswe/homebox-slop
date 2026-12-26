@@ -30,11 +30,13 @@ func StageCovered(stage, through Stage) bool {
 	}
 }
 
-// Key identifies a delivery to one destination. The schedule occurrence and
-// booking ID and issue follow-up ID are alternative sources. Moving a dated source keeps its key.
+// Key identifies a delivery to one destination. A correction to an existing
+// occurrence keeps its source ID and stage.
 type Key struct {
 	Occurrence      garage.ServiceOccurrenceKey
 	BookingID       uuid.UUID
+	RenewalID       uuid.UUID
+	CoverageID      uuid.UUID
 	IssueFollowupID uuid.UUID
 	Stage           Stage
 }
@@ -83,6 +85,8 @@ type Booking struct {
 // acquiring its write lock. It never authorizes delivery by itself.
 type Selector struct {
 	BookingID       uuid.UUID
+	RenewalID       uuid.UUID
+	CoverageID      uuid.UUID
 	IssueFollowupID uuid.UUID
 	Work            Work
 }

@@ -289,3 +289,69 @@ test("requires explicit deletion of items with only issue, inspection or restora
     expect((await readHistory()).status()).toBe(404);
   }
 });
+
+test("reuses an indexed document across an issue and a restoration project", async ({ page, request }) => {
+  const { session, headers } = await issueCollection(request);
+  const item = await createIssueItem(request, headers, "Garage document link vehicle");
+  const holder = await createIssueItem(request, headers, "Original document holder");
+  const root = `/api/v1/entities/${item.id}`;
+  const uploaded = await request.post(`/api/v1/entities/${holder.id}/attachments`, {
+    headers,
+    multipart: {
+      name: "original-workshop-note.txt",
+      file: { name: "original-workshop-note.txt", mimeType: "text/plain", buffer: Buffer.from("Workshop original") },
+    },
+  });
+  expect(uploaded.ok(), await uploaded.text()).toBeTruthy();
+  const attachmentId = (await uploaded.json()).attachments[0].id;
+  const doc = await recordGarage(request, headers, root + "/garage-ownership/documents", {
+    requestKey: "index-workshop-original",
+    title: "Workshop measurements",
+    category: "other",
+    attachmentId,
+  });
+  await recordGarage(request, headers, root + "/issues", {
+    requestKey: "document-issue",
+    title: "Issue with document",
+    severity: "high",
+  });
+  await recordGarage(request, headers, root + "/restoration-projects", {
+    requestKey: "document-project",
+    name: "Project with same document",
+    status: "active",
+  });
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  const panel = page.getByRole("region", { name: "Issues and restoration" });
+  const linkDocument = async () => {
+    await panel.getByRole("button", { name: "Link indexed document", exact: true }).click();
+    await panel.getByRole("combobox", { name: "Indexed document", exact: true }).selectOption(doc.id);
+    await panel.getByRole("button", { name: "Link indexed document", exact: true }).click();
+    const original = panel.getByRole("link", { name: "Workshop measurements", exact: true });
+    await expect(original).toBeVisible();
+    return original.getAttribute("href");
+  };
+
+  await panel.getByRole("button", { name: /Issue with document/ }).click();
+  const issueURL = await linkDocument();
+  await panel.getByRole("button", { name: "Customer history preview" }).click();
+  const customer = panel.getByRole("heading", { name: "Customer history preview" }).locator("..");
+  await expect(customer.getByText("Workshop measurements", { exact: true })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Restoration", exact: true }).click();
+  await panel.getByRole("button", { name: /Project with same document/ }).click();
+  const projectURL = await linkDocument();
+  expect(projectURL).toBe(issueURL);
+  expect(projectURL).toContain(`/entities/${holder.id}/attachments/${attachmentId}`);
+  if (!projectURL) throw new Error("The indexed original link was missing");
+  const original = await request.get(projectURL, { headers });
+  expect(await original.text()).toBe("Workshop original");
+  expect(original.headers()["cache-control"]).toBe("private, no-store");
+  await panel.getByRole("button", { name: "Unlink document", exact: true }).click();
+  await expect(panel.getByRole("link", { name: "Workshop measurements", exact: true })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Issues", exact: true }).click();
+  await panel.getByRole("button", { name: /Issue with document/ }).click();
+  await expect(panel.getByRole("link", { name: "Workshop measurements", exact: true })).toHaveAttribute(
+    "href",
+    issueURL ?? ""
+  );
+});

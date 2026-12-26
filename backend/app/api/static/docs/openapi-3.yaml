@@ -1000,6 +1000,187 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.CatalogAdoptionPreview"
+  "/v1/entities/{id}/components":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List component provenance, spares and physical locations
+      parameters:
+        - description: Host or component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ComponentPage"
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record physical component provenance
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.ComponentInput"
+        description: Component details and prior measured usage
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ComponentView"
+  "/v1/entities/{id}/components/compatibility":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List directional compatibility evidence for a component
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.CompatibilityPage"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record directional compatibility evidence
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CompatibilityInput"
+        description: Destination and evidence
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.CompatibilityView"
+  "/v1/entities/{id}/components/compatibility/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Correct directional compatibility evidence
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Evidence UUID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CompatibilityInput"
+        description: Corrected evidence
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.CompatibilityView"
+  "/v1/entities/{id}/components/work":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Read a physical component's service operations across hosts
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ComponentWorkPage"
   "/v1/entities/{id}/deletion-preview":
     get:
       security:
@@ -1123,6 +1304,478 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.ServiceRole"
+  "/v1/entities/{id}/garage-ownership":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Read an item's private ownership records
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.GarageOwnershipSnapshot"
+  "/v1/entities/{id}/garage-ownership/documents":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List an item's indexed documents
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Document category
+          name: category
+          in: query
+          schema:
+            type: string
+        - description: Search document titles
+          name: search
+          in: query
+          schema:
+            type: string
+        - description: Document cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size, 1 to 100
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.GarageDocumentPage"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Index an attachment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GarageDocumentUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/documents/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Edit indexed document metadata
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GarageDocumentUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Remove a document from the index
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Document ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: expectedRevision
+          in: query
+          schema:
+            type: integer
+        - name: requestKey
+          in: query
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+  "/v1/entities/{id}/garage-ownership/documents/{recordId}/links":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Link a document to a record on this item
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Document ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.GarageDocumentLinkUpdate"
+        description: Evidence target
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Remove a link to a Garage ownership record
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Document ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: linkId
+          in: query
+          schema:
+            type: string
+        - name: requestKey
+          in: query
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+  "/v1/entities/{id}/garage-ownership/plates":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record an effective plate change
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GaragePlateUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/plates/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Correct a plate record
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GaragePlateUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/provenance":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record a provenance claim
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GarageProvenanceUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/provenance/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Correct a provenance claim
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GarageProvenanceUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/renewals":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record a statutory term or its renewal
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GarageRenewalUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/renewals/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Correct a statutory term
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GarageRenewalUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/warranties":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record a warranty term or its renewal
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GarageCoverageUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/warranties/adopt-wheel":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Adopt a saved wheel warranty as a structured term
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.GarageWheelWarrantyAdoption"
+        description: Reviewed wheel warranty
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/warranties/legacy":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Link the item's existing warranty to Garage reminders
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.GarageLegacyEnrollment"
+        description: Reviewed existing warranty
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/warranties/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Correct a warranty term
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.GarageCoverageUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
   "/v1/entities/{id}/historical-services":
     post:
       security:
@@ -1414,6 +2067,75 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/services.IssueWriteResult"
+  "/v1/entities/{id}/installations":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Item installation history
+      parameters:
+        - description: Host or component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.InstallationPage"
+  "/v1/entities/{id}/installations/usage":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Calculate confirmed usage while a component was mounted
+      parameters:
+        - description: Component item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Usage dimension
+          name: dimension
+          in: query
+          required: true
+          schema:
+            type: string
+        - description: Display unit
+          name: unit
+          in: query
+          required: true
+          schema:
+            type: string
+        - description: Exact meter name when several meters share a dimension
+          name: measure
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.MountedUsageView"
   "/v1/entities/{id}/issues":
     get:
       security:
@@ -1468,6 +2190,70 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.IssueWriteResult"
+  "/v1/entities/{id}/issues/{parentId}/documents":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Link an indexed document and issue record
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Parent record ID
+          name: parentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.WorkDocumentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.IssueWriteResult"
+  "/v1/entities/{id}/issues/{parentId}/documents/{recordId}/unlink":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Unlink an indexed document and issue record
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Parent record ID
+          name: parentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Document link ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.IssueRequest"
+      responses:
+        "200":
+          description: OK
           content:
             application/json:
               schema:
@@ -2259,6 +3045,70 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/services.IssueWriteResult"
+  "/v1/entities/{id}/restoration-projects/{parentId}/documents":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Link an indexed document and restoration record
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Parent record ID
+          name: parentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.WorkDocumentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.IssueWriteResult"
+  "/v1/entities/{id}/restoration-projects/{parentId}/documents/{recordId}/unlink":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Unlink an indexed document and restoration record
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Parent record ID
+          name: parentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Document link ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.IssueRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.IssueWriteResult"
   "/v1/entities/{id}/restoration-projects/{parentId}/tasks":
     post:
       security:
@@ -3014,6 +3864,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.ServiceAnswerSuggestion"
+  "/v1/entities/{id}/tire-sets":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Read a wheel layout, current positions and tire sets
+      parameters:
+        - description: Vehicle or wheel set item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next tire set cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.TireSetsPage"
   "/v1/entities/{id}/vehicle":
     get:
       security:
@@ -3255,6 +4136,146 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.ServiceVisit"
+  "/v1/entities/{id}/wheel-item":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Read wheel inventory specifications
+      parameters:
+        - description: Inventory item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.WheelItemView"
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Save specifications for an inventory wheel, tire, tube or set
+      parameters:
+        - description: Inventory item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.WheelItemInput"
+        description: Specifications and prior distance
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.WheelItemView"
+  "/v1/entities/{id}/wheel-measurements":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Read recorded pressure or tread depth for an item
+      parameters:
+        - description: Inventory item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next measurement cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.WheelMeasurementPage"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record a pressure or tread observation
+      parameters:
+        - description: Inventory item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.WheelMeasurementInput"
+        description: Measurement
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.WheelMeasurementView"
+  "/v1/entities/{id}/wheel-measurements/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Correct a pressure or tread observation
+      parameters:
+        - description: Inventory item UUID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Measurement UUID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.WheelMeasurementInput"
+        description: Correction and reason
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.WheelMeasurementView"
   /v1/entity-types:
     get:
       security:
@@ -3440,6 +4461,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/garage.VehicleDefinitions"
+  /v1/garage/installations:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Apply an installation change
+      requestBody:
+        $ref: "#/components/requestBodies/repo.InstallationCommandInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.InstallationActionView"
+  /v1/garage/installations/preview:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Preview an installation change
+      requestBody:
+        $ref: "#/components/requestBodies/repo.InstallationCommandInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.InstallationActionView"
   /v1/garage/operations:
     get:
       security:
@@ -3682,6 +4735,62 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.ServiceUpcomingPage"
+  /v1/garage/warranties:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List structured warranties for active collection items
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.GarageWarrantyOverview"
+  /v1/garage/wheel-fitments:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Apply a wheel fitment, changeover, rotation or transfer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.WheelFitmentInput"
+        description: Wheel installation changes and optional odometers
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.WheelFitmentView"
+  /v1/garage/wheel-fitments/preview:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Preview a wheel fitment and review any warnings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.WheelFitmentInput"
+        description: Proposed wheel installation changes
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.WheelFitmentView"
   /v1/group/exports:
     get:
       security:
@@ -5741,6 +6850,34 @@ components:
             $ref: "#/components/schemas/repo.IssueChecklistInput"
       description: Command input
       required: true
+    repo.GarageProvenanceUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.GarageProvenanceUpdate"
+      description: Record fields
+      required: true
+    repo.InstallationCommandInput:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.InstallationCommandInput"
+      description: Single change, batch, or undo
+      required: true
+    repo.GarageCoverageUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.GarageCoverageUpdate"
+      description: Record fields
+      required: true
+    repo.GarageRenewalUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.GarageRenewalUpdate"
+      description: Record fields
+      required: true
     repo.ServiceVisitInput:
       content:
         application/json:
@@ -5790,6 +6927,13 @@ components:
             $ref: "#/components/schemas/repo.RestorationProjectInput"
       description: Command input
       required: true
+    repo.WorkDocumentInput:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.WorkDocumentInput"
+      description: Command input
+      required: true
     repo.ServiceAppointmentUpdate:
       content:
         application/json:
@@ -5804,11 +6948,32 @@ components:
             $ref: "#/components/schemas/repo.ServiceAppointmentCompletion"
       description: Actual service and performed targets
       required: true
+    repo.GarageDocumentUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.GarageDocumentUpdate"
+      description: Record fields
+      required: true
+    repo.GaragePlateUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.GaragePlateUpdate"
+      description: Record fields
+      required: true
     repo.HistoricalServiceInput:
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/repo.HistoricalServiceInput"
+      description: Command input
+      required: true
+    repo.IssueRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.IssueRequest"
       description: Command input
       required: true
     repo.SchedulePlanUpdate:
@@ -7554,6 +8719,28 @@ components:
         - StatusRunning
         - StatusCompleted
         - StatusFailed
+    garage.CompatibilityState:
+      type: string
+      enum:
+        - unknown
+        - compatible
+        - incompatible
+        - conditional
+      x-enum-varnames:
+        - FitUnknown
+        - FitCompatible
+        - FitIncompatible
+        - FitConditional
+    garage.ComponentOrigin:
+      type: string
+      enum:
+        - unknown
+        - factory
+        - replacement
+      x-enum-varnames:
+        - OriginUnknown
+        - OriginFactory
+        - OriginReplacement
     garage.CounterTransition:
       type: object
       properties:
@@ -7606,6 +8793,18 @@ components:
           type: string
         unit:
           type: string
+    garage.InstallationActionKind:
+      type: string
+      enum:
+        - fit
+        - remove
+        - transfer
+        - correct
+      x-enum-varnames:
+        - FitPart
+        - RemovePart
+        - TransferPart
+        - CorrectFit
     garage.IssueState:
       type: string
       enum:
@@ -7645,6 +8844,13 @@ components:
           $ref: "#/components/schemas/garage.Dimension"
         key:
           type: string
+    garage.MountedUsageStoragePeriod:
+      type: object
+      properties:
+        end:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        start:
+          $ref: "#/components/schemas/garage.UsagePoint"
     garage.OperationDefinition:
       type: object
       properties:
@@ -7755,6 +8961,14 @@ components:
           type: string
         verified:
           type: boolean
+        wheelMeasurementId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        wheelVisitId:
+          type: string
+          x-omitempty: true
+          nullable: true
     garage.ServiceCost:
       type: object
       properties:
@@ -7892,6 +9106,8 @@ components:
         conditionAgeDays:
           $ref: "#/components/schemas/garage.ServiceDayRange"
         conditionThreshold:
+          type: string
+        conditionUnit:
           type: string
         decision:
           $ref: "#/components/schemas/garage.ServiceOccurrenceDecision"
@@ -8140,6 +9356,23 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/garage.WheelLayout"
+    garage.WarrantyStatus:
+      type: object
+      properties:
+        expiresOn:
+          type: string
+        knownUsage:
+          type: string
+        measuredThrough:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        state:
+          type: string
+        usageComplete:
+          type: boolean
     garage.WheelLayout:
       type: object
       properties:
@@ -8599,6 +9832,202 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+    repo.CompatibilityInput:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        constraints:
+          type: string
+        expectedRevision:
+          type: integer
+        hostId:
+          type: string
+        reference:
+          type: string
+        requestKey:
+          type: string
+        roleId:
+          type: string
+        source:
+          type: string
+        state:
+          $ref: "#/components/schemas/garage.CompatibilityState"
+    repo.CompatibilityPage:
+      type: object
+      properties:
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CompatibilityView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.CompatibilityView:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        constraints:
+          type: string
+        expectedRevision:
+          type: integer
+        hostId:
+          type: string
+        id:
+          type: string
+        partId:
+          type: string
+        reference:
+          type: string
+        requestKey:
+          type: string
+        revision:
+          type: integer
+        roleId:
+          type: string
+        source:
+          type: string
+        state:
+          $ref: "#/components/schemas/garage.CompatibilityState"
+    repo.ComponentInput:
+      type: object
+      properties:
+        confidence:
+          type: string
+        designatedHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        expectedRevision:
+          type: integer
+        kind:
+          type: string
+        origin:
+          $ref: "#/components/schemas/garage.ComponentOrigin"
+        originalHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        priorUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ComponentPriorUsage"
+        requestKey:
+          type: string
+        source:
+          type: string
+    repo.ComponentPage:
+      type: object
+      properties:
+        components:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ComponentView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ComponentPriorUsage:
+      type: object
+      properties:
+        complete:
+          type: boolean
+        dimension:
+          $ref: "#/components/schemas/garage.Dimension"
+        measure:
+          type: string
+        unit:
+          type: string
+        value:
+          type: string
+    repo.ComponentView:
+      type: object
+      properties:
+        confidence:
+          type: string
+        currentHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        designatedHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          type: string
+        location:
+          allOf:
+            - $ref: "#/components/schemas/repo.VehicleLocation"
+          x-omitempty: true
+          nullable: true
+        name:
+          type: string
+        origin:
+          $ref: "#/components/schemas/garage.ComponentOrigin"
+        originalHostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        partId:
+          type: string
+        priorUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ComponentPriorUsage"
+        revision:
+          type: integer
+        source:
+          type: string
+    repo.ComponentWork:
+      type: object
+      properties:
+        dateFrom:
+          type: string
+        dateTo:
+          type: string
+        definitionRevision:
+          type: integer
+        effect:
+          type: string
+        historicalId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        hostId:
+          type: string
+        id:
+          type: string
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        lineId:
+          type: string
+        operation:
+          type: string
+        title:
+          type: string
+        visitId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ComponentWorkPage:
+      type: object
+      properties:
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+        work:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ComponentWork"
     repo.CoverageItem:
       type: object
       properties:
@@ -8721,6 +10150,20 @@ components:
         equipmentRoles:
           type: integer
         garageCorrections:
+          type: integer
+        garageCoverageTerms:
+          type: integer
+        garageDocumentOwners:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GarageDocumentOwner"
+        garageDocuments:
+          type: integer
+        garagePlatePeriods:
+          type: integer
+        garageProvenance:
+          type: integer
+        garageRenewalTerms:
           type: integer
         historicalServices:
           type: integer
@@ -9323,6 +10766,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.EntityFieldData"
+        garageSaleIncludes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.RetainedInstallation"
+          x-omitempty: true
+          nullable: true
+        garageSaleKeeps:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.RetainedComponent"
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         insured:
@@ -9503,6 +10958,419 @@ components:
           type: string
         userId:
           type: string
+    repo.GarageCoverageUpdate:
+      type: object
+      properties:
+        baselineReadingId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        claimContact:
+          type: string
+        durationDays:
+          type: integer
+        durationMonths:
+          type: integer
+        exclusions:
+          type: string
+        expectedRevision:
+          type: integer
+        expiresOn:
+          type: string
+        kind:
+          type: string
+        legacyToken:
+          type: string
+        lifetime:
+          type: boolean
+        meterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        name:
+          type: string
+        notes:
+          type: string
+        previousId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        provider:
+          type: string
+        reference:
+          type: string
+        remind:
+          type: boolean
+        requestKey:
+          type: string
+        startsOn:
+          type: string
+        usageInclusive:
+          type: boolean
+        usageLimit:
+          type: string
+        usageMode:
+          type: string
+        usageSource:
+          type: string
+        usageUnit:
+          type: string
+    repo.GarageCoverageView:
+      type: object
+      properties:
+        baselineReadingId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        claimContact:
+          type: string
+        durationDays:
+          type: integer
+        durationMonths:
+          type: integer
+        exclusions:
+          type: string
+        expiresOn:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        legacyLinked:
+          type: boolean
+        legacyToken:
+          type: string
+        lifetime:
+          type: boolean
+        meterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        name:
+          type: string
+        notes:
+          type: string
+        previousId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        provider:
+          type: string
+        reference:
+          type: string
+        remind:
+          type: boolean
+        reminderDelivered:
+          type: boolean
+        reminderQuiet:
+          type: boolean
+        revision:
+          type: integer
+        startsOn:
+          type: string
+        status:
+          $ref: "#/components/schemas/garage.WarrantyStatus"
+        superseded:
+          type: boolean
+        usageInclusive:
+          type: boolean
+        usageLimit:
+          type: string
+        usageMode:
+          type: string
+        usageSource:
+          type: string
+        usageUnit:
+          type: string
+        wheelSourceId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.GarageDocumentLink:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        targetId:
+          type: string
+    repo.GarageDocumentLinkUpdate:
+      type: object
+      properties:
+        requestKey:
+          type: string
+        target:
+          $ref: "#/components/schemas/repo.GarageDocumentTarget"
+    repo.GarageDocumentOwner:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    repo.GarageDocumentPage:
+      type: object
+      properties:
+        canWrite:
+          type: boolean
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GarageDocumentView"
+        groupId:
+          type: string
+        itemId:
+          type: string
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.GarageDocumentTarget:
+      type: object
+      properties:
+        expectedRevision:
+          type: integer
+        id:
+          type: string
+        kind:
+          type: string
+    repo.GarageDocumentUpdate:
+      type: object
+      properties:
+        attachmentId:
+          type: string
+        category:
+          type: string
+        documentOn:
+          type: string
+        expectedRevision:
+          type: integer
+        notes:
+          type: string
+        requestKey:
+          type: string
+        title:
+          type: string
+    repo.GarageDocumentView:
+      type: object
+      properties:
+        attachmentId:
+          type: string
+        category:
+          type: string
+        documentOn:
+          type: string
+        external:
+          type: boolean
+        id:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GarageDocumentLink"
+        mimeType:
+          type: string
+        notes:
+          type: string
+        originalItemId:
+          type: string
+        revision:
+          type: integer
+        thumbnailId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        title:
+          type: string
+    repo.GarageLegacyEnrollment:
+      type: object
+      properties:
+        requestKey:
+          type: string
+        reviewKey:
+          type: string
+    repo.GarageLegacyWarranty:
+      type: object
+      properties:
+        available:
+          type: boolean
+        expiresOn:
+          type: string
+        lifetime:
+          type: boolean
+        notes:
+          type: string
+        optedIn:
+          type: boolean
+        quiet:
+          type: boolean
+        reviewKey:
+          type: string
+    repo.GarageModelEvidenceTarget:
+      type: object
+      properties:
+        id:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        observedOn:
+          type: string
+        revision:
+          type: integer
+    repo.GarageOwnershipSnapshot:
+      type: object
+      properties:
+        canWrite:
+          type: boolean
+        enabled:
+          type: boolean
+        groupId:
+          type: string
+        hasDocuments:
+          type: boolean
+        itemId:
+          type: string
+        legacy:
+          $ref: "#/components/schemas/repo.GarageLegacyWarranty"
+        lifecycle:
+          $ref: "#/components/schemas/garage.Lifecycle"
+        modelEvidenceTargets:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GarageModelEvidenceTarget"
+        mountedDistanceAllowed:
+          type: boolean
+        plates:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GaragePlateView"
+        provenance:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GarageProvenanceView"
+        terms:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GarageRenewalView"
+        today:
+          type: string
+        warranties:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GarageCoverageView"
+        wheelWarrantySource:
+          allOf:
+            - $ref: "#/components/schemas/repo.GarageWheelWarrantySource"
+          x-omitempty: true
+          nullable: true
+    repo.GaragePlateFields:
+      type: object
+      properties:
+        effectiveOn:
+          type: string
+        jurisdiction:
+          type: string
+        plate:
+          type: string
+    repo.GaragePlateUpdate:
+      type: object
+      properties:
+        effectiveOn:
+          type: string
+        expectedRevision:
+          type: integer
+        jurisdiction:
+          type: string
+        plate:
+          type: string
+        requestKey:
+          type: string
+    repo.GaragePlateView:
+      type: object
+      properties:
+        current:
+          type: boolean
+        effectiveOn:
+          type: string
+        id:
+          type: string
+        jurisdiction:
+          type: string
+        plate:
+          type: string
+        revision:
+          type: integer
+    repo.GarageProvenanceUpdate:
+      type: object
+      properties:
+        confidence:
+          type: string
+        dateFrom:
+          type: string
+          x-omitempty: true
+          nullable: true
+        dateTo:
+          type: string
+          x-omitempty: true
+          nullable: true
+        description:
+          type: string
+        expectedRevision:
+          type: integer
+        kind:
+          type: string
+        originality:
+          type: string
+        partId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        precision:
+          type: string
+        requestKey:
+          type: string
+        source:
+          type: string
+        subject:
+          type: string
+    repo.GarageProvenanceView:
+      type: object
+      properties:
+        confidence:
+          type: string
+        dateFrom:
+          type: string
+          x-omitempty: true
+          nullable: true
+        dateTo:
+          type: string
+          x-omitempty: true
+          nullable: true
+        description:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        originality:
+          type: string
+        partId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        partName:
+          type: string
+        precision:
+          type: string
+        revision:
+          type: integer
+        source:
+          type: string
+        subject:
+          type: string
     repo.GarageReminderStatus:
       type: object
       properties:
@@ -9522,6 +11390,63 @@ components:
           type: boolean
         uncertain:
           type: integer
+    repo.GarageRenewalUpdate:
+      type: object
+      properties:
+        effectiveOn:
+          type: string
+        expectedRevision:
+          type: integer
+        expiresOn:
+          type: string
+        jurisdiction:
+          type: string
+        kind:
+          type: string
+        notes:
+          type: string
+        plate:
+          allOf:
+            - $ref: "#/components/schemas/repo.GaragePlateFields"
+          x-omitempty: true
+          nullable: true
+        previousId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        reference:
+          type: string
+        remind:
+          type: boolean
+        requestKey:
+          type: string
+    repo.GarageRenewalView:
+      type: object
+      properties:
+        effectiveOn:
+          type: string
+        expiresOn:
+          type: string
+        id:
+          type: string
+        jurisdiction:
+          type: string
+        kind:
+          type: string
+        notes:
+          type: string
+        previousId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        reference:
+          type: string
+        remind:
+          type: boolean
+        revision:
+          type: integer
+        state:
+          type: string
     repo.GarageSettings:
       type: object
       properties:
@@ -9546,6 +11471,102 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+    repo.GarageWarrantyOverview:
+      type: object
+      properties:
+        today:
+          type: string
+        warranties:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.GarageWarrantyOverviewRow"
+    repo.GarageWarrantyOverviewRow:
+      type: object
+      properties:
+        expiresOn:
+          type: string
+        id:
+          type: string
+        itemId:
+          type: string
+        itemName:
+          type: string
+        kind:
+          type: string
+        legacyLinked:
+          type: boolean
+        name:
+          type: string
+        state:
+          type: string
+    repo.GarageWheelWarrantyAdoption:
+      type: object
+      properties:
+        baselineReadingId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        claimContact:
+          type: string
+        durationDays:
+          type: integer
+        durationMonths:
+          type: integer
+        exclusions:
+          type: string
+        expectedRevision:
+          type: integer
+        expiresOn:
+          type: string
+        kind:
+          type: string
+        lifetime:
+          type: boolean
+        meterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        name:
+          type: string
+        notes:
+          type: string
+        provider:
+          type: string
+        reference:
+          type: string
+        remind:
+          type: boolean
+        requestKey:
+          type: string
+        sourceId:
+          type: string
+        startsOn:
+          type: string
+        usageInclusive:
+          type: boolean
+        usageLimit:
+          type: string
+        usageMode:
+          type: string
+        usageSource:
+          type: string
+        usageUnit:
+          type: string
+    repo.GarageWheelWarrantySource:
+      type: object
+      properties:
+        distance:
+          type: string
+        id:
+          type: string
+        months:
+          type: integer
+        notes:
+          type: string
+        revision:
+          type: integer
+        unit:
+          type: string
     repo.Group:
       type: object
       properties:
@@ -9738,6 +11759,232 @@ components:
           type: integer
           x-omitempty: true
           nullable: true
+    repo.InstallationActionView:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationView"
+        id:
+          type: string
+          x-omitempty: true
+          nullable: true
+        scheduleImpact:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationScheduleImpact"
+          x-omitempty: true
+          nullable: true
+    repo.InstallationAppointmentImpact:
+      type: object
+      properties:
+        appointmentId:
+          type: string
+        available:
+          type: boolean
+        date:
+          type: string
+        name:
+          type: string
+        targetId:
+          type: string
+        targetName:
+          type: string
+        wasAvailable:
+          type: boolean
+    repo.InstallationChangeInput:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        at:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        end:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsagePoint"
+          x-omitempty: true
+          nullable: true
+        expectedRevision:
+          type: integer
+        fitLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        fitReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+          x-omitempty: true
+          nullable: true
+        hostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          $ref: "#/components/schemas/garage.InstallationActionKind"
+        observed:
+          type: boolean
+        partId:
+          type: string
+        removalLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        removalReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+          x-omitempty: true
+          nullable: true
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.InstallationCommandInput:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationChangeInput"
+          x-omitempty: true
+          nullable: true
+        reason:
+          type: string
+        requestKey:
+          type: string
+        undoOfId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.InstallationDeadlineImpact:
+      type: object
+      properties:
+        after:
+          allOf:
+            - $ref: "#/components/schemas/repo.InstallationDeadlineState"
+          x-omitempty: true
+          nullable: true
+        before:
+          allOf:
+            - $ref: "#/components/schemas/repo.InstallationDeadlineState"
+          x-omitempty: true
+          nullable: true
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        ruleName:
+          type: string
+    repo.InstallationDeadlineState:
+      type: object
+      properties:
+        due:
+          type: string
+        review:
+          type: boolean
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
+    repo.InstallationPage:
+      type: object
+      properties:
+        installations:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.InstallationReadingInput:
+      type: object
+      properties:
+        meterId:
+          type: string
+        readingId:
+          type: string
+    repo.InstallationScheduleImpact:
+      type: object
+      properties:
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationAppointmentImpact"
+        deadlines:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationDeadlineImpact"
+        itemId:
+          type: string
+        itemName:
+          type: string
+    repo.InstallationView:
+      type: object
+      properties:
+        actionId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        end:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsagePoint"
+          x-omitempty: true
+          nullable: true
+        endReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+        fitLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        hostId:
+          type: string
+        hostName:
+          type: string
+        id:
+          type: string
+        observed:
+          type: boolean
+        partId:
+          type: string
+        partName:
+          type: string
+        removeLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        revision:
+          type: integer
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        roleName:
+          type: string
+          x-omitempty: true
+          nullable: true
+        start:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        startReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+        undoActionId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        voided:
+          type: boolean
     repo.IssueChecklistInput:
       type: object
       required:
@@ -9769,6 +12016,10 @@ components:
     repo.IssueDetail:
       type: object
       properties:
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.WorkDocumentView"
         firstDate:
           type: string
         followups:
@@ -10003,6 +12254,13 @@ components:
           nullable: true
         openCount:
           type: integer
+    repo.IssueRequest:
+      type: object
+      required:
+        - requestKey
+      properties:
+        requestKey:
+          type: string
     repo.IssueSummary:
       type: object
       properties:
@@ -10502,6 +12760,73 @@ components:
           type: boolean
         requestKey:
           type: string
+    repo.MountedUsageGapView:
+      type: object
+      properties:
+        end:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        reason:
+          type: string
+        start:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsagePoint"
+          x-omitempty: true
+          nullable: true
+    repo.MountedUsageView:
+      type: object
+      properties:
+        dimension:
+          $ref: "#/components/schemas/garage.Dimension"
+        gapPeriods:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.MountedUsageGapView"
+        gaps:
+          type: array
+          items:
+            type: string
+        known:
+          type: string
+          x-omitempty: true
+          nullable: true
+        knownNormalized:
+          description: Exact rational amount in NormalizedUnit.
+          type: string
+          x-omitempty: true
+          nullable: true
+        measure:
+          type: string
+        measuredThrough:
+          description: Date of the last confirmed observation used.
+          type: string
+          x-omitempty: true
+          nullable: true
+        normalizedUnit:
+          type: string
+        prior:
+          allOf:
+            - $ref: "#/components/schemas/repo.ComponentPriorUsage"
+          x-omitempty: true
+          nullable: true
+        storedPeriods:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.MountedUsageStoragePeriod"
+        through:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        unit:
+          type: string
+    repo.NewServicePart:
+      type: object
+      properties:
+        manufacturer:
+          type: string
+        modelNumber:
+          type: string
+        name:
+          type: string
+        serialNumber:
+          type: string
     repo.NotifierCreate:
       type: object
       required:
@@ -10776,6 +13101,10 @@ components:
           type: integer
           x-omitempty: true
           nullable: true
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.WorkDocumentView"
         groupId:
           type: string
         id:
@@ -10921,6 +13250,20 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+    repo.RetainedComponent:
+      type: object
+      properties:
+        partId:
+          type: string
+        revision:
+          type: integer
+    repo.RetainedInstallation:
+      type: object
+      properties:
+        id:
+          type: string
+        revision:
+          type: integer
     repo.ScheduleCompletionUpdate:
       type: object
       properties:
@@ -11451,6 +13794,15 @@ components:
           type: integer
         requestKey:
           type: string
+    repo.ServiceComponentTarget:
+      type: object
+      properties:
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        partId:
+          type: string
     repo.ServiceHistoryPage:
       type: object
       properties:
@@ -11584,12 +13936,29 @@ components:
           type: string
         operationRevision:
           type: integer
+        partActions:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServicePartAction"
+          x-omitempty: true
+          nullable: true
         partsMinor:
           type: integer
           x-omitempty: true
           nullable: true
+        physicalTarget:
+          allOf:
+            - $ref: "#/components/schemas/repo.ServiceComponentTarget"
+          x-omitempty: true
+          nullable: true
         roleId:
           type: string
+          x-omitempty: true
+          nullable: true
+        stock:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceStockUse"
           x-omitempty: true
           nullable: true
     repo.ServiceLineView:
@@ -11629,12 +13998,29 @@ components:
           type: integer
         order:
           type: integer
+        partActions:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServicePartAction"
+          x-omitempty: true
+          nullable: true
         partsMinor:
           type: integer
           x-omitempty: true
           nullable: true
+        physicalTarget:
+          allOf:
+            - $ref: "#/components/schemas/repo.ServiceComponentTarget"
+          x-omitempty: true
+          nullable: true
         roleId:
           type: string
+          x-omitempty: true
+          nullable: true
+        stock:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceStockUse"
           x-omitempty: true
           nullable: true
     repo.ServiceOperation:
@@ -11676,6 +14062,40 @@ components:
           type: integer
         suggested:
           type: boolean
+    repo.ServicePartAction:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        expectedRevision:
+          type: integer
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          $ref: "#/components/schemas/garage.InstallationActionKind"
+        newPart:
+          allOf:
+            - $ref: "#/components/schemas/repo.NewServicePart"
+          x-omitempty: true
+          nullable: true
+        order:
+          type: integer
+        partId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        readings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+          x-omitempty: true
+          nullable: true
+        time:
+          type: string
     repo.ServiceProvider:
       type: object
       properties:
@@ -11768,6 +14188,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/garage.ServiceUpcomingGroup"
+    repo.ServiceStockUse:
+      type: object
+      properties:
+        existingPurchase:
+          type: boolean
+        itemId:
+          type: string
+        quantity:
+          type: string
     repo.ServiceUpcomingItem:
       type: object
       properties:
@@ -12062,6 +14491,95 @@ components:
         id:
           type: string
         name:
+          type: string
+    repo.TireSetView:
+      type: object
+      properties:
+        breakInDistance:
+          type: string
+        breakInUnit:
+          type: string
+        construction:
+          type: string
+        direction:
+          type: string
+        itemId:
+          type: string
+        kind:
+          type: string
+        layout:
+          type: string
+        lifecycle:
+          $ref: "#/components/schemas/garage.Lifecycle"
+        loadRating:
+          type: string
+        manufactureCode:
+          type: string
+        manufacturedOn:
+          type: string
+        mount:
+          allOf:
+            - $ref: "#/components/schemas/repo.InstallationView"
+          x-omitempty: true
+          nullable: true
+        name:
+          type: string
+        positions:
+          type: array
+          items:
+            type: string
+        rearSize:
+          type: string
+        revision:
+          type: integer
+        size:
+          type: string
+        speedRating:
+          type: string
+        startingDistance:
+          allOf:
+            - $ref: "#/components/schemas/repo.WheelStartingDistance"
+          x-omitempty: true
+          nullable: true
+        storage:
+          allOf:
+            - $ref: "#/components/schemas/repo.VehicleLocation"
+          x-omitempty: true
+          nullable: true
+        warrantyDistance:
+          type: string
+        warrantyMonths:
+          type: integer
+        warrantyNotes:
+          type: string
+        warrantyUnit:
+          type: string
+    repo.TireSetsPage:
+      type: object
+      properties:
+        canWrite:
+          type: boolean
+        groupId:
+          type: string
+        layout:
+          type: string
+        mountedSets:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.TireSetView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+        positions:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.WheelPositionView"
+        tireSets:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.TireSetView"
+        today:
           type: string
     repo.TotalsByOrganizer:
       type: object
@@ -12518,6 +15036,449 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+    repo.WheelFitmentChange:
+      type: object
+      properties:
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        at:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        end:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsagePoint"
+          x-omitempty: true
+          nullable: true
+        expectedRevision:
+          type: integer
+        fitLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        fitOdometerHost:
+          type: string
+          x-omitempty: true
+          nullable: true
+        fitReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+          x-omitempty: true
+          nullable: true
+        hostId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        installationId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          $ref: "#/components/schemas/garage.InstallationActionKind"
+        observed:
+          type: boolean
+        partId:
+          type: string
+        position:
+          type: string
+        removalLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        removalOdometerHost:
+          type: string
+          x-omitempty: true
+          nullable: true
+        removalReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+          x-omitempty: true
+          nullable: true
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.WheelFitmentInput:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.WheelFitmentChange"
+        confirmWarnings:
+          type: boolean
+        odometers:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.WheelOdometer"
+          x-omitempty: true
+          nullable: true
+        reason:
+          type: string
+        requestKey:
+          type: string
+        rotate:
+          type: boolean
+    repo.WheelFitmentView:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationView"
+        id:
+          type: string
+          x-omitempty: true
+          nullable: true
+        scheduleImpact:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationScheduleImpact"
+          x-omitempty: true
+          nullable: true
+        warnings:
+          type: array
+          items:
+            type: string
+    repo.WheelItemInput:
+      type: object
+      properties:
+        breakInDistance:
+          type: string
+        breakInUnit:
+          type: string
+        construction:
+          type: string
+        direction:
+          type: string
+        expectedRevision:
+          type: integer
+        kind:
+          type: string
+        layout:
+          type: string
+        loadRating:
+          type: string
+        manufactureCode:
+          type: string
+        manufacturedOn:
+          type: string
+        positions:
+          type: array
+          items:
+            type: string
+        rearSize:
+          type: string
+        requestKey:
+          type: string
+        size:
+          type: string
+        speedRating:
+          type: string
+        startingDistance:
+          allOf:
+            - $ref: "#/components/schemas/repo.WheelStartingDistance"
+          x-omitempty: true
+          nullable: true
+        warrantyDistance:
+          description: >-
+            Older clients may echo recorded warranty facts. Only coverage
+            commands can
+
+            introduce new warranty terms.
+          type: string
+          x-omitempty: true
+          nullable: true
+        warrantyMonths:
+          type: integer
+          x-omitempty: true
+          nullable: true
+        warrantyNotes:
+          type: string
+          x-omitempty: true
+          nullable: true
+        warrantyUnit:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.WheelItemView:
+      type: object
+      properties:
+        breakInDistance:
+          type: string
+        breakInUnit:
+          type: string
+        construction:
+          type: string
+        direction:
+          type: string
+        itemId:
+          type: string
+        kind:
+          type: string
+        layout:
+          type: string
+        lifecycle:
+          $ref: "#/components/schemas/garage.Lifecycle"
+        loadRating:
+          type: string
+        manufactureCode:
+          type: string
+        manufacturedOn:
+          type: string
+        name:
+          type: string
+        positions:
+          type: array
+          items:
+            type: string
+        rearSize:
+          type: string
+        revision:
+          type: integer
+        size:
+          type: string
+        speedRating:
+          type: string
+        startingDistance:
+          allOf:
+            - $ref: "#/components/schemas/repo.WheelStartingDistance"
+          x-omitempty: true
+          nullable: true
+        storage:
+          allOf:
+            - $ref: "#/components/schemas/repo.VehicleLocation"
+          x-omitempty: true
+          nullable: true
+        warrantyDistance:
+          type: string
+        warrantyMonths:
+          type: integer
+        warrantyNotes:
+          type: string
+        warrantyUnit:
+          type: string
+    repo.WheelMeasurementInput:
+      type: object
+      properties:
+        at:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        basis:
+          type: string
+        expectedRevision:
+          type: integer
+        kind:
+          type: string
+        lineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        location:
+          type: string
+        position:
+          type: string
+        positionOnly:
+          type: boolean
+        reason:
+          type: string
+        requestKey:
+          type: string
+        tireId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        unit:
+          type: string
+        value:
+          type: string
+    repo.WheelMeasurementPage:
+      type: object
+      properties:
+        measurements:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.WheelMeasurementView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.WheelMeasurementView:
+      type: object
+      properties:
+        at:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        basis:
+          type: string
+        canonicalUnit:
+          type: string
+        canonicalValue:
+          type: string
+        id:
+          type: string
+        itemId:
+          type: string
+        kind:
+          type: string
+        lineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        location:
+          type: string
+        position:
+          type: string
+        revision:
+          type: integer
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        tireId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        unit:
+          type: string
+        value:
+          type: string
+        visitId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.WheelOdometer:
+      type: object
+      properties:
+        confirmSameDay:
+          type: boolean
+        hostId:
+          type: string
+        meterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        observation:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsageObservation"
+          x-omitempty: true
+          nullable: true
+        readingId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.WheelPositionItemView:
+      type: object
+      properties:
+        actionId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        adapterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        end:
+          allOf:
+            - $ref: "#/components/schemas/garage.UsagePoint"
+          x-omitempty: true
+          nullable: true
+        endReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+        fitLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        hostId:
+          type: string
+        hostName:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        observed:
+          type: boolean
+        partId:
+          type: string
+        partName:
+          type: string
+        removeLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        revision:
+          type: integer
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        roleName:
+          type: string
+          x-omitempty: true
+          nullable: true
+        size:
+          type: string
+        start:
+          $ref: "#/components/schemas/garage.UsagePoint"
+        startReadings:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationReadingInput"
+        undoActionId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        voided:
+          type: boolean
+    repo.WheelPositionView:
+      type: object
+      properties:
+        mounted:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.WheelPositionItemView"
+        position:
+          type: string
+        setId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.WheelStartingDistance:
+      type: object
+      properties:
+        complete:
+          type: boolean
+        unit:
+          type: string
+        value:
+          type: string
+    repo.WorkDocumentInput:
+      type: object
+      required:
+        - requestKey
+      properties:
+        documentId:
+          type: string
+        requestKey:
+          type: string
+    repo.WorkDocumentView:
+      type: object
+      properties:
+        attachmentId:
+          type: string
+        category:
+          type: string
+        documentId:
+          type: string
+        id:
+          type: string
+        originalItemId:
+          type: string
+        title:
+          type: string
     search.IndexCounts:
       type: object
       properties:
@@ -12544,6 +15505,11 @@ components:
           $ref: "#/components/schemas/search.IndexCounts"
         text:
           $ref: "#/components/schemas/search.IndexCounts"
+    services.GarageOwnershipWrite:
+      type: object
+      properties:
+        id:
+          type: string
     services.IssueWriteResult:
       type: object
       properties:
