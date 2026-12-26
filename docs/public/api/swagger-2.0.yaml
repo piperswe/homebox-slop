@@ -2989,6 +2989,10 @@ definitions:
     properties:
       attachmentId:
         type: string
+      documentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       expiresAt:
         type: string
       id:
@@ -9435,6 +9439,10 @@ definitions:
     properties:
       attachmentId:
         type: string
+      documentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       mapping:
         additionalProperties:
           type: string
@@ -9485,6 +9493,10 @@ definitions:
         items:
           $ref: '#/definitions/capture.CSVRow'
         type: array
+      documentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       expiresAt:
         type: string
       fields:
@@ -9498,6 +9510,8 @@ definitions:
       id:
         type: string
       model:
+        type: string
+      originalItemId:
         type: string
       pages:
         items:
@@ -9529,6 +9543,10 @@ definitions:
     properties:
       attachmentId:
         type: string
+      documentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       imagePages:
         items:
           type: integer
@@ -9560,6 +9578,10 @@ definitions:
         type: string
       consent:
         type: boolean
+      documentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       model:
         type: string
       pages:
@@ -9577,6 +9599,10 @@ definitions:
     properties:
       attachmentId:
         type: string
+      documentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       model:
         type: string
       pages:

@@ -21,11 +21,7 @@ import (
 )
 
 const (
-	testRollingSchedule  = "rolling"
-	testCatalogSourceURL = "https://example.test/local"
-)
-
-const (
+	testCatalogSourceURL     = "https://example.test/local"
 	testGarageFront          = "front"
 	testGarageBrakePad       = "brake_pad"
 	testCatalogObserved      = "observed"
@@ -95,7 +91,7 @@ func TestCatalogAdoptionDatabaseParity(t *testing.T) {
 			_, err = g.CatalogMatches(other, item.ID, uuid.Nil, match, usageTestNow)
 			require.Error(t, err)
 			meter, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "catalog-odometer", MeterSettings: repo.MeterSettings{
-				Name: "Odometer", Dimension: garage.Distance, DisplayUnit: "mi", Primary: true, Mode: garage.Counter, PriorKnown: true}}, usageTestNow)
+				Name: testOdometerLabel, Dimension: garage.Distance, DisplayUnit: "mi", Primary: true, Mode: garage.Counter, PriorKnown: true}}, usageTestNow)
 			require.NoError(t, err)
 			_, err = g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{ServiceCommand: repo.ServiceCommand{RequestKey: "actual-running-in"},
 				Title: "Running-in oil", Date: "2026-05-12", ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
@@ -408,7 +404,7 @@ func testCatalogServiceEvidence(t *testing.T, dialect string, paused bool) {
 	vehicle, err := f.svc.Garage.SaveVehicle(sc, item.ID, profile, usageTestNow)
 	require.NoError(t, err)
 	rule := catalog.Rule{Key: "local.history-inspection", Revision: 1, Operation: "drivetrain.inspect", OperationRevision: 1,
-		Effect: catalogInspectionEffect, Mode: testRollingSchedule, Applies: catalog.Scope{Kind: catalogBicycle, Make: "Fixture Cycles", Model: "Road", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
+		Effect: catalogInspectionEffect, Mode: string(garage.ServiceRolling), Applies: catalog.Scope{Kind: catalogBicycle, Make: "Fixture Cycles", Model: "Road", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
 		Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "6", Unit: "month"}}}},
 		Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Local inspection", Edition: "1", URL: testCatalogSourceURL, Locator: "Inspection"}},
 	}

@@ -250,7 +250,11 @@
         <select v-model="readingId" class="min-w-0 rounded-md border bg-background p-2">
           <option value="">{{ $t("garage.energy.no_reading") }}</option>
           <option
-            v-if="current?.readingId && !sources?.readings.some(row => row.id === current?.readingId)"
+            v-if="
+              stamp === initialStamp &&
+              current?.readingId &&
+              !sources?.readings.some(row => row.id === current?.readingId)
+            "
             :value="current.readingId"
           >
             {{ $t("garage.energy.current_reading") }}

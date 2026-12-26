@@ -138,7 +138,7 @@ func seedIssueUpgradeDeadlines(t *testing.T, f garageFixture, sc Context, entity
 	exec(`INSERT INTO garage_renewal_terms (id, created_at, updated_at, entity_id, kind, jurisdiction, effective_on, expires_on)
 	    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, term, usageTestNow, usageTestNow, entityID, "inspection", "US fixture", issueDay, "2027-12-25")
 	exec(`INSERT INTO garage_coverage_terms (id, created_at, updated_at, entity_id, kind, name, lifetime)
-	    VALUES (?, ?, ?, ?, ?, ?, ?)`, warranty, usageTestNow, usageTestNow, entityID, "factory", "Fixture warranty", true)
+	    VALUES (?, ?, ?, ?, ?, ?, ?)`, warranty, usageTestNow, usageTestNow, entityID, testFactoryCoverage, "Fixture warranty", true)
 
 	facts := []issueDeadlineSeed{
 		{key: "appointment fixture", appointment: &booked.ID},

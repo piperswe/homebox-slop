@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -29,6 +30,7 @@ type CaptureDraftQuery struct {
 	withGroup      *GroupQuery
 	withEntity     *EntityQuery
 	withAttachment *AttachmentQuery
+	withDocument   *GarageDocumentQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -124,6 +126,28 @@ func (_q *CaptureDraftQuery) QueryAttachment() *AttachmentQuery {
 			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, selector),
 			sqlgraph.To(attachment.Table, attachment.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, capturedraft.AttachmentTable, capturedraft.AttachmentColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryDocument chains the current query on the "document" edge.
+func (_q *CaptureDraftQuery) QueryDocument() *GarageDocumentQuery {
+	query := (&GarageDocumentClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, selector),
+			sqlgraph.To(garagedocument.Table, garagedocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturedraft.DocumentTable, capturedraft.DocumentColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -326,6 +350,7 @@ func (_q *CaptureDraftQuery) Clone() *CaptureDraftQuery {
 		withGroup:      _q.withGroup.Clone(),
 		withEntity:     _q.withEntity.Clone(),
 		withAttachment: _q.withAttachment.Clone(),
+		withDocument:   _q.withDocument.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -362,6 +387,17 @@ func (_q *CaptureDraftQuery) WithAttachment(opts ...func(*AttachmentQuery)) *Cap
 		opt(query)
 	}
 	_q.withAttachment = query
+	return _q
+}
+
+// WithDocument tells the query-builder to eager-load the nodes that are connected to
+// the "document" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CaptureDraftQuery) WithDocument(opts ...func(*GarageDocumentQuery)) *CaptureDraftQuery {
+	query := (&GarageDocumentClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withDocument = query
 	return _q
 }
 
@@ -443,10 +479,11 @@ func (_q *CaptureDraftQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	var (
 		nodes       = []*CaptureDraft{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withGroup != nil,
 			_q.withEntity != nil,
 			_q.withAttachment != nil,
+			_q.withDocument != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -482,6 +519,12 @@ func (_q *CaptureDraftQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	if query := _q.withAttachment; query != nil {
 		if err := _q.loadAttachment(ctx, query, nodes, nil,
 			func(n *CaptureDraft, e *Attachment) { n.Edges.Attachment = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withDocument; query != nil {
+		if err := _q.loadDocument(ctx, query, nodes, nil,
+			func(n *CaptureDraft, e *GarageDocument) { n.Edges.Document = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -575,6 +618,38 @@ func (_q *CaptureDraftQuery) loadAttachment(ctx context.Context, query *Attachme
 	}
 	return nil
 }
+func (_q *CaptureDraftQuery) loadDocument(ctx context.Context, query *GarageDocumentQuery, nodes []*CaptureDraft, init func(*CaptureDraft), assign func(*CaptureDraft, *GarageDocument)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CaptureDraft)
+	for i := range nodes {
+		if nodes[i].DocumentID == nil {
+			continue
+		}
+		fk := *nodes[i].DocumentID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(garagedocument.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "document_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *CaptureDraftQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -609,6 +684,9 @@ func (_q *CaptureDraftQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withAttachment != nil {
 			_spec.Node.AddColumnOnce(capturedraft.FieldAttachmentID)
+		}
+		if _q.withDocument != nil {
+			_spec.Node.AddColumnOnce(capturedraft.FieldDocumentID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

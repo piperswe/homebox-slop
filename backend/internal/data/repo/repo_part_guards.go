@@ -208,9 +208,6 @@ func guardPartsItemDeletion(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filt
 	if err != nil {
 		return err
 	}
-	if err != nil {
-		return err
-	}
 	stock, err := tx.GarageStockMovement.Query().Where(garagestockmovement.GroupID(gid),
 		garagestockmovement.Or(garagestockmovement.ItemIDIn(ids...), garagestockmovement.PurchaseItemIDIn(ids...),
 			garagestockmovement.HasLineWith(serviceline.HasVisitWith(servicevisit.EntityIDIn(ids...))),

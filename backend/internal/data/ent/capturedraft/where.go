@@ -81,6 +81,11 @@ func AttachmentID(v uuid.UUID) predicate.CaptureDraft {
 	return predicate.CaptureDraft(sql.FieldEQ(FieldAttachmentID, v))
 }
 
+// DocumentID applies equality check predicate on the "document_id" field. It's identical to DocumentIDEQ.
+func DocumentID(v uuid.UUID) predicate.CaptureDraft {
+	return predicate.CaptureDraft(sql.FieldEQ(FieldDocumentID, v))
+}
+
 // Digest applies equality check predicate on the "digest" field. It's identical to DigestEQ.
 func Digest(v string) predicate.CaptureDraft {
 	return predicate.CaptureDraft(sql.FieldEQ(FieldDigest, v))
@@ -249,6 +254,36 @@ func AttachmentIDIn(vs ...uuid.UUID) predicate.CaptureDraft {
 // AttachmentIDNotIn applies the NotIn predicate on the "attachment_id" field.
 func AttachmentIDNotIn(vs ...uuid.UUID) predicate.CaptureDraft {
 	return predicate.CaptureDraft(sql.FieldNotIn(FieldAttachmentID, vs...))
+}
+
+// DocumentIDEQ applies the EQ predicate on the "document_id" field.
+func DocumentIDEQ(v uuid.UUID) predicate.CaptureDraft {
+	return predicate.CaptureDraft(sql.FieldEQ(FieldDocumentID, v))
+}
+
+// DocumentIDNEQ applies the NEQ predicate on the "document_id" field.
+func DocumentIDNEQ(v uuid.UUID) predicate.CaptureDraft {
+	return predicate.CaptureDraft(sql.FieldNEQ(FieldDocumentID, v))
+}
+
+// DocumentIDIn applies the In predicate on the "document_id" field.
+func DocumentIDIn(vs ...uuid.UUID) predicate.CaptureDraft {
+	return predicate.CaptureDraft(sql.FieldIn(FieldDocumentID, vs...))
+}
+
+// DocumentIDNotIn applies the NotIn predicate on the "document_id" field.
+func DocumentIDNotIn(vs ...uuid.UUID) predicate.CaptureDraft {
+	return predicate.CaptureDraft(sql.FieldNotIn(FieldDocumentID, vs...))
+}
+
+// DocumentIDIsNil applies the IsNil predicate on the "document_id" field.
+func DocumentIDIsNil() predicate.CaptureDraft {
+	return predicate.CaptureDraft(sql.FieldIsNull(FieldDocumentID))
+}
+
+// DocumentIDNotNil applies the NotNil predicate on the "document_id" field.
+func DocumentIDNotNil() predicate.CaptureDraft {
+	return predicate.CaptureDraft(sql.FieldNotNull(FieldDocumentID))
 }
 
 // DigestEQ applies the EQ predicate on the "digest" field.
@@ -677,6 +712,29 @@ func HasAttachment() predicate.CaptureDraft {
 func HasAttachmentWith(preds ...predicate.Attachment) predicate.CaptureDraft {
 	return predicate.CaptureDraft(func(s *sql.Selector) {
 		step := newAttachmentStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasDocument applies the HasEdge predicate on the "document" edge.
+func HasDocument() predicate.CaptureDraft {
+	return predicate.CaptureDraft(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, DocumentTable, DocumentColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDocumentWith applies the HasEdge predicate on the "document" edge with a given conditions (other predicates).
+func HasDocumentWith(preds ...predicate.GarageDocument) predicate.CaptureDraft {
+	return predicate.CaptureDraft(func(s *sql.Selector) {
+		step := newDocumentStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

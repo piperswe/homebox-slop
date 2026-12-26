@@ -12,6 +12,7 @@ func captureTools(env *Env) []ToolDef {
 		return map[string]any{
 			"id":           propSafeID("Item UUID"),
 			"attachmentId": propSafeID("Original attachment on the same item"),
+			"documentId":   propSafeID("Indexed Garage document on this item, with original in the same collection"),
 			"task":         propEnum("Capture task", "invoice", "odometer"),
 			"model":        propStr("Server-allowed model, or omit to preview the task default"),
 			"pages": map[string]any{
@@ -26,14 +27,14 @@ func captureTools(env *Env) []ToolDef {
 	return []ToolDef{
 		{
 			Name: "vehicles_preview_capture", Write: true,
-			Description: "Prepare a local preview for a PDF or photo attached to an item. Show the exact destination, model and pages to the user before asking for consent.",
-			InputSchema: schemaObj(selection(), "id", "attachmentId", "task"),
+			Description: "Prepare a local preview for a PDF or photo. Provide an attachmentId or an indexed documentId. Show the exact destination, model and pages to the user before asking for consent.",
+			InputSchema: schemaObj(selection(), "id", "task"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, itemID, _, err := serviceArgs(ctx, args)
 				if err != nil {
 					return nil, err
 				}
-				in, err := captureToolInput[services.CaptureSelection](args, "attachmentId", "task", "model", "pages")
+				in, err := captureToolInput[services.CaptureSelection](args, "attachmentId", "documentId", "task", "model", "pages")
 				if err != nil {
 					return nil, err
 				}
@@ -49,7 +50,7 @@ func captureTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				in, err := captureToolInput[services.CaptureRun](args, "attachmentId", "task", "model", "pages", "provider", "token", "consent")
+				in, err := captureToolInput[services.CaptureRun](args, "attachmentId", "documentId", "task", "model", "pages", "provider", "token", "consent")
 				if err != nil {
 					return nil, err
 				}
@@ -59,18 +60,19 @@ func captureTools(env *Env) []ToolDef {
 		},
 		{
 			Name: "vehicles_prepare_capture_csv", Write: true,
-			Description: "Dry-run an attached CSV locally and return a Garage review draft reference. Use the Homebox CSV template headers or provide a column mapping.",
+			Description: "Dry-run a CSV locally and return a Garage review draft reference. Provide an attachmentId or an indexed documentId. Use the Homebox CSV template headers or provide a column mapping.",
 			InputSchema: schemaObj(map[string]any{
 				"id":           propSafeID("Item UUID"),
 				"attachmentId": propSafeID("CSV attachment on the same item"),
+				"documentId":   propSafeID("Indexed Garage document on this item, with original in the same collection"),
 				"mapping":      map[string]any{"type": "object", "maxProperties": 8, "additionalProperties": map[string]any{"type": "string"}},
-			}, "id", "attachmentId"),
+			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, itemID, _, err := serviceArgs(ctx, args)
 				if err != nil {
 					return nil, err
 				}
-				in, err := captureToolInput[services.CaptureCSVInput](args, "attachmentId", "mapping")
+				in, err := captureToolInput[services.CaptureCSVInput](args, "attachmentId", "documentId", "mapping")
 				if err != nil {
 					return nil, err
 				}

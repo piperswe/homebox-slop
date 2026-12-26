@@ -67,7 +67,7 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 	supply := newGaragePartItem(t, f, ctx, "Previously purchased supply", 4)
 	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchasePrice(100).Exec(ctx))
 	originalPart := newGaragePartItem(t, f, ctx, "Retained factory component", 1)
-	originalComponent, err := g.SaveComponent(ctx, originalPart.ID, repo.ComponentInput{RequestKey: "retained-original", Kind: "part", Origin: "factory",
+	originalComponent, err := g.SaveComponent(ctx, originalPart.ID, repo.ComponentInput{RequestKey: "retained-original", Kind: "part", Origin: garage.OriginFactory,
 		OriginalHostID: &item.ID, Confidence: "confirmed", Source: "Build plate"}, usageTestNow)
 	require.NoError(t, err)
 
@@ -105,7 +105,7 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 	require.ErrorIs(t, err, repo.ErrGarageRequestConflict)
 	coverage, err := g.SaveGarageCoverage(ctx, originalPart.ID, uuid.Nil, repo.GarageCoverageUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "cost-warranty"},
-		GarageCoverageFields: repo.GarageCoverageFields{Kind: "factory", Name: "Original component",
+		GarageCoverageFields: repo.GarageCoverageFields{Kind: testFactoryCoverage, Name: "Original component",
 			WarrantyTerms: garage.WarrantyTerms{Lifetime: true}},
 	}, usageTestNow)
 	require.NoError(t, err)

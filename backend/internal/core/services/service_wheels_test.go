@@ -111,7 +111,7 @@ func saveWheelFit(t *testing.T, f garageFixture, ctx Context, changes ...repo.Wh
 func wheelCounter(t *testing.T, f garageFixture, ctx Context, host uuid.UUID, unit string) repo.MeterSummary {
 	t.Helper()
 	meter, err := f.svc.Garage.SaveMeter(ctx, host, uuid.Nil, repo.MeterUpdate{RequestKey: uuid.NewString(),
-		MeterSettings: repo.MeterSettings{Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: unit, Primary: true}}, usageTestNow)
+		MeterSettings: repo.MeterSettings{Name: testOdometerLabel, Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: unit, Primary: true}}, usageTestNow)
 	require.NoError(t, err)
 	return meter
 }

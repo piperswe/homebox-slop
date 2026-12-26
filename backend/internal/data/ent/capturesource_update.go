@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -56,9 +57,34 @@ func (_u *CaptureSourceUpdate) ClearAttachmentID() *CaptureSourceUpdate {
 	return _u
 }
 
+// SetDocumentID sets the "document_id" field.
+func (_u *CaptureSourceUpdate) SetDocumentID(v uuid.UUID) *CaptureSourceUpdate {
+	_u.mutation.SetDocumentID(v)
+	return _u
+}
+
+// SetNillableDocumentID sets the "document_id" field if the given value is not nil.
+func (_u *CaptureSourceUpdate) SetNillableDocumentID(v *uuid.UUID) *CaptureSourceUpdate {
+	if v != nil {
+		_u.SetDocumentID(*v)
+	}
+	return _u
+}
+
+// ClearDocumentID clears the value of the "document_id" field.
+func (_u *CaptureSourceUpdate) ClearDocumentID() *CaptureSourceUpdate {
+	_u.mutation.ClearDocumentID()
+	return _u
+}
+
 // SetAttachment sets the "attachment" edge to the Attachment entity.
 func (_u *CaptureSourceUpdate) SetAttachment(v *Attachment) *CaptureSourceUpdate {
 	return _u.SetAttachmentID(v.ID)
+}
+
+// SetDocument sets the "document" edge to the GarageDocument entity.
+func (_u *CaptureSourceUpdate) SetDocument(v *GarageDocument) *CaptureSourceUpdate {
+	return _u.SetDocumentID(v.ID)
 }
 
 // Mutation returns the CaptureSourceMutation object of the builder.
@@ -69,6 +95,12 @@ func (_u *CaptureSourceUpdate) Mutation() *CaptureSourceMutation {
 // ClearAttachment clears the "attachment" edge to the Attachment entity.
 func (_u *CaptureSourceUpdate) ClearAttachment() *CaptureSourceUpdate {
 	_u.mutation.ClearAttachment()
+	return _u
+}
+
+// ClearDocument clears the "document" edge to the GarageDocument entity.
+func (_u *CaptureSourceUpdate) ClearDocument() *CaptureSourceUpdate {
+	_u.mutation.ClearDocument()
 	return _u
 }
 
@@ -163,6 +195,35 @@ func (_u *CaptureSourceUpdate) sqlSave(ctx context.Context) (_node int, err erro
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.DocumentCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   capturesource.DocumentTable,
+			Columns: []string{capturesource.DocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagedocument.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DocumentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   capturesource.DocumentTable,
+			Columns: []string{capturesource.DocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagedocument.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{capturesource.Label}
@@ -209,9 +270,34 @@ func (_u *CaptureSourceUpdateOne) ClearAttachmentID() *CaptureSourceUpdateOne {
 	return _u
 }
 
+// SetDocumentID sets the "document_id" field.
+func (_u *CaptureSourceUpdateOne) SetDocumentID(v uuid.UUID) *CaptureSourceUpdateOne {
+	_u.mutation.SetDocumentID(v)
+	return _u
+}
+
+// SetNillableDocumentID sets the "document_id" field if the given value is not nil.
+func (_u *CaptureSourceUpdateOne) SetNillableDocumentID(v *uuid.UUID) *CaptureSourceUpdateOne {
+	if v != nil {
+		_u.SetDocumentID(*v)
+	}
+	return _u
+}
+
+// ClearDocumentID clears the value of the "document_id" field.
+func (_u *CaptureSourceUpdateOne) ClearDocumentID() *CaptureSourceUpdateOne {
+	_u.mutation.ClearDocumentID()
+	return _u
+}
+
 // SetAttachment sets the "attachment" edge to the Attachment entity.
 func (_u *CaptureSourceUpdateOne) SetAttachment(v *Attachment) *CaptureSourceUpdateOne {
 	return _u.SetAttachmentID(v.ID)
+}
+
+// SetDocument sets the "document" edge to the GarageDocument entity.
+func (_u *CaptureSourceUpdateOne) SetDocument(v *GarageDocument) *CaptureSourceUpdateOne {
+	return _u.SetDocumentID(v.ID)
 }
 
 // Mutation returns the CaptureSourceMutation object of the builder.
@@ -222,6 +308,12 @@ func (_u *CaptureSourceUpdateOne) Mutation() *CaptureSourceMutation {
 // ClearAttachment clears the "attachment" edge to the Attachment entity.
 func (_u *CaptureSourceUpdateOne) ClearAttachment() *CaptureSourceUpdateOne {
 	_u.mutation.ClearAttachment()
+	return _u
+}
+
+// ClearDocument clears the "document" edge to the GarageDocument entity.
+func (_u *CaptureSourceUpdateOne) ClearDocument() *CaptureSourceUpdateOne {
+	_u.mutation.ClearDocument()
 	return _u
 }
 
@@ -339,6 +431,35 @@ func (_u *CaptureSourceUpdateOne) sqlSave(ctx context.Context) (_node *CaptureSo
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(attachment.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DocumentCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   capturesource.DocumentTable,
+			Columns: []string{capturesource.DocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagedocument.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DocumentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   capturesource.DocumentTable,
+			Columns: []string{capturesource.DocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagedocument.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

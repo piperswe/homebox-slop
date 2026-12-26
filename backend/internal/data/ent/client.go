@@ -2026,6 +2026,22 @@ func (c *CaptureDraftClient) QueryAttachment(_m *CaptureDraft) *AttachmentQuery 
 	return query
 }
 
+// QueryDocument queries the document edge of a CaptureDraft.
+func (c *CaptureDraftClient) QueryDocument(_m *CaptureDraft) *GarageDocumentQuery {
+	query := (&GarageDocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, id),
+			sqlgraph.To(garagedocument.Table, garagedocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturedraft.DocumentTable, capturedraft.DocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CaptureDraftClient) Hooks() []Hook {
 	return c.hooks.CaptureDraft
@@ -2200,6 +2216,22 @@ func (c *CaptureSourceClient) QueryAttachment(_m *CaptureSource) *AttachmentQuer
 			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
 			sqlgraph.To(attachment.Table, attachment.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, capturesource.AttachmentTable, capturesource.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDocument queries the document edge of a CaptureSource.
+func (c *CaptureSourceClient) QueryDocument(_m *CaptureSource) *GarageDocumentQuery {
+	query := (&GarageDocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
+			sqlgraph.To(garagedocument.Table, garagedocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturesource.DocumentTable, capturesource.DocumentColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

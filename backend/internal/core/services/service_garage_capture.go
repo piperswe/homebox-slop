@@ -28,9 +28,11 @@ type garageCapture struct {
 	slots    chan struct{}
 	maxDaily int
 
-	budgetMu sync.Mutex
-	day      string
-	requests int
+	budgetMu          sync.Mutex
+	day               string
+	requests          int
+	tenantRequests    map[uuid.UUID]int
+	principalRequests map[uuid.UUID]int
 }
 
 func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, limits *embed.InferenceLimits) *garageCapture {
@@ -44,6 +46,7 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 	c := &garageCapture{
 		models: make(map[string][]config.CaptureModel), clients: make(map[config.CaptureModel]capture.Extractor),
 		slots: make(chan struct{}, 2), maxDaily: min(budget, 1000),
+		tenantRequests: make(map[uuid.UUID]int), principalRequests: make(map[uuid.UUID]int),
 	}
 	for _, task := range []string{config.CaptureInvoice, config.CaptureOdometer} {
 		for _, model := range cfg.TaskModels(task) {
@@ -70,17 +73,30 @@ func (c *garageCapture) acquire(ctx context.Context) (context.Context, func(), e
 	}
 }
 
-func (c *garageCapture) spend(now time.Time) error {
+func (c *garageCapture) spend(tenant, principal uuid.UUID, now time.Time) error {
+	if tenant == uuid.Nil || principal == uuid.Nil {
+		return capture.ErrBusy
+	}
 	c.budgetMu.Lock()
 	defer c.budgetMu.Unlock()
 	day := now.UTC().Format(time.DateOnly)
-	if c.day != day {
+	// A delayed request or a backward clock correction must not reopen an
+	// earlier day and reset counters again.
+	if day > c.day {
 		c.day, c.requests = day, 0
+		clear(c.tenantRequests)
+		clear(c.principalRequests)
 	}
-	if c.requests >= c.maxDaily {
+	if c.requests >= c.maxDaily ||
+		c.tenantRequests[tenant] >= max(1, c.maxDaily/2) ||
+		c.principalRequests[principal] >= max(1, c.maxDaily/4) {
 		return capture.ErrBusy
 	}
+	// Only admitted attempts create entries, so the daily process limit also
+	// bounds the number of principals and tenants retained in memory.
 	c.requests++
+	c.tenantRequests[tenant]++
+	c.principalRequests[principal]++
 	return nil
 }
 
@@ -100,10 +116,11 @@ func (s *GarageService) CaptureOptions() CaptureOptions {
 }
 
 type CaptureSelection struct {
-	AttachmentID uuid.UUID `json:"attachmentId"`
-	Task         string    `json:"task"`
-	Model        string    `json:"model"`
-	Pages        []int     `json:"pages"`
+	AttachmentID uuid.UUID  `json:"attachmentId"`
+	DocumentID   *uuid.UUID `json:"documentId,omitempty" extensions:"x-nullable,x-omitempty"`
+	Task         string     `json:"task"`
+	Model        string     `json:"model"`
+	Pages        []int      `json:"pages"`
 }
 
 type CapturePreview struct {
@@ -124,11 +141,12 @@ type CaptureRun struct {
 }
 
 type CaptureDraftPayload struct {
-	Pages    []int            `json:"pages"`
-	Fields   []capture.Field  `json:"fields"`
-	CSVRows  []capture.CSVRow `json:"csvRows"`
-	Headers  []string         `json:"headers"`
-	Warnings []string         `json:"warnings"`
+	OriginalItemID uuid.UUID        `json:"originalItemId"`
+	Pages          []int            `json:"pages"`
+	Fields         []capture.Field  `json:"fields"`
+	CSVRows        []capture.CSVRow `json:"csvRows"`
+	Headers        []string         `json:"headers"`
+	Warnings       []string         `json:"warnings"`
 }
 
 type CaptureDraftView struct {
@@ -180,7 +198,7 @@ func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in Capture
 	if err != nil {
 		return preparedCapture{}, err
 	}
-	src, err := s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, in.AttachmentID, capture.MaxFileBytes)
+	src, err := s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, in.AttachmentID, in.DocumentID, capture.MaxFileBytes)
 	if err != nil {
 		return preparedCapture{}, err
 	}
@@ -201,6 +219,7 @@ func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in Capture
 		return preparedCapture{}, err
 	}
 	in.Pages, in.Model = selected, model.Model
+	in.AttachmentID = src.ID
 	preview := CapturePreview{
 		CaptureSelection: in, Provider: model.Provider, SourceTitle: src.Title, PageCount: count,
 		TextPages: []int{}, ImagePages: []int{},
@@ -218,11 +237,12 @@ func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in Capture
 	digest := captureDigest(src.Data)
 	preview.Token, err = captureKey(struct {
 		Group, Item uuid.UUID
+		Original    uuid.UUID
 		Digest      string
 		Provider    string
 		Source      CaptureSelection
 		ImagePages  []int
-	}{ctx.GID, itemID, digest, model.Provider, in, preview.ImagePages})
+	}{ctx.GID, itemID, src.OwnerID, digest, model.Provider, in, preview.ImagePages})
 	if err != nil {
 		return preparedCapture{}, err
 	}
@@ -266,7 +286,12 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 	if err := s.repos.Attachments.RecheckCaptureAttachment(ctx, ctx.GID, itemID, prepared.source); err != nil {
 		return CaptureDraftView{}, err
 	}
-	if err := s.capture.spend(now); err != nil {
+	// Charge after checking consent and the original, immediately before
+	// extraction. A failed request can still consume provider capacity.
+	if err := ctx.Err(); err != nil {
+		return CaptureDraftView{}, err
+	}
+	if err := s.capture.spend(ctx.GID, ctx.UID, time.Now()); err != nil {
 		return CaptureDraftView{}, err
 	}
 	extraction, err := s.capture.clients[prepared.model].Extract(ctx, in.Task, prepared.pages)
@@ -287,6 +312,7 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 
 type CaptureCSVInput struct {
 	AttachmentID uuid.UUID         `json:"attachmentId"`
+	DocumentID   *uuid.UUID        `json:"documentId,omitempty" extensions:"x-nullable,x-omitempty"`
 	Mapping      map[string]string `json:"mapping"`
 }
 
@@ -300,7 +326,7 @@ func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in Capt
 	if err := s.captureEnabled(ctx); err != nil {
 		return CaptureDraftView{}, err
 	}
-	src, err := s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, in.AttachmentID, capture.MaxCSVBytes)
+	src, err := s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, in.AttachmentID, in.DocumentID, capture.MaxCSVBytes)
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
@@ -326,6 +352,7 @@ func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in Capt
 }
 
 func (s *GarageService) saveCaptureDraft(ctx Context, itemID uuid.UUID, in repo.CaptureDraftCreate, payload CaptureDraftPayload, now time.Time) (CaptureDraftView, error) {
+	payload.OriginalItemID = in.Attachment.OwnerID
 	payload.Pages = append([]int{}, payload.Pages...)
 	payload.Fields = append([]capture.Field{}, payload.Fields...)
 	payload.CSVRows = append([]capture.CSVRow{}, payload.CSVRows...)

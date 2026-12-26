@@ -235,7 +235,7 @@ func (edit *stockEdit) validateNewMovements(ctx context.Context, db *ent.Client,
 				return err
 			}
 		}
-		if movement.PurchaseItem != uuid.Nil && item.PurchaseDate.IsZero() && item.PurchasePrice <= 0 {
+		if movement.PurchaseItem != uuid.Nil && !garage.HasInventoryDate(item.PurchaseDate) && item.PurchasePrice <= 0 {
 			return fmt.Errorf("%w: record the stock item's purchase before referencing it", garage.ErrStockInput)
 		}
 	}

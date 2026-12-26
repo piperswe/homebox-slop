@@ -2090,9 +2090,6 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
 		return EntityOut{}, err
 	}
-	if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, data.ID); err != nil {
-		return EntityOut{}, err
-	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
 	}
@@ -2670,10 +2667,6 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 
 	// A parent change deliberately leaves children alone: they stay attached
 	// to this entity and follow it through the ancestor chain (#1591).
-
-	if err := markLinkedWarrantyRemindersDirty(ctx, tx, gid, id); err != nil {
-		return err
-	}
 
 	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
 	if err := tx.Commit(); err != nil {

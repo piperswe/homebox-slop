@@ -40,7 +40,7 @@ func verifyTransferScheduleImpact(t *testing.T, f garageFixture) {
 		partModel = "CAL-1"
 	)
 	rule := catalog.Rule{Key: "local.transfer-pad", Revision: 1, Operation: "brake_pad.replace", OperationRevision: 1,
-		Effect: "component_replaced", Mode: testRollingSchedule,
+		Effect: "component_replaced", Mode: string(garage.ServiceRolling),
 		Applies: catalog.Scope{Kind: catalogBicycle, Make: bikeMake, Model: bikeModel, Market: "US", Years: []int{2024},
 			Component: &catalog.Component{Make: partMake, Model: partModel, Assembly: "brake_caliper", Positions: []string{testGarageFront}}},
 		Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "24", Unit: "day"}}}},

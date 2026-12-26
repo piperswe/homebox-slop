@@ -31,7 +31,6 @@ var appointmentRestoreChecks = []serviceRestoreCheck{
 		LEFT JOIN schedule_contexts c ON c.id = w.context_id
 		LEFT JOIN schedule_condition_reports o ON o.id = w.condition_report_id
 		LEFT JOIN garage_wheel_measurements wheel ON wheel.id = w.wheel_measurement_id
-		LEFT JOIN garage_wheel_items wheel_source ON wheel_source.item_id = wheel.item_id
 		LEFT JOIN service_lines b ON b.id = w.baseline_line_id LEFT JOIN service_visits bv ON bv.id = b.visit_id
 		LEFT JOIN historical_events bh ON bh.id = b.historical_event_id
 		LEFT JOIN service_lines l ON l.id = w.performed_line_id LEFT JOIN service_visits v ON v.id = l.visit_id

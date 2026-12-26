@@ -8,6 +8,7 @@
     CaptureDraftView,
     CaptureOptions,
     CapturePreview,
+    GarageDocumentView,
     ItemAttachment,
     ServiceAppointmentView,
     ServiceOperation,
@@ -24,6 +25,8 @@
   const busy = ref(false);
   const options = ref<CaptureOptions>();
   const attachments = ref<ItemAttachment[]>([]);
+  const documents = ref<GarageDocumentView[]>([]);
+  const documentCursor = ref<string>();
   const drafts = ref<CaptureDraftSummary[]>([]);
   const active = ref<CaptureDraftView>();
   const preview = ref<CapturePreview>();
@@ -43,11 +46,18 @@
   let request: AbortController | undefined;
 
   const models = computed(() => (task.value === "csv" ? [] : (options.value?.[task.value] ?? [])));
-  const isCSV = (item: ItemAttachment) => /\.csv$/i.test(item.title) || item.mimeType?.includes("text/csv");
-  const isImage = (item: ItemAttachment) =>
+  const isCSV = (item: Pick<ItemAttachment, "title" | "mimeType">) =>
+    /\.csv$/i.test(item.title) || item.mimeType?.includes("text/csv");
+  const isImage = (item: Pick<ItemAttachment, "title" | "mimeType">) =>
     /\.(jpe?g|png)$/i.test(item.title) || /^image\/(jpeg|png)$/.test(item.mimeType ?? "");
+  const documentByAttachment = computed(() => new Map(documents.value.map(doc => [doc.attachmentId, doc])));
   const candidates = computed(() =>
-    attachments.value.filter(item => {
+    [
+      ...attachments.value,
+      ...documents.value
+        .filter(doc => !doc.external && doc.originalItemId !== props.itemId)
+        .map(doc => ({ id: doc.attachmentId, title: doc.title, mimeType: doc.mimeType })),
+    ].filter(item => {
       if (task.value === "csv") return isCSV(item);
       if (task.value === "odometer") return isImage(item);
       return isImage(item) || /\.pdf$/i.test(item.title) || item.mimeType === "application/pdf";
@@ -58,7 +68,7 @@
   const original = computed(() => {
     if (!active.value) return "";
     const url = new URL(
-      api.authURL(`/entities/${props.itemId}/attachments/${active.value.attachmentId}`),
+      api.authURL(`/entities/${active.value.originalItemId || props.itemId}/attachments/${active.value.attachmentId}`),
       window.location.origin
     );
     url.searchParams.set("garageEvidence", "true");
@@ -72,6 +82,8 @@
     options.value = undefined;
     drafts.value = [];
     attachments.value = [];
+    documents.value = [];
+    documentCursor.value = undefined;
     providers.value = [];
     appointments.value = [];
     operations.value = [];
@@ -145,6 +157,7 @@
         api.garage.serviceOperations(gid, props.itemId, signal),
         api.garage.serviceHistory(gid, props.itemId, { limit: 1 }, signal),
         pendingAppointments(gid, props.itemId, signal),
+        loadDocuments(gid, signal),
       ]);
       if (signal.aborted) return;
       for (const result of [available, existing, item, shops, ops, history]) {
@@ -159,6 +172,14 @@
       appointments.value = bookings;
       task.value = available.data.invoice.length ? "invoice" : available.data.odometer.length ? "odometer" : "csv";
     });
+  }
+
+  async function loadDocuments(gid: string, signal: AbortSignal, cursor?: string) {
+    const result = await api.garage.documents(gid, props.itemId, cursor ? { cursor } : {}, signal);
+    if (signal.aborted) return;
+    if (result.error) throw new Error(fail(result.data));
+    documents.value.push(...result.data.documents);
+    documentCursor.value = result.data.nextCursor ?? undefined;
   }
 
   function chooseTask() {
@@ -197,13 +218,12 @@
 
   function prepare() {
     void perform(async (gid, signal) => {
+      const source = {
+        attachmentId: attachmentId.value,
+        documentId: documentByAttachment.value.get(attachmentId.value)?.id,
+      };
       if (task.value === "csv") {
-        const result = await api.garage.captureCSV(
-          gid,
-          props.itemId,
-          { attachmentId: attachmentId.value, mapping: mapping.value },
-          signal
-        );
+        const result = await api.garage.captureCSV(gid, props.itemId, { ...source, mapping: mapping.value }, signal);
         if (signal.aborted) return;
         if (result.error) throw new Error(fail(result.data));
         showDraft(result.data);
@@ -215,7 +235,7 @@
       const result = await api.garage.capturePreview(
         gid,
         props.itemId,
-        { attachmentId: attachmentId.value, task: task.value, model: model.value, pages },
+        { ...source, task: task.value, model: model.value, pages },
         signal
       );
       if (signal.aborted) return;
@@ -233,6 +253,7 @@
         props.itemId,
         {
           attachmentId: ready.attachmentId,
+          documentId: ready.documentId ?? undefined,
           model: ready.model,
           pages: ready.pages,
           task: ready.task,
@@ -361,6 +382,13 @@
           </label>
         </div>
         <div class="flex flex-wrap gap-2">
+          <Button
+            v-if="documentCursor"
+            type="button"
+            variant="outline"
+            @click="perform((gid, signal) => loadDocuments(gid, signal, documentCursor))"
+            >{{ t("capture.more_documents") }}</Button
+          >
           <Button type="button" variant="outline" :disabled="!file" @click="upload">{{ t("capture.upload") }}</Button>
           <Button type="button" :disabled="!attachmentId" @click="prepare">{{
             t(task === "csv" ? "capture.dry_run" : "capture.preview")

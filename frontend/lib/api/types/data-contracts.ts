@@ -1818,6 +1818,7 @@ export interface BarcodeProduct {
 
 export interface CaptureDraftSummary {
   attachmentId: string;
+  documentId?: string | null;
   expiresAt: Date | string;
   id: string;
   model: string;
@@ -4893,6 +4894,7 @@ export interface CaptureAppointmentDecision {
 
 export interface CaptureCSVInput {
   attachmentId: string;
+  documentId?: string | null;
   mapping: Record<string, string>;
 }
 
@@ -4914,11 +4916,13 @@ export interface CaptureDecision {
 export interface CaptureDraftView {
   attachmentId: string;
   csvRows: CaptureCSVRow[];
+  documentId?: string | null;
   expiresAt: Date | string;
   fields: CaptureField[];
   headers: string[];
   id: string;
   model: string;
+  originalItemId: string;
   pages: number[];
   provider: string;
   task: string;
@@ -4933,6 +4937,7 @@ export interface CaptureOptions {
 
 export interface CapturePreview {
   attachmentId: string;
+  documentId?: string | null;
   imagePages: number[];
   model: string;
   pageCount: number;
@@ -4947,6 +4952,7 @@ export interface CapturePreview {
 export interface CaptureRun {
   attachmentId: string;
   consent: boolean;
+  documentId?: string | null;
   model: string;
   pages: number[];
   provider: string;
@@ -4956,6 +4962,7 @@ export interface CaptureRun {
 
 export interface CaptureSelection {
   attachmentId: string;
+  documentId?: string | null;
   model: string;
   pages: number[];
   task: string;

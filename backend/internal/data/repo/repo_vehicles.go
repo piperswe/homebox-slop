@@ -427,9 +427,12 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 	return id.String(), q.Exec(ctx)
 }
 
+// prepareGarageResume checks the old lifecycle before writing the new one. An
+// active resumption invalidates reminders once, including linked warranties.
+// Invalidation shares the inventory transaction and is rolled back on failure.
 func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
 	if archived == nil || *archived || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
-		return nil
+		return markLinkedWarrantyRemindersDirty(ctx, tx, gid, id)
 	}
 	retired := entity.Archived(true)
 	if soldDate != nil {
@@ -441,7 +444,7 @@ func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, arc
 	item, err := tx.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), retired,
 		entity.Or(entity.HasVehicleProfile(), hasEnabledSchedulePlan, hasOpenIssueFollowup)).WithVehicleProfile().Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil
+		return markLinkedWarrantyRemindersDirty(ctx, tx, gid, id)
 	}
 	if err != nil {
 		return err
@@ -449,5 +452,12 @@ func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, arc
 	if item.Edges.VehicleProfile != nil && !confirmed {
 		return ErrGarageResume
 	}
-	return markActiveGarageRemindersDirty(ctx, tx, gid)
+	collection, err := tx.Group.Get(ctx, gid)
+	if err != nil {
+		return err
+	}
+	if !collection.GarageEnabled || collection.GarageEffectsPaused {
+		return markLinkedWarrantyRemindersDirty(ctx, tx, gid, id)
+	}
+	return markGarageRemindersDirty(ctx, tx, gid)
 }

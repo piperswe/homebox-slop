@@ -16366,6 +16366,11 @@
                 "attachmentId": {
                     "type": "string"
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "expiresAt": {
                     "type": "string"
                 },
@@ -25798,6 +25803,11 @@
                 "attachmentId": {
                     "type": "string"
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "mapping": {
                     "type": "object",
                     "additionalProperties": {
@@ -25880,6 +25890,11 @@
                         "$ref": "#/definitions/capture.CSVRow"
                     }
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "expiresAt": {
                     "type": "string"
                 },
@@ -25899,6 +25914,9 @@
                     "type": "string"
                 },
                 "model": {
+                    "type": "string"
+                },
+                "originalItemId": {
                     "type": "string"
                 },
                 "pages": {
@@ -25947,6 +25965,11 @@
                 "attachmentId": {
                     "type": "string"
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "imagePages": {
                     "type": "array",
                     "items": {
@@ -25994,6 +26017,11 @@
                 "consent": {
                     "type": "boolean"
                 },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "model": {
                     "type": "string"
                 },
@@ -26019,6 +26047,11 @@
             "properties": {
                 "attachmentId": {
                     "type": "string"
+                },
+                "documentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "model": {
                     "type": "string"

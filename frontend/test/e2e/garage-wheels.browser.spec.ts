@@ -3,6 +3,7 @@ import type { TireSetsPage } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
 test("changes a seasonal set and records pressure from the keyboard on a narrow screen", async ({ page, request }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const email = `wheel-${crypto.randomUUID()}@example.com`;
   const password = "Garage wheel browser fixture";

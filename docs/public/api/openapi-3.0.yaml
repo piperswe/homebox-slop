@@ -10982,6 +10982,10 @@ components:
       properties:
         attachmentId:
           type: string
+        documentId:
+          type: string
+          x-omitempty: true
+          nullable: true
         expiresAt:
           type: string
         id:
@@ -17438,6 +17442,10 @@ components:
       properties:
         attachmentId:
           type: string
+        documentId:
+          type: string
+          x-omitempty: true
+          nullable: true
         mapping:
           type: object
           additionalProperties:
@@ -17488,6 +17496,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/capture.CSVRow"
+        documentId:
+          type: string
+          x-omitempty: true
+          nullable: true
         expiresAt:
           type: string
         fields:
@@ -17501,6 +17513,8 @@ components:
         id:
           type: string
         model:
+          type: string
+        originalItemId:
           type: string
         pages:
           type: array
@@ -17532,6 +17546,10 @@ components:
       properties:
         attachmentId:
           type: string
+        documentId:
+          type: string
+          x-omitempty: true
+          nullable: true
         imagePages:
           type: array
           items:
@@ -17563,6 +17581,10 @@ components:
           type: string
         consent:
           type: boolean
+        documentId:
+          type: string
+          x-omitempty: true
+          nullable: true
         model:
           type: string
         pages:
@@ -17580,6 +17602,10 @@ components:
       properties:
         attachmentId:
           type: string
+        documentId:
+          type: string
+          x-omitempty: true
+          nullable: true
         model:
           type: string
         pages:
