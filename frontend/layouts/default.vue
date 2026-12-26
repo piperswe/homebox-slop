@@ -200,7 +200,10 @@
         <div class="relative flex h-full flex-col justify-center pb-[var(--bottom-nav-height)]">
           <div v-if="preferences.displayLegacyHeader">
             <AppHeaderDecor class="-mt-10 hidden lg:block" aria-hidden="true" />
-            <SidebarTrigger class="absolute left-2 top-2 hidden lg:flex" variant="default" />
+            <div class="absolute left-2 top-2 hidden items-center gap-2 lg:flex">
+              <SidebarTrigger variant="default" />
+              <AppHistoryNavigation />
+            </div>
           </div>
           <!-- IMPORTANT: if you change the height of this div, alter the top value in the item edit page-->
           <header
@@ -212,6 +215,7 @@
           >
             <div class="flex h-1/2 items-center gap-2 sm:h-auto">
               <SidebarTrigger variant="default" />
+              <AppHistoryNavigation />
               <NuxtLink to="/home" :aria-label="$t('menu.home')">
                 <AppHeaderText class="h-6" aria-hidden="true" />
               </NuxtLink>
@@ -338,6 +342,7 @@
   import AppPullToRefresh from "~/components/App/PullToRefresh.vue";
   import AppLogo from "~/components/App/Logo.vue";
   import AppHeaderDecor from "~/components/App/HeaderDecor.vue";
+  import AppHistoryNavigation from "~/components/App/HistoryNavigation.vue";
   import AppHeaderText from "~/components/App/HeaderText.vue";
   import CollectionSelector from "~/components/Collection/Selector.vue";
   import CollectionCreateModal from "~/components/Collection/CreateModal.vue";
