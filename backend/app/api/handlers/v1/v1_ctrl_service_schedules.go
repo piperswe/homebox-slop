@@ -16,7 +16,7 @@ import (
 // HandleServiceSchedules godoc
 //
 //	@Summary		Get an item's plans, events, component status and upcoming service
-//	@Description	An item over the schedule budget returns projectionLimited with bounded plan and event metadata for recovery.
+//	@Description	An item over the schedule budget returns projectionLimited with bounded plan, event, and condition report metadata for recovery.
 //	@Tags			Garage
 //	@Produce		json
 //	@Param			id	path		string	true	"Item ID"

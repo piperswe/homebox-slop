@@ -2005,7 +2005,7 @@ paths:
       security:
         - Bearer: []
       description: An item over the schedule budget returns projectionLimited with
-        bounded plan and event metadata for recovery.
+        bounded plan, event, and condition report metadata for recovery.
       tags:
         - Garage
       summary: Get an item's plans, events, component status and upcoming service

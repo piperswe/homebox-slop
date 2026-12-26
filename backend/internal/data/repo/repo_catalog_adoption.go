@@ -171,11 +171,11 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if err != nil {
 		return out, err
 	}
-	data, err := loadCatalogStatus(ctx, db, gid, []uuid.UUID{itemID})
+	data, err := loadCatalogStatus(ctx, db, gid, itemID)
 	if err != nil {
 		return out, err
 	}
-	out.actions, err = buildCatalogActions(ctx, db, gid, before, planID, index, in, data, catalogVehicle(item, data.profiles[itemID]))
+	out.actions, err = buildCatalogActions(ctx, db, gid, before, planID, index, in, data, catalogVehicle(item, data.profile))
 	if err != nil {
 		return out, err
 	}
@@ -193,7 +193,7 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	}
 	in.PreviewToken, in.RequestKey = "", ""
 	revision := 0
-	if profile := data.profiles[itemID]; profile != nil {
+	if profile := data.profile; profile != nil {
 		revision = profile.Revision
 	}
 	out.token = catalog.Digest(struct {
@@ -217,10 +217,8 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 	out := catalogPreviewEvidence{Completions: map[uuid.UUID]garage.ServiceCompletion{}}
 	meterIDs := map[uuid.UUID]bool{}
 	targets := map[garage.ServiceTarget]bool{}
-	var operations []string
 	for _, action := range actions {
 		targets[action.draft.Target] = true
-		operations = append(operations, action.draft.Target.Operation)
 		for _, limit := range action.draft.Limits {
 			if limit.MeterID != nil {
 				meterIDs[*limit.MeterID] = true
@@ -233,15 +231,13 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 		return out, err
 	}
 	// A selected task can have qualifying history before there is a saved rule.
-	lines, err := scheduleServiceLines(db, gid, itemID).Where(serviceline.OperationKeyIn(operations...)).All(ctx)
+	lines, err := boundedScheduleServiceLines(ctx, scheduleServiceLines(db, gid, itemID).Where(serviceline.Or(scheduleTargetLinePredicates(targets)...)))
 	if err != nil {
 		return out, err
 	}
 	for _, line := range lines {
 		_, completion := scheduleServiceEvidence(line)
-		if targets[completion.Target] {
-			out.Completions[completion.ID] = completion
-		}
+		out.Completions[completion.ID] = completion
 	}
 	for _, condition := range conditions {
 		out.Conditions = append(out.Conditions, scheduleConditionEvidence(condition, scheduleConditionView(condition)))

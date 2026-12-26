@@ -1305,7 +1305,7 @@
       "load_more": "Load more",
       "no_upcoming": "No upcoming service in this collection.",
       "upcoming": "Upcoming service",
-      "projection_limited": "This item exceeds the schedule limit. Service status is unavailable. Reduce the session count or remove plans or events from the recovery lists below.",
+      "projection_limited": "This item exceeds the schedule limit. Service status is unavailable. Reduce the session count or remove plans, events, or condition reports from the recovery lists below.",
       "upcoming_limited": "Service status is unavailable because this item exceeds the schedule limit. Open its maintenance page to recover the schedule.",
       "trigger": "Trigger",
       "operation": "Service operation",

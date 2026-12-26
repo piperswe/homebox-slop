@@ -829,7 +829,11 @@
         @cancel="closeEditors"
       />
     </details>
-    <details v-if="!data?.projectionLimited" class="space-y-2" :open="!!conditionDraft">
+    <details
+      v-if="!data?.projectionLimited || data.conditions.length"
+      class="space-y-2"
+      :open="!!conditionDraft || !!data?.projectionLimited"
+    >
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.conditions") }}</summary>
       <ul class="divide-y text-sm">
         <li
@@ -839,7 +843,9 @@
         >
           <p>{{ report.signal }} · {{ report.date }} · {{ report.value }} {{ report.unit }}</p>
           <div v-if="canWrite" class="flex gap-1">
-            <Button variant="ghost" size="sm" @click="editCondition(report)">{{ t("global.edit") }}</Button><Button
+            <Button v-if="!data?.projectionLimited" variant="ghost" size="sm" @click="editCondition(report)">{{
+              t("global.edit")
+            }}</Button><Button
               variant="ghost"
               size="sm"
               @click="remove('conditions', report.id, report.revision, report.signal)"
@@ -848,7 +854,7 @@
           </div>
         </li>
       </ul>
-      <Button v-if="canWrite" variant="outline" @click="editCondition()">{{
+      <Button v-if="canWrite && !data?.projectionLimited" variant="outline" @click="editCondition()">{{
         t("garage.schedules.add_condition")
       }}</Button>
       <ScheduleConditionForm

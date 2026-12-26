@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
@@ -63,9 +64,9 @@ type catalogReplacement struct {
 }
 
 type catalogStatusData struct {
-	profiles     map[uuid.UUID]*ent.VehicleProfile
+	profile      *ent.VehicleProfile
 	observed     map[uuid.UUID]*ent.CatalogComponentObservation
-	replacements map[uuid.UUID][]catalogReplacement
+	replacements []catalogReplacement
 	fitments     map[catalogFitmentRole]catalogFitmentEvent
 }
 
@@ -103,48 +104,54 @@ func catalogVehicle(item *ent.Entity, profile *ent.VehicleProfile) catalog.Vehic
 	return v
 }
 
-func loadCatalogStatus(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID) (catalogStatusData, error) {
-	data := catalogStatusData{profiles: map[uuid.UUID]*ent.VehicleProfile{}, observed: map[uuid.UUID]*ent.CatalogComponentObservation{}, replacements: map[uuid.UUID][]catalogReplacement{}}
-	profiles, err := db.VehicleProfile.Query().Where(vehicleprofile.EntityIDIn(ids...)).All(ctx)
+func loadCatalogStatus(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID) (catalogStatusData, error) {
+	data := catalogStatusData{observed: map[uuid.UUID]*ent.CatalogComponentObservation{}}
+	profile, err := db.VehicleProfile.Query().Where(vehicleprofile.EntityID(itemID)).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return data, err
+	}
+	data.profile = profile
+	observations, err := db.CatalogComponentObservation.Query().Where(catalogcomponentobservation.HasRoleWith(equipmentrole.EntityID(itemID)), func(sel *entsql.Selector) {
+		newer := entsql.Table(catalogcomponentobservation.Table).As("newer_catalog_observation")
+		sel.Where(entsql.NotExists(entsql.Select(newer.C(catalogcomponentobservation.FieldID)).From(newer).Where(entsql.And(
+			entsql.ColumnsEQ(newer.C(catalogcomponentobservation.FieldRoleID), sel.C(catalogcomponentobservation.FieldRoleID)),
+			entsql.ColumnsGT(newer.C(catalogcomponentobservation.FieldRevision), sel.C(catalogcomponentobservation.FieldRevision)),
+		))))
+	}).WithRole().WithAccountedLines().All(ctx)
 	if err != nil {
 		return data, err
 	}
-	for _, row := range profiles {
-		data.profiles[row.EntityID] = row
-	}
-	observations, err := db.CatalogComponentObservation.Query().Where(catalogcomponentobservation.HasRoleWith(equipmentrole.EntityIDIn(ids...))).
-		WithRole().WithAccountedLines().Order(ent.Desc(catalogcomponentobservation.FieldRevision)).All(ctx)
-	if err != nil {
-		return data, err
-	}
-	for _, row := range observations {
-		if data.observed[row.RoleID] == nil {
-			data.observed[row.RoleID] = row
-		}
-	}
-	if len(data.observed) == 0 {
+	if len(observations) == 0 {
 		return data, nil
 	}
-	lines, err := scheduleServiceLines(db, gid, ids...).Where(serviceline.EffectEQ(catalogReplacementEffect)).All(ctx)
+	roleIDs := make([]uuid.UUID, 0, len(observations))
+	for _, row := range observations {
+		data.observed[row.RoleID] = row
+		roleIDs = append(roleIDs, row.RoleID)
+	}
+	query := scheduleServiceLineScope(db, gid, itemID).Where(serviceline.EffectEQ(catalogReplacementEffect),
+		serviceline.Or(serviceline.RoleIDIsNil(), serviceline.RoleIDIn(roleIDs...))).
+		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).WithHistoricalEvent()
+	lines, err := boundedScheduleServiceLines(ctx, query)
 	if err != nil {
 		return data, err
 	}
 	for _, line := range lines {
-		itemID, replacement, err := catalogReplacementFromLine(line)
+		owner, replacement, err := catalogReplacementFromLine(line)
 		if err != nil {
 			return data, err
 		}
-		if itemID != uuid.Nil {
-			data.replacements[itemID] = append(data.replacements[itemID], replacement)
+		if owner == itemID {
+			data.replacements = append(data.replacements, replacement)
 		}
 	}
-	data.fitments, err = loadCatalogFitments(ctx, db, gid, ids)
+	data.fitments, err = loadCatalogFitments(ctx, db, gid, itemID)
 	return data, err
 }
 
-func loadCatalogFitments(ctx context.Context, db *ent.Client, gid uuid.UUID, hosts []uuid.UUID) (map[catalogFitmentRole]catalogFitmentEvent, error) {
+func loadCatalogFitments(ctx context.Context, db *ent.Client, gid, hostID uuid.UUID) (map[catalogFitmentRole]catalogFitmentEvent, error) {
 	rows, err := db.GarageInstallationRevision.Query().Where(garageinstallationrevision.Current(true), garageinstallationrevision.Voided(false),
-		garageinstallationrevision.RoleIDNotNil(), garageinstallationrevision.HasInstallationWith(garageinstallation.GroupID(gid), garageinstallation.HostIDIn(hosts...))).WithRole().All(ctx)
+		garageinstallationrevision.RoleIDNotNil(), garageinstallationrevision.HasInstallationWith(garageinstallation.GroupID(gid), garageinstallation.HostID(hostID))).WithRole().All(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +199,7 @@ func (d catalogStatusData) observationView(row *ent.CatalogComponentObservation)
 	view.AccountedLineIDs = sortedCatalogLineIDs(accounted)
 	view.ReconfirmLineIDs = []uuid.UUID{}
 	view.ConfirmableLines = []CatalogReplacementCandidate{}
-	for _, replacement := range d.replacements[row.Edges.Role.EntityID] {
+	for _, replacement := range d.replacements {
 		if !replacement.covers(row.Edges.Role) {
 			continue
 		}

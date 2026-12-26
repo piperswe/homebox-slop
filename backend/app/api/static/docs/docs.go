@@ -2968,7 +2968,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
-                "description": "An item over the schedule budget returns projectionLimited with bounded plan and event metadata for recovery.",
+                "description": "An item over the schedule budget returns projectionLimited with bounded plan, event, and condition report metadata for recovery.",
                 "produces": [
                     "application/json"
                 ],

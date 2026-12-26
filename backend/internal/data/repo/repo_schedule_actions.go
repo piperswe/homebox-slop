@@ -108,7 +108,10 @@ func (r *GarageRepository) ApplyScheduleDecision(ctx context.Context, tx *ent.Tx
 	if in.UntilUsage != nil {
 		write.SetUntilMeterID(in.UntilUsage.MeterID).SetUntilQuantity(in.UntilUsage.Quantity).SetUntilContinuity(in.UntilUsage.Continuity)
 	}
-	return id, write.Exec(ctx)
+	if err := write.Exec(ctx); err != nil {
+		return uuid.Nil, err
+	}
+	return id, checkScheduleBudget(ctx, tx.Client(), gid, itemID)
 }
 
 func snoozeReadingGoal(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, in ScheduleSnoozeReading, today string) (garage.ServiceSnoozeUsage, error) {
@@ -256,6 +259,9 @@ func (r *GarageRepository) LinkScheduleCompletion(ctx context.Context, tx *ent.T
 	id := uuid.New()
 	err = tx.ScheduleCompletion.Create().SetID(id).SetScheduleRevisionID(key.RevisionID).SetContextID(key.ContextID).SetSession(key.Session).
 		SetLineID(line.ID).SetWindowFrom(window.Earliest).SetWindowThrough(window.Latest).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
+	if err == nil {
+		err = checkScheduleBudget(ctx, tx.Client(), gid, itemID)
+	}
 	return id, err
 }
 
