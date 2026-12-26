@@ -23,6 +23,17 @@ import type {
   EquipmentRoleUpdate,
   HistoricalService,
   HistoricalServiceInput,
+  CompatibilityInput,
+  CompatibilityPage,
+  CompatibilityView,
+  ComponentInput,
+  ComponentPage,
+  ComponentView,
+  ComponentWorkPage,
+  InstallationActionView,
+  InstallationCommandInput,
+  InstallationPage,
+  MountedUsageView,
   OperationUpdate,
   ProviderUpdate,
   ReconcileServiceInput,
@@ -113,6 +124,71 @@ export class GarageAPI extends BaseAPI {
       url: route(`/entities/${item}/appointments/${id}/complete${preview ? "/preview" : ""}`),
       headers: { "X-Tenant": tenant },
       body,
+    });
+  }
+
+  components(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<ComponentPage>({
+      url: route(`/entities/${id}/components`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  componentWork(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<ComponentWorkPage>({
+      url: route(`/entities/${id}/components/work`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveComponent(tenant: string, id: string, body: ComponentInput) {
+    return this.http.put<ComponentInput, ComponentView>({
+      url: route(`/entities/${id}/components`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  componentUsage(tenant: string, id: string, dimension: string, unit: string, measure?: string, signal?: AbortSignal) {
+    return this.http.get<MountedUsageView>({
+      url: route(`/entities/${id}/installations/usage`, { dimension, unit, measure }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  compatibility(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<CompatibilityPage>({
+      url: route(`/entities/${id}/components/compatibility`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveCompatibility(tenant: string, id: string, body: CompatibilityInput, recordId?: string) {
+    const headers = { "X-Tenant": tenant };
+    const url = `/entities/${id}/components/compatibility`;
+    return recordId
+      ? this.http.put<CompatibilityInput, CompatibilityView>({ url: route(`${url}/${recordId}`), headers, body })
+      : this.http.post<CompatibilityInput, CompatibilityView>({ url: route(url), headers, body });
+  }
+
+  installations(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<InstallationPage>({
+      url: route(`/entities/${id}/installations`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  changeInstallations(tenant: string, body: InstallationCommandInput, preview = false, signal?: AbortSignal) {
+    return this.http.post<InstallationCommandInput, InstallationActionView>({
+      url: route(preview ? "/garage/installations/preview" : "/garage/installations"),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
     });
   }
 

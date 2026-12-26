@@ -154,6 +154,13 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 		if count > 0 {
 			return EntityTypeSummary{}, ErrGarageIdentity
 		}
+		tracked, err := hasSupplyHistory(ctx, tx.Client(), gid, ids...)
+		if err != nil {
+			return EntityTypeSummary{}, err
+		}
+		if tracked {
+			return EntityTypeSummary{}, ErrPartsHistory
+		}
 	}
 
 	q := tx.EntityType.Update().

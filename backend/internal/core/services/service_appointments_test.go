@@ -25,7 +25,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -46,10 +45,10 @@ func TestGarageAppointmentPlainUpgrade(t *testing.T) {
 			var sc Context
 			var item repo.EntityOut
 			var legacy repo.MaintenanceEntry
-			var targets []garage.ServiceOccurrenceKey
+			revisionID := uuid.New()
 			f := newGarageFixtureFrom(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), appointmentPriorMigration, func(prior garageFixture) {
 				sc, item = usageFixture(t, prior)
-				targets = appointmentScheduleFixture(t, prior, sc, item.ID, false)
+				seedAppointmentSchedule(t, prior, sc, item.ID, revisionID)
 				var err error
 				legacy, err = prior.repos.MaintEntry.Create(sc, sc.GID, item.ID, repo.MaintenanceEntryCreate{
 					Name: "Existing ordinary maintenance", ScheduledDate: types.DateFromString(appointmentDay),
@@ -58,10 +57,13 @@ func TestGarageAppointmentPlainUpgrade(t *testing.T) {
 			})
 			status, err := f.svc.Garage.ServiceSchedules(sc, item.ID, usageTestNow)
 			require.NoError(t, err)
-			require.Equal(t, targets[0], status.Statuses[0].Occurrence)
+			require.Len(t, status.Statuses, 1)
+			key := status.Statuses[0].Occurrence
+			require.Equal(t, revisionID, key.RevisionID)
+			require.Equal(t, garage.ScheduleDue, status.Statuses[0].State)
 			_, err = f.svc.Garage.SaveServiceAppointment(sc, item.ID, uuid.Nil, repo.ServiceAppointmentUpdate{
 				Name: "New booking after upgrade", ScheduledDate: appointmentDay,
-				RequestKey: "plain-upgrade-appointment", Targets: targets,
+				RequestKey: "plain-upgrade-appointment", Targets: []garage.ServiceOccurrenceKey{key},
 			}, usageTestNow)
 			require.NoError(t, err)
 			ordinary, err := f.repos.MaintEntry.GetScheduled(sc, sc.GID, types.DateFromString(appointmentDay))
@@ -69,6 +71,22 @@ func TestGarageAppointmentPlainUpgrade(t *testing.T) {
 			require.Equal(t, []repo.MaintenanceEntry{legacy}, ordinary)
 		})
 	}
+}
+
+func seedAppointmentSchedule(t *testing.T, f garageFixture, sc Context, itemID, revisionID uuid.UUID) {
+	t.Helper()
+	// Seed the M4 schedule rows without asking current commands to access M6 history.
+	plan, err := f.client.SchedulePlan.Create().SetEntityID(itemID).SetName("Seasonal service").
+		SetBasis(string(garage.ServicePlanPreventive)).SetEnabled(true).Save(sc)
+	require.NoError(t, err)
+	rule, err := f.client.ScheduleRule.Create().SetPlanID(plan.ID).Save(sc)
+	require.NoError(t, err)
+	err = f.client.ScheduleRuleRevision.Create().SetID(revisionID).SetRuleID(rule.ID).SetRevision(1).
+		SetName(scheduleOil).SetOperationKey(scheduleOil).SetOperationRevision(1).SetEffect("fluid_exchanged").
+		SetMode(string(garage.ServiceRolling)).SetConfirmed(true).SetBaselineFrom(appointmentEarlier).SetBaselineThrough(appointmentEarlier).Exec(sc)
+	require.NoError(t, err)
+	err = f.client.ScheduleRuleLimit.Create().SetScheduleRevisionID(revisionID).SetVariant("subsequent").SetDays(24).Exec(sc)
+	require.NoError(t, err)
 }
 
 func TestAppointmentsAndRemindersDatabaseParity(t *testing.T) {
@@ -621,14 +639,23 @@ func verifyAppointmentLifecycle(t *testing.T, f garageFixture) {
 			Lines: []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
 		},
 	}
-	injected := errors.New("appointment outcome update unavailable")
+	supply := newGaragePartItem(t, f, sc, "Booked service consumables", 2)
+	partial.Visit.Lines[0].Stock = &[]repo.ServiceStockUse{{ItemID: supply.ID, Quantity: "1"}}
+	partial.Visit.Lines[0].PartActions = []repo.ServicePartAction{{Kind: garage.FitPart, Order: 1,
+		NewPart: &repo.NewServicePart{Name: "Component fitted at booking"}}}
+	checkEffectsRolledBack := func() {
+		t.Helper()
+		checkGarageStockBalance(t, f, sc, supply.ID, 2)
+		created, err := f.client.Entity.Query().Where(entity.Name("Component fitted at booking"), entity.HasGroupWith(group.ID(sc.GID))).Exist(sc)
+		require.NoError(t, err)
+		require.False(t, created)
+	}
+	injected := errors.New("booked installation write unavailable")
 	armed := true
-	f.client.ServiceAppointmentTarget.Use(func(next ent.Mutator) ent.Mutator {
+	f.client.GarageInstallationRevision.Use(func(next ent.Mutator) ent.Mutator {
 		return ent.MutateFunc(func(ctx context.Context, mutation ent.Mutation) (ent.Value, error) {
-			if target, ok := mutation.(*ent.ServiceAppointmentTargetMutation); ok && armed {
-				if outcome, changed := target.Outcome(); changed && outcome == serviceappointmenttarget.OutcomePerformed {
-					return nil, injected
-				}
+			if armed && mutation.Op().Is(ent.OpCreate) {
+				return nil, injected
 			}
 			return next.Mutate(ctx, mutation)
 		})
@@ -639,6 +666,7 @@ func verifyAppointmentLifecycle(t *testing.T, f garageFixture) {
 	entry, err := f.client.MaintenanceEntry.Query().Where(maintenanceentry.ID(moved.EntryID)).Only(sc)
 	require.NoError(t, err)
 	require.True(t, entry.Date.IsZero(), "the rejected conversion left a completion date")
+	checkEffectsRolledBack()
 
 	preview, err := g.CompleteServiceAppointment(sc, item.ID, moved.ID, partial, true, usageTestNow)
 	require.NoError(t, err)
@@ -646,10 +674,22 @@ func verifyAppointmentLifecycle(t *testing.T, f garageFixture) {
 	unchanged, err := g.ServiceAppointment(sc, item.ID, moved.ID, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, moved, unchanged)
+	checkEffectsRolledBack()
 	visit, err := g.CompleteServiceAppointment(sc, item.ID, moved.ID, partial, false, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, appointment.EntryID, visit.EntryID)
 	require.Len(t, visit.Lines, 1)
+	checkGarageStockBalance(t, f, sc, supply.ID, 1)
+	part, err := f.client.Entity.Query().Where(entity.Name("Component fitted at booking"), entity.HasGroupWith(group.ID(sc.GID))).Only(sc)
+	require.NoError(t, err)
+	mounts, err := g.Installations(sc, part.ID, uuid.Nil, 10)
+	require.NoError(t, err)
+	require.Len(t, mounts.Installations, 1)
+	require.Equal(t, visit.Lines[0].ID, *mounts.Installations[0].FitLineID)
+	replayedVisit, err := g.CompleteServiceAppointment(sc, item.ID, moved.ID, partial, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, visit, replayedVisit)
+	checkGarageStockBalance(t, f, sc, supply.ID, 1)
 	closed, err := g.ServiceAppointment(sc, item.ID, moved.ID, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, "completed", closed.State)
@@ -735,6 +775,12 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NotEqual(t, *closed.VisitID, *copy.VisitID)
 	require.Equal(t, closed.Targets[1].Outcome, copy.Targets[1].Outcome)
 	require.NotEqual(t, closed.Targets[0].PerformedLine, copy.Targets[0].PerformedLine)
+	part, err := f.client.Entity.Query().Where(entity.Name("Component fitted at booking"), entity.HasGroupWith(group.ID(dest.GID))).Only(sc)
+	require.NoError(t, err)
+	mounts, err := f.svc.Garage.Installations(dest, part.ID, uuid.Nil, 10)
+	require.NoError(t, err)
+	require.Len(t, mounts.Installations, 1)
+	require.Equal(t, copy.Targets[0].PerformedLine, mounts.Installations[0].FitLineID)
 
 	status, err := f.svc.Garage.ReminderStatus(dest)
 	require.NoError(t, err)

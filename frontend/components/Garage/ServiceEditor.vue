@@ -550,9 +550,11 @@
           v-model="lines"
           :group-id="groupId"
           :item-id="itemId"
+          :day="date"
           :price-lines="costKind !== 'unknown'"
           :operations="operations"
           :roles="roles"
+          :historical="historical"
         />
         <div class="space-y-2">
           <h4 class="font-medium">{{ t("service_log.evidence") }}</h4>

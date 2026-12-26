@@ -273,6 +273,9 @@ func (h meterHistory) plan(ctx context.Context, db *ent.Client, gid uuid.UUID, i
 		if err := h.replaceRecord(&p, change); err != nil {
 			return p, err
 		}
+		if err := checkInstallationReadingCorrection(ctx, db, gid, id, p.observation.At); err != nil {
+			return p, err
+		}
 		if p.old.ObservedDate != p.observation.At.Date {
 			linked, err := db.ServiceVisit.Query().Where(servicevisit.ReadingID(id)).Exist(ctx)
 			if err != nil {

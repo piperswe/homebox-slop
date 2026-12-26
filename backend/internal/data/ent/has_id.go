@@ -72,6 +72,18 @@ func (_m *GarageCommandReceipt) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageCompatibilityEvidence) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageComponent) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageComponentPriorUsage) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageCorrection) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -84,11 +96,35 @@ func (_m *GarageDelivery) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageInstallation) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInstallationAction) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInstallationReading) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInstallationRevision) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageProvider) GetID() uuid.UUID {
 	return _m.ID
 }
 
 func (_m *GarageReminderRun) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageServiceComponent) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageStockMovement) GetID() uuid.UUID {
 	return _m.ID
 }
 

@@ -75,7 +75,7 @@ func TestServiceAppointmentsRESTAndMCP(t *testing.T) {
 	complete := repo.ServiceAppointmentCompletion{
 		ExpectedRevision: booked.Revision, RequestKey: "rest-complete-booking",
 		Visit: repo.ServiceVisitInput{Title: booked.Name, Date: completedOn,
-			ServiceCost: garage.ServiceCost{Payer: appointmentPayer, CostKind: "unknown"},
+			ServiceCost: garage.ServiceCost{Payer: appointmentPayer, CostKind: serviceTestUnknownCost},
 			Lines:       []repo.ServiceLineInput{{OperationKey: appointmentInspection, OperationRevision: 1}}},
 		Performed: []repo.AppointmentPerformedWork{{TargetID: booked.Targets[0].ID, LineIndex: 0}},
 	}

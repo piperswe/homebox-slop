@@ -78,6 +78,11 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   ]);
   expect(new Set([car.id, motorcycle.id, bicycle.id]).size).toBe(3);
   const root = `/api/v1/entities/${car.id}`;
+  const oilSupply = await json<{ id: string }>(
+    await request.post("/api/v1/entities", { headers, data: { name: "Workshop oil", quantity: 4 } })
+  );
+  const supplyQuantity = async () =>
+    (await json<{ quantity: number }>(await request.get(`/api/v1/entities/${oilSupply.id}`, { headers }))).quantity;
   for (const ownerPlan of [
     { name: "Personal care", basis: "preventive", ruleName: "Condition inspection" },
     { name: "Track care", basis: "track", ruleName: "Track inspection" },
@@ -237,6 +242,11 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
 
   const oil = editor.getByRole("group", { name: "Work performed" }).locator("div").filter({ hasText: "Oil service" });
   await oil.getByRole("button", { name: "Add actual work", exact: true }).click();
+  await editor.getByText("Parts and supplies", { exact: true }).click();
+  await editor.getByRole("button", { name: "Use tracked supply", exact: true }).click();
+  await editor.getByLabel("Search inventory", { exact: true }).fill("Workshop oil");
+  await editor.getByRole("combobox", { name: "Supply item", exact: true }).selectOption(oilSupply.id);
+  await editor.getByLabel("Quantity used", { exact: true }).fill("1.25");
   const preview = page.waitForResponse(response =>
     response.url().endsWith(`/appointments/${booked.id}/complete/preview`)
   );
@@ -245,6 +255,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await expect(editor.getByRole("alert")).toHaveCount(0);
   const stillPending = await (await request.get(`${root}/appointments/${booked.id}`, { headers })).json();
   expect(stillPending.state).toBe("pending");
+  expect(await supplyQuantity()).toBe(4);
 
   await editor.getByRole("button", { name: "Save service record", exact: true }).click();
   await expect(editor).toHaveCount(0);
@@ -261,6 +272,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   const closed = await (await request.get(`${root}/appointments/${booked.id}`, { headers })).json();
   expect(closed.entryId).toBe(booked.entryId);
   expect(closed.state).toBe("completed");
+  expect(await supplyQuantity()).toBe(2.75);
   expect(closed.targets.find((target: { name: string }) => target.name === "Oil service").outcome).toBe("performed");
   expect(closed.targets.find((target: { name: string }) => target.name === "Condition inspection").outcome).toBe(
     "deferred"

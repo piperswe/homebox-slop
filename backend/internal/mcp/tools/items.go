@@ -186,7 +186,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				keyLocationID:                        propSafeID("Optional explicit location UUID when parentId is another item"),
 				keyEntityTypeID:                      propSafeID("Optional entity type UUID"),
 				keySerialNumber:                      propStr(""),
-				"modelNumber":                        propStr(""),
+				keyModelNumber:                       propStr(""),
 				keyManufacturer:                      propStr(""),
 				keyPurchasePrice:                     propNum(""),
 				keyPurchaseFrom:                      propStr(""),
@@ -235,7 +235,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"confirmGarageResume":                propBool("Confirm pending work was reviewed before returning a vehicle to Active"),
 				"syncChildEntityLocations":           propBool(""),
 				keySerialNumber:                      propStr(""),
-				"modelNumber":                        propStr(""),
+				keyModelNumber:                       propStr(""),
 				keyManufacturer:                      propStr(""),
 				keyPurchasePrice:                     propNum(""),
 				keyPurchaseFrom:                      propStr(""),
@@ -253,10 +253,16 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"soldTo":                             propStr(""),
 				"soldPrice":                          propNum(""),
 				"soldNotes":                          propStr(""),
-				keyParentID:                          propSafeID(""),
-				keyLocationID:                        propSafeID(""),
-				keyEntityTypeID:                      propSafeID(""),
-				keyTagIDs:                            propStrArray("Tag UUIDs", 0),
+				"garageSaleIncludes": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
+					"id": propSafeID("Installation included in the sale"), "revision": propInt("Current installation revision", intPtr(1), nil),
+				}, "id", "revision")},
+				"garageSaleKeeps": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
+					"partId": propSafeID("Registered component kept outside the sale"), "revision": propInt("Current component revision", intPtr(1), nil),
+				}, "partId", "revision")},
+				keyParentID:     propSafeID(""),
+				keyLocationID:   propSafeID(""),
+				keyEntityTypeID: propSafeID(""),
+				keyTagIDs:       propStrArray("Tag UUIDs", 0),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)

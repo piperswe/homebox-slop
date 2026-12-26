@@ -55,11 +55,21 @@ Open **Service plans and events** in Garage or an item's Maintenance tab. Manufa
 
 Use track occurrences for preparation, session checks, and follow-up. Link qualifying recorded service to the corresponding checklist task. Seasonal storage can suppress riding prompts while calendar intervals continue. Upcoming service also appears in global Maintenance alongside the separate lists of recorded work and appointments.
 
+## Track parts and supplies
+
+Open **Components** on a vehicle or an inventory item to record a fit, removal, or transfer. Choose the physical item and an equipment role when the position matters. Use **Edit storage location** to record where you put a removed original or spare. An item keeps its inventory location when its installation changes. Register the original host and the source of the original-equipment claim on the component. You can also register a key or accessory you keep for another item.
+
+Enter the event date and same-day installation order. Choose **Already fitted on this date** for the first observation of a used component. Transfer closes the old installation and opens the new one together. Preview the change to see affected deadlines and bookings on both hosts and the part. A fit or removal can put catalog guidance for that position under review until you confirm the current equipment. Existing bookings and their service history stay with the item they were recorded against. **Undo fitment change** previews the reversal and retains the mistaken entry in the history. Before recording a sale, confirm which installed parts go with the item. Record removals or transfers for any parts you keep.
+
+In a detailed service visit, booked appointment completion or shared invoice, open **Parts and supplies** on an operation. Fit an existing item, create and fit a part during the same save, or select a component already installed at that role. Disposable supplies can be described on the service line without creating inventory entries. For tracked supplies, select the inventory item and enter the amount consumed. Select **Already purchased** to reference the existing purchase and record separately billed parts and labor in the visit breakdown. A service correction or deletion reverses the original supply movement once. The visit preview runs the same checks without changing stock.
+
+Component usage adds confirmed readings within the periods the part was fitted, including when an assembly was mounted to another host. Enter the meter name if several meters track the same measure. Prior usage and gaps appear separately. Each compatibility record describes one part and destination position. Record owner observations and published references separately and describe the conditions for any conditional fit.
+
 ## Restore an archive
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 6 archives include service plans, immutable rule revisions, events, condition reports, decisions, and checklist links. Version 5 adds structured service history and invoices, version 4 adds usage history, and version 3 adds vehicle profiles. Homebox can restore versions 1–6. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 9 adds installations, component provenance, physical service targets and stock movements. Version 8 adds appointments, version 7 adds catalog observations and adopted sources, and version 6 adds service plans and their history. Homebox can restore versions 1–9. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.

@@ -5,6 +5,7 @@
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
+  import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
@@ -271,6 +272,13 @@
         @changed="item => item === id && schedulePanel?.refresh()"
       />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
+      <PartsPanel
+        v-if="detail.profile"
+        :key="`parts-${id}`"
+        :item-id="id"
+        :show-empty="detail.enabled"
+        @changed="item => item === id && schedulePanel?.refresh()"
+      />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
         <ol class="divide-y">

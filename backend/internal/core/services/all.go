@@ -151,7 +151,7 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	return &AllServices{
 		User:   userSvc,
 		Group:  &GroupService{repos},
-		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog},
+		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog, autoIncrementAssetID: options.autoIncrementAssetID},
 		Entities: &EntityService{
 			repo:                 repos,
 			autoIncrementAssetID: options.autoIncrementAssetID,

@@ -134,6 +134,11 @@ func writeServiceLines(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, p
 	if err != nil {
 		return err
 	}
+	if len(old) != len(keep) {
+		if err := guardInstallationLines(ctx, tx.Client(), parent.lines(), serviceline.IDNotIn(keep...)); err != nil {
+			return err
+		}
+	}
 	if _, err := tx.ServiceLine.Delete().Where(parent.lines(), serviceline.IDNotIn(keep...)).Exec(ctx); err != nil {
 		return err
 	}

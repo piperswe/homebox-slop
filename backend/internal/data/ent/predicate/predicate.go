@@ -57,6 +57,15 @@ type FederatedToken func(*sql.Selector)
 // GarageCommandReceipt is the predicate function for garagecommandreceipt builders.
 type GarageCommandReceipt func(*sql.Selector)
 
+// GarageCompatibilityEvidence is the predicate function for garagecompatibilityevidence builders.
+type GarageCompatibilityEvidence func(*sql.Selector)
+
+// GarageComponent is the predicate function for garagecomponent builders.
+type GarageComponent func(*sql.Selector)
+
+// GarageComponentPriorUsage is the predicate function for garagecomponentpriorusage builders.
+type GarageComponentPriorUsage func(*sql.Selector)
+
 // GarageCorrection is the predicate function for garagecorrection builders.
 type GarageCorrection func(*sql.Selector)
 
@@ -66,11 +75,29 @@ type GarageDeadline func(*sql.Selector)
 // GarageDelivery is the predicate function for garagedelivery builders.
 type GarageDelivery func(*sql.Selector)
 
+// GarageInstallation is the predicate function for garageinstallation builders.
+type GarageInstallation func(*sql.Selector)
+
+// GarageInstallationAction is the predicate function for garageinstallationaction builders.
+type GarageInstallationAction func(*sql.Selector)
+
+// GarageInstallationReading is the predicate function for garageinstallationreading builders.
+type GarageInstallationReading func(*sql.Selector)
+
+// GarageInstallationRevision is the predicate function for garageinstallationrevision builders.
+type GarageInstallationRevision func(*sql.Selector)
+
 // GarageProvider is the predicate function for garageprovider builders.
 type GarageProvider func(*sql.Selector)
 
 // GarageReminderRun is the predicate function for garagereminderrun builders.
 type GarageReminderRun func(*sql.Selector)
+
+// GarageServiceComponent is the predicate function for garageservicecomponent builders.
+type GarageServiceComponent func(*sql.Selector)
+
+// GarageStockMovement is the predicate function for garagestockmovement builders.
+type GarageStockMovement func(*sql.Selector)
 
 // Group is the predicate function for group builders.
 type Group func(*sql.Selector)
