@@ -148,7 +148,8 @@ test("changing collections discards the old settings save response", async ({ pa
   } finally {
     finish();
   }
-  expect((await canceled).failure()?.errorText).toContain("ABORTED");
+  // WebKit reports cancellation while Chromium and Firefox report an abort.
+  expect((await canceled).failure()?.errorText).toMatch(/aborted|cancelled/i);
   await expect(enabled).not.toBeChecked();
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Second settings collection");
 });
