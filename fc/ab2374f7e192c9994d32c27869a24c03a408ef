@@ -3,6 +3,7 @@ backend/internal/core/services/service_garage_reminders.go
 backend/internal/data/repo/repo_garage_reminder_run.go
   s_8a22bf3a7d1e58::t_d28784b08748fa 225-230
   s_8a22bf3a7d1e58::t_c3d43d4bc62b81 174,177-180
+  s_8a22bf3a7d1e58::t_3f98fe400222d8 159-161,166-173,175-176,184,188
 docs/src/content/docs/en/advanced/garage-operations.mdx
   s_8a22bf3a7d1e58::t_bbcb5861552bec 1-57
 backend/internal/core/services/service_schedules.go
@@ -17,6 +18,8 @@ backend/internal/core/services/service_garage_archive_budget_test.go
 frontend/test/e2e/garage-catalog.browser.spec.ts
   s_8a22bf3a7d1e58::t_0752e2c01a232f 437-441
   s_8a22bf3a7d1e58::t_475a4c8c39d0a1 361,375-394,414
+  s_8a22bf3a7d1e58::t_1e144aee89f884 435-436
+  s_8a22bf3a7d1e58::t_f35f0b7608b7f8 362-374,395-413,415-434
 frontend/components/Garage/SchedulePanel.vue
   s_8a22bf3a7d1e58::t_5d87f1c128b92b 185,192-210,282-283,290-298,305,311,314,390-397,449-461
 backend/internal/core/services/service_garage_recovery_test.go
@@ -34,6 +37,8 @@ docs/src/content/docs/en/advanced/garage-foundation.mdx
 backend/internal/data/repo/repo_garage_reminder_store.go
   s_8a22bf3a7d1e58::t_9d466b4dd20111 254,260-262,265-271
   s_8a22bf3a7d1e58::t_7b46f00a40552e 106-108,110-112,130
+  s_8a22bf3a7d1e58::t_1e144aee89f884 74-76
+  s_8a22bf3a7d1e58::t_335f933481f40d 60-61,65,69-73,77
 backend/internal/core/services/service_garage_test.go
   s_8a22bf3a7d1e58::t_999428b78bcf6f 126
   s_8a22bf3a7d1e58::t_6398e4131dae97 44,88,90-96,98,119-125,127-134
@@ -46,9 +51,12 @@ backend/internal/core/services/service_garage_performance_test.go
   s_8a22bf3a7d1e58::t_28a2f0f0c60c8d 33-34,130,146,155-156,159-160
   s_8a22bf3a7d1e58::t_915c4726b02776 7,25,69-70,74-119
   s_8a22bf3a7d1e58::t_52b710c68f7759 12,172,192,227-243
+  s_8a22bf3a7d1e58::t_ec3bf2b491f066 133
 backend/internal/core/garage/metrics.go
   s_8a22bf3a7d1e58::t_6b1f9ce8a90a10 1-31
   s_8a22bf3a7d1e58::t_edfd9245362105 32-33
+backend/internal/data/repo/repo_garage_ownership_reminders.go
+  s_8a22bf3a7d1e58::t_f973408bd02372 34-41,44,46-47,49-53,55-63
 ---
 {
   "schema_version": "authorship/3.0.0",
