@@ -39,6 +39,8 @@ const (
 	EdgeRole = "role"
 	// EdgeAccountedLine holds the string denoting the accounted_line edge name in mutations.
 	EdgeAccountedLine = "accounted_line"
+	// EdgeAccountedLines holds the string denoting the accounted_lines edge name in mutations.
+	EdgeAccountedLines = "accounted_lines"
 	// Table holds the table name of the catalogcomponentobservation in the database.
 	Table = "catalog_component_observations"
 	// RoleTable is the table that holds the role relation/edge.
@@ -55,6 +57,13 @@ const (
 	AccountedLineInverseTable = "service_lines"
 	// AccountedLineColumn is the table column denoting the accounted_line relation/edge.
 	AccountedLineColumn = "accounted_line_id"
+	// AccountedLinesTable is the table that holds the accounted_lines relation/edge.
+	AccountedLinesTable = "catalog_observation_lines"
+	// AccountedLinesInverseTable is the table name for the CatalogObservationLine entity.
+	// It exists in this package in order to avoid circular dependency with the "catalogobservationline" package.
+	AccountedLinesInverseTable = "catalog_observation_lines"
+	// AccountedLinesColumn is the table column denoting the accounted_lines relation/edge.
+	AccountedLinesColumn = "observation_id"
 )
 
 // Columns holds all SQL columns for catalogcomponentobservation fields.
@@ -178,6 +187,20 @@ func ByAccountedLineField(field string, opts ...sql.OrderTermOption) OrderOption
 		sqlgraph.OrderByNeighborTerms(s, newAccountedLineStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByAccountedLinesCount orders the results by accounted_lines count.
+func ByAccountedLinesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAccountedLinesStep(), opts...)
+	}
+}
+
+// ByAccountedLines orders the results by accounted_lines terms.
+func ByAccountedLines(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAccountedLinesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRoleStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -190,5 +213,12 @@ func newAccountedLineStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AccountedLineInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, AccountedLineTable, AccountedLineColumn),
+	)
+}
+func newAccountedLinesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AccountedLinesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, true, AccountedLinesTable, AccountedLinesColumn),
 	)
 }

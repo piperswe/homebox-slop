@@ -10,6 +10,10 @@ import (
 )
 
 func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today string, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
+	return d.projectSnapshot(item, collection, today, now, paused, true)
+}
+
+func (d scheduleData) projectSnapshot(item *ent.Entity, collection *ent.Group, today string, now time.Time, paused, checkApplicability bool) (ServiceScheduleSnapshot, error) {
 	lifecycle := garage.ItemLifecycle(item.Archived, item.SoldDate)
 	out := ServiceScheduleSnapshot{
 		GroupID: collection.ID, ItemID: item.ID, Enabled: collection.GarageEnabled, Lifecycle: lifecycle,
@@ -46,7 +50,7 @@ func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today st
 			}
 			view.Rules = append(view.Rules, revision)
 			input.Suppression = scheduleSuppression(out, view, revision, paused)
-			if input.Suppression == "" {
+			if checkApplicability && input.Suppression == "" {
 				if reason := d.catalog.reviewReason(item, plan, catalogSource(row), revision.CatalogSource); reason != "" {
 					out.Statuses = append(out.Statuses, garage.ServicePlanProgress{PlanID: plan.ID, PlanName: plan.Name, RuleName: row.Name,
 						ApplicabilityReview: true, ServiceIntervalProgress: garage.ServiceIntervalProgress{RuleID: rule.ID, Target: definition.Target,

@@ -33,6 +33,7 @@ func (CatalogComponentObservation) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("accounted_line", ServiceLine.Type).Field("accounted_line_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.From("accounted_lines", CatalogObservationLine.Type).Ref("observation"),
 	}
 }
 
@@ -64,4 +65,28 @@ func (ScheduleCatalogSource) Edges() []ent.Edge {
 
 func (ScheduleCatalogSource) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("observation_id")}
+}
+
+type CatalogObservationLine struct{ ent.Schema }
+
+func (CatalogObservationLine) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
+
+func (CatalogObservationLine) Fields() []ent.Field {
+	return []ent.Field{
+		field.UUID("observation_id", uuid.UUID{}).Immutable(),
+		field.UUID("line_id", uuid.UUID{}).Immutable(),
+	}
+}
+
+func (CatalogObservationLine) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("observation", CatalogComponentObservation.Type).Field("observation_id").Required().Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("line", ServiceLine.Type).Field("line_id").Required().Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CatalogObservationLine) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("observation_id", "line_id").Unique(), index.Fields("line_id")}
 }

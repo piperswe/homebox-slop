@@ -2563,6 +2563,12 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      accountedLineIds:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
       confidence:
         type: string
       evidence:
@@ -2584,6 +2590,10 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      accountedLineIds:
+        items:
+          type: string
+        type: array
       confidence:
         type: string
       current:
@@ -2602,6 +2612,10 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      reconfirmLineIds:
+        items:
+          type: string
+        type: array
       revision:
         type: integer
       roleId:

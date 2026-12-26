@@ -1,58 +1,35 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
 test("adopts an edited offline catalog interval and retains its published value", async ({ page, request }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  const email = `catalog-${crypto.randomUUID()}@example.com`;
-  const password = "Catalog fixture password";
-  const registration = await request.post("/api/v1/users/register", {
-    data: { name: "Catalog Rider", email, password },
-  });
-  expect(registration.status()).toBe(204);
-  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
-  const headers = { Authorization: session.token };
-  const group = await (await request.get("/api/v1/groups", { headers })).json();
-  const enable = await request.put("/api/v1/groups", {
-    headers,
-    data: { name: group.name, currency: group.currency, garage: { enabled: true } },
-  });
-  expect(enable.ok(), await enable.text()).toBeTruthy();
-  const item = await (
-    await request.post("/api/v1/entities", {
-      headers,
-      data: {
-        name: "Catalog test bicycle",
-        quantity: 1,
-        manufacturer: "Velotric",
-        modelNumber: "Fold 1",
-      },
-    })
-  ).json();
-  const base = `/api/v1/entities/${item.id}`;
+  const { headers, base, itemId, session } = await catalogVehicle(request, "Velotric", "Fold 1");
+  const capabilities = {
+    identifierFormat: "frame",
+    wheelLayout: "inline",
+    propulsion: "electric_assist",
+    finalDrive: "chain",
+    suspension: "none",
+    battery: "none",
+    distanceUnit: "none",
+    ridingHours: true,
+    registration: false,
+  };
   const profile = await request.put(`${base}/vehicle`, {
     headers,
     data: {
       kind: "bicycle",
       modelYear: 2024,
       market: "US",
+      trim: "Original trim label",
       requestKey: "catalog-profile",
-      capabilities: {
-        identifierFormat: "frame",
-        wheelLayout: "inline",
-        propulsion: "electric_assist",
-        finalDrive: "chain",
-        suspension: "none",
-        battery: "none",
-        distanceUnit: "none",
-        ridingHours: true,
-        registration: false,
-      },
+      capabilities,
     },
   });
   expect(profile.ok(), await profile.text()).toBeTruthy();
   await setSessionCookies(page, session);
-  await page.goto(`/item/${item.id}/maintenance`);
+  await page.goto(`/item/${itemId}/maintenance`);
   const catalog = page.getByTestId("garage-catalog");
   await catalog.getByRole("button", { name: "Find recommendations" }).click();
   await expect(catalog.getByText("Recurring interval · 6 month", { exact: true })).toBeVisible();
@@ -72,4 +49,192 @@ test("adopts an edited offline catalog interval and retains its published value"
   expect(after.plans[0].rules).toHaveLength(1);
   expect(after.plans[0].rules[0].limits[0]).toMatchObject({ months: 8, sourceMonths: 6 });
   expect(after.plans[0].rules[0].catalogSource.rule.operation).toBe("drivetrain.inspect");
+
+  const planId = after.plans[0].id;
+  const roleIds: string[] = [];
+  for (const position of ["front", "rear"]) {
+    const role = await request.post(`${base}/equipment-roles`, {
+      headers,
+      data: {
+        name: `${position} drivetrain`,
+        component: "drivetrain",
+        position,
+        requestKey: `role-${position}`,
+      },
+    });
+    expect(role.ok(), await role.text()).toBeTruthy();
+    roleIds.push((await role.json()).id);
+  }
+  const openCatalog = async () => {
+    const plan = catalog.getByRole("combobox", { name: "Manufacturer plan" });
+    await expect(async () => {
+      const open = catalog.getByRole("button", { name: "Find recommendations" });
+      if (await open.isVisible()) await open.click();
+      await expect(plan).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 12000 });
+    return plan;
+  };
+  await page.reload();
+  for (const position of ["front", "rear"]) {
+    await (await openCatalog()).selectOption(planId);
+    await catalog.getByRole("checkbox", { name: `Inspect bicycle drivetrain ${position} drivetrain` }).check();
+    await catalog.getByRole("button", { name: "Preview selected rules" }).click();
+    await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
+    await expect(catalog.getByRole("button", { name: "Find recommendations" })).toBeVisible();
+    // Read the revised plan before starting the next per-position adoption.
+    await page.reload();
+  }
+  const scoped = await (await request.get(`${base}/schedules`, { headers })).json();
+  expect(scoped.plans[0].rules).toHaveLength(3);
+  const savedRear = scoped.plans[0].rules.find(
+    (rule: { target: { roleId: string } }) => rule.target.roleId === roleIds[1]
+  );
+  expect(savedRear).toBeDefined();
+
+  const correction = await request.put(`${base}/vehicle`, {
+    headers,
+    data: {
+      kind: "bicycle",
+      modelYear: 2024,
+      market: "US",
+      trim: "Corrected trim label",
+      requestKey: "catalog-profile-corrected",
+      expectedRevision: (await profile.json()).profile.revision,
+      capabilities,
+    },
+  });
+  expect(correction.ok(), await correction.text()).toBeTruthy();
+  await page.reload();
+  await expect(await openCatalog()).toHaveValue(planId);
+  await catalog
+    .getByRole("checkbox", { name: /Inspect bicycle drivetrain rear drivetrain Reconfirm applicability/ })
+    .check();
+  await catalog.getByRole("button", { name: "Preview selected rules" }).click();
+  await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
+  await expect(catalog.getByRole("button", { name: "Find recommendations" })).toBeVisible();
+  const reconfirmed = await (await request.get(`${base}/schedules`, { headers })).json();
+  const revised = reconfirmed.plans[0].rules.find((rule: { id: string }) => rule.id === savedRear.id);
+  expect(revised.revision).toBe(savedRear.revision + 1);
+  expect(
+    reconfirmed.statuses.filter((status: { applicabilityReview: boolean }) => status.applicabilityReview)
+  ).toHaveLength(2);
 });
+
+test("keeps the rolling first-service draft when meter and service evidence refresh", async ({ page, request }) => {
+  const { headers, base, itemId, session } = await catalogVehicle(request, "KTM", "500 EXC-F");
+  const profile = await request.put(`${base}/vehicle`, {
+    headers,
+    data: {
+      kind: "motorcycle",
+      modelYear: 2024,
+      market: "US",
+      trim: "Standard",
+      propulsion: "combustion",
+      requestKey: "ktm-profile",
+    },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  const meter = await request.post(`${base}/meters`, {
+    headers,
+    data: {
+      name: "Catalog odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "mi",
+      primary: true,
+      priorKnown: true,
+      requestKey: "ktm-meter",
+    },
+  });
+  expect(meter.ok(), await meter.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}`);
+  const catalog = page.getByTestId("garage-catalog");
+  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await catalog.getByRole("combobox", { name: "Model Code" }).selectOption("F8575X9");
+  await catalog.getByRole("button", { name: "Check applicability" }).click();
+  const choice = catalog.getByRole("checkbox", { name: "Change engine oil", exact: true });
+  await choice.check();
+  const phase = catalog.getByRole("combobox", { name: "Starting interval" });
+  await expect(phase).toHaveValue("");
+  await phase.selectOption("initial");
+  const date = catalog.getByLabel("Verified starting date");
+  await date.fill("2025-12-01");
+  const first = catalog.getByRole("group", { name: "Initial interval", exact: true });
+  const lifetime = first.getByLabel("Verified starting lifetime amount in the selected unit");
+  await lifetime.fill("0");
+  const previewButton = catalog.getByRole("button", { name: "Preview selected rules" });
+  const response = page.waitForResponse(
+    r => r.url().endsWith(`${base}/catalog/preview`) && r.request().method() === "POST"
+  );
+  await previewButton.click();
+  const original = await response;
+  const payload = original.request().postDataJSON();
+  expect(original.ok(), await original.text()).toBeTruthy();
+  const { token } = await original.json();
+  const preview = catalog.getByTestId("catalog-preview");
+  await expect(preview).toBeVisible();
+
+  const usage = page.getByRole("region", { name: "Usage", exact: true });
+  await usage.getByRole("button", { name: "Record reading" }).click();
+  await usage.getByLabel("Observation date").fill("2025-12-20");
+  await usage.getByLabel("Value shown on the counter").fill("60");
+  await usage.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(choice).toBeChecked();
+  await expect(phase).toHaveValue("initial");
+  await expect(date).toHaveValue("2025-12-01");
+  await expect(lifetime).toHaveValue("0");
+  const stale = await request.post(`${base}/catalog/adopt`, {
+    headers,
+    data: {
+      ...payload,
+      previewToken: token,
+      requestKey: "stale-catalog-preview",
+    },
+  });
+  expect(stale.status(), await stale.text()).toBe(409);
+
+  await previewButton.click();
+  await expect(preview).toBeVisible();
+  await page.getByRole("button", { name: "Log service visit" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Service history changed");
+  await page.getByLabel("Completed date", { exact: true }).fill("2025-12-21");
+  await page.getByRole("button", { name: "Save service record" }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(lifetime).toHaveValue("0");
+  await previewButton.click();
+  await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
+  await expect(catalog.getByRole("status")).toContainText("Selected recommendations were saved");
+  const saved = await (await request.get(`${base}/schedules`, { headers })).json();
+  expect(saved.plans[0].rules[0].baselinePhase).toBe("initial");
+});
+
+async function catalogVehicle(request: APIRequestContext, manufacturer: string, modelNumber: string) {
+  const email = `catalog-${crypto.randomUUID()}@example.com`;
+  const password = "Catalog fixture password";
+  const registration = await request.post("/api/v1/users/register", {
+    data: { name: "Catalog Rider", email, password },
+  });
+  expect(registration.status()).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  const enable = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+  });
+  expect(enable.ok(), await enable.text()).toBeTruthy();
+  const item = await (
+    await request.post("/api/v1/entities", {
+      headers,
+      data: {
+        name: `Catalog test ${modelNumber}`,
+        quantity: 1,
+        manufacturer,
+        modelNumber,
+      },
+    })
+  ).json();
+  return { itemId: item.id, base: `/api/v1/entities/${item.id}`, session, headers };
+}

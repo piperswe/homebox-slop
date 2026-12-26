@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -84,6 +85,7 @@ const (
 	TypeAuthRoles                   = "AuthRoles"
 	TypeAuthTokens                  = "AuthTokens"
 	TypeCatalogComponentObservation = "CatalogComponentObservation"
+	TypeCatalogObservationLine      = "CatalogObservationLine"
 	TypeEntity                      = "Entity"
 	TypeEntityField                 = "EntityField"
 	TypeEntityTemplate              = "EntityTemplate"
@@ -3744,26 +3746,29 @@ func (m *AuthTokensMutation) ResetEdge(name string) error {
 // CatalogComponentObservationMutation represents an operation that mutates the CatalogComponentObservation nodes in the graph.
 type CatalogComponentObservationMutation struct {
 	config
-	op                    Op
-	typ                   string
-	id                    *uuid.UUID
-	created_at            *time.Time
-	updated_at            *time.Time
-	revision              *int
-	addrevision           *int
-	observed_on           *string
-	make                  *string
-	model                 *string
-	confidence            *string
-	evidence              *string
-	clearedFields         map[string]struct{}
-	role                  *uuid.UUID
-	clearedrole           bool
-	accounted_line        *uuid.UUID
-	clearedaccounted_line bool
-	done                  bool
-	oldValue              func(context.Context) (*CatalogComponentObservation, error)
-	predicates            []predicate.CatalogComponentObservation
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	created_at             *time.Time
+	updated_at             *time.Time
+	revision               *int
+	addrevision            *int
+	observed_on            *string
+	make                   *string
+	model                  *string
+	confidence             *string
+	evidence               *string
+	clearedFields          map[string]struct{}
+	role                   *uuid.UUID
+	clearedrole            bool
+	accounted_line         *uuid.UUID
+	clearedaccounted_line  bool
+	accounted_lines        map[uuid.UUID]struct{}
+	removedaccounted_lines map[uuid.UUID]struct{}
+	clearedaccounted_lines bool
+	done                   bool
+	oldValue               func(context.Context) (*CatalogComponentObservation, error)
+	predicates             []predicate.CatalogComponentObservation
 }
 
 var _ ent.Mutation = (*CatalogComponentObservationMutation)(nil)
@@ -4317,6 +4322,60 @@ func (m *CatalogComponentObservationMutation) ResetAccountedLine() {
 	m.clearedaccounted_line = false
 }
 
+// AddAccountedLineIDs adds the "accounted_lines" edge to the CatalogObservationLine entity by ids.
+func (m *CatalogComponentObservationMutation) AddAccountedLineIDs(ids ...uuid.UUID) {
+	if m.accounted_lines == nil {
+		m.accounted_lines = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.accounted_lines[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAccountedLines clears the "accounted_lines" edge to the CatalogObservationLine entity.
+func (m *CatalogComponentObservationMutation) ClearAccountedLines() {
+	m.clearedaccounted_lines = true
+}
+
+// AccountedLinesCleared reports if the "accounted_lines" edge to the CatalogObservationLine entity was cleared.
+func (m *CatalogComponentObservationMutation) AccountedLinesCleared() bool {
+	return m.clearedaccounted_lines
+}
+
+// RemoveAccountedLineIDs removes the "accounted_lines" edge to the CatalogObservationLine entity by IDs.
+func (m *CatalogComponentObservationMutation) RemoveAccountedLineIDs(ids ...uuid.UUID) {
+	if m.removedaccounted_lines == nil {
+		m.removedaccounted_lines = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.accounted_lines, ids[i])
+		m.removedaccounted_lines[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAccountedLines returns the removed IDs of the "accounted_lines" edge to the CatalogObservationLine entity.
+func (m *CatalogComponentObservationMutation) RemovedAccountedLinesIDs() (ids []uuid.UUID) {
+	for id := range m.removedaccounted_lines {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AccountedLinesIDs returns the "accounted_lines" edge IDs in the mutation.
+func (m *CatalogComponentObservationMutation) AccountedLinesIDs() (ids []uuid.UUID) {
+	for id := range m.accounted_lines {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAccountedLines resets all changes to the "accounted_lines" edge.
+func (m *CatalogComponentObservationMutation) ResetAccountedLines() {
+	m.accounted_lines = nil
+	m.clearedaccounted_lines = false
+	m.removedaccounted_lines = nil
+}
+
 // Where appends a list predicates to the CatalogComponentObservationMutation builder.
 func (m *CatalogComponentObservationMutation) Where(ps ...predicate.CatalogComponentObservation) {
 	m.predicates = append(m.predicates, ps...)
@@ -4627,12 +4686,15 @@ func (m *CatalogComponentObservationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CatalogComponentObservationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.role != nil {
 		edges = append(edges, catalogcomponentobservation.EdgeRole)
 	}
 	if m.accounted_line != nil {
 		edges = append(edges, catalogcomponentobservation.EdgeAccountedLine)
+	}
+	if m.accounted_lines != nil {
+		edges = append(edges, catalogcomponentobservation.EdgeAccountedLines)
 	}
 	return edges
 }
@@ -4649,30 +4711,50 @@ func (m *CatalogComponentObservationMutation) AddedIDs(name string) []ent.Value 
 		if id := m.accounted_line; id != nil {
 			return []ent.Value{*id}
 		}
+	case catalogcomponentobservation.EdgeAccountedLines:
+		ids := make([]ent.Value, 0, len(m.accounted_lines))
+		for id := range m.accounted_lines {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CatalogComponentObservationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.removedaccounted_lines != nil {
+		edges = append(edges, catalogcomponentobservation.EdgeAccountedLines)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *CatalogComponentObservationMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case catalogcomponentobservation.EdgeAccountedLines:
+		ids := make([]ent.Value, 0, len(m.removedaccounted_lines))
+		for id := range m.removedaccounted_lines {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CatalogComponentObservationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedrole {
 		edges = append(edges, catalogcomponentobservation.EdgeRole)
 	}
 	if m.clearedaccounted_line {
 		edges = append(edges, catalogcomponentobservation.EdgeAccountedLine)
+	}
+	if m.clearedaccounted_lines {
+		edges = append(edges, catalogcomponentobservation.EdgeAccountedLines)
 	}
 	return edges
 }
@@ -4685,6 +4767,8 @@ func (m *CatalogComponentObservationMutation) EdgeCleared(name string) bool {
 		return m.clearedrole
 	case catalogcomponentobservation.EdgeAccountedLine:
 		return m.clearedaccounted_line
+	case catalogcomponentobservation.EdgeAccountedLines:
+		return m.clearedaccounted_lines
 	}
 	return false
 }
@@ -4713,8 +4797,605 @@ func (m *CatalogComponentObservationMutation) ResetEdge(name string) error {
 	case catalogcomponentobservation.EdgeAccountedLine:
 		m.ResetAccountedLine()
 		return nil
+	case catalogcomponentobservation.EdgeAccountedLines:
+		m.ResetAccountedLines()
+		return nil
 	}
 	return fmt.Errorf("unknown CatalogComponentObservation edge %s", name)
+}
+
+// CatalogObservationLineMutation represents an operation that mutates the CatalogObservationLine nodes in the graph.
+type CatalogObservationLineMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *uuid.UUID
+	created_at         *time.Time
+	updated_at         *time.Time
+	clearedFields      map[string]struct{}
+	observation        *uuid.UUID
+	clearedobservation bool
+	line               *uuid.UUID
+	clearedline        bool
+	done               bool
+	oldValue           func(context.Context) (*CatalogObservationLine, error)
+	predicates         []predicate.CatalogObservationLine
+}
+
+var _ ent.Mutation = (*CatalogObservationLineMutation)(nil)
+
+// catalogobservationlineOption allows management of the mutation configuration using functional options.
+type catalogobservationlineOption func(*CatalogObservationLineMutation)
+
+// newCatalogObservationLineMutation creates new mutation for the CatalogObservationLine entity.
+func newCatalogObservationLineMutation(c config, op Op, opts ...catalogobservationlineOption) *CatalogObservationLineMutation {
+	m := &CatalogObservationLineMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCatalogObservationLine,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCatalogObservationLineID sets the ID field of the mutation.
+func withCatalogObservationLineID(id uuid.UUID) catalogobservationlineOption {
+	return func(m *CatalogObservationLineMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CatalogObservationLine
+		)
+		m.oldValue = func(ctx context.Context) (*CatalogObservationLine, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CatalogObservationLine.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCatalogObservationLine sets the old CatalogObservationLine of the mutation.
+func withCatalogObservationLine(node *CatalogObservationLine) catalogobservationlineOption {
+	return func(m *CatalogObservationLineMutation) {
+		m.oldValue = func(context.Context) (*CatalogObservationLine, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CatalogObservationLineMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CatalogObservationLineMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CatalogObservationLine entities.
+func (m *CatalogObservationLineMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CatalogObservationLineMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CatalogObservationLineMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CatalogObservationLine.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CatalogObservationLineMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CatalogObservationLineMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CatalogObservationLine entity.
+// If the CatalogObservationLine object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogObservationLineMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CatalogObservationLineMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CatalogObservationLineMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CatalogObservationLineMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CatalogObservationLine entity.
+// If the CatalogObservationLine object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogObservationLineMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CatalogObservationLineMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetObservationID sets the "observation_id" field.
+func (m *CatalogObservationLineMutation) SetObservationID(u uuid.UUID) {
+	m.observation = &u
+}
+
+// ObservationID returns the value of the "observation_id" field in the mutation.
+func (m *CatalogObservationLineMutation) ObservationID() (r uuid.UUID, exists bool) {
+	v := m.observation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservationID returns the old "observation_id" field's value of the CatalogObservationLine entity.
+// If the CatalogObservationLine object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogObservationLineMutation) OldObservationID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservationID: %w", err)
+	}
+	return oldValue.ObservationID, nil
+}
+
+// ResetObservationID resets all changes to the "observation_id" field.
+func (m *CatalogObservationLineMutation) ResetObservationID() {
+	m.observation = nil
+}
+
+// SetLineID sets the "line_id" field.
+func (m *CatalogObservationLineMutation) SetLineID(u uuid.UUID) {
+	m.line = &u
+}
+
+// LineID returns the value of the "line_id" field in the mutation.
+func (m *CatalogObservationLineMutation) LineID() (r uuid.UUID, exists bool) {
+	v := m.line
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLineID returns the old "line_id" field's value of the CatalogObservationLine entity.
+// If the CatalogObservationLine object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogObservationLineMutation) OldLineID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLineID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLineID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLineID: %w", err)
+	}
+	return oldValue.LineID, nil
+}
+
+// ResetLineID resets all changes to the "line_id" field.
+func (m *CatalogObservationLineMutation) ResetLineID() {
+	m.line = nil
+}
+
+// ClearObservation clears the "observation" edge to the CatalogComponentObservation entity.
+func (m *CatalogObservationLineMutation) ClearObservation() {
+	m.clearedobservation = true
+	m.clearedFields[catalogobservationline.FieldObservationID] = struct{}{}
+}
+
+// ObservationCleared reports if the "observation" edge to the CatalogComponentObservation entity was cleared.
+func (m *CatalogObservationLineMutation) ObservationCleared() bool {
+	return m.clearedobservation
+}
+
+// ObservationIDs returns the "observation" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ObservationID instead. It exists only for internal usage by the builders.
+func (m *CatalogObservationLineMutation) ObservationIDs() (ids []uuid.UUID) {
+	if id := m.observation; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetObservation resets all changes to the "observation" edge.
+func (m *CatalogObservationLineMutation) ResetObservation() {
+	m.observation = nil
+	m.clearedobservation = false
+}
+
+// ClearLine clears the "line" edge to the ServiceLine entity.
+func (m *CatalogObservationLineMutation) ClearLine() {
+	m.clearedline = true
+	m.clearedFields[catalogobservationline.FieldLineID] = struct{}{}
+}
+
+// LineCleared reports if the "line" edge to the ServiceLine entity was cleared.
+func (m *CatalogObservationLineMutation) LineCleared() bool {
+	return m.clearedline
+}
+
+// LineIDs returns the "line" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// LineID instead. It exists only for internal usage by the builders.
+func (m *CatalogObservationLineMutation) LineIDs() (ids []uuid.UUID) {
+	if id := m.line; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetLine resets all changes to the "line" edge.
+func (m *CatalogObservationLineMutation) ResetLine() {
+	m.line = nil
+	m.clearedline = false
+}
+
+// Where appends a list predicates to the CatalogObservationLineMutation builder.
+func (m *CatalogObservationLineMutation) Where(ps ...predicate.CatalogObservationLine) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CatalogObservationLineMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CatalogObservationLineMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CatalogObservationLine, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CatalogObservationLineMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CatalogObservationLineMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CatalogObservationLine).
+func (m *CatalogObservationLineMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CatalogObservationLineMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.created_at != nil {
+		fields = append(fields, catalogobservationline.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, catalogobservationline.FieldUpdatedAt)
+	}
+	if m.observation != nil {
+		fields = append(fields, catalogobservationline.FieldObservationID)
+	}
+	if m.line != nil {
+		fields = append(fields, catalogobservationline.FieldLineID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CatalogObservationLineMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case catalogobservationline.FieldCreatedAt:
+		return m.CreatedAt()
+	case catalogobservationline.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case catalogobservationline.FieldObservationID:
+		return m.ObservationID()
+	case catalogobservationline.FieldLineID:
+		return m.LineID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CatalogObservationLineMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case catalogobservationline.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case catalogobservationline.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case catalogobservationline.FieldObservationID:
+		return m.OldObservationID(ctx)
+	case catalogobservationline.FieldLineID:
+		return m.OldLineID(ctx)
+	}
+	return nil, fmt.Errorf("unknown CatalogObservationLine field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CatalogObservationLineMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case catalogobservationline.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case catalogobservationline.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case catalogobservationline.FieldObservationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservationID(v)
+		return nil
+	case catalogobservationline.FieldLineID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLineID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogObservationLine field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CatalogObservationLineMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CatalogObservationLineMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CatalogObservationLineMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CatalogObservationLine numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CatalogObservationLineMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CatalogObservationLineMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CatalogObservationLineMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CatalogObservationLine nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CatalogObservationLineMutation) ResetField(name string) error {
+	switch name {
+	case catalogobservationline.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case catalogobservationline.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case catalogobservationline.FieldObservationID:
+		m.ResetObservationID()
+		return nil
+	case catalogobservationline.FieldLineID:
+		m.ResetLineID()
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogObservationLine field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CatalogObservationLineMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.observation != nil {
+		edges = append(edges, catalogobservationline.EdgeObservation)
+	}
+	if m.line != nil {
+		edges = append(edges, catalogobservationline.EdgeLine)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CatalogObservationLineMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case catalogobservationline.EdgeObservation:
+		if id := m.observation; id != nil {
+			return []ent.Value{*id}
+		}
+	case catalogobservationline.EdgeLine:
+		if id := m.line; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CatalogObservationLineMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CatalogObservationLineMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CatalogObservationLineMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedobservation {
+		edges = append(edges, catalogobservationline.EdgeObservation)
+	}
+	if m.clearedline {
+		edges = append(edges, catalogobservationline.EdgeLine)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CatalogObservationLineMutation) EdgeCleared(name string) bool {
+	switch name {
+	case catalogobservationline.EdgeObservation:
+		return m.clearedobservation
+	case catalogobservationline.EdgeLine:
+		return m.clearedline
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CatalogObservationLineMutation) ClearEdge(name string) error {
+	switch name {
+	case catalogobservationline.EdgeObservation:
+		m.ClearObservation()
+		return nil
+	case catalogobservationline.EdgeLine:
+		m.ClearLine()
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogObservationLine unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CatalogObservationLineMutation) ResetEdge(name string) error {
+	switch name {
+	case catalogobservationline.EdgeObservation:
+		m.ResetObservation()
+		return nil
+	case catalogobservationline.EdgeLine:
+		m.ResetLine()
+		return nil
+	}
+	return fmt.Errorf("unknown CatalogObservationLine edge %s", name)
 }
 
 // EntityMutation represents an operation that mutates the Entity nodes in the graph.

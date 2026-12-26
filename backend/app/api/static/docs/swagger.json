@@ -11317,6 +11317,14 @@
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "accountedLineIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "confidence": {
                     "type": "string"
                 },
@@ -11348,6 +11356,12 @@
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "accountedLineIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "confidence": {
                     "type": "string"
                 },
@@ -11373,6 +11387,12 @@
                     "type": "string",
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "reconfirmLineIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "revision": {
                     "type": "integer"

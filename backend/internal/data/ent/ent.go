@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -131,6 +132,7 @@ func checkColumn(t, c string) error {
 			authroles.Table:                   authroles.ValidColumn,
 			authtokens.Table:                  authtokens.ValidColumn,
 			catalogcomponentobservation.Table: catalogcomponentobservation.ValidColumn,
+			catalogobservationline.Table:      catalogobservationline.ValidColumn,
 			entity.Table:                      entity.ValidColumn,
 			entityfield.Table:                 entityfield.ValidColumn,
 			entitytemplate.Table:              entitytemplate.ValidColumn,

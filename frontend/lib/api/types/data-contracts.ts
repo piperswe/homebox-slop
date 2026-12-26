@@ -1599,6 +1599,7 @@ export interface CatalogMatchResult {
 
 export interface CatalogObservationUpdate {
   accountedLineId?: string | null;
+  accountedLineIds?: string[] | null;
   confidence: string;
   evidence: string;
   expectedRevision: number;
@@ -1610,6 +1611,7 @@ export interface CatalogObservationUpdate {
 
 export interface CatalogObservationView {
   accountedLineId?: string | null;
+  accountedLineIds: string[];
   confidence: string;
   current: boolean;
   evidence: string;
@@ -1618,6 +1620,7 @@ export interface CatalogObservationView {
   model: string;
   observedOn: string;
   reconfirmLineId?: string | null;
+  reconfirmLineIds: string[];
   revision: number;
   roleId: string;
 }

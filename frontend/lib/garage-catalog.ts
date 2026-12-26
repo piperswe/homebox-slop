@@ -8,6 +8,10 @@ import {
   type ScheduleRuleView,
 } from "~/lib/api/types/data-contracts";
 
+export function normalizedCatalogLabel(value: string) {
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 export function catalogValues(values?: CatalogValue[]) {
   return values?.map(value => `${value.amount} ${value.unit}`).join(" / ") ?? "";
 }

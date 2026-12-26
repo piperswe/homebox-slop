@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -247,6 +248,25 @@ func init() {
 	catalogcomponentobservationDescID := catalogcomponentobservationMixinFields0[0].Descriptor()
 	// catalogcomponentobservation.DefaultID holds the default value on creation for the id field.
 	catalogcomponentobservation.DefaultID = catalogcomponentobservationDescID.Default.(func() uuid.UUID)
+	catalogobservationlineMixin := schema.CatalogObservationLine{}.Mixin()
+	catalogobservationlineMixinFields0 := catalogobservationlineMixin[0].Fields()
+	_ = catalogobservationlineMixinFields0
+	catalogobservationlineFields := schema.CatalogObservationLine{}.Fields()
+	_ = catalogobservationlineFields
+	// catalogobservationlineDescCreatedAt is the schema descriptor for created_at field.
+	catalogobservationlineDescCreatedAt := catalogobservationlineMixinFields0[1].Descriptor()
+	// catalogobservationline.DefaultCreatedAt holds the default value on creation for the created_at field.
+	catalogobservationline.DefaultCreatedAt = catalogobservationlineDescCreatedAt.Default.(func() time.Time)
+	// catalogobservationlineDescUpdatedAt is the schema descriptor for updated_at field.
+	catalogobservationlineDescUpdatedAt := catalogobservationlineMixinFields0[2].Descriptor()
+	// catalogobservationline.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	catalogobservationline.DefaultUpdatedAt = catalogobservationlineDescUpdatedAt.Default.(func() time.Time)
+	// catalogobservationline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	catalogobservationline.UpdateDefaultUpdatedAt = catalogobservationlineDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// catalogobservationlineDescID is the schema descriptor for id field.
+	catalogobservationlineDescID := catalogobservationlineMixinFields0[0].Descriptor()
+	// catalogobservationline.DefaultID holds the default value on creation for the id field.
+	catalogobservationline.DefaultID = catalogobservationlineDescID.Default.(func() uuid.UUID)
 	entityMixin := schema.Entity{}.Mixin()
 	entityMixinFields0 := entityMixin[0].Fields()
 	_ = entityMixinFields0

@@ -26,6 +26,17 @@ CREATE TABLE schedule_catalog_sources (
 );
 CREATE INDEX schedulecatalogsource_observation_id ON schedule_catalog_sources(observation_id);
 
+CREATE TABLE catalog_observation_lines (
+    id uuid PRIMARY KEY NOT NULL,
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL,
+    observation_id uuid NOT NULL REFERENCES catalog_component_observations(id) ON DELETE CASCADE,
+    line_id uuid NOT NULL REFERENCES service_lines(id) ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX catalogobservationline_observation_id_line_id ON catalog_observation_lines(observation_id, line_id);
+CREATE INDEX catalogobservationline_line_id ON catalog_observation_lines(line_id);
+
 -- +goose Down
+DROP TABLE catalog_observation_lines;
 DROP TABLE schedule_catalog_sources;
 DROP TABLE catalog_component_observations;

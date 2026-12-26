@@ -143,7 +143,7 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if err != nil {
 		return out, err
 	}
-	before, err := out.before.snapshot(item, collection, today, now, false)
+	before, err := catalogDecisionSnapshot(out.before, item, collection, today, now)
 	if err != nil {
 		return out, err
 	}
@@ -189,6 +189,30 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 		SourceHashes            []string
 	}{gid, itemID, planID, revision, before, meters, in, scopeHashes})
 	return out, nil
+}
+
+func catalogDecisionSnapshot(data scheduleData, item *ent.Entity, collection *ent.Group, today string, now time.Time) (ServiceScheduleSnapshot, error) {
+	before, err := data.snapshot(item, collection, today, now, false)
+	if err != nil || !slices.ContainsFunc(before.Statuses, func(status garage.ServicePlanProgress) bool { return status.ApplicabilityReview }) {
+		return before, err
+	}
+	// Review suppresses deadlines but consent must still include live decisions.
+	underlying, err := data.projectSnapshot(item, collection, today, now, false, false)
+	if err != nil {
+		return before, err
+	}
+	byRule := make(map[uuid.UUID]garage.ServicePlanProgress, len(underlying.Statuses))
+	for _, status := range underlying.Statuses {
+		byRule[status.RuleID] = status
+	}
+	for i := range before.Statuses {
+		status := &before.Statuses[i]
+		if status.ApplicabilityReview {
+			live := byRule[status.RuleID]
+			status.Decision, status.Skipped = live.Decision, live.Skipped
+		}
+	}
+	return before, nil
 }
 
 func buildCatalogActions(ctx context.Context, db *ent.Client, gid uuid.UUID, before ServiceScheduleSnapshot, planID uuid.UUID,

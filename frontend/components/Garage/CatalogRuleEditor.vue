@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { Input } from "~/components/ui/input";
-  import { catalogLimitLabel, catalogOverride } from "~/lib/garage-catalog";
+  import { catalogLimitLabel, catalogOverride, normalizedCatalogLabel } from "~/lib/garage-catalog";
   import type {
     CatalogObservationView,
     CatalogRule,
@@ -11,7 +11,6 @@
 
   const props = defineProps<{
     rule: CatalogRule;
-    operationComponent: string;
     meters: MeterSummary[];
     roles: ServiceRole[];
     observations: CatalogObservationView[];
@@ -19,14 +18,10 @@
 
   const draft = defineModel<CatalogSelection>({ required: true });
 
-  const compatibleRoles = computed(() =>
-    props.roles.filter(
-      role =>
-        !role.retired &&
-        role.component === props.operationComponent &&
-        (!props.rule.applies.component || props.rule.applies.component.positions.includes(role.position ?? ""))
-    )
+  const hasFirstService = computed(() =>
+    props.rule.limits?.some(limit => ["initial", "severe_initial"].includes(limit.variant))
   );
+
   const compatibleObservations = computed(() =>
     props.observations.filter(obs => {
       const component = props.rule.applies.component;
@@ -39,8 +34,8 @@
         obs.current &&
         assembly.component === component.assembly &&
         assembly.position === target.position &&
-        obs.make.toLowerCase() === component.make.toLowerCase() &&
-        obs.model.toLowerCase() === component.model.toLowerCase()
+        normalizedCatalogLabel(obs.make) === normalizedCatalogLabel(component.make) &&
+        normalizedCatalogLabel(obs.model) === normalizedCatalogLabel(component.model)
       );
     })
   );
@@ -58,24 +53,8 @@
 
 <template>
   <div class="grid gap-3 rounded border bg-muted/20 p-3 text-sm">
-    <div v-if="rule.applies.component || (!draft.ruleId && compatibleRoles.length)" class="grid gap-2 sm:grid-cols-2">
+    <div v-if="rule.applies.component" class="grid gap-2 sm:grid-cols-2">
       <label class="grid gap-1"
-        >{{ $t("garage.catalog.task_position") }}
-        <select
-          v-model="draft.roleId"
-          class="h-9 rounded-md border bg-background px-2"
-          :disabled="!!draft.ruleId"
-          @change="draft.observationRoleId = undefined"
-        >
-          <option :value="undefined">
-            {{ $t(rule.applies.component ? "garage.catalog.choose" : "garage.schedules.whole_item") }}
-          </option>
-          <option v-for="role in compatibleRoles" :key="role.id" :value="role.id">
-            {{ role.name }}
-          </option>
-        </select>
-      </label>
-      <label v-if="rule.applies.component" class="grid gap-1"
         >{{ $t("garage.catalog.observed_assembly") }}
         <select v-model="draft.observationRoleId" class="h-9 rounded-md border bg-background px-2">
           <option :value="undefined">{{ $t("garage.catalog.choose") }}</option>
@@ -92,6 +71,14 @@
         type="date"
         @update:model-value="draft.baseline = { earliest: String($event), latest: String($event) }"
       />
+    </label>
+    <label v-if="!draft.ruleId && hasFirstService" class="grid gap-1"
+      >{{ $t("garage.schedules.starting_phase") }}
+      <select v-model="draft.baselinePhase" class="h-9 rounded-md border bg-background px-2">
+        <option value="">{{ $t("garage.schedules.unknown") }}</option>
+        <option value="initial">{{ $t("garage.schedules.variant.initial") }}</option>
+        <option value="subsequent">{{ $t("garage.schedules.variant.subsequent") }}</option>
+      </select>
     </label>
     <label v-if="draft.ruleId" class="grid gap-1"
       >{{ $t("garage.catalog.occurrence_decisions") }}
@@ -125,7 +112,9 @@
           </option>
         </select>
       </label>
-      <label v-if="rule.mode === 'once' && rule.limits[index]?.usage?.length && !draft.ruleId" class="grid gap-1"
+      <label
+        v-if="(rule.mode === 'once' || hasFirstService) && rule.limits[index]?.usage?.length && !draft.ruleId"
+        class="grid gap-1"
         >{{ $t("garage.catalog.baseline_amount") }}
         <Input v-model="choice.baselineLifetime" inputmode="decimal" />
       </label>
