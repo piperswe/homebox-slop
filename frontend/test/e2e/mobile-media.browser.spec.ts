@@ -250,7 +250,7 @@ test.describe("mobile media", () => {
     const row = page.getByRole("listitem").filter({ hasText: name });
     const view = row.getByRole("button", { name: "View video" });
     const viewBox = (await view.boundingBox())!;
-    for (const text of [row.getByText(name), row.getByText("Attachment", { exact: true })]) {
+    for (const text of [row.getByText(name), row.getByText("Video", { exact: true })]) {
       const box = (await text.boundingBox())!;
       const apart = box.y + box.height <= viewBox.y || box.x + box.width <= viewBox.x;
       expect(apart).toBe(true);
