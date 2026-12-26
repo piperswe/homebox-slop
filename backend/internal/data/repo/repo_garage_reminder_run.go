@@ -69,7 +69,7 @@ func markGarageRemindersDirty(ctx context.Context, tx *ent.Tx, gid uuid.UUID) er
 	return tx.GarageReminderRun.UpdateOneID(run.ID).AddDesiredGeneration(1).Exec(ctx)
 }
 
-func markGarageReminderResume(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
+func markActiveGarageRemindersDirty(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
 	collection, err := tx.Group.Get(ctx, gid)
 	if err != nil || !collection.GarageEnabled || collection.GarageEffectsPaused {
 		return err
