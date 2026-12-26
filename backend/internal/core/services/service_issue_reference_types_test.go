@@ -43,6 +43,13 @@ func TestGarageRestorationReferenceTypesStayRestorable(t *testing.T) {
 			t.Run("storage stays a location", func(t *testing.T) {
 				checkRestorationReferenceTypeEdits(t, f, sc, storage, part.EntityType.ID)
 			})
+			for _, source := range []repo.EntityOut{part, storage} {
+				target := createReference(source.Name+" duplicate", source.EntityType.IsLocation)
+				_, err := f.repos.Entities.Merge(sc, sc.GID, repo.EntityMerge{
+					SourceID: source.ID, TargetID: target.ID, SourceDisposition: "delete",
+				})
+				require.ErrorIs(t, err, repo.ErrGarageMerge)
+			}
 
 			dest, err := f.repos.Groups.GroupCreate(sc, "Restored references", sc.UID)
 			require.NoError(t, err)

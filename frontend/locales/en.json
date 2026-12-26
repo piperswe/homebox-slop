@@ -1471,6 +1471,7 @@
             "add": "Add issue",
             "empty": "No issues match this view.",
             "request_error": "Could not complete this request. Try again.",
+            "refresh_timeline": "Refresh timeline",
             "issue_title": "Issue title",
             "issue_label": "Linked issue",
             "state": {
@@ -1624,7 +1625,8 @@
       "load_more": "Load more",
       "no_upcoming": "No upcoming service in this collection.",
       "upcoming": "Upcoming service",
-      "projection_limited": "This item exceeds the schedule limit. Service status is unavailable. Reduce the session count or remove plans, events, or condition reports from the recovery lists below.",
+      "projection_limited": "This item exceeds the schedule limit. Service status is unavailable. Pause a plan that uses wheel history, reduce the session count, or remove plans, events, or condition reports from the recovery lists below.",
+      "pause_plan": "Pause plan",
       "upcoming_limited": "Service status is unavailable because this item exceeds the schedule limit. Open its maintenance page to recover the schedule.",
       "trigger": "Trigger",
       "operation": "Service operation",

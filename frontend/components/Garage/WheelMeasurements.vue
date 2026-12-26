@@ -66,6 +66,7 @@
     { immediate: true, flush: "sync" }
   );
   onScopeDispose(() => controller?.abort());
+  onPageRefresh(load);
 
   watch(
     [() => draft.value?.at.date, tenant, session, readOnly, () => props.itemId],

@@ -194,6 +194,10 @@
   }
 
   watch([tenant, session, readOnly, () => props.itemId], refresh, { immediate: true, flush: "sync" });
+  onPageRefresh(async () => {
+    if (editMeter.value || recordReading.value) return;
+    await loadList();
+  });
   onScopeDispose(() => {
     listRequest?.abort();
     historyRequest?.abort();

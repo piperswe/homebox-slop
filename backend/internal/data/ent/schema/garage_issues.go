@@ -100,9 +100,9 @@ func (GarageIssueVisit) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("issue_id", uuid.UUID{}).Immutable(),
 		field.UUID("visit_id", uuid.UUID{}).Optional().Nillable().Immutable(),
-		field.String("date").MaxLen(10).Immutable(),
+		field.String("date").MaxLen(10),
 		field.Int("timeline_sequence").Positive().Immutable(),
-		field.String("title").NotEmpty().MaxLen(255).Immutable(),
+		field.String("title").NotEmpty().MaxLen(255),
 		field.String("notes").MaxLen(4000).Default("").Immutable(),
 	}
 }
