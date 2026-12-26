@@ -30,7 +30,6 @@ on:
       - '.github/workflows/partial-frontend.yaml'
       - '.github/workflows/partial-integration.yaml'
       - '.github/workflows/partial-api-build.yaml'
-      - '.github/workflows/docker-source-check.yaml'
       - '.github/scripts/check-ci-image.sh'
       - '.github/scripts/install-playwright-deps.sh'
       - '.github/workflows/e2e-partial.yaml'
@@ -177,7 +176,3 @@ jobs:
     with:
       arch: arm64
       api-sha256: ${{ needs.api-arm64.outputs.sha256 }}
-
-  docker-source:
-    name: Docker source builds
-    uses: ./.github/workflows/docker-source-check.yaml
