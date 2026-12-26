@@ -1,0 +1,19 @@
+backend/internal/core/services/service_garage_release_test.go
+  s_f3f04e0c3929f7::t_7d5ed12fa9f57b 287
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cee7c068721ef7437bcca9dae5cc9981a1037b2c",
+  "prompts": {},
+  "sessions": {
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
