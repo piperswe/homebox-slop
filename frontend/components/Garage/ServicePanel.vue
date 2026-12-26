@@ -97,11 +97,11 @@
   }
 
   async function dismissEditor() {
-    const appointmentId = editAppointment.value?.id;
     close();
-    if (!appointmentId || route.query.appointment !== appointmentId) return;
+    if (!props.itemId || (route.query.appointment === undefined && route.query.visit === undefined)) return;
     const query = { ...route.query };
     delete query.appointment;
+    delete query.visit;
     await router.replace({ path: route.path, query, hash: route.hash });
   }
 
@@ -155,8 +155,12 @@
     }
     if (!props.itemId || !history.value || confirmedQuery.value === requested) return;
     confirmedQuery.value = requested;
-    if (appointment) await openAppointment(appointment);
-    else await openVisit(visit);
+    try {
+      if (appointment) await openAppointment(appointment);
+      else await openVisit(visit);
+    } finally {
+      if (confirmedQuery.value === requested && !mode.value && !readDetails.value) confirmedQuery.value = "";
+    }
   }
 
   watch(
@@ -335,7 +339,7 @@
     busy.value = false;
     if (tenant.value !== groupId || session.value !== user || props.itemId !== itemId || readOnly.value) return;
     if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
-    else changed();
+    else await changed();
   }
 
   async function removeRecord(kind: "visit" | "history") {
@@ -354,7 +358,7 @@
       : api.garage.deleteHistoricalService(groupId, itemId, record.id, command));
     if (!sameContext()) return;
     if (result.error) error.value = t("service_log.save_error");
-    else changed();
+    else await changed();
   }
 
   async function undoReconciliation() {
@@ -379,12 +383,13 @@
     });
     if (!sameContext()) return;
     if (result.error) error.value = t("service_log.save_error");
-    else changed();
+    else await changed();
   }
 
-  function changed() {
-    if (editAppointment.value) {
-      close();
+  async function changed() {
+    const completedAppointment = !!editAppointment.value;
+    await dismissEditor();
+    if (completedAppointment) {
       void runPageRefresh();
       return;
     }
@@ -437,7 +442,7 @@
         :providers="providers"
         :roles="roles"
         :operations="operations"
-        @close="close"
+        @close="dismissEditor"
         @saved="changed"
       />
       <ServiceInvoiceForm
@@ -451,7 +456,7 @@
         :providers="providers"
         :attachments="attachments"
         :invoice="editInvoice"
-        @close="close"
+        @close="dismissEditor"
         @saved="changed"
       />
       <div v-else-if="editVisit?.sourceHistoryId" class="space-y-3 rounded border p-4">
@@ -465,7 +470,7 @@
         <Button v-write-guard size="sm" variant="outline" @click="undoReconciliation">{{
           t("service_log.undo_reconciliation")
         }}</Button>
-        <Button size="sm" variant="ghost" @click="close">{{ t("service_log.cancel") }}</Button>
+        <Button size="sm" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
       </div>
       <template v-else>
         <ServiceEditor
@@ -513,7 +518,7 @@
           </a>
         </li>
       </ul>
-      <Button size="sm" variant="ghost" @click="close">{{ t("service_log.cancel") }}</Button>
+      <Button size="sm" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
     </article>
     <form
       v-if="reconcile && history && canWrite"
@@ -532,7 +537,7 @@
         />
       </label>
       <Button v-write-guard type="submit" :disabled="busy">{{ t("service_log.reconcile") }}</Button>
-      <Button type="button" variant="ghost" @click="close">{{ t("service_log.cancel") }}</Button>
+      <Button type="button" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
     </form>
     <p v-if="!readOnly && !loading && !records.length && !maintenance" class="text-sm text-muted-foreground">
       {{ t("service_log.empty") }}

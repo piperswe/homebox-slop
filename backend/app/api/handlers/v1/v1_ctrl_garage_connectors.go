@@ -3,6 +3,7 @@ package v1
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -37,7 +38,16 @@ func connectorError(err error) error {
 	case errors.Is(err, garage.ErrConnectorInput), errors.Is(err, garage.ErrUsageInput), errors.Is(err, garage.ErrIssueInput):
 		return validate.NewRequestError(garage.ErrConnectorInput, http.StatusBadRequest)
 	default:
-		return errors.New("connector request failed")
+		// Log a diagnostic class without including query, credential, or payload details.
+		var postgres interface{ SQLState() string }
+		if errors.As(err, &postgres) {
+			return fmt.Errorf("connector request failed (SQLSTATE %s)", postgres.SQLState())
+		}
+		var sqlite interface{ Code() int }
+		if errors.As(err, &sqlite) {
+			return fmt.Errorf("connector request failed (database code %d)", sqlite.Code())
+		}
+		return fmt.Errorf("connector request failed (%T)", err)
 	}
 }
 

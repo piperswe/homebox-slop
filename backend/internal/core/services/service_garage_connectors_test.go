@@ -278,7 +278,7 @@ func checkConnectorDiagnosticDraft(t *testing.T, f garageFixture, sc Context, it
 	require.NoError(t, err)
 	require.Zero(t, observationCount)
 	issue, err := svc.SaveIssue(sc, itemID, uuid.Nil, repo.IssueEdit{
-		IssueRequest: repo.IssueRequest{RequestKey: "connector-issue"}, Title: "Inspect hesitation", FirstDate: "2026-12-25", Severity: "moderate",
+		IssueRequest: repo.IssueRequest{RequestKey: "connector-issue"}, Title: "Inspect hesitation", FirstDate: issueDay, Severity: "moderate",
 	}, now)
 	require.NoError(t, err)
 	priorIssue, err := f.client.GarageIssue.Get(sc, issue.ID)
@@ -286,7 +286,7 @@ func checkConnectorDiagnosticDraft(t *testing.T, f garageFixture, sc Context, it
 	other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Other diagnostic item", Quantity: 1})
 	require.NoError(t, err)
 	wrongIssue, err := svc.SaveIssue(sc, other.ID, uuid.Nil, repo.IssueEdit{
-		IssueRequest: repo.IssueRequest{RequestKey: "other-connector-issue"}, Title: "Other item's issue", FirstDate: "2026-12-25", Severity: "moderate",
+		IssueRequest: repo.IssueRequest{RequestKey: "other-connector-issue"}, Title: "Other item's issue", FirstDate: issueDay, Severity: "moderate",
 	}, now)
 	require.NoError(t, err)
 	inputConfirm := repo.ConnectorDiagnosticApproval{IssueID: issue.ID, RequestKey: "confirmed-codes"}
@@ -336,7 +336,7 @@ func checkConnectorDiagnosticDraft(t *testing.T, f garageFixture, sc Context, it
 	require.NoError(t, err)
 	require.Equal(t, confirmed.confirmation.ObservationID, observation.ID)
 	require.Equal(t, garage.ConnectorOBD.Label(), observation.Source)
-	require.Equal(t, "2026-12-25", observation.Date)
+	require.Equal(t, issueDay, observation.Date)
 	require.Equal(t, []string{oxygenSensorCode, "U0100"}, observation.Codes)
 	unchanged, err := f.client.GarageIssue.Get(sc, issue.ID)
 	require.NoError(t, err)

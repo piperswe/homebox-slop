@@ -16,7 +16,7 @@ The OBD-II adapter sends a fixed sequence to configure the serial interface and 
 
 ## Prepare the local adapter
 
-Build the command from the repository using the pinned Go toolchain.
+Build the command from the repository on macOS or Linux using the pinned Go toolchain. The adapter requires POSIX owner-only file permissions for local configuration and BMW request-budget files.
 
 ```sh
 cd backend
