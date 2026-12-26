@@ -153,6 +153,8 @@ const (
 	keyTotal                             = "total"
 	keyQuantity                          = "quantity"
 	keySerialNumber                      = "serialNumber"
+	keyModelNumber                       = "modelNumber"
+	keyMaxItems                          = "maxItems"
 	keyManufacturer                      = "manufacturer"
 	keyPurchasePrice                     = "purchasePrice"
 	keyPurchaseFrom                      = "purchaseFrom"

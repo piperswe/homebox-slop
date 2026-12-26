@@ -51,6 +51,35 @@ async function showCurrencyPrecision(page: Page, itemId: string, currencyExponen
   });
 }
 
+test("fits an inventory part and undoes the fit from the Garage component panel", async ({ page, request }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 740 });
+  const { session, headers } = await serviceSession(request);
+  const host = await serviceFixtureItem(request, headers, "Fitment fixture car");
+  const response = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Replacement amplifier", quantity: 1 },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const part = await response.json();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${host.id}`);
+  const panel = page.getByRole("region", { name: "Components", exact: true });
+  await panel.getByRole("button", { name: "Fit existing part" }).click();
+  await panel.getByLabel("Search inventory", { exact: true }).fill("Replacement amplifier");
+  await panel.getByRole("combobox", { name: "Part", exact: true }).selectOption(part.id);
+  await panel.getByRole("button", { name: "Preview fitment" }).click();
+  await expect(panel.getByText("Review the fitment changes before recording them.")).toBeVisible();
+  await panel.getByRole("button", { name: "Record fitment" }).click();
+  await expect(panel.getByRole("link", { name: "Replacement amplifier" })).toBeVisible();
+  await panel.getByRole("button", { name: "Undo fitment change" }).click();
+  await panel.getByLabel("Correction reason").fill("Wrong vehicle");
+  await panel.getByRole("button", { name: "Preview fitment" }).click();
+  await panel.getByRole("button", { name: "Record fitment" }).click();
+  await expect(panel.getByText("Undone", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+});
+
 test("logs a detailed visit on a phone and opens the same visit from Maintenance", async ({ page, request }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 360, height: 740 });

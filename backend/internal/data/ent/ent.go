@@ -27,8 +27,17 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponentpriorusage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationaction"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationreading"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -114,48 +123,57 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			apikey.Table:                   apikey.ValidColumn,
-			attachment.Table:               attachment.ValidColumn,
-			attachmentcleanupjob.Table:     attachmentcleanupjob.ValidColumn,
-			attachmentexportpin.Table:      attachmentexportpin.ValidColumn,
-			authroles.Table:                authroles.ValidColumn,
-			authtokens.Table:               authtokens.ValidColumn,
-			entity.Table:                   entity.ValidColumn,
-			entityfield.Table:              entityfield.ValidColumn,
-			entitytemplate.Table:           entitytemplate.ValidColumn,
-			entitytype.Table:               entitytype.ValidColumn,
-			equipmentrole.Table:            equipmentrole.ValidColumn,
-			export.Table:                   export.ValidColumn,
-			federatedcredential.Table:      federatedcredential.ValidColumn,
-			federatedtoken.Table:           federatedtoken.ValidColumn,
-			garagecommandreceipt.Table:     garagecommandreceipt.ValidColumn,
-			garagecorrection.Table:         garagecorrection.ValidColumn,
-			garageprovider.Table:           garageprovider.ValidColumn,
-			group.Table:                    group.ValidColumn,
-			groupinvitationtoken.Table:     groupinvitationtoken.ValidColumn,
-			historicalevent.Table:          historicalevent.ValidColumn,
-			invoiceallocation.Table:        invoiceallocation.ValidColumn,
-			labeltemplate.Table:            labeltemplate.ValidColumn,
-			maintenanceentry.Table:         maintenanceentry.ValidColumn,
-			metersegment.Table:             metersegment.ValidColumn,
-			notifier.Table:                 notifier.ValidColumn,
-			passkeychallenge.Table:         passkeychallenge.ValidColumn,
-			passkeycredential.Table:        passkeycredential.ValidColumn,
-			passwordresettokens.Table:      passwordresettokens.ValidColumn,
-			serviceevidence.Table:          serviceevidence.ValidColumn,
-			serviceinvoice.Table:           serviceinvoice.ValidColumn,
-			serviceline.Table:              serviceline.ValidColumn,
-			serviceoperationrevision.Table: serviceoperationrevision.ValidColumn,
-			servicevisit.Table:             servicevisit.ValidColumn,
-			tag.Table:                      tag.ValidColumn,
-			templatefield.Table:            templatefield.ValidColumn,
-			usagecorrectionlink.Table:      usagecorrectionlink.ValidColumn,
-			usagemeter.Table:               usagemeter.ValidColumn,
-			usagereading.Table:             usagereading.ValidColumn,
-			user.Table:                     user.ValidColumn,
-			usergroup.Table:                usergroup.ValidColumn,
-			valuesnapshot.Table:            valuesnapshot.ValidColumn,
-			vehicleprofile.Table:           vehicleprofile.ValidColumn,
+			apikey.Table:                      apikey.ValidColumn,
+			attachment.Table:                  attachment.ValidColumn,
+			attachmentcleanupjob.Table:        attachmentcleanupjob.ValidColumn,
+			attachmentexportpin.Table:         attachmentexportpin.ValidColumn,
+			authroles.Table:                   authroles.ValidColumn,
+			authtokens.Table:                  authtokens.ValidColumn,
+			entity.Table:                      entity.ValidColumn,
+			entityfield.Table:                 entityfield.ValidColumn,
+			entitytemplate.Table:              entitytemplate.ValidColumn,
+			entitytype.Table:                  entitytype.ValidColumn,
+			equipmentrole.Table:               equipmentrole.ValidColumn,
+			export.Table:                      export.ValidColumn,
+			federatedcredential.Table:         federatedcredential.ValidColumn,
+			federatedtoken.Table:              federatedtoken.ValidColumn,
+			garagecommandreceipt.Table:        garagecommandreceipt.ValidColumn,
+			garagecompatibilityevidence.Table: garagecompatibilityevidence.ValidColumn,
+			garagecomponent.Table:             garagecomponent.ValidColumn,
+			garagecomponentpriorusage.Table:   garagecomponentpriorusage.ValidColumn,
+			garagecorrection.Table:            garagecorrection.ValidColumn,
+			garageinstallation.Table:          garageinstallation.ValidColumn,
+			garageinstallationaction.Table:    garageinstallationaction.ValidColumn,
+			garageinstallationreading.Table:   garageinstallationreading.ValidColumn,
+			garageinstallationrevision.Table:  garageinstallationrevision.ValidColumn,
+			garageprovider.Table:              garageprovider.ValidColumn,
+			garageservicecomponent.Table:      garageservicecomponent.ValidColumn,
+			garagestockmovement.Table:         garagestockmovement.ValidColumn,
+			group.Table:                       group.ValidColumn,
+			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
+			historicalevent.Table:             historicalevent.ValidColumn,
+			invoiceallocation.Table:           invoiceallocation.ValidColumn,
+			labeltemplate.Table:               labeltemplate.ValidColumn,
+			maintenanceentry.Table:            maintenanceentry.ValidColumn,
+			metersegment.Table:                metersegment.ValidColumn,
+			notifier.Table:                    notifier.ValidColumn,
+			passkeychallenge.Table:            passkeychallenge.ValidColumn,
+			passkeycredential.Table:           passkeycredential.ValidColumn,
+			passwordresettokens.Table:         passwordresettokens.ValidColumn,
+			serviceevidence.Table:             serviceevidence.ValidColumn,
+			serviceinvoice.Table:              serviceinvoice.ValidColumn,
+			serviceline.Table:                 serviceline.ValidColumn,
+			serviceoperationrevision.Table:    serviceoperationrevision.ValidColumn,
+			servicevisit.Table:                servicevisit.ValidColumn,
+			tag.Table:                         tag.ValidColumn,
+			templatefield.Table:               templatefield.ValidColumn,
+			usagecorrectionlink.Table:         usagecorrectionlink.ValidColumn,
+			usagemeter.Table:                  usagemeter.ValidColumn,
+			usagereading.Table:                usagereading.ValidColumn,
+			user.Table:                        user.ValidColumn,
+			usergroup.Table:                   usergroup.ValidColumn,
+			valuesnapshot.Table:               valuesnapshot.ValidColumn,
+			vehicleprofile.Table:              vehicleprofile.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

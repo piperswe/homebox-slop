@@ -65,10 +65,15 @@ type visitWrite struct {
 }
 
 func (r *GarageRepository) ApplyServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time) (uuid.UUID, error) {
-	return r.applyServiceVisit(ctx, tx, gid, itemID, id, in, exponent, now, false)
+	effects := new(serviceVisitEffects)
+	result, err := r.applyServiceVisit(ctx, tx, gid, itemID, id, in, exponent, now, false, effects)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return result, effects.apply(ctx, r, tx, gid, now)
 }
 
-func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time, invoiceEdit bool) (uuid.UUID, error) {
+func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time, invoiceEdit bool, effects *serviceVisitEffects) (uuid.UUID, error) {
 	w, err := r.planVisit(ctx, tx, gid, itemID, id, in, exponent, now, invoiceEdit)
 	if err != nil {
 		return uuid.Nil, err
@@ -87,7 +92,26 @@ func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gi
 		return uuid.Nil, err
 	}
 	parent := serviceParent{visit: &id}
+	if err := effects.stock.capture(ctx, tx, gid, parent); err != nil {
+		return uuid.Nil, err
+	}
+	if w.old != nil {
+		if err := checkInstallationLineBounds(ctx, tx.Client(), w.in.Date, w.in.Date, parent.lines()); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	if err := writeServiceLines(ctx, tx, gid, itemID, parent, w.in.Lines, w.in.TotalMinor); err != nil {
+		return uuid.Nil, err
+	}
+	if w.old != nil {
+		if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, w.in.Date, parent.lines()); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	if err := effects.stock.add(ctx, tx, parent, w.in.Lines, w.in.Date); err != nil {
+		return uuid.Nil, err
+	}
+	if err := effects.addParts(ctx, tx, gid, itemID, parent, w.in.Date, w.in.Lines, now); err != nil {
 		return uuid.Nil, err
 	}
 	if err := writeServiceEvidence(ctx, tx, gid, parent, w.in.Evidence); err != nil {
@@ -319,7 +343,7 @@ func checkVisitMutation(ctx context.Context, db *ent.Client, visit *ent.ServiceV
 	return nil
 }
 
-func (r *GarageRepository) DeleteServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, revision int) (uuid.UUID, error) {
+func (r *GarageRepository) DeleteServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, revision int, now time.Time) (uuid.UUID, error) {
 	visit, err := visitByID(tx.Client(), gid, itemID, id).Only(ctx)
 	if err != nil {
 		return uuid.Nil, err
@@ -328,6 +352,9 @@ func (r *GarageRepository) DeleteServiceVisit(ctx context.Context, tx *ent.Tx, g
 		return uuid.Nil, err
 	}
 	if err := checkVisitMutation(ctx, tx.Client(), visit, false); err != nil {
+		return uuid.Nil, err
+	}
+	if err := deleteServiceLineEffects(ctx, tx, gid, now, serviceParent{visit: &id}); err != nil {
 		return uuid.Nil, err
 	}
 	return id, tx.MaintenanceEntry.DeleteOneID(visit.EntryID).Exec(ctx)

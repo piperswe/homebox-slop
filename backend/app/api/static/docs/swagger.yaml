@@ -1456,6 +1456,28 @@ definitions:
     - StatusRunning
     - StatusCompleted
     - StatusFailed
+  garage.CompatibilityState:
+    enum:
+    - unknown
+    - compatible
+    - incompatible
+    - conditional
+    type: string
+    x-enum-varnames:
+    - FitUnknown
+    - FitCompatible
+    - FitIncompatible
+    - FitConditional
+  garage.ComponentOrigin:
+    enum:
+    - unknown
+    - factory
+    - replacement
+    type: string
+    x-enum-varnames:
+    - OriginUnknown
+    - OriginFactory
+    - OriginReplacement
   garage.CounterTransition:
     properties:
       capacity:
@@ -1490,6 +1512,18 @@ definitions:
     - Duration
     - Cycles
     - Volume
+  garage.InstallationActionKind:
+    enum:
+    - fit
+    - remove
+    - transfer
+    - correct
+    type: string
+    x-enum-varnames:
+    - FitPart
+    - RemovePart
+    - TransferPart
+    - CorrectFit
   garage.Lifecycle:
     enum:
     - active
@@ -1942,6 +1976,202 @@ definitions:
         type: string
       search_engine_name:
         type: string
+    type: object
+  repo.CompatibilityInput:
+    properties:
+      adapterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      constraints:
+        type: string
+      expectedRevision:
+        type: integer
+      hostId:
+        type: string
+      reference:
+        type: string
+      requestKey:
+        type: string
+      roleId:
+        type: string
+      source:
+        type: string
+      state:
+        $ref: '#/definitions/garage.CompatibilityState'
+    type: object
+  repo.CompatibilityPage:
+    properties:
+      evidence:
+        items:
+          $ref: '#/definitions/repo.CompatibilityView'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.CompatibilityView:
+    properties:
+      adapterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      constraints:
+        type: string
+      expectedRevision:
+        type: integer
+      hostId:
+        type: string
+      id:
+        type: string
+      partId:
+        type: string
+      reference:
+        type: string
+      requestKey:
+        type: string
+      revision:
+        type: integer
+      roleId:
+        type: string
+      source:
+        type: string
+      state:
+        $ref: '#/definitions/garage.CompatibilityState'
+    type: object
+  repo.ComponentInput:
+    properties:
+      confidence:
+        type: string
+      designatedHostId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      expectedRevision:
+        type: integer
+      kind:
+        type: string
+      origin:
+        $ref: '#/definitions/garage.ComponentOrigin'
+      originalHostId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      priorUsage:
+        items:
+          $ref: '#/definitions/repo.ComponentPriorUsage'
+        type: array
+      requestKey:
+        type: string
+      source:
+        type: string
+    type: object
+  repo.ComponentPage:
+    properties:
+      components:
+        items:
+          $ref: '#/definitions/repo.ComponentView'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ComponentPriorUsage:
+    properties:
+      complete:
+        type: boolean
+      dimension:
+        $ref: '#/definitions/garage.Dimension'
+      measure:
+        type: string
+      unit:
+        type: string
+      value:
+        type: string
+    type: object
+  repo.ComponentView:
+    properties:
+      confidence:
+        type: string
+      currentHostId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      designatedHostId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        type: string
+      location:
+        allOf:
+        - $ref: '#/definitions/repo.VehicleLocation'
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      origin:
+        $ref: '#/definitions/garage.ComponentOrigin'
+      originalHostId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      partId:
+        type: string
+      priorUsage:
+        items:
+          $ref: '#/definitions/repo.ComponentPriorUsage'
+        type: array
+      revision:
+        type: integer
+      source:
+        type: string
+    type: object
+  repo.ComponentWork:
+    properties:
+      dateFrom:
+        type: string
+      dateTo:
+        type: string
+      definitionRevision:
+        type: integer
+      effect:
+        type: string
+      historicalId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      hostId:
+        type: string
+      id:
+        type: string
+      installationId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      lineId:
+        type: string
+      operation:
+        type: string
+      title:
+        type: string
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ComponentWorkPage:
+    properties:
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      work:
+        items:
+          $ref: '#/definitions/repo.ComponentWork'
+        type: array
     type: object
   repo.CoverageItem:
     properties:
@@ -2616,6 +2846,12 @@ definitions:
         items:
           $ref: '#/definitions/repo.EntityFieldData'
         type: array
+      garageSaleIncludes:
+        items:
+          $ref: '#/definitions/repo.RetainedInstallation'
+        type: array
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       insured:
@@ -3012,6 +3248,164 @@ definitions:
         x-nullable: true
         x-omitempty: true
     type: object
+  repo.InstallationActionView:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/repo.InstallationView'
+        type: array
+      id:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.InstallationChangeInput:
+    properties:
+      adapterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      at:
+        $ref: '#/definitions/garage.UsagePoint'
+      end:
+        allOf:
+        - $ref: '#/definitions/garage.UsagePoint'
+        x-nullable: true
+        x-omitempty: true
+      expectedRevision:
+        type: integer
+      fitLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      fitReadings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      hostId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      installationId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        $ref: '#/definitions/garage.InstallationActionKind'
+      observed:
+        type: boolean
+      partId:
+        type: string
+      removalLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      removalReadings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.InstallationCommandInput:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/repo.InstallationChangeInput'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      reason:
+        type: string
+      requestKey:
+        type: string
+      undoOfId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.InstallationPage:
+    properties:
+      installations:
+        items:
+          $ref: '#/definitions/repo.InstallationView'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.InstallationReadingInput:
+    properties:
+      meterId:
+        type: string
+      readingId:
+        type: string
+    type: object
+  repo.InstallationView:
+    properties:
+      actionId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      adapterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      end:
+        allOf:
+        - $ref: '#/definitions/garage.UsagePoint'
+        x-nullable: true
+        x-omitempty: true
+      endReadings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+      fitLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      hostId:
+        type: string
+      hostName:
+        type: string
+      id:
+        type: string
+      observed:
+        type: boolean
+      partId:
+        type: string
+      partName:
+        type: string
+      removeLineId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      roleId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      roleName:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      start:
+        $ref: '#/definitions/garage.UsagePoint'
+      startReadings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+      voided:
+        type: boolean
+    type: object
   repo.ItemAttachment:
     properties:
       createdAt:
@@ -3395,6 +3789,41 @@ definitions:
       requestKey:
         type: string
     type: object
+  repo.MountedUsageView:
+    properties:
+      dimension:
+        $ref: '#/definitions/garage.Dimension'
+      gaps:
+        items:
+          type: string
+        type: array
+      known:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      measure:
+        type: string
+      prior:
+        allOf:
+        - $ref: '#/definitions/repo.ComponentPriorUsage'
+        x-nullable: true
+        x-omitempty: true
+      through:
+        $ref: '#/definitions/garage.UsagePoint'
+      unit:
+        type: string
+    type: object
+  repo.NewServicePart:
+    properties:
+      manufacturer:
+        type: string
+      modelNumber:
+        type: string
+      name:
+        type: string
+      serialNumber:
+        type: string
+    type: object
   repo.NotifierCreate:
     properties:
       isActive:
@@ -3620,6 +4049,13 @@ definitions:
       requestKey:
         type: string
     type: object
+  repo.RetainedInstallation:
+    properties:
+      id:
+        type: string
+      revision:
+        type: integer
+    type: object
   repo.ServiceAnswerSuggestion:
     properties:
       answers:
@@ -3634,6 +4070,15 @@ definitions:
       expectedRevision:
         type: integer
       requestKey:
+        type: string
+    type: object
+  repo.ServiceComponentTarget:
+    properties:
+      installationId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      partId:
         type: string
     type: object
   repo.ServiceHistoryPage:
@@ -3768,12 +4213,29 @@ definitions:
         type: string
       operationRevision:
         type: integer
+      partActions:
+        items:
+          $ref: '#/definitions/repo.ServicePartAction'
+        type: array
+        x-nullable: true
+        x-omitempty: true
       partsMinor:
         type: integer
         x-nullable: true
         x-omitempty: true
+      physicalTarget:
+        allOf:
+        - $ref: '#/definitions/repo.ServiceComponentTarget'
+        x-nullable: true
+        x-omitempty: true
       roleId:
         type: string
+        x-nullable: true
+        x-omitempty: true
+      stock:
+        items:
+          $ref: '#/definitions/repo.ServiceStockUse'
+        type: array
         x-nullable: true
         x-omitempty: true
     type: object
@@ -3813,12 +4275,29 @@ definitions:
         type: integer
       order:
         type: integer
+      partActions:
+        items:
+          $ref: '#/definitions/repo.ServicePartAction'
+        type: array
+        x-nullable: true
+        x-omitempty: true
       partsMinor:
         type: integer
         x-nullable: true
         x-omitempty: true
+      physicalTarget:
+        allOf:
+        - $ref: '#/definitions/repo.ServiceComponentTarget'
+        x-nullable: true
+        x-omitempty: true
       roleId:
         type: string
+        x-nullable: true
+        x-omitempty: true
+      stock:
+        items:
+          $ref: '#/definitions/repo.ServiceStockUse'
+        type: array
         x-nullable: true
         x-omitempty: true
     type: object
@@ -3860,6 +4339,36 @@ definitions:
         type: integer
       suggested:
         type: boolean
+    type: object
+  repo.ServicePartAction:
+    properties:
+      expectedRevision:
+        type: integer
+      installationId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        $ref: '#/definitions/garage.InstallationActionKind'
+      newPart:
+        allOf:
+        - $ref: '#/definitions/repo.NewServicePart'
+        x-nullable: true
+        x-omitempty: true
+      order:
+        type: integer
+      partId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      readings:
+        items:
+          $ref: '#/definitions/repo.InstallationReadingInput'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      time:
+        type: string
     type: object
   repo.ServiceProvider:
     properties:
@@ -3915,6 +4424,15 @@ definitions:
         type: boolean
       revision:
         type: integer
+    type: object
+  repo.ServiceStockUse:
+    properties:
+      existingPurchase:
+        type: boolean
+      itemId:
+        type: string
+      quantity:
+        type: string
     type: object
   repo.ServiceVisit:
     properties:
@@ -5651,6 +6169,165 @@ paths:
       summary: Create External Link Attachment
       tags:
       - Entities Attachments
+  /v1/entities/{id}/components:
+    get:
+      parameters:
+      - description: Host or component item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Next cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ComponentPage'
+      security:
+      - Bearer: []
+      summary: List component provenance, spares and physical locations
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Component item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Component details and prior measured usage
+        in: body
+        name: component
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ComponentInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ComponentView'
+      security:
+      - Bearer: []
+      summary: Record physical component provenance
+      tags:
+      - Garage
+  /v1/entities/{id}/components/compatibility:
+    get:
+      parameters:
+      - description: Component item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Next cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CompatibilityPage'
+      security:
+      - Bearer: []
+      summary: List directional compatibility evidence for a component
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Component item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Destination and evidence
+        in: body
+        name: evidence
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CompatibilityInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CompatibilityView'
+      security:
+      - Bearer: []
+      summary: Record directional compatibility evidence
+      tags:
+      - Garage
+  /v1/entities/{id}/components/compatibility/{recordId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Component item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Evidence UUID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Corrected evidence
+        in: body
+        name: evidence
+        required: true
+        schema:
+          $ref: '#/definitions/repo.CompatibilityInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CompatibilityView'
+      security:
+      - Bearer: []
+      summary: Correct directional compatibility evidence
+      tags:
+      - Garage
+  /v1/entities/{id}/components/work:
+    get:
+      parameters:
+      - description: Component item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Next cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ComponentWorkPage'
+      security:
+      - Bearer: []
+      summary: Read a physical component's service operations across hosts
+      tags:
+      - Garage
   /v1/entities/{id}/deletion-preview:
     get:
       parameters:
@@ -5956,6 +6633,64 @@ paths:
       security:
       - Bearer: []
       summary: Undo Service Reconciliation
+      tags:
+      - Garage
+  /v1/entities/{id}/installations:
+    get:
+      parameters:
+      - description: Host or component item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Next cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.InstallationPage'
+      security:
+      - Bearer: []
+      summary: Item installation history
+      tags:
+      - Garage
+  /v1/entities/{id}/installations/usage:
+    get:
+      parameters:
+      - description: Component item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Usage dimension
+        in: query
+        name: dimension
+        required: true
+        type: string
+      - description: Display unit
+        in: query
+        name: unit
+        required: true
+        type: string
+      - description: Exact meter name when several meters share a dimension
+        in: query
+        name: measure
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.MountedUsageView'
+      security:
+      - Bearer: []
+      summary: Calculate confirmed usage while a component was mounted
       tags:
       - Garage
   /v1/entities/{id}/maintenance:
@@ -6952,6 +7687,48 @@ paths:
       security:
       - Bearer: []
       summary: List supported vehicle kinds and capabilities
+      tags:
+      - Garage
+  /v1/garage/installations:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Single change, batch, or undo
+        in: body
+        name: command
+        required: true
+        schema:
+          $ref: '#/definitions/repo.InstallationCommandInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.InstallationActionView'
+      security:
+      - Bearer: []
+      summary: Apply an installation change
+      tags:
+      - Garage
+  /v1/garage/installations/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Single change, batch, or undo
+        in: body
+        name: command
+        required: true
+        schema:
+          $ref: '#/definitions/repo.InstallationCommandInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.InstallationActionView'
+      security:
+      - Bearer: []
+      summary: Preview an installation change
       tags:
       - Garage
   /v1/garage/operations:

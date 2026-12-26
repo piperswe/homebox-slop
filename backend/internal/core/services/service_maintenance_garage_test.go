@@ -59,14 +59,14 @@ func checkPricedEditsAfterCurrencyOverride(t *testing.T, f garageFixture, sc Con
 	require.NoError(t, err)
 	input := repo.ServiceVisitInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "precision-visit"}, Title: "Service with stored precision", Date: "2025-04-01",
-		ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(8251))},
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(8251))},
 		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", new(int64(3504)))},
 	}
 	visit, err := g.SaveServiceVisit(sc, other.ID, uuid.Nil, input, false, usageTestNow)
 	require.NoError(t, err)
 	historyInput := repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "precision-history"}, Title: "Previous service amount",
-		HistoricalDate: garage.HistoricalDate{Precision: "unknown"}, Confidence: "reported", Provenance: "invoice",
+		HistoricalDate: garage.HistoricalDate{Precision: testServiceUnknown}, Confidence: "reported", Provenance: "invoice",
 		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(8251))},
 		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", new(int64(3504)))},
 	}
@@ -151,7 +151,7 @@ func checkServiceVisitDateBounds(t *testing.T, f garageFixture, sc Context) {
 	require.NoError(t, err)
 	input := repo.ServiceVisitInput{
 		Title:       "Completion date bounds",
-		ServiceCost: garage.ServiceCost{Payer: "unknown", CostKind: "unknown"},
+		ServiceCost: garage.ServiceCost{Payer: testServiceUnknown, CostKind: testServiceUnknown},
 	}
 	for _, day := range []string{"0001-01-01", "0099-12-31"} {
 		input.Date, input.RequestKey = day, "date-bound-"+day
@@ -223,7 +223,7 @@ func checkStructuredService(t *testing.T, f garageFixture, sc Context, item repo
 	input := repo.ServiceVisitInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "service-295"}, Title: "Regular service", Date: "2025-02-01",
 		ProviderID: &shop.ID, InvoiceNumber: "295-A",
-		ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: testServiceActual, Currency: "USD", TotalMinor: new(int64(29500))},
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceActual, Currency: "USD", TotalMinor: new(int64(29500))},
 		Reading: &repo.VisitReading{MeterID: &meter, Observation: &garage.UsageObservation{
 			At: garage.UsagePoint{Date: "2025-02-01", Order: 1}, RawValue: "1100", Unit: "mi",
 		}},
@@ -319,7 +319,7 @@ func checkServiceInvoice(t *testing.T, f garageFixture, sc Context, item repo.En
 	require.NoError(t, err)
 	visit := func(name string, amount int64) repo.ServiceVisitInput {
 		return repo.ServiceVisitInput{Title: name, Date: "2025-03-01",
-			ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: &amount}}
+			ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceActual, Currency: "usd", TotalMinor: &amount}}
 	}
 	in := repo.ServiceInvoiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "multi-295"}, Currency: "usd", TotalMinor: 29500,
@@ -357,7 +357,7 @@ func checkServiceArchive(t *testing.T, f garageFixture, sc Context, original rep
 	_, err := f.svc.Garage.SaveHistoricalService(sc, original.ID, uuid.Nil, repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "archive-historical"},
 		Title:          "Historical with revised sale date", HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2025-02-02", DateTo: "2025-02-02"},
-		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: "unknown"}, Confidence: "reported", Provenance: "seller",
+		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: testServiceUnknown}, Confidence: "reported", Provenance: "seller",
 	}, usageTestNow)
 	require.NoError(t, err)
 	require.NoError(t, f.client.Entity.UpdateOneID(original.ID).SetSoldDate(types.DateFromString("2025-01-15").Time()).Exec(sc))

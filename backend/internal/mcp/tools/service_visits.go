@@ -10,8 +10,9 @@ import (
 )
 
 const (
-	serviceCursor     = "cursor"
-	serviceRequestKey = "requestKey"
+	serviceCursor           = "cursor"
+	serviceRequestKey       = "requestKey"
+	serviceExpectedRevision = "expectedRevision"
 )
 
 func serviceTools(env *Env) []ToolDef {
@@ -94,15 +95,15 @@ func serviceTools(env *Env) []ToolDef {
 			Annotations: &ToolAnnotations{Destructive: true},
 			Description: "Delete one standalone structured service visit after reviewing its effects. Its confirmed readings and attachments are preserved.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID"),
-				serviceRequestKey: propStr("Unique retry key"), "expectedRevision": propInt("Current revision", intPtr(1), nil)},
-				"id", "recordId", serviceRequestKey, "expectedRevision"),
+				serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision", intPtr(1), nil)},
+				"id", "recordId", serviceRequestKey, serviceExpectedRevision),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, item, record, err := serviceArgs(ctx, args)
 				if err != nil {
 					return nil, err
 				}
 				key, _ := args[serviceRequestKey].(string)
-				revision, _ := getInt(args, "expectedRevision")
+				revision, _ := getInt(args, serviceExpectedRevision)
 				err = env.Services.Garage.DeleteServiceVisit(auth, item, record, repo.ServiceCommand{RequestKey: key, ExpectedRevision: revision}, time.Now())
 				return map[string]any{"id": record, resDeleted: err == nil}, err
 			},
@@ -111,16 +112,16 @@ func serviceTools(env *Env) []ToolDef {
 			Name: "vehicles_reconcile_service_history", Write: true,
 			Description: "Reconcile reported service to an exact day within its date bounds while preserving original evidence and payer.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Historical event UUID"),
-				serviceRequestKey: propStr("Unique retry key"), "expectedRevision": propInt("Current revision", intPtr(1), nil),
+				serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision", intPtr(1), nil),
 				"date": propStr("Exact completed date in YYYY-MM-DD"), "readingId": propSafeID("Independently confirmed reading UUID")},
-				"id", "recordId", serviceRequestKey, "expectedRevision", "date"),
+				"id", "recordId", serviceRequestKey, serviceExpectedRevision, "date"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, item, record, err := serviceArgs(ctx, args)
 				if err != nil {
 					return nil, err
 				}
 				key, _ := args[serviceRequestKey].(string)
-				revision, _ := getInt(args, "expectedRevision")
+				revision, _ := getInt(args, serviceExpectedRevision)
 				date, _ := args["date"].(string)
 				in := repo.ReconcileServiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: key, ExpectedRevision: revision}, Date: date}
 				if _, present := args["readingId"]; present {
@@ -155,12 +156,29 @@ func serviceVisitSchema() map[string]any {
 	const maxCost = 1000000000000
 	amount := propInt("Amount in exact integer minor units", intPtr(0), intPtr(maxCost))
 	answer := schemaObj(map[string]any{"value": propStr("Typed value, encoded as a string"), "unit": propStr("Catalog unit key")}, "value")
+	stock := schemaObj(map[string]any{"itemId": propSafeID("Tracked supply item UUID"), "quantity": propStr("Exact decimal quantity consumed"),
+		"existingPurchase": propBool("Reference the existing purchase and exclude its parts price from this line")}, "itemId", "quantity")
+	newPart := schemaObj(map[string]any{"name": propStr("New part name"), "manufacturer": propStr("Manufacturer"),
+		keyModelNumber: propStr("Recorded model code"), "serialNumber": propStr("Recorded serial number")}, "name")
+	partAction := schemaObj(map[string]any{
+		"kind": propEnum("Installation effect on this operation", "fit", "remove"), "partId": propSafeID("Existing physical part UUID"),
+		"newPart": newPart, "installationId": propSafeID("Existing installation for removal"),
+		serviceExpectedRevision: propInt("Current installation revision for removal", intPtr(0), nil),
+		"order":                 propInt("Same-day installation order", intPtr(1), intPtr(1000000)), "time": propStr("Local event time HH:MM"),
+		"readings": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
+			"meterId": propSafeID("Meter UUID"), "readingId": propSafeID("Confirmed reading UUID"),
+		}, "meterId", "readingId"), keyMaxItems: 25},
+	}, "kind", "order")
 	line := schemaObj(map[string]any{
 		"operationKey": propStr("Operation catalog key"), "operationRevision": propInt("Operation revision", intPtr(1), nil),
 		"lineId": propSafeID("Existing line UUID to retain its identity"), "roleId": propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", "additionalProperties": answer},
 		"followUp": propBool("Request follow-up"), "notes": propStr("Line notes"),
 		"amountMinor": propInt("Signed amount in integer minor units", intPtr(-maxCost), intPtr(maxCost)), "partsMinor": amount,
 		"laborMinor": amount, "discountMinor": propInt("Discount in signed integer minor units", intPtr(-maxCost), intPtr(0)),
+		"stock":       map[string]any{"type": schemaTypeArray, keyItems: stock, keyMaxItems: 25},
+		"partActions": map[string]any{"type": schemaTypeArray, keyItems: partAction, keyMaxItems: 25},
+		"physicalTarget": schemaObj(map[string]any{"partId": propSafeID("Physical part UUID"),
+			"installationId": propSafeID("Installation during this service")}, "partId"),
 	}, "operationKey", "operationRevision")
 	evidence := schemaObj(map[string]any{"attachmentId": propSafeID("Existing attachment UUID"),
 		"kind": propEnum("Evidence type", "receipt", "service_history")}, "attachmentId", "kind")
@@ -174,7 +192,7 @@ func serviceVisitSchema() map[string]any {
 	reading["type"] = []string{"object", "null"}
 
 	return schemaObj(map[string]any{
-		serviceRequestKey: propStr("Unique retry key"), "expectedRevision": propInt("Current revision for edit", intPtr(0), nil),
+		serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision for edit", intPtr(0), nil),
 		"legacyEntryId":     propSafeID("Plain maintenance entry UUID to enrich"),
 		"confirmLegacyDate": propBool("Confirm the actual completion day on enrichment"),
 		"title":             propStr("Visit title"), "notes": propStr("Visit notes"), "date": propStr("YYYY-MM-DD completion date"),
@@ -182,8 +200,8 @@ func serviceVisitSchema() map[string]any {
 		"payer":    propEnum("Payer", "current_owner", "previous_owner", "unknown"),
 		"costKind": propEnum("Cost kind", "actual", "no_charge", "estimate", "unknown"),
 		"currency": propStr("Collection currency when priced"), "totalMinor": amount,
-		"lines":    map[string]any{"type": "array", "items": line, "maxItems": 100},
-		"evidence": map[string]any{"type": "array", "items": evidence, "maxItems": 25},
+		"lines":    map[string]any{"type": schemaTypeArray, keyItems: line, keyMaxItems: 100},
+		"evidence": map[string]any{"type": schemaTypeArray, keyItems: evidence, keyMaxItems: 25},
 		"reading":  reading,
 	})
 }

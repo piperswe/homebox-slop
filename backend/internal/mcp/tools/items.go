@@ -185,7 +185,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				keyLocationID:                        propSafeID("Optional explicit location UUID when parentId is another item"),
 				keyEntityTypeID:                      propSafeID("Optional entity type UUID"),
 				keySerialNumber:                      propStr(""),
-				"modelNumber":                        propStr(""),
+				keyModelNumber:                       propStr(""),
 				keyManufacturer:                      propStr(""),
 				keyPurchasePrice:                     propNum(""),
 				keyPurchaseFrom:                      propStr(""),
@@ -204,8 +204,11 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"soldTo":                             propStr(""),
 				"soldPrice":                          propNum(""),
 				"soldNotes":                          propStr(""),
-				"importRef":                          propStr("Optional stable import/idempotency reference"),
-				keyTagIDs:                            propStrArray("Tag UUIDs", 0),
+				"garageSaleIncludes": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
+					"id": propSafeID("Retained installation ID"), "revision": propInt("Current revision", intPtr(1), nil),
+				}, "id", "revision")},
+				"importRef": propStr("Optional stable import/idempotency reference"),
+				keyTagIDs:   propStrArray("Tag UUIDs", 0),
 				"fields": map[string]any{
 					"type":   schemaTypeArray,
 					keyItems: map[string]any{"type": schemaTypeObject},
@@ -234,7 +237,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"confirmGarageResume":                propBool("Confirm pending work was reviewed before returning a vehicle to Active"),
 				"syncChildEntityLocations":           propBool(""),
 				keySerialNumber:                      propStr(""),
-				"modelNumber":                        propStr(""),
+				keyModelNumber:                       propStr(""),
 				keyManufacturer:                      propStr(""),
 				keyPurchasePrice:                     propNum(""),
 				keyPurchaseFrom:                      propStr(""),
@@ -281,6 +284,12 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				delete(clean, keyIfUpdatedAt)
 				if err := applyItemUpdate(clean, existing, &upd); err != nil {
 					return nil, err
+				}
+				if _, exists := args["garageSaleIncludes"]; exists {
+					upd.GarageSaleIncludes, err = decodeUsagePayload[[]repo.RetainedInstallation](args, "garageSaleIncludes")
+					if err != nil {
+						return nil, err
+					}
 				}
 				return env.Repos.Entities.UpdateByGroup(ctx, sc.GID, upd)
 			},

@@ -32,7 +32,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = serviceArchiveVersion
+const ExportSchemaVersion = partsArchiveVersion
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -147,7 +147,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append(append([]tableSpec{
+var exportTables = append(append(append([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -254,7 +254,7 @@ var exportTables = append(append([]tableSpec{
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...), serviceArchiveTables...)
+}, usageArchiveTables...), serviceArchiveTables...), partsArchiveTables...)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1087,6 +1087,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if mf.SchemaVersion >= serviceArchiveVersion {
 		if err := repo.ValidateRestoredService(ctx, tx, s.dialect, gid); err != nil {
 			return fmt.Errorf("restore service history: %w", err)
+		}
+	}
+	if mf.SchemaVersion >= partsArchiveVersion {
+		if err := repo.ValidateRestoredParts(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore part and stock history: %w", err)
 		}
 	}
 
@@ -2031,6 +2036,7 @@ func (ids archiveRowIDs) remember(table, oldID, newID string) error {
 // first INSERT can succeed before the referenced row exists.
 func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, version int, attachmentRows []map[string]any) error {
 	idMap := make(archiveRowIDs)
+	deletedStockSources := make(map[string]string)
 
 	// remapFK substitutes an old FK value with its remapped new value. A
 	// value that is not in the id map is a hard error: every row an export
@@ -2096,6 +2102,9 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			}
 			if err := coerceBoolColumns(row, boolCols); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
+			}
+			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
+				return err
 			}
 			newID, err := remapImportRow(row, spec, gid, userID, remapFK, idMap.remember)
 			if err != nil {

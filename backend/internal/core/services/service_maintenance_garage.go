@@ -115,7 +115,7 @@ func (s *GarageService) DeleteServiceVisit(ctx Context, itemID, id uuid.UUID, in
 		ItemID, ID uuid.UUID
 		Revision   int
 	}{itemID, id, in.ExpectedRevision}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.DeleteServiceVisit(ctx, tx, ctx.GID, itemID, id, in.ExpectedRevision)
+		return s.repos.Garage.DeleteServiceVisit(ctx, tx, ctx.GID, itemID, id, in.ExpectedRevision, now)
 	})
 	return err
 }
@@ -173,7 +173,7 @@ func (s *GarageService) DeleteHistoricalService(ctx Context, itemID, id uuid.UUI
 		ItemID, ID uuid.UUID
 		Revision   int
 	}{itemID, id, in.ExpectedRevision}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.DeleteHistoricalService(ctx, tx, ctx.GID, itemID, id, in.ExpectedRevision)
+		return s.repos.Garage.DeleteHistoricalService(ctx, tx, ctx.GID, itemID, id, in.ExpectedRevision, now)
 	})
 	return err
 }
@@ -208,7 +208,7 @@ func (s *GarageService) DeleteServiceInvoice(ctx Context, id uuid.UUID, in repo.
 		ID       uuid.UUID
 		Revision int
 	}{id, in.ExpectedRevision}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.DeleteServiceInvoice(ctx, tx, ctx.GID, id, in.ExpectedRevision)
+		return s.repos.Garage.DeleteServiceInvoice(ctx, tx, ctx.GID, id, in.ExpectedRevision, now)
 	})
 	return err
 }

@@ -60,15 +60,15 @@ func usageTools(env *Env) []ToolDef {
 			InputSchema: schemaObj(map[string]any{
 				"id": propSafeID("Homebox item UUID"), "meterId": propSafeID("Meter UUID when editing"),
 				"settings": schemaObj(map[string]any{
-					"name":             propStr("A name such as Odometer, Riding hours or Engine hours"),
-					"dimension":        propStr("distance, duration, cycles or volume"),
-					"mode":             propStr("counter for absolute readings or trips for distinct increments"),
-					"displayUnit":      propStr("Unit key"),
-					"primary":          propBool("Set this distance counter as the primary odometer"),
-					"priorKnown":       propBool("Existing counter reliably measures this item's lifetime since new"),
-					"annualUse":        propStr("Annual use in display units, empty to clear, omitted to keep"),
-					"requestKey":       propStr("Unique retry key for this command"),
-					"expectedRevision": propInt("Current meter revision when editing, zero for a new meter", intPtr(0), nil),
+					"name":                  propStr("A name such as Odometer, Riding hours or Engine hours"),
+					"dimension":             propStr("distance, duration, cycles or volume"),
+					"mode":                  propStr("counter for absolute readings or trips for distinct increments"),
+					"displayUnit":           propStr("Unit key"),
+					"primary":               propBool("Set this distance counter as the primary odometer"),
+					"priorKnown":            propBool("Existing counter reliably measures this item's lifetime since new"),
+					"annualUse":             propStr("Annual use in display units, empty to clear, omitted to keep"),
+					"requestKey":            propStr("Unique retry key for this command"),
+					serviceExpectedRevision: propInt("Current meter revision when editing, zero for a new meter", intPtr(0), nil),
 				}, "name", "dimension", "mode", "displayUnit", "requestKey"),
 			}, "id", "settings"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -199,7 +199,7 @@ func readingTool(env *Env, name, description string, odometer bool) ToolDef {
 		props["meterId"] = propSafeID("Meter UUID")
 		props["readingId"] = propSafeID("Existing reading UUID when correcting")
 		observation["tripStart"] = usagePointSchema()
-		observation["expectedRevision"] = propInt("Reading revision when correcting", intPtr(1), nil)
+		observation[serviceExpectedRevision] = propInt("Reading revision when correcting", intPtr(1), nil)
 		observation["reason"] = propStr("Reason for the correction")
 		required = append(required, "meterId")
 	}

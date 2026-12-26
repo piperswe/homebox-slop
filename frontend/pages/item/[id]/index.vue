@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
@@ -1089,6 +1090,13 @@
       class="mt-6"
       :item-id="itemId"
       :show-offline="garageNavigation.enabled.value"
+    />
+    <PartsPanel
+      v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+      :key="`parts-${itemId}`"
+      class="mt-6"
+      :item-id="itemId"
+      :show-empty="garageNavigation.enabled.value"
     />
     <section v-if="items && items.length > 0" class="mt-6">
       <ItemViewSelectable :items="items" @refresh="refreshItemList" />

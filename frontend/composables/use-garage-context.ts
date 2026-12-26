@@ -1,5 +1,6 @@
 import { useI18n } from "vue-i18n";
 import { baseRoute } from "~~/lib/api/base";
+import type { InstallationView } from "~~/lib/api/types/data-contracts";
 
 /** Scope transient Garage data to the active collection and signed-in session. */
 export function useGarageContext() {
@@ -62,6 +63,49 @@ export function useConfirmGarageResume() {
       href: baseRoute(`/item/${id}/maintenance`),
     });
     return !isCanceled && tenant.value === groupId && session.value === user;
+  };
+}
+
+export function useConfirmGarageSale() {
+  const { t } = useI18n();
+  const { tenant, session } = useGarageContext();
+  const api = useUserApi();
+  const confirm = useConfirm();
+
+  return async (id: string, day: string, response: { status: number; data: unknown } | null | undefined) => {
+    const groupId = tenant.value;
+    const user = session.value;
+    if (
+      !groupId ||
+      !user ||
+      !day ||
+      response?.status !== 409 ||
+      (response.data as { error?: string } | undefined)?.error !==
+        "review fitted components and confirm which parts are included in the sale"
+    )
+      return;
+
+    const retained: InstallationView[] = [];
+    let cursor: string | null | undefined;
+    do {
+      const result = await api.garage.installations(groupId, id, cursor);
+      if (result.error || tenant.value !== groupId || session.value !== user) return;
+      retained.push(
+        ...result.data.installations.filter(
+          row => !row.voided && row.start.date <= day && (!row.end || row.end.date > day)
+        )
+      );
+      cursor = result.data.nextCursor;
+    } while (cursor);
+
+    if (!retained.length || retained.some(row => row.partId === id)) return;
+    const names = retained.map(row => row.partName).join(", ");
+    const { isCanceled } = await confirm.open({
+      message: t("garage_parts.sale_confirm", { names }),
+      href: baseRoute(`/item/${id}`),
+    });
+    if (isCanceled || tenant.value !== groupId || session.value !== user) return;
+    return retained.map(row => ({ id: row.id, revision: row.revision }));
   };
 }
 

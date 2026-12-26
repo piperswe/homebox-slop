@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import ServicePartsFields from "~/components/Garage/ServicePartsFields.vue";
   import type { ServiceLineDraft } from "~/lib/garage-service";
   import type { ServiceOperation, ServiceRole } from "~/lib/api/types/data-contracts";
 
@@ -10,6 +11,7 @@
     priceLines: boolean;
     operations?: ServiceOperation[];
     roles?: ServiceRole[];
+    historical?: boolean;
   }>();
   const lines = defineModel<ServiceLineDraft[]>({ required: true });
   const { t, te } = useI18n();
@@ -77,6 +79,7 @@
 
   function selectOperation(line: ServiceLineDraft, key: string) {
     line.savedId = undefined;
+    line.physicalTarget = undefined;
     line.definition = operations.value.find(op => op.key === key);
     line.roleId = "";
     line.answers = {};
@@ -159,6 +162,7 @@
             class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
             @change="
               line.savedId = undefined;
+              line.physicalTarget = undefined;
               line.suggested = undefined;
             "
           >
@@ -265,6 +269,14 @@
       <label class="flex items-center gap-2"
         ><input v-model="line.followUp" type="checkbox" />{{ t("service_log.follow_up") }}</label
       >
+      <ServicePartsFields
+        :model-value="line"
+        :tenant="groupId"
+        :item-id="itemId"
+        :current="current"
+        :allow-fit="!historical"
+        @update:model-value="lines[index] = $event"
+      />
       <div class="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" :disabled="index === 0" @click="moveLine(index, -1)">{{
           t("service_log.move_up")
