@@ -107,6 +107,7 @@ func (GarageReminderRun) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("group_id", uuid.UUID{}).Unique().Immutable(),
 		field.Time("last_evaluated_at").Optional().Nillable(),
+		field.Time("next_calendar_at").Optional().Nillable(),
 		field.Time("last_failure_at").Optional().Nillable(),
 		field.Bool("restore_review").Default(false),
 		field.Int64("desired_generation").NonNegative().Default(0),

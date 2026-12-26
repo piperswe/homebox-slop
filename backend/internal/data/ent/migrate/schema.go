@@ -1240,6 +1240,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "last_evaluated_at", Type: field.TypeTime, Nullable: true},
+		{Name: "next_calendar_at", Type: field.TypeTime, Nullable: true},
 		{Name: "last_failure_at", Type: field.TypeTime, Nullable: true},
 		{Name: "restore_review", Type: field.TypeBool, Default: false},
 		{Name: "desired_generation", Type: field.TypeInt64, Default: 0},
@@ -1254,7 +1255,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "garage_reminder_runs_groups_group",
-				Columns:    []*schema.Column{GarageReminderRunsColumns[8]},
+				Columns:    []*schema.Column{GarageReminderRunsColumns[9]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1263,7 +1264,7 @@ var (
 			{
 				Name:    "garagereminderrun_group_id",
 				Unique:  true,
-				Columns: []*schema.Column{GarageReminderRunsColumns[8]},
+				Columns: []*schema.Column{GarageReminderRunsColumns[9]},
 			},
 		},
 	}

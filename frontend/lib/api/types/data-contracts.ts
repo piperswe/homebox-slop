@@ -1647,6 +1647,7 @@ export interface CatalogObservationView {
   accountedLineId?: string | null;
   accountedLineIds: string[];
   confidence: string;
+  confirmableLines: CatalogReplacementCandidate[];
   current: boolean;
   evidence: string;
   id: string;
@@ -1657,6 +1658,11 @@ export interface CatalogObservationView {
   reconfirmLineIds: string[];
   revision: number;
   roleId: string;
+}
+
+export interface CatalogReplacementCandidate {
+  latestDate: string;
+  lineId: string;
 }
 
 export interface CatalogRuleChange {

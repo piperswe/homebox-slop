@@ -282,6 +282,128 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   expect(saved.statuses[0].usage).toMatchObject({ threshold: "10000", elapsed: "5000", remaining: "5000", unit: "km" });
 });
 
+test("keeps replacement links when confirming the fitted assembly again on the same day", async ({ page, request }) => {
+  const { headers, base, itemId, session } = await catalogVehicle(request, "Santa Cruz", "5010");
+  const profile = await request.put(`${base}/vehicle`, {
+    headers,
+    data: {
+      kind: "bicycle",
+      modelYear: 2024,
+      market: "US",
+      generation: "5",
+      trim: "R",
+      requestKey: "fork-profile",
+    },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  async function post(path: string, data: Record<string, unknown>) {
+    const response = await request.post(`${base}/${path}`, { headers, data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  }
+  const schedules = async () => (await request.get(`${base}/schedules`, { headers })).json();
+  const { today } = await schedules();
+  const role = await post("equipment-roles", {
+    name: "Front fork",
+    component: "suspension_fork",
+    position: "front",
+    requestKey: "fork-role",
+  });
+  const meter = await post("meters", {
+    name: "Lifetime riding hours",
+    dimension: "duration",
+    mode: "counter",
+    displayUnit: "h",
+    primary: false,
+    priorKnown: true,
+    annualUse: "300",
+    requestKey: "fork-meter",
+  });
+  await post(`meters/${meter.id}/readings`, {
+    requestKey: "fork-meter-reading",
+    at: { date: today, order: 1 },
+    rawValue: "50",
+    unit: "h",
+  });
+  function replaceFork(key: string, roleId?: string) {
+    return post("visits", {
+      requestKey: key,
+      title: key,
+      date: today,
+      payer: "current_owner",
+      costKind: "unknown",
+      lines: [{ operationKey: "suspension_fork.replace", operationRevision: 1, roleId }],
+    });
+  }
+  const whole = await replaceFork("Replace fork for the whole item");
+  const model = "FS-PIKE-BSE-C1";
+  await post(`catalog/observations/${role.id}`, {
+    observedOn: today,
+    make: "RockShox",
+    model,
+    confidence: "observed",
+    evidence: "First marking check",
+    accountedLineId: whole.lines[0].id,
+    requestKey: "first-fork-observation",
+  });
+  const matching = {
+    duty: "normal",
+    answers: { configuration: "29-inch front wheel, 140 mm travel and 15 × 110 mm Boost front hub" },
+  };
+  const matches = await post("catalog/matches", matching);
+  const service = matches.matches.find(
+    (match: { rule: { operation: string } }) => match.rule.operation === "suspension_fork.service"
+  );
+  expect(service).toBeDefined();
+  const draft = {
+    ...matching,
+    catalogHash: matches.catalogHash,
+    newPlanName: "Confirmed fork service",
+    expectedPlanRevision: 0,
+    selections: [
+      {
+        key: service.rule.key,
+        roleId: role.id,
+        observationRoleId: role.id,
+        expectedRevision: 0,
+        baseline: { earliest: today, latest: today },
+        limits: [{ variant: "subsequent", meterId: meter.id, baselineLifetime: "0" }],
+      },
+    ],
+  };
+  const preview = await post("catalog/preview", draft);
+  await post("catalog/adopt", { ...draft, previewToken: preview.token, requestKey: "adopt-fork-service" });
+  const original = (await schedules()).statuses[0].usage;
+  expect(original).toMatchObject({ remaining: "150", unit: "h" });
+  expect(original.projectedDueDate).toBeTruthy();
+  const front = await replaceFork("Replace front fork", role.id);
+  expect((await schedules()).statuses[0].applicabilityReview).toBe(true);
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}`);
+  const catalog = page.getByTestId("garage-catalog");
+  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await catalog.locator("summary").filter({ hasText: "Confirm installed assembly" }).click();
+  for (const evidence of ["Both replacements checked", "Rechecked the same model and marking"]) {
+    await catalog.getByRole("combobox", { name: "Fitted assembly" }).selectOption(role.id);
+    await catalog.getByLabel("Evidence or marking").fill(evidence);
+    await expect(
+      catalog.getByText("This confirmation records the assembly fitted after 2 linked replacements.")
+    ).toBeVisible();
+    const saved = page.waitForResponse(response => response.url().endsWith(`${base}/catalog/observations/${role.id}`));
+    await catalog.getByRole("button", { name: "Confirm installed assembly", exact: true }).click();
+    const confirmation = await saved;
+    expect(confirmation.ok(), await confirmation.text()).toBeTruthy();
+    const body = confirmation.request().postDataJSON();
+    expect(body.accountedLineIds.sort()).toEqual([whole.lines[0].id, front.lines[0].id].sort());
+    await expect(catalog.getByLabel("Evidence or marking")).toHaveCount(0);
+    await expect(catalog.getByRole("button", { name: "Cancel" })).toBeEnabled();
+    const status = (await schedules()).statuses[0];
+    expect(status.applicabilityReview).toBeFalsy();
+    expect(status.usage).toEqual(original);
+  }
+});
+
 async function catalogVehicle(request: APIRequestContext, manufacturer: string, modelNumber: string) {
   const email = `catalog-${crypto.randomUUID()}@example.com`;
   const password = "Catalog fixture password";

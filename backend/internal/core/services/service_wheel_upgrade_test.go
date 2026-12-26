@@ -38,6 +38,7 @@ func checkWheelUpgradeClaims(t *testing.T, driver string) {
 		require.Equal(t, original.ScheduleRevisionID, got.ScheduleRevisionID)
 		require.Equal(t, original.ConditionReportID, got.ConditionReportID)
 		require.Equal(t, original.ContextID, got.ContextID)
+		require.Equal(t, original.BaselineLineID, got.BaselineLineID)
 		require.Equal(t, original.StartingBaseline, got.StartingBaseline)
 		require.Equal(t, original.AppointmentID, got.AppointmentID)
 		require.Nil(t, got.WheelMeasurementID)
@@ -66,6 +67,14 @@ func seedWheelUpgradeDeadlines(t *testing.T, db *ent.Client, scope Context, item
 	require.NoError(t, err)
 	report, err := db.ScheduleConditionReport.Create().SetEntityID(item).SetSignal("tread_depth").SetDate(date).Save(scope)
 	require.NoError(t, err)
+	prior, err := db.HistoricalEvent.Create().SetGroupID(scope.GID).SetEntityID(item).SetTitle("Existing tire replacement").
+		SetPrecision("day").SetDateFrom(date).SetDateTo(date).SetPayer(testServiceCurrentOwner).SetCostKind("unknown").
+		SetConfidence("verified").SetProvenance("service_book").Save(scope)
+	require.NoError(t, err)
+	line, err := db.ServiceLine.Create().SetHistoricalEventID(prior.ID).SetLineOrder(0).
+		SetOperationKey(revision.OperationKey).SetOperationRevision(revision.OperationRevision).
+		SetDefinition("{}").SetAnswers("{}").SetAction("replace").SetCategory("wheels").SetEffect(revision.Effect).Save(scope)
+	require.NoError(t, err)
 	context, err := db.ScheduleContext.Create().SetEntityID(item).SetKind("ride").SetName("Existing ride").SetDate(date).SetTimeZone("UTC").Save(scope)
 	require.NoError(t, err)
 	entry, err := db.MaintenanceEntry.Create().SetEntityID(item).SetName("Existing booking").Save(scope)
@@ -74,7 +83,7 @@ func seedWheelUpgradeDeadlines(t *testing.T, db *ent.Client, scope Context, item
 	require.NoError(t, err)
 	writes := []*ent.GarageDeadlineCreate{
 		db.GarageDeadline.Create().SetOccurrenceKey("prior-condition").SetScheduleRevisionID(revision.ID).SetSlot(1).
-			SetPhase("condition").SetConditionReportID(report.ID),
+			SetPhase("condition").SetConditionReportID(report.ID).SetBaselineLineID(line.ID),
 		db.GarageDeadline.Create().SetOccurrenceKey("prior-baseline").SetScheduleRevisionID(revision.ID).SetSlot(2).SetStartingBaseline(true),
 		db.GarageDeadline.Create().SetOccurrenceKey("prior-context").SetScheduleRevisionID(revision.ID).SetSlot(1).
 			SetPhase("pre_ride").SetContextID(context.ID),

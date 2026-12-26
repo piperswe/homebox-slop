@@ -158,7 +158,8 @@ func verifyGarageReminderDestinationChanges(t *testing.T, f garageFixture) {
 	var writers sync.WaitGroup
 	var recordErr, createErr error
 	var installed repo.NotifierOut
-	writers.Go(func() { recordErr = store.RecordRun(first, first.GID, old, true, false, now) })
+	previousCalendar := *state(first).NextCalendarAt
+	writers.Go(func() { recordErr = store.RecordRun(first, first.GID, old, now, previousCalendar, false) })
 	writers.Go(func() {
 		installed, createErr = f.repos.Notifiers.Create(first, first.GID, first.UID, repo.NotifierCreate{
 			Name: "First destination", URL: firstURL, IsActive: true,
