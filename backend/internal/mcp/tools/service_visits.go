@@ -196,9 +196,9 @@ func serviceVisitSchema() map[string]any {
 	reading["type"] = []string{"object", "null"}
 	converted := schemaObj(map[string]any{
 		"amountMinor":      amount,
-		"currency":         propStr("Collection currency"),
+		currencyField:      propStr("Collection currency"),
 		"currencyExponent": propInt("Confirmed collection-currency precision", intPtr(0), intPtr(garage.MaxCurrencyExponent)),
-	}, "amountMinor", "currency", "currencyExponent")
+	}, "amountMinor", currencyField, "currencyExponent")
 	converted["type"] = []string{schemaTypeObject, "null"}
 
 	return schemaObj(map[string]any{
@@ -207,9 +207,9 @@ func serviceVisitSchema() map[string]any {
 		"confirmLegacyDate": propBool("Confirm the actual completion day on enrichment"),
 		"title":             propStr("Visit title"), "notes": propStr("Visit notes"), "date": propStr("YYYY-MM-DD completion date"),
 		"providerId": propNullableID("Provider UUID, or null to clear"), "invoiceNumber": propStr("Invoice reference"),
-		"payer":    propEnum("Payer", "current_owner", "previous_owner", "unknown"),
-		"costKind": propEnum("Cost kind", "actual", "no_charge", "estimate", "unknown"),
-		"currency": propStr("Transaction currency when priced"), "totalMinor": amount,
+		"payer":       propEnum("Payer", "current_owner", "previous_owner", "unknown"),
+		"costKind":    propEnum("Cost kind", "actual", "no_charge", "estimate", "unknown"),
+		currencyField: propStr("Transaction currency when priced"), "totalMinor": amount,
 		"converted": converted, "conversionSource": propStr("Evidence for the confirmed conversion"),
 		"lines":    map[string]any{"type": schemaTypeArray, keyItems: line, keyMaxItems: 100},
 		"evidence": map[string]any{"type": schemaTypeArray, keyItems: evidence, keyMaxItems: 25},
