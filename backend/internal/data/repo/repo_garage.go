@@ -187,7 +187,11 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 		return 0, err
 	}
 	schedules, err := countScheduleInventory(ctx, db, gid, entityIDs...)
-	return corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles +
+	if err != nil {
+		return 0, err
+	}
+	ownership, err := countOwnershipHistory(ctx, db, gid, entityIDs)
+	return ownership + corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles +
 		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions, err
 }
 

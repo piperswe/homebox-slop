@@ -33,7 +33,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -109,8 +111,12 @@ type Client struct {
 	GarageCommandReceipt *GarageCommandReceiptClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageExpense is the client for interacting with the GarageExpense builders.
+	GarageExpense *GarageExpenseClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
+	// GarageValuationPoint is the client for interacting with the GarageValuationPoint builders.
+	GarageValuationPoint *GarageValuationPointClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -207,7 +213,9 @@ func (c *Client) init() {
 	c.FederatedToken = NewFederatedTokenClient(c.config)
 	c.GarageCommandReceipt = NewGarageCommandReceiptClient(c.config)
 	c.GarageCorrection = NewGarageCorrectionClient(c.config)
+	c.GarageExpense = NewGarageExpenseClient(c.config)
 	c.GarageProvider = NewGarageProviderClient(c.config)
+	c.GarageValuationPoint = NewGarageValuationPointClient(c.config)
 	c.Group = NewGroupClient(c.config)
 	c.GroupInvitationToken = NewGroupInvitationTokenClient(c.config)
 	c.HistoricalEvent = NewHistoricalEventClient(c.config)
@@ -351,7 +359,9 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		FederatedToken:              NewFederatedTokenClient(cfg),
 		GarageCommandReceipt:        NewGarageCommandReceiptClient(cfg),
 		GarageCorrection:            NewGarageCorrectionClient(cfg),
+		GarageExpense:               NewGarageExpenseClient(cfg),
 		GarageProvider:              NewGarageProviderClient(cfg),
+		GarageValuationPoint:        NewGarageValuationPointClient(cfg),
 		Group:                       NewGroupClient(cfg),
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
@@ -422,7 +432,9 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		FederatedToken:              NewFederatedTokenClient(cfg),
 		GarageCommandReceipt:        NewGarageCommandReceiptClient(cfg),
 		GarageCorrection:            NewGarageCorrectionClient(cfg),
+		GarageExpense:               NewGarageExpenseClient(cfg),
 		GarageProvider:              NewGarageProviderClient(cfg),
+		GarageValuationPoint:        NewGarageValuationPointClient(cfg),
 		Group:                       NewGroupClient(cfg),
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
@@ -490,15 +502,16 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation, c.Entity,
 		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
 		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCorrection, c.GarageProvider, c.Group, c.GroupInvitationToken,
-		c.HistoricalEvent, c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry,
-		c.MeterSegment, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
-		c.PasswordResetTokens, c.ScheduleCatalogSource, c.ScheduleCompletion,
-		c.ScheduleConditionReport, c.ScheduleContext, c.ScheduleDecision,
-		c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit, c.ScheduleRuleRevision,
-		c.ServiceEvidence, c.ServiceInvoice, c.ServiceLine, c.ServiceOperationRevision,
-		c.ServiceVisit, c.Tag, c.TemplateField, c.UsageCorrectionLink, c.UsageMeter,
-		c.UsageReading, c.User, c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
+		c.GarageCorrection, c.GarageExpense, c.GarageProvider, c.GarageValuationPoint,
+		c.Group, c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
+		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
+		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceEvidence,
+		c.ServiceInvoice, c.ServiceLine, c.ServiceOperationRevision, c.ServiceVisit,
+		c.Tag, c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading,
+		c.User, c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
 	}
@@ -512,15 +525,16 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation, c.Entity,
 		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
 		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCorrection, c.GarageProvider, c.Group, c.GroupInvitationToken,
-		c.HistoricalEvent, c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry,
-		c.MeterSegment, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
-		c.PasswordResetTokens, c.ScheduleCatalogSource, c.ScheduleCompletion,
-		c.ScheduleConditionReport, c.ScheduleContext, c.ScheduleDecision,
-		c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit, c.ScheduleRuleRevision,
-		c.ServiceEvidence, c.ServiceInvoice, c.ServiceLine, c.ServiceOperationRevision,
-		c.ServiceVisit, c.Tag, c.TemplateField, c.UsageCorrectionLink, c.UsageMeter,
-		c.UsageReading, c.User, c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
+		c.GarageCorrection, c.GarageExpense, c.GarageProvider, c.GarageValuationPoint,
+		c.Group, c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
+		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
+		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceEvidence,
+		c.ServiceInvoice, c.ServiceLine, c.ServiceOperationRevision, c.ServiceVisit,
+		c.Tag, c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading,
+		c.User, c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -563,8 +577,12 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GarageCommandReceipt.mutate(ctx, m)
 	case *GarageCorrectionMutation:
 		return c.GarageCorrection.mutate(ctx, m)
+	case *GarageExpenseMutation:
+		return c.GarageExpense.mutate(ctx, m)
 	case *GarageProviderMutation:
 		return c.GarageProvider.mutate(ctx, m)
+	case *GarageValuationPointMutation:
+		return c.GarageValuationPoint.mutate(ctx, m)
 	case *GroupMutation:
 		return c.Group.mutate(ctx, m)
 	case *GroupInvitationTokenMutation:
@@ -3443,6 +3461,219 @@ func (c *GarageCorrectionClient) mutate(ctx context.Context, m *GarageCorrection
 	}
 }
 
+// GarageExpenseClient is a client for the GarageExpense schema.
+type GarageExpenseClient struct {
+	config
+}
+
+// NewGarageExpenseClient returns a client for the GarageExpense from the given config.
+func NewGarageExpenseClient(c config) *GarageExpenseClient {
+	return &GarageExpenseClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageexpense.Hooks(f(g(h())))`.
+func (c *GarageExpenseClient) Use(hooks ...Hook) {
+	c.hooks.GarageExpense = append(c.hooks.GarageExpense, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageexpense.Intercept(f(g(h())))`.
+func (c *GarageExpenseClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageExpense = append(c.inters.GarageExpense, interceptors...)
+}
+
+// Create returns a builder for creating a GarageExpense entity.
+func (c *GarageExpenseClient) Create() *GarageExpenseCreate {
+	mutation := newGarageExpenseMutation(c.config, OpCreate)
+	return &GarageExpenseCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageExpense entities.
+func (c *GarageExpenseClient) CreateBulk(builders ...*GarageExpenseCreate) *GarageExpenseCreateBulk {
+	return &GarageExpenseCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageExpenseClient) MapCreateBulk(slice any, setFunc func(*GarageExpenseCreate, int)) *GarageExpenseCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageExpenseCreateBulk{err: fmt.Errorf("calling to GarageExpenseClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageExpenseCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageExpenseCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageExpense.
+func (c *GarageExpenseClient) Update() *GarageExpenseUpdate {
+	mutation := newGarageExpenseMutation(c.config, OpUpdate)
+	return &GarageExpenseUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageExpenseClient) UpdateOne(_m *GarageExpense) *GarageExpenseUpdateOne {
+	mutation := newGarageExpenseMutation(c.config, OpUpdateOne, withGarageExpense(_m))
+	return &GarageExpenseUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageExpenseClient) UpdateOneID(id uuid.UUID) *GarageExpenseUpdateOne {
+	mutation := newGarageExpenseMutation(c.config, OpUpdateOne, withGarageExpenseID(id))
+	return &GarageExpenseUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageExpense.
+func (c *GarageExpenseClient) Delete() *GarageExpenseDelete {
+	mutation := newGarageExpenseMutation(c.config, OpDelete)
+	return &GarageExpenseDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageExpenseClient) DeleteOne(_m *GarageExpense) *GarageExpenseDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageExpenseClient) DeleteOneID(id uuid.UUID) *GarageExpenseDeleteOne {
+	builder := c.Delete().Where(garageexpense.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageExpenseDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageExpense.
+func (c *GarageExpenseClient) Query() *GarageExpenseQuery {
+	return &GarageExpenseQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageExpense},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageExpense entity by its id.
+func (c *GarageExpenseClient) Get(ctx context.Context, id uuid.UUID) (*GarageExpense, error) {
+	return c.Query().Where(garageexpense.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageExpenseClient) GetX(ctx context.Context, id uuid.UUID) *GarageExpense {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageExpense.
+func (c *GarageExpenseClient) QueryGroup(_m *GarageExpense) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageexpense.GroupTable, garageexpense.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a GarageExpense.
+func (c *GarageExpenseClient) QueryEntity(_m *GarageExpense) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageexpense.EntityTable, garageexpense.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttachment queries the attachment edge of a GarageExpense.
+func (c *GarageExpenseClient) QueryAttachment(_m *GarageExpense) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageexpense.AttachmentTable, garageexpense.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreditVisit queries the credit_visit edge of a GarageExpense.
+func (c *GarageExpenseClient) QueryCreditVisit(_m *GarageExpense) *ServiceVisitQuery {
+	query := (&ServiceVisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
+			sqlgraph.To(servicevisit.Table, servicevisit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageexpense.CreditVisitTable, garageexpense.CreditVisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPurchaseItem queries the purchase_item edge of a GarageExpense.
+func (c *GarageExpenseClient) QueryPurchaseItem(_m *GarageExpense) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageexpense.PurchaseItemTable, garageexpense.PurchaseItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageExpenseClient) Hooks() []Hook {
+	return c.hooks.GarageExpense
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageExpenseClient) Interceptors() []Interceptor {
+	return c.inters.GarageExpense
+}
+
+func (c *GarageExpenseClient) mutate(ctx context.Context, m *GarageExpenseMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageExpenseCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageExpenseUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageExpenseUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageExpenseDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageExpense mutation op: %q", m.Op())
+	}
+}
+
 // GarageProviderClient is a client for the GarageProvider schema.
 type GarageProviderClient struct {
 	config
@@ -3589,6 +3820,171 @@ func (c *GarageProviderClient) mutate(ctx context.Context, m *GarageProviderMuta
 		return (&GarageProviderDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown GarageProvider mutation op: %q", m.Op())
+	}
+}
+
+// GarageValuationPointClient is a client for the GarageValuationPoint schema.
+type GarageValuationPointClient struct {
+	config
+}
+
+// NewGarageValuationPointClient returns a client for the GarageValuationPoint from the given config.
+func NewGarageValuationPointClient(c config) *GarageValuationPointClient {
+	return &GarageValuationPointClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagevaluationpoint.Hooks(f(g(h())))`.
+func (c *GarageValuationPointClient) Use(hooks ...Hook) {
+	c.hooks.GarageValuationPoint = append(c.hooks.GarageValuationPoint, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagevaluationpoint.Intercept(f(g(h())))`.
+func (c *GarageValuationPointClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageValuationPoint = append(c.inters.GarageValuationPoint, interceptors...)
+}
+
+// Create returns a builder for creating a GarageValuationPoint entity.
+func (c *GarageValuationPointClient) Create() *GarageValuationPointCreate {
+	mutation := newGarageValuationPointMutation(c.config, OpCreate)
+	return &GarageValuationPointCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageValuationPoint entities.
+func (c *GarageValuationPointClient) CreateBulk(builders ...*GarageValuationPointCreate) *GarageValuationPointCreateBulk {
+	return &GarageValuationPointCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageValuationPointClient) MapCreateBulk(slice any, setFunc func(*GarageValuationPointCreate, int)) *GarageValuationPointCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageValuationPointCreateBulk{err: fmt.Errorf("calling to GarageValuationPointClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageValuationPointCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageValuationPointCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageValuationPoint.
+func (c *GarageValuationPointClient) Update() *GarageValuationPointUpdate {
+	mutation := newGarageValuationPointMutation(c.config, OpUpdate)
+	return &GarageValuationPointUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageValuationPointClient) UpdateOne(_m *GarageValuationPoint) *GarageValuationPointUpdateOne {
+	mutation := newGarageValuationPointMutation(c.config, OpUpdateOne, withGarageValuationPoint(_m))
+	return &GarageValuationPointUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageValuationPointClient) UpdateOneID(id uuid.UUID) *GarageValuationPointUpdateOne {
+	mutation := newGarageValuationPointMutation(c.config, OpUpdateOne, withGarageValuationPointID(id))
+	return &GarageValuationPointUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageValuationPoint.
+func (c *GarageValuationPointClient) Delete() *GarageValuationPointDelete {
+	mutation := newGarageValuationPointMutation(c.config, OpDelete)
+	return &GarageValuationPointDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageValuationPointClient) DeleteOne(_m *GarageValuationPoint) *GarageValuationPointDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageValuationPointClient) DeleteOneID(id uuid.UUID) *GarageValuationPointDeleteOne {
+	builder := c.Delete().Where(garagevaluationpoint.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageValuationPointDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageValuationPoint.
+func (c *GarageValuationPointClient) Query() *GarageValuationPointQuery {
+	return &GarageValuationPointQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageValuationPoint},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageValuationPoint entity by its id.
+func (c *GarageValuationPointClient) Get(ctx context.Context, id uuid.UUID) (*GarageValuationPoint, error) {
+	return c.Query().Where(garagevaluationpoint.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageValuationPointClient) GetX(ctx context.Context, id uuid.UUID) *GarageValuationPoint {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageValuationPoint.
+func (c *GarageValuationPointClient) QueryGroup(_m *GarageValuationPoint) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagevaluationpoint.Table, garagevaluationpoint.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagevaluationpoint.GroupTable, garagevaluationpoint.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a GarageValuationPoint.
+func (c *GarageValuationPointClient) QueryEntity(_m *GarageValuationPoint) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagevaluationpoint.Table, garagevaluationpoint.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagevaluationpoint.EntityTable, garagevaluationpoint.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageValuationPointClient) Hooks() []Hook {
+	return c.hooks.GarageValuationPoint
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageValuationPointClient) Interceptors() []Interceptor {
+	return c.inters.GarageValuationPoint
+}
+
+func (c *GarageValuationPointClient) mutate(ctx context.Context, m *GarageValuationPointMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageValuationPointCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageValuationPointUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageValuationPointUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageValuationPointDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageValuationPoint mutation op: %q", m.Op())
 	}
 }
 
@@ -9655,28 +10051,30 @@ type (
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
 		AuthTokens, CatalogComponentObservation, Entity, EntityField, EntityTemplate,
 		EntityType, EquipmentRole, Export, FederatedCredential, FederatedToken,
-		GarageCommandReceipt, GarageCorrection, GarageProvider, Group,
-		GroupInvitationToken, HistoricalEvent, InvoiceAllocation, LabelTemplate,
-		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
-		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
-		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
-		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceEvidence,
-		ServiceInvoice, ServiceLine, ServiceOperationRevision, ServiceVisit, Tag,
-		TemplateField, UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup,
-		ValueSnapshot, VehicleProfile []ent.Hook
+		GarageCommandReceipt, GarageCorrection, GarageExpense, GarageProvider,
+		GarageValuationPoint, Group, GroupInvitationToken, HistoricalEvent,
+		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
+		PasskeyChallenge, PasskeyCredential, PasswordResetTokens,
+		ScheduleCatalogSource, ScheduleCompletion, ScheduleConditionReport,
+		ScheduleContext, ScheduleDecision, SchedulePlan, ScheduleRule,
+		ScheduleRuleLimit, ScheduleRuleRevision, ServiceEvidence, ServiceInvoice,
+		ServiceLine, ServiceOperationRevision, ServiceVisit, Tag, TemplateField,
+		UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup, ValueSnapshot,
+		VehicleProfile []ent.Hook
 	}
 	inters struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
 		AuthTokens, CatalogComponentObservation, Entity, EntityField, EntityTemplate,
 		EntityType, EquipmentRole, Export, FederatedCredential, FederatedToken,
-		GarageCommandReceipt, GarageCorrection, GarageProvider, Group,
-		GroupInvitationToken, HistoricalEvent, InvoiceAllocation, LabelTemplate,
-		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
-		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
-		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
-		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceEvidence,
-		ServiceInvoice, ServiceLine, ServiceOperationRevision, ServiceVisit, Tag,
-		TemplateField, UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup,
-		ValueSnapshot, VehicleProfile []ent.Interceptor
+		GarageCommandReceipt, GarageCorrection, GarageExpense, GarageProvider,
+		GarageValuationPoint, Group, GroupInvitationToken, HistoricalEvent,
+		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
+		PasskeyChallenge, PasskeyCredential, PasswordResetTokens,
+		ScheduleCatalogSource, ScheduleCompletion, ScheduleConditionReport,
+		ScheduleContext, ScheduleDecision, SchedulePlan, ScheduleRule,
+		ScheduleRuleLimit, ScheduleRuleRevision, ServiceEvidence, ServiceInvoice,
+		ServiceLine, ServiceOperationRevision, ServiceVisit, Tag, TemplateField,
+		UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup, ValueSnapshot,
+		VehicleProfile []ent.Interceptor
 	}
 )

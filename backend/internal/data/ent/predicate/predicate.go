@@ -57,8 +57,14 @@ type GarageCommandReceipt func(*sql.Selector)
 // GarageCorrection is the predicate function for garagecorrection builders.
 type GarageCorrection func(*sql.Selector)
 
+// GarageExpense is the predicate function for garageexpense builders.
+type GarageExpense func(*sql.Selector)
+
 // GarageProvider is the predicate function for garageprovider builders.
 type GarageProvider func(*sql.Selector)
+
+// GarageValuationPoint is the predicate function for garagevaluationpoint builders.
+type GarageValuationPoint func(*sql.Selector)
 
 // Group is the predicate function for group builders.
 type Group func(*sql.Selector)

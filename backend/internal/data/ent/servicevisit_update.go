@@ -201,6 +201,88 @@ func (_u *ServiceVisitUpdate) ClearTotalMinor() *ServiceVisitUpdate {
 	return _u
 }
 
+// SetTransactionCurrency sets the "transaction_currency" field.
+func (_u *ServiceVisitUpdate) SetTransactionCurrency(v string) *ServiceVisitUpdate {
+	_u.mutation.SetTransactionCurrency(v)
+	return _u
+}
+
+// SetNillableTransactionCurrency sets the "transaction_currency" field if the given value is not nil.
+func (_u *ServiceVisitUpdate) SetNillableTransactionCurrency(v *string) *ServiceVisitUpdate {
+	if v != nil {
+		_u.SetTransactionCurrency(*v)
+	}
+	return _u
+}
+
+// ClearTransactionCurrency clears the value of the "transaction_currency" field.
+func (_u *ServiceVisitUpdate) ClearTransactionCurrency() *ServiceVisitUpdate {
+	_u.mutation.ClearTransactionCurrency()
+	return _u
+}
+
+// SetConvertedMinor sets the "converted_minor" field.
+func (_u *ServiceVisitUpdate) SetConvertedMinor(v int64) *ServiceVisitUpdate {
+	_u.mutation.ResetConvertedMinor()
+	_u.mutation.SetConvertedMinor(v)
+	return _u
+}
+
+// SetNillableConvertedMinor sets the "converted_minor" field if the given value is not nil.
+func (_u *ServiceVisitUpdate) SetNillableConvertedMinor(v *int64) *ServiceVisitUpdate {
+	if v != nil {
+		_u.SetConvertedMinor(*v)
+	}
+	return _u
+}
+
+// AddConvertedMinor adds value to the "converted_minor" field.
+func (_u *ServiceVisitUpdate) AddConvertedMinor(v int64) *ServiceVisitUpdate {
+	_u.mutation.AddConvertedMinor(v)
+	return _u
+}
+
+// ClearConvertedMinor clears the value of the "converted_minor" field.
+func (_u *ServiceVisitUpdate) ClearConvertedMinor() *ServiceVisitUpdate {
+	_u.mutation.ClearConvertedMinor()
+	return _u
+}
+
+// SetConvertedExponent sets the "converted_exponent" field.
+func (_u *ServiceVisitUpdate) SetConvertedExponent(v int) *ServiceVisitUpdate {
+	_u.mutation.ResetConvertedExponent()
+	_u.mutation.SetConvertedExponent(v)
+	return _u
+}
+
+// SetNillableConvertedExponent sets the "converted_exponent" field if the given value is not nil.
+func (_u *ServiceVisitUpdate) SetNillableConvertedExponent(v *int) *ServiceVisitUpdate {
+	if v != nil {
+		_u.SetConvertedExponent(*v)
+	}
+	return _u
+}
+
+// AddConvertedExponent adds value to the "converted_exponent" field.
+func (_u *ServiceVisitUpdate) AddConvertedExponent(v int) *ServiceVisitUpdate {
+	_u.mutation.AddConvertedExponent(v)
+	return _u
+}
+
+// SetConversionSource sets the "conversion_source" field.
+func (_u *ServiceVisitUpdate) SetConversionSource(v string) *ServiceVisitUpdate {
+	_u.mutation.SetConversionSource(v)
+	return _u
+}
+
+// SetNillableConversionSource sets the "conversion_source" field if the given value is not nil.
+func (_u *ServiceVisitUpdate) SetNillableConversionSource(v *string) *ServiceVisitUpdate {
+	if v != nil {
+		_u.SetConversionSource(*v)
+	}
+	return _u
+}
+
 // SetRevision sets the "revision" field.
 func (_u *ServiceVisitUpdate) SetRevision(v int) *ServiceVisitUpdate {
 	_u.mutation.ResetRevision()
@@ -312,6 +394,16 @@ func (_u *ServiceVisitUpdate) check() error {
 			return &ValidationError{Name: "price_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceVisit.price_currency": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TransactionCurrency(); ok {
+		if err := servicevisit.TransactionCurrencyValidator(v); err != nil {
+			return &ValidationError{Name: "transaction_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceVisit.transaction_currency": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ConversionSource(); ok {
+		if err := servicevisit.ConversionSourceValidator(v); err != nil {
+			return &ValidationError{Name: "conversion_source", err: fmt.Errorf(`ent: validator failed for field "ServiceVisit.conversion_source": %w`, err)}
+		}
+	}
 	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "ServiceVisit.group"`)
 	}
@@ -371,6 +463,30 @@ func (_u *ServiceVisitUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.TotalMinorCleared() {
 		_spec.ClearField(servicevisit.FieldTotalMinor, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TransactionCurrency(); ok {
+		_spec.SetField(servicevisit.FieldTransactionCurrency, field.TypeString, value)
+	}
+	if _u.mutation.TransactionCurrencyCleared() {
+		_spec.ClearField(servicevisit.FieldTransactionCurrency, field.TypeString)
+	}
+	if value, ok := _u.mutation.ConvertedMinor(); ok {
+		_spec.SetField(servicevisit.FieldConvertedMinor, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedConvertedMinor(); ok {
+		_spec.AddField(servicevisit.FieldConvertedMinor, field.TypeInt64, value)
+	}
+	if _u.mutation.ConvertedMinorCleared() {
+		_spec.ClearField(servicevisit.FieldConvertedMinor, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.ConvertedExponent(); ok {
+		_spec.SetField(servicevisit.FieldConvertedExponent, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedConvertedExponent(); ok {
+		_spec.AddField(servicevisit.FieldConvertedExponent, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ConversionSource(); ok {
+		_spec.SetField(servicevisit.FieldConversionSource, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Revision(); ok {
 		_spec.SetField(servicevisit.FieldRevision, field.TypeInt, value)
@@ -626,6 +742,88 @@ func (_u *ServiceVisitUpdateOne) ClearTotalMinor() *ServiceVisitUpdateOne {
 	return _u
 }
 
+// SetTransactionCurrency sets the "transaction_currency" field.
+func (_u *ServiceVisitUpdateOne) SetTransactionCurrency(v string) *ServiceVisitUpdateOne {
+	_u.mutation.SetTransactionCurrency(v)
+	return _u
+}
+
+// SetNillableTransactionCurrency sets the "transaction_currency" field if the given value is not nil.
+func (_u *ServiceVisitUpdateOne) SetNillableTransactionCurrency(v *string) *ServiceVisitUpdateOne {
+	if v != nil {
+		_u.SetTransactionCurrency(*v)
+	}
+	return _u
+}
+
+// ClearTransactionCurrency clears the value of the "transaction_currency" field.
+func (_u *ServiceVisitUpdateOne) ClearTransactionCurrency() *ServiceVisitUpdateOne {
+	_u.mutation.ClearTransactionCurrency()
+	return _u
+}
+
+// SetConvertedMinor sets the "converted_minor" field.
+func (_u *ServiceVisitUpdateOne) SetConvertedMinor(v int64) *ServiceVisitUpdateOne {
+	_u.mutation.ResetConvertedMinor()
+	_u.mutation.SetConvertedMinor(v)
+	return _u
+}
+
+// SetNillableConvertedMinor sets the "converted_minor" field if the given value is not nil.
+func (_u *ServiceVisitUpdateOne) SetNillableConvertedMinor(v *int64) *ServiceVisitUpdateOne {
+	if v != nil {
+		_u.SetConvertedMinor(*v)
+	}
+	return _u
+}
+
+// AddConvertedMinor adds value to the "converted_minor" field.
+func (_u *ServiceVisitUpdateOne) AddConvertedMinor(v int64) *ServiceVisitUpdateOne {
+	_u.mutation.AddConvertedMinor(v)
+	return _u
+}
+
+// ClearConvertedMinor clears the value of the "converted_minor" field.
+func (_u *ServiceVisitUpdateOne) ClearConvertedMinor() *ServiceVisitUpdateOne {
+	_u.mutation.ClearConvertedMinor()
+	return _u
+}
+
+// SetConvertedExponent sets the "converted_exponent" field.
+func (_u *ServiceVisitUpdateOne) SetConvertedExponent(v int) *ServiceVisitUpdateOne {
+	_u.mutation.ResetConvertedExponent()
+	_u.mutation.SetConvertedExponent(v)
+	return _u
+}
+
+// SetNillableConvertedExponent sets the "converted_exponent" field if the given value is not nil.
+func (_u *ServiceVisitUpdateOne) SetNillableConvertedExponent(v *int) *ServiceVisitUpdateOne {
+	if v != nil {
+		_u.SetConvertedExponent(*v)
+	}
+	return _u
+}
+
+// AddConvertedExponent adds value to the "converted_exponent" field.
+func (_u *ServiceVisitUpdateOne) AddConvertedExponent(v int) *ServiceVisitUpdateOne {
+	_u.mutation.AddConvertedExponent(v)
+	return _u
+}
+
+// SetConversionSource sets the "conversion_source" field.
+func (_u *ServiceVisitUpdateOne) SetConversionSource(v string) *ServiceVisitUpdateOne {
+	_u.mutation.SetConversionSource(v)
+	return _u
+}
+
+// SetNillableConversionSource sets the "conversion_source" field if the given value is not nil.
+func (_u *ServiceVisitUpdateOne) SetNillableConversionSource(v *string) *ServiceVisitUpdateOne {
+	if v != nil {
+		_u.SetConversionSource(*v)
+	}
+	return _u
+}
+
 // SetRevision sets the "revision" field.
 func (_u *ServiceVisitUpdateOne) SetRevision(v int) *ServiceVisitUpdateOne {
 	_u.mutation.ResetRevision()
@@ -750,6 +948,16 @@ func (_u *ServiceVisitUpdateOne) check() error {
 			return &ValidationError{Name: "price_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceVisit.price_currency": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TransactionCurrency(); ok {
+		if err := servicevisit.TransactionCurrencyValidator(v); err != nil {
+			return &ValidationError{Name: "transaction_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceVisit.transaction_currency": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ConversionSource(); ok {
+		if err := servicevisit.ConversionSourceValidator(v); err != nil {
+			return &ValidationError{Name: "conversion_source", err: fmt.Errorf(`ent: validator failed for field "ServiceVisit.conversion_source": %w`, err)}
+		}
+	}
 	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "ServiceVisit.group"`)
 	}
@@ -826,6 +1034,30 @@ func (_u *ServiceVisitUpdateOne) sqlSave(ctx context.Context) (_node *ServiceVis
 	}
 	if _u.mutation.TotalMinorCleared() {
 		_spec.ClearField(servicevisit.FieldTotalMinor, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TransactionCurrency(); ok {
+		_spec.SetField(servicevisit.FieldTransactionCurrency, field.TypeString, value)
+	}
+	if _u.mutation.TransactionCurrencyCleared() {
+		_spec.ClearField(servicevisit.FieldTransactionCurrency, field.TypeString)
+	}
+	if value, ok := _u.mutation.ConvertedMinor(); ok {
+		_spec.SetField(servicevisit.FieldConvertedMinor, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedConvertedMinor(); ok {
+		_spec.AddField(servicevisit.FieldConvertedMinor, field.TypeInt64, value)
+	}
+	if _u.mutation.ConvertedMinorCleared() {
+		_spec.ClearField(servicevisit.FieldConvertedMinor, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.ConvertedExponent(); ok {
+		_spec.SetField(servicevisit.FieldConvertedExponent, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedConvertedExponent(); ok {
+		_spec.AddField(servicevisit.FieldConvertedExponent, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ConversionSource(); ok {
+		_spec.SetField(servicevisit.FieldConversionSource, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Revision(); ok {
 		_spec.SetField(servicevisit.FieldRevision, field.TypeInt, value)

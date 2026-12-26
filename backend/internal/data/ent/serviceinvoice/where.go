@@ -101,6 +101,11 @@ func TotalMinor(v int64) predicate.ServiceInvoice {
 	return predicate.ServiceInvoice(sql.FieldEQ(FieldTotalMinor, v))
 }
 
+// TransactionCurrency applies equality check predicate on the "transaction_currency" field. It's identical to TransactionCurrencyEQ.
+func TransactionCurrency(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldEQ(FieldTransactionCurrency, v))
+}
+
 // Revision applies equality check predicate on the "revision" field. It's identical to RevisionEQ.
 func Revision(v int) predicate.ServiceInvoice {
 	return predicate.ServiceInvoice(sql.FieldEQ(FieldRevision, v))
@@ -529,6 +534,81 @@ func TotalMinorIsNil() predicate.ServiceInvoice {
 // TotalMinorNotNil applies the NotNil predicate on the "total_minor" field.
 func TotalMinorNotNil() predicate.ServiceInvoice {
 	return predicate.ServiceInvoice(sql.FieldNotNull(FieldTotalMinor))
+}
+
+// TransactionCurrencyEQ applies the EQ predicate on the "transaction_currency" field.
+func TransactionCurrencyEQ(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldEQ(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyNEQ applies the NEQ predicate on the "transaction_currency" field.
+func TransactionCurrencyNEQ(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldNEQ(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyIn applies the In predicate on the "transaction_currency" field.
+func TransactionCurrencyIn(vs ...string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldIn(FieldTransactionCurrency, vs...))
+}
+
+// TransactionCurrencyNotIn applies the NotIn predicate on the "transaction_currency" field.
+func TransactionCurrencyNotIn(vs ...string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldNotIn(FieldTransactionCurrency, vs...))
+}
+
+// TransactionCurrencyGT applies the GT predicate on the "transaction_currency" field.
+func TransactionCurrencyGT(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldGT(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyGTE applies the GTE predicate on the "transaction_currency" field.
+func TransactionCurrencyGTE(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldGTE(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyLT applies the LT predicate on the "transaction_currency" field.
+func TransactionCurrencyLT(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldLT(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyLTE applies the LTE predicate on the "transaction_currency" field.
+func TransactionCurrencyLTE(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldLTE(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyContains applies the Contains predicate on the "transaction_currency" field.
+func TransactionCurrencyContains(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldContains(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyHasPrefix applies the HasPrefix predicate on the "transaction_currency" field.
+func TransactionCurrencyHasPrefix(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldHasPrefix(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyHasSuffix applies the HasSuffix predicate on the "transaction_currency" field.
+func TransactionCurrencyHasSuffix(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldHasSuffix(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyIsNil applies the IsNil predicate on the "transaction_currency" field.
+func TransactionCurrencyIsNil() predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldIsNull(FieldTransactionCurrency))
+}
+
+// TransactionCurrencyNotNil applies the NotNil predicate on the "transaction_currency" field.
+func TransactionCurrencyNotNil() predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldNotNull(FieldTransactionCurrency))
+}
+
+// TransactionCurrencyEqualFold applies the EqualFold predicate on the "transaction_currency" field.
+func TransactionCurrencyEqualFold(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldEqualFold(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyContainsFold applies the ContainsFold predicate on the "transaction_currency" field.
+func TransactionCurrencyContainsFold(v string) predicate.ServiceInvoice {
+	return predicate.ServiceInvoice(sql.FieldContainsFold(FieldTransactionCurrency, v))
 }
 
 // RevisionEQ applies the EQ predicate on the "revision" field.

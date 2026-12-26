@@ -72,7 +72,15 @@ func (_m *GarageCorrection) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageExpense) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageProvider) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageValuationPoint) GetID() uuid.UUID {
 	return _m.ID
 }
 

@@ -46,8 +46,12 @@ type Tx struct {
 	GarageCommandReceipt *GarageCommandReceiptClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageExpense is the client for interacting with the GarageExpense builders.
+	GarageExpense *GarageExpenseClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
+	// GarageValuationPoint is the client for interacting with the GarageValuationPoint builders.
+	GarageValuationPoint *GarageValuationPointClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -264,7 +268,9 @@ func (tx *Tx) init() {
 	tx.FederatedToken = NewFederatedTokenClient(tx.config)
 	tx.GarageCommandReceipt = NewGarageCommandReceiptClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
+	tx.GarageExpense = NewGarageExpenseClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
+	tx.GarageValuationPoint = NewGarageValuationPointClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)

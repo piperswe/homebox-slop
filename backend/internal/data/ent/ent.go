@@ -29,7 +29,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -141,7 +143,9 @@ func checkColumn(t, c string) error {
 			federatedtoken.Table:              federatedtoken.ValidColumn,
 			garagecommandreceipt.Table:        garagecommandreceipt.ValidColumn,
 			garagecorrection.Table:            garagecorrection.ValidColumn,
+			garageexpense.Table:               garageexpense.ValidColumn,
 			garageprovider.Table:              garageprovider.ValidColumn,
+			garagevaluationpoint.Table:        garagevaluationpoint.ValidColumn,
 			group.Table:                       group.ValidColumn,
 			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
 			historicalevent.Table:             historicalevent.ValidColumn,

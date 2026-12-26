@@ -63,6 +63,9 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	} else if old != nil && old.TotalMinor != nil {
 		w.exponent = old.CurrencyExponent
 	}
+	if err := garage.ValidateCurrencyExponent(in.Currency, w.exponent); err != nil {
+		return uuid.Nil, err
+	}
 	if old == nil {
 		id = uuid.New()
 		err = w.create(ctx, tx, gid, itemID, id)

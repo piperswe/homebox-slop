@@ -28,6 +28,10 @@ func (ServiceVisit) Fields() []ent.Field {
 		field.String("price_currency").MaxLen(10).Optional().Nillable(),
 		field.Int("currency_exponent").Default(0),
 		field.Int64("total_minor").Optional().Nillable(),
+		field.String("transaction_currency").MaxLen(10).Optional().Nillable(),
+		field.Int64("converted_minor").Optional().Nillable(),
+		field.Int("converted_exponent").Default(0),
+		field.String("conversion_source").MaxLen(255).Default(""),
 		field.Int("revision").Default(1),
 	}
 }

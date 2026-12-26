@@ -152,6 +152,26 @@ func (_u *ServiceInvoiceUpdate) ClearTotalMinor() *ServiceInvoiceUpdate {
 	return _u
 }
 
+// SetTransactionCurrency sets the "transaction_currency" field.
+func (_u *ServiceInvoiceUpdate) SetTransactionCurrency(v string) *ServiceInvoiceUpdate {
+	_u.mutation.SetTransactionCurrency(v)
+	return _u
+}
+
+// SetNillableTransactionCurrency sets the "transaction_currency" field if the given value is not nil.
+func (_u *ServiceInvoiceUpdate) SetNillableTransactionCurrency(v *string) *ServiceInvoiceUpdate {
+	if v != nil {
+		_u.SetTransactionCurrency(*v)
+	}
+	return _u
+}
+
+// ClearTransactionCurrency clears the value of the "transaction_currency" field.
+func (_u *ServiceInvoiceUpdate) ClearTransactionCurrency() *ServiceInvoiceUpdate {
+	_u.mutation.ClearTransactionCurrency()
+	return _u
+}
+
 // SetRevision sets the "revision" field.
 func (_u *ServiceInvoiceUpdate) SetRevision(v int) *ServiceInvoiceUpdate {
 	_u.mutation.ResetRevision()
@@ -242,6 +262,11 @@ func (_u *ServiceInvoiceUpdate) check() error {
 			return &ValidationError{Name: "price_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceInvoice.price_currency": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TransactionCurrency(); ok {
+		if err := serviceinvoice.TransactionCurrencyValidator(v); err != nil {
+			return &ValidationError{Name: "transaction_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceInvoice.transaction_currency": %w`, err)}
+		}
+	}
 	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "ServiceInvoice.group"`)
 	}
@@ -289,6 +314,12 @@ func (_u *ServiceInvoiceUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.TotalMinorCleared() {
 		_spec.ClearField(serviceinvoice.FieldTotalMinor, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TransactionCurrency(); ok {
+		_spec.SetField(serviceinvoice.FieldTransactionCurrency, field.TypeString, value)
+	}
+	if _u.mutation.TransactionCurrencyCleared() {
+		_spec.ClearField(serviceinvoice.FieldTransactionCurrency, field.TypeString)
 	}
 	if value, ok := _u.mutation.Revision(); ok {
 		_spec.SetField(serviceinvoice.FieldRevision, field.TypeInt, value)
@@ -467,6 +498,26 @@ func (_u *ServiceInvoiceUpdateOne) ClearTotalMinor() *ServiceInvoiceUpdateOne {
 	return _u
 }
 
+// SetTransactionCurrency sets the "transaction_currency" field.
+func (_u *ServiceInvoiceUpdateOne) SetTransactionCurrency(v string) *ServiceInvoiceUpdateOne {
+	_u.mutation.SetTransactionCurrency(v)
+	return _u
+}
+
+// SetNillableTransactionCurrency sets the "transaction_currency" field if the given value is not nil.
+func (_u *ServiceInvoiceUpdateOne) SetNillableTransactionCurrency(v *string) *ServiceInvoiceUpdateOne {
+	if v != nil {
+		_u.SetTransactionCurrency(*v)
+	}
+	return _u
+}
+
+// ClearTransactionCurrency clears the value of the "transaction_currency" field.
+func (_u *ServiceInvoiceUpdateOne) ClearTransactionCurrency() *ServiceInvoiceUpdateOne {
+	_u.mutation.ClearTransactionCurrency()
+	return _u
+}
+
 // SetRevision sets the "revision" field.
 func (_u *ServiceInvoiceUpdateOne) SetRevision(v int) *ServiceInvoiceUpdateOne {
 	_u.mutation.ResetRevision()
@@ -570,6 +621,11 @@ func (_u *ServiceInvoiceUpdateOne) check() error {
 			return &ValidationError{Name: "price_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceInvoice.price_currency": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TransactionCurrency(); ok {
+		if err := serviceinvoice.TransactionCurrencyValidator(v); err != nil {
+			return &ValidationError{Name: "transaction_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceInvoice.transaction_currency": %w`, err)}
+		}
+	}
 	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "ServiceInvoice.group"`)
 	}
@@ -634,6 +690,12 @@ func (_u *ServiceInvoiceUpdateOne) sqlSave(ctx context.Context) (_node *ServiceI
 	}
 	if _u.mutation.TotalMinorCleared() {
 		_spec.ClearField(serviceinvoice.FieldTotalMinor, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TransactionCurrency(); ok {
+		_spec.SetField(serviceinvoice.FieldTransactionCurrency, field.TypeString, value)
+	}
+	if _u.mutation.TransactionCurrencyCleared() {
+		_spec.ClearField(serviceinvoice.FieldTransactionCurrency, field.TypeString)
 	}
 	if value, ok := _u.mutation.Revision(); ok {
 		_spec.SetField(serviceinvoice.FieldRevision, field.TypeInt, value)

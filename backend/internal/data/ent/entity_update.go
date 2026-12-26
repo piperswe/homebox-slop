@@ -389,6 +389,20 @@ func (_u *EntityUpdate) AddPurchasePrice(v float64) *EntityUpdate {
 	return _u
 }
 
+// SetGaragePurchasePriceKnown sets the "garage_purchase_price_known" field.
+func (_u *EntityUpdate) SetGaragePurchasePriceKnown(v bool) *EntityUpdate {
+	_u.mutation.SetGaragePurchasePriceKnown(v)
+	return _u
+}
+
+// SetNillableGaragePurchasePriceKnown sets the "garage_purchase_price_known" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableGaragePurchasePriceKnown(v *bool) *EntityUpdate {
+	if v != nil {
+		_u.SetGaragePurchasePriceKnown(*v)
+	}
+	return _u
+}
+
 // SetEstimatedMarketValue sets the "estimated_market_value" field.
 func (_u *EntityUpdate) SetEstimatedMarketValue(v float64) *EntityUpdate {
 	_u.mutation.ResetEstimatedMarketValue()
@@ -514,6 +528,20 @@ func (_u *EntityUpdate) SetNillableSoldPrice(v *float64) *EntityUpdate {
 // AddSoldPrice adds value to the "sold_price" field.
 func (_u *EntityUpdate) AddSoldPrice(v float64) *EntityUpdate {
 	_u.mutation.AddSoldPrice(v)
+	return _u
+}
+
+// SetGarageSalePriceKnown sets the "garage_sale_price_known" field.
+func (_u *EntityUpdate) SetGarageSalePriceKnown(v bool) *EntityUpdate {
+	_u.mutation.SetGarageSalePriceKnown(v)
+	return _u
+}
+
+// SetNillableGarageSalePriceKnown sets the "garage_sale_price_known" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableGarageSalePriceKnown(v *bool) *EntityUpdate {
+	if v != nil {
+		_u.SetGarageSalePriceKnown(*v)
+	}
 	return _u
 }
 
@@ -1075,6 +1103,9 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedPurchasePrice(); ok {
 		_spec.AddField(entity.FieldPurchasePrice, field.TypeFloat64, value)
 	}
+	if value, ok := _u.mutation.GaragePurchasePriceKnown(); ok {
+		_spec.SetField(entity.FieldGaragePurchasePriceKnown, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.EstimatedMarketValue(); ok {
 		_spec.SetField(entity.FieldEstimatedMarketValue, field.TypeFloat64, value)
 	}
@@ -1113,6 +1144,9 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedSoldPrice(); ok {
 		_spec.AddField(entity.FieldSoldPrice, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.GarageSalePriceKnown(); ok {
+		_spec.SetField(entity.FieldGarageSalePriceKnown, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.SoldNotes(); ok {
 		_spec.SetField(entity.FieldSoldNotes, field.TypeString, value)
@@ -1908,6 +1942,20 @@ func (_u *EntityUpdateOne) AddPurchasePrice(v float64) *EntityUpdateOne {
 	return _u
 }
 
+// SetGaragePurchasePriceKnown sets the "garage_purchase_price_known" field.
+func (_u *EntityUpdateOne) SetGaragePurchasePriceKnown(v bool) *EntityUpdateOne {
+	_u.mutation.SetGaragePurchasePriceKnown(v)
+	return _u
+}
+
+// SetNillableGaragePurchasePriceKnown sets the "garage_purchase_price_known" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableGaragePurchasePriceKnown(v *bool) *EntityUpdateOne {
+	if v != nil {
+		_u.SetGaragePurchasePriceKnown(*v)
+	}
+	return _u
+}
+
 // SetEstimatedMarketValue sets the "estimated_market_value" field.
 func (_u *EntityUpdateOne) SetEstimatedMarketValue(v float64) *EntityUpdateOne {
 	_u.mutation.ResetEstimatedMarketValue()
@@ -2033,6 +2081,20 @@ func (_u *EntityUpdateOne) SetNillableSoldPrice(v *float64) *EntityUpdateOne {
 // AddSoldPrice adds value to the "sold_price" field.
 func (_u *EntityUpdateOne) AddSoldPrice(v float64) *EntityUpdateOne {
 	_u.mutation.AddSoldPrice(v)
+	return _u
+}
+
+// SetGarageSalePriceKnown sets the "garage_sale_price_known" field.
+func (_u *EntityUpdateOne) SetGarageSalePriceKnown(v bool) *EntityUpdateOne {
+	_u.mutation.SetGarageSalePriceKnown(v)
+	return _u
+}
+
+// SetNillableGarageSalePriceKnown sets the "garage_sale_price_known" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableGarageSalePriceKnown(v *bool) *EntityUpdateOne {
+	if v != nil {
+		_u.SetGarageSalePriceKnown(*v)
+	}
 	return _u
 }
 
@@ -2624,6 +2686,9 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 	if value, ok := _u.mutation.AddedPurchasePrice(); ok {
 		_spec.AddField(entity.FieldPurchasePrice, field.TypeFloat64, value)
 	}
+	if value, ok := _u.mutation.GaragePurchasePriceKnown(); ok {
+		_spec.SetField(entity.FieldGaragePurchasePriceKnown, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.EstimatedMarketValue(); ok {
 		_spec.SetField(entity.FieldEstimatedMarketValue, field.TypeFloat64, value)
 	}
@@ -2662,6 +2727,9 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 	}
 	if value, ok := _u.mutation.AddedSoldPrice(); ok {
 		_spec.AddField(entity.FieldSoldPrice, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.GarageSalePriceKnown(); ok {
+		_spec.SetField(entity.FieldGarageSalePriceKnown, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.SoldNotes(); ok {
 		_spec.SetField(entity.FieldSoldNotes, field.TypeString, value)

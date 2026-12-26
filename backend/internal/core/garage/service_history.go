@@ -8,21 +8,33 @@ import (
 )
 
 type ServiceCost struct {
-	Payer      string `json:"payer"`
-	CostKind   string `json:"costKind"`
-	Currency   string `json:"currency,omitempty"   extensions:"x-nullable,x-omitempty"`
-	TotalMinor *int64 `json:"totalMinor,omitempty" extensions:"x-nullable,x-omitempty"`
+	Payer            string      `json:"payer"`
+	CostKind         string      `json:"costKind"`
+	Currency         string      `json:"currency,omitempty"         extensions:"x-nullable,x-omitempty"`
+	TotalMinor       *int64      `json:"totalMinor,omitempty"       extensions:"x-nullable,x-omitempty"`
+	Converted        *CostAmount `json:"converted,omitempty"        extensions:"x-nullable,x-omitempty"`
+	ConversionSource string      `json:"conversionSource,omitempty"`
 }
 
 func (c ServiceCost) Validate(currency string) error {
+	if c.Converted != nil || c.ConversionSource != "" || (c.Currency != "" && c.Currency != currency) {
+		return fmt.Errorf("%w: provide a valid amount in the collection currency", ErrServiceInput)
+	}
+	return c.ValidateTransaction(currency)
+}
+
+func (c ServiceCost) ValidateTransaction(collectionCurrency string) error {
 	if !slices.Contains([]string{"current_owner", "previous_owner", "unknown"}, c.Payer) {
 		return fmt.Errorf("%w: choose who paid for the work", ErrServiceInput)
+	}
+	if err := c.validateConversion(collectionCurrency); err != nil {
+		return err
 	}
 	if c.CostKind == "unknown" && c.TotalMinor == nil && c.Currency == "" {
 		return nil
 	}
-	if c.Currency != currency || c.TotalMinor == nil || *c.TotalMinor < 0 || *c.TotalMinor > MaxMinorUnits {
-		return fmt.Errorf("%w: provide a valid amount in the collection currency", ErrServiceInput)
+	if !ServiceText(c.Currency, 10, true) || c.TotalMinor == nil || *c.TotalMinor < 0 || *c.TotalMinor > MaxMinorUnits {
+		return fmt.Errorf("%w: provide a valid amount in the transaction currency", ErrServiceInput)
 	}
 	switch c.CostKind {
 	case "actual", "estimate":
@@ -35,8 +47,36 @@ func (c ServiceCost) Validate(currency string) error {
 	return fmt.Errorf("%w: invalid cost kind or amount", ErrServiceInput)
 }
 
+func (c ServiceCost) validateConversion(collectionCurrency string) error {
+	if c.Converted == nil && c.ConversionSource == "" {
+		return nil
+	}
+	if c.Converted == nil || c.TotalMinor == nil || c.Currency == collectionCurrency || c.Converted.Currency != collectionCurrency ||
+		(*c.TotalMinor == 0) != (c.Converted.Minor == 0) || !ServiceText(c.ConversionSource, 255, true) {
+		return fmt.Errorf("%w: enter the confirmed collection-currency amount and conversion source", ErrServiceInput)
+	}
+	if err := c.Converted.Validate(); err != nil {
+		return fmt.Errorf("%w: %w", ErrServiceInput, err)
+	}
+	return nil
+}
+
 func (c ServiceCost) CountsAsSpend() bool {
 	return c.Payer == "current_owner" && c.TotalMinor != nil && (c.CostKind == "actual" || c.CostKind == "no_charge")
+}
+
+func (c ServiceCost) LegacySpend(collectionCurrency string) bool {
+	return c.CountsAsSpend() && (c.Currency == collectionCurrency || c.Converted != nil)
+}
+
+func (c ServiceCost) LegacyCostIn(collectionCurrency string, exponent int) float64 {
+	if !c.LegacySpend(collectionCurrency) {
+		return 0
+	}
+	if c.Converted != nil {
+		return float64(c.Converted.Minor) / math.Pow10(c.Converted.Exponent)
+	}
+	return c.LegacyCost(exponent)
 }
 
 func (c ServiceCost) LegacyCost(exponent int) float64 {
