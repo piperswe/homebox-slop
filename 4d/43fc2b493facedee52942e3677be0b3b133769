@@ -1,0 +1,23 @@
+frontend/components/Garage/WheelMeasurements.vue
+  s_99f8ac37aa17c2::t_811b761b73af8f 103,111
+docs/superpowers/plans/garage-m7-handoff.md
+  s_99f8ac37aa17c2::t_9cad36e818bcd1 19-26
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_99f8ac37aa17c2::t_811b761b73af8f 126-132,137-142,145-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d43fc2b493facedee52942e3677be0b3b133769",
+  "prompts": {},
+  "sessions": {
+    "s_99f8ac37aa17c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ad-f64d-78d1-a725-062332c31a09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
