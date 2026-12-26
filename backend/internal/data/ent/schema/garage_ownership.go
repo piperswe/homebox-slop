@@ -103,8 +103,9 @@ func (GarageRenewalTerm) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("entity", Entity.Type).Field("entity_id").Required().Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
-		edge.To("previous", GarageRenewalTerm.Type).Field("previous_id").Unique().Immutable().
-			Annotations(entsql.Annotation{OnDelete: entsql.NoAction}),
+		edge.To("next", GarageRenewalTerm.Type).Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.NoAction}).
+			From("previous").Field("previous_id").Unique().Immutable(),
 	}
 }
 
@@ -175,8 +176,9 @@ func (GarageCoverageTerm) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("entity", Entity.Type).Field("entity_id").Required().Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
-		edge.To("previous", GarageCoverageTerm.Type).Field("previous_id").Unique().Immutable().
-			Annotations(entsql.Annotation{OnDelete: entsql.NoAction}),
+		edge.To("next", GarageCoverageTerm.Type).Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.NoAction}).
+			From("previous").Field("previous_id").Unique().Immutable(),
 		edge.To("meter", UsageMeter.Type).Field("meter_id").Unique().
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("baseline_reading", UsageReading.Type).Field("baseline_reading_id").Unique().

@@ -77,6 +77,18 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   });
   expect(meter.ok(), await meter.text()).toBeTruthy();
   const { id: meterId } = await meter.json();
+  const alternate = await request.post(`/api/v1/entities/${car}/meters`, {
+    headers,
+    data: {
+      name: "Alternate odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: distanceUnit,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(alternate.ok(), await alternate.text()).toBeTruthy();
+  const { id: alternateId } = await alternate.json();
   async function recordOdometer(date: string, rawValue: string): Promise<InstallationReadingInput> {
     const reading = await request.post(`/api/v1/entities/${car}/meters/${meterId}/readings`, {
       headers,
@@ -167,22 +179,51 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await winterDistance.getByText("Mounted distance", { exact: true }).click();
   await expect(winterDistance.getByText(`100 ${distanceUnit}`, { exact: true })).toBeVisible();
   await recordOdometer("2025-01-03", "1200");
-  await page
-    .locator("main")
-    .first()
-    .evaluate(main => {
-      window.scrollTo({ top: 0, behavior: "instant" });
-      for (const [type, y] of [
-        ["touchstart", 300],
-        ["touchmove", 500],
-        ["touchend", 500],
-      ] as const) {
-        const event = new Event(type, { bubbles: true });
-        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
-        main.dispatchEvent(event);
-      }
-    });
+  const externalMeasurement = await request.post(`/api/v1/entities/${car}/wheel-measurements`, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      at: { date: "2025-01-03", order: 1 },
+      position: "front_left",
+      kind: "pressure",
+      basis: "cold",
+      value: "31.75",
+      unit: "psi",
+    },
+  });
+  expect(externalMeasurement.ok(), await externalMeasurement.text()).toBeTruthy();
+  const pullToRefresh = () =>
+    page
+      .locator("main")
+      .first()
+      .evaluate(main => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        for (const [type, y] of [
+          ["touchstart", 300],
+          ["touchmove", 500],
+          ["touchend", 500],
+        ] as const) {
+          const event = new Event(type, { bubbles: true });
+          Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+          main.dispatchEvent(event);
+        }
+      });
+  await pullToRefresh();
   await expect(winterDistance.getByText(`200 ${distanceUnit}`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Usage", exact: true }).getByText(`1,200 ${distanceUnit}`, { exact: true }).first()
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("table", { name: "Pressure and tread observations" }).getByText(/31\.75 psi/)
+  ).toBeVisible();
+  const meterPicker = page.getByRole("region", { name: "Usage", exact: true }).getByRole("combobox", { name: "Meter" });
+  const alternateHistoryPath = `/api/v1/entities/${car}/meters/${alternateId}`;
+  const waitForAlternate = () =>
+    page.waitForResponse(response => new URL(response.url()).pathname === alternateHistoryPath);
+  await Promise.all([waitForAlternate(), meterPicker.selectOption(alternateId)]);
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  await Promise.all([waitForAlternate(), pullToRefresh()]);
+  await expect(meterPicker).toHaveValue(alternateId);
 
   const nextSet = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser summer set" }) });
   await nextSet.getByRole("button", { name: "Mount or swap" }).click();

@@ -222,6 +222,127 @@ test("attributes an expense while preserving separate project budget, estimate a
   await expect(projectRow.getByText("$25.00", { exact: true })).toBeVisible();
 });
 
+test.describe("credit visit selection", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("links a credit to an older visit and retains the link when editing", async ({ page, request }) => {
+    test.setTimeout(60_000);
+    const { item, path, headers, session } = await ownershipFixture(request);
+    const oldVisit = "Original project service";
+    let oldVisitId = "";
+    for (let index = 0; index < 32; index++) {
+      const visit = await request.post(`${path}/visits`, {
+        headers,
+        data: {
+          title: index === 0 ? oldVisit : `Later visit ${index}`,
+          date: new Date(Date.UTC(2025, 0, index + 1)).toISOString().slice(0, 10),
+          payer: "current_owner",
+          costKind: index === 0 ? "actual" : "no_charge",
+          currency: "usd",
+          totalMinor: index === 0 ? 50000 : 0,
+          requestKey: crypto.randomUUID(),
+          lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+        },
+      });
+      expect(visit.ok(), await visit.text()).toBeTruthy();
+      if (index === 0) oldVisitId = (await visit.json()).id;
+    }
+    const projectTitle = "Restore fuel system";
+    const project = await request.post(`${path}/restoration-projects`, {
+      headers,
+      data: { name: projectTitle, status: "active", requestKey: crypto.randomUUID() },
+    });
+    expect(project.ok(), await project.text()).toBeTruthy();
+    const { id: projectId } = await project.json();
+    const task = await request.post(`${path}/restoration-projects/${projectId}/tasks`, {
+      headers,
+      data: {
+        name: "Inspection",
+        phase: "work",
+        status: "completed",
+        progress: 100,
+        visitId: oldVisitId,
+        requestKey: crypto.randomUUID(),
+      },
+    });
+    expect(task.ok(), await task.text()).toBeTruthy();
+
+    const staleScopes = [{ groupId: crypto.randomUUID() }, { itemId: crypto.randomUUID() }];
+    await page.route(
+      url =>
+        url.pathname === `${path}/service-history` &&
+        url.searchParams.has("cursor") &&
+        url.searchParams.get("historicalCursor") === "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      async route => {
+        const scope = staleScopes.shift();
+        if (!scope) return route.continue();
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), ...scope } });
+      }
+    );
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${item.id}`);
+    const costs = page.getByRole("region", { name: "Ownership costs" });
+    await costs.getByRole("button", { name: "Show costs" }).click();
+    await costs.getByRole("button", { name: "Record expense or credit" }).click();
+    const editor = costs.locator("form").filter({
+      has: page.getByRole("heading", { name: /expense or credit/ }),
+    });
+    await editor.getByRole("combobox", { name: "Expense type" }).selectOption("credit");
+    await editor.getByText("Evidence and links", { exact: true }).click();
+    const selector = editor.getByRole("combobox", { name: "Related service visit" });
+    const loadOlder = editor.getByRole("button", { name: "Load older service records" });
+    const oldOption = selector.getByRole("option", { name: oldVisit });
+    await expect(loadOlder).toBeVisible();
+    await expect(selector.getByRole("option")).toHaveCount(31);
+    await expect(oldOption).toHaveCount(0);
+    await loadOlder.click();
+    const retry = editor.getByRole("button", { name: "Try again", exact: true });
+    await expect(retry).toBeVisible();
+    await expect(oldOption).toHaveCount(0);
+    await retry.click();
+    await expect(retry).toBeVisible();
+    await expect(oldOption).toHaveCount(0);
+    await retry.click();
+    await expect(oldOption).toHaveCount(1);
+    expect(staleScopes).toHaveLength(0);
+    await expect(selector.getByRole("option")).toHaveCount(33);
+    await expect(loadOlder).toHaveCount(0);
+    await selector.selectOption(oldVisitId);
+    const creditTitle = "Reimbursement for older service";
+    await editor.getByLabel("Description").fill(creditTitle);
+    await editor.getByLabel("Date", { exact: true }).fill("2025-02-05");
+    await editor.getByLabel("Amount", { exact: true }).fill("40.00");
+    const expenses = `${path}/ownership-costs/expenses`;
+    const saving = page.waitForResponse(
+      response => new URL(response.url()).pathname === expenses && response.request().method() === "POST"
+    );
+    await editor.getByRole("button", { name: "Save", exact: true }).click();
+    const saved = await saving;
+    expect(saved.ok()).toBeTruthy();
+    const credit = await saved.json();
+    expect(credit.creditVisitId).toBe(oldVisitId);
+    expect(credit.projectId).toBeUndefined();
+    const projectRow = costs.getByRole("listitem").filter({
+      has: page.getByRole("heading", { name: projectTitle }),
+    });
+    await expect(projectRow.getByText("$460.00", { exact: true })).toBeVisible();
+
+    await costs.getByRole("listitem").filter({ hasText: creditTitle }).getByRole("button", { name: "Edit" }).click();
+    await editor.getByText("Evidence and links", { exact: true }).click();
+    await expect(loadOlder).toBeVisible();
+    await expect(selector).toHaveValue(oldVisitId);
+    await expect(selector.getByRole("option", { name: "Currently linked record" })).toHaveCount(1);
+    await editor.getByLabel("Description").fill("Reimbursement after review");
+    await editor.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(costs.getByText("Reimbursement after review", { exact: true })).toBeVisible();
+    const stored = await request.get(`${expenses}/${credit.id}`, { headers });
+    expect(stored.ok()).toBeTruthy();
+    expect((await stored.json()).creditVisitId).toBe(oldVisitId);
+    await expect(projectRow.getByText("$460.00", { exact: true })).toBeVisible();
+  });
+});
+
 test.describe("saved expense conversion precision", () => {
   test.use({ serviceWorkers: "block" });
 

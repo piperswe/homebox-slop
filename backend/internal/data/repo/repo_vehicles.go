@@ -44,20 +44,26 @@ type VehicleSummary struct {
 	Lifecycle    garage.Lifecycle `json:"lifecycle"`
 }
 
+type VehicleListEntry struct {
+	VehicleSummary
+	Item *EntitySummary `json:"item,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
 type VehiclePage struct {
-	GroupID    uuid.UUID        `json:"groupId"`
-	Enabled    bool             `json:"enabled"`
-	CanWrite   bool             `json:"canWrite"`
-	Vehicles   []VehicleSummary `json:"vehicles"`
-	NextCursor *uuid.UUID       `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
+	GroupID    uuid.UUID          `json:"groupId"`
+	Enabled    bool               `json:"enabled"`
+	CanWrite   bool               `json:"canWrite"`
+	Vehicles   []VehicleListEntry `json:"vehicles"`
+	NextCursor *uuid.UUID         `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 type VehicleQuery struct {
-	Lifecycle garage.Lifecycle
-	Kind      string
-	Search    string
-	Cursor    uuid.UUID
-	Limit     int
+	Lifecycle   garage.Lifecycle
+	Kind        string
+	Search      string
+	Cursor      uuid.UUID
+	Limit       int
+	IncludeItem bool
 }
 
 type VehicleDescription struct {
@@ -191,14 +197,23 @@ func vehiclePage(ctx context.Context, q *ent.EntityQuery, options VehicleQuery) 
 		q.Where(entity.Or(entity.NameContainsFold(search),
 			entity.ManufacturerContainsFold(search), entity.ModelNumberContainsFold(search)))
 	}
-	rows, err := q.Select(entity.FieldName, entity.FieldManufacturer, entity.FieldModelNumber,
-		entity.FieldArchived, entity.FieldSoldDate).Order(ent.Asc(entity.FieldID)).Limit(maxRows + 1).All(ctx)
+	if options.IncludeItem {
+		q = withEntitySummaryEdges(q)
+	} else {
+		q.Select(entity.FieldName, entity.FieldManufacturer, entity.FieldModelNumber, entity.FieldArchived, entity.FieldSoldDate)
+	}
+	rows, err := q.Order(ent.Asc(entity.FieldID)).Limit(maxRows + 1).All(ctx)
 	if err != nil {
 		return VehiclePage{}, err
 	}
-	out := VehiclePage{Vehicles: make([]VehicleSummary, 0, min(len(rows), maxRows))}
+	out := VehiclePage{Vehicles: make([]VehicleListEntry, 0, min(len(rows), maxRows))}
 	for _, item := range rows[:min(len(rows), maxRows)] {
-		out.Vehicles = append(out.Vehicles, summarizeVehicle(item))
+		entry := VehicleListEntry{VehicleSummary: summarizeVehicle(item)}
+		if options.IncludeItem {
+			summary := mapEntitySummary(item)
+			entry.Item = &summary
+		}
+		out.Vehicles = append(out.Vehicles, entry)
 	}
 	if len(rows) > maxRows {
 		out.NextCursor = &rows[maxRows-1].ID
@@ -429,7 +444,7 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 }
 
 // prepareGarageResume checks the old lifecycle before writing the new one. An
-// active resumption invalidates reminders once, including linked warranties.
+// active resumption invalidates reminders once, including ownership deadlines.
 // Invalidation shares the inventory transaction and is rolled back on failure.
 func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
 	if archived == nil || *archived || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
@@ -443,7 +458,8 @@ func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, arc
 		retired = entity.And(retired, entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
 	}
 	item, err := tx.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), retired,
-		entity.Or(entity.HasVehicleProfile(), hasEnabledSchedulePlan, hasOpenIssueFollowup)).WithVehicleProfile().Only(ctx)
+		entity.Or(entity.HasVehicleProfile(), hasEnabledSchedulePlan, hasOwnershipReminderTerms(), hasOpenIssueFollowup)).
+		WithVehicleProfile().Only(ctx)
 	if ent.IsNotFound(err) {
 		return markLinkedWarrantyRemindersDirty(ctx, tx, gid, id)
 	}

@@ -233,6 +233,65 @@ test("fits an inventory part and undoes the fit from the Garage component panel"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
+test("pull to refresh reloads Garage components and preserves an open fitment draft", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { session, headers } = await serviceSession(request);
+  const host = await serviceFixtureItem(request, headers, "Fitment refresh vehicle");
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Externally fitted amplifier", quantity: 1 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const part = await created.json();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${host.id}`);
+  const panel = page.getByRole("region", { name: "Components", exact: true });
+  const fitButton = panel.getByRole("button", { name: "Fit existing part" });
+  await expect(fitButton).toBeVisible();
+  await expect(panel.getByText("No installation history yet.")).toBeVisible();
+
+  const fitted = await request.post("/api/v1/garage/installations", {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      changes: [{ kind: "fit", partId: part.id, hostId: host.id, at: { date: "2025-12-01", order: 1 } }],
+    },
+  });
+  expect(fitted.ok(), await fitted.text()).toBeTruthy();
+  const fittedPart = panel.getByRole("link", { name: "Externally fitted amplifier" });
+  await expect(fittedPart).toHaveCount(0);
+
+  const pullToRefresh = () =>
+    page
+      .locator("main")
+      .first()
+      .evaluate(main => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        for (const [type, y] of [
+          ["touchstart", 300],
+          ["touchmove", 500],
+          ["touchend", 500],
+        ] as const) {
+          const event = new Event(type, { bubbles: true });
+          Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+          main.dispatchEvent(event);
+        }
+      });
+
+  await pullToRefresh();
+  await expect(fittedPart).toBeVisible({ timeout: 5000 });
+
+  await fitButton.click();
+  const draftSearch = panel.getByLabel("Search inventory", { exact: true });
+  await draftSearch.fill("Spare dashboard unit");
+  const refresh = page.waitForResponse(
+    response => new URL(response.url()).pathname === `/api/v1/entities/${host.id}/vehicle`
+  );
+  await pullToRefresh();
+  await refresh;
+  await expect(draftSearch).toHaveValue("Spare dashboard unit");
+});
+
 test.describe("installation pagination", () => {
   test.use({ serviceWorkers: "block" });
 
@@ -477,6 +536,41 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await page.getByRole("link", { name: "Service details" }).click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
+
+  const visitPath = new URL(page.url()).pathname;
+  const visitId = new URL(page.url()).searchParams.get("visit");
+  expect(visitId).toBeTruthy();
+  const deletePath = `/api/v1/entities/${item.id}/visits/${visitId}`;
+  await page.evaluate(path => {
+    const fetch = window.fetch;
+    window.fetch = async (input, init) => {
+      const response = await fetch.call(window, input, init);
+      const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+      if (init?.method === "DELETE" && url.pathname === path) {
+        window.fetch = fetch;
+        const release = new Promise<void>(resolve => {
+          window.addEventListener("release-service-deletion", () => resolve(), { once: true });
+        });
+        document.documentElement.dataset.serviceDeleteStatus = String(response.status);
+        await release;
+      }
+      return response;
+    };
+  }, deletePath);
+  const deleteStatus = page.locator("html");
+  try {
+    await page.getByRole("button", { name: "Delete service record", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(deleteStatus).toHaveAttribute("data-service-delete-status", "204");
+    await page.getByRole("link", { name: "Locations", exact: true }).first().click();
+    await expect(page).toHaveURL(url => url.pathname === "/locations");
+    await expect(deleteStatus).toHaveAttribute("data-service-delete-status", "204");
+    await page.evaluate(() => window.dispatchEvent(new Event("release-service-deletion")));
+    await expect(page.waitForURL(url => url.pathname === visitPath, { timeout: 1500 })).rejects.toThrow();
+    await expect(page).toHaveURL(url => url.pathname === "/locations");
+  } finally {
+    if (!page.isClosed()) await page.evaluate(() => window.dispatchEvent(new Event("release-service-deletion")));
+  }
 });
 
 test("keeps visit and line prices when editing a record saved at the previous currency precision", async ({

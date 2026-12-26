@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
 )
@@ -36,6 +37,80 @@ func TestOwnershipDatabaseParity(t *testing.T) {
 			checkForeignVisitAndInvoicePrecision(t, f, ctx, item)
 			checkConcurrentExpense(t, f, ctx, item)
 			checkExpenseNullableEdits(t, f, ctx, item)
+		})
+	}
+}
+
+func TestOwnershipInventoryPricePresence(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			soldDay := types.DateFromString("2025-09-01")
+			current, err := g.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+			require.NoError(t, err)
+			transaction := func(sale bool, amount int64, key string) {
+				t.Helper()
+				day := ownershipTestDay
+				if sale {
+					day = soldDay.String()
+				}
+				current, err = g.SaveOwnershipTransaction(ctx, item.ID, repo.OwnershipTransactionInput{
+					Date: day, AmountMinor: &amount, ExpectedUpdatedAt: *current.ItemUpdatedAt, RequestKey: key, ReviewSale: sale,
+				}, sale, usageTestNow)
+				require.NoError(t, err)
+			}
+			inventory := repo.EntityUpdate{ID: item.ID, Name: item.Name, Quantity: 1, PurchasePrice: 30000,
+				PurchaseDate: types.DateFromString(ownershipTestDay), ConfirmGarageResume: true}
+			saveInventory := func() {
+				t.Helper()
+				_, err := f.repos.Entities.UpdateByGroup(ctx, ctx.GID, inventory)
+				require.NoError(t, err)
+				current, err = g.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+				require.NoError(t, err)
+			}
+			transaction(false, 3_000_000, "confirmed-purchase-price")
+			transaction(true, 2_500_000, "confirmed-sale-price")
+			require.Equal(t, "5000.00", current.Lifecycle.Ownership[0].Amount)
+			saveInventory()
+			require.Nil(t, current.Sale)
+			inventory.SoldDate = soldDay
+			saveInventory()
+			require.Nil(t, current.Sale)
+			require.True(t, current.Lifecycle.Partial)
+			require.Empty(t, current.Lifecycle.Ownership)
+			inventory.PurchasePrice = 0
+			saveInventory()
+			require.Nil(t, current.Purchase)
+
+			transaction(false, 0, "confirmed-free-purchase")
+			transaction(true, 0, "confirmed-free-sale")
+			inventory.Name = "Ownership item after rename"
+			saveInventory()
+			require.NotNil(t, current.Purchase)
+			require.Zero(t, current.Purchase.Minor)
+			require.NotNil(t, current.Sale)
+			require.Zero(t, current.Sale.Minor)
+			require.False(t, current.Lifecycle.Partial)
+			inventory.SoldDate = types.Date{}
+			saveInventory()
+			inventory.SoldDate = soldDay
+			saveInventory()
+			require.Nil(t, current.Sale)
+			require.NotNil(t, current.Purchase)
+			require.True(t, current.Lifecycle.Partial)
+			portfolio, err := g.OwnershipCosts(ctx, uuid.Nil, repo.OwnershipFilter{}, usageTestNow)
+			require.NoError(t, err)
+			require.Equal(t, 1, portfolio.Portfolio.Incomplete)
+			require.Empty(t, portfolio.Portfolio.Realized)
+			item.Name = inventory.Name
+			restoredCtx, restoredID := restoreOwnershipFixture(t, f, ctx, item)
+			restored, err := g.OwnershipCosts(restoredCtx, restoredID, repo.OwnershipFilter{}, usageTestNow)
+			require.NoError(t, err)
+			require.Nil(t, restored.Sale)
+			require.Equal(t, current.Purchase, restored.Purchase)
+			require.True(t, restored.Lifecycle.Partial)
 		})
 	}
 }
@@ -363,6 +438,11 @@ func checkOwnershipBuyerAndCSV(t *testing.T, f garageFixture, ctx Context, item 
 	require.Len(t, withParts.Entries, 2)
 	require.Equal(t, "retained_part", withParts.Entries[0].Kind)
 	require.Empty(t, withParts.Entries[0].Title)
+	rangedParts, err := g.GarageBuyerHistory(ctx, item.ID, garage.BuyerHistorySelection{
+		RetainedParts: true, CostPeriod: garage.CostPeriod{From: "2025-05-01"},
+	}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, withParts.Entries[:1], rangedParts.Entries)
 	build, err := g.GarageBuyerHistory(ctx, item.ID, garage.BuyerHistorySelection{Build: true}, usageTestNow)
 	require.NoError(t, err)
 	require.Len(t, build.Entries, 2)

@@ -78,7 +78,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	if err != nil {
 		return result, err
 	}
-	if err := checkGarageMerge(ctx, tx.Client(), gid, source.ID, target.ID); err != nil {
+	if err := checkGarageMerge(ctx, tx.Client(), gid, source.ID, target.ID, opts.SourceDisposition == "delete"); err != nil {
 		return result, err
 	}
 	if opts.MoveChildren || opts.SourceDisposition == "delete" {

@@ -2,6 +2,8 @@
 
 M9 reserves Goose migration `20261231000014` and archive version 12 after M8. The underlying Garage item remains the owner and a vehicle profile is optional for recording defects, inspections, and restoration work. Former and archived items retain read-only history. The timeline sorts by event date and then by a per-issue sequence that survives archive restore. Both read views use the same date and event ID cursor.
 
+Visit corrections update the repair attempt on every linked issue. Deleting a visit leaves its last recorded title and date on the issue timeline. If a correction moves the event anchoring the current page, restart the timeline from its first page.
+
 ## M10 reporting
 
 - Issue-to-visit and restoration-task-to-visit links refer to existing M3 visit IDs. Multiple issues and project tasks can point to a single visit. Group by invoice allocation ID for shared invoices and by visit ID for standalone work. A link, inspection, observation, project, or planned task never creates a Maintenance entry or changes a paid amount.

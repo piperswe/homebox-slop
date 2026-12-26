@@ -3,7 +3,12 @@
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import ItemSelector from "~/components/Item/Selector.vue";
-  import { convertedPriceExponent, decimalAmount, minorUnits } from "~/lib/garage-service";
+  import {
+    FINISHED_SERVICE_HISTORY_CURSOR,
+    convertedPriceExponent,
+    decimalAmount,
+    minorUnits,
+  } from "~/lib/garage-service";
   import { GarageCostCategory, type GarageExpenseView, type OwnershipReport } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -19,7 +24,12 @@
   const owner = session.value;
   const groupId = props.report.groupId;
   const itemId = props.itemId;
-  const current = () => owner === session.value && groupId === tenant.value && !readOnly.value;
+  const current = () =>
+    owner === session.value &&
+    groupId === tenant.value &&
+    groupId === props.report.groupId &&
+    itemId === props.itemId &&
+    !readOnly.value;
   const kind = ref(props.expense?.kind ?? "expense");
   const category = ref(props.expense?.category ?? GarageCostCategory.CostMaintenance);
   const date = ref(String(props.expense?.date ?? props.report.today));
@@ -50,6 +60,9 @@
   const currencyChoices = ref<{ code: string; decimals: number }[]>([]);
   const attachments = ref<{ id: string; title: string }[]>([]);
   const visits = ref<{ id: string; title: string }[]>([]);
+  const nextVisit = ref<string | null>();
+  const visitsLoading = ref(false);
+  const visitsError = ref(false);
   const stockSearch = ref("");
   const results = ref<{ id: string; name: string }[]>([]);
   const termOwnerSearch = ref("");
@@ -69,16 +82,14 @@
   });
 
   onMounted(async () => {
-    const [registry, item, history, ownership] = await Promise.all([
+    const [registry, item, ownership] = await Promise.all([
       api.group.currencies(),
       api.items.getLive(itemId, groupId),
-      api.garage.serviceHistory(groupId, itemId, {}, request.signal),
       api.garage.ownership(groupId, itemId, request.signal),
     ]);
     if (!current() || request.signal.aborted) return;
     if (!registry.error) currencyChoices.value = registry.data;
     if (!item.error) attachments.value = item.data.attachments ?? [];
-    if (!history.error) visits.value = history.data.visits;
     if (!ownership.error && currentTermOwner.value.id === itemId) {
       renewals.value = ownership.data.terms;
       warranties.value = ownership.data.warranties;
@@ -88,6 +99,45 @@
     request.abort();
     termOwnerRequest?.abort();
   });
+
+  async function loadVisits() {
+    if (!current() || request.signal.aborted || visitsLoading.value || nextVisit.value === null) return;
+    const cursor = nextVisit.value;
+    visitsLoading.value = true;
+    visitsError.value = false;
+    try {
+      const result = await garageRequest(
+        api.garage.serviceHistory(
+          groupId,
+          itemId,
+          { ...(cursor ? { cursor } : {}), historicalCursor: FINISHED_SERVICE_HISTORY_CURSOR },
+          request.signal
+        ),
+        request.signal
+      );
+      if (!result || !current()) return;
+      if (result.error || result.data.groupId !== groupId || result.data.itemId !== itemId) {
+        visitsError.value = true;
+        return;
+      }
+      const byId = new Map(visits.value.map(visit => [visit.id, visit]));
+      for (const { id, title } of result.data.visits) byId.set(id, { id, title });
+      visits.value = [...byId.values()];
+      nextVisit.value = result.data.nextVisit !== cursor ? (result.data.nextVisit ?? null) : null;
+    } catch {
+      if (current() && !request.signal.aborted) visitsError.value = true;
+    } finally {
+      visitsLoading.value = false;
+    }
+  }
+
+  watch(
+    kind,
+    value => {
+      if (value === "credit" && nextVisit.value === undefined) void loadVisits();
+    },
+    { immediate: true }
+  );
 
   async function findTermOwners() {
     const query = termOwnerSearch.value;
@@ -340,21 +390,32 @@
             <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
           </select>
         </label>
-        <label v-if="kind === 'credit'" class="grid gap-1 text-sm"
-          >{{ t("ownership.credit_visit") }}
-          <select v-model="creditVisit" class="min-h-10 rounded border bg-background px-2">
-            <option value="">{{ t("ownership.none") }}</option>
-            <option
-              v-if="expense?.creditVisitId && !visits.some(visit => visit.id === expense?.creditVisitId)"
-              :value="expense.creditVisitId"
-            >
-              {{ expense.creditVisitId }}
-            </option>
-            <option v-for="visit in visits" :key="visit.id" :value="visit.id">
-              {{ visit.title }}
-            </option>
-          </select>
-        </label>
+        <div v-if="kind === 'credit'" class="grid justify-items-start gap-1 text-sm" :aria-busy="visitsLoading">
+          <label class="grid w-full gap-1">
+            {{ t("ownership.credit_visit") }}
+            <select v-model="creditVisit" class="min-h-10 rounded border bg-background px-2">
+              <option value="">{{ t("ownership.none") }}</option>
+              <option
+                v-if="expense?.creditVisitId && !visits.some(visit => visit.id === expense?.creditVisitId)"
+                :value="expense.creditVisitId"
+              >
+                {{ t("ownership.current_link") }}
+              </option>
+              <option v-for="visit in visits" :key="visit.id" :value="visit.id">{{ visit.title }}</option>
+            </select>
+          </label>
+          <p v-if="visitsError" role="alert" class="text-destructive">{{ t("service_log.load_error") }}</p>
+          <Button
+            v-if="visitsError || nextVisit"
+            type="button"
+            variant="outline"
+            size="sm"
+            :disabled="visitsLoading"
+            @click="loadVisits"
+          >
+            {{ t(visitsError ? "garage.retry" : "garage.schedules.load_more_work") }}
+          </Button>
+        </div>
         <ItemSelector
           v-else
           v-model:search="stockSearch"
