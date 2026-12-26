@@ -1,0 +1,73 @@
+backend/app/api/handlers/v1/v1_ctrl_vehicles.go
+  s_f3f04e0c3929f7::t_01af5f2c50368a 53,62
+backend/app/api/static/docs/docs.go
+  s_f3f04e0c3929f7::t_7df96cf02eb4c4 4587-4592,17766-17804,17836
+backend/app/api/static/docs/openapi-3.json
+  s_f3f04e0c3929f7::t_c576fd3a0c5d6d 4970-4977,18488-18526,18558
+backend/app/api/static/docs/openapi-3.yaml
+  s_f3f04e0c3929f7::t_9262783e12fdbd 3011-3015,12009-12034,12058
+backend/app/api/static/docs/swagger.json
+  s_f3f04e0c3929f7::t_7cfee419d94643 4584-4589,17763-17801,17833
+backend/app/api/static/docs/swagger.yaml
+  s_f3f04e0c3929f7::t_9e7f84726d6ab4 6495-6520,6542,10033-10036
+backend/app/api/vehicles_test.go
+  s_f3f04e0c3929f7::t_33c2393c287328 63-72
+backend/internal/core/services/service_vehicles.go
+  s_f3f04e0c3929f7::t_5c2fb4dddfbfc8 41
+backend/internal/core/services/service_vehicles_test.go
+  s_f3f04e0c3929f7::t_63be36a23fa7cf 15,167-259
+backend/internal/data/repo/repo_entities.go
+  s_f3f04e0c3929f7::t_70c1a8dc9aa81f 285-303,1220
+backend/internal/data/repo/repo_vehicles.go
+  s_f3f04e0c3929f7::t_f3289b38d7b8fb 45-49,51-55,59-64,197-202,206,208-213
+docs/public/api/openapi-3.0.json
+  s_f3f04e0c3929f7::t_cfec4098b02148 4970-4977,18488-18526,18558
+docs/public/api/openapi-3.0.yaml
+  s_f3f04e0c3929f7::t_21c53271c1fca7 3011-3015,12009-12034,12058
+docs/public/api/swagger-2.0.json
+  s_f3f04e0c3929f7::t_16e243c8f530f0 4584-4589,17763-17801,17833
+docs/public/api/swagger-2.0.yaml
+  s_f3f04e0c3929f7::t_e29caa730e95dd 6495-6520,6542,10033-10036
+frontend/components/Item/Card.vue
+  s_f3f04e0c3929f7::t_0e53a91c33d154 11,31,110,118,123,125-127,135-137,161
+frontend/components/Item/View/Selectable.vue
+  s_f3f04e0c3929f7::t_6494ee10b27aaa 12,25-26,39-40,44-49,67-68,73,79,88-93,100,128-129
+frontend/components/Item/View/browse.ts
+  s_f3f04e0c3929f7::t_de98faa411ed59 1-8
+frontend/components/Item/View/table/card-view.vue
+  s_f3f04e0c3929f7::t_746c91f1179477 3,18,29,76-79
+frontend/components/Item/View/table/columns.ts
+  s_f3f04e0c3929f7::t_eb2e3e42e78945 22,27,95-104
+frontend/components/Item/View/table/data-table-controls.vue
+  s_f3f04e0c3929f7::t_9e7f17129e69e4 25,56,65
+frontend/components/Item/View/table/data-table.vue
+  s_f3f04e0c3929f7::t_c82e7745c35141 31,44,103,296,308,319,327,329,340,350,356,367
+frontend/components/Item/View/table/table-view.vue
+  s_f3f04e0c3929f7::t_820934f12579f1 12,73-74
+frontend/lib/garage.ts
+  s_f3f04e0c3929f7::t_f7568353b77977 14-19
+frontend/locales/en.json
+  s_f3f04e0c3929f7::t_3075adc38dabba 1716
+frontend/pages/garage/[id].vue
+  s_f3f04e0c3929f7::t_79a89b99f4f703 15,124
+frontend/pages/garage/index.vue
+  s_f3f04e0c3929f7::t_87e43377126211 3-4,14,37-56,71,84-88,153,246,264-270
+frontend/test/e2e/garage.browser.spec.ts
+  s_f3f04e0c3929f7::t_c01fdbb19e9570 3,7-36,116,134-149,200,239-314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4fec39e2beea8e74a3f7395f7f60a07b8a96e23e",
+  "prompts": {},
+  "sessions": {
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
