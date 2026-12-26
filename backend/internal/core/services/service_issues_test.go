@@ -26,6 +26,7 @@ import (
 )
 
 const issueDay = "2026-12-25"
+const issueFirstRepairDay = "2026-12-23"
 const issueSecret = "Private technician note"
 
 func TestGarageIssuesLifecycleAndArchive(t *testing.T) {
@@ -111,7 +112,7 @@ func verifyRepeatedRepair(t *testing.T, f garageFixture, sc Context, item, issue
 		name, day string
 		amount    int64
 	}{
-		{"Balanced wheels", "2026-12-23", 10000}, {"Replaced worn bearing", issueDay, 19500},
+		{"Balanced wheels", issueFirstRepairDay, 10000}, {"Replaced worn bearing", issueDay, 19500},
 	} {
 		in := repo.IssueObservationInput{IssueRequest: repo.IssueRequest{RequestKey: "observed-" + repair.day}, Date: repair.day,
 			Source: "Technician", Symptoms: "Vibration recurred", PrivateNotes: issueSecret, Codes: []string{"X-001"}}
@@ -176,8 +177,8 @@ func verifyPagedIssueTimeline(t *testing.T, g *GarageService, sc Context, item, 
 		{Date: issueDay, Kind: "visit"},
 		{Date: issueDay, Kind: "observation"},
 		{Date: issueDay, Kind: "state", State: garage.IssueOpen},
-		{Date: "2026-12-23", Kind: "visit"},
-		{Date: "2026-12-23", Kind: "observation"},
+		{Date: issueFirstRepairDay, Kind: "visit"},
+		{Date: issueFirstRepairDay, Kind: "observation"},
 	}
 	var cursor *repo.IssueTimelineCursor
 	for i, expected := range want {

@@ -3864,6 +3864,8 @@ paths:
     get:
       security:
         - Bearer: []
+      description: An item over the schedule budget returns projectionLimited with
+        bounded plan, event, and condition report metadata for recovery.
       tags:
         - Garage
       summary: Get an item's plans, events, component status and upcoming service
@@ -5492,7 +5494,8 @@ paths:
           in: query
           schema:
             type: string
-        - description: Page size, 1 to 100
+        - description: Requested page size, 1 to 100. The server scans up to 5 items per
+            page. Follow nextCursor to continue.
           name: limit
           in: query
           schema:
@@ -13109,6 +13112,8 @@ components:
           type: string
         itemName:
           type: string
+        projectionLimited:
+          type: boolean
     repo.InstallationView:
       type: object
       properties:
@@ -15605,6 +15610,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.SchedulePlanView"
+        projectionLimited:
+          type: boolean
         statuses:
           type: array
           items:
@@ -15633,6 +15640,8 @@ components:
           type: string
         name:
           type: string
+        projectionLimited:
+          type: boolean
         upcoming:
           type: array
           items:
@@ -16322,6 +16331,8 @@ components:
           nullable: true
         purchasePrice:
           type: number
+        scheduleProjectionLimited:
+          type: boolean
         timeZone:
           type: string
     repo.VehicleIdentifiers:

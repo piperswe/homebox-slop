@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
@@ -22,8 +23,25 @@ func loadScheduleMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, item
 	if len(meterIDs) == 0 {
 		return meters, nil
 	}
-	rows, err := db.UsageMeter.Query().Where(usagemeter.IDIn(slices.Collect(maps.Keys(meterIDs))...), usagemeter.EntityIDIn(itemIDs...),
-		usagemeter.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).WithSegments().WithReadings().All(ctx)
+	query := db.UsageMeter.Query().Where(usagemeter.IDIn(slices.Collect(maps.Keys(meterIDs))...), usagemeter.EntityIDIn(itemIDs...),
+		usagemeter.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
+	const maxMeterEvidence = 20000
+	readings, err := query.Clone().QueryReadings().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	remaining := maxMeterEvidence - readings
+	if remaining < 0 {
+		return nil, ErrScheduleProjectionLimit
+	}
+	segments, err := query.Clone().QuerySegments().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if segments > remaining {
+		return nil, ErrScheduleProjectionLimit
+	}
+	rows, err := query.WithSegments().WithReadings().All(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -59,11 +77,39 @@ func loadScheduleMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, item
 	return meters, nil
 }
 
-func scheduleServiceLines(db *ent.Client, gid uuid.UUID, itemIDs ...uuid.UUID) *ent.ServiceLineQuery {
+func scheduleServiceLineScope(db *ent.Client, gid uuid.UUID, itemIDs ...uuid.UUID) *ent.ServiceLineQuery {
 	return db.ServiceLine.Query().Where(serviceline.Or(
 		serviceline.HasVisitWith(servicevisit.GroupID(gid), servicevisit.EntityIDIn(itemIDs...)),
 		serviceline.HasHistoricalEventWith(historicalevent.GroupID(gid), historicalevent.EntityIDIn(itemIDs...), historicalevent.ReconciledVisitIDIsNil()),
-	)).WithVisit(func(query *ent.ServiceVisitQuery) { query.WithEntry().WithReading() }).WithHistoricalEvent()
+	))
+}
+
+func scheduleServiceLines(db *ent.Client, gid uuid.UUID, itemIDs ...uuid.UUID) *ent.ServiceLineQuery {
+	return scheduleServiceLineScope(db, gid, itemIDs...).WithVisit(func(query *ent.ServiceVisitQuery) { query.WithEntry().WithReading() }).WithHistoricalEvent()
+}
+
+func scheduleTargetLinePredicates(targets map[garage.ServiceTarget]bool) []predicate.ServiceLine {
+	matches := make([]predicate.ServiceLine, 0, len(targets))
+	for target := range targets {
+		role := serviceline.RoleIDIsNil()
+		if target.RoleID != uuid.Nil {
+			role = serviceline.RoleID(target.RoleID)
+		}
+		matches = append(matches, serviceline.And(role, serviceline.OperationKey(target.Operation), serviceline.Effect(target.Effect)))
+	}
+	return matches
+}
+
+func boundedScheduleServiceLines(ctx context.Context, query *ent.ServiceLineQuery) ([]*ent.ServiceLine, error) {
+	const maxScheduleLines = 4096
+	lines, err := query.Limit(maxScheduleLines + 1).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(lines) > maxScheduleLines {
+		return nil, ErrScheduleProjectionLimit
+	}
+	return lines, nil
 }
 
 func scheduleServiceEvidence(line *ent.ServiceLine) (uuid.UUID, garage.ServiceCompletion) {

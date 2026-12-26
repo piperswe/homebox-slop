@@ -1959,7 +1959,7 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 		}
 	}
 
-	if _, err := deleteEntities(ctx, tx, gid, entity.ID(id)); err != nil {
+	if _, err := deleteEntities(ctx, tx, gid, false, entity.ID(id)); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
@@ -1969,13 +1969,19 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 	return nil
 }
 
-func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filters ...predicate.Entity) (int, error) {
+func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, cleanCollectionParts bool, filters ...predicate.Entity) (int, error) {
 	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
 	if err := removeItemIssues(ctx, tx, filters); err != nil {
 		return 0, err
 	}
 	if err := removeGarageOwnership(ctx, tx, filters); err != nil {
 		return 0, err
+	}
+	if cleanCollectionParts {
+		// Adopted warranty terms restrict deletion of their source wheel.
+		if err := removeCollectionParts(ctx, tx, gid); err != nil {
+			return 0, err
+		}
 	}
 	if err := removeItemSchedules(ctx, tx, filters); err != nil {
 		return 0, err
@@ -2018,10 +2024,7 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 	if !wipeContainers {
 		filters = append(filters, entity.HasEntityTypeWith(entitytype.IsLocation(false)))
 	}
-	if err := removeCollectionParts(ctx, tx, gid); err != nil {
-		return 0, err
-	}
-	n, err := deleteEntities(ctx, tx, gid, filters...)
+	n, err := deleteEntities(ctx, tx, gid, true, filters...)
 	if err != nil {
 		return 0, err
 	}

@@ -13,6 +13,9 @@
       <NuxtLink :to="baseRoute(`/item/${item.itemId}/maintenance`)" class="font-medium underline">{{
         item.itemName
       }}</NuxtLink>
+      <p v-if="item.projectionLimited">
+        {{ t("garage_parts.deadline_impact_unavailable") }}
+      </p>
       <ul class="list-inside list-disc">
         <li v-for="deadline in item.deadlines" :key="JSON.stringify(deadline.occurrence)">
           {{ deadline.ruleName }} ·
@@ -23,7 +26,9 @@
         </li>
         <li v-for="booking in item.appointments" :key="booking.targetId">
           {{ booking.name }} · {{ booking.targetName }} · {{ booking.date }}
-          <span v-if="booking.wasAvailable && !booking.available">· {{ t("garage_parts.booking_review") }}</span>
+          <span v-if="!item.projectionLimited && booking.wasAvailable && !booking.available"
+            >· {{ t("garage_parts.booking_review") }}</span
+          >
         </li>
       </ul>
     </li>
