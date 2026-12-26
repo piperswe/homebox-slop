@@ -3,6 +3,7 @@ package repo
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 
 	entsql "entgo.io/ent/dialect/sql"
@@ -325,12 +326,16 @@ func issueTimelineSequence(ctx context.Context, db *ent.Client, issueID uuid.UUI
 		}
 		return o.TimelineSequence, nil
 	}
-	v, err := db.GarageIssueVisit.Query().Where(filter).Select(garageissuevisit.FieldTimelineSequence).Only(ctx)
+	v, err := db.GarageIssueVisit.Query().Where(garageissuevisit.IssueID(issueID), garageissuevisit.ID(before.ID)).
+		Select(garageissuevisit.FieldDate, garageissuevisit.FieldTimelineSequence).Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return 0, garage.ErrIssueInput
 		}
 		return 0, err
+	}
+	if v.Date != before.Date {
+		return 0, fmt.Errorf("%w: the repair attempt date changed. Refresh the issue timeline", ErrServiceRevision)
 	}
 	return v.TimelineSequence, nil
 }

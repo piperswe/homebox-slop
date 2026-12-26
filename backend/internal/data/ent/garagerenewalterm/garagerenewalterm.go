@@ -43,6 +43,8 @@ const (
 	EdgeEntity = "entity"
 	// EdgePrevious holds the string denoting the previous edge name in mutations.
 	EdgePrevious = "previous"
+	// EdgeNext holds the string denoting the next edge name in mutations.
+	EdgeNext = "next"
 	// Table holds the table name of the garagerenewalterm in the database.
 	Table = "garage_renewal_terms"
 	// EntityTable is the table that holds the entity relation/edge.
@@ -56,6 +58,10 @@ const (
 	PreviousTable = "garage_renewal_terms"
 	// PreviousColumn is the table column denoting the previous relation/edge.
 	PreviousColumn = "previous_id"
+	// NextTable is the table that holds the next relation/edge.
+	NextTable = "garage_renewal_terms"
+	// NextColumn is the table column denoting the next relation/edge.
+	NextColumn = "previous_id"
 )
 
 // Columns holds all SQL columns for garagerenewalterm fields.
@@ -201,6 +207,13 @@ func ByPreviousField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newPreviousStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByNextField orders the results by next field.
+func ByNextField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newNextStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newEntityStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -212,6 +225,13 @@ func newPreviousStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(Table, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, PreviousTable, PreviousColumn),
+		sqlgraph.Edge(sqlgraph.O2O, true, PreviousTable, PreviousColumn),
+	)
+}
+func newNextStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, NextTable, NextColumn),
 	)
 }

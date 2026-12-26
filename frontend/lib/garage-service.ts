@@ -10,6 +10,8 @@ import type {
   ServiceStockUse,
 } from "~/lib/api/types/data-contracts";
 
+export const FINISHED_SERVICE_HISTORY_CURSOR = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+
 export function minorUnits(value: string, exponent: number): number | null {
   if (value === "") return null;
   if (!Number.isInteger(exponent) || exponent < 0 || exponent > GARAGE_MAX_CURRENCY_EXPONENT) {

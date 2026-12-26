@@ -22,7 +22,7 @@ func TestEnergyHistoryBoundsDatabaseParity(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			sc, item := usageFixture(t, f)
 			enableEnergyVehicle(t, f, sc, item.ID)
-			seedOlderEnergyHistory(t, f, sc, item.ID)
+			seedLongEnergyHistory(t, f, sc, item.ID, garage.Fuel)
 			energy := f.svc.Garage
 			light, err := energy.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{MeterSettings: repo.MeterSettings{
 				Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi",
@@ -45,7 +45,8 @@ func TestEnergyHistoryBoundsDatabaseParity(t *testing.T) {
 			page, err := energy.EnergyHistory(sc, item.ID, garage.EnergyPeriod{}, uuid.Nil, 1, false)
 			require.NoError(t, err)
 			require.True(t, page.TrendLimited)
-			require.Empty(t, page.Trends)
+			require.Len(t, page.Trends, 1)
+			require.Equal(t, garage.Charging, page.Trends[0].Stream)
 			require.Len(t, page.Events, 1)
 			require.Equal(t, right.ID, page.Events[0].ID)
 			require.Equal(t, right.ID, *page.NextCursor)
@@ -80,6 +81,7 @@ func TestEnergyHistoryBoundsDatabaseParity(t *testing.T) {
 
 			checkEnergyChargePeriod(t, f, sc, item.ID)
 			checkEnergyMeterAndSourceLimits(t, f, sc, item.ID, right)
+			checkLongPartialChargeHistory(t, f, sc)
 		})
 	}
 }
@@ -130,26 +132,81 @@ func checkEnergyChargePeriod(t *testing.T, f garageFixture, sc Context, itemID u
 	require.Nil(t, tail.NextCursor)
 }
 
-func seedOlderEnergyHistory(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID) {
+func checkLongPartialChargeHistory(t *testing.T, f garageFixture, sc Context) {
+	t.Helper()
+	kind, err := f.repos.EntityTypes.GetDefault(sc, sc.GID, false)
+	require.NoError(t, err)
+	item, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Daily charge vehicle", Quantity: 1, EntityTypeID: kind.ID})
+	require.NoError(t, err)
+	enableEnergyVehicle(t, f, sc, item.ID)
+	seedLongEnergyHistory(t, f, sc, item.ID, garage.Charging)
+
+	energy := f.svc.Garage
+	fuel := testEnergyUpdate(3, "4", false, "mixed-stream-fuel")
+	fuel.Price = &repo.EnergyPriceInput{Amount: new("3.50")}
+	_, err = energy.SaveEnergy(sc, item.ID, uuid.Nil, fuel, usageTestNow)
+	require.NoError(t, err)
+	all, err := energy.EnergyHistory(sc, item.ID, garage.EnergyPeriod{}, uuid.Nil, 1, false)
+	require.NoError(t, err)
+	require.True(t, all.TrendLimited)
+	require.Len(t, all.Trends, 1)
+	require.Equal(t, "3.5", all.Trends[0].Costs[0].Total)
+
+	period := garage.EnergyPeriod{From: "2023-08-01", Through: "2023-08-07", Stream: garage.Charging}
+	week, err := energy.EnergyHistory(sc, item.ID, period, uuid.Nil, 10, false)
+	require.NoError(t, err)
+	require.False(t, week.TrendLimited)
+	require.Len(t, week.Events, 7)
+	require.Len(t, week.Trends, 1)
+	require.Equal(t, []garage.EnergyCost{{Currency: "USD", Total: "7"}}, week.Trends[0].Costs)
+	require.Len(t, week.Trends[0].Intervals, 8)
+	require.Equal(t, "period_boundary", week.Trends[0].Intervals[0].Gap)
+	require.Equal(t, "missing_reading", week.Trends[0].Intervals[1].Gap)
+	require.Equal(t, "period_boundary", week.Trends[0].Intervals[7].Gap)
+
+	period.From, period.Through = "2021-02-01", "2021-02-02"
+	earlier, err := energy.EnergyHistory(sc, item.ID, period, uuid.Nil, 10, false)
+	require.NoError(t, err)
+	require.False(t, earlier.TrendLimited)
+	require.Len(t, earlier.Events, 2)
+	require.Equal(t, "2", earlier.Trends[0].Costs[0].Total)
+}
+
+func seedLongEnergyHistory(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID, stream garage.EnergyStream) {
 	t.Helper()
 	const count = 1001
-	day := time.Date(2023, 1, 1, 6, 0, 0, 0, time.UTC)
+	day, step := time.Date(2023, 1, 1, 6, 0, 0, 0, time.UTC), time.Minute
+	category, energyType, unit, basis := garage.CostFuel, "gasoline", "gal_us", garage.Dispensed
+	if stream == garage.Charging {
+		day, step = time.Date(2021, 1, 1, 18, 0, 0, 0, time.UTC), 24*time.Hour
+		category, energyType, unit, basis = garage.CostCharging, "electricity", "kWh", garage.Wall
+	}
+	zone, err := time.LoadLocation("America/Chicago")
+	require.NoError(t, err)
 	for offset := 0; offset < count; offset += 100 {
 		var expenses []*ent.GarageExpenseCreate
-		for range min(100, count-offset) {
+		for i := range min(100, count-offset) {
+			at := day.Add(time.Duration(offset+i) * step)
 			expenses = append(expenses, f.client.GarageExpense.Create().SetGroupID(sc.GID).SetEntityID(itemID).
-				SetDate("2023-01-01").SetCategory(string(garage.CostFuel)).SetKind(garage.ExpenseCharge).
-				SetTitle("Imported fuel expense").SetCurrency("usd"))
+				SetDate(at.In(zone).Format(time.DateOnly)).SetCategory(string(category)).SetKind(garage.ExpenseCharge).
+				SetTitle("Imported energy expense").SetCurrency("usd").SetCollectionCurrency("usd").
+				SetCurrencyExponent(2).SetAmountMinor(100))
 		}
 		saved, err := f.client.GarageExpense.CreateBulk(expenses...).Save(sc)
 		require.NoError(t, err)
 		var events []*ent.GarageEnergyEventCreate
 		for i, expense := range saved {
-			at := day.Add(time.Duration(offset+i) * time.Minute)
-			events = append(events, f.client.GarageEnergyEvent.Create().SetEntityID(itemID).SetExpenseID(expense.ID).
-				SetStream(garageenergyevent.StreamFuel).SetOccurredAt(at).SetLocalDate(expense.Date).
-				SetLocalTime(at.Add(-6*time.Hour).Format("15:04")).SetEnergyType("gasoline").
-				SetQuantity("4").SetUnit("gal_us").SetBasis(string(garage.Dispensed)).SetFull(offset+i == count-1))
+			at := day.Add(time.Duration(offset+i) * step)
+			event := f.client.GarageEnergyEvent.Create().SetEntityID(itemID).SetExpenseID(expense.ID).
+				SetStream(garageenergyevent.Stream(stream)).SetOccurredAt(at).SetLocalDate(expense.Date).
+				SetLocalTime(at.In(zone).Format("15:04")).SetEnergyType(energyType).
+				SetQuantity("4").SetUnit(unit).SetBasis(string(basis))
+			if stream == garage.Charging {
+				event.SetEndCharge(80)
+			} else {
+				event.SetFull(offset+i == count-1)
+			}
+			events = append(events, event)
 		}
 		require.NoError(t, f.client.GarageEnergyEvent.CreateBulk(events...).Exec(sc))
 	}
@@ -200,7 +257,9 @@ func checkEnergyMeterAndSourceLimits(t *testing.T, f garageFixture, sc Context, 
 	bounded, err = energy.EnergyHistory(sc, itemID, period, uuid.Nil, 1, false)
 	require.NoError(t, err)
 	require.True(t, bounded.TrendLimited)
-	require.Empty(t, bounded.Trends)
+	require.Len(t, bounded.Trends, 1)
+	require.Empty(t, bounded.Trends[0].Intervals)
+	require.Equal(t, 3, bounded.Trends[0].MissingPriceCount)
 	require.Len(t, bounded.Events, 1)
 	require.Equal(t, end.ID, *bounded.Events[0].ReadingID)
 

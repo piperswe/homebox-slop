@@ -164,7 +164,7 @@ func RedactBuyerHistory(in BuyerHistoryInput, fields BuyerHistorySelection) (Buy
 	}
 	out.Redacted = append(out.Redacted, "unselected_attachments")
 	for _, entry := range in.Entries {
-		if !fields.Includes(entry.Date, entry.DateTo) || (entry.Kind == "build" && !fields.Build) ||
+		if (entry.Kind != "retained_part" && !fields.Includes(entry.Date, entry.DateTo)) || (entry.Kind == "build" && !fields.Build) ||
 			(entry.Kind == "retained_part" && !fields.RetainedParts) || (entry.Kind == "provenance" && !fields.Provenance) {
 			continue
 		}

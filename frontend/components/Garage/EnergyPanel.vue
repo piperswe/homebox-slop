@@ -36,21 +36,17 @@
     editStream.value = undefined;
   }
 
-  async function load(cursor?: string, preserveEditor = false) {
+  async function load(cursor?: string, requestedPeriod = appliedPeriod) {
     request?.abort();
     error.value = "";
     loading.value = false;
-    if (!cursor && !preserveEditor) {
-      page.value = undefined;
-      close();
-    }
     if (!tenant.value || !session.value || readOnly.value) return;
     const ctl = new AbortController();
     const gid = tenant.value;
     const id = props.itemId;
     request = ctl;
     loading.value = true;
-    const filters: Record<string, QueryValue> = { ...appliedPeriod };
+    const filters: Record<string, QueryValue> = { ...requestedPeriod };
     if (showStations.value) filters.includeStations = true;
     if (cursor) filters.cursor = cursor;
     const current = () => !ctl.signal.aborted && gid === tenant.value && id === props.itemId;
@@ -62,7 +58,12 @@
         return;
       }
       if (cursor && page.value) result.data.events = [...page.value.events, ...result.data.events];
+      if (showStations.value && editing.value) {
+        const station = result.data.events.find(record => record.id === editing.value?.id)?.station;
+        if (station) editing.value = { ...editing.value, station };
+      }
       page.value = result.data;
+      appliedPeriod = requestedPeriod;
     } catch {
       if (current()) error.value = t("garage.energy.load_error");
     } finally {
@@ -71,19 +72,19 @@
   }
 
   function applyPeriod() {
-    appliedPeriod = { from: from.value, through: through.value, stream: stream.value };
-    return load();
+    return load(undefined, { from: from.value, through: through.value, stream: stream.value });
   }
 
   function refresh() {
-    if (!editStream.value) return load();
-    sourcesVersion.value++;
-    return load(undefined, true);
+    if (editStream.value) sourcesVersion.value++;
+    return load();
   }
 
   watch(
     [tenant, session, readOnly, () => props.itemId],
     () => {
+      page.value = undefined;
+      close();
       from.value = "";
       through.value = "";
       stream.value = "";
@@ -131,6 +132,7 @@
   }
 
   async function saved() {
+    close();
     emit("changed");
     await load();
   }
@@ -298,7 +300,7 @@
                     : formatEnergyAmount(record.expense.amount, record.expense.currency, locale)
                 }}
               </p>
-              <p v-if="record.station" class="break-words">{{ record.station }}</p>
+              <p v-if="showStations && record.station" class="break-words">{{ record.station }}</p>
             </div>
             <div v-if="page.canWrite" class="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" @click="edit(record)">{{ $t("garage.energy.edit") }}</Button>

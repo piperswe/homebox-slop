@@ -16,6 +16,7 @@ const DEFAULT_INTERVAL = 100;
 
 export interface ScanSessionOptions {
   intervalMs?: number;
+  observeEmptyFrames?: boolean;
   media?: Pick<MediaDevices, "getUserMedia">;
 }
 
@@ -69,7 +70,7 @@ export function createScanSession(
           if (video.readyState >= 2) {
             const barcodes = await activeDecoder.decode(video);
             if (session !== mine) return;
-            if (barcodes.length > 0) onDetect(barcodes);
+            if (barcodes.length > 0 || options.observeEmptyFrames) onDetect(barcodes);
           }
         } catch (error) {
           if (session !== mine) return;

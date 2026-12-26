@@ -10,6 +10,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -172,11 +173,23 @@ func planningCostAmount(minor *int64, currency string, decimals func(string) (in
 	return costAmount(minor, currency, exponent)
 }
 
-func buyerRestorationEntries(ctx context.Context, db *ent.Client, itemID uuid.UUID, today string) ([]garage.BuyerHistoryEntry, error) {
-	tasks, err := db.GarageRestorationTask.Query().Where(garagerestorationtask.HasProjectWith(garagerestorationproject.EntityID(itemID)),
-		garagerestorationtask.Status(restorationComplete)).
+func buyerRestorationEntries(ctx context.Context, db *ent.Client, itemID uuid.UUID, period garage.CostPeriod, today string) ([]garage.BuyerHistoryEntry, error) {
+	entries := []predicate.MaintenanceEntry{completedMaintenance(types.DateFromString(today).Time())}
+	if period.From != "" {
+		entries = append(entries, maintenanceentry.DateGTE(types.DateFromString(period.From).Time()))
+	}
+	if period.To != "" {
+		entries = append(entries, maintenanceentry.DateLTE(types.DateFromString(period.To).Time()))
+	}
+	visits := []predicate.ServiceVisit{servicevisit.EntityID(itemID), servicevisit.HasEntryWith(entries...)}
+	query := db.GarageRestorationTask.Query().Where(garagerestorationtask.HasProjectWith(garagerestorationproject.EntityID(itemID)),
+		garagerestorationtask.Status(restorationComplete))
+	if period.From != "" || period.To != "" {
+		query.Where(garagerestorationtask.HasVisitWith(visits...))
+	}
+	tasks, err := query.
 		WithVisit(func(q *ent.ServiceVisitQuery) {
-			q.Where(servicevisit.EntityID(itemID), servicevisit.HasEntryWith(completedMaintenance(types.DateFromString(today).Time()))).WithEntry()
+			q.Where(visits...).WithEntry()
 		}).
 		Order(ent.Asc(garagerestorationtask.FieldPosition, garagerestorationtask.FieldID)).Limit(buyerHistoryMaxRows + 1).All(ctx)
 	if err != nil {

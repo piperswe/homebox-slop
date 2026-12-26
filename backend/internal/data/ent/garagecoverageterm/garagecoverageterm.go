@@ -73,6 +73,8 @@ const (
 	EdgeEntity = "entity"
 	// EdgePrevious holds the string denoting the previous edge name in mutations.
 	EdgePrevious = "previous"
+	// EdgeNext holds the string denoting the next edge name in mutations.
+	EdgeNext = "next"
 	// EdgeMeter holds the string denoting the meter edge name in mutations.
 	EdgeMeter = "meter"
 	// EdgeBaselineReading holds the string denoting the baseline_reading edge name in mutations.
@@ -92,6 +94,10 @@ const (
 	PreviousTable = "garage_coverage_terms"
 	// PreviousColumn is the table column denoting the previous relation/edge.
 	PreviousColumn = "previous_id"
+	// NextTable is the table that holds the next relation/edge.
+	NextTable = "garage_coverage_terms"
+	// NextColumn is the table column denoting the next relation/edge.
+	NextColumn = "previous_id"
 	// MeterTable is the table that holds the meter relation/edge.
 	MeterTable = "garage_coverage_terms"
 	// MeterInverseTable is the table name for the UsageMeter entity.
@@ -393,6 +399,13 @@ func ByPreviousField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByNextField orders the results by next field.
+func ByNextField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newNextStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByMeterField orders the results by meter field.
 func ByMeterField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -424,7 +437,14 @@ func newPreviousStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(Table, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, PreviousTable, PreviousColumn),
+		sqlgraph.Edge(sqlgraph.O2O, true, PreviousTable, PreviousColumn),
+	)
+}
+func newNextStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, NextTable, NextColumn),
 	)
 }
 func newMeterStep() *sqlgraph.Step {

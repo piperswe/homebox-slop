@@ -86,7 +86,11 @@
       list.value = cursor && list.value ? { ...page, meters: [...list.value.meters, ...page.meters] } : page;
       if (!cursor) {
         meter.value = select ?? page.meters.find(entry => entry.primary)?.id ?? page.meters[0]?.id ?? "";
-        await loadHistory();
+        const status = await loadHistory();
+        if (status === 404 && select && select === meter.value && compatible(group, item, user, request)) {
+          meter.value = page.meters.find(entry => entry.primary)?.id ?? page.meters[0]?.id ?? "";
+          await loadHistory();
+        }
       }
     } catch {
       if (compatible(group, item, user, request)) listError.value = true;
@@ -117,7 +121,7 @@
         result.data.meter.id !== id
       ) {
         historyError.value = true;
-        return;
+        return result.status;
       }
       const page = result.data;
       history.value =
@@ -194,6 +198,11 @@
   }
 
   watch([tenant, session, readOnly, () => props.itemId], refresh, { immediate: true, flush: "sync" });
+  onPageRefresh(async () => {
+    if (editMeter.value || recordReading.value) return;
+    await loadList(undefined, meter.value || undefined);
+    if (listError.value || historyError.value) throw new Error(t("garage.usage.load_failed"));
+  });
   onScopeDispose(() => {
     listRequest?.abort();
     historyRequest?.abort();

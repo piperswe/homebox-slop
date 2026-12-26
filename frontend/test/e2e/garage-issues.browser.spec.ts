@@ -116,6 +116,66 @@ test("confirms a failed measured check and retains the linked visit on reopening
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test("refreshes an issue timeline after a linked repair date changes", async ({ page, request }) => {
+  test.setTimeout(60_000);
+  const { session, root, headers, item, visit } = await issueVehicle(request);
+  const issue = await recordGarage(request, headers, root + "/issues", {
+    requestKey: "timeline-cursor-issue",
+    title: "Track repair chronology",
+    severity: "low",
+  });
+  const issuePath = root + `/issues/${issue.id}`;
+  await recordGarage(request, headers, issuePath + "/observations", {
+    requestKey: "timeline-cursor-observation",
+    date: "2026-03-14",
+    source: "Road test",
+    symptoms: "Vibration on road test",
+  });
+  await recordGarage(request, headers, issuePath + "/visits", {
+    requestKey: "timeline-cursor-repair",
+    visitId: visit.id,
+  });
+  // The opening event and the 28 newer observations put the visit at the page boundary.
+  for (let index = 0; index < 28; index++) {
+    await recordGarage(request, headers, issuePath + "/observations", {
+      requestKey: `timeline-newer-observation-${index}`,
+      date: "2026-03-16",
+      source: "Road test",
+      symptoms: "Later inspection",
+    });
+  }
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  const panel = page.getByRole("region", { name: "Issues and restoration" });
+  await panel.getByRole("button", { name: "Track repair chronology" }).click();
+  await expect(panel.getByText("Balance wheels", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Vibration on road test", { exact: true })).toHaveCount(0);
+
+  const corrected = await request.put(root + `/visits/${visit.id}`, {
+    headers,
+    data: {
+      ...visit,
+      requestKey: "timeline-cursor-correction",
+      expectedRevision: visit.revision,
+      title: "Corrected wheel balance",
+      date: "2026-03-13",
+      lines: visit.lines.map((line: { id: string; operationKey: string; operationRevision: number }) => ({
+        lineId: line.id,
+        operationKey: line.operationKey,
+        operationRevision: line.operationRevision,
+      })),
+    },
+  });
+  expect(corrected.ok(), await corrected.text()).toBeTruthy();
+  await panel.getByRole("button", { name: "Load more", exact: true }).click();
+  await expect(panel.getByRole("alert")).toContainText("repair attempt date changed");
+  await panel.getByRole("button", { name: "Refresh timeline" }).click();
+  await expect(panel.getByText("Vibration on road test", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Balance wheels", { exact: true })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Load more", exact: true }).click();
+  await expect(panel.getByText("Corrected wheel balance", { exact: true })).toBeVisible();
+});
+
 test("keeps partial restoration work and its storage label without adding a repair charge", async ({
   page,
   request,

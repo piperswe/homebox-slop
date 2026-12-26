@@ -63,6 +63,14 @@ func validateRestorationReferenceType(ctx context.Context, db *ent.Client, gid u
 	return err
 }
 
+func hasRestorationTaskReference(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (bool, error) {
+	scope := entity.HasGroupWith(group.ID(gid))
+	return db.GarageRestorationTask.Query().Where(garagerestorationtask.Or(
+		garagerestorationtask.HasPartWith(entity.ID(id), scope),
+		garagerestorationtask.HasLocationWith(entity.ID(id), scope),
+	)).Exist(ctx)
+}
+
 func removeItemIssues(ctx context.Context, tx *ent.Tx, filters []predicate.Entity) error {
 	if _, err := tx.GarageRestorationProject.Delete().Where(garagerestorationproject.HasEntityWith(filters...)).Exec(ctx); err != nil {
 		return err

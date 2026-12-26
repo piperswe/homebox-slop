@@ -44,6 +44,7 @@
   const amount = ref("");
   const currency = ref(props.page.currency.toUpperCase());
   const station = ref(props.current?.station ?? "");
+  const stationEdited = ref(false);
   const busy = ref(false);
   const fetching = ref(false);
   const sourceError = ref(false);
@@ -105,6 +106,12 @@
     immediate: true,
     flush: "sync",
   });
+  watch(
+    () => props.current?.station,
+    value => {
+      if (!stationEdited.value) station.value = value ?? "";
+    }
+  );
   onScopeDispose(() => {
     optionsRequest?.abort();
     saveRequest?.abort();
@@ -134,8 +141,7 @@
           price: { amount: amount.value.trim(), currency: currency.value.trim() },
         }),
       ...(!fuel.value && endCharge.value && { endCharge: Number(endCharge.value) }),
-      ...((props.showStations || !props.current) &&
-        (station.value || props.current?.station) && { station: station.value }),
+      ...(stationEdited.value && { station: station.value }),
     };
     const digest = JSON.stringify(update);
     if (pending?.digest !== digest) pending = { digest, key: crypto.randomUUID() };
@@ -247,7 +253,13 @@
       </label>
       <label v-if="showStations || !current" class="grid gap-1 text-sm">
         {{ $t("garage.energy.station") }}
-        <input v-model="station" class="rounded-md border bg-background p-2" maxlength="160" autocomplete="off" />
+        <input
+          v-model="station"
+          class="rounded-md border bg-background p-2"
+          maxlength="160"
+          autocomplete="off"
+          @input="stationEdited = true"
+        />
       </label>
       <label class="grid gap-1 text-sm">
         {{ $t("garage.energy.reading") }}

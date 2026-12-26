@@ -83,8 +83,8 @@ func energyTools(env *Env) []ToolDef {
 					catalogExpectedRevision: propInt("Zero for a new event, current revision for an edit", intPtr(0), nil),
 					serviceRequestKey:       propStr("Unique retry key"),
 					"price": schemaObj(map[string]any{
-						"amount":   propStr("Decimal amount as a string, zero for free; omit if unknown"),
-						"currency": propStr("Currency code, defaulting to the collection currency"),
+						"amount":      propStr("Decimal amount as a string, zero for free; omit if unknown"),
+						currencyField: propStr("Currency code, defaulting to the collection currency"),
 					}),
 				}, "at", "stream", "energyType", "quantity", "unit", "basis", "full", catalogExpectedRevision, serviceRequestKey),
 			}, "id", "record"),

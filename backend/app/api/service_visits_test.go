@@ -87,6 +87,40 @@ const (
 	garageCodeWrite    = "codemode_write"
 )
 
+func TestGarageServiceMCPForeignConversion(t *testing.T) {
+	const visitKey, costKindKey = "visit", "costKind"
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "Foreign service cost"})
+	write := func(record *repo.ServiceVisit, fields map[string]any, key string) repo.ServiceVisit {
+		t.Helper()
+		fields[testServiceRequestKey] = key
+		args := map[string]any{"id": item, visitKey: fields}
+		if record != nil {
+			args["recordId"], fields["expectedRevision"] = record.ID, record.Revision
+		}
+		var result repo.ServiceVisit
+		require.NoError(t, json.Unmarshal([]byte(o.ok(garageLogTool, args)), &result))
+		return result
+	}
+	conversion := garage.CostAmount{Currency: "usd", Exponent: 2, Minor: 3725}
+	saved := write(nil, map[string]any{
+		serviceTestTitleKey: "Service abroad", "date": "2025-10-04", "payer": appointmentPayer,
+		costKindKey: "actual", "currency": "cad", "totalMinor": 5000, "converted": conversion, "conversionSource": "Card receipt",
+	}, "mcp-foreign-price")
+	require.Equal(t, &conversion, saved.Converted)
+	edited := write(&saved, map[string]any{serviceTestTitleKey: "Service abroad with updated title"}, "mcp-foreign-title")
+	require.Equal(t, "cad", edited.Currency)
+	require.Equal(t, &conversion, edited.Converted)
+	require.Equal(t, "Card receipt", edited.ConversionSource)
+	conversion.Minor = 3800
+	changed := write(&edited, map[string]any{
+		costKindKey: "actual", "currency": "cad", "totalMinor": 5100, "converted": conversion, "conversionSource": "Corrected receipt",
+	}, "mcp-foreign-corrected-price")
+	require.Equal(t, &conversion, changed.Converted)
+	require.Equal(t, "Corrected receipt", changed.ConversionSource)
+}
+
 func TestGarageServiceDeleteOAuthScopes(t *testing.T) {
 	o := newContactOwner(t)
 	enableTestGarage(t, o)

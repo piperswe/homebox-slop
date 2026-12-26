@@ -18,6 +18,7 @@ import (
 
 const (
 	maxEnergyTrendEvents   = 1000
+	maxEnergyTrendContext  = 64
 	maxEnergyTrendReadings = 4000
 )
 
@@ -39,73 +40,131 @@ func energyPeriodTimes(period garage.EnergyPeriod) (lower, upper time.Time) {
 }
 
 func energyHistoryTrends(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, period garage.EnergyPeriod) ([]garage.EnergyTrend, bool, error) {
-	var events []*ent.GarageEnergyEvent
+	trends := make([]garage.EnergyTrend, 0, 2)
+	limited := false
 	for _, stream := range []garage.EnergyStream{garage.Fuel, garage.Charging} {
 		if period.Stream != "" && stream != period.Stream {
 			continue
 		}
-		rows, err := energyTrendEvents(ctx, db, gid, itemID, period, stream, maxEnergyTrendEvents-len(events))
+		streamPeriod := period
+		streamPeriod.Stream = stream
+		events, projection, err := energyTrendEvents(ctx, db, gid, itemID, streamPeriod)
 		if err != nil {
 			return nil, false, err
 		}
-		if len(events)+len(rows) > maxEnergyTrendEvents {
-			return []garage.EnergyTrend{}, true, nil
+		if events == nil && projection.CostsOnly {
+			limited = true
+			continue
 		}
-		events = append(events, rows...)
-	}
-	readings, limited, err := energyReadingHistory(ctx, db, gid, itemID, period, events)
-	if err != nil || limited {
-		return []garage.EnergyTrend{}, limited, err
-	}
-	observations := make([]garage.EnergyObservation, 0, len(events))
-	for _, event := range events {
-		observation, err := energyObservation(event, readings, gid, itemID)
+		var readings map[uuid.UUID]*garage.EnergyReading
+		if !projection.CostsOnly {
+			readings, projection.CostsOnly, err = energyReadingHistory(ctx, db, gid, itemID, streamPeriod, events)
+			if err != nil {
+				return nil, false, err
+			}
+		}
+		limited = limited || projection.CostsOnly
+		observations := make([]garage.EnergyObservation, 0, len(events))
+		for _, event := range events {
+			observation, err := energyObservation(event, readings, gid, itemID)
+			if err != nil {
+				return nil, false, err
+			}
+			observations = append(observations, observation)
+		}
+		result, err := garage.EnergyTrendsWithContext(observations, streamPeriod, projection)
 		if err != nil {
 			return nil, false, err
 		}
-		observations = append(observations, observation)
-	}
-	trends, err := garage.EnergyTrends(observations, period)
-	for i := range trends {
-		trend := &trends[i]
+		trend := result[0]
 		slices.Reverse(trend.Intervals)
 		const maxIntervals = 100
 		if count := len(trend.Intervals); count > maxIntervals {
 			trend.EarlierIntervals = count - maxIntervals
 			trend.Intervals = trend.Intervals[:maxIntervals]
 		}
+		trends = append(trends, trend)
 	}
-	return trends, false, err
+	return trends, limited, nil
 }
 
-func energyTrendEvents(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, period garage.EnergyPeriod, stream garage.EnergyStream, remaining int) ([]*ent.GarageEnergyEvent, error) {
-	query := energyForItem(db, gid, itemID).Where(garageenergyevent.StreamEQ(garageenergyevent.Stream(stream)))
-	// A full observation or known gap always resets the stream, including the
-	// unmatched charge targets. Partial targets cannot establish that context.
-	resets := query.Clone().Where(garageenergyevent.Or(garageenergyevent.Removed(true),
-		garageenergyevent.GapBefore(true), garageenergyevent.Full(true))).Select(garageenergyevent.FieldOccurredAt)
+func energyTrendEvents(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, period garage.EnergyPeriod) ([]*ent.GarageEnergyEvent, garage.EnergyTrendContext, error) {
+	scoped := energyForItem(db, gid, itemID).Where(garageenergyevent.StreamEQ(garageenergyevent.Stream(period.Stream))).
+		WithExpense(func(q *ent.GarageExpenseQuery) {
+			q.Where(garageexpense.GroupID(gid), garageexpense.EntityID(itemID))
+		})
 	lower, upper := energyPeriodTimes(period)
-	if period.From != "" {
-		anchor, err := resets.Clone().Where(garageenergyevent.OccurredAtLT(lower)).
-			Order(ent.Desc(garageenergyevent.FieldOccurredAt)).First(ctx)
-		if err == nil {
-			query.Where(garageenergyevent.OccurredAtGTE(anchor.OccurredAt))
-		} else if !ent.IsNotFound(err) {
-			return nil, err
-		}
+	core := scoped.Clone()
+	if !lower.IsZero() {
+		core.Where(garageenergyevent.OccurredAtGTE(lower))
 	}
 	if !upper.IsZero() {
-		anchor, err := resets.Clone().Where(garageenergyevent.OccurredAtGTE(upper)).
-			Order(ent.Asc(garageenergyevent.FieldOccurredAt)).First(ctx)
-		if err == nil {
-			query.Where(garageenergyevent.OccurredAtLTE(anchor.OccurredAt))
-		} else if !ent.IsNotFound(err) {
-			return nil, err
-		}
+		core.Where(garageenergyevent.OccurredAtLT(upper))
 	}
-	return query.Limit(remaining + 1).WithExpense(func(q *ent.GarageExpenseQuery) {
-		q.Where(garageexpense.GroupID(gid), garageexpense.EntityID(itemID))
-	}).WithReading().All(ctx)
+	var projection garage.EnergyTrendContext
+	events, err := core.Clone().WithReading().Limit(maxEnergyTrendEvents + 1).All(ctx)
+	if err != nil {
+		return nil, projection, err
+	}
+	if len(events) > maxEnergyTrendEvents {
+		// Date padding can include events from a different local day. Preserve
+		// exact period totals when only the wider chronological span is too big.
+		projection.CostsOnly = true
+		if period.From == "" && period.Through == "" {
+			return nil, projection, nil
+		}
+		if period.From != "" {
+			core.Where(garageenergyevent.LocalDateGTE(period.From))
+		}
+		if period.Through != "" {
+			core.Where(garageenergyevent.LocalDateLTE(period.Through))
+		}
+		events, err = core.Limit(maxEnergyTrendEvents + 1).All(ctx)
+		if len(events) > maxEnergyTrendEvents {
+			events = nil
+		}
+		return events, projection, err
+	}
+	if !lower.IsZero() {
+		before, clipped, err := energyTrendEdge(ctx, scoped.Clone().Where(garageenergyevent.OccurredAtLT(lower)), true)
+		if err != nil {
+			return nil, projection, err
+		}
+		events = append(events, before...)
+		projection.BeforeClipped = clipped
+	}
+	if !upper.IsZero() {
+		after, clipped, err := energyTrendEdge(ctx, scoped.Clone().Where(garageenergyevent.OccurredAtGTE(upper)), false)
+		if err != nil {
+			return nil, projection, err
+		}
+		events = append(events, after...)
+		projection.AfterClipped = clipped
+	}
+	return events, projection, nil
+}
+
+func energyTrendEdge(ctx context.Context, query *ent.GarageEnergyEventQuery, before bool) ([]*ent.GarageEnergyEvent, bool, error) {
+	order := ent.Asc(garageenergyevent.FieldOccurredAt, garageenergyevent.FieldID)
+	if before {
+		order = ent.Desc(garageenergyevent.FieldOccurredAt, garageenergyevent.FieldID)
+	}
+	// A full observation or known gap always resets the stream, including
+	// unmatched charge targets. Context beyond that reset is unnecessary.
+	anchor, err := query.Clone().Where(garageenergyevent.Or(garageenergyevent.Removed(true),
+		garageenergyevent.GapBefore(true), garageenergyevent.Full(true))).Select(garageenergyevent.FieldOccurredAt).
+		Order(order).First(ctx)
+	switch {
+	case ent.IsNotFound(err):
+	case err != nil:
+		return nil, false, err
+	case before:
+		query.Where(garageenergyevent.OccurredAtGTE(anchor.OccurredAt))
+	default:
+		query.Where(garageenergyevent.OccurredAtLTE(anchor.OccurredAt))
+	}
+	rows, err := query.Order(order).Limit(maxEnergyTrendContext + 1).All(ctx)
+	return rows[:min(len(rows), maxEnergyTrendContext)], len(rows) > maxEnergyTrendContext, err
 }
 
 func energyReadingHistory(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, period garage.EnergyPeriod, events []*ent.GarageEnergyEvent) (map[uuid.UUID]*garage.EnergyReading, bool, error) {

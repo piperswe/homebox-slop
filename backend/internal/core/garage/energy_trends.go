@@ -69,10 +69,21 @@ type EnergyTrend struct {
 	MissingPriceCount int              `json:"missingPriceCount"`
 }
 
+// EnergyTrendContext describes observations omitted by a bounded history read.
+type EnergyTrendContext struct {
+	BeforeClipped bool
+	AfterClipped  bool
+	CostsOnly     bool
+}
+
 // EnergyTrends replays each stream independently from source observations and
 // current readings. The first boundary's purchase preceded the measured
 // depletion, so only subsequent purchases enter each interval.
 func EnergyTrends(observations []EnergyObservation, period EnergyPeriod) ([]EnergyTrend, error) {
+	return EnergyTrendsWithContext(observations, period, EnergyTrendContext{})
+}
+
+func EnergyTrendsWithContext(observations []EnergyObservation, period EnergyPeriod, context EnergyTrendContext) ([]EnergyTrend, error) {
 	ordered := slices.Clone(observations)
 	slices.SortFunc(ordered, func(a, b EnergyObservation) int {
 		if order := a.At.Compare(b.At); order != 0 {
@@ -91,7 +102,7 @@ func EnergyTrends(observations []EnergyObservation, period EnergyPeriod) ([]Ener
 		if period.Stream != "" && period.Stream != stream {
 			continue
 		}
-		trend, err := energyTrend(ordered, stream, period)
+		trend, err := energyTrend(ordered, stream, period, context)
 		if err != nil {
 			return nil, err
 		}
@@ -159,9 +170,35 @@ func (w *energyWindow) add(row EnergyObservation, quantity *big.Rat) error {
 	return err
 }
 
-func energyTrend(ordered []EnergyObservation, stream EnergyStream, period EnergyPeriod) (EnergyTrend, error) {
-	trend := EnergyTrend{Stream: stream, Intervals: []EnergyInterval{}}
+func (t *EnergyTrend) sumCosts(ordered []EnergyObservation, period EnergyPeriod) error {
 	totals := make(energyCosts)
+	for _, row := range ordered {
+		if row.Stream != t.Stream || row.Removed || !period.Includes(row.Day) {
+			continue
+		}
+		priced, err := totals.add(row.Price)
+		if err != nil {
+			return err
+		}
+		if !priced {
+			t.MissingPriceCount++
+		}
+	}
+	t.Costs = totals.view(nil, nil)
+	return nil
+}
+
+func energyTrend(ordered []EnergyObservation, stream EnergyStream, period EnergyPeriod, context EnergyTrendContext) (EnergyTrend, error) {
+	trend := EnergyTrend{Stream: stream, Intervals: []EnergyInterval{}}
+	if err := trend.sumCosts(ordered, period); err != nil {
+		return EnergyTrend{}, err
+	}
+	if context.CostsOnly {
+		return trend, nil
+	}
+	if context.BeforeClipped {
+		ordered = trend.resumeEnergyWindow(ordered, period)
+	}
 	var window energyWindow
 	// Only the latest unmatched boundary for each charge percentage is
 	// eligible. Keep their positions and replay a suffix only when it closes.
@@ -186,15 +223,6 @@ func energyTrend(ordered []EnergyObservation, stream EnergyStream, period Energy
 		quantity, err := row.Normalize()
 		if err != nil {
 			return EnergyTrend{}, err
-		}
-		if period.Includes(row.Day) {
-			priced, err := totals.add(row.Price)
-			if err != nil {
-				return EnergyTrend{}, err
-			}
-			if !priced {
-				trend.MissingPriceCount++
-			}
 		}
 		last = &row
 		boundary := row.Full || (stream == Charging && row.EndCharge != nil)
@@ -231,10 +259,46 @@ func energyTrend(ordered []EnergyObservation, stream EnergyStream, period Energy
 		clear(targets)
 	}
 	if window.start != nil && last != nil && (!window.boundary || window.start.ID != last.ID) {
-		trend.appendWindow(&window, *last, period, "missing_end")
+		gap := "missing_end"
+		if context.AfterClipped {
+			gap = "period_boundary"
+		}
+		trend.appendWindow(&window, *last, period, gap)
 	}
-	trend.Costs = totals.view(nil, nil)
 	return trend, nil
+}
+
+// An omitted prefix can leave an unknown opening boundary or pending charge
+// targets. Two successive observations at the same target guarantee that
+// the second closed or restarted the window, regardless of its prior state.
+func (t *EnergyTrend) resumeEnergyWindow(ordered []EnergyObservation, period EnergyPeriod) []EnergyObservation {
+	var first, last *EnergyObservation
+	previousTarget := 0
+	for i := range ordered {
+		row := &ordered[i]
+		if row.Stream != t.Stream {
+			continue
+		}
+		if first == nil {
+			first = row
+		}
+		last = row
+		if row.Removed || row.GapBefore || row.Full {
+			t.appendWindow(&energyWindow{start: first}, *row, period, "period_boundary")
+			return ordered[i:]
+		}
+		if row.Stream == Charging && row.EndCharge != nil {
+			if *row.EndCharge == previousTarget {
+				t.appendWindow(&energyWindow{start: first}, *row, period, "period_boundary")
+				return ordered[i:]
+			}
+			previousTarget = *row.EndCharge
+		}
+	}
+	if first != nil {
+		t.appendWindow(&energyWindow{start: first}, *last, period, "period_boundary")
+	}
+	return nil
 }
 
 func chargingWindow(ordered []EnergyObservation, start, end int) (energyWindow, error) {

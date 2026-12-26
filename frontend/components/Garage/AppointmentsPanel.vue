@@ -44,12 +44,14 @@
     return [ref.revisionId, ref.anchorId, ref.slot, ref.contextId, ref.phase, ref.session].join("/");
   }
 
-  function completeLocation(appointment: string) {
+  function recordLocation(kind: "appointment" | "visit", id: string) {
     const path = `/item/${props.itemId}/maintenance`;
-    if (route.path === path) {
-      return { path, query: { ...route.query, appointment }, hash: route.hash };
-    }
-    return { path, query: { appointment } };
+    if (route.path !== path) return { path, query: { [kind]: id } };
+    const query = { ...route.query };
+    delete query.appointment;
+    delete query.visit;
+    query[kind] = id;
+    return { path, query, hash: route.hash };
   }
 
   const candidates = computed(() =>
@@ -306,7 +308,7 @@
           </div>
           <div v-if="row.state === 'pending' && canWrite" class="flex flex-wrap gap-2">
             <Button v-if="!projectionLimited" as-child size="sm">
-              <NuxtLink :to="completeLocation(row.id)">
+              <NuxtLink :to="recordLocation('appointment', row.id)">
                 {{ t("maintenance.list.complete") }}
               </NuxtLink>
             </Button>
@@ -325,12 +327,7 @@
             </Button>
           </div>
           <Button v-else-if="row.visitId" as-child size="sm" variant="outline">
-            <NuxtLink
-              :to="{
-                path: `/item/${itemId}/maintenance`,
-                query: { visit: row.visitId },
-              }"
-            >
+            <NuxtLink :to="recordLocation('visit', row.visitId)">
               {{ t("service_log.details") }}
             </NuxtLink>
           </Button>

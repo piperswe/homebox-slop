@@ -176,6 +176,32 @@ func TestEnergyRecurringPartialChargeTarget(t *testing.T) {
 	require.Empty(t, filtered[0].Intervals[1].KWhPer100Mi)
 }
 
+func TestEnergyTruncatedChargeContext(t *testing.T) {
+	rows := []EnergyObservation{
+		energyFixture(t, Charging, 23, "100", "8", false, new(int64(900))),
+		energyFixture(t, Charging, 24, "120", "9", false, nil),
+		energyFixture(t, Charging, 25, "140", "10", false, new(int64(100))),
+		energyFixture(t, Charging, 26, "160", "9", false, new(int64(100))),
+		energyFixture(t, Charging, 27, "180", "6", false, new(int64(200))),
+		energyFixture(t, Charging, 28, "200", "7", false, nil),
+	}
+	for i, charge := range []int{80, 60, 80, 80, 80, 70} {
+		rows[i].EndCharge = &charge
+	}
+	period := EnergyPeriod{Stream: Charging, From: rows[1].Day}
+	trends, err := EnergyTrendsWithContext(rows, period, EnergyTrendContext{BeforeClipped: true, AfterClipped: true})
+	require.NoError(t, err)
+	trend := trends[0]
+	require.Equal(t, []EnergyCost{{Currency: "USD", Total: "4"}}, trend.Costs)
+	require.Equal(t, 2, trend.MissingPriceCount)
+	require.Len(t, trend.Intervals, 3)
+	require.Equal(t, "period_boundary", trend.Intervals[0].Gap)
+	require.Equal(t, rows[3].ID, trend.Intervals[0].EndID)
+	require.Equal(t, rows[3].ID, trend.Intervals[1].StartID)
+	require.Equal(t, "6", trend.Intervals[1].KWh)
+	require.Equal(t, "period_boundary", trend.Intervals[2].Gap)
+}
+
 func TestEnergyInterleavedChargeTargets(t *testing.T) {
 	charge := func(day int, miles, quantity string, level int, cost *int64) EnergyObservation {
 		row := energyFixture(t, Charging, day, miles, quantity, level == 100, cost)

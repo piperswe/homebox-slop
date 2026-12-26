@@ -354,20 +354,9 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
   const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
   const capturePath = `/api/v1/entities/${item.id}/capture`;
   const oldCaptureDetail = `${capturePath}/${crypto.randomUUID()}`;
+  const costsPath = `/api/v1/entities/${item.id}/ownership-costs`;
   const energyPath = `/api/v1/entities/${item.id}/energy?includeStations=true`;
   const energySourcesPath = `/api/v1/entities/${item.id}/energy/sources?stream=fuel&at=2025-04-01T12:00:00Z`;
-  const additionalPrivatePaths = [
-    "installations",
-    "components",
-    "issues",
-    "inspections",
-    "restoration-projects",
-    "tire-sets",
-    "wheel-item",
-    "wheel-measurements",
-    "ownership-costs",
-    "buyer-history/preview",
-  ].map(path => `/api/v1/entities/${item.id}/${path}`);
   const privatePaths = [
     detailPath,
     historyPath,
@@ -375,10 +364,23 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     oldAppointmentDetail,
     capturePath,
     oldCaptureDetail,
+    costsPath,
     energyPath,
     energySourcesPath,
-    ...additionalPrivatePaths,
+    ...[
+      "installations",
+      "components",
+      "tire-sets",
+      "wheel-item",
+      "wheel-measurements",
+      "issues",
+      "inspections",
+      "restoration-projects",
+      "buyer-history/preview",
+    ].map(route => `/api/v1/entities/${item.id}/${route}`),
   ];
+  const cached = () =>
+    page.evaluate(async paths => (await Promise.all(paths.map(path => caches.match(path)))).map(Boolean), privatePaths);
   try {
     await page.goto(host + "/api/v1/status");
     await page.evaluate(async paths => {
@@ -387,23 +389,16 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     }, privatePaths);
     await setSessionCookies(page, first, host);
     await throughWorker(page, host + `/garage/${item.id}`);
-    expect(
-      await page.evaluate(
-        async paths => Promise.all(paths.map(async path => !!(await caches.match(path)))),
-        privatePaths
-      )
-    ).toEqual(privatePaths.map(() => false));
+    expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await expect(page.getByRole("heading", { name: "Private offline vehicle" })).toBeVisible();
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
-    expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
-    expect(await page.evaluate(async path => !!(await caches.match(path)), historyPath)).toBe(false);
-    for (const path of [appointmentsPath, capturePath, energyPath, energySourcesPath]) {
+    for (const path of [appointmentsPath, capturePath, costsPath, energyPath, energySourcesPath]) {
       expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);
-      expect(await page.evaluate(async url => !!(await caches.match(url)), path)).toBe(false);
     }
+    expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await setSessionCookies(page, second, host);
     await page.reload();
@@ -413,6 +408,7 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
     expect(otherUsage.status()).toBe(404);
     expect((await page.request.get(host + appointmentsPath)).status()).toBe(404);
     expect((await page.request.get(host + capturePath)).status()).toBe(404);
+    expect((await page.request.get(host + costsPath)).status()).toBe(404);
     expect((await page.request.get(host + energyPath)).status()).toBe(404);
     expect((await page.request.get(host + energySourcesPath)).status()).toBe(404);
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);

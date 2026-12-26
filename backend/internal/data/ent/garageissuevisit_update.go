@@ -34,6 +34,34 @@ func (_u *GarageIssueVisitUpdate) SetUpdatedAt(v time.Time) *GarageIssueVisitUpd
 	return _u
 }
 
+// SetDate sets the "date" field.
+func (_u *GarageIssueVisitUpdate) SetDate(v string) *GarageIssueVisitUpdate {
+	_u.mutation.SetDate(v)
+	return _u
+}
+
+// SetNillableDate sets the "date" field if the given value is not nil.
+func (_u *GarageIssueVisitUpdate) SetNillableDate(v *string) *GarageIssueVisitUpdate {
+	if v != nil {
+		_u.SetDate(*v)
+	}
+	return _u
+}
+
+// SetTitle sets the "title" field.
+func (_u *GarageIssueVisitUpdate) SetTitle(v string) *GarageIssueVisitUpdate {
+	_u.mutation.SetTitle(v)
+	return _u
+}
+
+// SetNillableTitle sets the "title" field if the given value is not nil.
+func (_u *GarageIssueVisitUpdate) SetNillableTitle(v *string) *GarageIssueVisitUpdate {
+	if v != nil {
+		_u.SetTitle(*v)
+	}
+	return _u
+}
+
 // Mutation returns the GarageIssueVisitMutation object of the builder.
 func (_u *GarageIssueVisitUpdate) Mutation() *GarageIssueVisitMutation {
 	return _u.mutation
@@ -77,6 +105,16 @@ func (_u *GarageIssueVisitUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *GarageIssueVisitUpdate) check() error {
+	if v, ok := _u.mutation.Date(); ok {
+		if err := garageissuevisit.DateValidator(v); err != nil {
+			return &ValidationError{Name: "date", err: fmt.Errorf(`ent: validator failed for field "GarageIssueVisit.date": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Title(); ok {
+		if err := garageissuevisit.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "GarageIssueVisit.title": %w`, err)}
+		}
+	}
 	if _u.mutation.IssueCleared() && len(_u.mutation.IssueIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "GarageIssueVisit.issue"`)
 	}
@@ -97,6 +135,12 @@ func (_u *GarageIssueVisitUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garageissuevisit.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Date(); ok {
+		_spec.SetField(garageissuevisit.FieldDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Title(); ok {
+		_spec.SetField(garageissuevisit.FieldTitle, field.TypeString, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -121,6 +165,34 @@ type GarageIssueVisitUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *GarageIssueVisitUpdateOne) SetUpdatedAt(v time.Time) *GarageIssueVisitUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetDate sets the "date" field.
+func (_u *GarageIssueVisitUpdateOne) SetDate(v string) *GarageIssueVisitUpdateOne {
+	_u.mutation.SetDate(v)
+	return _u
+}
+
+// SetNillableDate sets the "date" field if the given value is not nil.
+func (_u *GarageIssueVisitUpdateOne) SetNillableDate(v *string) *GarageIssueVisitUpdateOne {
+	if v != nil {
+		_u.SetDate(*v)
+	}
+	return _u
+}
+
+// SetTitle sets the "title" field.
+func (_u *GarageIssueVisitUpdateOne) SetTitle(v string) *GarageIssueVisitUpdateOne {
+	_u.mutation.SetTitle(v)
+	return _u
+}
+
+// SetNillableTitle sets the "title" field if the given value is not nil.
+func (_u *GarageIssueVisitUpdateOne) SetNillableTitle(v *string) *GarageIssueVisitUpdateOne {
+	if v != nil {
+		_u.SetTitle(*v)
+	}
 	return _u
 }
 
@@ -180,6 +252,16 @@ func (_u *GarageIssueVisitUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *GarageIssueVisitUpdateOne) check() error {
+	if v, ok := _u.mutation.Date(); ok {
+		if err := garageissuevisit.DateValidator(v); err != nil {
+			return &ValidationError{Name: "date", err: fmt.Errorf(`ent: validator failed for field "GarageIssueVisit.date": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Title(); ok {
+		if err := garageissuevisit.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "GarageIssueVisit.title": %w`, err)}
+		}
+	}
 	if _u.mutation.IssueCleared() && len(_u.mutation.IssueIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "GarageIssueVisit.issue"`)
 	}
@@ -217,6 +299,12 @@ func (_u *GarageIssueVisitUpdateOne) sqlSave(ctx context.Context) (_node *Garage
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(garageissuevisit.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Date(); ok {
+		_spec.SetField(garageissuevisit.FieldDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Title(); ok {
+		_spec.SetField(garageissuevisit.FieldTitle, field.TypeString, value)
 	}
 	_node = &GarageIssueVisit{config: _u.config}
 	_spec.Assign = _node.assignValues

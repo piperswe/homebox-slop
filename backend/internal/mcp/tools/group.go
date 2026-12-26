@@ -8,6 +8,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
+const currencyField = "currency"
+
 func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
 	return []ToolDef{
 		{
@@ -58,7 +60,7 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 			Write:       true,
 			InputSchema: schemaObj(map[string]any{
 				"name":                  propStr(""),
-				"currency":              propStr(""),
+				currencyField:           propStr(""),
 				"garageEnabled":         propBool("Enable or hide Garage without deleting history"),
 				"garageTimeZone":        propStr("IANA time zone, for example America/Chicago"),
 				"garageRemindersPaused": propBool("Pause or resume Garage reminders"),
@@ -79,7 +81,7 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 				if n, ok := getString(args, "name"); ok {
 					upd.Name = n
 				}
-				if c, ok := getString(args, "currency"); ok {
+				if c, ok := getString(args, currencyField); ok {
 					if !env.Services.Currencies.IsSupported(c) {
 						return nil, fmt.Errorf("currency %q is not supported", c)
 					}

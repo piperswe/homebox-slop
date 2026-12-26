@@ -32,7 +32,9 @@ func testEnergyUpdate(day int, quantity string, full bool, key string) repo.Ener
 
 func enableEnergyVehicle(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID) {
 	t.Helper()
-	_, err := f.svc.Garage.SaveVehicle(sc, itemID, repo.VehicleUpdate{Kind: catalogAutomobile, RequestKey: "energy-profile"}, usageTestNow)
+	_, err := f.svc.Garage.SaveVehicle(sc, itemID, repo.VehicleUpdate{
+		Kind: catalogAutomobile, RequestKey: "energy-profile-" + itemID.String(),
+	}, usageTestNow)
 	require.NoError(t, err)
 }
 

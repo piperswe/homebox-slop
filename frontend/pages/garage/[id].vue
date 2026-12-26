@@ -18,7 +18,7 @@
     type VehicleDetail,
     type VehicleIdentifiers,
   } from "~/lib/api/types/data-contracts";
-  import { formatVehicleDate, vehicleKindName } from "~/lib/garage";
+  import { formatVehicleDate, garagePhotoURL, vehicleKindName } from "~/lib/garage";
 
   definePageMeta({ middleware: ["auth"] });
   const { t, locale } = useI18n();
@@ -27,7 +27,6 @@
   const { tenant, session, readOnly } = useGarageContext();
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
-  const captureChange = ref(0);
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const energyPanel = ref<InstanceType<typeof EnergyPanel>>();
   const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
@@ -62,33 +61,35 @@
 
   async function load(reset = true) {
     request?.abort();
-    privateRequest?.abort();
-    const current = new AbortController();
-    request = current;
     if (reset) {
+      privateRequest?.abort();
       detail.value = undefined;
       definitions.value = undefined;
+      editDetail.value = undefined;
+      identifiers.value = undefined;
+      privateLoading.value = false;
+      privateError.value = false;
     }
-    editDetail.value = undefined;
-    identifiers.value = undefined;
+    const current = new AbortController();
+    request = current;
     loading.value = false;
-    privateLoading.value = false;
     error.value = false;
-    privateError.value = false;
     if (!tenant.value || !session.value || readOnly.value) return;
     const groupId = tenant.value;
-    loading.value = true;
+    loading.value = !detail.value;
     const [result, definitionsResult] = await Promise.all([
       garageRequest(api.garage.get(groupId, id.value, false, current.signal), current.signal),
       garageRequest(api.garage.definitions(groupId, current.signal), current.signal),
     ]);
     if (!result || !definitionsResult || groupId !== tenant.value) return;
     loading.value = false;
-    error.value = result.error || definitionsResult.error || result.data.groupId !== groupId;
-    if (!error.value) {
-      detail.value = result.data;
-      definitions.value = definitionsResult.data;
+    if (result.error || definitionsResult.error || result.data.groupId !== groupId) {
+      if (!reset && detail.value) throw new Error(t("garage.load_error"));
+      error.value = true;
+      return;
     }
+    detail.value = result.data;
+    definitions.value = definitionsResult.data;
   }
 
   watch([tenant, session, readOnly, id], () => void load(), { immediate: true, flush: "sync" });
@@ -140,12 +141,7 @@
 
   const photo = computed(() => {
     if (!detail.value?.photoId) return;
-    const url = new URL(
-      api.authURL(`/entities/${id.value}/attachments/${detail.value.photoId}`),
-      window.location.origin
-    );
-    url.searchParams.set("garagePhoto", "true");
-    return url.href;
+    return garagePhotoURL(api.authURL(`/entities/${id.value}/attachments/${detail.value.photoId}`));
   });
   const locationRoute = computed(() => (detail.value?.location ? `/location/${detail.value.location.id}` : ""));
   const itemRoute = computed(() => `/item/${id.value}`);
@@ -157,7 +153,7 @@
       $t("garage.back")
     }}</NuxtLink>
     <p v-if="readOnly" role="status" class="rounded-lg border bg-card p-4">{{ $t("garage.offline") }}</p>
-    <p v-else-if="loading && !detail" role="status">{{ $t("global.loading") }}</p>
+    <p v-else-if="loading" role="status">{{ $t("global.loading") }}</p>
     <div v-else-if="error" role="alert" class="flex flex-wrap items-center gap-3">
       <p>{{ $t("garage.load_error") }}</p>
       <Button variant="outline" @click="load()">{{ $t("garage.retry") }}</Button>
@@ -305,7 +301,7 @@
       <OwnershipPanel v-if="detail.profile" :item-id="id" show-offline />
       <MeterPanel
         v-if="detail.profile"
-        :key="`${id}:${detail.lifecycle}:${captureChange}`"
+        :key="`${id}:${detail.lifecycle}`"
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
@@ -318,22 +314,12 @@
         :item-id="id"
         @changed="ownershipPanel?.refresh()"
       />
-      <ServicePanel
-        v-if="detail.profile"
-        :key="`service-${id}-${captureChange}`"
-        :item-id="id"
-        @changed="refreshVehicleService"
-      />
+      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="refreshVehicleService" />
       <CapturePanel
         v-if="detail.profile && detail.canWrite"
         :item-id="id"
         :currency="detail.currency"
-        @changed="
-          () => {
-            captureChange++;
-            refreshVehicleService();
-          }
-        "
+        @changed="runPageRefresh"
       />
       <OwnershipCostPanel
         v-if="detail.profile"

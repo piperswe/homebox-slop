@@ -69,8 +69,20 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await energy.getByRole("button", { name: "Save", exact: true }).click();
   await expect(energy.getByText(/4 US gallons.*0\.00 USD/)).toBeVisible();
   await expect(energy.getByText("Fixture station")).toHaveCount(0);
+  await energy.getByRole("button", { name: "Edit observation" }).click();
+  await energy.getByLabel("Quantity", { exact: true }).fill("5");
   await energy.getByLabel("Show private station names").check();
   await expect(energy.getByText("Fixture station")).toBeVisible();
+  const station = energy.getByLabel("Private station name (optional)");
+  await expect(station).toHaveValue("Fixture station");
+  await station.fill("Updated station");
+  await energy.getByLabel("Show private station names").uncheck();
+  await expect(energy.getByText("Fixture station")).toHaveCount(0);
+  await expect(energy.getByLabel("Quantity", { exact: true })).toHaveValue("5");
+  await energy.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(energy.getByText(/5 US gallons.*0\.00 USD/)).toBeVisible();
+  await energy.getByLabel("Show private station names").check();
+  await expect(energy.getByText("Updated station")).toBeVisible();
 
   await energy.getByRole("button", { name: "Record charge session" }).click();
   await energy.getByLabel(/Date and time/).fill("2024-03-03T09:00");
@@ -84,7 +96,7 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await energy.getByLabel("From", { exact: true }).fill("2024-03-03");
   await energy.getByRole("button", { name: "Apply period" }).press("Enter");
   await expect(energy.getByText(/20\.125 kWh/)).toBeVisible();
-  await expect(energy.getByText(/4 US gallons/)).toHaveCount(0);
+  await expect(energy.getByText(/5 US gallons/)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -218,6 +230,12 @@ test("loads more observations with the last applied filters", async ({ page, req
   await energy.getByRole("combobox", { name: "Energy stream", exact: true }).selectOption("charging");
   await energy.getByRole("button", { name: "Load more observations" }).click();
   await expect(energy.getByText(/3 US gallons/)).toBeVisible();
+  const from = energy.getByLabel("From", { exact: true });
+  await from.fill("0024-03-01");
+  await energy.getByRole("button", { name: "Apply period" }).click();
+  await expect(energy.getByText("Could not load energy history.")).toBeVisible();
+  await expect(energy.getByText(/3 US gallons/)).toBeVisible();
+  await from.fill("2024-03-01");
   await energy.getByRole("button", { name: "Apply period" }).click();
   await expect(energy.getByText("No stops or sessions in this period.")).toBeVisible();
 });

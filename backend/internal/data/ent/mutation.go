@@ -23024,6 +23024,8 @@ type GarageCoverageTermMutation struct {
 	clearedentity           bool
 	previous                *uuid.UUID
 	clearedprevious         bool
+	next                    *uuid.UUID
+	clearednext             bool
 	meter                   *uuid.UUID
 	clearedmeter            bool
 	baseline_reading        *uuid.UUID
@@ -24277,6 +24279,45 @@ func (m *GarageCoverageTermMutation) ResetPrevious() {
 	m.clearedprevious = false
 }
 
+// SetNextID sets the "next" edge to the GarageCoverageTerm entity by id.
+func (m *GarageCoverageTermMutation) SetNextID(id uuid.UUID) {
+	m.next = &id
+}
+
+// ClearNext clears the "next" edge to the GarageCoverageTerm entity.
+func (m *GarageCoverageTermMutation) ClearNext() {
+	m.clearednext = true
+}
+
+// NextCleared reports if the "next" edge to the GarageCoverageTerm entity was cleared.
+func (m *GarageCoverageTermMutation) NextCleared() bool {
+	return m.clearednext
+}
+
+// NextID returns the "next" edge ID in the mutation.
+func (m *GarageCoverageTermMutation) NextID() (id uuid.UUID, exists bool) {
+	if m.next != nil {
+		return *m.next, true
+	}
+	return
+}
+
+// NextIDs returns the "next" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// NextID instead. It exists only for internal usage by the builders.
+func (m *GarageCoverageTermMutation) NextIDs() (ids []uuid.UUID) {
+	if id := m.next; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetNext resets all changes to the "next" edge.
+func (m *GarageCoverageTermMutation) ResetNext() {
+	m.next = nil
+	m.clearednext = false
+}
+
 // ClearMeter clears the "meter" edge to the UsageMeter entity.
 func (m *GarageCoverageTermMutation) ClearMeter() {
 	m.clearedmeter = true
@@ -24999,12 +25040,15 @@ func (m *GarageCoverageTermMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *GarageCoverageTermMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.entity != nil {
 		edges = append(edges, garagecoverageterm.EdgeEntity)
 	}
 	if m.previous != nil {
 		edges = append(edges, garagecoverageterm.EdgePrevious)
+	}
+	if m.next != nil {
+		edges = append(edges, garagecoverageterm.EdgeNext)
 	}
 	if m.meter != nil {
 		edges = append(edges, garagecoverageterm.EdgeMeter)
@@ -25030,6 +25074,10 @@ func (m *GarageCoverageTermMutation) AddedIDs(name string) []ent.Value {
 		if id := m.previous; id != nil {
 			return []ent.Value{*id}
 		}
+	case garagecoverageterm.EdgeNext:
+		if id := m.next; id != nil {
+			return []ent.Value{*id}
+		}
 	case garagecoverageterm.EdgeMeter:
 		if id := m.meter; id != nil {
 			return []ent.Value{*id}
@@ -25048,7 +25096,7 @@ func (m *GarageCoverageTermMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *GarageCoverageTermMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	return edges
 }
 
@@ -25060,12 +25108,15 @@ func (m *GarageCoverageTermMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *GarageCoverageTermMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.clearedentity {
 		edges = append(edges, garagecoverageterm.EdgeEntity)
 	}
 	if m.clearedprevious {
 		edges = append(edges, garagecoverageterm.EdgePrevious)
+	}
+	if m.clearednext {
+		edges = append(edges, garagecoverageterm.EdgeNext)
 	}
 	if m.clearedmeter {
 		edges = append(edges, garagecoverageterm.EdgeMeter)
@@ -25087,6 +25138,8 @@ func (m *GarageCoverageTermMutation) EdgeCleared(name string) bool {
 		return m.clearedentity
 	case garagecoverageterm.EdgePrevious:
 		return m.clearedprevious
+	case garagecoverageterm.EdgeNext:
+		return m.clearednext
 	case garagecoverageterm.EdgeMeter:
 		return m.clearedmeter
 	case garagecoverageterm.EdgeBaselineReading:
@@ -25106,6 +25159,9 @@ func (m *GarageCoverageTermMutation) ClearEdge(name string) error {
 		return nil
 	case garagecoverageterm.EdgePrevious:
 		m.ClearPrevious()
+		return nil
+	case garagecoverageterm.EdgeNext:
+		m.ClearNext()
 		return nil
 	case garagecoverageterm.EdgeMeter:
 		m.ClearMeter()
@@ -25129,6 +25185,9 @@ func (m *GarageCoverageTermMutation) ResetEdge(name string) error {
 		return nil
 	case garagecoverageterm.EdgePrevious:
 		m.ResetPrevious()
+		return nil
+	case garagecoverageterm.EdgeNext:
+		m.ResetNext()
 		return nil
 	case garagecoverageterm.EdgeMeter:
 		m.ResetMeter()
@@ -49258,6 +49317,8 @@ type GarageRenewalTermMutation struct {
 	clearedentity   bool
 	previous        *uuid.UUID
 	clearedprevious bool
+	next            *uuid.UUID
+	clearednext     bool
 	done            bool
 	oldValue        func(context.Context) (*GarageRenewalTerm, error)
 	predicates      []predicate.GarageRenewalTerm
@@ -49886,6 +49947,45 @@ func (m *GarageRenewalTermMutation) ResetPrevious() {
 	m.clearedprevious = false
 }
 
+// SetNextID sets the "next" edge to the GarageRenewalTerm entity by id.
+func (m *GarageRenewalTermMutation) SetNextID(id uuid.UUID) {
+	m.next = &id
+}
+
+// ClearNext clears the "next" edge to the GarageRenewalTerm entity.
+func (m *GarageRenewalTermMutation) ClearNext() {
+	m.clearednext = true
+}
+
+// NextCleared reports if the "next" edge to the GarageRenewalTerm entity was cleared.
+func (m *GarageRenewalTermMutation) NextCleared() bool {
+	return m.clearednext
+}
+
+// NextID returns the "next" edge ID in the mutation.
+func (m *GarageRenewalTermMutation) NextID() (id uuid.UUID, exists bool) {
+	if m.next != nil {
+		return *m.next, true
+	}
+	return
+}
+
+// NextIDs returns the "next" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// NextID instead. It exists only for internal usage by the builders.
+func (m *GarageRenewalTermMutation) NextIDs() (ids []uuid.UUID) {
+	if id := m.next; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetNext resets all changes to the "next" edge.
+func (m *GarageRenewalTermMutation) ResetNext() {
+	m.next = nil
+	m.clearednext = false
+}
+
 // Where appends a list predicates to the GarageRenewalTermMutation builder.
 func (m *GarageRenewalTermMutation) Where(ps ...predicate.GarageRenewalTerm) {
 	m.predicates = append(m.predicates, ps...)
@@ -50230,12 +50330,15 @@ func (m *GarageRenewalTermMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *GarageRenewalTermMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.entity != nil {
 		edges = append(edges, garagerenewalterm.EdgeEntity)
 	}
 	if m.previous != nil {
 		edges = append(edges, garagerenewalterm.EdgePrevious)
+	}
+	if m.next != nil {
+		edges = append(edges, garagerenewalterm.EdgeNext)
 	}
 	return edges
 }
@@ -50252,13 +50355,17 @@ func (m *GarageRenewalTermMutation) AddedIDs(name string) []ent.Value {
 		if id := m.previous; id != nil {
 			return []ent.Value{*id}
 		}
+	case garagerenewalterm.EdgeNext:
+		if id := m.next; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *GarageRenewalTermMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	return edges
 }
 
@@ -50270,12 +50377,15 @@ func (m *GarageRenewalTermMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *GarageRenewalTermMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedentity {
 		edges = append(edges, garagerenewalterm.EdgeEntity)
 	}
 	if m.clearedprevious {
 		edges = append(edges, garagerenewalterm.EdgePrevious)
+	}
+	if m.clearednext {
+		edges = append(edges, garagerenewalterm.EdgeNext)
 	}
 	return edges
 }
@@ -50288,6 +50398,8 @@ func (m *GarageRenewalTermMutation) EdgeCleared(name string) bool {
 		return m.clearedentity
 	case garagerenewalterm.EdgePrevious:
 		return m.clearedprevious
+	case garagerenewalterm.EdgeNext:
+		return m.clearednext
 	}
 	return false
 }
@@ -50302,6 +50414,9 @@ func (m *GarageRenewalTermMutation) ClearEdge(name string) error {
 	case garagerenewalterm.EdgePrevious:
 		m.ClearPrevious()
 		return nil
+	case garagerenewalterm.EdgeNext:
+		m.ClearNext()
+		return nil
 	}
 	return fmt.Errorf("unknown GarageRenewalTerm unique edge %s", name)
 }
@@ -50315,6 +50430,9 @@ func (m *GarageRenewalTermMutation) ResetEdge(name string) error {
 		return nil
 	case garagerenewalterm.EdgePrevious:
 		m.ResetPrevious()
+		return nil
+	case garagerenewalterm.EdgeNext:
+		m.ResetNext()
 		return nil
 	}
 	return fmt.Errorf("unknown GarageRenewalTerm edge %s", name)

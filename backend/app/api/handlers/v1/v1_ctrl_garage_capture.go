@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
+	"github.com/sysadminsmedia/homebox/backend/internal/web/mid"
 )
 
 const maxCaptureCommandBytes = 256 << 10
@@ -60,7 +61,7 @@ func captureAction[T, R any](draft bool, status int, call func(services.Context,
 	}, status)
 	return privateGarageResponse(func(w http.ResponseWriter, r *http.Request) error {
 		r.Body = http.MaxBytesReader(w, r.Body, maxCaptureCommandBytes)
-		return handle(w, r)
+		return handle(w, r.WithContext(mid.WithCaptureWriteDeadline(r.Context(), w)))
 	})
 }
 

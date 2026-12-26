@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 	"github.com/samber/lo/mutable"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
@@ -283,6 +284,25 @@ type (
 		ItemCount float64 `json:"itemCount"`
 	}
 )
+
+func withEntitySummaryEdges(q *ent.EntityQuery) *ent.EntityQuery {
+	return q.
+		WithTag().
+		// The parent's type tells the UI whether to link it as an item or a
+		// location; the location edge is the item's own location (#1688).
+		WithParent(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
+		WithLocation().
+		WithEntityType().
+		WithFields(boxCodeFields).
+		WithAttachments(func(aq *ent.AttachmentQuery) {
+			aq.Where(
+				attachment.Primary(true),
+			)
+			aq.WithThumbnail()
+		})
+}
 
 var mapEntitiesSummaryErr = mapTEachErrFunc(mapEntitySummary)
 
@@ -1201,22 +1221,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		Str("orderDirection", q.OrderDirection).
 		Msg("QueryByGroup order")
 
-	qb = qb.
-		WithTag().
-		// The parent's type tells the UI whether to link it as an item or a
-		// location; the location edge is the item's own location (#1688).
-		WithParent(func(eq *ent.EntityQuery) {
-			eq.WithEntityType()
-		}).
-		WithLocation().
-		WithEntityType().
-		WithFields(boxCodeFields).
-		WithAttachments(func(aq *ent.AttachmentQuery) {
-			aq.Where(
-				attachment.Primary(true),
-			)
-			aq.WithThumbnail()
-		})
+	qb = withEntitySummaryEdges(qb)
 
 	if q.Page != -1 || q.PageSize != -1 {
 		qb = qb.
@@ -2134,7 +2139,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		recordSpanError(span, err)
 		return err
 	}
-	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ID); err != nil {
+	priorPrices, err := db.Entity.Query().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
+		Select(entity.FieldPurchasePrice, entity.FieldSoldPrice).Only(ctx)
+	if err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2196,6 +2203,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		SetQuantity(data.Quantity).
 		SetAssetID(int64(data.AssetID)).
 		SetSyncChildEntityLocations(data.SyncChildEntityLocations)
+
+	// Inventory inputs cannot distinguish an empty price from zero. Keep an
+	// explicit Garage confirmation only while its recorded price is unchanged.
+	if data.PurchasePrice != priorPrices.PurchasePrice {
+		q.SetGaragePurchasePriceKnown(false)
+	}
+	if data.SoldPrice != priorPrices.SoldPrice || !garage.HasInventoryDate(soldDate) {
+		q.SetGarageSalePriceKnown(false)
+	}
 
 	// Date fields are nullable. Writing types.Date{}.Time() would persist
 	// the 0001-01-01 sentinel that ZeroOutTimeFields then has to chase —

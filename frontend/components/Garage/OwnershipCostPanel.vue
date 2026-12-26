@@ -186,6 +186,7 @@
       : t("ownership.missing_amount");
   }
 
+  onPageRefresh(() => load());
   defineExpose({ refresh: load });
 </script>
 

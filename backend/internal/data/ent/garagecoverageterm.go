@@ -88,6 +88,8 @@ type GarageCoverageTermEdges struct {
 	Entity *Entity `json:"entity,omitempty"`
 	// Previous holds the value of the previous edge.
 	Previous *GarageCoverageTerm `json:"previous,omitempty"`
+	// Next holds the value of the next edge.
+	Next *GarageCoverageTerm `json:"next,omitempty"`
 	// Meter holds the value of the meter edge.
 	Meter *UsageMeter `json:"meter,omitempty"`
 	// BaselineReading holds the value of the baseline_reading edge.
@@ -96,7 +98,7 @@ type GarageCoverageTermEdges struct {
 	WheelSource *GarageWheelItem `json:"wheel_source,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [6]bool
 }
 
 // EntityOrErr returns the Entity value or an error if the edge
@@ -121,12 +123,23 @@ func (e GarageCoverageTermEdges) PreviousOrErr() (*GarageCoverageTerm, error) {
 	return nil, &NotLoadedError{edge: "previous"}
 }
 
+// NextOrErr returns the Next value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageCoverageTermEdges) NextOrErr() (*GarageCoverageTerm, error) {
+	if e.Next != nil {
+		return e.Next, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: garagecoverageterm.Label}
+	}
+	return nil, &NotLoadedError{edge: "next"}
+}
+
 // MeterOrErr returns the Meter value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e GarageCoverageTermEdges) MeterOrErr() (*UsageMeter, error) {
 	if e.Meter != nil {
 		return e.Meter, nil
-	} else if e.loadedTypes[2] {
+	} else if e.loadedTypes[3] {
 		return nil, &NotFoundError{label: usagemeter.Label}
 	}
 	return nil, &NotLoadedError{edge: "meter"}
@@ -137,7 +150,7 @@ func (e GarageCoverageTermEdges) MeterOrErr() (*UsageMeter, error) {
 func (e GarageCoverageTermEdges) BaselineReadingOrErr() (*UsageReading, error) {
 	if e.BaselineReading != nil {
 		return e.BaselineReading, nil
-	} else if e.loadedTypes[3] {
+	} else if e.loadedTypes[4] {
 		return nil, &NotFoundError{label: usagereading.Label}
 	}
 	return nil, &NotLoadedError{edge: "baseline_reading"}
@@ -148,7 +161,7 @@ func (e GarageCoverageTermEdges) BaselineReadingOrErr() (*UsageReading, error) {
 func (e GarageCoverageTermEdges) WheelSourceOrErr() (*GarageWheelItem, error) {
 	if e.WheelSource != nil {
 		return e.WheelSource, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[5] {
 		return nil, &NotFoundError{label: garagewheelitem.Label}
 	}
 	return nil, &NotLoadedError{edge: "wheel_source"}
@@ -379,6 +392,11 @@ func (_m *GarageCoverageTerm) QueryEntity() *EntityQuery {
 // QueryPrevious queries the "previous" edge of the GarageCoverageTerm entity.
 func (_m *GarageCoverageTerm) QueryPrevious() *GarageCoverageTermQuery {
 	return NewGarageCoverageTermClient(_m.config).QueryPrevious(_m)
+}
+
+// QueryNext queries the "next" edge of the GarageCoverageTerm entity.
+func (_m *GarageCoverageTerm) QueryNext() *GarageCoverageTermQuery {
+	return NewGarageCoverageTermClient(_m.config).QueryNext(_m)
 }
 
 // QueryMeter queries the "meter" edge of the GarageCoverageTerm entity.
