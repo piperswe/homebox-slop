@@ -68,6 +68,25 @@ func TestGarageInstallationsRESTAndOAuth(t *testing.T) {
 	listed, failed := o.callAs(reader, readInstallationsTool, map[string]any{"id": host})
 	require.False(t, failed, listed)
 	require.JSONEq(t, response.Body.String(), listed)
+	usageURL := "/api/v1/entities/" + part.String() + "/installations/usage?dimension=distance&unit=mi"
+	usageReq := httptest.NewRequest(http.MethodGet, usageURL, nil)
+	usageReq.Header.Set("Authorization", "Bearer "+o.token)
+	usageResponse := httptest.NewRecorder()
+	o.r.ServeHTTP(usageResponse, usageReq)
+	require.Equal(t, http.StatusOK, usageResponse.Code, usageResponse.Body.String())
+	var restUsage, mcpUsage repo.MountedUsageView
+	require.NoError(t, json.Unmarshal(usageResponse.Body.Bytes(), &restUsage))
+	viaMCP, failed := o.callAs(reader, "vehicles_component_usage", map[string]any{"id": part, "dimension": "distance", "unit": "mi"})
+	require.False(t, failed, viaMCP)
+	require.NoError(t, json.Unmarshal([]byte(viaMCP), &mcpUsage))
+	for _, view := range []repo.MountedUsageView{restUsage, mcpUsage} {
+		require.Equal(t, "km", view.NormalizedUnit)
+		require.Empty(t, view.KnownNormalized)
+		require.Empty(t, view.StoredPeriods)
+		require.Len(t, view.GapPeriods, 1)
+		require.Equal(t, "meter_missing_or_ambiguous", view.GapPeriods[0].Reason)
+		require.Equal(t, in.Changes[0].At, *view.GapPeriods[0].Start)
+	}
 	foreign, err := o.a.repos.Groups.GroupCreate(t.Context(), "Other fitment collection", o.uid)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusNotFound, read(foreign.ID).Code)

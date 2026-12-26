@@ -202,7 +202,7 @@ func (edit *stockEdit) apply(ctx context.Context, tx *ent.Tx, gid uuid.UUID, now
 	}
 	for _, use := range edit.desired {
 		if day := edit.days[use.LineID]; day.changed {
-			if err := validateStockDay(items[use.ItemID], day.value); err != nil {
+			if err := validateStockSaleDay(items[use.ItemID], day.value); err != nil {
 				return err
 			}
 		}
@@ -227,8 +227,11 @@ func (edit *stockEdit) validateNewMovements(ctx context.Context, db *ent.Client,
 			continue
 		}
 		item := items[movement.ItemID]
+		if item.Archived {
+			return fmt.Errorf("%w: archived items cannot supply new debits", garage.ErrStockConflict)
+		}
 		if day := edit.days[movement.LineID]; !day.changed {
-			if err := validateStockDay(item, day.value); err != nil {
+			if err := validateStockSaleDay(item, day.value); err != nil {
 				return err
 			}
 		}
@@ -246,8 +249,8 @@ func (edit *stockEdit) validateNewMovements(ctx context.Context, db *ent.Client,
 	return err
 }
 
-func validateStockDay(item *ent.Entity, day string) error {
-	if item.Archived || (garage.HasInventoryDate(item.SoldDate) && (day == "" || day > types.DateFromDBTime(item.SoldDate).String())) {
+func validateStockSaleDay(item *ent.Entity, day string) error {
+	if garage.HasInventoryDate(item.SoldDate) && (day == "" || day > types.DateFromDBTime(item.SoldDate).String()) {
 		return fmt.Errorf("%w: stock must be available on the service date", garage.ErrStockConflict)
 	}
 	return nil
@@ -266,7 +269,7 @@ func checkReconciledStockDay(ctx context.Context, tx *ent.Tx, gid uuid.UUID, p s
 		return err
 	}
 	for _, item := range items {
-		if err := validateStockDay(item, day); err != nil {
+		if err := validateStockSaleDay(item, day); err != nil {
 			return err
 		}
 	}

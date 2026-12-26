@@ -43,11 +43,13 @@ func TestMountedUsageTransfersKeepPriorUnknownAndIndependentMeasures(t *testing.
 		firstBike:  mountMeter(t, firstHours, Duration, Counter, a, b),
 		secondBike: mountMeter(t, secondHours, Duration, Counter, c, d),
 	}
-	require.Equal(t, MountedUsage{Known: "42", Gaps: MountUnknownStart}, CalculateMountedUsage(fork, installed, meters, secondEnd))
+	got := CalculateMountedUsage(fork, installed, meters, secondEnd)
+	require.Equal(t, "42", got.Known)
+	require.Equal(t, MountUnknownStart, got.Gaps)
 	distance := map[uuid.UUID]MountMeter{firstBike: mountMeter(t, firstDistance, Distance, Counter, e, f)}
 	require.Equal(t, MountUnknownStart|MountNoMeter,
 		CalculateMountedUsage(fork, installed, distance, secondEnd).Gaps)
-	got := CalculateMountedUsage(fork, installed, distance, secondStart)
+	got = CalculateMountedUsage(fork, installed, distance, secondStart)
 	shown, err := DisplayQuantity(got.Known, "mi", Distance)
 	require.NoError(t, err)
 	require.Equal(t, "5", shown)
@@ -76,7 +78,8 @@ func TestMountedUsageNestedClippingAndIncompleteCounter(t *testing.T) {
 	require.NoError(t, ValidateInstallations(installed, installationToday))
 	meters := map[uuid.UUID]MountMeter{bike: mountMeter(t, meterID, Distance, Counter, a, b, c, d, e, f)}
 	got := CalculateMountedUsage(hub, installed, meters, mountPoint("16", "", 1))
-	require.Equal(t, MountedUsage{Known: "11", Gaps: MountCounterDiscontinuity | MountNoMeter}, got)
+	require.Equal(t, "11", got.Known)
+	require.Equal(t, MountCounterDiscontinuity|MountNoMeter, got.Gaps)
 }
 
 func TestMountedUsageCountsOnlyContainedTrips(t *testing.T) {
@@ -94,5 +97,107 @@ func TestMountedUsageCountsOnlyContainedTrips(t *testing.T) {
 		trip("13:00", "14:00", "60", 14), trip("14:00", "16:00", "120", 16))}
 	installed := []Installation{{ID: uuid.New(), PartID: chain, HostID: bike, Start: start, End: &end, Revision: 1}}
 	got := CalculateMountedUsage(chain, installed, meters, end)
-	require.Equal(t, MountedUsage{Known: "2", Gaps: MountUnobservedPeriod | MountMissingFirstReading | MountMissingLastReading}, got)
+	require.Equal(t, "2", got.Known)
+	require.Equal(t, MountUnobservedPeriod|MountMissingFirstReading|MountMissingLastReading, got.Gaps)
+}
+
+func TestMountedUsageAsOfDateAndPassiveStorage(t *testing.T) {
+	tire, wheel, bike := uuid.New(), uuid.New(), uuid.New()
+	bikeMeter, wheelMeter := uuid.New(), uuid.New()
+	firstStart, firstEnd, secondStart := mountPoint("01", "", 1), mountPoint("03", "", 1), mountPoint("20", "", 1)
+	a := mountRecord(firstStart, "10000", "mi")
+	b := mountRecord(firstEnd, "13000", "mi")
+	c := mountRecord(secondStart, "20000", "mi")
+	d := mountRecord(mountPoint("21", "", 1), "21000", "mi")
+	e := mountRecord(mountPoint("21", "15:00", 2), "22000", "mi")
+	timeline := []Installation{
+		{ID: uuid.New(), PartID: tire, HostID: wheel, Start: firstStart, Revision: 1},
+		{ID: uuid.New(), PartID: wheel, HostID: bike, Start: firstStart, End: &firstEnd, Revision: 1,
+			StartReadings: map[uuid.UUID]uuid.UUID{bikeMeter: a.ID}, EndReadings: map[uuid.UUID]uuid.UUID{bikeMeter: b.ID}},
+		{ID: uuid.New(), PartID: wheel, HostID: bike, Start: secondStart, Revision: 1, StartReadings: map[uuid.UUID]uuid.UUID{bikeMeter: c.ID}},
+	}
+	require.NoError(t, ValidateInstallations(timeline, installationToday))
+	meters := map[uuid.UUID]MountMeter{
+		bike:  mountMeter(t, bikeMeter, Distance, Counter, a, b, c, d, e),
+		wheel: mountMeter(t, wheelMeter, Distance, Counter, mountRecord(firstStart, "10", "mi")),
+	}
+	options := MountedUsageOptions{Dimension: Distance, PassiveHosts: map[uuid.UUID]bool{wheel: true}}
+	through := mountPoint("21", "12:00", 1_000_000)
+	got := CalculateMountedUsageWithOptions(tire, timeline, meters, through, options)
+	requireMountedMiles(t, "4000", got)
+	require.Empty(t, got.GapPeriods)
+	require.Equal(t, []MountedUsageStoragePeriod{{Start: firstEnd, End: secondStart}}, got.StoredPeriods)
+	ordinary := CalculateMountedUsage(tire, timeline, meters, through)
+	requireMountedMiles(t, "4000", ordinary)
+	require.NotZero(t, ordinary.Gaps&MountMissingFirstReading)
+	completed := CalculateMountedUsageWithOptions(tire, timeline, meters, mountPoint("21", "16:00", 1_000_000), options)
+	requireMountedMiles(t, "5000", completed)
+
+	// A physical removal with an unknown relative order still needs evidence.
+	end := mountPoint("21", "12:00", 1)
+	timeline[2].End = &end
+	closed := CalculateMountedUsageWithOptions(tire, timeline, meters, through, options)
+	requireMountedMiles(t, "3000", closed)
+	require.NotZero(t, closed.Gaps&MountMissingLastReading)
+	timeline[2].End = nil
+	timeline[2].Observed = true
+	uncertainRefit := CalculateMountedUsageWithOptions(tire, timeline, meters, through, options)
+	requireMountedMiles(t, "4000", uncertainRefit)
+	require.Equal(t, []MountedUsageGapPeriod{{Start: &firstEnd, End: secondStart, Gap: MountUnknownStart}}, uncertainRefit.GapPeriods)
+	require.Empty(t, uncertainRefit.StoredPeriods)
+	nestedEnd := mountPoint("10", "", 1)
+	timeline[0].End = &nestedEnd
+	beforeObservation := CalculateMountedUsageWithOptions(tire, timeline, meters, through, options)
+	requireMountedMiles(t, "3000", beforeObservation)
+	require.Equal(t, []MountedUsageGapPeriod{{Start: &firstEnd, End: nestedEnd, Gap: MountUnknownStart}}, beforeObservation.GapPeriods)
+	require.Empty(t, beforeObservation.StoredPeriods)
+	timeline[0].End = nil
+	timeline[2].Observed = false
+
+	// A real mount without a suitable meter is distinct from time on the shelf.
+	garageFit, garageRemove := mountPoint("07", "", 1), mountPoint("08", "", 1)
+	timeline = append(timeline, Installation{ID: uuid.New(), PartID: wheel, HostID: uuid.New(), Start: garageFit, End: &garageRemove, Revision: 1})
+	got = CalculateMountedUsageWithOptions(tire, timeline, meters, through, options)
+	requireMountedMiles(t, "4000", got)
+	require.Equal(t, []MountedUsageGapPeriod{{Start: &garageFit, End: garageRemove, Gap: MountNoMeter}}, got.GapPeriods)
+	require.Equal(t, []MountedUsageStoragePeriod{{Start: firstEnd, End: garageFit}, {Start: garageRemove, End: secondStart}}, got.StoredPeriods)
+
+	// An ancestor's observed presence leaves the earlier boundary uncertain.
+	timeline[1].Observed = true
+	got = CalculateMountedUsageWithOptions(tire, timeline, meters, through, options)
+	require.Contains(t, got.GapPeriods, MountedUsageGapPeriod{End: firstStart, Gap: MountUnknownStart})
+}
+
+func TestMountedUsagePrefersExplicitDirectEvidenceWithinOneDimension(t *testing.T) {
+	tire, wheel, bike := uuid.New(), uuid.New(), uuid.New()
+	wheelMeter, bikeMeter := uuid.New(), uuid.New()
+	start, end := mountPoint("05", "", 1), mountPoint("07", "", 1)
+	first, last := mountRecord(start, "1000", "mi"), mountRecord(end, "1250", "mi")
+	a, b := mountRecord(start, "15", "mi"), mountRecord(end, "115", "mi")
+	timeline := []Installation{
+		{ID: uuid.New(), PartID: tire, HostID: wheel, Start: start, End: &end, Revision: 1,
+			StartReadings: map[uuid.UUID]uuid.UUID{wheelMeter: a.ID}, EndReadings: map[uuid.UUID]uuid.UUID{wheelMeter: b.ID}},
+		{ID: uuid.New(), PartID: wheel, HostID: bike, Start: start, End: &end, Revision: 1,
+			StartReadings: map[uuid.UUID]uuid.UUID{bikeMeter: first.ID}, EndReadings: map[uuid.UUID]uuid.UUID{bikeMeter: last.ID}},
+	}
+	meters := map[uuid.UUID]MountMeter{
+		bike:  mountMeter(t, bikeMeter, Distance, Counter, first, last),
+		wheel: mountMeter(t, wheelMeter, Distance, Counter, a, b),
+	}
+	options := MountedUsageOptions{Dimension: Distance, PassiveHosts: map[uuid.UUID]bool{wheel: true}}
+	got := CalculateMountedUsageWithOptions(tire, timeline, meters, end, options)
+	requireMountedMiles(t, "100", got)
+	require.Empty(t, got.GapPeriods)
+	a.Unit, b.Unit = "h", "h"
+	meters[wheel] = mountMeter(t, wheelMeter, Duration, Counter, a, b)
+	got = CalculateMountedUsageWithOptions(tire, timeline, meters, end, options)
+	requireMountedMiles(t, "250", got)
+	require.Empty(t, got.GapPeriods)
+}
+
+func requireMountedMiles(t *testing.T, expected string, got MountedUsage) {
+	t.Helper()
+	display, err := DisplayQuantity(got.Known, "mi", Distance)
+	require.NoError(t, err)
+	require.Equal(t, expected, display)
 }

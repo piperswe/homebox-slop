@@ -1061,6 +1061,11 @@ export interface GarageMeterUnit {
   key: string;
 }
 
+export interface GarageMountedUsageStoragePeriod {
+  end: GarageUsagePoint;
+  start: GarageUsagePoint;
+}
+
 export interface GarageOperationDefinition {
   action: string;
   category: string;
@@ -2203,12 +2208,23 @@ export interface MeterUpdate {
   requestKey: string;
 }
 
+export interface MountedUsageGapView {
+  end: GarageUsagePoint;
+  reason: string;
+  start?: GarageUsagePoint | null;
+}
+
 export interface MountedUsageView {
   dimension: GarageDimension;
+  gapPeriods: MountedUsageGapView[];
   gaps: string[];
   known?: string | null;
+  /** Exact rational amount in NormalizedUnit. */
+  knownNormalized?: string | null;
   measure: string;
+  normalizedUnit: string;
   prior?: ComponentPriorUsage | null;
+  storedPeriods: GarageMountedUsageStoragePeriod[];
   through: GarageUsagePoint;
   unit: string;
 }

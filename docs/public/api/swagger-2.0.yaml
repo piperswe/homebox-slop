@@ -1549,6 +1549,13 @@ definitions:
       key:
         type: string
     type: object
+  garage.MountedUsageStoragePeriod:
+    properties:
+      end:
+        $ref: '#/definitions/garage.UsagePoint'
+      start:
+        $ref: '#/definitions/garage.UsagePoint'
+    type: object
   garage.OperationDefinition:
     properties:
       action:
@@ -3799,10 +3806,26 @@ definitions:
       requestKey:
         type: string
     type: object
+  repo.MountedUsageGapView:
+    properties:
+      end:
+        $ref: '#/definitions/garage.UsagePoint'
+      reason:
+        type: string
+      start:
+        allOf:
+        - $ref: '#/definitions/garage.UsagePoint'
+        x-nullable: true
+        x-omitempty: true
+    type: object
   repo.MountedUsageView:
     properties:
       dimension:
         $ref: '#/definitions/garage.Dimension'
+      gapPeriods:
+        items:
+          $ref: '#/definitions/repo.MountedUsageGapView'
+        type: array
       gaps:
         items:
           type: string
@@ -3811,13 +3834,24 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      knownNormalized:
+        description: Exact rational amount in NormalizedUnit.
+        type: string
+        x-nullable: true
+        x-omitempty: true
       measure:
+        type: string
+      normalizedUnit:
         type: string
       prior:
         allOf:
         - $ref: '#/definitions/repo.ComponentPriorUsage'
         x-nullable: true
         x-omitempty: true
+      storedPeriods:
+        items:
+          $ref: '#/definitions/garage.MountedUsageStoragePeriod'
+        type: array
       through:
         $ref: '#/definitions/garage.UsagePoint'
       unit:

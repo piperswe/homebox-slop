@@ -282,12 +282,28 @@
         <p>
           {{ t("garage_parts.mounted_usage") }} ·
           {{ usage.known != null ? `${usage.known} ${usage.unit}` : t("garage_parts.origin_unknown") }}
+          <span class="text-muted-foreground">{{ t("garage_parts.usage_through", { date: usage.through.date }) }}</span>
         </p>
         <p>
           {{ t("garage_parts.prior_usage") }} ·
           {{ usage.prior ? `${usage.prior.value} ${usage.prior.unit}` : t("garage_parts.origin_unknown") }}
         </p>
-        <ul v-if="usage.gaps.length" class="list-inside list-disc text-muted-foreground">
+        <ul v-if="usage.storedPeriods?.length" class="list-inside list-disc text-muted-foreground">
+          <li v-for="(period, index) in usage.storedPeriods" :key="index">
+            {{ t("garage_parts.usage_stored", { start: period.start.date, end: period.end.date }) }}
+          </li>
+        </ul>
+        <ul v-if="usage.gapPeriods?.length" class="list-inside list-disc text-muted-foreground">
+          <li v-for="(period, index) in usage.gapPeriods" :key="index">
+            {{ t(`garage_parts.${period.reason}`) }}
+            <span v-if="period.start && period.start.date !== period.end.date"
+              >{{ period.start.date }} – {{ period.end.date }}</span
+            >
+            <span v-else-if="period.start">{{ period.end.date }}</span>
+            <span v-else>{{ t("garage_parts.usage_through", { date: period.end.date }) }}</span>
+          </li>
+        </ul>
+        <ul v-else-if="usage.gaps.length" class="list-inside list-disc text-muted-foreground">
           <li v-for="gap in usage.gaps" :key="gap">{{ t(`garage_parts.${gap}`) }}</li>
         </ul>
       </div>

@@ -9079,6 +9079,17 @@ const docTemplate = `{
                 }
             }
         },
+        "garage.MountedUsageStoragePeriod": {
+            "type": "object",
+            "properties": {
+                "end": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "start": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                }
+            }
+        },
         "garage.OperationDefinition": {
             "type": "object",
             "properties": {
@@ -12275,11 +12286,37 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.MountedUsageGapView": {
+            "type": "object",
+            "properties": {
+                "end": {
+                    "$ref": "#/definitions/garage.UsagePoint"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "start": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.UsagePoint"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
         "repo.MountedUsageView": {
             "type": "object",
             "properties": {
                 "dimension": {
                     "$ref": "#/definitions/garage.Dimension"
+                },
+                "gapPeriods": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.MountedUsageGapView"
+                    }
                 },
                 "gaps": {
                     "type": "array",
@@ -12292,7 +12329,16 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "knownNormalized": {
+                    "description": "Exact rational amount in NormalizedUnit.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "measure": {
+                    "type": "string"
+                },
+                "normalizedUnit": {
                     "type": "string"
                 },
                 "prior": {
@@ -12303,6 +12349,12 @@ const docTemplate = `{
                     ],
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "storedPeriods": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.MountedUsageStoragePeriod"
+                    }
                 },
                 "through": {
                     "$ref": "#/definitions/garage.UsagePoint"

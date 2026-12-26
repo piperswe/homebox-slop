@@ -9661,6 +9661,17 @@
                     }
                 }
             },
+            "garage.MountedUsageStoragePeriod": {
+                "type": "object",
+                "properties": {
+                    "end": {
+                        "$ref": "#/components/schemas/garage.UsagePoint"
+                    },
+                    "start": {
+                        "$ref": "#/components/schemas/garage.UsagePoint"
+                    }
+                }
+            },
             "garage.OperationDefinition": {
                 "type": "object",
                 "properties": {
@@ -12857,11 +12868,37 @@
                     }
                 }
             },
+            "repo.MountedUsageGapView": {
+                "type": "object",
+                "properties": {
+                    "end": {
+                        "$ref": "#/components/schemas/garage.UsagePoint"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "start": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/garage.UsagePoint"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
             "repo.MountedUsageView": {
                 "type": "object",
                 "properties": {
                     "dimension": {
                         "$ref": "#/components/schemas/garage.Dimension"
+                    },
+                    "gapPeriods": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.MountedUsageGapView"
+                        }
                     },
                     "gaps": {
                         "type": "array",
@@ -12874,7 +12911,16 @@
                         "x-omitempty": true,
                         "nullable": true
                     },
+                    "knownNormalized": {
+                        "description": "Exact rational amount in NormalizedUnit.",
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "measure": {
+                        "type": "string"
+                    },
+                    "normalizedUnit": {
                         "type": "string"
                     },
                     "prior": {
@@ -12885,6 +12931,12 @@
                         ],
                         "x-omitempty": true,
                         "nullable": true
+                    },
+                    "storedPeriods": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.MountedUsageStoragePeriod"
+                        }
                     },
                     "through": {
                         "$ref": "#/components/schemas/garage.UsagePoint"

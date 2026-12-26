@@ -2687,6 +2687,8 @@
       "complete_prior_usage": "Prior usage is complete",
       "add_prior_usage": "Record prior usage",
       "mounted_usage": "Confirmed mounted usage",
+      "usage_through": "Through {date}",
+      "usage_stored": "Stored off host from {start} through {end}",
       "unknown_fit_date": "Date first fitted is unknown.",
       "first_reading_missing": "A confirmed reading is missing at the start of a mounted period.",
       "last_reading_missing": "A confirmed reading is missing at the end of a mounted period.",

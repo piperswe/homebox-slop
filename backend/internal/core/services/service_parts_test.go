@@ -3,6 +3,7 @@ package services
 import (
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -41,8 +42,70 @@ func TestGaragePartsDatabaseParity(t *testing.T) {
 			checkSupplyHistoryRace(t, f, sc, host)
 			checkStockDateCorrections(t, f, sc, host)
 			checkReconcileStockDate(t, f, sc, host)
+			checkMountedUsageThroughToday(t, f)
 		})
 	}
+}
+
+func checkMountedUsageThroughToday(t *testing.T, f garageFixture) {
+	t.Helper()
+	g := f.svc.Garage
+	sc, _ := usageFixture(t, f)
+	host := newGaragePartItem(t, f, sc, "Bike with a confirmed meter", 1)
+	wheel := newGaragePartItem(t, f, sc, "Wheel with one reading", 1)
+	tire := newGaragePartItem(t, f, sc, "Nested tire", 1)
+	now := time.Date(2025, 2, 21, 18, 0, 0, 0, time.UTC)
+	const measure = "Mounted distance"
+	settings := repo.MeterUpdate{RequestKey: "primary-road-meter", MeterSettings: repo.MeterSettings{Name: measure, Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", Primary: true}}
+	roadMeter, err := g.SaveMeter(sc, host.ID, uuid.Nil, settings, now)
+	require.NoError(t, err)
+	settings.RequestKey = "lone-wheel-reading"
+	wheelMeter, err := g.SaveMeter(sc, wheel.ID, uuid.Nil, settings, now)
+	require.NoError(t, err)
+	const start, remove, refit, today = "2025-02-01", "2025-02-03", "2025-02-20", "2025-02-21"
+	readings := make(map[string]uuid.UUID)
+	for _, reading := range []struct{ day, miles string }{{start, "10000"}, {remove, "13000"}, {refit, "20000"}, {today, "21000"}} {
+		view, err := g.RecordReading(sc, testCounterReading(host.ID, roadMeter.ID, reading.day, reading.miles, "mi", "mounted-use-"+reading.day), now)
+		require.NoError(t, err)
+		readings[reading.day] = view.ID
+	}
+	_, err = g.RecordReading(sc, testCounterReading(wheel.ID, wheelMeter.ID, start, "100", "mi", "only-wheel-reading"), now)
+	require.NoError(t, err)
+	_, err = g.SaveComponent(sc, tire.ID, repo.ComponentInput{ServiceCommand: repo.ServiceCommand{RequestKey: "nested-prior-use"},
+		Kind: "part", Origin: garage.OriginUnknown, Confidence: testServiceUnknown,
+		PriorUsage: []repo.ComponentPriorUsage{{Measure: measure, Dimension: garage.Distance, Value: "500", Unit: "mi"}}}, now)
+	require.NoError(t, err)
+	fit := func(key string, part, host uuid.UUID, day string, links []repo.InstallationReadingInput) repo.InstallationView {
+		t.Helper()
+		action, err := g.ChangeInstallations(sc, repo.InstallationCommandInput{RequestKey: key, Changes: []repo.InstallationChangeInput{
+			{Kind: garage.FitPart, PartID: part, HostID: &host, At: garage.UsagePoint{Date: day, Order: 1}, FitReadings: links},
+		}}, false, now)
+		require.NoError(t, err)
+		return action.Changes[0]
+	}
+	fit("inside-wheel", tire.ID, wheel.ID, start, nil)
+	first := fit("fit-wheel", wheel.ID, host.ID, start, []repo.InstallationReadingInput{{MeterID: roadMeter.ID, ReadingID: readings[start]}})
+	_, err = g.ChangeInstallations(sc, repo.InstallationCommandInput{RequestKey: "store-wheel", Changes: []repo.InstallationChangeInput{
+		{Kind: garage.RemovePart, PartID: wheel.ID, InstallationID: &first.ID, ExpectedRevision: first.Revision, At: garage.UsagePoint{Date: remove, Order: 1},
+			RemovalReadings: []repo.InstallationReadingInput{{MeterID: roadMeter.ID, ReadingID: readings[remove]}}},
+	}}, false, now)
+	require.NoError(t, err)
+	fit("refit-wheel", wheel.ID, host.ID, refit, []repo.InstallationReadingInput{{MeterID: roadMeter.ID, ReadingID: readings[refit]}})
+	view, err := f.repos.Garage.ComponentUsageWithOptions(sc, sc.GID, tire.ID, garage.Distance, measure, "mi", now,
+		garage.MountedUsageOptions{PassiveHosts: map[uuid.UUID]bool{wheel.ID: true}})
+	require.NoError(t, err)
+	require.Equal(t, "4000", view.Known)
+	exact, err := garage.NormalizeQuantity(view.Known, "mi", garage.Distance)
+	require.NoError(t, err)
+	require.Equal(t, exact, view.KnownNormalized)
+	require.Equal(t, "km", view.NormalizedUnit)
+	require.Equal(t, today, view.Through.Date)
+	require.NotNil(t, view.Prior)
+	require.Equal(t, "500", view.Prior.Value)
+	require.Empty(t, view.GapPeriods)
+	require.Len(t, view.StoredPeriods, 1)
+	require.Equal(t, remove, view.StoredPeriods[0].Start.Date)
+	require.Equal(t, refit, view.StoredPeriods[0].End.Date)
 }
 
 func checkReconcileStockDate(t *testing.T, f garageFixture, sc Context, host repo.EntityOut) {
@@ -63,6 +126,7 @@ func checkReconcileStockDate(t *testing.T, f garageFixture, sc Context, host rep
 	update, err := item.AsUpdate()
 	require.NoError(t, err)
 	update.SoldDate = types.DateFromString("2025-02-20")
+	update.Archived = true
 	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
 	require.NoError(t, err)
 
@@ -134,8 +198,13 @@ func checkStockDateCorrections(t *testing.T, f garageFixture, sc Context, host r
 	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
 	require.NoError(t, err)
 	in.RequestKey, in.ExpectedRevision, in.Title = "edit-old-stock-note", corrected.Revision, "Clarify earlier work"
+	in.Date = "2025-02-16"
 	edited, err := g.SaveServiceVisit(sc, host.ID, before.ID, in, false, usageTestNow)
 	require.NoError(t, err)
+	in.RequestKey, in.ExpectedRevision = "new-debit-from-archived-stock", edited.Revision
+	in.Lines[0].Stock = &[]repo.ServiceStockUse{{ItemID: supply.ID, Quantity: "1.25"}}
+	_, err = g.SaveServiceVisit(sc, host.ID, before.ID, in, false, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
 	in.RequestKey, in.ExpectedRevision, in.Date = "undo-old-stock-use", edited.Revision, "2025-02-21"
 	in.Lines[0].Stock = &[]repo.ServiceStockUse{}
 	_, err = g.SaveServiceVisit(sc, host.ID, before.ID, in, true, usageTestNow)

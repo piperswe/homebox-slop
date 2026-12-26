@@ -12,8 +12,10 @@ import (
 
 type MountedUsage struct {
 	// Known is empty if no confirmed delta exists. Zero is a measured value.
-	Known string
-	Gaps  MountedUsageGap
+	Known         string
+	Gaps          MountedUsageGap
+	GapPeriods    []MountedUsageGapPeriod
+	StoredPeriods []MountedUsageStoragePeriod
 }
 
 type MountedUsageGap uint8
@@ -27,9 +29,28 @@ const (
 	MountNoMeter
 )
 
+type MountedUsageGapPeriod struct {
+	Start *UsagePoint
+	End   UsagePoint
+	Gap   MountedUsageGap
+}
+
+type MountedUsageStoragePeriod struct {
+	Start UsagePoint `json:"start"`
+	End   UsagePoint `json:"end"`
+}
+
+// PassiveHosts follow their containing installation for this measure. A
+// confirmed removal starts a storage interval until the next fit.
+type MountedUsageOptions struct {
+	Dimension    Dimension
+	PassiveHosts map[uuid.UUID]bool
+}
+
 type usageBoundary struct {
 	at       UsagePoint
 	readings map[uuid.UUID]uuid.UUID
+	asOf     bool
 }
 
 type usageWindow struct {
@@ -46,9 +67,10 @@ type measuredUsageWindow struct {
 // choose a meter for each host and usage measure before asking for a total.
 // Different measures, such as engine hours and riding time, need separate calls.
 type MountMeter struct {
-	id      uuid.UUID
-	points  map[uuid.UUID]UsageObservation
-	windows []measuredUsageWindow
+	id        uuid.UUID
+	dimension Dimension
+	points    map[uuid.UUID]UsageObservation
+	windows   []measuredUsageWindow
 }
 
 func NewMountMeter(id uuid.UUID, records []UsageRecord, history UsageHistory) (MountMeter, error) {
@@ -56,7 +78,7 @@ func NewMountMeter(id uuid.UUID, records []UsageRecord, history UsageHistory) (M
 	for _, record := range records {
 		byID[record.ID] = record.UsageObservation
 	}
-	meter := MountMeter{id: id, points: byID, windows: make([]measuredUsageWindow, 0, len(history.Samples))}
+	meter := MountMeter{id: id, dimension: history.Dimension, points: byID, windows: make([]measuredUsageWindow, 0, len(history.Samples))}
 	var previous UsageSample
 	var previousPoint UsagePoint
 	var previousValue *big.Rat
@@ -105,84 +127,189 @@ func NewMountMeter(id uuid.UUID, records []UsageRecord, history UsageHistory) (M
 // during the time those assemblies were themselves fitted. Assumes a validated
 // installation timeline and one selected meter on each applicable host.
 func CalculateMountedUsage(partID uuid.UUID, timeline []Installation, meters map[uuid.UUID]MountMeter, through UsagePoint) MountedUsage {
+	return CalculateMountedUsageWithOptions(partID, timeline, meters, through, MountedUsageOptions{})
+}
+
+func CalculateMountedUsageWithOptions(partID uuid.UUID, timeline []Installation, meters map[uuid.UUID]MountMeter, through UsagePoint, options MountedUsageOptions) MountedUsage {
 	byPart := make(map[uuid.UUID][]Installation)
 	for _, installed := range timeline {
-		if !installed.Voided && CompareUsagePoints(installed.Start, through) < 0 {
+		if !installed.Voided && compareMountCutoff(installed.Start, through) < 0 {
 			byPart[installed.PartID] = append(byPart[installed.PartID], installed)
 		}
 	}
 	for _, intervals := range byPart {
 		slices.SortFunc(intervals, func(a, b Installation) int { return CompareUsagePoints(a.Start, b.Start) })
 	}
-	measured := make(map[uuid.UUID][]usageWindow)
+	calculation := mountedUsageCalculation{byPart: byPart, meters: matchingMountMeters(meters, options.Dimension), passive: options.PassiveHosts,
+		selected: make(map[uuid.UUID][]usageWindow), through: through}
+	byHost := make(map[uuid.UUID][]usageWindow)
 	total := new(big.Rat)
-	var result MountedUsage
 	confirmed := false
 	for _, installed := range byPart[partID] {
-		window := installationWindow(installed, through)
-		mapped := mapMountWindow(installed.HostID, window, byPart, meters, measured, through)
 		if installed.Observed {
-			result.Gaps |= MountUnknownStart
+			calculation.result.addGap(MountUnknownStart, nil, installed.Start)
 		}
-		if !mapped {
-			result.Gaps |= MountNoMeter
+		byHost[installed.HostID] = append(byHost[installed.HostID], installationWindow(installed, through))
+	}
+	for host, windows := range byHost {
+		for _, window := range joinUsageWindows(windows) {
+			calculation.collect(host, window)
 		}
 	}
-	for hostID, windows := range measured {
-		meter := meters[hostID]
+	for hostID, windows := range calculation.selected {
+		meter := calculation.meters[hostID]
 		for _, window := range joinUsageWindows(windows) {
-			known, gaps := meter.addWindow(total, window)
+			known := meter.addWindow(total, window, &calculation.result)
 			confirmed = confirmed || known
-			result.Gaps |= gaps
 		}
 	}
 	if confirmed {
-		result.Known = total.RatString()
+		calculation.result.Known = total.RatString()
 	}
-	return result
+	for _, window := range joinUsageWindows(calculation.stored) {
+		calculation.result.StoredPeriods = append(calculation.result.StoredPeriods, MountedUsageStoragePeriod{Start: window.start.at, End: window.end.at})
+	}
+	slices.SortFunc(calculation.result.GapPeriods, compareMountedUsageGaps)
+	calculation.result.GapPeriods = slices.CompactFunc(calculation.result.GapPeriods, func(a, b MountedUsageGapPeriod) bool {
+		return compareMountedUsageGaps(a, b) == 0
+	})
+	return calculation.result
+}
+
+func matchingMountMeters(meters map[uuid.UUID]MountMeter, dimension Dimension) map[uuid.UUID]MountMeter {
+	if dimension == "" {
+		for _, meter := range meters {
+			if dimension != "" && dimension != meter.dimension {
+				return nil
+			}
+			dimension = meter.dimension
+		}
+	}
+	matched := make(map[uuid.UUID]MountMeter, len(meters))
+	for host, meter := range meters {
+		if meter.dimension == dimension {
+			matched[host] = meter
+		}
+	}
+	return matched
+}
+
+func compareMountCutoff(at, through UsagePoint) int {
+	if at.Date == through.Date && at.Time != "" && through.Time != "" && at.Time != through.Time {
+		return cmp.Compare(at.Time, through.Time)
+	}
+	return CompareUsagePoints(at, through)
 }
 
 func installationWindow(installed Installation, through UsagePoint) usageWindow {
-	window := usageWindow{usageBoundary{installed.Start, installed.StartReadings}, usageBoundary{at: through}}
-	if installed.End != nil && CompareUsagePoints(*installed.End, through) <= 0 {
-		window.end = usageBoundary{*installed.End, installed.EndReadings}
+	window := usageWindow{usageBoundary{at: installed.Start, readings: installed.StartReadings}, usageBoundary{at: through, asOf: true}}
+	if installed.End != nil && compareMountCutoff(*installed.End, through) <= 0 {
+		window.end = usageBoundary{at: *installed.End, readings: installed.EndReadings}
 	}
 	return window
 }
 
-func mapMountWindow(hostID uuid.UUID, window usageWindow, byPart map[uuid.UUID][]Installation, meters map[uuid.UUID]MountMeter, measured map[uuid.UUID][]usageWindow, through UsagePoint) bool {
-	if _, exists := meters[hostID]; exists {
-		measured[hostID] = append(measured[hostID], window)
-		return true
+type mountedUsageCalculation struct {
+	byPart   map[uuid.UUID][]Installation
+	meters   map[uuid.UUID]MountMeter
+	passive  map[uuid.UUID]bool
+	selected map[uuid.UUID][]usageWindow
+	stored   []usageWindow
+	through  UsagePoint
+	result   MountedUsage
+}
+
+func (c *mountedUsageCalculation) collect(host uuid.UUID, window usageWindow) {
+	parents := c.byPart[host]
+	meter, exists := c.meters[host]
+	useDirect := exists && !c.passive[host]
+	if (useDirect && (len(parents) == 0 || meter.hasMeasurement(window))) ||
+		(exists && c.passive[host] && meter.hasLinkedMeasurement(window)) {
+		c.selected[host] = append(c.selected[host], window)
+		return
 	}
-	coveredThrough := window.start.at
-	complete := true
-	for _, installed := range byPart[hostID] {
-		parent := installationWindow(installed, through)
-		intersection := window
-		switch order := CompareUsagePoints(parent.start.at, intersection.start.at); {
-		case order > 0:
-			intersection.start = parent.start
-		case order == 0:
-			intersection.start = mergeBoundaryEvidence(intersection.start, parent.start)
-		}
-		switch order := CompareUsagePoints(parent.end.at, intersection.end.at); {
-		case order < 0:
-			intersection.end = parent.end
-		case order == 0:
-			intersection.end = mergeBoundaryEvidence(intersection.end, parent.end)
-		}
-		if CompareUsagePoints(intersection.start.at, intersection.end.at) >= 0 {
+	coveredThrough := window.start
+	stored := false
+	for _, installed := range parents {
+		parent := installationWindow(installed, c.through)
+		removed := installed.End != nil && !parent.end.asOf
+		if CompareUsagePoints(parent.end.at, window.start.at) <= 0 {
+			stored = c.passive[host] && removed
 			continue
 		}
-		mapped := mapMountWindow(installed.HostID, intersection, byPart, meters, measured, through)
-		complete = complete && CompareUsagePoints(intersection.start.at, coveredThrough) == 0 && mapped
-		coveredThrough = intersection.end.at
+		if CompareUsagePoints(parent.start.at, window.end.at) >= 0 {
+			if stored && installed.Observed && CompareUsagePoints(coveredThrough.at, window.end.at) < 0 {
+				c.result.addGap(MountUnknownStart, &coveredThrough.at, window.end.at)
+				return
+			}
+			break
+		}
+		intersection := intersectUsageWindows(window, parent)
+		if stored && installed.Observed {
+			if CompareUsagePoints(coveredThrough.at, intersection.start.at) < 0 {
+				c.result.addGap(MountUnknownStart, &coveredThrough.at, intersection.start.at)
+			}
+		} else {
+			c.collectUnmapped(host, usageWindow{coveredThrough, intersection.start}, useDirect, stored)
+			if installed.Observed && CompareUsagePoints(window.start.at, parent.start.at) <= 0 {
+				c.result.addGap(MountUnknownStart, nil, installed.Start)
+			}
+		}
+		c.collect(installed.HostID, intersection)
+		coveredThrough = intersection.end
+		stored = c.passive[host] && removed
 	}
-	return complete && CompareUsagePoints(coveredThrough, window.end.at) == 0
+	c.collectUnmapped(host, usageWindow{coveredThrough, window.end}, useDirect, stored)
+}
+
+func (m MountMeter) hasLinkedMeasurement(window usageWindow) bool {
+	for _, boundary := range []usageBoundary{window.start, window.end} {
+		observation, exists := m.points[boundary.readings[m.id]]
+		if !exists || !matchesLinkedReading(boundary, observation.At) {
+			return false
+		}
+	}
+	return m.hasMeasurement(window)
+}
+
+func (c *mountedUsageCalculation) collectUnmapped(host uuid.UUID, window usageWindow, useDirect, stored bool) {
+	if CompareUsagePoints(window.start.at, window.end.at) >= 0 {
+		return
+	}
+	if stored {
+		c.stored = append(c.stored, window)
+		return
+	}
+	if useDirect {
+		c.selected[host] = append(c.selected[host], window)
+		return
+	}
+	c.result.addGap(MountNoMeter, &window.start.at, window.end.at)
+}
+
+func intersectUsageWindows(window, parent usageWindow) usageWindow {
+	switch order := CompareUsagePoints(parent.start.at, window.start.at); {
+	case order > 0:
+		window.start = parent.start
+	case order == 0:
+		window.start = mergeBoundaryEvidence(window.start, parent.start)
+	}
+	switch order := CompareUsagePoints(parent.end.at, window.end.at); {
+	case order < 0:
+		window.end = parent.end
+	case order == 0:
+		window.end = mergeBoundaryEvidence(window.end, parent.end)
+	}
+	return window
 }
 
 func mergeBoundaryEvidence(a, b usageBoundary) usageBoundary {
+	if a.asOf != b.asOf {
+		if a.asOf {
+			return b
+		}
+		return a
+	}
 	if a.at.Time == "" {
 		a.at.Time = b.at.Time
 	}
@@ -217,35 +344,79 @@ func joinUsageWindows(windows []usageWindow) []usageWindow {
 	return joined
 }
 
-func (m MountMeter) addWindow(total *big.Rat, mounted usageWindow) (known bool, gaps MountedUsageGap) {
-	var coveredThrough UsagePoint
-	gaps = MountMissingFirstReading | MountMissingLastReading
+func (result *MountedUsage) addGap(gap MountedUsageGap, start *UsagePoint, end UsagePoint) {
+	if start != nil {
+		start = new(*start)
+	}
+	result.Gaps |= gap
+	result.GapPeriods = append(result.GapPeriods, MountedUsageGapPeriod{Start: start, End: end, Gap: gap})
+}
+
+func compareMountedUsageGaps(a, b MountedUsageGapPeriod) int {
+	var first, second UsagePoint
+	if a.Start != nil {
+		first = *a.Start
+	}
+	if b.Start != nil {
+		second = *b.Start
+	}
+	return cmp.Or(CompareUsagePoints(first, second), cmp.Compare(first.Time, second.Time),
+		CompareUsagePoints(a.End, b.End), cmp.Compare(a.End.Time, b.End.Time), cmp.Compare(a.Gap, b.Gap))
+}
+
+func (m MountMeter) hasMeasurement(mounted usageWindow) bool {
 	for _, measured := range m.windows {
 		if measured.end.at.Date > mounted.end.at.Date {
 			break
 		}
-		start, startComparable := m.compareBoundary(mounted.start, measured.start.at)
-		end, endComparable := m.compareBoundary(mounted.end, measured.end.at)
-		if !startComparable || !endComparable || start > 0 || end < 0 {
+		_, _, contained := m.containsWindow(mounted, measured)
+		if contained && (measured.continuous || measured.value.Sign() > 0) {
+			return true
+		}
+	}
+	return false
+}
+
+func (m MountMeter) containsWindow(mounted usageWindow, measured measuredUsageWindow) (start, end int, contained bool) {
+	start, startComparable := m.compareBoundary(mounted.start, measured.start.at)
+	end, endComparable := m.compareBoundary(mounted.end, measured.end.at)
+	return start, end, startComparable && endComparable && start <= 0 && end >= 0
+}
+
+func (m MountMeter) addWindow(total *big.Rat, mounted usageWindow, result *MountedUsage) (known bool) {
+	var coveredThrough UsagePoint
+	var reachedEnd bool
+	for _, measured := range m.windows {
+		if measured.end.at.Date > mounted.end.at.Date {
+			break
+		}
+		start, end, contained := m.containsWindow(mounted, measured)
+		if !contained {
 			continue
 		}
-		if start == 0 {
-			gaps &^= MountMissingFirstReading
-		}
-		if end == 0 {
-			gaps &^= MountMissingLastReading
-		}
-		if coveredThrough.Date != "" && CompareUsagePoints(coveredThrough, measured.start.at) != 0 {
-			gaps |= MountUnobservedPeriod
+		if coveredThrough.Date == "" {
+			if start != 0 {
+				result.addGap(MountMissingFirstReading, &mounted.start.at, measured.start.at)
+			}
+		} else if CompareUsagePoints(coveredThrough, measured.start.at) != 0 {
+			result.addGap(MountUnobservedPeriod, &coveredThrough, measured.start.at)
 		}
 		if !measured.continuous {
-			gaps |= MountCounterDiscontinuity
+			result.addGap(MountCounterDiscontinuity, &measured.start.at, measured.end.at)
 		}
 		total.Add(total, measured.value)
 		known = known || measured.continuous || measured.value.Sign() > 0
 		coveredThrough = measured.end.at
+		reachedEnd = end == 0
 	}
-	return known, gaps
+	if coveredThrough.Date == "" {
+		result.addGap(MountMissingFirstReading, &mounted.start.at, mounted.end.at)
+		coveredThrough = mounted.start.at
+	}
+	if !reachedEnd {
+		result.addGap(MountMissingLastReading, &coveredThrough, mounted.end.at)
+	}
+	return known
 }
 
 // Only a linked reading makes event chronology comparable to meter order.
@@ -254,12 +425,23 @@ func (m MountMeter) compareBoundary(event usageBoundary, observed UsagePoint) (i
 	if order := cmp.Compare(event.at.Date, observed.Date); order != 0 {
 		return order, true
 	}
-	if linked, exists := m.points[event.readings[m.id]]; exists && linked.At.Date == event.at.Date &&
-		(event.at.Time == "" || linked.At.Time == "" || event.at.Time == linked.At.Time) {
+	// An as-of cutoff can include a dated observation without a clock. A
+	// physical fit or removal still needs comparable times or linked evidence.
+	if event.asOf {
+		if event.at.Time == "" || observed.Time == "" {
+			return 0, true
+		}
+		return cmp.Compare(event.at.Time, observed.Time), true
+	}
+	if linked, exists := m.points[event.readings[m.id]]; exists && matchesLinkedReading(event, linked.At) {
 		return CompareUsagePoints(linked.At, observed), true
 	}
 	if event.at.Time != "" && observed.Time != "" {
 		return cmp.Compare(event.at.Time, observed.Time), true
 	}
 	return 0, false
+}
+
+func matchesLinkedReading(event usageBoundary, at UsagePoint) bool {
+	return event.at.Date == at.Date && (event.at.Time == "" || at.Time == "" || event.at.Time == at.Time)
 }

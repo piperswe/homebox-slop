@@ -295,7 +295,7 @@ test.describe("installation pagination", () => {
   });
 });
 
-test("records and corrects a fit with a confirmed host reading and adapter", async ({ page, request }) => {
+test("corrects a fit and shows confirmed mounted distance through today", async ({ page, request }) => {
   const { session, headers } = await serviceSession(request);
   const host = await serviceFixtureItem(request, headers, "Reading fixture vehicle");
   const addItem = async (name: string) => {
@@ -357,6 +357,19 @@ test("records and corrects a fit with a confirmed host reading and adapter", asy
       startReadings: [{ meterId: meter, readingId: reading }],
     },
   ]);
+
+  const list = await request.get(meters, { headers });
+  expect(list.ok(), await list.text()).toBeTruthy();
+  const today = (await list.json()).today as string;
+  const latest = await request.post(`${meters}/${meter}/readings`, {
+    headers,
+    data: { at: { date: today, order: 1 }, rawValue: "2250", unit: "mi", requestKey: crypto.randomUUID() },
+  });
+  expect(latest.ok(), await latest.text()).toBeTruthy();
+  await panel.getByRole("link", { name: "Fixture amplifier", exact: true }).click();
+  await page.getByRole("button", { name: "Confirmed mounted usage", exact: true }).click();
+  await expect(page.getByText("300 mi", { exact: false })).toBeVisible();
+  await expect(page.getByText(`Through ${today}`, { exact: true })).toBeVisible();
 });
 
 test("attributes backdated work to a transferred part on the original host", async ({ page, request }) => {

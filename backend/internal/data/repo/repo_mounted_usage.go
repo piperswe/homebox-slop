@@ -15,20 +15,36 @@ import (
 )
 
 type MountedUsageView struct {
-	Measure   string               `json:"measure"`
-	Dimension garage.Dimension     `json:"dimension"`
-	Unit      string               `json:"unit"`
-	Known     string               `json:"known,omitempty" extensions:"x-nullable,x-omitempty"`
-	Prior     *ComponentPriorUsage `json:"prior,omitempty" extensions:"x-nullable,x-omitempty"`
-	Gaps      []string             `json:"gaps"`
-	Through   garage.UsagePoint    `json:"through"`
+	Measure         string                             `json:"measure"`
+	Dimension       garage.Dimension                   `json:"dimension"`
+	Unit            string                             `json:"unit"`
+	Known           string                             `json:"known,omitempty"           extensions:"x-nullable,x-omitempty"`
+	KnownNormalized string                             `json:"knownNormalized,omitempty" extensions:"x-nullable,x-omitempty"` // Exact rational amount in NormalizedUnit.
+	NormalizedUnit  string                             `json:"normalizedUnit"`
+	Prior           *ComponentPriorUsage               `json:"prior,omitempty"           extensions:"x-nullable,x-omitempty"`
+	Gaps            []string                           `json:"gaps"`
+	GapPeriods      []MountedUsageGapView              `json:"gapPeriods"`
+	StoredPeriods   []garage.MountedUsageStoragePeriod `json:"storedPeriods"`
+	Through         garage.UsagePoint                  `json:"through"`
+}
+
+type MountedUsageGapView struct {
+	Start  *garage.UsagePoint `json:"start,omitempty" extensions:"x-nullable,x-omitempty"`
+	End    garage.UsagePoint  `json:"end"`
+	Reason string             `json:"reason"`
 }
 
 func (r *GarageRepository) ComponentUsage(ctx context.Context, gid, part uuid.UUID, dimension garage.Dimension, measure, unit string, now time.Time) (MountedUsageView, error) {
-	out := MountedUsageView{Dimension: dimension, Measure: measure, Unit: unit, Gaps: []string{}}
+	return r.ComponentUsageWithOptions(ctx, gid, part, dimension, measure, unit, now, garage.MountedUsageOptions{})
+}
+
+func (r *GarageRepository) ComponentUsageWithOptions(ctx context.Context, gid, part uuid.UUID, dimension garage.Dimension, measure, unit string, now time.Time, options garage.MountedUsageOptions) (MountedUsageView, error) {
+	out := MountedUsageView{Dimension: dimension, Measure: measure, Unit: unit,
+		Gaps: []string{}, GapPeriods: []MountedUsageGapView{}, StoredPeriods: []garage.MountedUsageStoragePeriod{}}
 	if err := garage.ValidateMeterUnit(dimension, unit); err != nil {
 		return out, err
 	}
+	out.NormalizedUnit = garage.NormalizedMeterUnit(dimension)
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
 		return out, err
@@ -56,9 +72,18 @@ func (r *GarageRepository) ComponentUsage(ctx context.Context, gid, part uuid.UU
 	if err != nil {
 		return out, err
 	}
-	usage := garage.CalculateMountedUsage(part, timeline, meters, out.Through)
+	options.Dimension = dimension
+	usage := garage.CalculateMountedUsageWithOptions(part, timeline, meters, out.Through, options)
 	out.Gaps = describeMountedUsageGaps(usage.Gaps)
+	out.StoredPeriods = append(out.StoredPeriods, usage.StoredPeriods...)
+	for _, period := range usage.GapPeriods {
+		codes := describeMountedUsageGaps(period.Gap)
+		if len(codes) != 0 {
+			out.GapPeriods = append(out.GapPeriods, MountedUsageGapView{Start: period.Start, End: period.End, Reason: codes[0]})
+		}
+	}
 	if usage.Known != "" {
+		out.KnownNormalized = usage.Known
 		out.Known, err = garage.DisplayQuantity(usage.Known, unit, dimension)
 		if err != nil {
 			return out, err
@@ -105,7 +130,7 @@ func connectedInstallationHosts(part uuid.UUID, states map[uuid.UUID]installatio
 	return history, hosts
 }
 
-// Without a named measure use a primary counter or the only counter for the
+// Without a named measure use the primary meter or the only meter for the
 // dimension on each host. A named measure selects one exact meter name on each
 // host so hours spent riding, engine hours and other timers remain independent.
 func selectMountMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, hosts []uuid.UUID, dimension garage.Dimension, measure string) (map[uuid.UUID]garage.MountMeter, error) {
