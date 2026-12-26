@@ -3,6 +3,7 @@
   import { Button } from "~/components/ui/button";
   import ComponentDetails from "~/components/Garage/ComponentDetails.vue";
   import FitmentReadings from "~/components/Garage/FitmentReadings.vue";
+  import InstallationScheduleImpactList from "~/components/Garage/InstallationScheduleImpactList.vue";
   import {
     GarageInstallationActionKind as FitAction,
     type ComponentView,
@@ -442,6 +443,7 @@
             {{ t(row.voided ? "garage_parts.undone" : row.end ? "garage_parts.removed" : "garage_parts.mounted") }}
           </li>
         </ul>
+        <InstallationScheduleImpactList :impact="preview.scheduleImpact" />
       </div>
       <div class="flex gap-2">
         <Button type="submit" :disabled="busy">{{ t(preview ? "garage_parts.save" : "garage_parts.preview") }}</Button>

@@ -23,6 +23,7 @@
     canRegister?: boolean;
     layouts?: GarageWheelLayout[];
   }>();
+  const emit = defineEmits<{ changed: [] }>();
   const { t } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
@@ -198,6 +199,7 @@
   async function saved() {
     fitting.value = undefined;
     editing.value = false;
+    emit("changed");
     await load();
   }
 </script>
@@ -422,6 +424,7 @@
         :positions="measurementPositions"
         :selected="selected"
         :can-write="page.canWrite"
+        @changed="emit('changed')"
       />
     </template>
   </section>

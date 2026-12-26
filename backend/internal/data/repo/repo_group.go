@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -355,13 +356,11 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 
 	if data.Garage != nil {
 		settings := data.Garage
-		if settings.TimeZone != nil {
-			if err := ValidateGarageTimeZone(*settings.TimeZone); err != nil {
-				return Group{}, err
-			}
-			q.SetGarageTimeZone(*settings.TimeZone)
+		zone, err := garageZoneOnSettingsUpdate(ctx, tx, current, settings)
+		if err != nil {
+			return Group{}, err
 		}
-		q.SetNillableGarageEnabled(settings.Enabled).SetNillableGarageEffectsPaused(settings.RemindersPaused)
+		q.SetNillableGarageTimeZone(zone).SetNillableGarageEnabled(settings.Enabled).SetNillableGarageEffectsPaused(settings.RemindersPaused)
 	}
 
 	if data.ContactMessage != nil {
@@ -378,10 +377,57 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 		}
 		return Group{}, err
 	}
+	if data.Garage != nil && ownerGroup.GarageEnabled && !ownerGroup.GarageEffectsPaused {
+		if err := quietRestoredReminders(ctx, tx, ownerGroup, time.Now()); err != nil {
+			return Group{}, err
+		}
+		if err := markGarageRemindersDirty(ctx, tx, ownerGroup.ID); err != nil {
+			return Group{}, err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return Group{}, err
 	}
 	return r.groupMapper.Map(ownerGroup), nil
+}
+
+func garageZoneOnSettingsUpdate(ctx context.Context, tx *ent.Tx, current *ent.Group, in *GarageSettingsUpdate) (*string, error) {
+	if in.TimeZone != nil {
+		if err := ValidateGarageTimeZone(*in.TimeZone); err != nil {
+			return nil, err
+		}
+	}
+	changingVisibility := in.Enabled != nil && *in.Enabled != current.GarageEnabled
+	if !changingVisibility || current.GarageTimeZone != "UTC" || (in.TimeZone != nil && *in.TimeZone != "UTC") {
+		return in.TimeZone, nil
+	}
+	// Retain a previously chosen UTC zone if Garage is hidden and enabled
+	// again or if this collection came from an archive.
+	run, err := reminderRun(ctx, tx.Client(), current.ID)
+	if err != nil || run != nil {
+		return in.TimeZone, err
+	}
+	if err := tx.GarageReminderRun.Create().SetGroupID(current.ID).Exec(ctx); err != nil {
+		return nil, err
+	}
+	if *in.Enabled && in.TimeZone == nil {
+		return new(initialGarageTimeZone()), nil
+	}
+	return in.TimeZone, nil
+}
+
+func initialGarageTimeZone() string {
+	localtime, _ := os.Readlink("/etc/localtime")
+	timezoneFile, _ := os.ReadFile("/etc/timezone")
+	for _, zone := range []string{strings.TrimPrefix(os.Getenv("TZ"), ":"), time.Local.String(), localtime, strings.TrimSpace(string(timezoneFile))} {
+		if _, name, ok := strings.Cut(zone, "/zoneinfo/"); ok {
+			zone = name
+		}
+		if ValidateGarageTimeZone(zone) == nil {
+			return zone
+		}
+	}
+	return "UTC"
 }
 
 func (r *GroupRepository) GroupByID(ctx context.Context, id uuid.UUID) (Group, error) {

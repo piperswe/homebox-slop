@@ -243,10 +243,10 @@ func buildTireSetViews(ctx context.Context, db *ent.Client, timeline wheelTimeli
 }
 
 func (r *GarageRepository) WheelFitment(ctx context.Context, gid, id uuid.UUID) (WheelFitmentView, error) {
-	return readWheelFitment(ctx, r.db, gid, id, false)
+	return readWheelFitment(ctx, r.db, gid, id)
 }
 
-func readWheelFitment(ctx context.Context, db *ent.Client, gid, id uuid.UUID, preview bool) (WheelFitmentView, error) {
+func readWheelFitment(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (WheelFitmentView, error) {
 	out := WheelFitmentView{Warnings: []string{}}
 	action, err := db.GarageInstallationAction.Query().Where(garageinstallationaction.GroupID(gid), garageinstallationaction.ID(id)).Only(ctx)
 	if err != nil {
@@ -257,12 +257,6 @@ func readWheelFitment(ctx context.Context, db *ent.Client, gid, id uuid.UUID, pr
 		out.Warnings = strings.Split(codes, ",")
 	}
 	out.InstallationActionView, err = installationActionView(ctx, db, gid, id)
-	if preview {
-		out.ID = nil
-		for i := range out.Changes {
-			out.Changes[i].ActionID = nil
-		}
-	}
 	return out, err
 }
 
@@ -279,9 +273,10 @@ func (r *GarageRepository) PreviewWheelFitment(ctx context.Context, gid uuid.UUI
 	if !settings.GarageEnabled {
 		return WheelFitmentView{}, ErrGarageDisabled
 	}
-	id, err := r.ApplyWheelFitment(ctx, tx, gid, actor, in, now, true)
+	command, warnings, err := r.prepareWheelFitmentCommand(ctx, tx, gid, in, now)
 	if err != nil {
 		return WheelFitmentView{}, err
 	}
-	return readWheelFitment(ctx, tx.Client(), gid, id, true)
+	view, err := previewInstallationCommand(ctx, tx, settings, actor, command, now)
+	return WheelFitmentView{InstallationActionView: view, Warnings: warnings}, err
 }

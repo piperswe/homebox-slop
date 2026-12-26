@@ -121,7 +121,7 @@ func checkMCPSaleConfirmations(t *testing.T, o *mcpOwner, writer string, foreign
 	kept := o.create("items_create", map[string]any{"name": "Spare key in storage"})
 	sc := services.Context{Context: t.Context(), GID: o.gid, UID: o.uid}
 	component, err := o.a.services.Garage.SaveComponent(sc, kept, repo.ComponentInput{ServiceCommand: repo.ServiceCommand{RequestKey: "designate-" + host.String()},
-		DesignatedHostID: &host, Kind: "key", Origin: garage.OriginUnknown, Confidence: "unknown"}, time.Now())
+		DesignatedHostID: &host, Kind: "key", Origin: garage.OriginUnknown, Confidence: serviceTestUnknownCost}, time.Now())
 	require.NoError(t, err)
 	var fit repo.InstallationActionView
 	logged := o.ok(changeInstallationsTool, map[string]any{"command": repo.InstallationCommandInput{RequestKey: "fit-" + host.String(),

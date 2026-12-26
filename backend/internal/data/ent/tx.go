@@ -24,6 +24,10 @@ type Tx struct {
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
 	AuthTokens *AuthTokensClient
+	// CatalogComponentObservation is the client for interacting with the CatalogComponentObservation builders.
+	CatalogComponentObservation *CatalogComponentObservationClient
+	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
+	CatalogObservationLine *CatalogObservationLineClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -50,6 +54,10 @@ type Tx struct {
 	GarageComponentPriorUsage *GarageComponentPriorUsageClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageDeadline is the client for interacting with the GarageDeadline builders.
+	GarageDeadline *GarageDeadlineClient
+	// GarageDelivery is the client for interacting with the GarageDelivery builders.
+	GarageDelivery *GarageDeliveryClient
 	// GarageInstallation is the client for interacting with the GarageInstallation builders.
 	GarageInstallation *GarageInstallationClient
 	// GarageInstallationAction is the client for interacting with the GarageInstallationAction builders.
@@ -60,6 +68,8 @@ type Tx struct {
 	GarageInstallationRevision *GarageInstallationRevisionClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
+	// GarageReminderRun is the client for interacting with the GarageReminderRun builders.
+	GarageReminderRun *GarageReminderRunClient
 	// GarageServiceComponent is the client for interacting with the GarageServiceComponent builders.
 	GarageServiceComponent *GarageServiceComponentClient
 	// GarageStockMovement is the client for interacting with the GarageStockMovement builders.
@@ -90,6 +100,28 @@ type Tx struct {
 	PasskeyCredential *PasskeyCredentialClient
 	// PasswordResetTokens is the client for interacting with the PasswordResetTokens builders.
 	PasswordResetTokens *PasswordResetTokensClient
+	// ScheduleCatalogSource is the client for interacting with the ScheduleCatalogSource builders.
+	ScheduleCatalogSource *ScheduleCatalogSourceClient
+	// ScheduleCompletion is the client for interacting with the ScheduleCompletion builders.
+	ScheduleCompletion *ScheduleCompletionClient
+	// ScheduleConditionReport is the client for interacting with the ScheduleConditionReport builders.
+	ScheduleConditionReport *ScheduleConditionReportClient
+	// ScheduleContext is the client for interacting with the ScheduleContext builders.
+	ScheduleContext *ScheduleContextClient
+	// ScheduleDecision is the client for interacting with the ScheduleDecision builders.
+	ScheduleDecision *ScheduleDecisionClient
+	// SchedulePlan is the client for interacting with the SchedulePlan builders.
+	SchedulePlan *SchedulePlanClient
+	// ScheduleRule is the client for interacting with the ScheduleRule builders.
+	ScheduleRule *ScheduleRuleClient
+	// ScheduleRuleLimit is the client for interacting with the ScheduleRuleLimit builders.
+	ScheduleRuleLimit *ScheduleRuleLimitClient
+	// ScheduleRuleRevision is the client for interacting with the ScheduleRuleRevision builders.
+	ScheduleRuleRevision *ScheduleRuleRevisionClient
+	// ServiceAppointment is the client for interacting with the ServiceAppointment builders.
+	ServiceAppointment *ServiceAppointmentClient
+	// ServiceAppointmentTarget is the client for interacting with the ServiceAppointmentTarget builders.
+	ServiceAppointmentTarget *ServiceAppointmentTargetClient
 	// ServiceEvidence is the client for interacting with the ServiceEvidence builders.
 	ServiceEvidence *ServiceEvidenceClient
 	// ServiceInvoice is the client for interacting with the ServiceInvoice builders.
@@ -255,6 +287,8 @@ func (tx *Tx) init() {
 	tx.AttachmentExportPin = NewAttachmentExportPinClient(tx.config)
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
+	tx.CatalogComponentObservation = NewCatalogComponentObservationClient(tx.config)
+	tx.CatalogObservationLine = NewCatalogObservationLineClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
 	tx.EntityField = NewEntityFieldClient(tx.config)
 	tx.EntityTemplate = NewEntityTemplateClient(tx.config)
@@ -268,11 +302,14 @@ func (tx *Tx) init() {
 	tx.GarageComponent = NewGarageComponentClient(tx.config)
 	tx.GarageComponentPriorUsage = NewGarageComponentPriorUsageClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
+	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)
+	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
 	tx.GarageInstallation = NewGarageInstallationClient(tx.config)
 	tx.GarageInstallationAction = NewGarageInstallationActionClient(tx.config)
 	tx.GarageInstallationReading = NewGarageInstallationReadingClient(tx.config)
 	tx.GarageInstallationRevision = NewGarageInstallationRevisionClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
+	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)
 	tx.GarageServiceComponent = NewGarageServiceComponentClient(tx.config)
 	tx.GarageStockMovement = NewGarageStockMovementClient(tx.config)
 	tx.GarageWheelItem = NewGarageWheelItemClient(tx.config)
@@ -288,6 +325,17 @@ func (tx *Tx) init() {
 	tx.PasskeyChallenge = NewPasskeyChallengeClient(tx.config)
 	tx.PasskeyCredential = NewPasskeyCredentialClient(tx.config)
 	tx.PasswordResetTokens = NewPasswordResetTokensClient(tx.config)
+	tx.ScheduleCatalogSource = NewScheduleCatalogSourceClient(tx.config)
+	tx.ScheduleCompletion = NewScheduleCompletionClient(tx.config)
+	tx.ScheduleConditionReport = NewScheduleConditionReportClient(tx.config)
+	tx.ScheduleContext = NewScheduleContextClient(tx.config)
+	tx.ScheduleDecision = NewScheduleDecisionClient(tx.config)
+	tx.SchedulePlan = NewSchedulePlanClient(tx.config)
+	tx.ScheduleRule = NewScheduleRuleClient(tx.config)
+	tx.ScheduleRuleLimit = NewScheduleRuleLimitClient(tx.config)
+	tx.ScheduleRuleRevision = NewScheduleRuleRevisionClient(tx.config)
+	tx.ServiceAppointment = NewServiceAppointmentClient(tx.config)
+	tx.ServiceAppointmentTarget = NewServiceAppointmentTargetClient(tx.config)
 	tx.ServiceEvidence = NewServiceEvidenceClient(tx.config)
 	tx.ServiceInvoice = NewServiceInvoiceClient(tx.config)
 	tx.ServiceLine = NewServiceLineClient(tx.config)

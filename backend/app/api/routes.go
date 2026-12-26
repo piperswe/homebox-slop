@@ -240,6 +240,43 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/meters/{meterId}/readings/{readingId}/preview", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrectionPreview(), userMW...))
 		r.Get("/entities/{id}/meters/{meterId}/readings/{readingId}/corrections", chain.ToHandlerFunc(v1Ctrl.HandleReadingCorrections(), userMW...))
 
+		// Garage maintenance catalog.
+		r.Get("/garage/catalog/identities", chain.ToHandlerFunc(v1Ctrl.HandleCatalogIdentities(), userMW...))
+		r.Post("/entities/{id}/catalog/matches", chain.ToHandlerFunc(v1Ctrl.HandleCatalogMatches(), userMW...))
+		r.Post("/entities/{id}/catalog/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewCatalog(), userMW...))
+		r.Post("/entities/{id}/catalog/adopt", chain.ToHandlerFunc(v1Ctrl.HandleAdoptCatalog(), userMW...))
+		r.Post("/entities/{id}/catalog/observations/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleSaveCatalogObservation(), userMW...))
+
+		// Garage schedules and derived status.
+		r.Get("/garage/upcoming-maintenance", chain.ToHandlerFunc(v1Ctrl.HandleUpcomingService(), userMW...))
+		r.Get("/garage/reminders", chain.ToHandlerFunc(v1Ctrl.HandleGarageReminderStatus(), userMW...))
+		r.Get("/entities/{id}/schedules", chain.ToHandlerFunc(v1Ctrl.HandleServiceSchedules(), userMW...))
+		r.Get("/entities/{id}/schedules/{planId}/rules/{ruleId}/revisions", chain.ToHandlerFunc(v1Ctrl.HandleScheduleRuleRevisions(), userMW...))
+		r.Post("/entities/{id}/schedules", chain.ToHandlerFunc(v1Ctrl.HandleCreateSchedulePlan(), userMW...))
+		r.Put("/entities/{id}/schedules/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateSchedulePlan(), userMW...))
+		r.Post("/entities/{id}/schedules/{recordId}/clone", chain.ToHandlerFunc(v1Ctrl.HandleCloneSchedulePlan(), userMW...))
+		r.Delete("/entities/{id}/schedules/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteSchedulePlan(), userMW...))
+		r.Post("/entities/{id}/schedules/{planId}/rules", chain.ToHandlerFunc(v1Ctrl.HandleCreateScheduleRule(), userMW...))
+		r.Put("/entities/{id}/schedules/{planId}/rules/{ruleId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateScheduleRule(), userMW...))
+		r.Post("/entities/{id}/schedules/{planId}/rules/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewScheduleRule(), userMW...))
+		r.Post("/entities/{id}/schedules/{planId}/rules/{ruleId}/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewScheduleRuleEdit(), userMW...))
+		r.Post("/entities/{id}/schedules/events", chain.ToHandlerFunc(v1Ctrl.HandleCreateScheduleContext(), userMW...))
+		r.Put("/entities/{id}/schedules/events/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateScheduleContext(), userMW...))
+		r.Delete("/entities/{id}/schedules/events/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteScheduleContext(), userMW...))
+		r.Post("/entities/{id}/schedules/conditions", chain.ToHandlerFunc(v1Ctrl.HandleCreateScheduleCondition(), userMW...))
+		r.Put("/entities/{id}/schedules/conditions/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateScheduleCondition(), userMW...))
+		r.Delete("/entities/{id}/schedules/conditions/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteScheduleCondition(), userMW...))
+		r.Post("/entities/{id}/schedules/decisions", chain.ToHandlerFunc(v1Ctrl.HandleApplyScheduleDecision(), userMW...))
+		r.Post("/entities/{id}/schedules/completions", chain.ToHandlerFunc(v1Ctrl.HandleLinkScheduleCompletion(), userMW...))
+
+		r.Get("/entities/{id}/appointments", chain.ToHandlerFunc(v1Ctrl.HandleServiceAppointments(), userMW...))
+		r.Post("/entities/{id}/appointments", chain.ToHandlerFunc(v1Ctrl.HandleCreateServiceAppointment(), userMW...))
+		r.Get("/entities/{id}/appointments/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleServiceAppointment(), userMW...))
+		r.Put("/entities/{id}/appointments/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateServiceAppointment(), userMW...))
+		r.Post("/entities/{id}/appointments/{recordId}/cancel", chain.ToHandlerFunc(v1Ctrl.HandleCancelServiceAppointment(), userMW...))
+		r.Post("/entities/{id}/appointments/{recordId}/complete", chain.ToHandlerFunc(v1Ctrl.HandleCompleteServiceAppointment(), userMW...))
+		r.Post("/entities/{id}/appointments/{recordId}/complete/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewServiceAppointmentCompletion(), userMW...))
+
 		// Structured Garage maintenance
 		r.Get("/garage/providers", chain.ToHandlerFunc(v1Ctrl.HandleServiceProviders(), userMW...))
 		r.Post("/garage/providers", chain.ToHandlerFunc(v1Ctrl.HandleCreateServiceProvider(), userMW...))

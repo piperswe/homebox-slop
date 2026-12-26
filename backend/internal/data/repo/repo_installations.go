@@ -50,8 +50,9 @@ type installationState struct {
 }
 
 type installationBatch struct {
-	changes []installationState
-	undoOf  *uuid.UUID
+	changes  []installationState
+	undoOf   *uuid.UUID
+	affected map[uuid.UUID]map[uuid.UUID]bool
 }
 
 func readInstallationTimeline(ctx context.Context, db *ent.Client, gid uuid.UUID) (map[uuid.UUID]installationState, error) {
@@ -159,6 +160,23 @@ func planInstallationBatch(ctx context.Context, tx *ent.Tx, gid uuid.UUID, in In
 	}
 	if err != nil {
 		return installationBatch{}, err
+	}
+	batch.affected = make(map[uuid.UUID]map[uuid.UUID]bool)
+	for _, change := range batch.changes {
+		batch.affected[change.PartID] = nil
+	}
+	for _, change := range batch.changes {
+		roles, exists := batch.affected[change.HostID]
+		if !exists {
+			roles = make(map[uuid.UUID]bool)
+			batch.affected[change.HostID] = roles
+		}
+		if roles != nil {
+			roles[optionalID(change.RoleID)] = true
+			if before, exists := states[change.ID]; exists {
+				roles[optionalID(before.RoleID)] = true
+			}
+		}
 	}
 	if err := validateInstallationChanges(ctx, tx.Client(), gid, states, batch.changes, today); err != nil {
 		return installationBatch{}, err

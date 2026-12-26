@@ -24,6 +24,12 @@ type AuthRoles func(*sql.Selector)
 // AuthTokens is the predicate function for authtokens builders.
 type AuthTokens func(*sql.Selector)
 
+// CatalogComponentObservation is the predicate function for catalogcomponentobservation builders.
+type CatalogComponentObservation func(*sql.Selector)
+
+// CatalogObservationLine is the predicate function for catalogobservationline builders.
+type CatalogObservationLine func(*sql.Selector)
+
 // Entity is the predicate function for entity builders.
 type Entity func(*sql.Selector)
 
@@ -63,6 +69,12 @@ type GarageComponentPriorUsage func(*sql.Selector)
 // GarageCorrection is the predicate function for garagecorrection builders.
 type GarageCorrection func(*sql.Selector)
 
+// GarageDeadline is the predicate function for garagedeadline builders.
+type GarageDeadline func(*sql.Selector)
+
+// GarageDelivery is the predicate function for garagedelivery builders.
+type GarageDelivery func(*sql.Selector)
+
 // GarageInstallation is the predicate function for garageinstallation builders.
 type GarageInstallation func(*sql.Selector)
 
@@ -77,6 +89,9 @@ type GarageInstallationRevision func(*sql.Selector)
 
 // GarageProvider is the predicate function for garageprovider builders.
 type GarageProvider func(*sql.Selector)
+
+// GarageReminderRun is the predicate function for garagereminderrun builders.
+type GarageReminderRun func(*sql.Selector)
 
 // GarageServiceComponent is the predicate function for garageservicecomponent builders.
 type GarageServiceComponent func(*sql.Selector)
@@ -122,6 +137,39 @@ type PasskeyCredential func(*sql.Selector)
 
 // PasswordResetTokens is the predicate function for passwordresettokens builders.
 type PasswordResetTokens func(*sql.Selector)
+
+// ScheduleCatalogSource is the predicate function for schedulecatalogsource builders.
+type ScheduleCatalogSource func(*sql.Selector)
+
+// ScheduleCompletion is the predicate function for schedulecompletion builders.
+type ScheduleCompletion func(*sql.Selector)
+
+// ScheduleConditionReport is the predicate function for scheduleconditionreport builders.
+type ScheduleConditionReport func(*sql.Selector)
+
+// ScheduleContext is the predicate function for schedulecontext builders.
+type ScheduleContext func(*sql.Selector)
+
+// ScheduleDecision is the predicate function for scheduledecision builders.
+type ScheduleDecision func(*sql.Selector)
+
+// SchedulePlan is the predicate function for scheduleplan builders.
+type SchedulePlan func(*sql.Selector)
+
+// ScheduleRule is the predicate function for schedulerule builders.
+type ScheduleRule func(*sql.Selector)
+
+// ScheduleRuleLimit is the predicate function for schedulerulelimit builders.
+type ScheduleRuleLimit func(*sql.Selector)
+
+// ScheduleRuleRevision is the predicate function for schedulerulerevision builders.
+type ScheduleRuleRevision func(*sql.Selector)
+
+// ServiceAppointment is the predicate function for serviceappointment builders.
+type ServiceAppointment func(*sql.Selector)
+
+// ServiceAppointmentTarget is the predicate function for serviceappointmenttarget builders.
+type ServiceAppointmentTarget func(*sql.Selector)
 
 // ServiceEvidence is the predicate function for serviceevidence builders.
 type ServiceEvidence func(*sql.Selector)

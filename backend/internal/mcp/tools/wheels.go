@@ -17,6 +17,8 @@ const (
 	wheelRecordID   = "recordId"
 )
 
+const wheelMeasurementValue = "value"
+
 func wheelTools(env *Env) []ToolDef {
 	return []ToolDef{
 		{
@@ -125,8 +127,8 @@ func wheelItemSchema() map[string]any {
 		"breakInDistance": propStr("Recorded break-in limit"), "breakInUnit": propStr("mi or km"),
 		"warrantyDistance": propStr("Recorded warranty distance"), "warrantyUnit": propStr("mi or km"),
 		"warrantyMonths": propInt("Recorded duration in months", intPtr(0), intPtr(1200)), "warrantyNotes": propStr("Warranty terms or exclusions"),
-		"startingDistance": schemaObj(map[string]any{"value": propStr("Exact use before the tracked fitments"),
-			"unit": propStr("mi or km"), "complete": propBool("Whether prior use is complete")}, "value", "unit"),
+		"startingDistance": schemaObj(map[string]any{wheelMeasurementValue: propStr("Exact use before the tracked fitments"),
+			"unit": propStr("mi or km"), "complete": propBool("Whether prior use is complete")}, wheelMeasurementValue, "unit"),
 	}, "kind", serviceRequestKey, serviceExpectedRevision)
 }
 
@@ -139,12 +141,12 @@ func wheelMeasurementSchema() map[string]any {
 	return schemaObj(map[string]any{
 		serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision, or zero when recording", intPtr(0), nil),
 		"at": wheelDayPointSchema(), "kind": propEnum("Measurement kind", garage.WheelPressure, garage.WheelTread),
-		"value": propStr("Exact observed decimal"), "unit": propEnum("Observed unit", "kPa", "kpa", "psi", "bar", "mm", "in", "in_32"),
+		wheelMeasurementValue: propStr("Exact observed decimal"), "unit": propEnum("Observed unit", "kPa", "kpa", "psi", "bar", "mm", "in", "in_32"),
 		"basis": propEnum("Pressure basis", "", "cold", "hot", "unknown"), wheelLocation: propStr("Tread measurement location"),
 		"position": propStr("Wheel position at measurement"), "tireId": propSafeID("Physical tire UUID when known"),
 		"positionOnly": propBool("Record the position without claiming the physical tire identity"),
 		"lineId":       propSafeID("Related measurement or inspection service line"), "reason": propStr("Correction reason"),
-	}, serviceRequestKey, serviceExpectedRevision, "at", "kind", "value", "unit")
+	}, serviceRequestKey, serviceExpectedRevision, "at", "kind", wheelMeasurementValue, "unit")
 }
 
 func wheelFitmentSchema() map[string]any {

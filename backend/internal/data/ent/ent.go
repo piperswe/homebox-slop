@@ -18,6 +18,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -31,11 +33,14 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponentpriorusage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationaction"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationreading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
@@ -51,6 +56,17 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecatalogsource"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleplan"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulelimit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceinvoice"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
@@ -131,6 +147,8 @@ func checkColumn(t, c string) error {
 			attachmentexportpin.Table:         attachmentexportpin.ValidColumn,
 			authroles.Table:                   authroles.ValidColumn,
 			authtokens.Table:                  authtokens.ValidColumn,
+			catalogcomponentobservation.Table: catalogcomponentobservation.ValidColumn,
+			catalogobservationline.Table:      catalogobservationline.ValidColumn,
 			entity.Table:                      entity.ValidColumn,
 			entityfield.Table:                 entityfield.ValidColumn,
 			entitytemplate.Table:              entitytemplate.ValidColumn,
@@ -144,11 +162,14 @@ func checkColumn(t, c string) error {
 			garagecomponent.Table:             garagecomponent.ValidColumn,
 			garagecomponentpriorusage.Table:   garagecomponentpriorusage.ValidColumn,
 			garagecorrection.Table:            garagecorrection.ValidColumn,
+			garagedeadline.Table:              garagedeadline.ValidColumn,
+			garagedelivery.Table:              garagedelivery.ValidColumn,
 			garageinstallation.Table:          garageinstallation.ValidColumn,
 			garageinstallationaction.Table:    garageinstallationaction.ValidColumn,
 			garageinstallationreading.Table:   garageinstallationreading.ValidColumn,
 			garageinstallationrevision.Table:  garageinstallationrevision.ValidColumn,
 			garageprovider.Table:              garageprovider.ValidColumn,
+			garagereminderrun.Table:           garagereminderrun.ValidColumn,
 			garageservicecomponent.Table:      garageservicecomponent.ValidColumn,
 			garagestockmovement.Table:         garagestockmovement.ValidColumn,
 			garagewheelitem.Table:             garagewheelitem.ValidColumn,
@@ -164,6 +185,17 @@ func checkColumn(t, c string) error {
 			passkeychallenge.Table:            passkeychallenge.ValidColumn,
 			passkeycredential.Table:           passkeycredential.ValidColumn,
 			passwordresettokens.Table:         passwordresettokens.ValidColumn,
+			schedulecatalogsource.Table:       schedulecatalogsource.ValidColumn,
+			schedulecompletion.Table:          schedulecompletion.ValidColumn,
+			scheduleconditionreport.Table:     scheduleconditionreport.ValidColumn,
+			schedulecontext.Table:             schedulecontext.ValidColumn,
+			scheduledecision.Table:            scheduledecision.ValidColumn,
+			scheduleplan.Table:                scheduleplan.ValidColumn,
+			schedulerule.Table:                schedulerule.ValidColumn,
+			schedulerulelimit.Table:           schedulerulelimit.ValidColumn,
+			schedulerulerevision.Table:        schedulerulerevision.ValidColumn,
+			serviceappointment.Table:          serviceappointment.ValidColumn,
+			serviceappointmenttarget.Table:    serviceappointmenttarget.ValidColumn,
 			serviceevidence.Table:             serviceevidence.ValidColumn,
 			serviceinvoice.Table:              serviceinvoice.ValidColumn,
 			serviceline.Table:                 serviceline.ValidColumn,

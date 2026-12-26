@@ -41,8 +41,9 @@ type InstallationPage struct {
 }
 
 type InstallationActionView struct {
-	ID      *uuid.UUID         `json:"id,omitempty" extensions:"x-nullable,x-omitempty"`
-	Changes []InstallationView `json:"changes"`
+	ID             *uuid.UUID                   `json:"id,omitempty"             extensions:"x-nullable,x-omitempty"`
+	Changes        []InstallationView           `json:"changes"`
+	ScheduleImpact []InstallationScheduleImpact `json:"scheduleImpact,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 func installationView(state installationState) InstallationView {
@@ -168,11 +169,31 @@ func (r *GarageRepository) PreviewInstallation(ctx context.Context, gid uuid.UUI
 	if !collection.GarageEnabled {
 		return InstallationActionView{}, ErrGarageDisabled
 	}
-	id, err := r.ApplyInstallation(ctx, tx, gid, actor, in, now)
+	return previewInstallationCommand(ctx, tx, collection, actor, in, now)
+}
+
+func previewInstallationCommand(ctx context.Context, tx *ent.Tx, collection *ent.Group, actor string, in InstallationCommandInput, now time.Time) (InstallationActionView, error) {
+	batch, err := planInstallationBatch(ctx, tx, collection.ID, in, now)
 	if err != nil {
 		return InstallationActionView{}, err
 	}
-	view, err := installationActionView(ctx, tx.Client(), gid, id)
+	before, err := readInstallationScheduleImpact(ctx, tx.Client(), collection, batch.affected, now)
+	if err != nil {
+		return InstallationActionView{}, err
+	}
+	id, err := writeInstallationBatch(ctx, tx, collection.ID, actor, in.Reason, batch, now)
+	if err != nil {
+		return InstallationActionView{}, err
+	}
+	view, err := installationActionView(ctx, tx.Client(), collection.ID, id)
+	if err != nil {
+		return view, err
+	}
+	after, err := readInstallationScheduleImpact(ctx, tx.Client(), collection, batch.affected, now)
+	if err != nil {
+		return view, err
+	}
+	view.ScheduleImpact = compareInstallationScheduleImpact(before, after)
 	view.ID = nil
 	for i := range view.Changes {
 		view.Changes[i].ActionID = nil

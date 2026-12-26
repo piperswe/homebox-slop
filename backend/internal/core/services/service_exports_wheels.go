@@ -4,6 +4,8 @@ import "github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelm
 
 const wheelsArchiveVersion = partsArchiveVersion + 1
 
+const wheelMeasurementTable = garagewheelmeasurement.Table
+
 var wheelsArchiveTables = []tableSpec{
 	{
 		name: "garage_wheel_items", firstVersion: wheelsArchiveVersion, pkCol: "id",
@@ -11,8 +13,8 @@ var wheelsArchiveTables = []tableSpec{
 		fkCols: map[string]string{"item_id": entitiesTable},
 	},
 	{
-		name: "garage_wheel_measurements", firstVersion: wheelsArchiveVersion, pkCol: "id",
+		name: wheelMeasurementTable, firstVersion: wheelsArchiveVersion, pkCol: "id",
 		scope: "group_id = ?", groupCols: []string{garagewheelmeasurement.FieldGroupID},
-		fkCols: map[string]string{"item_id": entitiesTable, "tire_id": entitiesTable, "role_id": serviceRoleTable, "line_id": partsServiceLinesTable},
+		fkCols: map[string]string{"item_id": entitiesTable, "tire_id": entitiesTable, garagewheelmeasurement.FieldRoleID: serviceRoleTable, garagewheelmeasurement.FieldLineID: partsServiceLinesTable},
 	},
 }

@@ -45,44 +45,52 @@ type WheelFitmentView struct {
 
 const wheelWarningPrefix = "Wheel fitment reviewed: "
 
-func (r *GarageRepository) ApplyWheelFitment(ctx context.Context, tx *ent.Tx, gid uuid.UUID, actor string, in WheelFitmentInput, now time.Time, preview bool) (uuid.UUID, error) {
+func (r *GarageRepository) ApplyWheelFitment(ctx context.Context, tx *ent.Tx, gid uuid.UUID, actor string, in WheelFitmentInput, now time.Time) (uuid.UUID, error) {
+	command, warnings, err := r.prepareWheelFitmentCommand(ctx, tx, gid, in, now)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if len(warnings) > 0 && !in.ConfirmWarnings {
+		return uuid.Nil, fmt.Errorf("%w: review the wheel fitment warnings before recording it", garage.ErrInstallationConflict)
+	}
+	return r.ApplyInstallation(ctx, tx, gid, actor, command, now)
+}
+
+func (r *GarageRepository) prepareWheelFitmentCommand(ctx context.Context, tx *ent.Tx, gid uuid.UUID, in WheelFitmentInput, now time.Time) (InstallationCommandInput, []string, error) {
 	if len(in.Changes) == 0 || len(in.Changes) > 25 || len(in.Odometers) > 25 {
-		return uuid.Nil, fmt.Errorf("%w: enter from 1 to 25 wheel changes", garage.ErrInstallationInput)
+		return InstallationCommandInput{}, nil, fmt.Errorf("%w: enter from 1 to 25 wheel changes", garage.ErrInstallationInput)
 	}
 	states, err := readInstallationTimeline(ctx, tx.Client(), gid)
 	if err != nil {
-		return uuid.Nil, err
+		return InstallationCommandInput{}, nil, err
 	}
 	timeline, err := loadWheelTimeline(ctx, tx.Client(), gid, states)
 	if err != nil {
-		return uuid.Nil, err
+		return InstallationCommandInput{}, nil, err
 	}
 	warnings, err := wheelFitmentWarnings(in, timeline, states)
 	if err != nil {
-		return uuid.Nil, err
+		return InstallationCommandInput{}, nil, err
 	}
 	readings, err := r.wheelOdometers(ctx, tx, gid, in, now)
 	if err != nil {
-		return uuid.Nil, err
+		return InstallationCommandInput{}, nil, err
 	}
 	command := InstallationCommandInput{}
 	for _, entry := range in.Changes {
 		change, err := prepareWheelFitment(ctx, tx, gid, timeline, entry, readings)
 		if err != nil {
-			return uuid.Nil, err
+			return InstallationCommandInput{}, nil, err
 		}
 		command.Changes = append(command.Changes, change)
 	}
 	evidence, err := wheelCompatibilityWarnings(ctx, tx.Client(), gid, command.Changes)
 	if err != nil {
-		return uuid.Nil, err
+		return InstallationCommandInput{}, nil, err
 	}
 	warnings = append(warnings, evidence...)
-	if len(warnings) > 0 && !in.ConfirmWarnings && !preview {
-		return uuid.Nil, fmt.Errorf("%w: review the wheel fitment warnings before recording it", garage.ErrInstallationConflict)
-	}
 	command.Reason = wheelFitmentReason(in.Reason, warnings)
-	return r.ApplyInstallation(ctx, tx, gid, actor, command, now)
+	return command, warnings, nil
 }
 
 func wheelCompatibilityWarnings(ctx context.Context, db *ent.Client, gid uuid.UUID, changes []InstallationChangeInput) ([]string, error) {

@@ -24,7 +24,8 @@ const (
 func TestGarageWheelsDatabaseParity(t *testing.T) {
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
-			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), garageM6MigrationID)
+			checkWheelUpgradeClaims(t, driver)
+			f := wheelUpgradeFixture(t, driver)
 			sc, car := usageFixture(t, f)
 			registerWheelVehicle(t, f, sc, car.ID, wheelTestAutomobile)
 			set, tire := seasonalWheelUsage(t, f, sc, car)
@@ -36,6 +37,30 @@ func TestGarageWheelsDatabaseParity(t *testing.T) {
 			checkWheelArchiveAndWipe(t, f, sc, set)
 		})
 	}
+}
+
+func wheelUpgradeFixture(t *testing.T, driver string) garageFixture {
+	t.Helper()
+	var scope Context
+	var originalHost, originalInstall uuid.UUID
+	f := newGarageFixtureFrom(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), garageM6MigrationID, func(before garageFixture) {
+		var host repo.EntityOut
+		scope, host = usageFixture(t, before)
+		originalHost = host.ID
+		part := newGaragePartItem(t, before, scope, "Component fitted before M7", 1)
+		installed, err := before.client.GarageInstallation.Create().SetGroupID(scope.GID).SetPartID(part.ID).SetHostID(host.ID).Save(scope)
+		require.NoError(t, err)
+		originalInstall = installed.ID
+		action, err := before.client.GarageInstallationAction.Create().SetGroupID(scope.GID).SetKind("change").SetActorLabel("Fixture owner").Save(scope)
+		require.NoError(t, err)
+		require.NoError(t, before.client.GarageInstallationRevision.Create().SetInstallationID(installed.ID).SetActionID(action.ID).
+			SetRevision(1).SetStartDate("2025-01-01").SetStartOrder(1).Exec(scope))
+	})
+	page, err := f.svc.Garage.Installations(scope, originalHost, uuid.Nil, 10)
+	require.NoError(t, err)
+	require.Len(t, page.Installations, 1)
+	require.Equal(t, originalInstall, page.Installations[0].ID)
+	return f
 }
 
 func registerWheelVehicle(t *testing.T, f garageFixture, ctx Context, id uuid.UUID, kind string) {

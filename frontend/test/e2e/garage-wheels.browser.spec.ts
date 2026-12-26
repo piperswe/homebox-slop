@@ -67,6 +67,43 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     [winter, car, ""],
     [rear, car, ""],
   ]);
+  const earlier = await request.post(`/api/v1/entities/${car}/wheel-measurements`, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      at: { date: "2025-01-02", order: 1 },
+      position: "front_right",
+      kind: "pressure",
+      basis: "cold",
+      value: "34",
+      unit: "psi",
+    },
+  });
+  expect(earlier.ok(), await earlier.text()).toBeTruthy();
+  const { roleId } = await earlier.json();
+  const plan = await request.post(`/api/v1/entities/${car}/schedules`, {
+    headers,
+    data: { requestKey: crypto.randomUUID(), name: "Tire checks", basis: "preventive", enabled: true },
+  });
+  expect(plan.ok(), await plan.text()).toBeTruthy();
+  const { id: planId } = await plan.json();
+  const rule = await request.post(`/api/v1/entities/${car}/schedules/${planId}/rules`, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      name: "Pressure check",
+      target: { roleId, operation: "tire.inspect", effect: "inspection_recorded" },
+      operationRevision: 1,
+      mode: "condition",
+      confirmed: true,
+      sourceName: "Browser fixture",
+      conditionSignal: "cold_pressure",
+      conditionComparison: "at_or_above",
+      conditionThreshold: "35",
+      conditionUnit: "psi",
+    },
+  });
+  expect(rule.ok(), await rule.text()).toBeTruthy();
   await page.route(`**/api/v1/entities/${car}/tire-sets*`, async route => {
     const response = await route.fetch();
     const data: TireSetsPage = await response.json();
@@ -91,6 +128,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await expect(
     panel.getByRole("table", { name: "Pressure and tread observations" }).getByText(/35\.25 psi/)
   ).toBeVisible();
+  await expect(page.getByTestId("service-schedules").getByText(/35\.25 psi cold/)).toBeVisible();
 
   const nextSet = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser summer set" }) });
   await nextSet.getByRole("button", { name: "Mount or swap" }).click();

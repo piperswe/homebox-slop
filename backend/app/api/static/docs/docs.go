@@ -737,6 +737,304 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/appointments": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List service appointments",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentPage"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Book service against current occurrences",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Appointment details and targets",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/appointments/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Get a service appointment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentView"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Reschedule or change a service appointment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Appointment details and targets",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/appointments/{recordId}/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Cancel a service appointment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Revision and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceCommand"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/appointments/{recordId}/complete": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Complete a booked appointment with the actual visit and performed targets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Actual service and performed targets",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentCompletion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/appointments/{recordId}/complete/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview completing a booked appointment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Appointment ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Actual service and performed targets",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceAppointmentCompletion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceVisit"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/attachments": {
             "post": {
                 "security": [
@@ -986,6 +1284,193 @@ const docTemplate = `{
                         "description": "Conflict",
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/catalog/adopt": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Adopt or update selected manufacturer rules from a current preview",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Confirmed preview and request key",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogAdoptionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/catalog/matches": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Match offline maintenance guidance against a vehicle",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Owner-confirmed selectors and duty",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogMatchInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogMatchResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/catalog/observations/{recordId}": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Confirm the model currently fitted at an equipment position",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Assembly role ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Dated component model observation",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogObservationUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/catalog/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview the selected catalog rules and their projected deadlines",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Selection and local overrides",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogAdoptionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CatalogAdoptionPreview"
                         }
                     }
                 }
@@ -2476,6 +2961,892 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/schedules": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Get an item's plans, events, component status and upcoming service",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceScheduleSnapshot"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create service plan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.SchedulePlanUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/completions": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Link qualifying service to a scoped checklist occurrence",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleCompletionUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/conditions": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record a component measurement or condition",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleConditionUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/conditions/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Correct a component measurement or condition",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleConditionUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Permanently delete a component observation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "name": "expectedRevision",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "requestKey",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/decisions": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Snooze, skip or clear a service occurrence decision",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleDecisionUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/events": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create a track occurrence, ride or storage period",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleContextUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/events/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Edit a scheduled event, ride or storage period",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleContextUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Permanently delete a scheduled event or storage period",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "name": "expectedRevision",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "requestKey",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/{planId}/rules": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create a service rule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan ID",
+                        "name": "planId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleRuleUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/{planId}/rules/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview a service rule before saving",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan ID",
+                        "name": "planId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleRuleUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceScheduleSnapshot"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/{planId}/rules/{ruleId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create a revision of a service rule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan ID",
+                        "name": "planId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Rule ID",
+                        "name": "ruleId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleRuleUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/{planId}/rules/{ruleId}/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview an edited service rule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan ID",
+                        "name": "planId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Rule ID",
+                        "name": "ruleId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleRuleUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceScheduleSnapshot"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/{planId}/rules/{ruleId}/revisions": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List immutable service rule revisions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan ID",
+                        "name": "planId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Rule ID",
+                        "name": "ruleId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Show earlier revisions",
+                        "name": "before",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ScheduleRuleRevisions"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Edit service plan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.SchedulePlanUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Permanently delete a service plan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "name": "expectedRevision",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "requestKey",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/schedules/{recordId}/clone": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Clone service plan and its current rule revisions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Command input",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.SchedulePlanClone"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.ScheduleWriteResult"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/service-history": {
             "get": {
                 "security": [
@@ -3467,6 +4838,56 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/garage/catalog/identities": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List sourced vehicle identities for manual setup",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle kind",
+                        "name": "kind",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Make and model search",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Result offset",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/catalog.IdentityPage"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/garage/definitions": {
             "get": {
                 "security": [
@@ -3732,6 +5153,27 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/garage/reminders": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Garage reminder health and restore review status",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.GarageReminderStatus"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/garage/service-history": {
             "get": {
                 "security": [
@@ -3924,6 +5366,44 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/garage/upcoming-maintenance": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List upcoming service across the active collection",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ServiceUpcomingPage"
+                        }
                     }
                 }
             }
@@ -7235,6 +8715,355 @@ const docTemplate = `{
                 "RoleAttachments"
             ]
         },
+        "catalog.Component": {
+            "type": "object",
+            "properties": {
+                "assembly": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "catalog.Condition": {
+            "type": "object",
+            "properties": {
+                "comparison": {
+                    "$ref": "#/definitions/garage.ServiceConditionComparison"
+                },
+                "signal": {
+                    "type": "string"
+                },
+                "threshold": {
+                    "$ref": "#/definitions/catalog.Value"
+                }
+            }
+        },
+        "catalog.FactSource": {
+            "type": "object",
+            "properties": {
+                "document": {
+                    "type": "string"
+                },
+                "edition": {
+                    "type": "string"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "fingerprint": {
+                    "type": "string"
+                },
+                "locator": {
+                    "type": "string"
+                },
+                "publisher": {
+                    "type": "string"
+                },
+                "related": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.RelatedSource"
+                    }
+                },
+                "reviewedBy": {
+                    "type": "string"
+                },
+                "reviewedOn": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Identity": {
+            "type": "object",
+            "properties": {
+                "basis": {
+                    "type": "string"
+                },
+                "generation": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "market": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "sourceUrl": {
+                    "type": "string"
+                },
+                "year": {
+                    "type": "integer"
+                }
+            }
+        },
+        "catalog.IdentityPage": {
+            "type": "object",
+            "properties": {
+                "identities": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Identity"
+                    }
+                },
+                "nextOffset": {
+                    "type": "integer"
+                }
+            }
+        },
+        "catalog.Limit": {
+            "type": "object",
+            "properties": {
+                "calendar": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Value"
+                    }
+                },
+                "dimension": {
+                    "$ref": "#/definitions/garage.Dimension"
+                },
+                "usage": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Value"
+                    }
+                },
+                "variant": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Match": {
+            "type": "object",
+            "properties": {
+                "missing": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "rule": {
+                    "$ref": "#/definitions/catalog.Rule"
+                }
+            }
+        },
+        "catalog.Powertrain": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "propulsion": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.RelatedSource": {
+            "type": "object",
+            "properties": {
+                "document": {
+                    "type": "string"
+                },
+                "locator": {
+                    "type": "string"
+                },
+                "publisher": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Rule": {
+            "type": "object",
+            "properties": {
+                "alternative": {
+                    "type": "string"
+                },
+                "applies": {
+                    "$ref": "#/definitions/catalog.Scope"
+                },
+                "condition": {
+                    "$ref": "#/definitions/catalog.Condition"
+                },
+                "effect": {
+                    "type": "string"
+                },
+                "group": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "limits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Limit"
+                    }
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "operation": {
+                    "type": "string"
+                },
+                "operationRevision": {
+                    "type": "integer"
+                },
+                "partialGroup": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "sources": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.FactSource"
+                    }
+                }
+            }
+        },
+        "catalog.Scope": {
+            "type": "object",
+            "properties": {
+                "component": {
+                    "$ref": "#/definitions/catalog.Component"
+                },
+                "confirm": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "duty": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "market": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "powertrains": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Powertrain"
+                    }
+                },
+                "profile": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "years": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "catalog.Snapshot": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "catalogHash": {
+                    "type": "string"
+                },
+                "duty": {
+                    "type": "string"
+                },
+                "rule": {
+                    "$ref": "#/definitions/catalog.Rule"
+                },
+                "schema": {
+                    "type": "integer"
+                },
+                "vehicle": {
+                    "$ref": "#/definitions/catalog.Vehicle"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Value": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "catalog.Vehicle": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "market": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "profile": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "year": {
+                    "type": "integer"
+                }
+            }
+        },
         "currencies.Currency": {
             "type": "object",
             "properties": {
@@ -9451,6 +11280,29 @@ const docTemplate = `{
                 }
             }
         },
+        "garage.ScheduleState": {
+            "type": "string",
+            "enum": [
+                "upcoming",
+                "due_soon",
+                "due",
+                "overdue",
+                "review",
+                "completed",
+                "waiting",
+                "cancelled"
+            ],
+            "x-enum-varnames": [
+                "ScheduleUpcoming",
+                "ScheduleDueSoon",
+                "ScheduleDue",
+                "ScheduleOverdue",
+                "ScheduleReview",
+                "ScheduleCompleted",
+                "ScheduleWaiting",
+                "ScheduleCancelled"
+            ]
+        },
         "garage.ServiceAnswer": {
             "type": "object",
             "properties": {
@@ -9461,6 +11313,87 @@ const docTemplate = `{
                 },
                 "value": {
                     "type": "string"
+                }
+            }
+        },
+        "garage.ServiceCalendarProgress": {
+            "type": "object",
+            "properties": {
+                "due": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
+                },
+                "elapsedDays": {
+                    "$ref": "#/definitions/garage.ServiceDayRange"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "remainingDays": {
+                    "$ref": "#/definitions/garage.ServiceDayRange"
+                },
+                "state": {
+                    "$ref": "#/definitions/garage.ScheduleState"
+                }
+            }
+        },
+        "garage.ServiceConditionComparison": {
+            "type": "string",
+            "enum": [
+                "at_or_below",
+                "at_or_above",
+                "reported_due"
+            ],
+            "x-enum-varnames": [
+                "ServiceConditionMinimum",
+                "ServiceConditionMaximum",
+                "ServiceConditionIndicator"
+            ]
+        },
+        "garage.ServiceConditionObservation": {
+            "type": "object",
+            "properties": {
+                "afterService": {
+                    "type": "boolean"
+                },
+                "at": {
+                    "$ref": "#/definitions/garage.ServicePoint"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "indicatedDue": {
+                    "type": "boolean"
+                },
+                "method": {
+                    "type": "string"
+                },
+                "signal": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "target": {
+                    "$ref": "#/definitions/garage.ServiceTarget"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                },
+                "verified": {
+                    "type": "boolean"
+                },
+                "wheelMeasurementId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "wheelVisitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -9484,6 +11417,41 @@ const docTemplate = `{
                     "x-omitempty": true
                 }
             }
+        },
+        "garage.ServiceDateRange": {
+            "type": "object",
+            "properties": {
+                "earliest": {
+                    "type": "string"
+                },
+                "latest": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.ServiceDayRange": {
+            "type": "object",
+            "properties": {
+                "maximum": {
+                    "type": "integer"
+                },
+                "minimum": {
+                    "type": "integer"
+                }
+            }
+        },
+        "garage.ServiceDecisionKind": {
+            "type": "string",
+            "enum": [
+                "snooze",
+                "skip",
+                "clear"
+            ],
+            "x-enum-varnames": [
+                "ServiceSnooze",
+                "ServiceSkip",
+                "ServiceClear"
+            ]
         },
         "garage.ServiceField": {
             "type": "object",
@@ -9517,6 +11485,301 @@ const docTemplate = `{
                     },
                     "x-nullable": true,
                     "x-omitempty": true
+                }
+            }
+        },
+        "garage.ServiceIntervalPhase": {
+            "type": "string",
+            "enum": [
+                "initial",
+                "subsequent"
+            ],
+            "x-enum-varnames": [
+                "ServicePhaseInitial",
+                "ServicePhaseSubsequent"
+            ]
+        },
+        "garage.ServiceOccurrenceDecision": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "$ref": "#/definitions/garage.ServiceDecisionKind"
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "untilDate": {
+                    "type": "string"
+                },
+                "untilUsage": {
+                    "description": "UntilUsage is a normalized observed meter total with the specified\ncontinuity, independent of the rule's elapsed usage or any projection.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.ServiceSnoozeUsage"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "garage.ServiceOccurrenceKey": {
+            "type": "object",
+            "properties": {
+                "anchorId": {
+                    "type": "string"
+                },
+                "contextId": {
+                    "type": "string"
+                },
+                "phase": {
+                    "type": "string"
+                },
+                "revisionId": {
+                    "type": "string"
+                },
+                "session": {
+                    "type": "integer"
+                },
+                "slot": {
+                    "type": "integer"
+                }
+            }
+        },
+        "garage.ServicePlanBasis": {
+            "type": "string",
+            "enum": [
+                "manufacturer",
+                "preventive",
+                "track"
+            ],
+            "x-enum-varnames": [
+                "ServicePlanManufacturer",
+                "ServicePlanPreventive",
+                "ServicePlanTrack"
+            ]
+        },
+        "garage.ServicePlanProgress": {
+            "type": "object",
+            "properties": {
+                "applicabilityReview": {
+                    "type": "boolean"
+                },
+                "baseline": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
+                },
+                "baselineId": {
+                    "type": "string"
+                },
+                "calendar": {
+                    "$ref": "#/definitions/garage.ServiceCalendarProgress"
+                },
+                "checklistLinkId": {
+                    "type": "string"
+                },
+                "completionId": {
+                    "type": "string"
+                },
+                "condition": {
+                    "$ref": "#/definitions/garage.ServiceConditionObservation"
+                },
+                "conditionAgeDays": {
+                    "$ref": "#/definitions/garage.ServiceDayRange"
+                },
+                "conditionThreshold": {
+                    "type": "string"
+                },
+                "conditionUnit": {
+                    "type": "string"
+                },
+                "decision": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceDecision"
+                },
+                "missed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceSlotRange"
+                    }
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                },
+                "planId": {
+                    "type": "string"
+                },
+                "planName": {
+                    "type": "string"
+                },
+                "reasons": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "ruleId": {
+                    "type": "string"
+                },
+                "ruleName": {
+                    "type": "string"
+                },
+                "skipped": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                    }
+                },
+                "state": {
+                    "$ref": "#/definitions/garage.ScheduleState"
+                },
+                "suppression": {
+                    "type": "string"
+                },
+                "target": {
+                    "$ref": "#/definitions/garage.ServiceTarget"
+                },
+                "unresolved": {
+                    "type": "boolean"
+                },
+                "usage": {
+                    "$ref": "#/definitions/garage.ServiceUsageProgress"
+                },
+                "window": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
+                }
+            }
+        },
+        "garage.ServicePoint": {
+            "type": "object",
+            "properties": {
+                "dates": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
+                },
+                "localTime": {
+                    "type": "string"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "orderMeterId": {
+                    "type": "string"
+                },
+                "visitId": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.ServiceSlotRange": {
+            "type": "object",
+            "properties": {
+                "first": {
+                    "type": "integer"
+                },
+                "last": {
+                    "type": "integer"
+                }
+            }
+        },
+        "garage.ServiceSnoozeUsage": {
+            "type": "object",
+            "properties": {
+                "continuity": {
+                    "type": "integer"
+                },
+                "meterId": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.ServiceTarget": {
+            "type": "object",
+            "properties": {
+                "effect": {
+                    "type": "string"
+                },
+                "operation": {
+                    "type": "string"
+                },
+                "roleId": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.ServiceUpcomingGroup": {
+            "type": "object",
+            "properties": {
+                "actionable": {
+                    "type": "boolean"
+                },
+                "contextId": {
+                    "type": "string"
+                },
+                "earliestDue": {
+                    "type": "string"
+                },
+                "phase": {
+                    "type": "string"
+                },
+                "reasons": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServicePlanProgress"
+                    }
+                },
+                "session": {
+                    "type": "integer"
+                },
+                "state": {
+                    "$ref": "#/definitions/garage.ScheduleState"
+                },
+                "target": {
+                    "$ref": "#/definitions/garage.ServiceTarget"
+                }
+            }
+        },
+        "garage.ServiceUsageProgress": {
+            "type": "object",
+            "properties": {
+                "consumptionPercent": {
+                    "type": "string"
+                },
+                "elapsed": {
+                    "type": "string"
+                },
+                "lowerBound": {
+                    "type": "boolean"
+                },
+                "measured": {
+                    "type": "string"
+                },
+                "measuredAt": {
+                    "type": "string"
+                },
+                "measurementAgeDays": {
+                    "type": "integer"
+                },
+                "projectedDueDate": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "remaining": {
+                    "type": "string"
+                },
+                "state": {
+                    "$ref": "#/definitions/garage.ScheduleState"
+                },
+                "threshold": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
                 }
             }
         },
@@ -9976,6 +12239,22 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.AppointmentPerformedWork": {
+            "type": "object",
+            "properties": {
+                "expectedLink": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lineIndex": {
+                    "type": "integer"
+                },
+                "targetId": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.BarcodeProduct": {
             "type": "object",
             "properties": {
@@ -10012,6 +12291,325 @@ const docTemplate = `{
                 },
                 "search_engine_name": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.CatalogAdoptionInput": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "catalogHash": {
+                    "type": "string"
+                },
+                "duty": {
+                    "type": "string"
+                },
+                "expectedPlanRevision": {
+                    "type": "integer"
+                },
+                "newPlanName": {
+                    "type": "string"
+                },
+                "planId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "previewToken": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "selections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogSelection"
+                    }
+                }
+            }
+        },
+        "repo.CatalogAdoptionPreview": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogRuleChange"
+                    }
+                },
+                "planId": {
+                    "type": "string"
+                },
+                "today": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogLimitChoice": {
+            "type": "object",
+            "properties": {
+                "baselineLifetime": {
+                    "type": "string"
+                },
+                "baselineReadingId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "meterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "override": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.CatalogLimitOverride"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "variant": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogLimitOverride": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "months": {
+                    "type": "integer"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogMatchInput": {
+            "type": "object",
+            "properties": {
+                "answers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "duty": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogMatchResult": {
+            "type": "object",
+            "properties": {
+                "catalogHash": {
+                    "type": "string"
+                },
+                "matches": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/catalog.Match"
+                    }
+                },
+                "observations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogObservationView"
+                    }
+                },
+                "state": {
+                    "type": "string"
+                },
+                "vehicle": {
+                    "$ref": "#/definitions/catalog.Vehicle"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogObservationUpdate": {
+            "type": "object",
+            "properties": {
+                "accountedLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "accountedLineIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "confidence": {
+                    "type": "string"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "observedOn": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogObservationView": {
+            "type": "object",
+            "properties": {
+                "accountedLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "accountedLineIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "confidence": {
+                    "type": "string"
+                },
+                "current": {
+                    "type": "boolean"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "observedOn": {
+                    "type": "string"
+                },
+                "reconfirmLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "reconfirmLineIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "roleId": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CatalogRuleChange": {
+            "type": "object",
+            "properties": {
+                "needsDecisionChoice": {
+                    "type": "boolean"
+                },
+                "new": {
+                    "$ref": "#/definitions/repo.ScheduleRuleView"
+                },
+                "newStatus": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServicePlanProgress"
+                    }
+                },
+                "old": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ScheduleRuleView"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "oldStatus": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServicePlanProgress"
+                    }
+                }
+            }
+        },
+        "repo.CatalogSelection": {
+            "type": "object",
+            "properties": {
+                "baseline": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
+                },
+                "baselinePhase": {
+                    "$ref": "#/definitions/garage.ServiceIntervalPhase"
+                },
+                "decisionChoice": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "limits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CatalogLimitChoice"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "observationRoleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "ruleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -10435,6 +13033,18 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "maintenanceEntries": {
+                    "type": "integer"
+                },
+                "scheduleConditions": {
+                    "type": "integer"
+                },
+                "scheduleContexts": {
+                    "type": "integer"
+                },
+                "schedulePlans": {
+                    "type": "integer"
+                },
+                "serviceAppointments": {
                     "type": "integer"
                 },
                 "serviceVisits": {
@@ -11506,6 +14116,33 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.GarageReminderStatus": {
+            "type": "object",
+            "properties": {
+                "groupId": {
+                    "type": "string"
+                },
+                "lastEvaluatedAt": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lastFailureAt": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "paused": {
+                    "type": "boolean"
+                },
+                "restoreReview": {
+                    "type": "boolean"
+                },
+                "uncertain": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.GarageSettings": {
             "type": "object",
             "properties": {
@@ -11825,6 +14462,40 @@ const docTemplate = `{
                     "type": "string",
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "scheduleImpact": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationScheduleImpact"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.InstallationAppointmentImpact": {
+            "type": "object",
+            "properties": {
+                "appointmentId": {
+                    "type": "string"
+                },
+                "available": {
+                    "type": "boolean"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "targetId": {
+                    "type": "string"
+                },
+                "targetName": {
+                    "type": "string"
+                },
+                "wasAvailable": {
+                    "type": "boolean"
                 }
             }
         },
@@ -11927,6 +14598,49 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.InstallationDeadlineImpact": {
+            "type": "object",
+            "properties": {
+                "after": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.InstallationDeadlineState"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "before": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.InstallationDeadlineState"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                },
+                "ruleName": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.InstallationDeadlineState": {
+            "type": "object",
+            "properties": {
+                "due": {
+                    "type": "string"
+                },
+                "review": {
+                    "type": "boolean"
+                },
+                "state": {
+                    "$ref": "#/definitions/garage.ScheduleState"
+                }
+            }
+        },
         "repo.InstallationPage": {
             "type": "object",
             "properties": {
@@ -11950,6 +14664,29 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "readingId": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.InstallationScheduleImpact": {
+            "type": "object",
+            "properties": {
+                "appointments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationAppointmentImpact"
+                    }
+                },
+                "deadlines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationDeadlineImpact"
+                    }
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "itemName": {
                     "type": "string"
                 }
             }
@@ -12407,6 +15144,11 @@ const docTemplate = `{
         "repo.MaintenanceEntryWithDetails": {
             "type": "object",
             "properties": {
+                "appointmentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "completedDate": {
                     "type": "string"
                 },
@@ -13067,6 +15809,638 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.ScheduleCompletionUpdate": {
+            "type": "object",
+            "properties": {
+                "expectedLink": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "serviceLineId": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ScheduleConditionUpdate": {
+            "type": "object",
+            "properties": {
+                "afterService": {
+                    "type": "boolean"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "indicatedDue": {
+                    "type": "boolean"
+                },
+                "method": {
+                    "type": "string"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "signal": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                },
+                "verified": {
+                    "type": "boolean"
+                },
+                "visitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ScheduleConditionView": {
+            "type": "object",
+            "properties": {
+                "afterService": {
+                    "type": "boolean"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "indicatedDue": {
+                    "type": "boolean"
+                },
+                "method": {
+                    "type": "string"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "roleId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "signal": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                },
+                "verified": {
+                    "type": "boolean"
+                },
+                "visitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ScheduleContextUpdate": {
+            "type": "object",
+            "properties": {
+                "cancelled": {
+                    "type": "boolean"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "distance": {
+                    "type": "string"
+                },
+                "distanceUnit": {
+                    "type": "string"
+                },
+                "duration": {
+                    "type": "string"
+                },
+                "durationUnit": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "finishDate": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "occurrence": {
+                    "type": "integer"
+                },
+                "repeatDays": {
+                    "type": "integer"
+                },
+                "repeatMonths": {
+                    "type": "integer"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "seriesDate": {
+                    "type": "string"
+                },
+                "seriesId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "sessionCount": {
+                    "type": "integer"
+                },
+                "sessionsClosed": {
+                    "type": "integer"
+                },
+                "sessionsOpened": {
+                    "type": "integer"
+                },
+                "timeZone": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ScheduleContextView": {
+            "type": "object",
+            "properties": {
+                "cancelled": {
+                    "type": "boolean"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "distance": {
+                    "type": "string"
+                },
+                "distanceUnit": {
+                    "type": "string"
+                },
+                "duration": {
+                    "type": "string"
+                },
+                "durationUnit": {
+                    "type": "string"
+                },
+                "finishDate": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "occurrence": {
+                    "type": "integer"
+                },
+                "repeatDays": {
+                    "type": "integer"
+                },
+                "repeatMonths": {
+                    "type": "integer"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "seriesDate": {
+                    "type": "string"
+                },
+                "seriesId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "sessionCount": {
+                    "type": "integer"
+                },
+                "sessionsClosed": {
+                    "type": "integer"
+                },
+                "sessionsOpened": {
+                    "type": "integer"
+                },
+                "timeZone": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ScheduleDecisionUpdate": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "$ref": "#/definitions/garage.ServiceDecisionKind"
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "untilDate": {
+                    "type": "string"
+                },
+                "untilReading": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.ScheduleSnoozeReading"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "untilUsage": {
+                    "description": "UntilUsage is a normalized observed meter total with the specified\ncontinuity, independent of the rule's elapsed usage or any projection.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.ServiceSnoozeUsage"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ScheduleLimitSettings": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string"
+                },
+                "baselineLifetime": {
+                    "type": "string"
+                },
+                "baselineReadingId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "dimension": {
+                    "$ref": "#/definitions/garage.Dimension"
+                },
+                "leadDays": {
+                    "type": "integer"
+                },
+                "leadUsage": {
+                    "type": "string"
+                },
+                "meterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "months": {
+                    "type": "integer"
+                },
+                "sourceAmount": {
+                    "type": "string"
+                },
+                "sourceDays": {
+                    "type": "integer"
+                },
+                "sourceMonths": {
+                    "type": "integer"
+                },
+                "sourceUnit": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "variant": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.SchedulePlanClone": {
+            "type": "object",
+            "properties": {
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.SchedulePlanUpdate": {
+            "type": "object",
+            "properties": {
+                "basis": {
+                    "$ref": "#/definitions/garage.ServicePlanBasis"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "severeDuty": {
+                    "type": "boolean"
+                },
+                "through": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.SchedulePlanView": {
+            "type": "object",
+            "properties": {
+                "basis": {
+                    "$ref": "#/definitions/garage.ServicePlanBasis"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ScheduleRuleView"
+                    }
+                },
+                "severeDuty": {
+                    "type": "boolean"
+                },
+                "through": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ScheduleRuleRevisions": {
+            "type": "object",
+            "properties": {
+                "nextBefore": {
+                    "type": "integer"
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ScheduleRuleView"
+                    }
+                }
+            }
+        },
+        "repo.ScheduleRuleUpdate": {
+            "type": "object",
+            "properties": {
+                "baseline": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
+                },
+                "baselineOrder": {
+                    "type": "integer"
+                },
+                "baselinePhase": {
+                    "$ref": "#/definitions/garage.ServiceIntervalPhase"
+                },
+                "conditionComparison": {
+                    "$ref": "#/definitions/garage.ServiceConditionComparison"
+                },
+                "conditionSignal": {
+                    "type": "string"
+                },
+                "conditionThreshold": {
+                    "type": "string"
+                },
+                "conditionUnit": {
+                    "type": "string"
+                },
+                "confirmed": {
+                    "type": "boolean"
+                },
+                "effectiveFrom": {
+                    "type": "string"
+                },
+                "eligibleFrom": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "fixedEarlyDays": {
+                    "type": "integer"
+                },
+                "fixedEarlyUsage": {
+                    "type": "string"
+                },
+                "limits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ScheduleLimitSettings"
+                    }
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "operationRevision": {
+                    "type": "integer"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "ridingOnly": {
+                    "type": "boolean"
+                },
+                "sourceName": {
+                    "type": "string"
+                },
+                "sourceReference": {
+                    "type": "string"
+                },
+                "target": {
+                    "$ref": "#/definitions/garage.ServiceTarget"
+                },
+                "taskDays": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.ScheduleRuleView": {
+            "type": "object",
+            "properties": {
+                "baseline": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
+                },
+                "baselineOrder": {
+                    "type": "integer"
+                },
+                "baselinePhase": {
+                    "$ref": "#/definitions/garage.ServiceIntervalPhase"
+                },
+                "catalogSource": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/catalog.Snapshot"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "conditionComparison": {
+                    "$ref": "#/definitions/garage.ServiceConditionComparison"
+                },
+                "conditionSignal": {
+                    "type": "string"
+                },
+                "conditionThreshold": {
+                    "type": "string"
+                },
+                "conditionUnit": {
+                    "type": "string"
+                },
+                "confirmed": {
+                    "type": "boolean"
+                },
+                "effectiveFrom": {
+                    "type": "string"
+                },
+                "eligibleFrom": {
+                    "type": "string"
+                },
+                "fixedEarlyDays": {
+                    "type": "integer"
+                },
+                "fixedEarlyUsage": {
+                    "type": "string"
+                },
+                "fixedFirstSlot": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "limits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ScheduleLimitSettings"
+                    }
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "operationRevision": {
+                    "type": "integer"
+                },
+                "planId": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "revisionId": {
+                    "type": "string"
+                },
+                "ridingOnly": {
+                    "type": "boolean"
+                },
+                "sourceName": {
+                    "type": "string"
+                },
+                "sourceReference": {
+                    "type": "string"
+                },
+                "target": {
+                    "$ref": "#/definitions/garage.ServiceTarget"
+                },
+                "taskDays": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.ScheduleSnoozeReading": {
+            "type": "object",
+            "properties": {
+                "meterId": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.ServiceAnswerSuggestion": {
             "type": "object",
             "properties": {
@@ -13078,6 +16452,141 @@ const docTemplate = `{
                 },
                 "date": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.ServiceAppointmentCompletion": {
+            "type": "object",
+            "properties": {
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "performed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AppointmentPerformedWork"
+                    }
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "visit": {
+                    "$ref": "#/definitions/repo.ServiceVisitInput"
+                }
+            }
+        },
+        "repo.ServiceAppointmentPage": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceAppointmentView"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceAppointmentUpdate": {
+            "type": "object",
+            "properties": {
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "scheduledDate": {
+                    "type": "string"
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                    }
+                }
+            }
+        },
+        "repo.ServiceAppointmentView": {
+            "type": "object",
+            "properties": {
+                "entryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "scheduledDate": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceAppointmentWorkView"
+                    }
+                },
+                "visitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.ServiceAppointmentWorkView": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "expectedLink": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                },
+                "outcome": {
+                    "type": "string"
+                },
+                "performedLineId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "target": {
+                    "$ref": "#/definitions/garage.ServiceTarget"
                 }
             }
         },
@@ -13605,6 +17114,62 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.ServiceScheduleSnapshot": {
+            "type": "object",
+            "properties": {
+                "canWrite": {
+                    "type": "boolean"
+                },
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ScheduleConditionView"
+                    }
+                },
+                "contexts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ScheduleContextView"
+                    }
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
+                },
+                "plans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.SchedulePlanView"
+                    }
+                },
+                "statuses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServicePlanProgress"
+                    }
+                },
+                "timeZone": {
+                    "type": "string"
+                },
+                "today": {
+                    "type": "string"
+                },
+                "upcoming": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceUpcomingGroup"
+                    }
+                }
+            }
+        },
         "repo.ServiceStockUse": {
             "type": "object",
             "properties": {
@@ -13615,6 +17180,48 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "quantity": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.ServiceUpcomingItem": {
+            "type": "object",
+            "properties": {
+                "itemId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "upcoming": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.ServiceUpcomingGroup"
+                    }
+                }
+            }
+        },
+        "repo.ServiceUpcomingPage": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ServiceUpcomingItem"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "today": {
                     "type": "string"
                 }
             }
@@ -14549,6 +18156,9 @@ const docTemplate = `{
                 "pendingMaintenance": {
                     "type": "integer"
                 },
+                "pendingSchedules": {
+                    "type": "integer"
+                },
                 "photoId": {
                     "type": "string",
                     "x-nullable": true,
@@ -14935,6 +18545,14 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "scheduleImpact": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.InstallationScheduleImpact"
+                    },
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -15438,6 +19056,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.ScheduleWriteResult": {
+            "type": "object",
+            "properties": {
+                "id": {
                     "type": "string"
                 }
             }

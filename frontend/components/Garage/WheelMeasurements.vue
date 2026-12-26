@@ -10,6 +10,7 @@
     selected: string;
     canWrite: boolean;
   }>();
+  const emit = defineEmits<{ changed: [] }>();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const { t, locale } = useI18n();
@@ -136,6 +137,7 @@
     if (result.error) error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
     else {
       draft.value = undefined;
+      emit("changed");
       await load();
     }
   }

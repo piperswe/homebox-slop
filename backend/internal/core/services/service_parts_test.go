@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointmenttarget"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -19,7 +20,7 @@ import (
 )
 
 const (
-	garageM3MigrationID     = 20261231000007
+	garageM5MigrationID     = 20261231000010
 	testServiceCurrentOwner = "current_owner"
 	testServiceUnknown      = "unknown"
 	testServiceReported     = "reported"
@@ -28,7 +29,7 @@ const (
 func TestGaragePartsDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), garageM3MigrationID)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), serviceMigrationID)
 			sc, host := usageFixture(t, f)
 			part := newGaragePartItem(t, f, sc, "Replacement amplifier", 1)
 			supply := newGaragePartItem(t, f, sc, "Wiring supplies", 4)
@@ -43,6 +44,37 @@ func TestGaragePartsDatabaseParity(t *testing.T) {
 			checkStockDateCorrections(t, f, sc, host)
 			checkReconcileStockDate(t, f, sc, host)
 			checkMountedUsageThroughToday(t, f)
+		})
+	}
+}
+
+func TestGaragePartsPlainUpgrade(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			var sc Context
+			var host repo.EntityOut
+			var appointmentID, entryID uuid.UUID
+			revisionID := uuid.New()
+			f := newGarageFixtureFrom(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), garageM5MigrationID, func(prior garageFixture) {
+				sc, host = usageFixture(t, prior)
+				seedAppointmentSchedule(t, prior, sc, host.ID, revisionID)
+				entry, err := prior.client.MaintenanceEntry.Create().SetEntityID(host.ID).SetName("Existing workshop booking").
+					SetScheduledDate(types.DateFromString(appointmentDay).Time()).Save(sc)
+				require.NoError(t, err)
+				entryID = entry.ID
+				appointment, err := prior.client.ServiceAppointment.Create().SetEntityID(host.ID).SetEntryID(entryID).Save(sc)
+				require.NoError(t, err)
+				appointmentID = appointment.ID
+				err = prior.client.ServiceAppointmentTarget.Create().SetAppointmentID(appointmentID).SetScheduleRevisionID(revisionID).
+					SetBaselineKind(serviceappointmenttarget.BaselineKindStarting).SetSlot(1).SetTargetOrder(0).Exec(sc)
+				require.NoError(t, err)
+			})
+			booking, err := f.svc.Garage.ServiceAppointment(sc, host.ID, appointmentID, usageTestNow)
+			require.NoError(t, err)
+			require.Len(t, booking.Targets, 1)
+			require.Equal(t, revisionID, booking.Targets[0].Occurrence.RevisionID)
+			require.Equal(t, entryID, booking.EntryID)
+			require.True(t, booking.Targets[0].Available)
 		})
 	}
 }
@@ -249,6 +281,21 @@ func checkSupplyHistoryExclusivity(t *testing.T, f garageFixture, sc Context, ho
 	_, err = g.SaveComponent(sc, item.ID, repo.ComponentInput{ServiceCommand: repo.ServiceCommand{RequestKey: "exclusive-component"},
 		Kind: "part", Origin: garage.OriginUnknown, Confidence: testServiceUnknown}, usageTestNow)
 	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{RequestKey: "exclusive-plan",
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Conflicting schedule", Basis: garage.ServicePlanPreventive, Enabled: true}}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveScheduleContext(sc, item.ID, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "exclusive-context",
+		ScheduleContextSettings: repo.ScheduleContextSettings{Name: "Conflicting event", Date: day, Kind: "event"}}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveScheduleCondition(sc, item.ID, uuid.Nil, repo.ScheduleConditionUpdate{RequestKey: "exclusive-condition",
+		ScheduleConditionSettings: repo.ScheduleConditionSettings{Date: day, Signal: "wear", Verified: true}}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveCatalogObservation(sc, item.ID, uuid.New(), repo.CatalogObservationUpdate{ObservedOn: day,
+		Make: "Fixture", Model: "Part", Confidence: testCatalogObserved, RequestKey: "exclusive-catalog-observation"}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	_, err = g.SaveServiceAppointment(sc, item.ID, uuid.Nil, repo.ServiceAppointmentUpdate{RequestKey: "exclusive-booking",
+		Name: "Conflicting booking", ScheduledDate: day, Targets: []garage.ServiceOccurrenceKey{{RevisionID: uuid.New()}}}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
 	role, err := g.SaveEquipmentRole(sc, host.ID, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: "stock-test-slot"},
 		Component: "speaker", Name: "Stock exclusion test slot"}, usageTestNow)
 	require.NoError(t, err)
@@ -291,7 +338,7 @@ func checkInstallDuringService(t *testing.T, f garageFixture, sc Context, host, 
 	t.Helper()
 	g := f.svc.Garage
 	role, err := g.SaveEquipmentRole(sc, host.ID, uuid.Nil, repo.EquipmentRoleUpdate{
-		ServiceCommand: repo.ServiceCommand{RequestKey: "m6-service-role"}, Component: "brake_pad", Position: "front", Name: "Front brake pads",
+		ServiceCommand: repo.ServiceCommand{RequestKey: "m6-service-role"}, Component: testGarageBrakePad, Position: testGarageFront, Name: "Front brake pads",
 	}, usageTestNow)
 	require.NoError(t, err)
 	line := serviceLine("brake_pad.replace", nil)

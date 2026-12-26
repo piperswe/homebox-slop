@@ -2,6 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import FitmentReadings from "~/components/Garage/FitmentReadings.vue";
+  import InstallationScheduleImpactList from "~/components/Garage/InstallationScheduleImpactList.vue";
   import WheelSpecForm from "~/components/Garage/WheelSpecForm.vue";
   import {
     GarageInstallationActionKind as Change,
@@ -416,6 +417,7 @@
             {{ t(change.end ? "garage_wheels.dismount" : "garage_wheels.mount") }}
           </li>
         </ul>
+        <InstallationScheduleImpactList :impact="preview.scheduleImpact" />
         <ul v-if="preview.warnings.length" class="space-y-1">
           <li v-for="warning in preview.warnings" :key="warning">{{ t(`garage_wheels.warnings.${warning}`) }}</li>
         </ul>

@@ -46,7 +46,7 @@ func TestGarageWheelRESTAndMCP(t *testing.T) {
 	reader, writer := grant(oauth.ScopeInventoryRead), grant(oauth.ScopeInventoryWrite)
 	const saveWheelSpec = "vehicles_save_wheel_item"
 	const readTireSets = "vehicles_tire_sets"
-	spec := map[string]any{"id": set, "specification": map[string]any{"kind": "tire_set", "layout": "four", "requestKey": "m7-register", "expectedRevision": 0}}
+	spec := map[string]any{"id": set, "specification": map[string]any{"kind": "tire_set", "layout": "four", testServiceRequestKey: "m7-register"}}
 	_, denied := owner.callRaw(reader, saveWheelSpec, spec)
 	require.Contains(t, denied, "error")
 	encoded, err := json.Marshal(spec)

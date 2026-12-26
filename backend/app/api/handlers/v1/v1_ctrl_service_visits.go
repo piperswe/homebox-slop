@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
@@ -18,11 +19,13 @@ import (
 
 func serviceError(err error) error {
 	switch {
-	case errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrStructuredMaintenance),
+	case errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrStructuredMaintenance), errors.Is(err, repo.ErrBookedMaintenance),
 		errors.Is(err, repo.ErrServiceReading), errors.Is(err, repo.ErrServiceInvoice), errors.Is(err, repo.ErrServiceReconciled),
-		errors.Is(err, garage.ErrInstallationConflict), errors.Is(err, garage.ErrStockConflict), errors.Is(err, repo.ErrPartsHistory):
+		errors.Is(err, repo.ErrScheduleSessionHistory), errors.Is(err, garage.ErrInstallationConflict),
+		errors.Is(err, garage.ErrStockConflict), errors.Is(err, repo.ErrPartsHistory):
 		return validate.NewRequestError(err, http.StatusConflict)
-	case errors.Is(err, garage.ErrServiceInput), errors.Is(err, garage.ErrInstallationInput), errors.Is(err, garage.ErrStockInput):
+	case errors.Is(err, garage.ErrServiceInput), errors.Is(err, garage.ErrServiceInterval), errors.Is(err, catalog.ErrInput),
+		errors.Is(err, garage.ErrInstallationInput), errors.Is(err, garage.ErrStockInput):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	default:
 		return usageError(err)

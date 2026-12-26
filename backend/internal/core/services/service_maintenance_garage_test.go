@@ -267,7 +267,7 @@ func checkStructuredService(t *testing.T, f garageFixture, sc Context, item repo
 	require.NoError(t, err)
 	role, err := g.SaveEquipmentRole(sc, item.ID, uuid.Nil, repo.EquipmentRoleUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "front-brake"},
-		Component:      "brake_pad", Position: "front", Name: "Front brake pads",
+		Component:      testGarageBrakePad, Position: testGarageFront, Name: "Front brake pads",
 	}, usageTestNow)
 	require.NoError(t, err)
 	brakes := serviceLine("brake_pad.replace", new(int64(7000)))

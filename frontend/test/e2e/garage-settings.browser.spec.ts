@@ -41,9 +41,11 @@ test("collection owners can opt into Garage and preserve settings across reloads
 
   const enabled = page.getByRole("checkbox", { name: "Enable Garage for this collection" });
   const paused = page.getByRole("checkbox", { name: "Pause Garage reminders" });
-  const zone = page.getByPlaceholder("America/Chicago");
+  const zone = page.getByRole("textbox", { name: "Garage time zone (IANA)" });
   await expect(enabled).not.toBeChecked();
   await expect(paused).toBeChecked();
+  await expect(zone).toHaveValue("");
+  await expect(zone).toHaveAttribute("placeholder", "Server time zone");
   await enabled.check();
   await zone.fill("America/Chicago");
 

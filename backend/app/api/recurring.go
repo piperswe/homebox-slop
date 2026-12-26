@@ -106,6 +106,14 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 		}
 	}))
 
+	firstReminderPass := true
+	runner.AddPlugin(NewTask("garage-reminders", time.Minute, func(ctx context.Context) {
+		if err := app.services.BackgroundService.RunGarageReminders(ctx, firstReminderPass); err != nil {
+			log.Err(err).Msg("evaluate Garage reminders")
+		}
+		firstReminderPass = false
+	}))
+
 	runner.AddPlugin(NewTask("value-snapshots", 24*time.Hour, func(ctx context.Context) {
 		recordValueSnapshots(ctx, app, time.Now())
 	}))

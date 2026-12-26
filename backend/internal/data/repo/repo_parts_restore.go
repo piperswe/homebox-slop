@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
@@ -64,7 +65,7 @@ var partRestoreChecks = []serviceRestoreCheck{
 func ValidateRestoredParts(ctx context.Context, tx *sql.Tx, dial string, gid uuid.UUID) error {
 	for _, check := range partRestoreChecks {
 		query := check.sql
-		if dial == "postgres" {
+		if dial == dialect.Postgres {
 			query = strings.ReplaceAll(query, "?", "$1")
 		}
 		var invalid int

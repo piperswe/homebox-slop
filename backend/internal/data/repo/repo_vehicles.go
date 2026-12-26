@@ -106,6 +106,7 @@ type VehicleDetail struct {
 	PurchasePrice        float64             `json:"purchasePrice"`
 	EstimatedMarketValue *float64            `json:"estimatedMarketValue,omitempty" extensions:"x-nullable,x-omitempty"`
 	PendingMaintenance   int                 `json:"pendingMaintenance"`
+	PendingSchedules     int                 `json:"pendingSchedules"`
 	Activity             []VehicleActivity   `json:"activity"`
 }
 
