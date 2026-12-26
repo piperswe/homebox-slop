@@ -15,12 +15,14 @@ import { TemplatesApi } from "./classes/templates";
 import { BackupsAPI } from "./classes/backups";
 import { LabelTemplatesApi } from "./classes/label-templates";
 import { ValueAPI } from "./classes/value";
+import { GarageAPI } from "./classes/garage";
 import { CoverageAPI } from "./classes/coverage";
 import type { Requests } from "~~/lib/requests";
 
 export class UserClient extends BaseAPI {
   tags: TagsApi;
   items: ItemsApi;
+  garage: GarageAPI;
   templates: TemplatesApi;
   entityTypes: EntityTypesApi;
   labelTemplates: LabelTemplatesApi;
@@ -52,6 +54,7 @@ export class UserClient extends BaseAPI {
 
     this.tags = new TagsApi(requests);
     this.items = new ItemsApi(requests, attachmentToken);
+    this.garage = new GarageAPI(requests, attachmentToken);
     this.templates = new TemplatesApi(requests);
     this.entityTypes = new EntityTypesApi(requests);
     this.labelTemplates = new LabelTemplatesApi(requests, attachmentToken);

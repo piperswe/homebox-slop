@@ -20,6 +20,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 // EntityUpdate is the builder for updating Entity entities.
@@ -641,6 +642,25 @@ func (_u *EntityUpdate) SetEntityType(v *EntityType) *EntityUpdate {
 	return _u.SetEntityTypeID(v.ID)
 }
 
+// SetVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by ID.
+func (_u *EntityUpdate) SetVehicleProfileID(id uuid.UUID) *EntityUpdate {
+	_u.mutation.SetVehicleProfileID(id)
+	return _u
+}
+
+// SetNillableVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by ID if the given value is not nil.
+func (_u *EntityUpdate) SetNillableVehicleProfileID(id *uuid.UUID) *EntityUpdate {
+	if id != nil {
+		_u = _u.SetVehicleProfileID(*id)
+	}
+	return _u
+}
+
+// SetVehicleProfile sets the "vehicle_profile" edge to the VehicleProfile entity.
+func (_u *EntityUpdate) SetVehicleProfile(v *VehicleProfile) *EntityUpdate {
+	return _u.SetVehicleProfileID(v.ID)
+}
+
 // AddFieldIDs adds the "fields" edge to the EntityField entity by IDs.
 func (_u *EntityUpdate) AddFieldIDs(ids ...uuid.UUID) *EntityUpdate {
 	_u.mutation.AddFieldIDs(ids...)
@@ -775,6 +795,12 @@ func (_u *EntityUpdate) RemoveTag(v ...*Tag) *EntityUpdate {
 // ClearEntityType clears the "entity_type" edge to the EntityType entity.
 func (_u *EntityUpdate) ClearEntityType() *EntityUpdate {
 	_u.mutation.ClearEntityType()
+	return _u
+}
+
+// ClearVehicleProfile clears the "vehicle_profile" edge to the VehicleProfile entity.
+func (_u *EntityUpdate) ClearVehicleProfile() *EntityUpdate {
+	_u.mutation.ClearVehicleProfile()
 	return _u
 }
 
@@ -1338,6 +1364,35 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entitytype.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.VehicleProfileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   entity.VehicleProfileTable,
+			Columns: []string{entity.VehicleProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(vehicleprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.VehicleProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   entity.VehicleProfileTable,
+			Columns: []string{entity.VehicleProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(vehicleprofile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -2106,6 +2161,25 @@ func (_u *EntityUpdateOne) SetEntityType(v *EntityType) *EntityUpdateOne {
 	return _u.SetEntityTypeID(v.ID)
 }
 
+// SetVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by ID.
+func (_u *EntityUpdateOne) SetVehicleProfileID(id uuid.UUID) *EntityUpdateOne {
+	_u.mutation.SetVehicleProfileID(id)
+	return _u
+}
+
+// SetNillableVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by ID if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableVehicleProfileID(id *uuid.UUID) *EntityUpdateOne {
+	if id != nil {
+		_u = _u.SetVehicleProfileID(*id)
+	}
+	return _u
+}
+
+// SetVehicleProfile sets the "vehicle_profile" edge to the VehicleProfile entity.
+func (_u *EntityUpdateOne) SetVehicleProfile(v *VehicleProfile) *EntityUpdateOne {
+	return _u.SetVehicleProfileID(v.ID)
+}
+
 // AddFieldIDs adds the "fields" edge to the EntityField entity by IDs.
 func (_u *EntityUpdateOne) AddFieldIDs(ids ...uuid.UUID) *EntityUpdateOne {
 	_u.mutation.AddFieldIDs(ids...)
@@ -2240,6 +2314,12 @@ func (_u *EntityUpdateOne) RemoveTag(v ...*Tag) *EntityUpdateOne {
 // ClearEntityType clears the "entity_type" edge to the EntityType entity.
 func (_u *EntityUpdateOne) ClearEntityType() *EntityUpdateOne {
 	_u.mutation.ClearEntityType()
+	return _u
+}
+
+// ClearVehicleProfile clears the "vehicle_profile" edge to the VehicleProfile entity.
+func (_u *EntityUpdateOne) ClearVehicleProfile() *EntityUpdateOne {
+	_u.mutation.ClearVehicleProfile()
 	return _u
 }
 
@@ -2833,6 +2913,35 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entitytype.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.VehicleProfileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   entity.VehicleProfileTable,
+			Columns: []string{entity.VehicleProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(vehicleprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.VehicleProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   entity.VehicleProfileTable,
+			Columns: []string{entity.VehicleProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(vehicleprofile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

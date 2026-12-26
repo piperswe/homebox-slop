@@ -33,7 +33,7 @@ import (
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when manifest/file shapes change in incompatible ways and import
 // can no longer round-trip an older export.
-const ExportSchemaVersion = 2
+const ExportSchemaVersion = 3
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -234,6 +234,13 @@ var exportTables = []tableSpec{
 		keepOnWipe:  true,
 		mergeKey:    "date",
 		beforeMerge: demoteSecondAutomaticPoint,
+	},
+	{
+		name:         "vehicle_profiles",
+		firstVersion: 3,
+		scope:        "entity_id IN (SELECT id FROM entities WHERE group_entities = ?)",
+		pkCol:        "id",
+		fkCols:       map[string]string{"entity_id": entitiesTable},
 	},
 	{
 		name:         "garage_corrections",
@@ -993,6 +1000,9 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if err := checkRestoredReferences(ctx, tx, s.dialect); err != nil {
 		return err
 	}
+	if err := checkRestoredVehicleItems(ctx, tx, s.dialect, gid); err != nil {
+		return err
+	}
 	if err := s.restoreAttachmentBlobs(ctx, tx, bucket, zr, readBudget, idMap["attachments"], mf.SchemaVersion, &staged); err != nil {
 		return fmt.Errorf("restore attachments: %w", err)
 	}
@@ -1032,6 +1042,17 @@ func validateImportManifest(zr *zip.Reader, mf Manifest) error {
 	if mf.GroupID == uuid.Nil {
 		return errors.New("archive source collection is missing")
 	}
+	if mf.SchemaVersion == 1 {
+		for _, spec := range exportTables {
+			if spec.firstVersion > 1 {
+				for _, f := range zr.File {
+					if f.Name == spec.name+".json" {
+						return fmt.Errorf("table %s requires archive version %d", spec.name, spec.firstVersion)
+					}
+				}
+			}
+		}
+	}
 	if mf.SchemaVersion >= 2 {
 		if mf.Garage == nil || strings.TrimSpace(mf.SourceCurrency) == "" {
 			return errors.New("archive is missing its collection settings or source currency")
@@ -1067,14 +1088,37 @@ func validateArchiveLayout(zr *zip.Reader, mf Manifest) error {
 		}
 		files[f.Name] = true
 	}
-	if len(mf.Counts) != len(exportTables) {
-		return errors.New("archive has an unexpected table list")
-	}
+	expected := 0
 	for _, spec := range exportTables {
+		if spec.firstVersion > mf.SchemaVersion {
+			if files[spec.name+".json"] {
+				return fmt.Errorf("table %s requires archive version %d", spec.name, spec.firstVersion)
+			}
+			continue
+		}
+		expected++
 		n, ok := mf.Counts[spec.name]
 		if !ok || n < 0 || !files[spec.name+".json"] {
 			return fmt.Errorf("archive is missing table %s or its row count", spec.name)
 		}
+	}
+	if len(mf.Counts) != expected {
+		return errors.New("archive has an unexpected table list")
+	}
+	return nil
+}
+
+func checkRestoredVehicleItems(ctx context.Context, tx *sql.Tx, dialect string, gid uuid.UUID) error {
+	q := rebindPlaceholders(`SELECT count(*) FROM vehicle_profiles
+		JOIN entities ON entity_id = entities.id
+		JOIN entity_types ON entity_type_entities = entity_types.id
+		WHERE group_entities = ? AND (quantity <> 1 OR is_location)`, dialect)
+	var invalid int
+	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&invalid); err != nil {
+		return err
+	}
+	if invalid > 0 {
+		return repo.ErrVehicleIneligible
 	}
 	return nil
 }

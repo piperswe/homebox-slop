@@ -19,6 +19,7 @@
   useHead({ title: `HomeBox | ${t("collection.tabs.settings")}` });
 
   const api = useUserApi();
+  const garageNavigation = useGarageNavigation();
   const { selectedCollection, load: reloadCollections } = useCollections();
 
   const loading = ref(true);
@@ -139,6 +140,7 @@
       if (selectedCollection.value?.id !== collectionId) return;
       group.value = res.data;
       setCurrency(res.data.currency);
+      garageNavigation.setEnabled(collectionId, res.data.garage.enabled);
       toast.success(t("profile.toast.group_updated"));
 
       await reloadCollections();

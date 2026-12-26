@@ -39,6 +39,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -126,6 +127,7 @@ func checkColumn(t, c string) error {
 			user.Table:                 user.ValidColumn,
 			usergroup.Table:            usergroup.ValidColumn,
 			valuesnapshot.Table:        valuesnapshot.ValidColumn,
+			vehicleprofile.Table:       vehicleprofile.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

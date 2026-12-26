@@ -18,6 +18,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 // EntityCreate is the builder for creating a Entity entity.
@@ -530,6 +531,25 @@ func (_c *EntityCreate) SetEntityType(v *EntityType) *EntityCreate {
 	return _c.SetEntityTypeID(v.ID)
 }
 
+// SetVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by ID.
+func (_c *EntityCreate) SetVehicleProfileID(id uuid.UUID) *EntityCreate {
+	_c.mutation.SetVehicleProfileID(id)
+	return _c
+}
+
+// SetNillableVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by ID if the given value is not nil.
+func (_c *EntityCreate) SetNillableVehicleProfileID(id *uuid.UUID) *EntityCreate {
+	if id != nil {
+		_c = _c.SetVehicleProfileID(*id)
+	}
+	return _c
+}
+
+// SetVehicleProfile sets the "vehicle_profile" edge to the VehicleProfile entity.
+func (_c *EntityCreate) SetVehicleProfile(v *VehicleProfile) *EntityCreate {
+	return _c.SetVehicleProfileID(v.ID)
+}
+
 // AddFieldIDs adds the "fields" edge to the EntityField entity by IDs.
 func (_c *EntityCreate) AddFieldIDs(ids ...uuid.UUID) *EntityCreate {
 	_c.mutation.AddFieldIDs(ids...)
@@ -1015,6 +1035,22 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.entity_type_entities = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.VehicleProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   entity.VehicleProfileTable,
+			Columns: []string{entity.VehicleProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(vehicleprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.FieldsIDs(); len(nodes) > 0 {

@@ -243,6 +243,8 @@ func TestMCPOAuthFullLocalLoginFlow(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, mcpRec.Code, mcpRec.Body.String())
 	require.Contains(t, mcpRec.Body.String(), "items_list")
+	require.Contains(t, mcpRec.Body.String(), "vehicles_list")
+	require.Contains(t, mcpRec.Body.String(), "vehicles_get")
 	require.NotContains(t, mcpRec.Body.String(), "items_create")
 	require.NotContains(t, mcpRec.Body.String(), "users_self_get")
 	require.NotContains(t, mcpRec.Body.String(), "users_self_delete")

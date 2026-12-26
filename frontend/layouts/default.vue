@@ -95,7 +95,7 @@
           <SidebarContent class="flex-none overflow-visible">
             <SidebarGroup>
               <SidebarMenu>
-                <template v-for="n in nav" :key="n.id">
+                <template v-for="n in visibleNav" :key="n.id">
                   <SidebarMenuItem v-if="!n.collapsible" :key="n.id">
                     <SidebarMenuLink
                       :href="n.to"
@@ -283,6 +283,7 @@
   import MdiQrcodeScan from "~icons/mdi/qrcode-scan";
   import MdiAccount from "~icons/mdi/account";
   import MdiCog from "~icons/mdi/cog";
+  import MdiGarage from "~icons/mdi/garage";
   import MdiWrench from "~icons/mdi/wrench";
   import MdiShieldCheck from "~icons/mdi/shield-check";
   import MdiCalendarClock from "~icons/mdi/calendar-clock";
@@ -355,6 +356,7 @@
   const { readOnly } = useConnectivity();
 
   const preferences = useViewPreferences();
+  const { load: loadCollections } = useCollections();
 
   // get sidebar state from cookies
   const sidebarState = useCookie("sidebar:state", {
@@ -501,6 +503,13 @@
       to: "/templates",
     },
     {
+      icon: MdiGarage,
+      id: 13,
+      active: computed(() => route.path.startsWith("/garage")),
+      name: computed(() => t("garage.title")),
+      to: "/garage",
+    },
+    {
       icon: MdiWrench,
       id: 5,
       active: computed(() => route.path === "/maintenance"),
@@ -590,16 +599,34 @@
     },
   ];
 
-  const quickMenuActions = reactive([
+  const { tenant: garageTenant, session: garageSession } = useGarageContext();
+  const garageNavigation = useGarageNavigation();
+  const garageSettingsAPI = useUserApi().group;
+  watch(
+    [garageTenant, garageSession],
+    async ([tenant, session], _, onCleanup) => {
+      if (!tenant || !session) return;
+      let current = true;
+      onCleanup(() => {
+        current = false;
+      });
+      const response = await garageSettingsAPI.get(tenant);
+      if (current && !response.error) garageNavigation.setEnabled(tenant, response.data.garage.enabled);
+    },
+    { immediate: true }
+  );
+  const visibleNav = computed(() => nav.filter(n => n.to !== "/garage" || garageNavigation.enabled.value));
+
+  const quickMenuActions = computed(() => [
     ...dropdown.map(v => ({
-      text: computed(() => v.name.value),
+      text: v.name.value,
       dialogId: v.dialogId,
       shortcut: v.shortcut.split("+")[1] as string,
       id: v.id,
       type: "create" as const,
     })),
-    ...nav.map(v => ({
-      text: computed(() => v.name.value),
+    ...visibleNav.value.map(v => ({
+      text: v.name.value,
       href: v.to,
       type: "navigate" as const,
     })),
@@ -615,6 +642,7 @@
   entityTypeStore.ensureFetched();
 
   onMounted(() => {
+    void loadCollections();
     locationStore.refreshParents();
     locationStore.refreshTree();
 

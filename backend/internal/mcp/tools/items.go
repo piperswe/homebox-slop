@@ -231,6 +231,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				keyQuantity:                          propNum(""),
 				keyInsured:                           propBool(""),
 				keyArchived:                          propBool(""),
+				"confirmGarageResume":                propBool("Confirm pending work was reviewed before returning a vehicle to Active"),
 				"syncChildEntityLocations":           propBool(""),
 				keySerialNumber:                      propStr(""),
 				"modelNumber":                        propStr(""),
@@ -286,15 +287,17 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 		},
 		{
 			Name:        "items_patch",
-			Description: "Partially update an item's quantity, parent, location, entity type, or tags.",
+			Description: "Partially update an item's quantity, parent, location, entity type, tags, or archive status.",
 			Write:       true,
 			InputSchema: schemaObj(map[string]any{
-				"id":            propSafeID("Entity UUID"),
-				keyQuantity:     propNum(""),
-				keyParentID:     propSafeID(""),
-				keyLocationID:   propSafeID(""),
-				keyEntityTypeID: propSafeID(""),
-				keyTagIDs:       propStrArray("Tag UUIDs", 0),
+				"id":                  propSafeID("Entity UUID"),
+				keyQuantity:           propNum(""),
+				keyParentID:           propSafeID(""),
+				keyLocationID:         propSafeID(""),
+				keyEntityTypeID:       propSafeID(""),
+				keyTagIDs:             propStrArray("Tag UUIDs", 0),
+				keyArchived:           propBool("Set the archived flag"),
+				"confirmGarageResume": propBool("Confirm pending work was reviewed before returning a vehicle to Active"),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)

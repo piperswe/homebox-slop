@@ -107,3 +107,7 @@ func (_m *User) GetID() uuid.UUID {
 func (_m *ValueSnapshot) GetID() uuid.UUID {
 	return _m.ID
 }
+
+func (_m *VehicleProfile) GetID() uuid.UUID {
+	return _m.ID
+}

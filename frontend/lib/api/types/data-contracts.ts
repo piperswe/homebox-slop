@@ -59,6 +59,12 @@ export enum LabelmakerBarcodeFormat {
   BarcodeUPCA = "upca",
 }
 
+export enum GarageLifecycle {
+  Active = "active",
+  Former = "former",
+  Archived = "archived",
+}
+
 export enum ExportStatus {
   DefaultStatus = "pending",
   StatusPending = "pending",
@@ -1001,6 +1007,45 @@ export interface EntValueSnapshotEdges {
   group: EntGroup;
 }
 
+export interface GarageVehicleCapabilities {
+  battery: string;
+  distanceUnit: string;
+  finalDrive: string;
+  identifierFormat: string;
+  propulsion: string;
+  registration: boolean;
+  ridingHours: boolean;
+  suspension: string;
+  wheelLayout: string;
+}
+
+export interface GarageVehicleDefinitions {
+  kinds: GarageVehicleKind[];
+  options: GarageVehicleOptions;
+}
+
+export interface GarageVehicleKind {
+  defaults: GarageVehicleCapabilities;
+  key: string;
+  name: string;
+  version: number;
+}
+
+export interface GarageVehicleOptions {
+  batteries: string[];
+  distanceUnits: string[];
+  finalDrives: string[];
+  identifierFormats: string[];
+  propulsions: string[];
+  suspensions: string[];
+  wheelLayouts: GarageWheelLayout[];
+}
+
+export interface GarageWheelLayout {
+  key: string;
+  positions: string[];
+}
+
 export interface LabelmakerBarcodeFormatInfo {
   /** What kind of content this format supports */
   contentType: LabelmakerContentType;
@@ -1179,6 +1224,7 @@ export interface EntityDeletionPreview {
   attachments: number;
   garageCorrections: number;
   maintenanceEntries: number;
+  vehicleProfiles: number;
 }
 
 export interface EntityFieldData {
@@ -1263,6 +1309,7 @@ export interface EntityOut {
 
 export interface EntityPatch {
   archived?: boolean | null;
+  confirmGarageResume?: boolean | null;
   entityTypeId?: string | null;
   id: string;
   locationId?: string | null;
@@ -1452,6 +1499,7 @@ export interface EntityTypeUpdate {
 export interface EntityUpdate {
   archived: boolean;
   assetId: string;
+  confirmGarageResume?: boolean | null;
   /** @maxLength 1000 */
   description: string;
   entityTypeId?: string | null;
@@ -2016,6 +2064,110 @@ export interface ValueTag {
   isVehicle: boolean;
   name: string;
   parentId?: string | null;
+}
+
+export interface VehicleActivity {
+  at: string;
+  kind: string;
+  name?: string | null;
+}
+
+export interface VehicleDetail {
+  activity: VehicleActivity[];
+  canEnable: boolean;
+  canWrite: boolean;
+  currency: string;
+  enabled: boolean;
+  entityId: string;
+  estimatedMarketValue?: number | null;
+  groupId: string;
+  itemSerial?: string | null;
+  kind?: string | null;
+  lifecycle: GarageLifecycle;
+  location?: VehicleLocation | null;
+  manufacturer: string;
+  model: string;
+  modelYear?: number | null;
+  name: string;
+  pendingMaintenance: number;
+  photoId?: string | null;
+  profile?: VehicleProfileData | null;
+  purchasePrice: number;
+  timeZone: string;
+}
+
+export interface VehicleIdentifiers {
+  frameNumber: string;
+  itemSerial: string;
+  vin: string;
+}
+
+export interface VehicleLocation {
+  id: string;
+  name: string;
+}
+
+export interface VehiclePage {
+  canWrite: boolean;
+  enabled: boolean;
+  nextCursor?: string | null;
+  vehicles: VehicleSummary[];
+}
+
+export interface VehicleProfileData {
+  capabilities: GarageVehicleCapabilities;
+  definitionVersion: number;
+  drivetrain: string;
+  editable: boolean;
+  generation: string;
+  identifiers?: VehicleIdentifiers | null;
+  kind: string;
+  market: string;
+  /**
+   * @min 1800
+   * @max 2200
+   */
+  modelYear?: number | null;
+  paintCode: string;
+  powertrain: string;
+  revision: number;
+  trim: string;
+}
+
+export interface VehicleReview {
+  warnings: string[];
+}
+
+export interface VehicleSummary {
+  entityId: string;
+  kind?: string | null;
+  lifecycle: GarageLifecycle;
+  manufacturer: string;
+  model: string;
+  modelYear?: number | null;
+  name: string;
+}
+
+export interface VehicleUpdate {
+  capabilities?: GarageVehicleCapabilities | null;
+  drivetrain: string;
+  /** @min 0 */
+  expectedRevision: number;
+  frameNumber: string;
+  generation: string;
+  kind: string;
+  market: string;
+  /**
+   * @min 1800
+   * @max 2200
+   */
+  modelYear?: number | null;
+  paintCode: string;
+  powertrain: string;
+  requestKey: string;
+  reviewIdentifiers: boolean;
+  trim: string;
+  vin: string;
 }
 
 export interface SearchIndexCounts {

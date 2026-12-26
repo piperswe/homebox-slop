@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gocloud.dev/blob"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -222,6 +223,31 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	assert.Equal(t, maintenance, afterMaintenance)
 	setEnabled(true)
 
+	srcContext := Context{Context: ctx, GID: src.ID, UID: owner.ID}
+	vehicle, err := f.svc.Garage.SaveVehicle(srcContext, car.ID, repo.VehicleUpdate{
+		Kind: "automobile", VIN: fixtureVIN, RequestKey: "archive-profile",
+	}, now)
+	require.NoError(t, err)
+	originalProfile, err := f.client.Entity.Query().Where(entity.ID(car.ID)).QueryVehicleProfile().Only(ctx)
+	require.NoError(t, err)
+	_, err = f.client.Entity.UpdateOneID(car.ID).SetSoldDate(now).Save(ctx)
+	require.NoError(t, err)
+
+	// Exercise an unknown definition version without a schema change.
+	unknown := items["Generator"]
+	defs := f.svc.Garage.VehicleDefinitions()
+	fixtureKind := garage.VehicleKind{Key: "fixture-tricycle", Name: "Tricycle", Version: 1, Defaults: defs.Kinds[2].Defaults}
+	fixtureKind.Defaults.WheelLayout = "two_rear"
+	defs.Kinds = append(defs.Kinds, fixtureKind)
+	fixtureUpdate := repo.VehicleUpdate{Kind: fixtureKind.Key, Capabilities: &fixtureKind.Defaults, RequestKey: "other-kind"}
+	require.NoError(t, normalizeVehicle(&fixtureUpdate, defs))
+	_, _, err = f.svc.Garage.Command(ctx, src.ID, now, repo.GarageCommand{
+		Caller: cmd.Caller, Name: "fixture-kind", Key: "other-kind", Digest: "fixture-kind-v1",
+	}, func(tx *ent.Tx) (string, error) {
+		return f.repos.Garage.SaveVehicle(ctx, tx, src.ID, unknown.ID, fixtureUpdate, defs, now)
+	})
+	require.NoError(t, err)
+
 	file, err := f.repos.Attachments.Create(ctx, car.ID, repo.ItemCreateAttachment{
 		Title: "before", Content: strings.NewReader("before"),
 	}, attachment.TypeManual, false)
@@ -284,6 +310,35 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 		return data
 	})
 	assert.Contains(t, run(dst.ID, unsupported, "EUR").Error, "unsupported archive version")
+	invalidProfile := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
+		if name != "vehicle_profiles.json" {
+			return data
+		}
+		var rows []map[string]any
+		require.NoError(t, json.Unmarshal(data, &rows))
+		require.Len(t, rows, 2)
+		rows[0]["entity_id"] = uuid.NewString()
+		rewritten, err := json.Marshal(rows)
+		require.NoError(t, err)
+		return rewritten
+	})
+	assert.Contains(t, run(dst.ID, invalidProfile, "EUR").Error, "not part of this export")
+	invalidQuantity := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
+		if name != entitiesTable+".json" {
+			return data
+		}
+		var rows []map[string]any
+		require.NoError(t, json.Unmarshal(data, &rows))
+		for _, row := range rows {
+			if row["name"] == unknown.Name {
+				row["quantity"] = 2
+			}
+		}
+		rewritten, err := json.Marshal(rows)
+		require.NoError(t, err)
+		return rewritten
+	})
+	assert.Contains(t, run(dst.ID, invalidQuantity, "EUR").Error, "single-unit item")
 
 	invalidParent := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
 		if name == "garage_corrections.json" {
@@ -357,9 +412,24 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	assert.Equal(t, "EUR", g.Currency)
 	assert.Equal(t, repo.GarageSettings{Enabled: true, TimeZone: "Europe/Paris", RemindersPaused: true}, g.Garage)
 	restoredCar, err := f.client.Entity.Query().Where(entity.HasGroupWith(group.ID(dst.ID)), entity.Name(car.Name)).
-		WithAttachments().Only(ctx)
+		WithAttachments().WithVehicleProfile().Only(ctx)
 	require.NoError(t, err)
 	assert.NotEqual(t, car.ID, restoredCar.ID)
+	require.NotNil(t, restoredCar.Edges.VehicleProfile)
+	assert.NotEqual(t, originalProfile.ID, restoredCar.Edges.VehicleProfile.ID)
+	dstContext := Context{Context: ctx, GID: dst.ID, UID: owner.ID}
+	restoredVehicle, err := f.svc.Garage.Vehicle(dstContext, restoredCar.ID, true, true)
+	require.NoError(t, err)
+	assert.Equal(t, garage.Former, restoredVehicle.Lifecycle)
+	assert.Equal(t, fixtureVIN, restoredVehicle.Profile.Identifiers.VIN)
+	assert.Equal(t, vehicle.Profile.Capabilities, restoredVehicle.Profile.Capabilities)
+	more, err := f.svc.Garage.Vehicles(dstContext, repo.VehicleQuery{Kind: fixtureKind.Key}, false, false)
+	require.NoError(t, err)
+	require.Len(t, more.Vehicles, 1)
+	future, err := f.svc.Garage.Vehicle(dstContext, more.Vehicles[0].EntityID, false, true)
+	require.NoError(t, err)
+	assert.False(t, future.Profile.Editable)
+	assert.Equal(t, "two_rear", future.Profile.Capabilities.WheelLayout)
 	require.Len(t, restoredCar.Edges.Attachments, 1)
 	restoredFile := restoredCar.Edges.Attachments[0]
 	data, err := bucket.ReadAll(ctx, f.repos.Attachments.GetFullPath(restoredFile.Path))
@@ -384,11 +454,34 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	assert.Zero(t, copies)
 
+	m0, err := f.repos.Groups.GroupCreate(ctx, "Restore v2", owner.ID)
+	require.NoError(t, err)
+	v2 := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
+		switch name {
+		case "vehicle_profiles.json":
+			return nil
+		case manifestFile:
+			var mf Manifest
+			require.NoError(t, json.Unmarshal(data, &mf))
+			mf.SchemaVersion = 2
+			delete(mf.Counts, "vehicle_profiles")
+			data, err = json.Marshal(mf)
+			require.NoError(t, err)
+		}
+		return data
+	})
+	m0Job := run(m0.ID, v2, "EUR")
+	require.Equal(t, "completed", m0Job.Status, m0Job.Error)
+	m0Context := Context{Context: ctx, GID: m0.ID, UID: owner.ID}
+	m0Page, err := f.svc.Garage.Vehicles(m0Context, repo.VehicleQuery{}, false, false)
+	require.NoError(t, err)
+	assert.Empty(t, m0Page.Vehicles)
+
 	legacy, err := f.repos.Groups.GroupCreate(ctx, "Legacy restore", owner.ID)
 	require.NoError(t, err)
 	v1 := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
 		switch name {
-		case "garage_corrections.json":
+		case "garage_corrections.json", "vehicle_profiles.json":
 			return nil
 		case "maintenance_entries.json":
 			var rows []map[string]any

@@ -161,8 +161,13 @@ export class ItemsApi extends BaseAPI {
     });
   }
 
-  async create(item: EntityCreate, signal?: AbortSignal) {
-    const payload = await this.http.post<EntityCreate, EntityOut>({ url: route("/entities"), body: item, signal });
+  async create(item: EntityCreate, signal?: AbortSignal, tenant?: string) {
+    const payload = await this.http.post<EntityCreate, EntityOut>({
+      url: route("/entities"),
+      body: item,
+      signal,
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
+    });
     return payload;
   }
 

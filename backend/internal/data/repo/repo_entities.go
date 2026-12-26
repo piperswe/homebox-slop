@@ -22,6 +22,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
@@ -155,26 +156,28 @@ type (
 		ParentID             uuid.UUID         `json:"parentId"             extensions:"x-nullable,x-omitempty"`
 		// Only needed when ParentID is another item and this lives elsewhere (#1688).
 		// Otherwise ParentID carries the location. See resolveLocationOverride.
-		LocationID               uuid.UUID `json:"locationId"               extensions:"x-nullable,x-omitempty"`
+		LocationID               uuid.UUID `json:"locationId"                    extensions:"x-nullable,x-omitempty"`
 		ID                       uuid.UUID `json:"id"`
-		EntityTypeID             uuid.UUID `json:"entityTypeId"             extensions:"x-nullable,x-omitempty"`
+		EntityTypeID             uuid.UUID `json:"entityTypeId"                  extensions:"x-nullable,x-omitempty"`
 		Insured                  bool      `json:"insured"`
 		Archived                 bool      `json:"archived"`
 		SyncChildEntityLocations bool      `json:"syncChildEntityLocations"`
+		ConfirmGarageResume      bool      `json:"confirmGarageResume,omitempty" extensions:"x-nullable,x-omitempty"`
 		// Warranty
 		LifetimeWarranty         bool `json:"lifetimeWarranty"`
 		NotifyWarrantyExpiration bool `json:"notifyWarrantyExpiration"`
 	}
 
 	EntityPatch struct {
-		ID           uuid.UUID   `json:"id"`
-		Quantity     *float64    `json:"quantity,omitempty" extensions:"x-nullable,x-omitempty"`
-		ImportRef    *string     `json:"-"                  extensions:"x-nullable,x-omitempty"`
-		ParentID     uuid.UUID   `json:"parentId"           extensions:"x-nullable,x-omitempty"`
-		LocationID   uuid.UUID   `json:"locationId"         extensions:"x-nullable,x-omitempty"`
-		EntityTypeID uuid.UUID   `json:"entityTypeId"       extensions:"x-nullable,x-omitempty"`
-		TagIDs       []uuid.UUID `json:"tagIds"             extensions:"x-nullable,x-omitempty"`
-		Archived     *bool       `json:"archived,omitempty" extensions:"x-nullable,x-omitempty"`
+		ID                  uuid.UUID   `json:"id"`
+		Quantity            *float64    `json:"quantity,omitempty"            extensions:"x-nullable,x-omitempty"`
+		ImportRef           *string     `json:"-"                             extensions:"x-nullable,x-omitempty"`
+		ParentID            uuid.UUID   `json:"parentId"                      extensions:"x-nullable,x-omitempty"`
+		LocationID          uuid.UUID   `json:"locationId"                    extensions:"x-nullable,x-omitempty"`
+		EntityTypeID        uuid.UUID   `json:"entityTypeId"                  extensions:"x-nullable,x-omitempty"`
+		TagIDs              []uuid.UUID `json:"tagIds"                        extensions:"x-nullable,x-omitempty"`
+		Archived            *bool       `json:"archived,omitempty"            extensions:"x-nullable,x-omitempty"`
+		ConfirmGarageResume bool        `json:"confirmGarageResume,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
 	EntitySummary struct {
@@ -535,6 +538,11 @@ func (r *EntityRepository) resolveDefaultEntityType(ctx context.Context, gid uui
 	}
 	span.SetAttributes(attribute.String("entity_type.id", et.ID.String()))
 	return et.ID, nil
+}
+
+// PublishVehicleMutation refreshes inventory views after a committed vehicle change.
+func (r *EntityRepository) PublishVehicleMutation(gid uuid.UUID) {
+	r.publishMutationEvent(gid)
 }
 
 func (r *EntityRepository) publishMutationEvent(gid uuid.UUID) {
@@ -1855,6 +1863,7 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 
 type EntityDeletionPreview struct {
 	GarageCorrections  int `json:"garageCorrections"`
+	VehicleProfiles    int `json:"vehicleProfiles"`
 	MaintenanceEntries int `json:"maintenanceEntries"`
 	Attachments        int `json:"attachments"`
 }
@@ -1866,7 +1875,12 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	var err error
-	result.GarageCorrections, err = garageHistoryCount(ctx, r.db, gid, id)
+	result.VehicleProfiles, err = q.Clone().QueryVehicleProfile().Count(ctx)
+	if err != nil {
+		return result, err
+	}
+	result.GarageCorrections, err = r.db.GarageCorrection.Query().Where(garagecorrection.EntityID(id),
+		garagecorrection.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Count(ctx)
 	if err != nil {
 		return result, err
 	}
@@ -2064,6 +2078,11 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	}
 
 	if err := validateGarageShape(ctx, db, gid, data.ID, &data.Quantity, data.EntityTypeID); err != nil {
+		return err
+	}
+	soldDate := data.SoldDate.Time()
+	if err := checkVehicleResume(ctx, db, gid, data.ID, &data.Archived, &soldDate, data.ConfirmGarageResume); err != nil {
+		recordSpanError(span, err)
 		return err
 	}
 
@@ -2426,7 +2445,10 @@ func validateEntityPatch(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 			return err
 		}
 	}
-	return validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID)
+	if err := validateGarageShape(ctx, db, gid, id, data.Quantity, data.EntityTypeID); err != nil {
+		return err
+	}
+	return checkVehicleResume(ctx, db, gid, id, data.Archived, nil, data.ConfirmGarageResume)
 }
 
 func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data EntityPatch) error {

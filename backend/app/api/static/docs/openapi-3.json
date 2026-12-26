@@ -1324,6 +1324,142 @@
                 }
             }
         },
+        "/v1/entities/{id}/vehicle": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Get Garage details or setup eligibility for an item",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Include VIN, frame number and item serial",
+                        "name": "identifiers",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.VehicleDetail"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Enable or edit a vehicle profile with revision and retry checks",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.VehicleUpdate"
+                            }
+                        }
+                    },
+                    "description": "Vehicle profile",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.VehicleDetail"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/vehicle/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Review identifier conflicts before saving a vehicle profile",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.VehicleUpdate"
+                            }
+                        }
+                    },
+                    "description": "Proposed profile",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.VehicleReview"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entity-types": {
             "get": {
                 "security": [
@@ -1466,6 +1602,114 @@
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/garage": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List Garage vehicles or eligible setup candidates",
+                "parameters": [
+                    {
+                        "description": "active, former or archived",
+                        "name": "lifecycle",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Vehicle kind key",
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Search name, make or model",
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Next cursor returned by the preceding page",
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size, 1 to 100",
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "List eligible items without a vehicle profile",
+                        "name": "candidates",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "description": "Restrict candidates to inherited vehicle tags",
+                        "name": "suggested",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.VehiclePage"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/definitions": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List supported vehicle kinds and capabilities",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/garage.VehicleDefinitions"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -6895,6 +7139,143 @@
                     "StatusFailed"
                 ]
             },
+            "garage.Lifecycle": {
+                "type": "string",
+                "enum": [
+                    "active",
+                    "former",
+                    "archived"
+                ],
+                "x-enum-varnames": [
+                    "Active",
+                    "Former",
+                    "Archived"
+                ]
+            },
+            "garage.VehicleCapabilities": {
+                "type": "object",
+                "properties": {
+                    "battery": {
+                        "type": "string"
+                    },
+                    "distanceUnit": {
+                        "type": "string"
+                    },
+                    "finalDrive": {
+                        "type": "string"
+                    },
+                    "identifierFormat": {
+                        "type": "string"
+                    },
+                    "propulsion": {
+                        "type": "string"
+                    },
+                    "registration": {
+                        "type": "boolean"
+                    },
+                    "ridingHours": {
+                        "type": "boolean"
+                    },
+                    "suspension": {
+                        "type": "string"
+                    },
+                    "wheelLayout": {
+                        "type": "string"
+                    }
+                }
+            },
+            "garage.VehicleDefinitions": {
+                "type": "object",
+                "properties": {
+                    "kinds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.VehicleKind"
+                        }
+                    },
+                    "options": {
+                        "$ref": "#/components/schemas/garage.VehicleOptions"
+                    }
+                }
+            },
+            "garage.VehicleKind": {
+                "type": "object",
+                "properties": {
+                    "defaults": {
+                        "$ref": "#/components/schemas/garage.VehicleCapabilities"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "garage.VehicleOptions": {
+                "type": "object",
+                "properties": {
+                    "batteries": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "distanceUnits": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "finalDrives": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "identifierFormats": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "propulsions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "suspensions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "wheelLayouts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.WheelLayout"
+                        }
+                    }
+                }
+            },
+            "garage.WheelLayout": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "positions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
             "labelmaker.BarcodeFormat": {
                 "type": "string",
                 "enum": [
@@ -7312,6 +7693,9 @@
                     },
                     "maintenanceEntries": {
                         "type": "integer"
+                    },
+                    "vehicleProfiles": {
+                        "type": "integer"
                     }
                 }
             },
@@ -7550,6 +7934,11 @@
                 "type": "object",
                 "properties": {
                     "archived": {
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "confirmGarageResume": {
                         "type": "boolean",
                         "x-omitempty": true,
                         "nullable": true
@@ -8073,6 +8462,11 @@
                     },
                     "assetId": {
                         "type": "string"
+                    },
+                    "confirmGarageResume": {
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "description": {
                         "type": "string",
@@ -9463,6 +9857,319 @@
                         "type": "string",
                         "x-omitempty": true,
                         "nullable": true
+                    }
+                }
+            },
+            "repo.VehicleActivity": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.VehicleDetail": {
+                "type": "object",
+                "properties": {
+                    "activity": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.VehicleActivity"
+                        }
+                    },
+                    "canEnable": {
+                        "type": "boolean"
+                    },
+                    "canWrite": {
+                        "type": "boolean"
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "entityId": {
+                        "type": "string"
+                    },
+                    "estimatedMarketValue": {
+                        "type": "number",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "groupId": {
+                        "type": "string"
+                    },
+                    "itemSerial": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "kind": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "lifecycle": {
+                        "$ref": "#/components/schemas/garage.Lifecycle"
+                    },
+                    "location": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.VehicleLocation"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "manufacturer": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "modelYear": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "pendingMaintenance": {
+                        "type": "integer"
+                    },
+                    "photoId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "profile": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.VehicleProfileData"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "purchasePrice": {
+                        "type": "number"
+                    },
+                    "timeZone": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.VehicleIdentifiers": {
+                "type": "object",
+                "properties": {
+                    "frameNumber": {
+                        "type": "string"
+                    },
+                    "itemSerial": {
+                        "type": "string"
+                    },
+                    "vin": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.VehicleLocation": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.VehiclePage": {
+                "type": "object",
+                "properties": {
+                    "canWrite": {
+                        "type": "boolean"
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "nextCursor": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "vehicles": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.VehicleSummary"
+                        }
+                    }
+                }
+            },
+            "repo.VehicleProfileData": {
+                "type": "object",
+                "properties": {
+                    "capabilities": {
+                        "$ref": "#/components/schemas/garage.VehicleCapabilities"
+                    },
+                    "definitionVersion": {
+                        "type": "integer"
+                    },
+                    "drivetrain": {
+                        "type": "string"
+                    },
+                    "editable": {
+                        "type": "boolean"
+                    },
+                    "generation": {
+                        "type": "string"
+                    },
+                    "identifiers": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.VehicleIdentifiers"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "market": {
+                        "type": "string"
+                    },
+                    "modelYear": {
+                        "type": "integer",
+                        "maximum": 2200,
+                        "minimum": 1800,
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "paintCode": {
+                        "type": "string"
+                    },
+                    "powertrain": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "trim": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.VehicleReview": {
+                "type": "object",
+                "properties": {
+                    "warnings": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "repo.VehicleSummary": {
+                "type": "object",
+                "properties": {
+                    "entityId": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "lifecycle": {
+                        "$ref": "#/components/schemas/garage.Lifecycle"
+                    },
+                    "manufacturer": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "modelYear": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.VehicleUpdate": {
+                "type": "object",
+                "required": [
+                    "kind",
+                    "requestKey"
+                ],
+                "properties": {
+                    "capabilities": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/garage.VehicleCapabilities"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "drivetrain": {
+                        "type": "string"
+                    },
+                    "expectedRevision": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "frameNumber": {
+                        "type": "string"
+                    },
+                    "generation": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "market": {
+                        "type": "string"
+                    },
+                    "modelYear": {
+                        "type": "integer",
+                        "maximum": 2200,
+                        "minimum": 1800,
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "paintCode": {
+                        "type": "string"
+                    },
+                    "powertrain": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "reviewIdentifiers": {
+                        "type": "boolean"
+                    },
+                    "trim": {
+                        "type": "string"
+                    },
+                    "vin": {
+                        "type": "string"
                     }
                 }
             },

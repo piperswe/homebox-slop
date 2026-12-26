@@ -43,6 +43,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 // Client is the client that holds all ent builders.
@@ -104,6 +105,8 @@ type Client struct {
 	UserGroup *UserGroupClient
 	// ValueSnapshot is the client for interacting with the ValueSnapshot builders.
 	ValueSnapshot *ValueSnapshotClient
+	// VehicleProfile is the client for interacting with the VehicleProfile builders.
+	VehicleProfile *VehicleProfileClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -142,6 +145,7 @@ func (c *Client) init() {
 	c.User = NewUserClient(c.config)
 	c.UserGroup = NewUserGroupClient(c.config)
 	c.ValueSnapshot = NewValueSnapshotClient(c.config)
+	c.VehicleProfile = NewVehicleProfileClient(c.config)
 }
 
 type (
@@ -261,6 +265,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		User:                 NewUserClient(cfg),
 		UserGroup:            NewUserGroupClient(cfg),
 		ValueSnapshot:        NewValueSnapshotClient(cfg),
+		VehicleProfile:       NewVehicleProfileClient(cfg),
 	}, nil
 }
 
@@ -307,6 +312,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		User:                 NewUserClient(cfg),
 		UserGroup:            NewUserGroupClient(cfg),
 		ValueSnapshot:        NewValueSnapshotClient(cfg),
+		VehicleProfile:       NewVehicleProfileClient(cfg),
 	}, nil
 }
 
@@ -342,7 +348,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GarageCorrection, c.Group, c.GroupInvitationToken, c.LabelTemplate,
 		c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
 		c.PasswordResetTokens, c.Tag, c.TemplateField, c.User, c.UserGroup,
-		c.ValueSnapshot,
+		c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
 	}
@@ -358,7 +364,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GarageCorrection, c.Group, c.GroupInvitationToken, c.LabelTemplate,
 		c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
 		c.PasswordResetTokens, c.Tag, c.TemplateField, c.User, c.UserGroup,
-		c.ValueSnapshot,
+		c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -421,6 +427,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.UserGroup.mutate(ctx, m)
 	case *ValueSnapshotMutation:
 		return c.ValueSnapshot.mutate(ctx, m)
+	case *VehicleProfileMutation:
+		return c.VehicleProfile.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -1400,6 +1408,22 @@ func (c *EntityClient) QueryEntityType(_m *Entity) *EntityTypeQuery {
 			sqlgraph.From(entity.Table, entity.FieldID, id),
 			sqlgraph.To(entitytype.Table, entitytype.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, entity.EntityTypeTable, entity.EntityTypeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryVehicleProfile queries the vehicle_profile edge of a Entity.
+func (c *EntityClient) QueryVehicleProfile(_m *Entity) *VehicleProfileQuery {
+	query := (&VehicleProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entity.Table, entity.FieldID, id),
+			sqlgraph.To(vehicleprofile.Table, vehicleprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, entity.VehicleProfileTable, entity.VehicleProfileColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5072,6 +5096,155 @@ func (c *ValueSnapshotClient) mutate(ctx context.Context, m *ValueSnapshotMutati
 	}
 }
 
+// VehicleProfileClient is a client for the VehicleProfile schema.
+type VehicleProfileClient struct {
+	config
+}
+
+// NewVehicleProfileClient returns a client for the VehicleProfile from the given config.
+func NewVehicleProfileClient(c config) *VehicleProfileClient {
+	return &VehicleProfileClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `vehicleprofile.Hooks(f(g(h())))`.
+func (c *VehicleProfileClient) Use(hooks ...Hook) {
+	c.hooks.VehicleProfile = append(c.hooks.VehicleProfile, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `vehicleprofile.Intercept(f(g(h())))`.
+func (c *VehicleProfileClient) Intercept(interceptors ...Interceptor) {
+	c.inters.VehicleProfile = append(c.inters.VehicleProfile, interceptors...)
+}
+
+// Create returns a builder for creating a VehicleProfile entity.
+func (c *VehicleProfileClient) Create() *VehicleProfileCreate {
+	mutation := newVehicleProfileMutation(c.config, OpCreate)
+	return &VehicleProfileCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of VehicleProfile entities.
+func (c *VehicleProfileClient) CreateBulk(builders ...*VehicleProfileCreate) *VehicleProfileCreateBulk {
+	return &VehicleProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *VehicleProfileClient) MapCreateBulk(slice any, setFunc func(*VehicleProfileCreate, int)) *VehicleProfileCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &VehicleProfileCreateBulk{err: fmt.Errorf("calling to VehicleProfileClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*VehicleProfileCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &VehicleProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for VehicleProfile.
+func (c *VehicleProfileClient) Update() *VehicleProfileUpdate {
+	mutation := newVehicleProfileMutation(c.config, OpUpdate)
+	return &VehicleProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *VehicleProfileClient) UpdateOne(_m *VehicleProfile) *VehicleProfileUpdateOne {
+	mutation := newVehicleProfileMutation(c.config, OpUpdateOne, withVehicleProfile(_m))
+	return &VehicleProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *VehicleProfileClient) UpdateOneID(id uuid.UUID) *VehicleProfileUpdateOne {
+	mutation := newVehicleProfileMutation(c.config, OpUpdateOne, withVehicleProfileID(id))
+	return &VehicleProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for VehicleProfile.
+func (c *VehicleProfileClient) Delete() *VehicleProfileDelete {
+	mutation := newVehicleProfileMutation(c.config, OpDelete)
+	return &VehicleProfileDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *VehicleProfileClient) DeleteOne(_m *VehicleProfile) *VehicleProfileDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *VehicleProfileClient) DeleteOneID(id uuid.UUID) *VehicleProfileDeleteOne {
+	builder := c.Delete().Where(vehicleprofile.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &VehicleProfileDeleteOne{builder}
+}
+
+// Query returns a query builder for VehicleProfile.
+func (c *VehicleProfileClient) Query() *VehicleProfileQuery {
+	return &VehicleProfileQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeVehicleProfile},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a VehicleProfile entity by its id.
+func (c *VehicleProfileClient) Get(ctx context.Context, id uuid.UUID) (*VehicleProfile, error) {
+	return c.Query().Where(vehicleprofile.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *VehicleProfileClient) GetX(ctx context.Context, id uuid.UUID) *VehicleProfile {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a VehicleProfile.
+func (c *VehicleProfileClient) QueryEntity(_m *VehicleProfile) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(vehicleprofile.Table, vehicleprofile.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, vehicleprofile.EntityTable, vehicleprofile.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *VehicleProfileClient) Hooks() []Hook {
+	return c.hooks.VehicleProfile
+}
+
+// Interceptors returns the client interceptors.
+func (c *VehicleProfileClient) Interceptors() []Interceptor {
+	return c.inters.VehicleProfile
+}
+
+func (c *VehicleProfileClient) mutate(ctx context.Context, m *VehicleProfileMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&VehicleProfileCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&VehicleProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&VehicleProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&VehicleProfileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown VehicleProfile mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
@@ -5080,7 +5253,7 @@ type (
 		FederatedToken, GarageCommandReceipt, GarageCorrection, Group,
 		GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
 		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag, TemplateField,
-		User, UserGroup, ValueSnapshot []ent.Hook
+		User, UserGroup, ValueSnapshot, VehicleProfile []ent.Hook
 	}
 	inters struct {
 		APIKey, Attachment, AttachmentCleanupJob, AuthRoles, AuthTokens, Entity,
@@ -5088,6 +5261,6 @@ type (
 		FederatedToken, GarageCommandReceipt, GarageCorrection, Group,
 		GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
 		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag, TemplateField,
-		User, UserGroup, ValueSnapshot []ent.Interceptor
+		User, UserGroup, ValueSnapshot, VehicleProfile []ent.Interceptor
 	}
 )

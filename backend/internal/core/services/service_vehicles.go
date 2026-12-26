@@ -1,0 +1,147 @@
+package services
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
+)
+
+var (
+	ErrVehicleInput       = errors.New("invalid vehicle profile")
+	ErrVehicleIdentifiers = errors.New("vehicle identifiers require user-authorized access")
+)
+
+func (s *GarageService) VehicleDefinitions() garage.VehicleDefinitions {
+	return garage.Definitions()
+}
+
+func (s *GarageService) Vehicles(ctx Context, q repo.VehicleQuery, candidates, suggested bool) (repo.VehiclePage, error) {
+	if q.Lifecycle != "" && !q.Lifecycle.Valid() {
+		return repo.VehiclePage{}, errors.Join(ErrVehicleInput, errors.New("invalid vehicle lifecycle"))
+	}
+	if len(q.Search) > 255 || len(q.Kind) > 64 || q.Limit < 0 || q.Limit > 100 {
+		return repo.VehiclePage{}, errors.Join(ErrVehicleInput, errors.New("invalid vehicle list filters"))
+	}
+	g, err := s.repos.Groups.GroupByID(ctx, ctx.GID)
+	if err != nil {
+		return repo.VehiclePage{}, err
+	}
+	var page repo.VehiclePage
+	switch {
+	case candidates && !g.Garage.Enabled:
+		page.Vehicles = []repo.VehicleSummary{}
+	case candidates:
+		page, err = s.repos.Garage.ListVehicleCandidates(ctx, ctx.GID, q, suggested)
+	default:
+		page, err = s.repos.Garage.ListVehicles(ctx, ctx.GID, q)
+	}
+	page.Enabled, page.CanWrite = g.Garage.Enabled, g.Garage.Enabled && !s.emergencyStop
+	return page, err
+}
+
+func (s *GarageService) Vehicle(ctx Context, id uuid.UUID, identifiers, requireProfile bool) (repo.VehicleDetail, error) {
+	if identifiers && IsWorkloadIdentityAuth(ctx) {
+		return repo.VehicleDetail{}, ErrVehicleIdentifiers
+	}
+	group, err := s.repos.Groups.GroupByID(ctx, ctx.GID)
+	if err != nil {
+		return repo.VehicleDetail{}, err
+	}
+	item, err := s.repos.Entities.GetOneByGroup(ctx, ctx.GID, id)
+	if err != nil {
+		return repo.VehicleDetail{}, err
+	}
+	detail, err := s.repos.Garage.GetVehicle(ctx, ctx.GID, id, item, s.VehicleDefinitions(), identifiers)
+	if err == nil && requireProfile && detail.Profile == nil {
+		err = &ent.NotFoundError{}
+	}
+	detail.Enabled, detail.CanWrite = group.Garage.Enabled, group.Garage.Enabled && !s.emergencyStop
+	detail.Currency, detail.TimeZone = group.Currency, group.Garage.TimeZone
+	return detail, err
+}
+
+func normalizeVehicle(update *repo.VehicleUpdate, definitions garage.VehicleDefinitions) error {
+	fields := []*string{&update.Kind, &update.RequestKey, &update.VIN, &update.FrameNumber,
+		&update.Market, &update.Generation, &update.Trim, &update.Powertrain, &update.Drivetrain, &update.PaintCode}
+	for _, field := range fields {
+		*field = strings.TrimSpace(*field)
+		if strings.ContainsRune(*field, 0) {
+			return errors.Join(ErrVehicleInput, errors.New("vehicle fields cannot contain NUL"))
+		}
+	}
+	if err := validate.Check(update); err != nil {
+		return errors.Join(ErrVehicleInput, err)
+	}
+	kind, ok := definitions.Kind(update.Kind)
+	if !ok {
+		return repo.ErrVehicleKind
+	}
+	if update.Capabilities == nil {
+		if update.ExpectedRevision > 0 {
+			return errors.Join(ErrVehicleInput, errors.New("vehicle edits require capabilities"))
+		}
+		update.Capabilities = &kind.Defaults
+	}
+	if err := definitions.Options.Validate(*update.Capabilities); err != nil {
+		return errors.Join(ErrVehicleInput, err)
+	}
+	return nil
+}
+
+func (s *GarageService) PreviewVehicle(ctx Context, id uuid.UUID, update repo.VehicleUpdate) (repo.VehicleReview, error) {
+	if s.emergencyStop {
+		return repo.VehicleReview{}, repo.ErrGarageEmergencyStop
+	}
+	g, err := s.repos.Groups.GroupByID(ctx, ctx.GID)
+	if err != nil {
+		return repo.VehicleReview{}, err
+	}
+	if !g.Garage.Enabled {
+		return repo.VehicleReview{}, repo.ErrGarageDisabled
+	}
+	definitions := s.VehicleDefinitions()
+	if err := normalizeVehicle(&update, definitions); err != nil {
+		return repo.VehicleReview{}, err
+	}
+	return s.repos.Garage.PreviewVehicle(ctx, ctx.GID, id, update, definitions)
+}
+
+func (s *GarageService) SaveVehicle(ctx Context, id uuid.UUID, update repo.VehicleUpdate, now time.Time) (repo.VehicleDetail, error) {
+	definitions := s.VehicleDefinitions()
+	if err := normalizeVehicle(&update, definitions); err != nil {
+		return repo.VehicleDetail{}, err
+	}
+	payload, err := json.Marshal(struct {
+		ID     uuid.UUID
+		Update repo.VehicleUpdate
+	}{id, update})
+	if err != nil {
+		return repo.VehicleDetail{}, err
+	}
+	digest := sha256.Sum256(payload)
+	caller := "user:" + ctx.UID.String()
+	if credential, ok := ctx.Value(ContextWorkloadIdentity).(uuid.UUID); ok {
+		caller = "workload:" + credential.String()
+	}
+	_, replayed, err := s.Command(ctx, ctx.GID, now, repo.GarageCommand{
+		Caller: caller, Name: "vehicle_put", Key: update.RequestKey, Digest: hex.EncodeToString(digest[:]),
+	}, func(tx *ent.Tx) (string, error) {
+		return s.repos.Garage.SaveVehicle(ctx, tx, ctx.GID, id, update, definitions, now)
+	})
+	if err != nil {
+		return repo.VehicleDetail{}, err
+	}
+	if !replayed {
+		s.repos.Entities.PublishVehicleMutation(ctx.GID)
+	}
+	return s.Vehicle(ctx, id, false, true)
+}

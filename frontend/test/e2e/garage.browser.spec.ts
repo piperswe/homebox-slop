@@ -1,0 +1,136 @@
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { setSessionCookies } from "./session";
+
+const fixtureVIN = "PRE-STANDARD-7";
+
+async function setupGarage(request: APIRequestContext) {
+  const email = `garage-vehicle-${crypto.randomUUID()}@example.com`;
+  const password = "Garage fixture password";
+  await expect(async () => {
+    const response = await request.post("/api/v1/users/register", { data: { name: "Garage Driver", email, password } });
+    expect(response.status()).toBe(204);
+  }).toPass({ intervals: [5_000], timeout: 60_000 });
+  const login = await request.post("/api/v1/users/login", { data: { username: email, password } });
+  expect(login.ok()).toBeTruthy();
+  const session = await login.json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  expect(
+    (
+      await request.put("/api/v1/groups", {
+        headers,
+        data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+      })
+    ).ok()
+  ).toBeTruthy();
+  return { session, headers, group };
+}
+
+test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const { session, headers } = await setupGarage(request);
+  const makeTag = async (name: string, parentId?: string) => {
+    const response = await request.post("/api/v1/tags", { headers, data: { name, parentId } });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()).id as string;
+  };
+  const parent = await makeTag("Vehicle candidates");
+  expect(
+    (
+      await request.put(`/api/v1/tags/${parent}`, { headers, data: { name: "Vehicle candidates", isVehicle: true } })
+    ).ok()
+  ).toBeTruthy();
+  const child = await makeTag("Old cars", parent);
+  const carResponse = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "1965 Fixture", quantity: 1, tagIds: [child], manufacturer: "Example", modelNumber: "Touring" },
+  });
+  expect(carResponse.ok()).toBeTruthy();
+  const car = await carResponse.json();
+  const bikeResponse = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Untagged bike", quantity: 1, tagIds: [] },
+  });
+  expect(bikeResponse.ok()).toBeTruthy();
+  const bike = await bikeResponse.json();
+
+  await setSessionCookies(page, session);
+  await page.goto("/garage");
+  await expect(page.getByRole("button", { name: "Add vehicle" })).toBeVisible();
+  await page.getByRole("button", { name: "Add vehicle" }).click();
+  await expect(page.getByRole("link", { name: /1965 Fixture/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Untagged bike/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /1965 Fixture/ }).click();
+  await page.getByRole("button", { name: "Set up vehicle" }).click();
+  await page.getByLabel("Model year").fill("1965");
+  await page.getByLabel("VIN", { exact: true }).fill(fixtureVIN);
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("alert")).toContainText("nonstandard format");
+  await page.getByRole("button", { name: "Save with these warnings" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByText(fixtureVIN, { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show identifiers" }).press("Enter");
+  await expect(page.getByText(fixtureVIN, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Trim", { exact: true }).fill("Original trim");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Original trim", { exact: true })).toBeVisible();
+  const screenFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(screenFits).toBeTruthy();
+
+  await page.goto("/garage");
+  await page.getByRole("button", { name: "Add vehicle" }).click();
+  await page.getByRole("button", { name: "All eligible items" }).first().click();
+  await page.getByRole("link", { name: "Untagged bike" }).click();
+  await page.getByRole("button", { name: "Set up vehicle" }).click();
+  await page.getByLabel("Vehicle type").selectOption("bicycle");
+  await expect(page.getByRole("textbox", { name: "Frame number" })).toBeVisible();
+  await expect(page.getByLabel("VIN", { exact: true })).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Frame number" }).fill("fixture bicycle frame");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/garage/${bike.id}$`));
+
+  // Rename, remove the vehicle tag and sell the same inventory item.
+  const sold = await request.put(`/api/v1/entities/${car.id}`, {
+    headers,
+    data: { ...car, name: "Former fixture car", tagIds: [], soldDate: "2026-05-01", entityTypeId: car.entityType.id },
+  });
+  expect(sold.ok()).toBeTruthy();
+  await page.goto("/garage");
+  await page.getByRole("button", { name: "Former vehicles" }).click();
+  await page.getByRole("link", { name: /Former fixture car/ }).click();
+  await expect(page.getByRole("heading", { name: "Former fixture car" })).toBeVisible();
+  await expect(page.getByText("Vehicle sold")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/garage/${car.id}$`));
+});
+
+test("switches collections without exposing a vehicle from the previous collection", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const { session, headers, group } = await setupGarage(request);
+  const newGroup = await request.post("/api/v1/groups", { headers, data: { name: "Other Garage collection" } });
+  expect(newGroup.ok()).toBeTruthy();
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Vehicle in first collection", quantity: 1 },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const enabled = await request.put(`/api/v1/entities/${id}/vehicle`, {
+    headers,
+    data: { kind: "motorcycle", requestKey: "collection-check" },
+  });
+  expect(enabled.ok()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}`);
+  await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
+  const collectionPicker = page.getByRole("combobox", { name: "Select Collection" });
+  await collectionPicker.click();
+  await page.getByRole("option", { name: "Other Garage collection" }).click();
+  await expect(page.getByRole("alert")).toContainText("Could not load Garage");
+  await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toHaveCount(0);
+  await collectionPicker.click();
+  await page.getByRole("option", { name: group.name }).click();
+  await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
+});

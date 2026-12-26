@@ -13,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 // Entity is the model entity for the Entity schema.
@@ -102,6 +103,8 @@ type EntityEdges struct {
 	Tag []*Tag `json:"tag,omitempty"`
 	// EntityType holds the value of the entity_type edge.
 	EntityType *EntityType `json:"entity_type,omitempty"`
+	// VehicleProfile holds the value of the vehicle_profile edge.
+	VehicleProfile *VehicleProfile `json:"-"`
 	// Fields holds the value of the fields edge.
 	Fields []*EntityField `json:"fields,omitempty"`
 	// MaintenanceEntries holds the value of the maintenance_entries edge.
@@ -110,7 +113,7 @@ type EntityEdges struct {
 	Attachments []*Attachment `json:"attachments,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [10]bool
+	loadedTypes [11]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -184,10 +187,21 @@ func (e EntityEdges) EntityTypeOrErr() (*EntityType, error) {
 	return nil, &NotLoadedError{edge: "entity_type"}
 }
 
+// VehicleProfileOrErr returns the VehicleProfile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e EntityEdges) VehicleProfileOrErr() (*VehicleProfile, error) {
+	if e.VehicleProfile != nil {
+		return e.VehicleProfile, nil
+	} else if e.loadedTypes[7] {
+		return nil, &NotFoundError{label: vehicleprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "vehicle_profile"}
+}
+
 // FieldsOrErr returns the Fields value or an error if the edge
 // was not loaded in eager-loading.
 func (e EntityEdges) FieldsOrErr() ([]*EntityField, error) {
-	if e.loadedTypes[7] {
+	if e.loadedTypes[8] {
 		return e.Fields, nil
 	}
 	return nil, &NotLoadedError{edge: "fields"}
@@ -196,7 +210,7 @@ func (e EntityEdges) FieldsOrErr() ([]*EntityField, error) {
 // MaintenanceEntriesOrErr returns the MaintenanceEntries value or an error if the edge
 // was not loaded in eager-loading.
 func (e EntityEdges) MaintenanceEntriesOrErr() ([]*MaintenanceEntry, error) {
-	if e.loadedTypes[8] {
+	if e.loadedTypes[9] {
 		return e.MaintenanceEntries, nil
 	}
 	return nil, &NotLoadedError{edge: "maintenance_entries"}
@@ -205,7 +219,7 @@ func (e EntityEdges) MaintenanceEntriesOrErr() ([]*MaintenanceEntry, error) {
 // AttachmentsOrErr returns the Attachments value or an error if the edge
 // was not loaded in eager-loading.
 func (e EntityEdges) AttachmentsOrErr() ([]*Attachment, error) {
-	if e.loadedTypes[9] {
+	if e.loadedTypes[10] {
 		return e.Attachments, nil
 	}
 	return nil, &NotLoadedError{edge: "attachments"}
@@ -500,6 +514,11 @@ func (_m *Entity) QueryTag() *TagQuery {
 // QueryEntityType queries the "entity_type" edge of the Entity entity.
 func (_m *Entity) QueryEntityType() *EntityTypeQuery {
 	return NewEntityClient(_m.config).QueryEntityType(_m)
+}
+
+// QueryVehicleProfile queries the "vehicle_profile" edge of the Entity entity.
+func (_m *Entity) QueryVehicleProfile() *VehicleProfileQuery {
+	return NewEntityClient(_m.config).QueryVehicleProfile(_m)
 }
 
 // QueryFields queries the "fields" edge of the Entity entity.

@@ -17,6 +17,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 type GarageSettings struct {
@@ -159,8 +160,15 @@ func NewCorrection(ctx context.Context, tx *ent.Tx, gid, entityID, actorID uuid.
 // garageHistoryCount tracks the owned history used by inventory guards and
 // permanent deletion preview. Extend this alongside each relationship.
 func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, entityIDs ...uuid.UUID) (int, error) {
-	return db.GarageCorrection.Query().Where(garagecorrection.EntityIDIn(entityIDs...),
-		garagecorrection.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Count(ctx)
+	scope := entity.HasGroupWith(group.ID(gid))
+	corrections, err := db.GarageCorrection.Query().Where(garagecorrection.EntityIDIn(entityIDs...),
+		garagecorrection.HasEntityWith(scope)).Count(ctx)
+	if err != nil {
+		return 0, err
+	}
+	profiles, err := db.VehicleProfile.Query().Where(vehicleprofile.EntityIDIn(entityIDs...),
+		vehicleprofile.HasEntityWith(scope)).Count(ctx)
+	return corrections + profiles, err
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.
@@ -250,7 +258,16 @@ func vehicleTagIDs(tags []ValueTag) map[uuid.UUID]bool {
 // CandidateIDs resolves inherited vehicle tags independently of a market
 // estimate. An untagged item can still be explicitly selected.
 func (r *GarageRepository) CandidateIDs(ctx context.Context, gid uuid.UUID) ([]uuid.UUID, error) {
-	tags, err := vehicleClassificationTags(ctx, r.db, gid)
+	tagIDs, err := vehicleSuggestionTags(ctx, r.db, gid)
+	if err != nil {
+		return nil, err
+	}
+	return vehicleCandidateQuery(r.db, gid).Where(entity.HasTagWith(tag.IDIn(tagIDs...))).
+		Order(ent.Asc(entity.FieldName, entity.FieldID)).IDs(ctx)
+}
+
+func vehicleSuggestionTags(ctx context.Context, db *ent.Client, gid uuid.UUID) ([]uuid.UUID, error) {
+	tags, err := vehicleClassificationTags(ctx, db, gid)
 	if err != nil {
 		return nil, err
 	}
@@ -259,12 +276,5 @@ func (r *GarageRepository) CandidateIDs(ctx context.Context, gid uuid.UUID) ([]u
 	for id := range vehicles {
 		tagIDs = append(tagIDs, id)
 	}
-	return r.db.Entity.Query().Where(
-		entity.HasGroupWith(group.ID(gid)),
-		entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		entity.QuantityEQ(1),
-		entity.Archived(false),
-		entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(time.Date(100, 1, 1, 0, 0, 0, 0, time.UTC))),
-		entity.HasTagWith(tag.IDIn(tagIDs...)),
-	).Order(ent.Asc(entity.FieldName, entity.FieldID)).IDs(ctx)
+	return tagIDs, nil
 }

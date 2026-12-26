@@ -83,6 +83,7 @@ func (r *MaintenanceEntryRepository) GetScheduled(ctx context.Context, gid uuid.
 		Where(
 			maintenanceentry.HasEntityWith(
 				entity.HasGroupWith(group.ID(gid)),
+				entity.Or(entity.Not(entity.HasVehicleProfile()), vehicleActivePredicate()),
 			),
 			maintenanceentry.ScheduledDate(dt.Time()),
 			maintenanceentry.Or(

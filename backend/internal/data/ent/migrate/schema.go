@@ -1005,6 +1005,55 @@ var (
 			},
 		},
 	}
+	// VehicleProfilesColumns holds the columns for the "vehicle_profiles" table.
+	VehicleProfilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 64},
+		{Name: "definition_version", Type: field.TypeInt},
+		{Name: "revision", Type: field.TypeInt},
+		{Name: "model_year", Type: field.TypeInt, Nullable: true},
+		{Name: "market", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "generation", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "trim", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "powertrain", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "drivetrain", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "paint_code", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "vin", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "frame_number", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "identifier_format", Type: field.TypeString, Size: 32},
+		{Name: "wheel_layout", Type: field.TypeString, Size: 32},
+		{Name: "propulsion", Type: field.TypeString, Size: 32},
+		{Name: "final_drive", Type: field.TypeString, Size: 32},
+		{Name: "suspension", Type: field.TypeString, Size: 32},
+		{Name: "battery", Type: field.TypeString, Size: 32},
+		{Name: "registration", Type: field.TypeBool},
+		{Name: "distance_unit", Type: field.TypeString, Size: 32},
+		{Name: "riding_hours", Type: field.TypeBool},
+		{Name: "entity_id", Type: field.TypeUUID, Unique: true},
+	}
+	// VehicleProfilesTable holds the schema information for the "vehicle_profiles" table.
+	VehicleProfilesTable = &schema.Table{
+		Name:       "vehicle_profiles",
+		Columns:    VehicleProfilesColumns,
+		PrimaryKey: []*schema.Column{VehicleProfilesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "vehicle_profiles_entities_vehicle_profile",
+				Columns:    []*schema.Column{VehicleProfilesColumns[24]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "vehicleprofile_vin",
+				Unique:  false,
+				Columns: []*schema.Column{VehicleProfilesColumns[13]},
+			},
+		},
+	}
 	// TagEntitiesColumns holds the columns for the "tag_entities" table.
 	TagEntitiesColumns = []*schema.Column{
 		{Name: "tag_id", Type: field.TypeUUID},
@@ -1059,6 +1108,7 @@ var (
 		UsersTable,
 		UserGroupsTable,
 		ValueSnapshotsTable,
+		VehicleProfilesTable,
 		TagEntitiesTable,
 	}
 )
@@ -1102,6 +1152,7 @@ func init() {
 		Table: "user_groups",
 	}
 	ValueSnapshotsTable.ForeignKeys[0].RefTable = GroupsTable
+	VehicleProfilesTable.ForeignKeys[0].RefTable = EntitiesTable
 	TagEntitiesTable.ForeignKeys[0].RefTable = TagsTable
 	TagEntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
 }
