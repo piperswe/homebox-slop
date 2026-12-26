@@ -1,0 +1,63 @@
+docs/superpowers/plans/garage-m16-handoff.md
+  s_1ac9f4b0d9ec2c::t_1ba8306950340c 3
+backend/app/api/static/docs/docs.go
+  s_5375d2b6915b62::t_cc82c03d130c9d 11371-11376,11414-11424
+backend/app/api/static/docs/openapi-3.json
+  s_5375d2b6915b62::t_fb76c28c25cf17 11965-11970,12008-12018
+backend/app/api/static/docs/openapi-3.yaml
+  s_5375d2b6915b62::t_53f5a88c323f11 7581-7584,7609-7615
+backend/app/api/static/docs/swagger.json
+  s_5375d2b6915b62::t_61b63ec0273580 11368-11373,11411-11421
+backend/app/api/static/docs/swagger.yaml
+  s_5375d2b6915b62::t_880d730d1ffb94 2599-2602,2628-2634
+backend/internal/core/services/service_catalog_test.go
+  s_1ac9f4b0d9ec2c::t_a23ebb71725c2a 258-269,276-278,281-282,291-292,329,341-342
+backend/internal/data/repo/repo_catalog_observations.go
+  s_1ac9f4b0d9ec2c::t_1ea013d61cf122 37-55,155,160-162,165-168,174-176,184
+backend/internal/mcp/tools/service_catalog.go
+  s_1ac9f4b0d9ec2c::t_e1113934ae1db2 41
+docs/public/api/openapi-3.0.json
+  s_5375d2b6915b62::t_325af97d1861f9 11965-11970,12008-12018
+docs/public/api/openapi-3.0.yaml
+  s_5375d2b6915b62::t_17ad97c7b56c31 7581-7584,7609-7615
+docs/public/api/swagger-2.0.json
+  s_5375d2b6915b62::t_0586271259e237 11368-11373,11411-11421
+docs/public/api/swagger-2.0.yaml
+  s_5375d2b6915b62::t_e71572adf6d7d9 2599-2602,2628-2634
+frontend/components/Garage/CatalogPanel.vue
+  s_530c812e1b27ea::t_104fa8ec680db3 288-306,308,325,443-444
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_1ac9f4b0d9ec2c::t_30df44ee3e8f4b 285-406
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a6d370a1f919540c2f33408c6720ae8c626d282f",
+  "prompts": {},
+  "sessions": {
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_530c812e1b27ea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c8-a87c-7320-bf22-dcc8e28fb5d9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
