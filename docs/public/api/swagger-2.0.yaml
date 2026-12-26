@@ -3065,6 +3065,8 @@ definitions:
         type: string
       groupId:
         type: string
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
       meters:
         items:
           $ref: '#/definitions/repo.MeterSummary'
@@ -3496,6 +3498,8 @@ definitions:
         - $ref: '#/definitions/repo.ReadingView'
         x-nullable: true
         x-omitempty: true
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
       meter:
         $ref: '#/definitions/repo.MeterSummary'
       nextCursor:

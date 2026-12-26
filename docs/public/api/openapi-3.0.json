@@ -9951,6 +9951,9 @@
                     "groupId": {
                         "type": "string"
                     },
+                    "lifecycle": {
+                        "$ref": "#/components/schemas/garage.Lifecycle"
+                    },
                     "meters": {
                         "type": "array",
                         "items": {
@@ -10590,6 +10593,9 @@
                         ],
                         "x-omitempty": true,
                         "nullable": true
+                    },
+                    "lifecycle": {
+                        "$ref": "#/components/schemas/garage.Lifecycle"
                     },
                     "meter": {
                         "$ref": "#/components/schemas/repo.MeterSummary"

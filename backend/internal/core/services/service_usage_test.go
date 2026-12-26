@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
 )
@@ -326,4 +327,87 @@ func TestUsageCollectionPauseKeepsReadsAvailable(t *testing.T) {
 	paused := New(f.repos, WithGarageConfig(config.GarageConf{EmergencyStop: true}))
 	_, err = paused.Garage.PreviewReading(sc, change, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrGarageEmergencyStop)
+}
+
+func TestUsageForecastFollowsItemLifecycle(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+			sc, item := usageFixture(t, f)
+			history := lifecycleUsageMeter(t, f, sc, item.ID, "confirmed reading rate", nil)
+			override := lifecycleUsageMeter(t, f, sc, item.ID, "annual override", new("72.5"))
+
+			check := func(want garage.Lifecycle) {
+				t.Helper()
+				actual, err := f.svc.Garage.Meters(sc, item.ID, uuid.Nil, 30, usageTestNow)
+				require.NoError(t, err)
+				require.Equal(t, want, actual.Lifecycle)
+				assertUsageLifecycle(t, f, sc, item.ID, history, want, "confirmed_history")
+				assertUsageLifecycle(t, f, sc, item.ID, override, want, "annual_override")
+			}
+			check(garage.Active)
+
+			require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(true)}))
+			check(garage.Archived)
+			require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false)}))
+			check(garage.Active)
+
+			update := repo.EntityUpdate{ID: item.ID, Name: item.Name, Quantity: item.Quantity, EntityTypeID: item.EntityType.ID,
+				SoldDate: types.Date(time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC))}
+			_, err := f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
+			require.NoError(t, err)
+			check(garage.Former)
+			update.SoldDate = types.Date{}
+			_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
+			require.NoError(t, err)
+			check(garage.Active)
+		})
+	}
+}
+
+func lifecycleUsageMeter(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID, name string, annual *string) repo.UsagePage {
+	t.Helper()
+	meter, err := f.svc.Garage.SaveMeter(sc, itemID, uuid.Nil, repo.MeterUpdate{
+		MeterSettings: repo.MeterSettings{Name: name, Dimension: garage.Duration, Mode: garage.Counter, DisplayUnit: "h", AnnualUse: annual},
+		RequestKey:    "create " + name,
+	}, usageTestNow)
+	require.NoError(t, err)
+	older := testCounterReading(itemID, meter.ID, "2026-06-01", "100", "h", "older "+name)
+	first, err := f.svc.Garage.RecordReading(sc, older, usageTestNow)
+	require.NoError(t, err)
+	latest := testCounterReading(itemID, meter.ID, "2026-08-05", "140", "h", "latest "+name)
+	_, err = f.svc.Garage.RecordReading(sc, latest, usageTestNow)
+	require.NoError(t, err)
+	older.ReadingID = first.ID
+	older.Update.RequestKey = "correction " + name
+	older.Update.ExpectedRevision = first.Revision
+	older.Update.Reason = "Checked original record"
+	older.Update.RawValue = "105"
+	_, err = f.svc.Garage.RecordReading(sc, older, usageTestNow)
+	require.NoError(t, err)
+	out, err := f.svc.Garage.MeterHistory(sc, itemID, meter.ID, uuid.Nil, 30, usageTestNow)
+	require.NoError(t, err)
+	return out
+}
+
+func assertUsageLifecycle(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID, prior repo.UsagePage, want garage.Lifecycle, basis string) {
+	t.Helper()
+	page, err := f.svc.Garage.MeterHistory(sc, itemID, prior.Meter.ID, uuid.Nil, 30, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, want, page.Lifecycle)
+	require.Equal(t, prior.Meter, page.Meter)
+	require.Equal(t, prior.Latest, page.Latest)
+	require.Equal(t, prior.Readings, page.Readings)
+	audit, err := f.svc.Garage.ReadingCorrections(sc, itemID, prior.Meter.ID, page.Readings[1].ID, uuid.Nil, 30)
+	require.NoError(t, err)
+	require.Len(t, audit.Corrections, 1)
+	require.Equal(t, "105", audit.Corrections[0].After.RawValue)
+	if want == garage.Active {
+		require.NotNil(t, page.Forecast)
+		require.Equal(t, basis, page.Forecast.Basis)
+		require.True(t, page.Stale)
+		return
+	}
+	require.Nil(t, page.Forecast)
+	require.False(t, page.Stale)
 }

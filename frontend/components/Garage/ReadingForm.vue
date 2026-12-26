@@ -2,6 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import {
+    GarageLifecycle,
     GarageMeterMode,
     GarageTransitionKind,
     type GarageUsagePoint,
@@ -19,7 +20,8 @@
   const api = useUserApi();
   const meter = props.history.meter;
   const trips = meter.mode === GarageMeterMode.Trips;
-  const defaults = nextUsagePoints(props.data.today, props.history.latest?.at, trips);
+  const active = props.history.lifecycle === GarageLifecycle.Active;
+  const defaults = nextUsagePoints(active ? props.data.today : "", props.history.latest?.at, trips);
   const previous = props.reading;
   const at = reactive<GarageUsagePoint>({ ...(previous?.at ?? defaults.at) });
   const start = reactive<GarageUsagePoint>({ ...(previous?.tripStart ?? defaults.tripStart) });
@@ -106,7 +108,9 @@
 
 <template>
   <form class="space-y-4 rounded-lg border p-4" @submit.prevent="submit(!!(kind || reading) && !preview)">
-    <h3 class="font-semibold">{{ $t(reading ? "garage.usage.correct" : "garage.usage.record") }}</h3>
+    <h3 class="font-semibold">
+      {{ $t(reading ? "garage.usage.correct" : active ? "garage.usage.record" : "garage.usage.record_historical") }}
+    </h3>
     <fieldset :disabled="saving || readOnly" class="space-y-4">
       <div v-if="trips" class="grid gap-3 sm:grid-cols-3">
         <label class="space-y-1">

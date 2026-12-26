@@ -186,4 +186,21 @@ test("records a classic rollover and corrects it from the item on a narrow phone
   await usage.getByLabel("Display unit").selectOption("km");
   await usage.getByRole("button", { name: "Save", exact: true }).click();
   await expect(usage.getByText("75.639168 km", { exact: true })).toBeVisible();
+  await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toBeVisible();
+
+  const archived = await request.patch(`/api/v1/entities/${id}`, { headers, data: { archived: true } });
+  expect(archived.ok()).toBeTruthy();
+  await page.reload();
+  await expect(usage.getByText("75.639168 km", { exact: true })).toBeVisible();
+  await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toHaveCount(0);
+  await expect(usage.getByRole("button", { name: "Record reading", exact: true })).toHaveCount(0);
+  await expect(usage.getByRole("button", { name: "Record historical reading" })).toBeVisible();
+
+  const active = await request.patch(`/api/v1/entities/${id}`, {
+    headers,
+    data: { archived: false, confirmGarageResume: true },
+  });
+  expect(active.ok()).toBeTruthy();
+  await page.reload();
+  await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toBeVisible();
 });

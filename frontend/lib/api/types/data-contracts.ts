@@ -1889,6 +1889,7 @@ export interface MeterList {
   eligible: boolean;
   entityId: string;
   groupId: string;
+  lifecycle: GarageLifecycle;
   meters: MeterSummary[];
   nextCursor?: string | null;
   timeZone: string;
@@ -2122,6 +2123,7 @@ export interface UsagePage {
   forecast?: GarageUsageForecast | null;
   groupId: string;
   latest?: ReadingView | null;
+  lifecycle: GarageLifecycle;
   meter: MeterSummary;
   nextCursor?: string | null;
   readings: ReadingView[];

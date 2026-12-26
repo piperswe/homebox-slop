@@ -6469,6 +6469,8 @@ components:
           type: string
         groupId:
           type: string
+        lifecycle:
+          $ref: "#/components/schemas/garage.Lifecycle"
         meters:
           type: array
           items:
@@ -6900,6 +6902,8 @@ components:
             - $ref: "#/components/schemas/repo.ReadingView"
           x-omitempty: true
           nullable: true
+        lifecycle:
+          $ref: "#/components/schemas/garage.Lifecycle"
         meter:
           $ref: "#/components/schemas/repo.MeterSummary"
         nextCursor:

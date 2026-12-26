@@ -263,6 +263,7 @@
 
       <MeterPanel
         v-if="detail.profile"
+        :key="`${id}:${detail.lifecycle}`"
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline

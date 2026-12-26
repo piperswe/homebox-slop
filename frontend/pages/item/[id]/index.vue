@@ -1084,6 +1084,7 @@
 
     <MeterPanel
       v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+      :key="`${itemId}:${item.archived}:${item.soldDate}`"
       class="mt-6"
       :item-id="itemId"
       :show-offline="garageNavigation.enabled.value"

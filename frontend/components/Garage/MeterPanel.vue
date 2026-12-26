@@ -3,12 +3,13 @@
   import { Button } from "~/components/ui/button";
   import MeterForm from "~/components/Garage/MeterForm.vue";
   import ReadingForm from "~/components/Garage/ReadingForm.vue";
-  import type {
-    MeterList,
-    MeterSummary,
-    ReadingCorrectionPage,
-    ReadingView,
-    UsagePage,
+  import {
+    GarageLifecycle,
+    type MeterList,
+    type MeterSummary,
+    type ReadingCorrectionPage,
+    type ReadingView,
+    type UsagePage,
   } from "~/lib/api/types/data-contracts";
   import { usageDate, usageDecimal } from "~/lib/garage-usage";
 
@@ -233,7 +234,10 @@
       <p v-if="!list.canWrite && list.meters.length" class="text-sm text-muted-foreground">
         {{ $t("garage.usage.read_only") }}
       </p>
-      <p v-if="!list.meters.length && !editMeter" class="text-sm text-muted-foreground">
+      <p
+        v-if="!list.meters.length && !editMeter && list.lifecycle === GarageLifecycle.Active"
+        class="text-sm text-muted-foreground"
+      >
         {{ $t("garage.usage.empty") }}
       </p>
       <div v-if="selection.length" class="flex flex-wrap items-end gap-2">
@@ -267,7 +271,13 @@
       </div>
       <template v-if="history">
         <div v-if="list.canWrite && !editMeter && !recordReading" class="flex flex-wrap gap-2">
-          <Button @click="writeReading()">{{ $t("garage.usage.record") }}</Button>
+          <Button @click="writeReading()">
+            {{
+              $t(
+                history.lifecycle === GarageLifecycle.Active ? "garage.usage.record" : "garage.usage.record_historical"
+              )
+            }}
+          </Button>
           <Button variant="outline" @click="editMeter = 'edit'">{{ $t("garage.usage.edit_meter") }}</Button>
         </div>
         <ReadingForm
@@ -298,7 +308,7 @@
               {{ $t("garage.usage.coverage_unknown") }}
             </dd>
           </div>
-          <div>
+          <div v-if="history.lifecycle === GarageLifecycle.Active">
             <dt class="font-medium">{{ $t("garage.usage.forecast") }}</dt>
             <dd v-if="history.forecast">
               {{ usageDecimal(history.forecast.estimatedKnown, locale) }} {{ displayUnit }} ·
@@ -317,7 +327,13 @@
           </div>
         </dl>
         <p v-else class="text-sm text-muted-foreground">{{ $t("garage.usage.no_readings") }}</p>
-        <p v-if="history.stale" role="status" class="rounded-md border p-2">{{ $t("garage.usage.stale") }}</p>
+        <p
+          v-if="history.lifecycle === GarageLifecycle.Active && history.stale"
+          role="status"
+          class="rounded-md border p-2"
+        >
+          {{ $t("garage.usage.stale") }}
+        </p>
         <div v-if="history.readings.length" class="space-y-2">
           <h3 class="font-semibold">{{ $t("garage.usage.history") }}</h3>
           <ol class="divide-y rounded-lg border">

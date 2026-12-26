@@ -1240,6 +1240,7 @@
             "empty": "Add a meter to record counter readings or individual trips.",
             "more_meters": "More meters",
             "record": "Record reading",
+            "record_historical": "Record historical reading",
             "correct": "Correct reading",
             "review": "Review change",
             "latest": "Latest confirmed reading",

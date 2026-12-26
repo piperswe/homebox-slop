@@ -123,6 +123,10 @@ func (r *GarageRepository) UsageHistory(ctx context.Context, gid, itemID, meterI
 		return UsagePage{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	item, err := usageItem(ctx, tx.Client(), gid, itemID)
+	if err != nil {
+		return UsagePage{}, err
+	}
 	query := usageMetersForItem(tx.Client(), gid, itemID).Where(usagemeter.ID(meterID))
 	state, err := loadMeterHistory(ctx, query)
 	if err != nil {
@@ -143,16 +147,19 @@ func (r *GarageRepository) UsageHistory(ctx context.Context, gid, itemID, meterI
 	if err != nil {
 		return UsagePage{}, err
 	}
-	var override string
-	if state.meter.AnnualOverride != nil {
-		override = *state.meter.AnnualOverride
+	out := UsagePage{GroupID: gid, EntityID: itemID, Meter: summary, Readings: []ReadingView{},
+		Lifecycle: garage.ItemLifecycle(item.Archived, item.SoldDate)}
+	if out.Lifecycle == garage.Active {
+		var override string
+		if state.meter.AnnualOverride != nil {
+			override = *state.meter.AnnualOverride
+		}
+		out.Forecast, err = history.Forecast(today, summary.DisplayUnit, summary.Dimension, override)
+		if err != nil {
+			return UsagePage{}, err
+		}
+		out.Stale = history.Stale(today)
 	}
-	forecast, err := history.Forecast(today, summary.DisplayUnit, summary.Dimension, override)
-	if err != nil {
-		return UsagePage{}, err
-	}
-	out := UsagePage{GroupID: gid, EntityID: itemID, Meter: summary, Stale: history.Stale(today),
-		Forecast: forecast, Readings: []ReadingView{}}
 	if len(history.Samples) == 0 && cursor == uuid.Nil {
 		return out, nil
 	}

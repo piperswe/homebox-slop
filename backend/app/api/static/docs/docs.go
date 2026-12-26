@@ -9511,6 +9511,9 @@ const docTemplate = `{
                 "groupId": {
                     "type": "string"
                 },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
+                },
                 "meters": {
                     "type": "array",
                     "items": {
@@ -10150,6 +10153,9 @@ const docTemplate = `{
                     ],
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "lifecycle": {
+                    "$ref": "#/definitions/garage.Lifecycle"
                 },
                 "meter": {
                     "$ref": "#/definitions/repo.MeterSummary"

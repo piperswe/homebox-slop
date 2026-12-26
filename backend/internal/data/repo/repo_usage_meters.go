@@ -54,6 +54,7 @@ type MeterList struct {
 	EntityID   uuid.UUID          `json:"entityId"`
 	CanWrite   bool               `json:"canWrite"`
 	Eligible   bool               `json:"eligible"`
+	Lifecycle  garage.Lifecycle   `json:"lifecycle"`
 	Today      string             `json:"today"`
 	TimeZone   string             `json:"timeZone"`
 	Meters     []MeterSummary     `json:"meters"`
@@ -65,6 +66,7 @@ type UsagePage struct {
 	GroupID    uuid.UUID             `json:"groupId"`
 	EntityID   uuid.UUID             `json:"entityId"`
 	Meter      MeterSummary          `json:"meter"`
+	Lifecycle  garage.Lifecycle      `json:"lifecycle"`
 	Latest     *ReadingView          `json:"latest,omitempty"     extensions:"x-nullable,x-omitempty"`
 	Stale      bool                  `json:"stale"`
 	Forecast   *garage.UsageForecast `json:"forecast,omitempty"   extensions:"x-nullable,x-omitempty"`
@@ -148,7 +150,7 @@ func (r *GarageRepository) ListUsageMeters(ctx context.Context, gid, itemID, cur
 		return MeterList{}, err
 	}
 	out := MeterList{GroupID: gid, EntityID: itemID, Eligible: meterEligible(item),
-		Today: now.In(zone).Format(time.DateOnly), TimeZone: zone.String(),
+		Lifecycle: garage.ItemLifecycle(item.Archived, item.SoldDate), Today: now.In(zone).Format(time.DateOnly), TimeZone: zone.String(),
 		Meters: []MeterSummary{}, Units: garage.MeterUnits()}
 	out.CanWrite = out.Eligible && collection.GarageEnabled && !paused
 	query := usageMetersForItem(r.db, gid, itemID)
