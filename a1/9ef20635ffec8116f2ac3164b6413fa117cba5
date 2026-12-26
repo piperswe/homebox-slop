@@ -1,0 +1,61 @@
+backend/internal/data/migrations/postgres/20261231000010_garage_reminders.sql
+  s_54b4dea6db94d1::t_4135e9c4c59dee 88
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_54b4dea6db94d1::t_bd8ebe254a7c5f 190-191
+  s_54b4dea6db94d1::t_ff3a89af6d1954 174
+  s_54b4dea6db94d1::t_b63922737d22cc 148
+  s_54b4dea6db94d1::t_b86d134ac34017 6,127-130,147,152-159,167-170,175-180,182-187,189,193-210
+  s_54b4dea6db94d1::t_83b1b796bacea9 126
+  s_54b4dea6db94d1::t_1e43aa2a8365c5 171-173,181,188,192
+  s_54b4dea6db94d1::t_70808cd40045cd 149-151
+docs/superpowers/plans/garage-m5-handoff.md
+  s_54b4dea6db94d1::t_1e43aa2a8365c5 20
+backend/internal/core/garage/reminders/calendar.go
+  s_54b4dea6db94d1::t_cbb7ad25de32ff 1-22
+backend/internal/data/migrations/sqlite3/20261231000010_garage_reminders.sql
+  s_54b4dea6db94d1::t_cbb7ad25de32ff 88
+frontend/components/Garage/AppointmentsPanel.vue
+  s_54b4dea6db94d1::t_4135e9c4c59dee 37,74-75,81,84-86,90,177-180,185-187,199-200
+backend/internal/core/services/service_garage_calendar_test.go
+  s_54b4dea6db94d1::t_95617fca840c01 27
+  s_54b4dea6db94d1::t_83b1b796bacea9 1-26,28-148
+frontend/lib/mobile/pull.ts
+  s_54b4dea6db94d1::t_b86d134ac34017 27
+backend/internal/core/garage/reminders/notices_test.go
+  s_54b4dea6db94d1::t_34ff02790bc4b2 12-27
+backend/internal/data/repo/repo_garage_reminder_run.go
+  s_54b4dea6db94d1::t_cbb7ad25de32ff 8,22-24,86,98-99,107-109,177-179,183-191
+  s_54b4dea6db94d1::t_b63922737d22cc 180-182
+  s_54b4dea6db94d1::t_65724b1085d4fb 141,145,168-172,233,302
+  s_54b4dea6db94d1::t_d9c189635525a9 192-193
+backend/internal/core/services/service_appointments_test.go
+  s_54b4dea6db94d1::t_cbb7ad25de32ff 143-144
+backend/internal/core/services/service_garage_reminders.go
+  s_54b4dea6db94d1::t_cbb7ad25de32ff 59,74,85-87,99-108,113,120-129,131
+frontend/lib/mobile/pull.test.ts
+  s_54b4dea6db94d1::t_83b1b796bacea9 30
+backend/internal/data/ent/garagereminderrun/garagereminderrun.go
+  s_54b4dea6db94d1::t_940d4239f79f33 26-27,56,122-126
+backend/internal/data/ent/garagereminderrun/where.go
+  s_54b4dea6db94d1::t_a8fde07a5d9025 79-83,254-303
+backend/internal/data/ent/migrate/schema.go
+  s_54b4dea6db94d1::t_5d1eb45a4005da 858,873,882
+backend/internal/data/ent/schema/garage_reminders.go
+  s_54b4dea6db94d1::t_413436a227460d 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a19ef20635ffec8116f2ac3164b6413fa117cba5",
+  "prompts": {},
+  "sessions": {
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
