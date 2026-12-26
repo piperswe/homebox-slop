@@ -104,8 +104,14 @@ export class FieldsAPI extends BaseAPI {
     return this.http.get<string[]>({ url: route("/entities/fields") });
   }
 
-  getAllValues(field: string) {
-    return this.http.get<string[]>({ url: route(`/entities/fields/values`, { field }) });
+  getAllValues(field: string, options?: { live?: 1; signal?: AbortSignal }) {
+    return this.http.get<string[]>({
+      url: route(`/entities/fields/values`, {
+        field,
+        ...(options?.live ? { live: options.live } : {}),
+      }),
+      signal: options?.signal,
+    });
   }
 }
 
@@ -141,9 +147,10 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<EntityPath[]>({ url: route(`/entities/${id}/path`) });
   }
 
-  async getAll(q: ItemsQuery = {}, tenant?: string) {
+  async getAll(q: ItemsQuery = {}, tenant?: string, signal?: AbortSignal) {
     const payload = await this.http.get<EntityListResult>({
       url: route("/entities", q),
+      signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
     return payload;
@@ -180,9 +187,10 @@ export class ItemsApi extends BaseAPI {
   }
 
   /** `get` that is never answered from the service worker's cache. */
-  getLive(id: string, tenant?: string) {
+  getLive(id: string, tenant?: string, signal?: AbortSignal) {
     return this.http.get<EntityOut>({
       url: route(`/entities/${id}`, { live: 1 }),
+      signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
@@ -204,8 +212,9 @@ export class ItemsApi extends BaseAPI {
     });
   }
 
-  async patch(id: string, item: EntityPatch) {
+  async patch(id: string, item: EntityPatch, signal?: AbortSignal) {
     return this.http.patch<EntityPatch, EntityOut>({
+      signal,
       url: route(`/entities/${id}`),
       body: this.dropFields(item),
     });
