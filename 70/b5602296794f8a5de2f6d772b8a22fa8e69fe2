@@ -1,0 +1,106 @@
+backend/internal/data/repo/repo_image_search.go
+  s_a9862f51894684::t_350113c6eea5f2 149,215,236,238-239,246-253
+  s_a9862f51894684::t_0e561118c4400c 254-255
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments_external.go
+  s_a9862f51894684::t_43c0035f12ccc0 27,38,89
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_a9862f51894684::t_43c0035f12ccc0 15,159-163,228,232-234,244-245,257-261,275
+backend/internal/core/services/service_exports.go
+  s_a9862f51894684::t_2944b2a80d0e97 14,470-471,540-541,543-544,546,550-589,597,601,607,616-617,620-623,626-632,634-635,638-641,643-644,648-653,661-680,683-685,687,689,691,698,922-923,2211
+  s_a9862f51894684::t_72b135cf55bcaa 41-44,206,213,619
+  s_639602cc4174bc::t_c6a2af12c17c7f 1007-1008,1010-1011,1014-1016,1018-1019,1022-1024,1027-1031,1033-1036,1039-1042,1044,1056,1065,1087-1117,1120,1969-1970,1972-1973,2008,2013-2014,2200,2203,2208
+  s_a9862f51894684::t_a96a76c674f614 924,2038,2066,2074,2079,2083,2132,2138,2186-2188,2190-2192,2194-2199,2201-2202,2204-2207,2209-2210,2213-2214,2216-2217
+backend/internal/data/repo/repo_entity_merge.go
+  s_a9862f51894684::t_350113c6eea5f2 87,267-271,307-309,311,324-328
+backend/internal/core/services/service_archive_staging.go
+  s_639602cc4174bc::t_c6a2af12c17c7f 6-11,25,30,41,43,46,48-49,52-54,56,59,62,68-69,73-74,80,82,85,87,95-96,98,100,104,106-107,111-114,116-119,121-154,156-181,187,191,195,201-202,204,207,211-212,214
+  s_a9862f51894684::t_72b135cf55bcaa 57,120,155
+  s_a9862f51894684::t_f09b77455b67f1 1-5,12-24,26-29,31-40,42,44-45,47,50-51,55,58,60-61,63-67,70-72,75-79,81,83-84,86,88-94,97,99,101-103,105,108-110,115,182-186,188-190,192-194,196-200,203,205-206,208-210,213
+backend/internal/data/repo/repo_items_search_test.go
+  s_a9862f51894684::t_72b135cf55bcaa 217-218,220-221,223,226,232,234
+backend/internal/core/services/service_archive_storage_test.go
+  s_a9862f51894684::t_72b135cf55bcaa 67
+  s_a9862f51894684::t_cc08242da7c7a0 1-66,68-289
+backend/internal/data/repo/repo_attachment_access.go
+  s_a9862f51894684::t_43c0035f12ccc0 1-26,28-57,59-62,64-103
+  s_a9862f51894684::t_72b135cf55bcaa 27
+  s_a9862f51894684::t_9b105907e31759 58,63
+backend/internal/data/repo/repo_item_attachments.go
+  s_a9862f51894684::t_43c0035f12ccc0 104-105,495-499,512-513,623-627,677-678,683,697
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_639602cc4174bc::t_c6a2af12c17c7f 30-36
+backend/internal/data/repo/repo_grounded_search.go
+  s_a9862f51894684::t_350113c6eea5f2 70,86,150,155-156
+backend/app/api/garage_foundation_test.go
+  s_639602cc4174bc::t_add275585c42f2 253-307
+backend/app/api/static/docs/docs.go
+  s_a9862f51894684::t_b3bf8b1ce71e85 896-907
+backend/app/api/static/docs/openapi-3.json
+  s_a9862f51894684::t_0ca589c999c6e9 1000-1019
+backend/app/api/static/docs/openapi-3.yaml
+  s_a9862f51894684::t_7171f721b2bae4 612-623
+backend/app/api/static/docs/swagger.json
+  s_a9862f51894684::t_1f95222c46ab83 893-904
+backend/app/api/static/docs/swagger.yaml
+  s_a9862f51894684::t_b70475390b248f 4220-4227
+backend/internal/core/services/service_archive_attachments_test.go
+  s_639602cc4174bc::t_e11e21dc019f84 1-162
+backend/internal/core/services/service_exports_test.go
+  s_a9862f51894684::t_9ae99da76fe47c 945
+backend/internal/core/services/service_garage_test.go
+  s_639602cc4174bc::t_43e61765016daf 489-491,496-499
+backend/internal/data/ent/attachmentexportpin/attachmentexportpin.go
+  s_639602cc4174bc::t_1566fedc24af39 1-85
+backend/internal/data/ent/attachmentexportpin/where.go
+  s_639602cc4174bc::t_b1c24caa0cd288 1-251
+backend/internal/data/ent/hook/hook.go
+  s_639602cc4174bc::t_ea819270b86c86 48-59
+backend/internal/data/ent/migrate/schema.go
+  s_639602cc4174bc::t_40c000f25a8840 103-128,1064
+backend/internal/data/ent/predicate/predicate.go
+  s_639602cc4174bc::t_3a687b545e4a5d 18-20
+backend/internal/data/ent/schema/attachment_export_pin.go
+  s_639602cc4174bc::t_a99bd27aa01621 1-26
+backend/internal/data/migrations/postgres/20261231000001_attachment_export_pins.sql
+  s_639602cc4174bc::t_b5de945ef56b5a 1-13
+backend/internal/data/migrations/sqlite3/20261231000001_attachment_export_pins.sql
+  s_639602cc4174bc::t_7f57ea3d0a59b1 1-13
+backend/internal/data/repo/repo_attachment_storage.go
+  s_a9862f51894684::t_660ce7b8faae59 8,22,59-65,67-68,70-73,75-76,78-79,156-158,188-189,194-210,282-315
+backend/internal/mcp/tools/app_helpers.go
+  s_a9862f51894684::t_cad8126c8e7ea2 90,101-105,112
+backend/internal/mcp/tools/attachments.go
+  s_a9862f51894684::t_00fadb76a45197 82-87,90,98-99,112-114,116,124-125,138-142,279,315,319,337,350-353,368,469,490,515-516,596,678
+docs/public/api/openapi-3.0.json
+  s_a9862f51894684::t_d636662767ceee 1000-1019
+docs/public/api/openapi-3.0.yaml
+  s_a9862f51894684::t_9775bf2bb394ca 612-623
+docs/public/api/swagger-2.0.json
+  s_a9862f51894684::t_a20d63d81bf745 893-904
+docs/public/api/swagger-2.0.yaml
+  s_a9862f51894684::t_530a8da9f8d789 4220-4227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70b5602296794f8a5de2f6d772b8a22fa8e69fe2",
+  "prompts": {},
+  "sessions": {
+    "s_639602cc4174bc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b101-5eb1-7281-95eb-d04f58278794",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_a9862f51894684": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0c8-0351-7f11-a060-ecef0a0f9b9f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
