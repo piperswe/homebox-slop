@@ -1,0 +1,26 @@
+backend/internal/mcp/tools/maintenance.go
+  s_fade30a384e13f::t_bc4ca2d1679e7c 1-24,26-39,41-50,52-108
+  s_fade30a384e13f::t_9c2eb8697ab32b 25,40,51
+backend/internal/mcp/tools/index.go
+  s_fade30a384e13f::t_bc4ca2d1679e7c 7
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_fade30a384e13f::t_bc4ca2d1679e7c 210-230
+backend/app/api/mcp_maintenance_test.go
+  s_fade30a384e13f::t_51eff6c6298d05 1-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ed10a724a360806fe98153da25b5146848ea3f55",
+  "prompts": {},
+  "sessions": {
+    "s_fade30a384e13f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0d8-8c8f-7c12-89c7-0d81430ef100",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
