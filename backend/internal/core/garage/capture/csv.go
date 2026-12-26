@@ -83,11 +83,10 @@ func ReadCSV(data []byte, mapping map[string]string, today string) (CSVPreview, 
 		line, _ := reader.FieldPos(0)
 		row := readCSVRow(values, line, mapping, columns, today)
 		if row.SourceID != "" {
-			key := row.Kind + ":" + row.SourceID
-			if seen[key] {
+			if seen[row.SourceID] {
 				row.Problems = append(row.Problems, "Duplicate source ID in this CSV")
 			}
-			seen[key] = true
+			seen[row.SourceID] = true
 		}
 		preview.Rows = append(preview.Rows, row)
 	}
@@ -109,18 +108,22 @@ func readCSVRow(values []string, line int, mapping map[string]string, columns ma
 		Number: line, Kind: read("kind"), Date: read("date"), Value: read("value"), Unit: read("unit"),
 		Title: read("title"), Notes: read("notes"), SourceID: read("source_id"), Problems: []string{},
 	}
-	if !ValidText(row.SourceID, 100) || !ValidText(row.Title, 255) || !ValidText(row.Notes, 1000) ||
+	validSourceID := ValidText(row.SourceID, 100)
+	if !validSourceID || !ValidText(row.Title, 255) || !ValidText(row.Notes, 1000) ||
 		!ValidText(row.Date, 10) || !ValidText(row.Unit, 16) || !ValidText(row.Value, 20) || !ValidText(row.Kind, 20) {
-		// Retain the row number, without keeping an oversized cell in the draft.
-		return CSVRow{Number: line, Problems: []string{"A cell exceeds its allowed length"}}
+		// Keep a bounded source identifier without retaining oversized cells.
+		if !validSourceID {
+			row.SourceID = ""
+		}
+		return CSVRow{Number: line, SourceID: row.SourceID, Problems: []string{"A cell exceeds its allowed length"}}
+	}
+	row.Order = 1
+	if order := read("order"); order != "" {
+		row.Order, _ = strconv.Atoi(order)
 	}
 
 	switch row.Kind {
 	case "reading":
-		row.Order = 1
-		if order := read("order"); order != "" {
-			row.Order, _ = strconv.Atoi(order)
-		}
 		at := garage.UsagePoint{Date: row.Date, Order: row.Order}
 		if at.Validate(today) != nil {
 			row.Problems = append(row.Problems, "Use an observed date and a valid same-day order")

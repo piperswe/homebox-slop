@@ -18,6 +18,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
@@ -55,7 +56,7 @@ func TestGarageCaptureDatabaseParity(t *testing.T) {
 				Kind: captureFixtureVehicleKind, RequestKey: "capture-fixture-profile",
 			}, usageTestNow)
 			require.NoError(t, err)
-			_, err = f.svc.Garage.SaveMeter(ctx, item.ID, uuid.Nil, repo.MeterUpdate{
+			meter, err := f.svc.Garage.SaveMeter(ctx, item.ID, uuid.Nil, repo.MeterUpdate{
 				RequestKey: "capture-fixture-meter", MeterSettings: repo.MeterSettings{
 					Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", Primary: true,
 				},
@@ -63,7 +64,8 @@ func TestGarageCaptureDatabaseParity(t *testing.T) {
 			require.NoError(t, err)
 			checkConsentedCapture(t, f, ctx, item)
 			checkCSVConfirmation(t, f, ctx, item)
-			checkCaptureAppointment(t, f, ctx, item)
+			checkCaptureAppointment(t, f, ctx, item, meter.ID)
+			checkCaptureVisit(t, f, ctx, item, meter.ID)
 			checkCaptureArchive(t, f, ctx)
 		})
 	}
@@ -163,10 +165,10 @@ func checkCSVConfirmation(t *testing.T, f garageFixture, ctx Context, item repo.
 	t.Helper()
 	s := f.svc.Garage
 	src := captureAttachmentFixture(t, f, ctx, item, "service-history.csv", []byte(
-		"kind,date,value,unit,title,source_id\nreading,2025-07-20,1700,mi,,a\nreading,2025-06-15,1500,mi,,b\nhistory,2024-01-02,,,Rebuilt fork,c\n"))
+		"kind,date,value,unit,title,source_id\nreading,2025-07-20,1700,mi,,a\nreading,2025-06-15,1500,mi,,b\nhistory,2024-01-02,,,Rebuilt fork,c\nreading,2025-03-02,1200,mi,,\nhistory,2025-04-02,,,Observed odometer,d\n"))
 	draft, err := s.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: src}, usageTestNow)
 	require.NoError(t, err)
-	require.Len(t, draft.CSVRows, 3)
+	require.Len(t, draft.CSVRows, 5)
 	require.NotEmpty(t, draft.CSVRows[1].Problems)
 	history := &repo.HistoricalServiceInput{
 		Title: "Documented fork rebuild", HistoricalDate: garage.HistoricalDate{Precision: scheduleTestCost},
@@ -178,6 +180,8 @@ func checkCSVConfirmation(t *testing.T, f garageFixture, ctx Context, item repo.
 		{Row: 2, Reading: captureObservation("2025-07-20", "1700")},
 		{Row: 3, Reading: bad},
 		{Row: 4, History: history},
+		{Row: 5, History: history},
+		{Row: 6, Reading: captureObservation("2025-04-02", "1400")},
 	}}
 	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, in, usageTestNow)
 	require.Error(t, err)
@@ -186,17 +190,37 @@ func checkCSVConfirmation(t *testing.T, f garageFixture, ctx Context, item repo.
 	bad.RawValue = "1500"
 	accepted, err := s.ConfirmCapture(ctx, item.ID, draft.ID, in, usageTestNow)
 	require.NoError(t, err)
-	require.Equal(t, 3, accepted.Count)
+	require.Equal(t, 5, accepted.Count)
 	replaying, err := s.ConfirmCapture(ctx, item.ID, draft.ID, in, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, accepted, replaying)
-	require.Equal(t, 3, f.client.UsageReading.Query().CountX(ctx))
-	require.Equal(t, 1, f.client.HistoricalEvent.Query().CountX(ctx))
-	require.Equal(t, 4, f.client.CaptureSource.Query().CountX(ctx))
+	require.Equal(t, 4, f.client.UsageReading.Query().CountX(ctx))
+	require.Equal(t, 2, f.client.HistoricalEvent.Query().CountX(ctx))
+	require.Equal(t, 6, f.client.CaptureSource.Query().CountX(ctx))
 
 	again, err := s.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: src}, usageTestNow)
 	require.NoError(t, err)
 	require.Contains(t, again.CSVRows[0].Problems, "This source matches another imported or selected row")
+	// The same source row cannot be saved again under its originally parsed
+	// kind, even when a reviewed decision corrected it.
+	for _, decision := range []CaptureDecision{{Row: 5, Reading: captureObservation("2025-03-02", "1200")}, {Row: 6, History: history}} {
+		_, err = s.ConfirmCapture(ctx, item.ID, again.ID, CaptureConfirmation{
+			RequestKey: uuid.NewString(), Reviewed: true, Decisions: []CaptureDecision{decision},
+		}, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	}
+	changed := captureAttachmentFixture(t, f, ctx, item, "reissued.csv", []byte(
+		"kind,date,value,unit,title,source_id\nreading,2025-04-02,1400,mi,,d\nhistory,2025-03-02,1200,mi,,\n"))
+	reissued, err := s.PrepareCaptureCSV(ctx, item.ID, CaptureCSVInput{AttachmentID: changed}, usageTestNow)
+	require.NoError(t, err)
+	for _, row := range reissued.CSVRows {
+		require.Contains(t, row.Problems, "This source matches another imported or selected row")
+	}
+	_, err = s.ConfirmCapture(ctx, item.ID, reissued.ID, CaptureConfirmation{
+		RequestKey: "confirm-reissued-row", Reviewed: true,
+		Decisions: []CaptureDecision{{Row: 2, Reading: captureObservation("2025-04-02", "1400")}},
+	}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
 	expired := usageTestNow.Add(25 * time.Hour)
 	require.NoError(t, f.repos.Garage.PurgeCaptureDrafts(ctx, expired))
 	require.Zero(t, f.client.CaptureDraft.Query().CountX(ctx))
@@ -227,14 +251,14 @@ func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context) {
 	require.Equal(t, "completed", result.Status, result.Error)
 	got, err := f.client.CaptureSource.Query().Where(capturesource.GroupID(dst.ID)).All(ctx)
 	require.NoError(t, err)
-	require.Len(t, got, 5)
+	require.Len(t, got, 10)
 	require.Equal(t, 1, f.client.CaptureDraft.Query().CountX(ctx))
 	for _, source := range got {
 		require.NotNil(t, source.AttachmentID)
 	}
 }
 
-func checkCaptureAppointment(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
+func checkCaptureAppointment(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut, meterID uuid.UUID) {
 	t.Helper()
 	configured := config.CaptureModel{Provider: config.WorkersAIProvider, Model: "@cf/google/gemma-4-26b-a4b-it", Vision: true}
 	fake := &captureFixtureProvider{fields: []capture.Field{
@@ -275,10 +299,13 @@ func checkCaptureAppointment(t *testing.T, f garageFixture, ctx Context, item re
 			},
 		},
 	}
-	in := CaptureConfirmation{RequestKey: "accept-captured-work", Reviewed: true, Decisions: []CaptureDecision{{Appointment: completion}}}
+	in := CaptureConfirmation{RequestKey: "accept-captured-work", Reviewed: true, Decisions: []CaptureDecision{
+		{Appointment: completion}, {Reading: captureObservation(appointmentDay, "4600")},
+	}}
 	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, in, usageTestNow)
 	require.Error(t, err)
 	require.Zero(t, f.client.ServiceVisit.Query().CountX(ctx))
+	require.Zero(t, f.client.UsageReading.Query().Where(usagereading.ObservedDate(appointmentDay)).CountX(ctx))
 	unfinished, err := s.ServiceAppointment(ctx, item.ID, booking.ID, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, booking, unfinished)
@@ -300,4 +327,92 @@ func checkCaptureAppointment(t *testing.T, f garageFixture, ctx Context, item re
 	require.EqualValues(t, 12500, *visit.TotalMinor)
 	require.EqualValues(t, -2500, *visit.Lines[0].DiscountMinor)
 	require.Equal(t, sourceID, visit.Evidence[0].AttachmentID)
+	requireCaptureReading(t, f, ctx, visit, appointmentDay)
+	requireCaptureScheduleUsage(t, f, ctx, item.ID, meterID, visit, scheduleOil, "fluid_exchanged", "0")
+}
+
+func checkCaptureVisit(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut, meterID uuid.UUID) {
+	t.Helper()
+	s := f.svc.Garage
+	const day = "2026-05-11"
+	var original bytes.Buffer
+	require.NoError(t, png.Encode(&original, image.NewRGBA(image.Rect(0, 0, 96, 48))))
+	sourceID := captureAttachmentFixture(t, f, ctx, item, "fixture-inspection.png", original.Bytes())
+	preview, err := s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: sourceID, Task: config.CaptureInvoice})
+	require.NoError(t, err)
+	draft, err := s.RunCapture(ctx, item.ID, CaptureRun{
+		CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true,
+	}, usageTestNow)
+	require.NoError(t, err)
+
+	reading := captureObservation("2026-05-10", "3400")
+	input := repo.ServiceVisitInput{
+		Title: "Captured inspection", Date: day, ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
+		Lines: []repo.ServiceLineInput{serviceLine(appointmentInspect, nil)},
+	}
+	confirmation := CaptureConfirmation{RequestKey: "capture-visit-and-reading", Reviewed: true, Decisions: []CaptureDecision{
+		{Reading: reading}, {Visit: &input},
+	}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, confirmation, usageTestNow)
+	require.ErrorIs(t, err, ErrCaptureReview)
+	reading.At.Date = day
+	input.Reading = &repo.VisitReading{ReadingID: new(uuid.New())}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, confirmation, usageTestNow)
+	require.ErrorIs(t, err, ErrCaptureReview)
+	require.Zero(t, f.client.UsageReading.Query().Where(usagereading.ObservedDate(day)).CountX(ctx))
+	require.Equal(t, 1, f.client.ServiceVisit.Query().CountX(ctx))
+
+	input.Reading = nil
+	result, err := s.ConfirmCapture(ctx, item.ID, draft.ID, confirmation, usageTestNow)
+	require.NoError(t, err)
+	replay, err := s.ConfirmCapture(ctx, item.ID, draft.ID, confirmation, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, result, replay)
+
+	source, err := f.client.CaptureSource.Query().Where(capturesource.AttachmentID(sourceID),
+		capturesource.ServiceVisitIDNotNil()).Only(ctx)
+	require.NoError(t, err)
+	visit, err := s.ServiceVisit(ctx, item.ID, *source.ServiceVisitID)
+	require.NoError(t, err)
+	requireCaptureReading(t, f, ctx, visit, day)
+	requireCaptureScheduleUsage(t, f, ctx, item.ID, meterID, visit, appointmentInspect, appointmentInspection, "1200")
+}
+
+func requireCaptureReading(t *testing.T, f garageFixture, ctx Context, visit repo.ServiceVisit, day string) {
+	t.Helper()
+	require.NotNil(t, visit.Reading)
+	saved, err := f.client.UsageReading.Query().Where(usagereading.ObservedDate(day)).Only(ctx)
+	require.NoError(t, err)
+	require.Equal(t, saved.ID, visit.Reading.ID)
+}
+
+func requireCaptureScheduleUsage(t *testing.T, f garageFixture, ctx Context, itemID, meterID uuid.UUID, visit repo.ServiceVisit, operation, effect, elapsed string) {
+	t.Helper()
+	s := f.svc.Garage
+	plan, err := s.SaveSchedulePlan(ctx, itemID, uuid.Nil, repo.SchedulePlanUpdate{
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: visit.Title, Basis: garage.ServicePlanPreventive, Enabled: true},
+		RequestKey:           "capture-usage-plan-" + visit.ID.String(),
+	}, usageTestNow)
+	require.NoError(t, err)
+	rule, err := s.SaveScheduleRule(ctx, itemID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
+		RequestKey: "capture-usage-rule-" + visit.ID.String(),
+		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
+			Name: visit.Title, Target: garage.ServiceTarget{Operation: operation, Effect: effect},
+			OperationRevision: 1, Mode: "rolling", Confirmed: true,
+			Limits: []repo.ScheduleLimitSettings{{Variant: "subsequent", MeterID: &meterID, Unit: "mi", Amount: "2000"}},
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+	status, err := s.ServiceSchedules(ctx, itemID, usageTestNow)
+	require.NoError(t, err)
+	for _, entry := range status.Statuses {
+		if entry.RuleID == rule.ID {
+			require.Equal(t, visit.Lines[0].ID, entry.BaselineID)
+			require.NotNil(t, entry.Usage)
+			require.Equal(t, elapsed, entry.Usage.Elapsed)
+			require.NotEqual(t, "missing_service_reading", entry.Usage.Reason)
+			return
+		}
+	}
+	t.Fatal("usage-based schedule for the captured visit was not returned")
 }

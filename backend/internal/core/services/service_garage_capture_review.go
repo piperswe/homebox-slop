@@ -131,7 +131,7 @@ func (s *GarageService) checkCaptureCSV(ctx Context, itemID uuid.UUID, digest st
 	}
 	keys := make([]string, len(rows))
 	for i, row := range rows {
-		keys[i] = captureCSVKey(row, row.Kind, digest)
+		keys[i] = captureCSVKey(row, digest)
 	}
 	existing, err := s.repos.Garage.ExistingCaptureSourceKeys(ctx, ctx.GID, itemID, keys)
 	if err != nil {

@@ -52,6 +52,13 @@ type captureDecision struct {
 	kind     string
 }
 
+func (d captureDecision) visitInput() *repo.ServiceVisitInput {
+	if d.Appointment != nil {
+		return &d.Appointment.Visit
+	}
+	return d.Visit
+}
+
 func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, in CaptureConfirmation, now time.Time) (CaptureAcceptance, error) {
 	if !in.Reviewed || len(in.Decisions) == 0 || len(in.Decisions) > capture.MaxCSVRows {
 		return CaptureAcceptance{}, ErrCaptureReview
@@ -120,6 +127,8 @@ func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.Capture
 	planned := make([]captureDecision, 0, len(input))
 	seen := make(map[string]bool, len(input))
 	consumed := make(map[int]bool, len(input))
+	var invoiceReading *garage.UsageObservation
+	var invoiceVisit *repo.ServiceVisitInput
 	for _, decision := range input {
 		d, err := planCaptureDecision(draft, payload.Pages, rows, decision)
 		if err != nil {
@@ -137,11 +146,22 @@ func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.Capture
 		if exists {
 			return repo.ErrCaptureAlreadyUsed
 		}
+		if draft.Task == config.CaptureInvoice {
+			if d.Reading != nil {
+				invoiceReading = d.Reading
+			}
+			if visit := d.visitInput(); visit != nil {
+				invoiceVisit = visit
+			}
+		}
 		planned = append(planned, d)
 	}
-	// Visit and historical choices may cite newly entered usage independently.
-	// Review-selected readings are inserted in observed order, even if the
-	// source CSV lists observations out of sequence.
+	linkInvoiceReading := invoiceReading != nil && invoiceVisit != nil
+	if linkInvoiceReading && (invoiceVisit.Date != invoiceReading.At.Date || invoiceVisit.Reading != nil) {
+		return fmt.Errorf("%w: a co-accepted odometer reading must match the visit date and be its only reading source", ErrCaptureReview)
+	}
+	// Readings are saved before visits so the co-accepted visit can use the
+	// persisted reading ID. CSV readings are saved in observed order.
 	slices.SortStableFunc(planned, func(a, b captureDecision) int {
 		byKind := cmp.Compare(a.kind, b.kind)
 		if byKind != 0 || a.Reading == nil {
@@ -149,13 +169,17 @@ func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.Capture
 		}
 		return garage.CompareUsagePoints(a.Reading.At, b.Reading.At)
 	})
+	var linkedReading *uuid.UUID
 	for _, d := range planned {
-		id, err := s.applyCaptureDecision(ctx, tx, draft, d, now)
+		id, err := s.applyCaptureDecision(ctx, tx, draft, d, linkedReading, now)
 		if err != nil {
 			if d.Row > 0 {
 				return fmt.Errorf("CSV line %d: %w", d.Row, err)
 			}
 			return err
+		}
+		if linkInvoiceReading && d.Reading != nil {
+			linkedReading = &id
 		}
 		if err := repo.SaveCaptureSource(ctx, tx, draft, repo.CaptureFact{
 			Kind: d.kind, ID: id, SourceKey: d.key, Location: d.location,
@@ -190,11 +214,11 @@ func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capt
 	out := captureDecision{CaptureDecision: d, kind: kind}
 	if draft.Task == "csv" {
 		row, ok := rows[d.Row]
-		if !ok || kind == "visit" || (row.Kind != kind && (row.Kind == "history" || row.Kind == "reading")) {
+		if !ok || kind == "visit" {
 			return captureDecision{}, ErrCaptureReview
 		}
 		out.location = "row:" + strconv.Itoa(row.Number)
-		out.key = captureCSVKey(row, kind, draft.Digest)
+		out.key = captureCSVKey(row, draft.Digest)
 	} else {
 		if d.Row != 0 || len(pages) == 0 || (draft.Task == config.CaptureOdometer && d.Reading == nil) {
 			return captureDecision{}, ErrCaptureReview
@@ -213,18 +237,20 @@ func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capt
 	return out, nil
 }
 
-func captureCSVKey(row capture.CSVRow, kind, digest string) string {
+// The original source row identifies the fact even if the reviewer changes
+// its record kind. A supplied ID survives edits to the original CSV itself.
+func captureCSVKey(row capture.CSVRow, digest string) string {
 	if row.SourceID != "" {
-		return captureDigest([]byte("csv:" + kind + ":" + row.SourceID))
+		return captureDigest([]byte("csv:source:" + row.SourceID))
 	}
-	if row.Kind != kind || (row.Date == "" && row.Title == "" && row.Value == "") {
-		return captureDigest([]byte("csv:" + kind + ":" + digest + ":" + strconv.Itoa(row.Number)))
+	if row.Date == "" && row.Title == "" && row.Value == "" {
+		return captureDigest([]byte("csv:row:" + digest + ":" + strconv.Itoa(row.Number)))
 	}
-	id, _ := captureKey([]any{"csv", kind, row.Date, row.Order, row.Value, row.Unit, row.Title, row.Notes})
+	id, _ := captureKey([]any{"csv", row.Date, row.Order, row.Value, row.Unit, row.Title, row.Notes})
 	return id
 }
 
-func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, d captureDecision, now time.Time) (uuid.UUID, error) {
+func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, d captureDecision, linkedReading *uuid.UUID, now time.Time) (uuid.UUID, error) {
 	if d.Reading != nil {
 		change := repo.UsageReadingChange{ItemID: draft.EntityID, Odometer: true, Source: "capture",
 			Update: repo.ReadingUpdate{UsageObservation: *d.Reading, SourceKey: d.key}}
@@ -244,11 +270,9 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 		update.Evidence = append(slices.Clone(update.Evidence), evidence)
 		return s.repos.Garage.SaveHistoricalService(ctx, tx, ctx.GID, draft.EntityID, uuid.Nil, update, exponent, now)
 	}
-	var update repo.ServiceVisitInput
-	if d.Appointment == nil {
-		update = *d.Visit
-	} else {
-		update = d.Appointment.Visit
+	update := *d.visitInput()
+	if linkedReading != nil {
+		update.Reading = &repo.VisitReading{ReadingID: linkedReading}
 	}
 	if update.LegacyEntryID != nil {
 		return uuid.Nil, ErrCaptureReview

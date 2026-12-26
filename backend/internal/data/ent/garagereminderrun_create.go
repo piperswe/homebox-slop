@@ -70,6 +70,20 @@ func (_c *GarageReminderRunCreate) SetNillableLastEvaluatedAt(v *time.Time) *Gar
 	return _c
 }
 
+// SetNextCalendarAt sets the "next_calendar_at" field.
+func (_c *GarageReminderRunCreate) SetNextCalendarAt(v time.Time) *GarageReminderRunCreate {
+	_c.mutation.SetNextCalendarAt(v)
+	return _c
+}
+
+// SetNillableNextCalendarAt sets the "next_calendar_at" field if the given value is not nil.
+func (_c *GarageReminderRunCreate) SetNillableNextCalendarAt(v *time.Time) *GarageReminderRunCreate {
+	if v != nil {
+		_c.SetNextCalendarAt(*v)
+	}
+	return _c
+}
+
 // SetLastFailureAt sets the "last_failure_at" field.
 func (_c *GarageReminderRunCreate) SetLastFailureAt(v time.Time) *GarageReminderRunCreate {
 	_c.mutation.SetLastFailureAt(v)
@@ -285,6 +299,10 @@ func (_c *GarageReminderRunCreate) createSpec() (*GarageReminderRun, *sqlgraph.C
 	if value, ok := _c.mutation.LastEvaluatedAt(); ok {
 		_spec.SetField(garagereminderrun.FieldLastEvaluatedAt, field.TypeTime, value)
 		_node.LastEvaluatedAt = &value
+	}
+	if value, ok := _c.mutation.NextCalendarAt(); ok {
+		_spec.SetField(garagereminderrun.FieldNextCalendarAt, field.TypeTime, value)
+		_node.NextCalendarAt = &value
 	}
 	if value, ok := _c.mutation.LastFailureAt(); ok {
 		_spec.SetField(garagereminderrun.FieldLastFailureAt, field.TypeTime, value)

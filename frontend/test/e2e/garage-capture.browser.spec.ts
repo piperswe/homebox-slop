@@ -3,7 +3,7 @@ import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
 
-test("reviews and partially accepts an out-of-order Garage CSV on a narrow screen", async ({ page, request }) => {
+test("reviews an out-of-order Garage CSV and changes record kinds on a narrow screen", async ({ page, request }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const email = `capture-${crypto.randomUUID()}@example.com`;
@@ -58,7 +58,7 @@ test("reviews and partially accepts an out-of-order Garage CSV on a narrow scree
     name: "mileage-history.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      "kind,date,value,unit\nreading,2025-04-08,8000,mi\nreading,2025-03-08,7800,km\nreading,2025-02-08,7500,mi\n"
+      "kind,date,value,unit,title\nreading,2025-04-08,8000,mi,\nreading,2025-03-08,7800,km,\nreading,2025-02-08,7500,mi,\nreading,2025-01-18,7400,mi,\nhistory,2025-01-08,,,Meter record\n"
     ),
   });
   await panel.getByRole("button", { name: "Save original to item" }).click();
@@ -74,6 +74,20 @@ test("reviews and partially accepts an out-of-order Garage CSV on a narrow scree
   await review.getByRole("checkbox", { name: "Import CSV line 2" }).check();
   await review.getByRole("checkbox", { name: "Import CSV line 3" }).check();
   await review.getByRole("combobox", { name: "Unit", exact: true }).last().selectOption("mi");
+  const changeRow = async (line: number, kind: string) => {
+    const choice = page.getByRole("checkbox", { name: `Import CSV line ${line}` });
+    await choice.check();
+    const row = review.locator("div").filter({ has: choice }).last();
+    await row.getByRole("combobox", { name: "Record to add" }).selectOption(kind);
+    return row;
+  };
+  const historical = await changeRow(5, "history");
+  await historical.getByRole("textbox", { name: "Title", exact: true }).fill("Previous owner changed the oil");
+  const counter = await changeRow(6, "reading");
+  await counter.getByRole("textbox", { name: "Odometer value" }).fill("7200");
+  await counter.getByRole("combobox", { name: "Unit", exact: true }).selectOption("mi");
+  await counter.getByRole("spinbutton").fill("1");
+
   const checked = review.getByRole("checkbox", {
     name: "I checked the original, selected item and corrected entries.",
   });
@@ -81,10 +95,16 @@ test("reviews and partially accepts an out-of-order Garage CSV on a narrow scree
   await page.keyboard.press("Space");
   await expect(checked).toBeChecked();
   await confirm.click();
-  await expect(panel.getByRole("status").filter({ hasText: "Saved 2 reviewed record(s)." })).toBeVisible();
+  await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
   const history = await (await request.get(`${root}/meters/${meter.id}`, { headers })).json();
-  expect(history.readings).toHaveLength(2);
-  expect(history.readings.map((reading: { rawValue: string }) => reading.rawValue).sort()).toEqual(["7800", "8000"]);
+  expect(history.readings).toHaveLength(3);
+  expect(history.readings.map((reading: { rawValue: string }) => reading.rawValue).sort()).toEqual([
+    "7200",
+    "7800",
+    "8000",
+  ]);
+  const service = await (await request.get(`${root}/service-history`, { headers })).json();
+  expect(service.historical.map((event: { title: string }) => event.title)).toEqual(["Previous owner changed the oil"]);
 });
 
 test("shows the destination and requires consent before requesting an odometer draft", async ({ page, request }) => {
