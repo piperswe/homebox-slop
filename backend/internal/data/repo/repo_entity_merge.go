@@ -239,7 +239,7 @@ func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUI
 	case "archive":
 		return tx.Entity.UpdateOneID(sourceID).SetArchived(true).Exec(ctx)
 	case "delete":
-		_, err := deleteEntities(ctx, tx, gid, entity.ID(sourceID))
+		_, err := deleteEntities(ctx, tx, gid, false, entity.ID(sourceID))
 		return err
 	}
 	if opts.AttachmentMode == "move" && attachments > 0 {

@@ -209,7 +209,7 @@ func stripPathFromURL(rawURL string) string {
 // error that can be joined to a restrictive attachment foreign-key failure.
 func inventoryConflict(err error) error {
 	for _, reason := range []error{
-		repo.ErrGarageIdentity, repo.ErrGarageReview, repo.ErrGarageDelete,
+		repo.ErrGarageIdentity, repo.ErrRestorationReferenceType, repo.ErrGarageReview, repo.ErrGarageDelete,
 		repo.ErrGarageMerge, repo.ErrGarageResume, repo.ErrAttachmentReferenced, repo.ErrPartsHistory, repo.ErrPartsSale, garage.ErrInstallationConflict, garage.ErrStockConflict,
 	} {
 		if errors.Is(err, reason) {

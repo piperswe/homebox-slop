@@ -3,6 +3,7 @@ package services
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/png"
 	"os"
@@ -55,6 +56,63 @@ const (
 	capturePriorOwner         = "previous_owner"
 	captureInvoiceCategory    = "invoice"
 )
+
+func TestGarageCapturePreparationAdmission(t *testing.T) {
+	s := &GarageService{capture: newGarageCapture(config.GarageCaptureConf{}, config.EmbeddingConf{}, nil)}
+	tenant, principal, item := uuid.New(), uuid.New(), uuid.New()
+	parent, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	active := Context{Context: parent, GID: tenant, UID: principal}
+	bounded, done, err := s.capture.acquire(active)
+	require.NoError(t, err)
+	defer done()
+	require.NoError(t, bounded.Err())
+	_, _, err = s.capture.acquire(Context{Context: t.Context(), GID: tenant, UID: uuid.New()})
+	require.ErrorIs(t, err, capture.ErrBusy)
+
+	otherCollection := Context{Context: t.Context(), GID: uuid.New(), UID: principal}
+	// Each entry point must reject the busy principal before doing storage or
+	// preparation work. This service deliberately has no repositories.
+	_, err = s.PreviewCapture(otherCollection, item, CaptureSelection{})
+	require.ErrorIs(t, err, capture.ErrBusy)
+	_, err = s.RunCapture(otherCollection, item, CaptureRun{
+		CaptureSelection: CaptureSelection{Model: "fixture/capture-preparation", Pages: []int{1}},
+		Provider:         config.OpenRouterCaptureProvider, Token: strings.Repeat("0", 64), Consent: true,
+	}, usageTestNow)
+	require.ErrorIs(t, err, capture.ErrBusy)
+	_, err = s.PrepareCaptureCSV(otherCollection, item, CaptureCSVInput{}, usageTestNow)
+	require.ErrorIs(t, err, capture.ErrBusy)
+	_, err = s.ConfirmCapture(otherCollection, item, uuid.New(), CaptureConfirmation{
+		Reviewed: true, Decisions: []CaptureDecision{{Reading: captureObservation("2025-01-01", "100")}},
+	}, usageTestNow)
+	require.ErrorIs(t, err, capture.ErrBusy)
+
+	neighbor := Context{Context: t.Context(), GID: otherCollection.GID, UID: uuid.New()}
+	_, releaseNeighbor, err := s.capture.acquire(neighbor)
+	require.NoError(t, err)
+	defer releaseNeighbor()
+	third := Context{Context: t.Context(), GID: uuid.New(), UID: uuid.New()}
+	_, _, err = s.capture.acquire(third)
+	require.ErrorIs(t, err, capture.ErrBusy)
+	cancel()
+	require.ErrorIs(t, bounded.Err(), context.Canceled)
+	_, _, err = s.capture.acquire(active)
+	require.ErrorIs(t, err, context.Canceled)
+	_, _, err = s.capture.acquire(otherCollection)
+	require.ErrorIs(t, err, capture.ErrBusy)
+
+	done()
+	_, releaseThird, err := s.capture.acquire(third)
+	require.NoError(t, err)
+	defer releaseThird()
+	done() // An old release cannot clear a slot that has been reused.
+	_, _, err = s.capture.acquire(third)
+	require.ErrorIs(t, err, capture.ErrBusy)
+	releaseThird()
+	releaseNeighbor()
+	require.Zero(t, s.capture.preparations)
+	require.Zero(t, s.capture.requests)
+}
 
 func TestGarageCaptureBudgetIsolation(t *testing.T) {
 	budget := newGarageCapture(config.GarageCaptureConf{RequestsPerDay: 8}, config.EmbeddingConf{}, nil)
@@ -301,6 +359,9 @@ func checkConsentedCapture(t *testing.T, f garageFixture, ctx Context, item repo
 	}
 	wg.Wait()
 	for i := range attempts {
+		if errors.Is(failures[i], capture.ErrBusy) {
+			results[i], failures[i] = s.ConfirmCapture(ctx, item.ID, draft.ID, input, usageTestNow)
+		}
 		require.NoError(t, failures[i])
 		require.Equal(t, results[0], results[i])
 	}

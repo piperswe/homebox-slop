@@ -30,6 +30,9 @@ func (s *GarageService) GarageBuyerHistory(ctx Context, itemID uuid.UUID, in gar
 }
 
 func (s *GarageService) buyerHistory(ctx Context, itemID uuid.UUID, in garage.BuyerHistorySelection, now time.Time) (garage.BuyerHistory, []garageBuyerFile, error) {
+	if in.Identifiers && IsWorkloadIdentityAuth(ctx) {
+		return garage.BuyerHistory{}, nil, ErrVehicleIdentifiers
+	}
 	source, attachments, err := s.repos.Garage.BuyerHistory(ctx, ctx.GID, itemID, in, now)
 	if err != nil {
 		return garage.BuyerHistory{}, nil, err

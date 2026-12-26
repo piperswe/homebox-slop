@@ -3,6 +3,7 @@
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
   import {
+    convertedPriceExponent,
     decimalAmount,
     historicalBounds,
     minorUnits,
@@ -110,7 +111,9 @@
     decimalAmount(props.visit?.converted?.amountMinor, props.visit?.converted?.currencyExponent ?? props.exponent)
   );
   const conversionSource = ref(props.visit?.conversionSource ?? "");
-  const convertedExponent = props.visit?.converted?.currencyExponent ?? props.exponent;
+  const convertedExponent = computed(() =>
+    convertedPriceExponent(transactionCurrency.value, props.currency, props.exponent, props.visit)
+  );
 
   const meter = computed(() => props.meters.find(m => m.id === meterId.value));
   const dateType = computed(() =>
@@ -226,9 +229,9 @@
         ...(total != null && !props.historical && foreign.value && converted.value !== ""
           ? {
               converted: {
-                amountMinor: minorUnits(converted.value, convertedExponent) ?? 0,
+                amountMinor: minorUnits(converted.value, convertedExponent.value) ?? 0,
                 currency: props.currency,
-                currencyExponent: convertedExponent,
+                currencyExponent: convertedExponent.value,
               },
               conversionSource: conversionSource.value,
             }

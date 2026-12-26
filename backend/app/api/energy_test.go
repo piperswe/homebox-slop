@@ -37,7 +37,7 @@ func TestGarageEnergyRESTAndMCPPrivacy(t *testing.T) {
 		require.Equal(t, "private, no-store", out.Header().Get("Cache-Control"))
 		return out
 	}
-	out := do(http.MethodPut, base+"/vehicle", repo.VehicleUpdate{Kind: "automobile", RequestKey: "profile"}, o.gid)
+	out := do(http.MethodPut, base+"/vehicle", repo.VehicleUpdate{Kind: testGarageAutomobile, RequestKey: "profile"}, o.gid)
 	require.Equal(t, http.StatusOK, out.Code, out.Body.String())
 	const station = "A station entered only by the owner"
 	payload := map[string]any{

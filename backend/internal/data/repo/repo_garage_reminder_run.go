@@ -182,7 +182,8 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 func reminderEventTimeZones(snapshot ServiceScheduleSnapshot) []string {
 	pending := make(map[uuid.UUID]bool)
 	for _, status := range snapshot.Statuses {
-		if scheduleTaskUsesContext(garage.ServiceTaskPhase(status.Occurrence.Phase), scheduleTrack) &&
+		phase := garage.ServiceTaskPhase(status.Occurrence.Phase)
+		if (scheduleTaskUsesContext(phase, scheduleTrack) || scheduleTaskUsesContext(phase, scheduleRide)) &&
 			!status.ApplicabilityReview && status.Suppression == "" && status.State != garage.ScheduleCompleted && status.State != garage.ScheduleCancelled {
 			pending[status.Occurrence.ContextID] = true
 		}

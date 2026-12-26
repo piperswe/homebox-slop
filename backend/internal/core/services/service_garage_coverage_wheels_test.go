@@ -28,6 +28,84 @@ func TestGarageOwnershipMountedWarrantyDatabaseParity(t *testing.T) {
 	}
 }
 
+func TestGarageOwnershipCollectionRemovalWithAdoptedWheelWarranty(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			other, _, otherWheel, otherTerm := adoptWheelWarrantyFixture(t, f)
+
+			for _, tc := range []struct {
+				name          string
+				deleteGroup   bool
+				keepLocations bool
+			}{
+				{name: "wipe and retain locations", keepLocations: true},
+				{name: "wipe including locations"},
+				{name: "delete collection", deleteGroup: true},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					sc, itemID, wheelID, termID := adoptWheelWarrantyFixture(t, f)
+					locationType, err := f.repos.EntityTypes.GetDefault(sc, sc.GID, true)
+					require.NoError(t, err)
+					location, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{
+						Name: "Workshop", Quantity: 1, EntityTypeID: locationType.ID,
+					})
+					require.NoError(t, err)
+					require.ErrorIs(t, f.repos.Entities.DeleteWithGarageConfirmation(sc, sc.GID, itemID, true), repo.ErrPartsHistory)
+					linked, err := f.client.GarageCoverageTerm.Get(sc, termID)
+					require.NoError(t, err)
+					require.Equal(t, &wheelID, linked.WheelSourceID)
+
+					if tc.deleteGroup {
+						_, err = f.repos.Groups.GroupDelete(sc, sc.GID)
+					} else {
+						_, err = f.repos.Entities.WipeInventory(sc, sc.GID, false, !tc.keepLocations, false)
+					}
+					require.NoError(t, err)
+					_, err = f.client.Entity.Get(sc, itemID)
+					require.True(t, ent.IsNotFound(err))
+					_, err = f.client.GarageWheelItem.Get(sc, wheelID)
+					require.True(t, ent.IsNotFound(err))
+					_, err = f.client.GarageCoverageTerm.Get(sc, termID)
+					require.True(t, ent.IsNotFound(err))
+					_, err = f.client.Entity.Get(sc, location.ID)
+					if tc.keepLocations {
+						require.NoError(t, err)
+					} else {
+						require.True(t, ent.IsNotFound(err))
+					}
+					_, err = f.client.Group.Get(sc, sc.GID)
+					if tc.deleteGroup {
+						require.True(t, ent.IsNotFound(err))
+					} else {
+						require.NoError(t, err)
+					}
+
+					untouched, err := f.client.GarageCoverageTerm.Get(other, otherTerm)
+					require.NoError(t, err)
+					require.Equal(t, &otherWheel, untouched.WheelSourceID)
+				})
+			}
+		})
+	}
+}
+
+func adoptWheelWarrantyFixture(t *testing.T, f garageFixture) (Context, uuid.UUID, uuid.UUID, uuid.UUID) {
+	t.Helper()
+	sc, item := usageFixture(t, f)
+	// Seed the original terms as they could have been stored before M8.
+	wheel, err := f.client.GarageWheelItem.Create().SetItemID(item.ID).SetKind(garage.TireKind).
+		SetWarrantyNotes("Earlier tire terms").Save(sc)
+	require.NoError(t, err)
+	adopted, err := f.svc.Garage.AdoptGarageWheelWarranty(sc, item.ID, repo.GarageWheelWarrantyAdoption{
+		ServiceCommand:       repo.ServiceCommand{ExpectedRevision: wheel.Revision, RequestKey: uuid.NewString()},
+		SourceID:             wheel.ID,
+		GarageCoverageFields: repo.GarageCoverageFields{Kind: "tire", Name: "Earlier tire warranty", Notes: wheel.WarrantyNotes},
+	}, usageTestNow)
+	require.NoError(t, err)
+	return sc, item.ID, wheel.ID, adopted.ID
+}
+
 func verifyMountedWarranty(t *testing.T, f garageFixture) {
 	t.Helper()
 	sc, car := usageFixture(t, f)

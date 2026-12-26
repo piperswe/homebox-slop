@@ -221,3 +221,76 @@ test("attributes an expense while preserving separate project budget, estimate a
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await expect(projectRow.getByText("$25.00", { exact: true })).toBeVisible();
 });
+
+test.describe("saved expense conversion precision", () => {
+  test.use({ serviceWorkers: "block" });
+
+  for (const currentExponent of [0, 4]) {
+    test(`preserves the original conversion when the collection uses ${currentExponent} decimal places`, async ({
+      page,
+      request,
+    }) => {
+      const { item, path, headers, session } = await ownershipFixture(request);
+      const expenses = `${path}/ownership-costs/expenses`;
+      const create = await request.post(expenses, {
+        headers,
+        data: {
+          requestKey: crypto.randomUUID(),
+          date: "2025-01-05",
+          title: "Foreign fuel receipt",
+          kind: "expense",
+          category: "fuel",
+          currency: "cad",
+          amountMinor: 22550,
+          convertedMinor: 19025,
+          conversionSource: "Card statement",
+        },
+      });
+      expect(create.ok()).toBeTruthy();
+      const original = await create.json();
+      expect(original.converted).toEqual({ currency: "usd", currencyExponent: 2, amountMinor: 19025 });
+      const expensePath = `${expenses}/${original.id}`;
+      const reportPath = `${path}/ownership-costs`;
+
+      // The saved expense remains at its original precision after the currency registry changes.
+      await page.route(
+        url => url.pathname === reportPath,
+        async route => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            json: { ...(await response.json()), currencyExponent: currentExponent },
+          });
+        }
+      );
+
+      await setSessionCookies(page, session);
+      await page.goto(`/garage/${item.id}`);
+      const costs = page.getByRole("region", { name: "Ownership costs" });
+      const report = page.waitForResponse(response => new URL(response.url()).pathname === reportPath);
+      await costs.getByRole("button", { name: "Show costs" }).click();
+      expect((await (await report).json()).currencyExponent).toBe(currentExponent);
+      await costs.getByRole("button", { name: "Edit", exact: true }).click();
+      const editor = costs.locator("form").filter({
+        has: page.getByRole("heading", { name: "Edit expense or credit" }),
+      });
+      await expect(editor.getByLabel("Confirmed converted amount (USD)", { exact: true })).toHaveValue("190.25");
+      const updatedTitle = "Fuel receipt with updated description";
+      await editor.getByLabel("Description").fill(updatedTitle);
+      const saved = page.waitForResponse(
+        response => new URL(response.url()).pathname === expensePath && response.request().method() === "PUT"
+      );
+      await editor.getByRole("button", { name: "Save", exact: true }).click();
+      expect((await saved).ok()).toBeTruthy();
+      await expect(costs.getByText(updatedTitle, { exact: true })).toBeVisible();
+
+      const result = await request.get(expensePath, { headers });
+      expect(result.ok()).toBeTruthy();
+      const stored = await result.json();
+      expect(stored.title).toBe(updatedTitle);
+      expect(stored.converted).toEqual(original.converted);
+      expect(stored.amountMinor).toBe(original.amountMinor);
+      expect(stored.currencyExponent).toBe(original.currencyExponent);
+    });
+  }
+});

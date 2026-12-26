@@ -19,12 +19,14 @@ import (
 
 func serviceError(err error) error {
 	switch {
+	case errors.Is(err, services.ErrVehicleIdentifiers):
+		return vehicleError(err)
 	case errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrStructuredMaintenance), errors.Is(err, repo.ErrBookedMaintenance),
 		errors.Is(err, repo.ErrServiceReading), errors.Is(err, repo.ErrServiceInvoice), errors.Is(err, repo.ErrServiceReconciled),
-		errors.Is(err, repo.ErrScheduleSessionHistory), errors.Is(err, garage.ErrInstallationConflict),
-		errors.Is(err, garage.ErrStockConflict), errors.Is(err, repo.ErrPartsHistory), errors.Is(err, repo.ErrPartsSale),
-		errors.Is(err, repo.ErrOwnershipRevision),
-		errors.Is(err, repo.ErrOwnershipConflict), errors.Is(err, repo.ErrAttachmentReferenced),
+		errors.Is(err, repo.ErrScheduleSessionHistory), errors.Is(err, repo.ErrScheduleProjectionLimit),
+		errors.Is(err, garage.ErrInstallationConflict), errors.Is(err, garage.ErrStockConflict),
+		errors.Is(err, repo.ErrPartsHistory), errors.Is(err, repo.ErrPartsSale),
+		errors.Is(err, repo.ErrOwnershipRevision), errors.Is(err, repo.ErrOwnershipConflict), errors.Is(err, repo.ErrAttachmentReferenced),
 		errors.Is(err, repo.ErrIssueAlreadyConfirmed), errors.Is(err, repo.ErrVehicleIneligible), errors.Is(err, repo.ErrEnergyExpenseInUse):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case errors.Is(err, garage.ErrServiceInput), errors.Is(err, garage.ErrOwnershipCost), errors.Is(err, garage.ErrServiceInterval), errors.Is(err, catalog.ErrInput),
