@@ -1,0 +1,386 @@
+package repo
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleplan"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
+)
+
+type ServiceScheduleSnapshot struct {
+	GroupID           uuid.UUID                     `json:"groupId"`
+	ItemID            uuid.UUID                     `json:"itemId"`
+	Today             string                        `json:"today"`
+	TimeZone          string                        `json:"timeZone"`
+	CanWrite          bool                          `json:"canWrite"`
+	ProjectionLimited bool                          `json:"projectionLimited,omitempty"`
+	Enabled           bool                          `json:"enabled"`
+	Lifecycle         garage.Lifecycle              `json:"lifecycle"`
+	Plans             []SchedulePlanView            `json:"plans"`
+	Statuses          []garage.ServicePlanProgress  `json:"statuses"`
+	Upcoming          []garage.ServiceUpcomingGroup `json:"upcoming"`
+	Contexts          []ScheduleContextView         `json:"contexts"`
+	Conditions        []ScheduleConditionView       `json:"conditions"`
+}
+
+type ServiceUpcomingItem struct {
+	ItemID            uuid.UUID                     `json:"itemId"`
+	Name              string                        `json:"name"`
+	Upcoming          []garage.ServiceUpcomingGroup `json:"upcoming"`
+	ProjectionLimited bool                          `json:"projectionLimited,omitempty"`
+}
+
+type ServiceUpcomingPage struct {
+	GroupID    uuid.UUID             `json:"groupId"`
+	Today      string                `json:"today"`
+	Enabled    bool                  `json:"enabled"`
+	Items      []ServiceUpcomingItem `json:"items"`
+	NextCursor *uuid.UUID            `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
+type scheduleData struct {
+	limited    map[uuid.UUID]bool
+	plans      map[uuid.UUID][]*ent.SchedulePlan
+	revisions  map[uuid.UUID]*ent.ScheduleRuleRevision
+	contexts   map[uuid.UUID][]*ent.ScheduleContext
+	conditions map[uuid.UUID][]*ent.ScheduleConditionReport
+	finish     map[garage.ServiceOccurrenceKey]*ent.ScheduleCompletion
+	decisions  map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision
+	byLine     map[uuid.UUID]garage.ServiceCompletion
+	byItem     map[uuid.UUID][]garage.ServiceCompletion
+	meters     map[uuid.UUID]garage.ServiceMeterHistory
+}
+
+func (r *GarageRepository) ServiceSchedules(ctx context.Context, gid, itemID uuid.UUID, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
+	return r.scheduleItemSnapshot(ctx, gid, itemID, now, paused, false)
+}
+
+func (r *GarageRepository) ServiceSchedulesOnResume(ctx context.Context, gid, itemID uuid.UUID, now time.Time) (int, error) {
+	snapshot, err := r.scheduleItemSnapshot(ctx, gid, itemID, now, false, true)
+	if err != nil {
+		return 0, err
+	}
+	if snapshot.ProjectionLimited {
+		return 0, ErrScheduleProjectionLimit
+	}
+	pending := 0
+	for _, group := range snapshot.Upcoming {
+		if group.Actionable {
+			pending++
+		}
+	}
+	return pending, nil
+}
+
+func (r *GarageRepository) scheduleItemSnapshot(ctx context.Context, gid, itemID uuid.UUID, now time.Time, paused, resume bool) (ServiceScheduleSnapshot, error) {
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return ServiceScheduleSnapshot{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	item, err := serviceItem(ctx, tx.Client(), gid, itemID)
+	if err != nil {
+		return ServiceScheduleSnapshot{}, err
+	}
+	collection, err := tx.Group.Get(ctx, gid)
+	if err != nil {
+		return ServiceScheduleSnapshot{}, err
+	}
+	today, err := serviceDay(collection.GarageTimeZone, now)
+	if err != nil {
+		return ServiceScheduleSnapshot{}, err
+	}
+	data, err := loadScheduleData(ctx, tx.Client(), gid, []uuid.UUID{itemID}, today)
+	if err != nil {
+		return ServiceScheduleSnapshot{}, err
+	}
+	if resume {
+		copy := *item
+		copy.Archived, copy.SoldDate = false, time.Time{}
+		item = &copy
+	}
+	return data.snapshot(item, collection, today, now, paused)
+}
+
+func (r *GarageRepository) ServiceUpcoming(ctx context.Context, gid, cursor uuid.UUID, limit int, now time.Time, paused bool) (ServiceUpcomingPage, error) {
+	limit = max(1, min(limit, maxUpcomingItemsPerPage))
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return ServiceUpcomingPage{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	collection, err := tx.Group.Get(ctx, gid)
+	if err != nil {
+		return ServiceUpcomingPage{}, err
+	}
+	page := ServiceUpcomingPage{GroupID: gid, Enabled: collection.GarageEnabled, Items: []ServiceUpcomingItem{}}
+	page.Today, err = serviceDay(collection.GarageTimeZone, now)
+	if err != nil || !page.Enabled || paused {
+		return page, err
+	}
+	items, err := scheduledCollectionItems(ctx, tx.Client(), gid, cursor, limit+1)
+	if err != nil {
+		return page, err
+	}
+	if len(items) > limit {
+		items = items[:limit]
+		page.NextCursor = &items[len(items)-1].ID
+	}
+	ids := make([]uuid.UUID, 0, len(items))
+	for _, item := range items {
+		ids = append(ids, item.ID)
+	}
+	data, err := loadScheduleData(ctx, tx.Client(), gid, ids, page.Today)
+	if err != nil {
+		return page, err
+	}
+	for _, item := range items {
+		status, err := data.snapshot(item, collection, page.Today, now, paused)
+		if err != nil {
+			return page, err
+		}
+		if len(status.Upcoming) != 0 || status.ProjectionLimited {
+			page.Items = append(page.Items, ServiceUpcomingItem{
+				ItemID: item.ID, Name: item.Name, Upcoming: status.Upcoming, ProjectionLimited: status.ProjectionLimited,
+			})
+		}
+	}
+	return page, nil
+}
+
+func scheduledCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uuid.UUID, limit int) ([]*ent.Entity, error) {
+	query := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate(), func(sel *entsql.Selector) {
+		plans := entsql.Table(scheduleplan.Table)
+		sel.Where(entsql.Exists(entsql.Select(plans.C(scheduleplan.FieldID)).From(plans).Where(entsql.And(
+			entsql.ColumnsEQ(plans.C(scheduleplan.FieldEntityID), sel.C(entity.FieldID)), entsql.EQ(plans.C(scheduleplan.FieldEnabled), true),
+		))))
+	})
+	if cursor != uuid.Nil {
+		query.Where(entity.IDGT(cursor))
+	}
+	return query.Order(ent.Asc(entity.FieldID)).Limit(limit).All(ctx)
+}
+
+func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) (scheduleData, error) {
+	d := scheduleData{
+		limited: make(map[uuid.UUID]bool),
+		plans:   make(map[uuid.UUID][]*ent.SchedulePlan), revisions: make(map[uuid.UUID]*ent.ScheduleRuleRevision),
+		contexts: make(map[uuid.UUID][]*ent.ScheduleContext), conditions: make(map[uuid.UUID][]*ent.ScheduleConditionReport),
+		finish: make(map[garage.ServiceOccurrenceKey]*ent.ScheduleCompletion), decisions: make(map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision),
+		byLine: make(map[uuid.UUID]garage.ServiceCompletion), byItem: make(map[uuid.UUID][]garage.ServiceCompletion),
+		meters: make(map[uuid.UUID]garage.ServiceMeterHistory),
+	}
+	if len(ids) == 0 {
+		return d, nil
+	}
+	budgets, err := scheduleBudgets(ctx, db, gid, ids)
+	if err != nil {
+		return d, err
+	}
+	readable := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if budget := budgets[id]; budget != nil && budget.exceedsLimit() {
+			d.limited[id] = true
+			continue
+		}
+		readable = append(readable, id)
+	}
+	if len(ids) == 1 && len(readable) == 0 {
+		err = d.loadScheduleRecovery(ctx, db, gid, ids[0])
+		return d, err
+	}
+	err = d.loadReadableSchedules(ctx, db, gid, readable, today)
+	return d, err
+}
+
+func (d *scheduleData) loadScheduleRecovery(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID) error {
+	plans, err := schedulePlansForItem(db, gid, itemID).Order(ent.Asc(scheduleplan.FieldName, scheduleplan.FieldID)).Limit(maxItemSchedulePlans).All(ctx)
+	if err != nil {
+		return err
+	}
+	contexts, err := scheduleContextsForItem(db, gid, itemID).Order(ent.Asc(schedulecontext.FieldDate, schedulecontext.FieldID)).Limit(maxItemScheduleContexts).All(ctx)
+	if err != nil {
+		return err
+	}
+	const recoveryConditionPage = 50
+	conditions, err := scheduleConditionsForItem(db, gid, itemID).
+		Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).Limit(recoveryConditionPage).All(ctx)
+	if err != nil {
+		return err
+	}
+	d.plans[itemID], d.contexts[itemID], d.conditions[itemID] = plans, contexts, conditions
+	return nil
+}
+
+func (d *scheduleData) loadReadableSchedules(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	plans, err := db.SchedulePlan.Query().Where(scheduleplan.EntityIDIn(ids...), scheduleplan.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
+		Order(ent.Asc(scheduleplan.FieldName, scheduleplan.FieldID)).WithRules(func(q *ent.ScheduleRuleQuery) { q.Order(ent.Asc(schedulerule.FieldID)) }).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, plan := range plans {
+		d.plans[plan.EntityID] = append(d.plans[plan.EntityID], plan)
+	}
+	contexts, err := db.ScheduleContext.Query().Where(schedulecontext.EntityIDIn(ids...),
+		schedulecontext.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Order(ent.Asc(schedulecontext.FieldDate, schedulecontext.FieldID)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range contexts {
+		d.contexts[row.EntityID] = append(d.contexts[row.EntityID], row)
+	}
+	conditions, err := db.ScheduleConditionReport.Query().Where(scheduleconditionreport.EntityIDIn(ids...),
+		scheduleconditionreport.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
+		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range conditions {
+		d.conditions[row.EntityID] = append(d.conditions[row.EntityID], row)
+	}
+	for _, itemID := range ids {
+		var ruleIDs []uuid.UUID
+		for _, plan := range d.plans[itemID] {
+			for _, rule := range plan.Edges.Rules {
+				ruleIDs = append(ruleIDs, rule.ID)
+			}
+		}
+		if err := d.loadRuleEvidence(ctx, db, gid, itemID, ruleIDs, today); errors.Is(err, ErrScheduleProjectionLimit) {
+			d.limited[itemID] = true
+		} else if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func latestScheduleRevisions(ctx context.Context, db *ent.Client, ruleIDs []uuid.UUID) ([]*ent.ScheduleRuleRevision, error) {
+	return db.ScheduleRuleRevision.Query().Where(schedulerulerevision.RuleIDIn(ruleIDs...), func(sel *entsql.Selector) {
+		newer := entsql.Table(schedulerulerevision.Table).As("newer_schedule_revision")
+		sel.Where(entsql.NotExists(entsql.Select(newer.C(schedulerulerevision.FieldID)).From(newer).Where(entsql.And(
+			entsql.ColumnsEQ(newer.C(schedulerulerevision.FieldRuleID), sel.C(schedulerulerevision.FieldRuleID)),
+			entsql.ColumnsGT(newer.C(schedulerulerevision.FieldRevision), sel.C(schedulerulerevision.FieldRevision)),
+		))))
+	}).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).All(ctx)
+}
+
+func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, today string) error {
+	if len(ruleIDs) == 0 {
+		return nil
+	}
+	revisions, err := latestScheduleRevisions(ctx, db, ruleIDs)
+	if err != nil {
+		return err
+	}
+	meters := make(map[uuid.UUID]bool)
+	targets := make(map[garage.ServiceTarget]bool)
+	revisionIDs := make([]uuid.UUID, 0, len(revisions))
+	for _, revision := range revisions {
+		d.revisions[revision.RuleID] = revision
+		revisionIDs = append(revisionIDs, revision.ID)
+		switch revision.Mode {
+		case string(garage.ServiceRolling), string(garage.ServiceOnce), string(garage.ServiceFixed), scheduleConditionMode:
+			targets[scheduleTargetFromRow(revision)] = true
+		}
+		for _, limit := range revision.Edges.Limits {
+			if limit.MeterID != nil {
+				meters[*limit.MeterID] = true
+			}
+		}
+	}
+	decisions, err := db.ScheduleDecision.Query().Where(scheduledecision.ScheduleRevisionIDIn(revisionIDs...)).
+		Order(ent.Asc(scheduledecision.FieldCreatedAt, scheduledecision.FieldID)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range decisions {
+		decision := scheduleDecisionFromRow(row)
+		d.decisions[decision.Occurrence] = decision
+		if row.UntilMeterID != nil {
+			meters[*row.UntilMeterID] = true
+		}
+	}
+	history, err := loadScheduleMeters(ctx, db, gid, []uuid.UUID{itemID}, meters, today)
+	if err != nil {
+		return err
+	}
+	for id, meter := range history {
+		d.meters[id] = meter
+	}
+	return d.loadScheduleCompletionEvidence(ctx, db, gid, itemID, ruleIDs, targets)
+}
+
+func (d *scheduleData) loadScheduleCompletionEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, targets map[garage.ServiceTarget]bool) error {
+	finished, err := db.ScheduleCompletion.Query().Where(schedulecompletion.HasScheduleRevisionWith(schedulerulerevision.RuleIDIn(ruleIDs...))).
+		WithScheduleRevision().All(ctx)
+	if err != nil {
+		return err
+	}
+	lineIDs := make([]uuid.UUID, 0, len(finished))
+	for _, row := range finished {
+		original := row.Edges.ScheduleRevision
+		current := d.revisions[original.RuleID]
+		if current == nil || current.Mode != original.Mode || scheduleTargetFromRow(current) != scheduleTargetFromRow(original) {
+			continue
+		}
+		key := scheduleTaskKey(current.ID, row.ContextID, current.Mode, row.Session)
+		if old := d.finish[key]; old == nil || old.Edges.ScheduleRevision.Revision < original.Revision {
+			d.finish[key] = row
+			lineIDs = append(lineIDs, row.LineID)
+		}
+	}
+	return d.loadScheduleServiceLines(ctx, db, gid, itemID, targets, lineIDs)
+}
+
+func (d *scheduleData) loadScheduleServiceLines(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, targets map[garage.ServiceTarget]bool, lineIDs []uuid.UUID) error {
+	if len(targets) == 0 && len(lineIDs) == 0 {
+		return nil
+	}
+	matches := make([]predicate.ServiceLine, 0, len(targets)+1)
+	for target := range targets {
+		role := serviceline.RoleIDIsNil()
+		if target.RoleID != uuid.Nil {
+			role = serviceline.RoleID(target.RoleID)
+		}
+		matches = append(matches, serviceline.And(role, serviceline.OperationKey(target.Operation), serviceline.Effect(target.Effect)))
+	}
+	if len(lineIDs) > 0 {
+		matches = append(matches, serviceline.IDIn(lineIDs...))
+	}
+	const maxScheduleLines = 4096
+	lines, err := scheduleServiceLines(db, gid, itemID).Where(serviceline.Or(matches...)).Limit(maxScheduleLines + 1).All(ctx)
+	if err != nil {
+		return err
+	}
+	if len(lines) > maxScheduleLines {
+		return ErrScheduleProjectionLimit
+	}
+	for _, line := range lines {
+		owner, completion := scheduleServiceEvidence(line)
+		if owner == itemID {
+			d.byLine[line.ID] = completion
+			if targets[completion.Target] {
+				d.byItem[itemID] = append(d.byItem[itemID], completion)
+			}
+		}
+	}
+	return nil
+}

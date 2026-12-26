@@ -92,20 +92,22 @@ type VehicleActivity struct {
 
 type VehicleDetail struct {
 	VehicleSummary
-	GroupID              uuid.UUID           `json:"groupId"`
-	Enabled              bool                `json:"enabled"`
-	CanWrite             bool                `json:"canWrite"`
-	CanEnable            bool                `json:"canEnable"`
-	Profile              *VehicleProfileData `json:"profile,omitempty"              extensions:"x-nullable,x-omitempty"`
-	ItemSerial           *string             `json:"itemSerial,omitempty"           extensions:"x-nullable,x-omitempty"`
-	PhotoID              *uuid.UUID          `json:"photoId,omitempty"              extensions:"x-nullable,x-omitempty"`
-	Location             *VehicleLocation    `json:"location,omitempty"             extensions:"x-nullable,x-omitempty"`
-	Currency             string              `json:"currency"`
-	TimeZone             string              `json:"timeZone"`
-	PurchasePrice        float64             `json:"purchasePrice"`
-	EstimatedMarketValue *float64            `json:"estimatedMarketValue,omitempty" extensions:"x-nullable,x-omitempty"`
-	PendingMaintenance   int                 `json:"pendingMaintenance"`
-	Activity             []VehicleActivity   `json:"activity"`
+	GroupID                   uuid.UUID           `json:"groupId"`
+	Enabled                   bool                `json:"enabled"`
+	CanWrite                  bool                `json:"canWrite"`
+	CanEnable                 bool                `json:"canEnable"`
+	Profile                   *VehicleProfileData `json:"profile,omitempty"                   extensions:"x-nullable,x-omitempty"`
+	ItemSerial                *string             `json:"itemSerial,omitempty"                extensions:"x-nullable,x-omitempty"`
+	PhotoID                   *uuid.UUID          `json:"photoId,omitempty"                   extensions:"x-nullable,x-omitempty"`
+	Location                  *VehicleLocation    `json:"location,omitempty"                  extensions:"x-nullable,x-omitempty"`
+	Currency                  string              `json:"currency"`
+	TimeZone                  string              `json:"timeZone"`
+	PurchasePrice             float64             `json:"purchasePrice"`
+	EstimatedMarketValue      *float64            `json:"estimatedMarketValue,omitempty"      extensions:"x-nullable,x-omitempty"`
+	PendingMaintenance        int                 `json:"pendingMaintenance"`
+	PendingSchedules          int                 `json:"pendingSchedules"`
+	ScheduleProjectionLimited bool                `json:"scheduleProjectionLimited,omitempty"`
+	Activity                  []VehicleActivity   `json:"activity"`
 }
 
 type VehicleLocation struct {

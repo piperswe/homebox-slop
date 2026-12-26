@@ -1,0 +1,141 @@
+<script setup lang="ts">
+  import type { GarageServiceOccurrenceKey, GarageServicePlanProgress } from "~/lib/api/types/data-contracts";
+  import { serviceDateRange, serviceDayRange, wholeItemRole } from "~/lib/garage-schedules";
+  import { Button } from "~/components/ui/button";
+  import { useI18n } from "vue-i18n";
+
+  defineProps<{
+    statuses: GarageServicePlanProgress[];
+    planNames?: Record<string, string>;
+    ruleNames?: Record<string, string>;
+    roleNames?: Record<string, string>;
+    contextNames?: Record<string, string>;
+    canWrite?: boolean;
+  }>();
+  const emit = defineEmits<{
+    select: [status: GarageServicePlanProgress];
+    undo: [occurrence: GarageServiceOccurrenceKey];
+  }>();
+  const { t, te } = useI18n();
+
+  function label(section: string, key: string) {
+    const path = `garage.schedules.${section}.${key}`;
+    return te(path) ? t(path) : key.replaceAll(/[_.]+/g, " ");
+  }
+</script>
+
+<template>
+  <ul class="divide-y">
+    <li
+      v-for="status in statuses"
+      :key="`${status.occurrence.revisionId}/${status.occurrence.contextId}/${status.occurrence.session}`"
+      class="space-y-2 py-3"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div>
+          <p class="font-medium">
+            {{ ruleNames?.[status.ruleId] || status.ruleName || label("operation", status.target.operation) }}
+          </p>
+          <p class="text-sm text-muted-foreground">
+            {{
+              [
+                planNames?.[status.planId] || status.planName,
+                roleNames?.[status.target.roleId],
+                contextNames?.[status.occurrence.contextId],
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            }}
+            <span v-if="status.occurrence.session">{{
+              t("garage.schedules.session_number", { number: status.occurrence.session })
+            }}</span>
+          </p>
+        </div>
+        <p class="text-sm font-semibold" :class="status.state === 'overdue' ? 'text-destructive' : ''">
+          {{ label("state", status.state) }}
+          <span v-if="status.decision"> · {{ label("decision", status.decision.kind) }}</span>
+        </p>
+      </div>
+      <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-2 gap-y-1 text-sm">
+        <template v-if="status.baseline">
+          <dt>{{ t("garage.schedules.baseline") }}</dt>
+          <dd>{{ serviceDateRange(status.baseline) }}</dd>
+        </template>
+        <template v-if="status.calendar?.due || status.window">
+          <dt>{{ t("garage.schedules.deadline") }}</dt>
+          <dd>{{ serviceDateRange(status.calendar?.due ?? status.window) }}</dd>
+        </template>
+        <template v-if="status.calendar?.elapsedDays">
+          <dt>{{ t("garage.schedules.elapsed_days") }}</dt>
+          <dd>{{ serviceDayRange(status.calendar.elapsedDays) }}</dd>
+        </template>
+        <template v-if="status.calendar?.remainingDays">
+          <dt>{{ t("garage.schedules.remaining_days") }}</dt>
+          <dd>{{ serviceDayRange(status.calendar.remainingDays) }}</dd>
+        </template>
+        <template v-if="status.usage">
+          <dt>{{ t("garage.schedules.threshold") }}</dt>
+          <dd>{{ status.usage.threshold }} {{ status.usage.unit }}</dd>
+          <dt v-if="status.usage.remaining !== undefined">{{ t("garage.schedules.remaining_usage") }}</dt>
+          <dd v-if="status.usage.remaining !== undefined">{{ status.usage.remaining }} {{ status.usage.unit }}</dd>
+          <dt v-if="status.usage.elapsed !== undefined">{{ t("garage.schedules.elapsed_usage") }}</dt>
+          <dd v-if="status.usage.elapsed !== undefined">
+            {{ status.usage.lowerBound ? "≥ " : "" }}{{ status.usage.elapsed }} {{ status.usage.unit }}
+          </dd>
+          <dt v-if="status.usage.consumptionPercent">{{ t("garage.schedules.consumption") }}</dt>
+          <dd v-if="status.usage.consumptionPercent">
+            {{ status.usage.lowerBound ? "≥ " : "" }}{{ status.usage.consumptionPercent }}%
+          </dd>
+          <dt v-if="status.usage.measuredAt">{{ t("garage.schedules.measurement") }}</dt>
+          <dd v-if="status.usage.measuredAt">
+            {{ status.usage.measured }} {{ status.usage.unit }} · {{ status.usage.measuredAt }} ({{
+              t("garage.schedules.days_old", { days: status.usage.measurementAgeDays })
+            }})
+          </dd>
+          <dt v-if="status.usage.projectedDueDate">{{ t("garage.schedules.projected") }}</dt>
+          <dd v-if="status.usage.projectedDueDate">{{ status.usage.projectedDueDate }}</dd>
+        </template>
+        <template v-if="status.condition">
+          <dt>{{ t("garage.schedules.measurement") }}</dt>
+          <dd>
+            {{
+              [status.condition.value, status.condition.unit, status.condition.method].filter(Boolean).join(" ") ||
+              (status.condition.indicatedDue ? t("garage.schedules.state.due") : t("garage.schedules.state.upcoming"))
+            }}
+            · {{ serviceDateRange(status.condition.at.dates) }}
+          </dd>
+          <dt v-if="status.conditionThreshold">{{ t("garage.schedules.threshold") }}</dt>
+          <dd v-if="status.conditionThreshold">{{ status.conditionThreshold }} {{ status.condition.unit }}</dd>
+        </template>
+      </dl>
+      <p v-if="status.reasons?.length" class="text-sm text-muted-foreground">
+        {{ status.reasons.map(reason => label("reason", reason)).join(" · ") }}
+      </p>
+      <p v-if="status.suppression" class="text-sm text-muted-foreground">
+        {{ label("suppression", status.suppression) }}
+      </p>
+      <Button
+        v-if="
+          canWrite &&
+          status.state !== 'cancelled' &&
+          (status.state !== 'completed' || (status.checklistLinkId && status.checklistLinkId !== wholeItemRole))
+        "
+        variant="outline"
+        size="sm"
+        @click="emit('select', status)"
+      >
+        {{ t(status.state === "completed" ? "garage.schedules.correct_link" : "garage.schedules.manage_occurrence") }}
+      </Button>
+      <Button
+        v-for="skipped in status.skipped ?? []"
+        v-show="canWrite"
+        :key="skipped.slot"
+        variant="ghost"
+        size="sm"
+        @click="emit('undo', skipped)"
+      >
+        {{ t("garage.schedules.undo_skip", { number: skipped.slot }) }}
+      </Button>
+    </li>
+  </ul>
+</template>

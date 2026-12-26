@@ -67,6 +67,12 @@ func (s *GarageService) Vehicle(ctx Context, id uuid.UUID, identifiers, requireP
 	}
 	detail.Enabled, detail.CanWrite = group.Garage.Enabled, group.Garage.Enabled && !s.emergencyStop
 	detail.Currency, detail.TimeZone = group.Currency, group.Garage.TimeZone
+	if err == nil && detail.Profile != nil && detail.Lifecycle != garage.Active && group.Garage.Enabled && !s.emergencyStop {
+		detail.PendingSchedules, err = s.repos.Garage.ServiceSchedulesOnResume(ctx, ctx.GID, id, time.Now())
+		if errors.Is(err, repo.ErrScheduleProjectionLimit) {
+			detail.ScheduleProjectionLimited, err = true, nil
+		}
+	}
 	return detail, err
 }
 

@@ -90,6 +90,30 @@ type PasskeyCredential func(*sql.Selector)
 // PasswordResetTokens is the predicate function for passwordresettokens builders.
 type PasswordResetTokens func(*sql.Selector)
 
+// ScheduleCompletion is the predicate function for schedulecompletion builders.
+type ScheduleCompletion func(*sql.Selector)
+
+// ScheduleConditionReport is the predicate function for scheduleconditionreport builders.
+type ScheduleConditionReport func(*sql.Selector)
+
+// ScheduleContext is the predicate function for schedulecontext builders.
+type ScheduleContext func(*sql.Selector)
+
+// ScheduleDecision is the predicate function for scheduledecision builders.
+type ScheduleDecision func(*sql.Selector)
+
+// SchedulePlan is the predicate function for scheduleplan builders.
+type SchedulePlan func(*sql.Selector)
+
+// ScheduleRule is the predicate function for schedulerule builders.
+type ScheduleRule func(*sql.Selector)
+
+// ScheduleRuleLimit is the predicate function for schedulerulelimit builders.
+type ScheduleRuleLimit func(*sql.Selector)
+
+// ScheduleRuleRevision is the predicate function for schedulerulerevision builders.
+type ScheduleRuleRevision func(*sql.Selector)
+
 // ServiceEvidence is the predicate function for serviceevidence builders.
 type ServiceEvidence func(*sql.Selector)
 

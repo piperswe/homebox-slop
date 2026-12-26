@@ -64,6 +64,40 @@ export enum GarageTransitionKind {
   Rollover = "rollover",
 }
 
+export enum GarageServicePlanBasis {
+  ServicePlanManufacturer = "manufacturer",
+  ServicePlanPreventive = "preventive",
+  ServicePlanTrack = "track",
+}
+
+export enum GarageServiceIntervalPhase {
+  ServicePhaseInitial = "initial",
+  ServicePhaseSubsequent = "subsequent",
+}
+
+export enum GarageServiceDecisionKind {
+  ServiceSnooze = "snooze",
+  ServiceSkip = "skip",
+  ServiceClear = "clear",
+}
+
+export enum GarageServiceConditionComparison {
+  ServiceConditionMinimum = "at_or_below",
+  ServiceConditionMaximum = "at_or_above",
+  ServiceConditionIndicator = "reported_due",
+}
+
+export enum GarageScheduleState {
+  ScheduleUpcoming = "upcoming",
+  ScheduleDueSoon = "due_soon",
+  ScheduleDue = "due",
+  ScheduleOverdue = "overdue",
+  ScheduleReview = "review",
+  ScheduleCompleted = "completed",
+  ScheduleWaiting = "waiting",
+  ScheduleCancelled = "cancelled",
+}
+
 export enum GarageMeterMode {
   Counter = "counter",
   Trips = "trips",
@@ -1059,11 +1093,43 @@ export interface GarageServiceAnswer {
   value: string;
 }
 
+export interface GarageServiceCalendarProgress {
+  due: GarageServiceDateRange;
+  elapsedDays: GarageServiceDayRange;
+  reason: string;
+  remainingDays: GarageServiceDayRange;
+  state: GarageScheduleState;
+}
+
+export interface GarageServiceConditionObservation {
+  afterService: boolean;
+  at: GarageServicePoint;
+  id: string;
+  indicatedDue: boolean;
+  method: string;
+  signal: string;
+  source: string;
+  target: GarageServiceTarget;
+  unit: string;
+  value: string;
+  verified: boolean;
+}
+
 export interface GarageServiceCost {
   costKind: string;
   currency?: string | null;
   payer: string;
   totalMinor?: number | null;
+}
+
+export interface GarageServiceDateRange {
+  earliest: string;
+  latest: string;
+}
+
+export interface GarageServiceDayRange {
+  maximum: number;
+  minimum: number;
 }
 
 export interface GarageServiceField {
@@ -1073,6 +1139,104 @@ export interface GarageServiceField {
   required?: boolean | null;
   type: string;
   units?: string[] | null;
+}
+
+export interface GarageServiceOccurrenceDecision {
+  kind: GarageServiceDecisionKind;
+  occurrence: GarageServiceOccurrenceKey;
+  reason: string;
+  untilDate: string;
+  /**
+   * UntilUsage is a normalized observed meter total with the specified
+   * continuity, independent of the rule's elapsed usage or any projection.
+   */
+  untilUsage?: GarageServiceSnoozeUsage | null;
+}
+
+export interface GarageServiceOccurrenceKey {
+  anchorId: string;
+  contextId: string;
+  phase: string;
+  revisionId: string;
+  session: number;
+  slot: number;
+}
+
+export interface GarageServicePlanProgress {
+  baseline: GarageServiceDateRange;
+  baselineId: string;
+  calendar: GarageServiceCalendarProgress;
+  checklistLinkId: string;
+  completionId: string;
+  condition: GarageServiceConditionObservation;
+  conditionAgeDays: GarageServiceDayRange;
+  conditionThreshold: string;
+  decision: GarageServiceOccurrenceDecision;
+  missed: GarageServiceSlotRange[];
+  occurrence: GarageServiceOccurrenceKey;
+  planId: string;
+  planName: string;
+  reasons: string[];
+  ruleId: string;
+  ruleName: string;
+  skipped: GarageServiceOccurrenceKey[];
+  state: GarageScheduleState;
+  suppression: string;
+  target: GarageServiceTarget;
+  unresolved: boolean;
+  usage: GarageServiceUsageProgress;
+  window: GarageServiceDateRange;
+}
+
+export interface GarageServicePoint {
+  dates: GarageServiceDateRange;
+  localTime: string;
+  order: number;
+  orderMeterId: string;
+  visitId: string;
+}
+
+export interface GarageServiceSlotRange {
+  first: number;
+  last: number;
+}
+
+export interface GarageServiceSnoozeUsage {
+  continuity: number;
+  meterId: string;
+  quantity: string;
+}
+
+export interface GarageServiceTarget {
+  effect: string;
+  operation: string;
+  roleId: string;
+}
+
+export interface GarageServiceUpcomingGroup {
+  actionable: boolean;
+  contextId: string;
+  earliestDue: string;
+  phase: string;
+  reasons: GarageServicePlanProgress[];
+  session: number;
+  state: GarageScheduleState;
+  target: GarageServiceTarget;
+}
+
+export interface GarageServiceUsageProgress {
+  consumptionPercent: string;
+  elapsed: string;
+  lowerBound: boolean;
+  measured: string;
+  measuredAt: string;
+  measurementAgeDays: number;
+  projectedDueDate: string;
+  reason: string;
+  remaining: string;
+  state: GarageScheduleState;
+  threshold: string;
+  unit: string;
 }
 
 export interface GarageUsageForecast {
@@ -1317,6 +1481,9 @@ export interface EntityDeletionPreview {
   garageCorrections: number;
   historicalServices: number;
   maintenanceEntries: number;
+  scheduleConditions: number;
+  scheduleContexts: number;
+  schedulePlans: number;
   serviceVisits: number;
   usageMeters: number;
   usageReadings: number;
@@ -2150,6 +2317,215 @@ export interface ReconcileServiceInput {
   requestKey: string;
 }
 
+export interface ScheduleCompletionUpdate {
+  expectedLink?: string | null;
+  occurrence: GarageServiceOccurrenceKey;
+  requestKey: string;
+  serviceLineId: string;
+}
+
+export interface ScheduleConditionUpdate {
+  afterService: boolean;
+  date: Date | string;
+  expectedRevision: number;
+  indicatedDue: boolean;
+  method: string;
+  order: number;
+  requestKey: string;
+  roleId?: string | null;
+  signal: string;
+  source: string;
+  unit: string;
+  value: string;
+  verified: boolean;
+  visitId?: string | null;
+}
+
+export interface ScheduleConditionView {
+  afterService: boolean;
+  date: Date | string;
+  id: string;
+  indicatedDue: boolean;
+  method: string;
+  order: number;
+  revision: number;
+  roleId?: string | null;
+  signal: string;
+  source: string;
+  unit: string;
+  value: string;
+  verified: boolean;
+  visitId?: string | null;
+}
+
+export interface ScheduleContextUpdate {
+  cancelled: boolean;
+  date: Date | string;
+  distance: string;
+  distanceUnit: string;
+  duration: string;
+  durationUnit: string;
+  expectedRevision: number;
+  finishDate: string;
+  kind: string;
+  name: string;
+  occurrence: number;
+  repeatDays: number;
+  repeatMonths: number;
+  requestKey: string;
+  seriesDate: string;
+  seriesId?: string | null;
+  sessionCount: number;
+  sessionsClosed: number;
+  sessionsOpened: number;
+  timeZone: string;
+}
+
+export interface ScheduleContextView {
+  cancelled: boolean;
+  date: Date | string;
+  distance: string;
+  distanceUnit: string;
+  duration: string;
+  durationUnit: string;
+  finishDate: string;
+  id: string;
+  kind: string;
+  name: string;
+  occurrence: number;
+  repeatDays: number;
+  repeatMonths: number;
+  revision: number;
+  seriesDate: string;
+  seriesId?: string | null;
+  sessionCount: number;
+  sessionsClosed: number;
+  sessionsOpened: number;
+  timeZone: string;
+}
+
+export interface ScheduleDecisionUpdate {
+  kind: GarageServiceDecisionKind;
+  occurrence: GarageServiceOccurrenceKey;
+  reason: string;
+  requestKey: string;
+  untilDate: string;
+  /**
+   * UntilUsage is a normalized observed meter total with the specified
+   * continuity, independent of the rule's elapsed usage or any projection.
+   */
+  untilUsage?: GarageServiceSnoozeUsage | null;
+}
+
+export interface ScheduleLimitSettings {
+  amount: string;
+  baselineLifetime: string;
+  baselineReadingId?: string | null;
+  days: number;
+  dimension: GarageDimension;
+  leadDays: number;
+  leadUsage: string;
+  meterId?: string | null;
+  months: number;
+  sourceAmount: string;
+  sourceDays: number;
+  sourceMonths: number;
+  sourceUnit: string;
+  unit: string;
+  variant: string;
+}
+
+export interface SchedulePlanClone {
+  expectedRevision: number;
+  name: string;
+  requestKey: string;
+}
+
+export interface SchedulePlanUpdate {
+  basis: GarageServicePlanBasis;
+  enabled: boolean;
+  expectedRevision: number;
+  from: string;
+  name: string;
+  requestKey: string;
+  severeDuty: boolean;
+  through: string;
+}
+
+export interface SchedulePlanView {
+  basis: GarageServicePlanBasis;
+  enabled: boolean;
+  from: string;
+  id: string;
+  name: string;
+  revision: number;
+  rules: ScheduleRuleView[];
+  severeDuty: boolean;
+  through: string;
+}
+
+export interface ScheduleRuleRevisions {
+  nextBefore: number;
+  rules: ScheduleRuleView[];
+}
+
+export interface ScheduleRuleUpdate {
+  baseline: GarageServiceDateRange;
+  baselineOrder: number;
+  baselinePhase: GarageServiceIntervalPhase;
+  conditionComparison: GarageServiceConditionComparison;
+  conditionSignal: string;
+  conditionThreshold: string;
+  conditionUnit: string;
+  confirmed: boolean;
+  effectiveFrom: string;
+  eligibleFrom: string;
+  expectedRevision: number;
+  fixedEarlyDays: number;
+  fixedEarlyUsage: string;
+  limits: ScheduleLimitSettings[];
+  mode: string;
+  name: string;
+  operationRevision: number;
+  requestKey: string;
+  retired: boolean;
+  ridingOnly: boolean;
+  sourceName: string;
+  sourceReference: string;
+  target: GarageServiceTarget;
+  taskDays: number;
+}
+
+export interface ScheduleRuleView {
+  baseline: GarageServiceDateRange;
+  baselineOrder: number;
+  baselinePhase: GarageServiceIntervalPhase;
+  conditionComparison: GarageServiceConditionComparison;
+  conditionSignal: string;
+  conditionThreshold: string;
+  conditionUnit: string;
+  confirmed: boolean;
+  effectiveFrom: string;
+  eligibleFrom: string;
+  fixedEarlyDays: number;
+  fixedEarlyUsage: string;
+  fixedFirstSlot: number;
+  id: string;
+  limits: ScheduleLimitSettings[];
+  mode: string;
+  name: string;
+  operationRevision: number;
+  planId: string;
+  retired: boolean;
+  revision: number;
+  revisionId: string;
+  ridingOnly: boolean;
+  sourceName: string;
+  sourceReference: string;
+  target: GarageServiceTarget;
+  taskDays: number;
+}
+
 export interface ServiceAnswerSuggestion {
   answers: Record<string, GarageServiceAnswer>;
   date: Date | string;
@@ -2278,6 +2654,37 @@ export interface ServiceRole {
   position?: string | null;
   retired: boolean;
   revision: number;
+}
+
+export interface ServiceScheduleSnapshot {
+  canWrite: boolean;
+  conditions: ScheduleConditionView[];
+  contexts: ScheduleContextView[];
+  enabled: boolean;
+  groupId: string;
+  itemId: string;
+  lifecycle: GarageLifecycle;
+  plans: SchedulePlanView[];
+  projectionLimited: boolean;
+  statuses: GarageServicePlanProgress[];
+  timeZone: string;
+  today: string;
+  upcoming: GarageServiceUpcomingGroup[];
+}
+
+export interface ServiceUpcomingItem {
+  itemId: string;
+  name: string;
+  projectionLimited: boolean;
+  upcoming: GarageServiceUpcomingGroup[];
+}
+
+export interface ServiceUpcomingPage {
+  enabled: boolean;
+  groupId: string;
+  items: ServiceUpcomingItem[];
+  nextCursor?: string | null;
+  today: string;
 }
 
 export interface ServiceVisit {
@@ -2545,9 +2952,11 @@ export interface VehicleDetail {
   modelYear?: number | null;
   name: string;
   pendingMaintenance: number;
+  pendingSchedules: number;
   photoId?: string | null;
   profile?: VehicleProfileData | null;
   purchasePrice: number;
+  scheduleProjectionLimited: boolean;
   timeZone: string;
 }
 
@@ -2652,6 +3061,10 @@ export interface SearchIndexProgress {
 export interface Latest {
   date: Date | string;
   version: string;
+}
+
+export interface ScheduleWriteResult {
+  id: string;
 }
 
 export interface UserRegistration {

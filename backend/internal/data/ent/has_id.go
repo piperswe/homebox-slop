@@ -116,6 +116,38 @@ func (_m *PasswordResetTokens) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *ScheduleCompletion) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleConditionReport) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleContext) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleDecision) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *SchedulePlan) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleRule) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleRuleLimit) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleRuleRevision) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *ServiceEvidence) GetID() uuid.UUID {
 	return _m.ID
 }

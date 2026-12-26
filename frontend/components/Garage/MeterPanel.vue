@@ -14,6 +14,7 @@
   import { usageDate, usageDecimal } from "~/lib/garage-usage";
 
   const props = defineProps<{ itemId: string; vehicleUnit?: string; showOffline?: boolean }>();
+  const emit = defineEmits<{ changed: [itemId: string] }>();
   const { t, locale } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
@@ -166,7 +167,13 @@
   function meterSaved(saved: MeterSummary) {
     editMeter.value = undefined;
     if (list.value && !list.value.meters.some(entry => entry.id === saved.id)) list.value.meters.push(saved);
+    emit("changed", props.itemId);
     void loadList(undefined, saved.id);
+  }
+
+  function readingSaved() {
+    emit("changed", props.itemId);
+    void loadHistory();
   }
 
   function writeReading(entry?: ReadingView) {
@@ -287,7 +294,7 @@
           :history="history"
           :reading="reading"
           @cancel="recordReading = false"
-          @saved="loadHistory()"
+          @saved="readingSaved"
         />
         <dl v-if="history.latest" class="grid gap-3 sm:grid-cols-2">
           <div>

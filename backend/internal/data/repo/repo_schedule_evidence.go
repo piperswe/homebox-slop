@@ -1,0 +1,109 @@
+package repo
+
+import (
+	"context"
+	"maps"
+	"slices"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+)
+
+func loadScheduleMeters(ctx context.Context, db *ent.Client, gid uuid.UUID, itemIDs []uuid.UUID, meterIDs map[uuid.UUID]bool, today string) (map[uuid.UUID]garage.ServiceMeterHistory, error) {
+	meters := make(map[uuid.UUID]garage.ServiceMeterHistory, len(meterIDs))
+	if len(meterIDs) == 0 {
+		return meters, nil
+	}
+	query := db.UsageMeter.Query().Where(usagemeter.IDIn(slices.Collect(maps.Keys(meterIDs))...), usagemeter.EntityIDIn(itemIDs...),
+		usagemeter.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
+	const maxMeterEvidence = 20000
+	readings, err := query.Clone().QueryReadings().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	remaining := maxMeterEvidence - readings
+	if remaining < 0 {
+		return nil, ErrScheduleProjectionLimit
+	}
+	segments, err := query.Clone().QuerySegments().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if segments > remaining {
+		return nil, ErrScheduleProjectionLimit
+	}
+	rows, err := query.WithSegments().WithReadings().All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		meter, err := unpackMeterHistory(row)
+		if err != nil {
+			return nil, err
+		}
+		history, err := meter.replay()
+		if err != nil {
+			return nil, err
+		}
+		if err := meter.validateStored(history); err != nil {
+			return nil, err
+		}
+		for len(history.Samples) > 0 && history.Samples[len(history.Samples)-1].Date > today {
+			history.Samples = history.Samples[:len(history.Samples)-1]
+		}
+		override := ""
+		if row.AnnualOverride != nil {
+			override = *row.AnnualOverride
+		}
+		rate, err := history.ExactAnnualRate(override)
+		if err != nil {
+			return nil, err
+		}
+		observations := make(map[uuid.UUID]garage.UsageObservation, len(meter.records))
+		for _, record := range meter.records {
+			observations[record.ID] = record.UsageObservation
+		}
+		meters[row.ID] = garage.ServiceMeterHistory{Usage: history, Observations: observations, AnnualRate: rate}
+	}
+	return meters, nil
+}
+
+func scheduleServiceLines(db *ent.Client, gid uuid.UUID, itemIDs ...uuid.UUID) *ent.ServiceLineQuery {
+	return db.ServiceLine.Query().Where(serviceline.Or(
+		serviceline.HasVisitWith(servicevisit.GroupID(gid), servicevisit.EntityIDIn(itemIDs...)),
+		serviceline.HasHistoricalEventWith(historicalevent.GroupID(gid), historicalevent.EntityIDIn(itemIDs...), historicalevent.ReconciledVisitIDIsNil()),
+	)).WithVisit(func(query *ent.ServiceVisitQuery) { query.WithEntry().WithReading() }).WithHistoricalEvent()
+}
+
+func scheduleServiceEvidence(line *ent.ServiceLine) (uuid.UUID, garage.ServiceCompletion) {
+	completion := garage.ServiceCompletion{
+		ID: line.ID, Target: garage.ServiceTarget{RoleID: optionalScheduleID(line.RoleID), Operation: line.OperationKey, Effect: line.Effect},
+	}
+	if visit := line.Edges.Visit; visit != nil && visit.Edges.Entry != nil {
+		day := types.DateFromDBTime(visit.Edges.Entry.Date).String()
+		completion.At = garage.ServicePoint{Dates: garage.ServiceDateRange{Earliest: day, Latest: day}, Visit: visit.ID}
+		completion.Verified = garage.HasInventoryDate(visit.Edges.Entry.Date)
+		if !completion.Verified {
+			completion.At.Dates = garage.ServiceDateRange{}
+		}
+		if reading := visit.Edges.Reading; completion.Verified && reading != nil && reading.ObservedDate == day {
+			completion.At.Order, completion.At.OrderMeter, completion.At.LocalTime = reading.DayOrder, reading.MeterID, reading.ObservedTime
+			completion.Usage = map[uuid.UUID]garage.ServiceUsageAnchor{reading.MeterID: {ReadingID: reading.ID}}
+		}
+		return visit.EntityID, completion
+	}
+	if history := line.Edges.HistoricalEvent; history != nil {
+		completion.At = garage.ServicePoint{Dates: garage.ServiceDateRange{Earliest: history.DateFrom, Latest: history.DateTo}, Visit: history.ID}
+		completion.Verified = history.Confidence == "verified"
+		return history.EntityID, completion
+	}
+	return uuid.Nil, completion
+}

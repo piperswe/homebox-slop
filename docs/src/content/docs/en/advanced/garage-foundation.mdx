@@ -49,11 +49,17 @@ Changes to the configured decimal places for a currency apply when you first pri
 
 The original Maintenance editor supports plain entries. Use **Add service details** to enrich a completed entry in place, or correct and confirm its completion date if it was missing or future-dated. Garage and Maintenance use the same dated entry. The selected collection's calendar controls status, including legacy entries. Former and archived items can preserve historical evidence. Connect to the server to view or change structured service records.
 
+### Service plans and events
+
+Open **Service plans and events** in Garage or an item's Maintenance tab. Manufacturer, preventive, and track plans can run at the same time. Choose the exact operation and equipment role, enter the interval and its source, preview the result, and confirm the rule. A service operation can satisfy multiple plans. Each plan keeps its own snooze and skip decisions. The status shows confirmed deadlines and measurements alongside separately labeled projections and missing history.
+
+Use track occurrences for preparation, session checks, and follow-up. Link qualifying recorded service to the corresponding checklist task. Seasonal storage can suppress riding prompts while calendar intervals continue. Upcoming service also appears in global Maintenance alongside the separate lists of recorded work and appointments.
+
 ## Restore an archive
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 5 archives include service providers, positioned roles, custom operation revisions, visits, historical evidence, invoices and allocations. Version 4 adds usage history, and version 3 adds vehicle profiles. Homebox can restore versions 1–5. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 6 archives include service plans, immutable rule revisions, events, condition reports, decisions, and checklist links. Version 5 adds structured service history and invoices, version 4 adds usage history, and version 3 adds vehicle profiles. Homebox can restore versions 1–6. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.
