@@ -6,6 +6,8 @@ import type {
   ServiceScheduleSnapshot,
 } from "../../lib/api/types/data-contracts";
 
+test.use({ serviceWorkers: "block" });
+
 test("adopts the offline catalog and completes a combined visit from Maintenance on a phone", async ({
   baseURL,
   page,
