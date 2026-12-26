@@ -2442,6 +2442,7 @@ export interface GarageCoverageView {
   usageMode: string;
   usageSource: string;
   usageUnit: string;
+  wheelSourceId?: string | null;
 }
 
 export interface GarageDocumentLink {
@@ -2550,11 +2551,13 @@ export interface GarageOwnershipSnapshot {
   legacy: GarageLegacyWarranty;
   lifecycle: GarageLifecycle;
   modelEvidenceTargets: GarageModelEvidenceTarget[];
+  mountedDistanceAllowed: boolean;
   plates: GaragePlateView[];
   provenance: GarageProvenanceView[];
   terms: GarageRenewalView[];
   today: string;
   warranties: GarageCoverageView[];
+  wheelWarrantySource?: GarageWheelWarrantySource | null;
 }
 
 export interface GaragePlateFields {
@@ -2683,6 +2686,41 @@ export interface GarageWarrantyOverviewRow {
   legacyLinked: boolean;
   name: string;
   state: string;
+}
+
+export interface GarageWheelWarrantyAdoption {
+  baselineReadingId?: string | null;
+  claimContact: string;
+  durationDays: number;
+  durationMonths: number;
+  exclusions: string;
+  expectedRevision: number;
+  expiresOn: string;
+  kind: string;
+  lifetime: boolean;
+  meterId?: string | null;
+  name: string;
+  notes: string;
+  provider: string;
+  reference: string;
+  remind: boolean;
+  requestKey: string;
+  sourceId: string;
+  startsOn: string;
+  usageInclusive: boolean;
+  usageLimit: string;
+  usageMode: string;
+  usageSource: string;
+  usageUnit: string;
+}
+
+export interface GarageWheelWarrantySource {
+  distance: string;
+  id: string;
+  months: number;
+  notes: string;
+  revision: number;
+  unit: string;
 }
 
 export interface Group {
@@ -3154,6 +3192,25 @@ export interface OwnershipMeasurement {
   unit: string;
 }
 
+export interface OwnershipPortfolio {
+  depreciation: GarageCurrencyTotal[];
+  estimated: GarageCurrencyTotal[];
+  incomplete: number;
+  marketValue: GarageCurrencyTotal[];
+  rateVehicles: number;
+  rates: OwnershipPortfolioRate[];
+  realized: GarageCurrencyTotal[];
+  staleValues: number;
+  valued: number;
+  vehicles: number;
+}
+
+export interface OwnershipPortfolioRate {
+  rates: GarageCurrencyTotal[];
+  unit: string;
+  vehicles: number;
+}
+
 export interface OwnershipReport {
   annual: AnnualOwnershipCost[];
   canWrite: boolean;
@@ -3169,6 +3226,7 @@ export interface OwnershipReport {
   measurement?: OwnershipMeasurement | null;
   nextOffset?: number | null;
   period: GarageCostPeriod;
+  portfolio?: OwnershipPortfolio | null;
   purchase?: GarageCostAmount | null;
   purchaseDate: Date | string;
   sale?: GarageCostAmount | null;
@@ -4198,10 +4256,14 @@ export interface WheelItemInput {
   size: string;
   speedRating: string;
   startingDistance?: WheelStartingDistance | null;
-  warrantyDistance: string;
-  warrantyMonths: number;
-  warrantyNotes: string;
-  warrantyUnit: string;
+  /**
+   * Older clients may echo recorded warranty facts. Only coverage commands can
+   * introduce new warranty terms.
+   */
+  warrantyDistance?: string | null;
+  warrantyMonths?: number | null;
+  warrantyNotes?: string | null;
+  warrantyUnit?: string | null;
 }
 
 export interface WheelItemView {

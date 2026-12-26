@@ -240,6 +240,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/garage-ownership/plates", chain.ToHandlerFunc(v1Ctrl.HandleCreateGaragePlate(), userMW...))
 		r.Put("/entities/{id}/garage-ownership/plates/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateGaragePlate(), userMW...))
 		r.Post("/entities/{id}/garage-ownership/warranties", chain.ToHandlerFunc(v1Ctrl.HandleCreateGarageWarranty(), userMW...))
+		r.Post("/entities/{id}/garage-ownership/warranties/adopt-wheel", chain.ToHandlerFunc(v1Ctrl.HandleAdoptGarageWheelWarranty(), userMW...))
 		r.Post("/entities/{id}/garage-ownership/warranties/legacy", chain.ToHandlerFunc(v1Ctrl.HandleEnrollGarageLegacy(), userMW...))
 		r.Put("/entities/{id}/garage-ownership/warranties/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateGarageWarranty(), userMW...))
 		r.Post("/entities/{id}/garage-ownership/provenance", chain.ToHandlerFunc(v1Ctrl.HandleCreateGarageProvenance(), userMW...))

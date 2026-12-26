@@ -231,6 +231,29 @@ func (s costSum) totals() []CurrencyTotal {
 	return out
 }
 
+func SumCurrencyTotals(amounts []CurrencyTotal) []CurrencyTotal {
+	sums := make(costSum)
+	for _, amount := range amounts {
+		sums.addDecimal(amount)
+	}
+	return sums.totals()
+}
+
+func (s costSum) addDecimal(entry CurrencyTotal) {
+	value, ok := new(big.Rat).SetString(entry.Amount)
+	if !ok {
+		return
+	}
+	amount := s[entry.Currency]
+	if amount.value == nil {
+		amount.value = new(big.Rat)
+	}
+	amount.value.Add(amount.value, value)
+	_, fraction, _ := strings.Cut(entry.Amount, ".")
+	amount.precision = max(amount.precision, len(fraction))
+	s[entry.Currency] = amount
+}
+
 type CostTotals struct {
 	Amounts         []CurrencyTotal `json:"amounts"`
 	MissingAmounts  int             `json:"missingAmounts"`
@@ -340,15 +363,7 @@ func (l *CostLedger) LifecycleCost(period CostPeriod, purchase, recovery *CostAm
 	}
 	net := l.Total(period, "")
 	for _, entry := range net.Amounts {
-		value, _ := new(big.Rat).SetString(entry.Amount)
-		amount := depreciation[entry.Currency]
-		if amount.value == nil {
-			amount.value = new(big.Rat)
-		}
-		amount.value.Add(amount.value, value)
-		_, fraction, _ := strings.Cut(entry.Amount, ".")
-		amount.precision = max(amount.precision, len(fraction))
-		depreciation[entry.Currency] = amount
+		depreciation.addDecimal(entry)
 	}
 	out.Ownership = depreciation.totals()
 	out.Partial = net.MissingAmounts > 0 || net.DateGaps > 0 || len(out.Ownership) > 1 || period.From == ""

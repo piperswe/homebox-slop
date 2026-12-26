@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 )
@@ -96,6 +97,20 @@ func (_c *GarageCoverageTermCreate) SetBaselineReadingID(v uuid.UUID) *GarageCov
 func (_c *GarageCoverageTermCreate) SetNillableBaselineReadingID(v *uuid.UUID) *GarageCoverageTermCreate {
 	if v != nil {
 		_c.SetBaselineReadingID(*v)
+	}
+	return _c
+}
+
+// SetWheelSourceID sets the "wheel_source_id" field.
+func (_c *GarageCoverageTermCreate) SetWheelSourceID(v uuid.UUID) *GarageCoverageTermCreate {
+	_c.mutation.SetWheelSourceID(v)
+	return _c
+}
+
+// SetNillableWheelSourceID sets the "wheel_source_id" field if the given value is not nil.
+func (_c *GarageCoverageTermCreate) SetNillableWheelSourceID(v *uuid.UUID) *GarageCoverageTermCreate {
+	if v != nil {
+		_c.SetWheelSourceID(*v)
 	}
 	return _c
 }
@@ -396,6 +411,11 @@ func (_c *GarageCoverageTermCreate) SetMeter(v *UsageMeter) *GarageCoverageTermC
 // SetBaselineReading sets the "baseline_reading" edge to the UsageReading entity.
 func (_c *GarageCoverageTermCreate) SetBaselineReading(v *UsageReading) *GarageCoverageTermCreate {
 	return _c.SetBaselineReadingID(v.ID)
+}
+
+// SetWheelSource sets the "wheel_source" edge to the GarageWheelItem entity.
+func (_c *GarageCoverageTermCreate) SetWheelSource(v *GarageWheelItem) *GarageCoverageTermCreate {
+	return _c.SetWheelSourceID(v.ID)
 }
 
 // Mutation returns the GarageCoverageTermMutation object of the builder.
@@ -862,6 +882,23 @@ func (_c *GarageCoverageTermCreate) createSpec() (*GarageCoverageTerm, *sqlgraph
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.BaselineReadingID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WheelSourceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagecoverageterm.WheelSourceTable,
+			Columns: []string{garagecoverageterm.WheelSourceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagewheelitem.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.WheelSourceID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

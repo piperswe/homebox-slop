@@ -1751,6 +1751,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/services.GarageOwnershipWrite"
+  "/v1/entities/{id}/garage-ownership/warranties/adopt-wheel":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Adopt a saved wheel warranty as a structured term
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.GarageWheelWarrantyAdoption"
+        description: Reviewed wheel warranty
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.GarageOwnershipWrite"
   "/v1/entities/{id}/garage-ownership/warranties/legacy":
     post:
       security:
@@ -11004,6 +11033,10 @@ components:
           type: string
         usageUnit:
           type: string
+        wheelSourceId:
+          type: string
+          x-omitempty: true
+          nullable: true
     repo.GarageDocumentLink:
       type: object
       properties:
@@ -11208,6 +11241,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.GarageModelEvidenceTarget"
+        mountedDistanceAllowed:
+          type: boolean
         plates:
           type: array
           items:
@@ -11226,6 +11261,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.GarageCoverageView"
+        wheelWarrantySource:
+          allOf:
+            - $ref: "#/components/schemas/repo.GarageWheelWarrantySource"
+          x-omitempty: true
+          nullable: true
     repo.GaragePlateFields:
       type: object
       properties:
@@ -11473,6 +11513,74 @@ components:
         name:
           type: string
         state:
+          type: string
+    repo.GarageWheelWarrantyAdoption:
+      type: object
+      properties:
+        baselineReadingId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        claimContact:
+          type: string
+        durationDays:
+          type: integer
+        durationMonths:
+          type: integer
+        exclusions:
+          type: string
+        expectedRevision:
+          type: integer
+        expiresOn:
+          type: string
+        kind:
+          type: string
+        lifetime:
+          type: boolean
+        meterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        name:
+          type: string
+        notes:
+          type: string
+        provider:
+          type: string
+        reference:
+          type: string
+        remind:
+          type: boolean
+        requestKey:
+          type: string
+        sourceId:
+          type: string
+        startsOn:
+          type: string
+        usageInclusive:
+          type: boolean
+        usageLimit:
+          type: string
+        usageMode:
+          type: string
+        usageSource:
+          type: string
+        usageUnit:
+          type: string
+    repo.GarageWheelWarrantySource:
+      type: object
+      properties:
+        distance:
+          type: string
+        id:
+          type: string
+        months:
+          type: integer
+        notes:
+          type: string
+        revision:
+          type: integer
+        unit:
           type: string
     repo.Group:
       type: object
@@ -12435,6 +12543,50 @@ components:
             $ref: "#/components/schemas/garage.CurrencyTotal"
         unit:
           type: string
+    repo.OwnershipPortfolio:
+      type: object
+      properties:
+        depreciation:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.CurrencyTotal"
+        estimated:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.CurrencyTotal"
+        incomplete:
+          type: integer
+        marketValue:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.CurrencyTotal"
+        rateVehicles:
+          type: integer
+        rates:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.OwnershipPortfolioRate"
+        realized:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.CurrencyTotal"
+        staleValues:
+          type: integer
+        valued:
+          type: integer
+        vehicles:
+          type: integer
+    repo.OwnershipPortfolioRate:
+      type: object
+      properties:
+        rates:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.CurrencyTotal"
+        unit:
+          type: string
+        vehicles:
+          type: integer
     repo.OwnershipReport:
       type: object
       properties:
@@ -12484,6 +12636,11 @@ components:
           nullable: true
         period:
           $ref: "#/components/schemas/garage.CostPeriod"
+        portfolio:
+          allOf:
+            - $ref: "#/components/schemas/repo.OwnershipPortfolio"
+          x-omitempty: true
+          nullable: true
         purchase:
           allOf:
             - $ref: "#/components/schemas/garage.CostAmount"
@@ -14672,13 +14829,26 @@ components:
           x-omitempty: true
           nullable: true
         warrantyDistance:
+          description: >-
+            Older clients may echo recorded warranty facts. Only coverage
+            commands can
+
+            introduce new warranty terms.
           type: string
+          x-omitempty: true
+          nullable: true
         warrantyMonths:
           type: integer
+          x-omitempty: true
+          nullable: true
         warrantyNotes:
           type: string
+          x-omitempty: true
+          nullable: true
         warrantyUnit:
           type: string
+          x-omitempty: true
+          nullable: true
     repo.WheelItemView:
       type: object
       properties:

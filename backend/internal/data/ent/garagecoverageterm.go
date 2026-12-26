@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 )
@@ -33,6 +34,8 @@ type GarageCoverageTerm struct {
 	MeterID *uuid.UUID `json:"meter_id,omitempty"`
 	// BaselineReadingID holds the value of the "baseline_reading_id" field.
 	BaselineReadingID *uuid.UUID `json:"baseline_reading_id,omitempty"`
+	// WheelSourceID holds the value of the "wheel_source_id" field.
+	WheelSourceID *uuid.UUID `json:"wheel_source_id,omitempty"`
 	// LegacyLinked holds the value of the "legacy_linked" field.
 	LegacyLinked bool `json:"legacy_linked,omitempty"`
 	// Kind holds the value of the "kind" field.
@@ -89,9 +92,11 @@ type GarageCoverageTermEdges struct {
 	Meter *UsageMeter `json:"meter,omitempty"`
 	// BaselineReading holds the value of the baseline_reading edge.
 	BaselineReading *UsageReading `json:"baseline_reading,omitempty"`
+	// WheelSource holds the value of the wheel_source edge.
+	WheelSource *GarageWheelItem `json:"wheel_source,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // EntityOrErr returns the Entity value or an error if the edge
@@ -138,12 +143,23 @@ func (e GarageCoverageTermEdges) BaselineReadingOrErr() (*UsageReading, error) {
 	return nil, &NotLoadedError{edge: "baseline_reading"}
 }
 
+// WheelSourceOrErr returns the WheelSource value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageCoverageTermEdges) WheelSourceOrErr() (*GarageWheelItem, error) {
+	if e.WheelSource != nil {
+		return e.WheelSource, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: garagewheelitem.Label}
+	}
+	return nil, &NotLoadedError{edge: "wheel_source"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*GarageCoverageTerm) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case garagecoverageterm.FieldPreviousID, garagecoverageterm.FieldMeterID, garagecoverageterm.FieldBaselineReadingID:
+		case garagecoverageterm.FieldPreviousID, garagecoverageterm.FieldMeterID, garagecoverageterm.FieldBaselineReadingID, garagecoverageterm.FieldWheelSourceID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case garagecoverageterm.FieldLegacyLinked, garagecoverageterm.FieldLifetime, garagecoverageterm.FieldUsageInclusive, garagecoverageterm.FieldRemind:
 			values[i] = new(sql.NullBool)
@@ -214,6 +230,13 @@ func (_m *GarageCoverageTerm) assignValues(columns []string, values []any) error
 			} else if value.Valid {
 				_m.BaselineReadingID = new(uuid.UUID)
 				*_m.BaselineReadingID = *value.S.(*uuid.UUID)
+			}
+		case garagecoverageterm.FieldWheelSourceID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field wheel_source_id", values[i])
+			} else if value.Valid {
+				_m.WheelSourceID = new(uuid.UUID)
+				*_m.WheelSourceID = *value.S.(*uuid.UUID)
 			}
 		case garagecoverageterm.FieldLegacyLinked:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -368,6 +391,11 @@ func (_m *GarageCoverageTerm) QueryBaselineReading() *UsageReadingQuery {
 	return NewGarageCoverageTermClient(_m.config).QueryBaselineReading(_m)
 }
 
+// QueryWheelSource queries the "wheel_source" edge of the GarageCoverageTerm entity.
+func (_m *GarageCoverageTerm) QueryWheelSource() *GarageWheelItemQuery {
+	return NewGarageCoverageTermClient(_m.config).QueryWheelSource(_m)
+}
+
 // Update returns a builder for updating this GarageCoverageTerm.
 // Note that you need to call GarageCoverageTerm.Unwrap() before calling this method if this GarageCoverageTerm
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -412,6 +440,11 @@ func (_m *GarageCoverageTerm) String() string {
 	builder.WriteString(", ")
 	if v := _m.BaselineReadingID; v != nil {
 		builder.WriteString("baseline_reading_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.WheelSourceID; v != nil {
+		builder.WriteString("wheel_source_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

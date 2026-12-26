@@ -55,11 +55,16 @@ var ownershipRestoreChecks = []serviceRestoreCheck{
 		JOIN entities e ON e.id = c.entity_id JOIN entity_types t ON t.id = e.entity_type_entities
 		LEFT JOIN garage_coverage_terms prev ON prev.id = c.previous_id
 		LEFT JOIN usage_meters m ON m.id = c.meter_id LEFT JOIN usage_readings r ON r.id = c.baseline_reading_id
+		LEFT JOIN garage_wheel_items w ON w.id = c.wheel_source_id
+		LEFT JOIN garage_wheel_items mounted ON mounted.item_id = c.entity_id
 		WHERE e.group_entities = ? AND (t.is_location OR e.quantity <> 1 OR
 		(prev.id IS NOT NULL AND (prev.entity_id <> c.entity_id OR prev.legacy_linked OR
 			(prev.starts_on <> '' AND c.starts_on <> '' AND prev.starts_on >= c.starts_on))) OR
 		(m.id IS NOT NULL AND (m.entity_id <> c.entity_id OR (c.usage_mode = 'absolute' AND m.mode <> 'counter'))) OR
-		(r.id IS NOT NULL AND (m.id IS NULL OR r.meter_id <> m.id)))`},
+		(r.id IS NOT NULL AND (m.id IS NULL OR r.meter_id <> m.id)) OR
+		(c.usage_source = 'mounted' AND mounted.id IS NULL) OR
+		(w.id IS NOT NULL AND (w.item_id <> c.entity_id OR c.legacy_linked OR
+			(w.warranty_distance = '' AND w.warranty_months = 0 AND w.warranty_notes = ''))))`},
 }
 
 // ValidateRestoredOwnership reruns the scope checks and the value validation

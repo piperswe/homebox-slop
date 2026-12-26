@@ -20343,6 +20343,8 @@ type GarageCoverageTermMutation struct {
 	clearedmeter            bool
 	baseline_reading        *uuid.UUID
 	clearedbaseline_reading bool
+	wheel_source            *uuid.UUID
+	clearedwheel_source     bool
 	done                    bool
 	oldValue                func(context.Context) (*GarageCoverageTerm, error)
 	predicates              []predicate.GarageCoverageTerm
@@ -20705,6 +20707,55 @@ func (m *GarageCoverageTermMutation) BaselineReadingIDCleared() bool {
 func (m *GarageCoverageTermMutation) ResetBaselineReadingID() {
 	m.baseline_reading = nil
 	delete(m.clearedFields, garagecoverageterm.FieldBaselineReadingID)
+}
+
+// SetWheelSourceID sets the "wheel_source_id" field.
+func (m *GarageCoverageTermMutation) SetWheelSourceID(u uuid.UUID) {
+	m.wheel_source = &u
+}
+
+// WheelSourceID returns the value of the "wheel_source_id" field in the mutation.
+func (m *GarageCoverageTermMutation) WheelSourceID() (r uuid.UUID, exists bool) {
+	v := m.wheel_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWheelSourceID returns the old "wheel_source_id" field's value of the GarageCoverageTerm entity.
+// If the GarageCoverageTerm object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCoverageTermMutation) OldWheelSourceID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWheelSourceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWheelSourceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWheelSourceID: %w", err)
+	}
+	return oldValue.WheelSourceID, nil
+}
+
+// ClearWheelSourceID clears the value of the "wheel_source_id" field.
+func (m *GarageCoverageTermMutation) ClearWheelSourceID() {
+	m.wheel_source = nil
+	m.clearedFields[garagecoverageterm.FieldWheelSourceID] = struct{}{}
+}
+
+// WheelSourceIDCleared returns if the "wheel_source_id" field was cleared in this mutation.
+func (m *GarageCoverageTermMutation) WheelSourceIDCleared() bool {
+	_, ok := m.clearedFields[garagecoverageterm.FieldWheelSourceID]
+	return ok
+}
+
+// ResetWheelSourceID resets all changes to the "wheel_source_id" field.
+func (m *GarageCoverageTermMutation) ResetWheelSourceID() {
+	m.wheel_source = nil
+	delete(m.clearedFields, garagecoverageterm.FieldWheelSourceID)
 }
 
 // SetLegacyLinked sets the "legacy_linked" field.
@@ -21595,6 +21646,33 @@ func (m *GarageCoverageTermMutation) ResetBaselineReading() {
 	m.clearedbaseline_reading = false
 }
 
+// ClearWheelSource clears the "wheel_source" edge to the GarageWheelItem entity.
+func (m *GarageCoverageTermMutation) ClearWheelSource() {
+	m.clearedwheel_source = true
+	m.clearedFields[garagecoverageterm.FieldWheelSourceID] = struct{}{}
+}
+
+// WheelSourceCleared reports if the "wheel_source" edge to the GarageWheelItem entity was cleared.
+func (m *GarageCoverageTermMutation) WheelSourceCleared() bool {
+	return m.WheelSourceIDCleared() || m.clearedwheel_source
+}
+
+// WheelSourceIDs returns the "wheel_source" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// WheelSourceID instead. It exists only for internal usage by the builders.
+func (m *GarageCoverageTermMutation) WheelSourceIDs() (ids []uuid.UUID) {
+	if id := m.wheel_source; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetWheelSource resets all changes to the "wheel_source" edge.
+func (m *GarageCoverageTermMutation) ResetWheelSource() {
+	m.wheel_source = nil
+	m.clearedwheel_source = false
+}
+
 // Where appends a list predicates to the GarageCoverageTermMutation builder.
 func (m *GarageCoverageTermMutation) Where(ps ...predicate.GarageCoverageTerm) {
 	m.predicates = append(m.predicates, ps...)
@@ -21629,7 +21707,7 @@ func (m *GarageCoverageTermMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GarageCoverageTermMutation) Fields() []string {
-	fields := make([]string, 0, 26)
+	fields := make([]string, 0, 27)
 	if m.created_at != nil {
 		fields = append(fields, garagecoverageterm.FieldCreatedAt)
 	}
@@ -21647,6 +21725,9 @@ func (m *GarageCoverageTermMutation) Fields() []string {
 	}
 	if m.baseline_reading != nil {
 		fields = append(fields, garagecoverageterm.FieldBaselineReadingID)
+	}
+	if m.wheel_source != nil {
+		fields = append(fields, garagecoverageterm.FieldWheelSourceID)
 	}
 	if m.legacy_linked != nil {
 		fields = append(fields, garagecoverageterm.FieldLegacyLinked)
@@ -21728,6 +21809,8 @@ func (m *GarageCoverageTermMutation) Field(name string) (ent.Value, bool) {
 		return m.MeterID()
 	case garagecoverageterm.FieldBaselineReadingID:
 		return m.BaselineReadingID()
+	case garagecoverageterm.FieldWheelSourceID:
+		return m.WheelSourceID()
 	case garagecoverageterm.FieldLegacyLinked:
 		return m.LegacyLinked()
 	case garagecoverageterm.FieldKind:
@@ -21789,6 +21872,8 @@ func (m *GarageCoverageTermMutation) OldField(ctx context.Context, name string) 
 		return m.OldMeterID(ctx)
 	case garagecoverageterm.FieldBaselineReadingID:
 		return m.OldBaselineReadingID(ctx)
+	case garagecoverageterm.FieldWheelSourceID:
+		return m.OldWheelSourceID(ctx)
 	case garagecoverageterm.FieldLegacyLinked:
 		return m.OldLegacyLinked(ctx)
 	case garagecoverageterm.FieldKind:
@@ -21879,6 +21964,13 @@ func (m *GarageCoverageTermMutation) SetField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetBaselineReadingID(v)
+		return nil
+	case garagecoverageterm.FieldWheelSourceID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWheelSourceID(v)
 		return nil
 	case garagecoverageterm.FieldLegacyLinked:
 		v, ok := value.(bool)
@@ -22098,6 +22190,9 @@ func (m *GarageCoverageTermMutation) ClearedFields() []string {
 	if m.FieldCleared(garagecoverageterm.FieldBaselineReadingID) {
 		fields = append(fields, garagecoverageterm.FieldBaselineReadingID)
 	}
+	if m.FieldCleared(garagecoverageterm.FieldWheelSourceID) {
+		fields = append(fields, garagecoverageterm.FieldWheelSourceID)
+	}
 	return fields
 }
 
@@ -22120,6 +22215,9 @@ func (m *GarageCoverageTermMutation) ClearField(name string) error {
 		return nil
 	case garagecoverageterm.FieldBaselineReadingID:
 		m.ClearBaselineReadingID()
+		return nil
+	case garagecoverageterm.FieldWheelSourceID:
+		m.ClearWheelSourceID()
 		return nil
 	}
 	return fmt.Errorf("unknown GarageCoverageTerm nullable field %s", name)
@@ -22146,6 +22244,9 @@ func (m *GarageCoverageTermMutation) ResetField(name string) error {
 		return nil
 	case garagecoverageterm.FieldBaselineReadingID:
 		m.ResetBaselineReadingID()
+		return nil
+	case garagecoverageterm.FieldWheelSourceID:
+		m.ResetWheelSourceID()
 		return nil
 	case garagecoverageterm.FieldLegacyLinked:
 		m.ResetLegacyLinked()
@@ -22213,7 +22314,7 @@ func (m *GarageCoverageTermMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *GarageCoverageTermMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.entity != nil {
 		edges = append(edges, garagecoverageterm.EdgeEntity)
 	}
@@ -22225,6 +22326,9 @@ func (m *GarageCoverageTermMutation) AddedEdges() []string {
 	}
 	if m.baseline_reading != nil {
 		edges = append(edges, garagecoverageterm.EdgeBaselineReading)
+	}
+	if m.wheel_source != nil {
+		edges = append(edges, garagecoverageterm.EdgeWheelSource)
 	}
 	return edges
 }
@@ -22249,13 +22353,17 @@ func (m *GarageCoverageTermMutation) AddedIDs(name string) []ent.Value {
 		if id := m.baseline_reading; id != nil {
 			return []ent.Value{*id}
 		}
+	case garagecoverageterm.EdgeWheelSource:
+		if id := m.wheel_source; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *GarageCoverageTermMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	return edges
 }
 
@@ -22267,7 +22375,7 @@ func (m *GarageCoverageTermMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *GarageCoverageTermMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedentity {
 		edges = append(edges, garagecoverageterm.EdgeEntity)
 	}
@@ -22279,6 +22387,9 @@ func (m *GarageCoverageTermMutation) ClearedEdges() []string {
 	}
 	if m.clearedbaseline_reading {
 		edges = append(edges, garagecoverageterm.EdgeBaselineReading)
+	}
+	if m.clearedwheel_source {
+		edges = append(edges, garagecoverageterm.EdgeWheelSource)
 	}
 	return edges
 }
@@ -22295,6 +22406,8 @@ func (m *GarageCoverageTermMutation) EdgeCleared(name string) bool {
 		return m.clearedmeter
 	case garagecoverageterm.EdgeBaselineReading:
 		return m.clearedbaseline_reading
+	case garagecoverageterm.EdgeWheelSource:
+		return m.clearedwheel_source
 	}
 	return false
 }
@@ -22315,6 +22428,9 @@ func (m *GarageCoverageTermMutation) ClearEdge(name string) error {
 	case garagecoverageterm.EdgeBaselineReading:
 		m.ClearBaselineReading()
 		return nil
+	case garagecoverageterm.EdgeWheelSource:
+		m.ClearWheelSource()
+		return nil
 	}
 	return fmt.Errorf("unknown GarageCoverageTerm unique edge %s", name)
 }
@@ -22334,6 +22450,9 @@ func (m *GarageCoverageTermMutation) ResetEdge(name string) error {
 		return nil
 	case garagecoverageterm.EdgeBaselineReading:
 		m.ResetBaselineReading()
+		return nil
+	case garagecoverageterm.EdgeWheelSource:
+		m.ResetWheelSource()
 		return nil
 	}
 	return fmt.Errorf("unknown GarageCoverageTerm edge %s", name)

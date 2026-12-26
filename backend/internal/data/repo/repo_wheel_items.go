@@ -28,6 +28,12 @@ type WheelStartingDistance struct {
 type WheelItemInput struct {
 	ServiceCommand
 	garage.WheelSpec
+	// Older clients may echo recorded warranty facts. Only coverage commands can
+	// introduce new warranty terms.
+	WarrantyDistance *string                `json:"warrantyDistance,omitempty" extensions:"x-nullable,x-omitempty"`
+	WarrantyUnit     *string                `json:"warrantyUnit,omitempty"     extensions:"x-nullable,x-omitempty"`
+	WarrantyMonths   *int                   `json:"warrantyMonths,omitempty"   extensions:"x-nullable,x-omitempty"`
+	WarrantyNotes    *string                `json:"warrantyNotes,omitempty"    extensions:"x-nullable,x-omitempty"`
 	StartingDistance *WheelStartingDistance `json:"startingDistance,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
@@ -131,12 +137,15 @@ func (r *GarageRepository) SaveWheelItem(ctx context.Context, tx *ent.Tx, gid, i
 	if err != nil {
 		return uuid.Nil, err
 	}
-	spec, err := garage.NormalizeWheelSpec(in.WheelSpec, today)
-	if err != nil {
-		return uuid.Nil, err
-	}
 	old, err := wheelItems(db, gid).Where(garagewheelitem.ItemID(id)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
+		return uuid.Nil, err
+	}
+	if err := checkReportedWheelWarranty(in, old); err != nil {
+		return uuid.Nil, err
+	}
+	spec, err := garage.NormalizeWheelSpec(in.WheelSpec, today)
+	if err != nil {
 		return uuid.Nil, err
 	}
 	states, err := readInstallationTimeline(ctx, db, gid)
@@ -158,6 +167,27 @@ func (r *GarageRepository) SaveWheelItem(ctx context.Context, tx *ent.Tx, gid, i
 		}
 	}
 	return id, nil
+}
+
+func checkReportedWheelWarranty(in WheelItemInput, old *ent.GarageWheelItem) error {
+	if old == nil {
+		old = &ent.GarageWheelItem{}
+	}
+	if warrantyFactChanged(in.WarrantyDistance, in.WheelSpec.WarrantyDistance, old.WarrantyDistance) ||
+		warrantyFactChanged(in.WarrantyUnit, in.WheelSpec.WarrantyUnit, old.WarrantyUnit) ||
+		warrantyFactChanged(in.WarrantyMonths, in.WheelSpec.WarrantyMonths, old.WarrantyMonths) ||
+		warrantyFactChanged(in.WarrantyNotes, in.WheelSpec.WarrantyNotes, old.WarrantyNotes) {
+		return fmt.Errorf("%w: update warranty terms in Garage Warranties", ErrOwnershipConflict)
+	}
+	return nil
+}
+
+func warrantyFactChanged[T comparable](submitted *T, embedded, stored T) bool {
+	if submitted != nil {
+		return *submitted != stored
+	}
+	var zero T
+	return embedded != zero && embedded != stored
 }
 
 func checkWheelSpecEdit(item *ent.Entity, old *ent.GarageWheelItem, spec garage.WheelSpec, revision int, states map[uuid.UUID]installationState) error {
@@ -207,10 +237,6 @@ func setWheelSpec(m *ent.GarageWheelItemMutation, spec garage.WheelSpec) {
 	m.SetDirection(spec.Direction)
 	m.SetBreakInDistance(spec.BreakInDistance)
 	m.SetBreakInUnit(spec.BreakInUnit)
-	m.SetWarrantyDistance(spec.WarrantyDistance)
-	m.SetWarrantyUnit(spec.WarrantyUnit)
-	m.SetWarrantyMonths(spec.WarrantyMonths)
-	m.SetWarrantyNotes(spec.WarrantyNotes)
 }
 
 func saveWheelPriorUsage(ctx context.Context, tx *ent.Tx, item uuid.UUID, prior WheelStartingDistance, now time.Time) error {

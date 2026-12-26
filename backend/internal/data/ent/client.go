@@ -4589,6 +4589,22 @@ func (c *GarageCoverageTermClient) QueryBaselineReading(_m *GarageCoverageTerm) 
 	return query
 }
 
+// QueryWheelSource queries the wheel_source edge of a GarageCoverageTerm.
+func (c *GarageCoverageTermClient) QueryWheelSource(_m *GarageCoverageTerm) *GarageWheelItemQuery {
+	query := (&GarageWheelItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
+			sqlgraph.To(garagewheelitem.Table, garagewheelitem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecoverageterm.WheelSourceTable, garagecoverageterm.WheelSourceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *GarageCoverageTermClient) Hooks() []Hook {
 	return c.hooks.GarageCoverageTerm

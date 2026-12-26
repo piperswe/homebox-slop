@@ -74,6 +74,7 @@ CREATE TABLE garage_coverage_terms (
     updated_at timestamptz NOT NULL,
     entity_id uuid NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
     previous_id uuid UNIQUE REFERENCES garage_coverage_terms(id),
+    wheel_source_id uuid UNIQUE REFERENCES garage_wheel_items(id) ON DELETE RESTRICT,
     meter_id uuid REFERENCES usage_meters(id) ON DELETE SET NULL,
     baseline_reading_id uuid REFERENCES usage_readings(id) ON DELETE SET NULL,
     legacy_linked boolean NOT NULL DEFAULT false,

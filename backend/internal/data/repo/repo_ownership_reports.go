@@ -82,6 +82,7 @@ type OwnershipReport struct {
 	Measurement      *OwnershipMeasurement          `json:"measurement,omitempty"   extensions:"x-nullable,x-omitempty"`
 	Lifecycle        *garage.OwnershipLifecycleCost `json:"lifecycle,omitempty"     extensions:"x-nullable,x-omitempty"`
 	ItemUpdatedAt    *time.Time                     `json:"itemUpdatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
+	Portfolio        *OwnershipPortfolio            `json:"portfolio,omitempty"     extensions:"x-nullable,x-omitempty"`
 	Warnings         []string                       `json:"warnings"`
 }
 
@@ -111,6 +112,8 @@ func (r *GarageRepository) OwnershipReport(ctx context.Context, gid, itemID uuid
 		if err := scope.itemCosts(ctx, db, &out, &ledger, f.MeterID); err != nil {
 			return OwnershipReport{}, err
 		}
+	} else if err := scope.portfolio(ctx, db, &out, &ledger, f.Category); err != nil {
+		return OwnershipReport{}, err
 	}
 	return out, nil
 }
@@ -221,6 +224,26 @@ func (s ownershipScope) itemCosts(ctx context.Context, db *ent.Client, out *Owne
 }
 
 func ownershipMeasurement(ctx context.Context, db *ent.Client, scope ownershipScope, report *OwnershipReport, meterID *uuid.UUID) (*OwnershipMeasurement, error) {
+	travel, err := measuredOwnershipTravel(ctx, db, scope, report.Period, meterID)
+	if err != nil || travel == nil {
+		return nil, err
+	}
+	normalized := travel.normalized.RatString()
+	quantity, err := garage.DisplayQuantity(normalized, travel.unit, travel.dimension)
+	if err != nil {
+		return nil, err
+	}
+	rate, err := garage.OperatingCostPerUnit(report.Totals, normalized, travel.unit, travel.dimension)
+	return &OwnershipMeasurement{Unit: travel.unit, Quantity: quantity, Rate: rate}, err
+}
+
+type ownershipTravel struct {
+	unit       string
+	dimension  garage.Dimension
+	normalized *big.Rat
+}
+
+func measuredOwnershipTravel(ctx context.Context, db *ent.Client, scope ownershipScope, period garage.CostPeriod, meterID *uuid.UUID) (*ownershipTravel, error) {
 	query := usageMetersForItem(db, scope.group.ID, scope.item.ID).Where(usagemeter.ModeEQ(usagemeter.ModeCounter))
 	if meterID == nil {
 		query.Where(usagemeter.IsPrimary(true))
@@ -234,7 +257,7 @@ func ownershipMeasurement(ctx context.Context, db *ent.Client, scope ownershipSc
 	if err != nil {
 		return nil, err
 	}
-	if report.Period.From == "" || report.Period.To == "" || report.Period.From >= report.Period.To {
+	if period.From == "" || period.To == "" || period.From >= period.To {
 		return nil, nil
 	}
 	dimension := garage.Dimension(state.meter.Dimension)
@@ -245,7 +268,7 @@ func ownershipMeasurement(ctx context.Context, db *ent.Client, scope ownershipSc
 	if err != nil {
 		return nil, err
 	}
-	first, last := confirmedCostBoundaries(history.Samples, report.Period)
+	first, last := confirmedCostBoundaries(history.Samples, period)
 	if first == nil || last == nil || first.Continuity != last.Continuity {
 		return nil, nil
 	}
@@ -255,12 +278,7 @@ func ownershipMeasurement(ctx context.Context, db *ent.Client, scope ownershipSc
 	if normalized.Sign() <= 0 {
 		return nil, nil
 	}
-	quantity, err := garage.DisplayQuantity(normalized.RatString(), state.meter.DisplayUnit, dimension)
-	if err != nil {
-		return nil, err
-	}
-	rate, err := garage.OperatingCostPerUnit(report.Totals, normalized.RatString(), state.meter.DisplayUnit, dimension)
-	return &OwnershipMeasurement{Unit: state.meter.DisplayUnit, Quantity: quantity, Rate: rate}, err
+	return &ownershipTravel{normalized: normalized, unit: state.meter.DisplayUnit, dimension: dimension}, nil
 }
 
 func confirmedCostBoundaries(samples []garage.UsageSample, period garage.CostPeriod) (first, last *garage.UsageSample) {
@@ -286,12 +304,12 @@ func latestOwnershipValuations(ctx context.Context, db *ent.Client, gid uuid.UUI
 		out = append(out, OwnershipValuation{ID: &row.ID, Date: row.Date, Price: garage.CostAmount{Currency: row.Currency, Exponent: row.CurrencyExponent, Minor: row.AmountMinor},
 			Source: row.Source, Revision: row.Revision})
 	}
-	if item.EstimatedMarketValue != nil && garage.HasInventoryDate(item.EstimatedMarketValueDate) {
-		day := types.DateFromDBTime(item.EstimatedMarketValueDate).String()
-		legacy := garage.InventoryAmount(*item.EstimatedMarketValue, currency, exponent, true)
-		if legacy != nil && day <= today && (len(out) == 0 || day > out[0].Date || day == out[0].Date && *legacy != out[0].Price) {
-			out = append([]OwnershipValuation{{Date: day, Price: *legacy, Source: item.EstimatedMarketValueJustification}}, out...)
-		}
+	var recent *OwnershipValuation
+	if len(out) != 0 {
+		recent = &out[0]
+	}
+	if latest := valuationWithInventory(item, recent, today, currency, exponent); latest != nil && latest != recent {
+		out = append([]OwnershipValuation{*latest}, out...)
 	}
 	return out, nil
 }

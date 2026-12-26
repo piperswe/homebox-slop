@@ -67,3 +67,46 @@ func TestGarageOwnershipRESTAndMCPRedaction(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, missing.Code, missing.Body.String())
 	o.fails(tool, map[string]any{"id": uuid.New()}, "not_found")
 }
+
+func TestGarageAdoptRecordedWheelWarranty(t *testing.T) {
+	owner := newContactOwner(t)
+	enableTestGarage(t, owner)
+	item := owner.create("items_create", map[string]any{"name": "Recorded tire warranty"})
+	other := owner.create("items_create", map[string]any{"name": "Different tire"})
+	wheel, err := owner.a.db.GarageWheelItem.Create().SetItemID(item).SetKind(garage.TireKind).
+		SetWarrantyDistance("40000").SetWarrantyUnit("mi").SetWarrantyMonths(36).SetWarrantyNotes("PRIVATE older receipt").Save(t.Context())
+	require.NoError(t, err)
+	path := func(id uuid.UUID) string {
+		return "/api/v1/entities/" + id.String() + "/garage-ownership/warranties/adopt-wheel"
+	}
+	send := func(id uuid.UUID, body repo.GarageWheelWarrantyAdoption) *httptest.ResponseRecorder {
+		t.Helper()
+		payload, err := json.Marshal(body)
+		require.NoError(t, err)
+		req := httptest.NewRequest(http.MethodPost, path(id), bytes.NewReader(payload))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+owner.token)
+		req.Header.Set("X-Tenant", owner.gid.String())
+		response := httptest.NewRecorder()
+		owner.r.ServeHTTP(response, req)
+		return response
+	}
+	redacted := owner.ok("vehicles_wheel_item", map[string]any{"id": item})
+	require.NotContains(t, redacted, "40000")
+	require.NotContains(t, redacted, "PRIVATE")
+	command := repo.GarageWheelWarrantyAdoption{SourceID: wheel.ID,
+		ServiceCommand: repo.ServiceCommand{ExpectedRevision: wheel.Revision, RequestKey: "adopt-wheel"},
+		GarageCoverageFields: repo.GarageCoverageFields{Kind: "tire", Name: "Previous tire warranty", Notes: wheel.WarrantyNotes,
+			WarrantyTerms: garage.WarrantyTerms{DurationMonths: 36, UsageLimit: "40000", UsageUnit: "mi", UsageMode: garage.UsageRelative, UsageSource: garage.UsageMounted}}}
+	foreign := send(other, command)
+	require.Equal(t, http.StatusNotFound, foreign.Code, foreign.Body.String())
+	saved := send(item, command)
+	require.Equal(t, http.StatusCreated, saved.Code, saved.Body.String())
+	require.Equal(t, "private, no-store", saved.Header().Get("Cache-Control"))
+	const lookup = "vehicles_coverage_lookup"
+	coverage := owner.ok(lookup, map[string]any{"id": item})
+	require.Contains(t, coverage, "40000")
+	require.Contains(t, coverage, "uncertain")
+	require.NotContains(t, coverage, "PRIVATE")
+	require.NotContains(t, coverage, wheel.ID.String())
+}

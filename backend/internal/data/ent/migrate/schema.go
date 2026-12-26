@@ -865,6 +865,7 @@ var (
 		{Name: "previous_id", Type: field.TypeUUID, Unique: true, Nullable: true},
 		{Name: "meter_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "baseline_reading_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "wheel_source_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// GarageCoverageTermsTable holds the schema information for the "garage_coverage_terms" table.
 	GarageCoverageTermsTable = &schema.Table{
@@ -895,6 +896,12 @@ var (
 				Columns:    []*schema.Column{GarageCoverageTermsColumns[26]},
 				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
 				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "garage_coverage_terms_garage_wheel_items_wheel_source",
+				Columns:    []*schema.Column{GarageCoverageTermsColumns[27]},
+				RefColumns: []*schema.Column{GarageWheelItemsColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -3828,6 +3835,7 @@ func init() {
 	GarageCoverageTermsTable.ForeignKeys[1].RefTable = GarageCoverageTermsTable
 	GarageCoverageTermsTable.ForeignKeys[2].RefTable = UsageMetersTable
 	GarageCoverageTermsTable.ForeignKeys[3].RefTable = UsageReadingsTable
+	GarageCoverageTermsTable.ForeignKeys[4].RefTable = GarageWheelItemsTable
 	GarageDeadlinesTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageDeadlinesTable.ForeignKeys[1].RefTable = ServiceAppointmentsTable
 	GarageDeadlinesTable.ForeignKeys[2].RefTable = ScheduleRuleRevisionsTable

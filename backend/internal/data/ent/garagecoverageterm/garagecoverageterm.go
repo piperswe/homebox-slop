@@ -27,6 +27,8 @@ const (
 	FieldMeterID = "meter_id"
 	// FieldBaselineReadingID holds the string denoting the baseline_reading_id field in the database.
 	FieldBaselineReadingID = "baseline_reading_id"
+	// FieldWheelSourceID holds the string denoting the wheel_source_id field in the database.
+	FieldWheelSourceID = "wheel_source_id"
 	// FieldLegacyLinked holds the string denoting the legacy_linked field in the database.
 	FieldLegacyLinked = "legacy_linked"
 	// FieldKind holds the string denoting the kind field in the database.
@@ -75,6 +77,8 @@ const (
 	EdgeMeter = "meter"
 	// EdgeBaselineReading holds the string denoting the baseline_reading edge name in mutations.
 	EdgeBaselineReading = "baseline_reading"
+	// EdgeWheelSource holds the string denoting the wheel_source edge name in mutations.
+	EdgeWheelSource = "wheel_source"
 	// Table holds the table name of the garagecoverageterm in the database.
 	Table = "garage_coverage_terms"
 	// EntityTable is the table that holds the entity relation/edge.
@@ -102,6 +106,13 @@ const (
 	BaselineReadingInverseTable = "usage_readings"
 	// BaselineReadingColumn is the table column denoting the baseline_reading relation/edge.
 	BaselineReadingColumn = "baseline_reading_id"
+	// WheelSourceTable is the table that holds the wheel_source relation/edge.
+	WheelSourceTable = "garage_coverage_terms"
+	// WheelSourceInverseTable is the table name for the GarageWheelItem entity.
+	// It exists in this package in order to avoid circular dependency with the "garagewheelitem" package.
+	WheelSourceInverseTable = "garage_wheel_items"
+	// WheelSourceColumn is the table column denoting the wheel_source relation/edge.
+	WheelSourceColumn = "wheel_source_id"
 )
 
 // Columns holds all SQL columns for garagecoverageterm fields.
@@ -113,6 +124,7 @@ var Columns = []string{
 	FieldPreviousID,
 	FieldMeterID,
 	FieldBaselineReadingID,
+	FieldWheelSourceID,
 	FieldLegacyLinked,
 	FieldKind,
 	FieldName,
@@ -262,6 +274,11 @@ func ByBaselineReadingID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBaselineReadingID, opts...).ToFunc()
 }
 
+// ByWheelSourceID orders the results by the wheel_source_id field.
+func ByWheelSourceID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWheelSourceID, opts...).ToFunc()
+}
+
 // ByLegacyLinked orders the results by the legacy_linked field.
 func ByLegacyLinked(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLegacyLinked, opts...).ToFunc()
@@ -389,6 +406,13 @@ func ByBaselineReadingField(field string, opts ...sql.OrderTermOption) OrderOpti
 		sqlgraph.OrderByNeighborTerms(s, newBaselineReadingStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByWheelSourceField orders the results by wheel_source field.
+func ByWheelSourceField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWheelSourceStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newEntityStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -415,5 +439,12 @@ func newBaselineReadingStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(BaselineReadingInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, BaselineReadingTable, BaselineReadingColumn),
+	)
+}
+func newWheelSourceStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WheelSourceInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, WheelSourceTable, WheelSourceColumn),
 	)
 }

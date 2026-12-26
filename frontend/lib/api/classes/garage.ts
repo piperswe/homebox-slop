@@ -81,6 +81,7 @@ import type {
   WheelMeasurementPage,
   WheelMeasurementView,
   GarageCoverageUpdate,
+  GarageWheelWarrantyAdoption,
   GarageDocumentLinkUpdate,
   GarageDocumentPage,
   GarageDocumentUpdate,
@@ -130,6 +131,15 @@ export class GarageAPI extends BaseAPI {
     return id
       ? this.http.put<OwnershipUpdates[K], GarageOwnershipWrite>({ url: route(`${path}/${id}`), headers, body, signal })
       : this.http.post<OwnershipUpdates[K], GarageOwnershipWrite>({ url: route(path), headers, body, signal });
+  }
+
+  adoptWheelWarranty(tenant: string, itemId: string, body: GarageWheelWarrantyAdoption, signal?: AbortSignal) {
+    return this.http.post<GarageWheelWarrantyAdoption, GarageOwnershipWrite>({
+      url: route(`/entities/${itemId}/garage-ownership/warranties/adopt-wheel`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
   }
 
   enrollLegacyWarranty(tenant: string, itemId: string, body: GarageLegacyEnrollment, signal?: AbortSignal) {

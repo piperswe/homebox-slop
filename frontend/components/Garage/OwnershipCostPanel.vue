@@ -289,6 +289,41 @@
               <dd><OwnershipAmounts :amounts="report.measurement.rate" /></dd>
             </div>
           </dl>
+          <section v-if="report.portfolio?.vehicles" class="space-y-2 rounded-lg border p-3">
+            <h3 class="font-medium">{{ t("ownership.portfolio.title") }}</h3>
+            <dl class="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <dt class="text-muted-foreground">{{ t("ownership.valuation") }}</dt>
+                <dd><OwnershipAmounts :amounts="report.portfolio.marketValue" /></dd>
+              </div>
+              <div>
+                <dt class="text-muted-foreground">{{ t("ownership.depreciation") }}</dt>
+                <dd><OwnershipAmounts :amounts="report.portfolio.depreciation" /></dd>
+              </div>
+              <div>
+                <dt class="text-muted-foreground">{{ t("ownership.estimated_cost") }}</dt>
+                <dd><OwnershipAmounts :amounts="report.portfolio.estimated" /></dd>
+              </div>
+              <div>
+                <dt class="text-muted-foreground">{{ t("ownership.realized_cost") }}</dt>
+                <dd><OwnershipAmounts :amounts="report.portfolio.realized" /></dd>
+              </div>
+              <div v-for="rate in report.portfolio.rates" :key="rate.unit">
+                <dt class="text-muted-foreground">{{ t("ownership.per_unit", { unit: rate.unit }) }}</dt>
+                <dd><OwnershipAmounts :amounts="rate.rates" /></dd>
+                <p class="text-muted-foreground">{{ t("ownership.portfolio.measured", { count: rate.vehicles }) }}</p>
+              </div>
+            </dl>
+            <p class="text-sm text-muted-foreground">
+              {{ t("ownership.portfolio.values", { valued: report.portfolio.valued }) }}
+              <template v-if="report.portfolio.staleValues">
+                {{ t("ownership.portfolio.stale", { count: report.portfolio.staleValues }) }}
+              </template>
+            </p>
+            <p v-if="report.portfolio.incomplete" class="text-sm text-muted-foreground">
+              {{ t("ownership.portfolio.incomplete", { count: report.portfolio.incomplete }) }}
+            </p>
+          </section>
           <ul
             v-if="
               report.warnings.length ||

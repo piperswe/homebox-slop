@@ -2676,6 +2676,49 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/garage-ownership/warranties/adopt-wheel": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Adopt a saved wheel warranty as a structured term",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Reviewed wheel warranty",
+                        "name": "update",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.GarageWheelWarrantyAdoption"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.GarageOwnershipWrite"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/garage-ownership/warranties/legacy": {
             "post": {
                 "security": [
@@ -16271,6 +16314,11 @@ const docTemplate = `{
                 },
                 "usageUnit": {
                     "type": "string"
+                },
+                "wheelSourceId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -16575,6 +16623,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/repo.GarageModelEvidenceTarget"
                     }
                 },
+                "mountedDistanceAllowed": {
+                    "type": "boolean"
+                },
                 "plates": {
                     "type": "array",
                     "items": {
@@ -16601,6 +16652,15 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.GarageCoverageView"
                     }
+                },
+                "wheelWarrantySource": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.GarageWheelWarrantySource"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -16967,6 +17027,107 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.GarageWheelWarrantyAdoption": {
+            "type": "object",
+            "properties": {
+                "baselineReadingId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "claimContact": {
+                    "type": "string"
+                },
+                "durationDays": {
+                    "type": "integer"
+                },
+                "durationMonths": {
+                    "type": "integer"
+                },
+                "exclusions": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "expiresOn": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "lifetime": {
+                    "type": "boolean"
+                },
+                "meterId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "reference": {
+                    "type": "string"
+                },
+                "remind": {
+                    "type": "boolean"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "sourceId": {
+                    "type": "string"
+                },
+                "startsOn": {
+                    "type": "string"
+                },
+                "usageInclusive": {
+                    "type": "boolean"
+                },
+                "usageLimit": {
+                    "type": "string"
+                },
+                "usageMode": {
+                    "type": "string"
+                },
+                "usageSource": {
+                    "type": "string"
+                },
+                "usageUnit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.GarageWheelWarrantySource": {
+            "type": "object",
+            "properties": {
+                "distance": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "months": {
+                    "type": "integer"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "unit": {
                     "type": "string"
                 }
             }
@@ -18370,6 +18531,73 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.OwnershipPortfolio": {
+            "type": "object",
+            "properties": {
+                "depreciation": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "estimated": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "incomplete": {
+                    "type": "integer"
+                },
+                "marketValue": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "rateVehicles": {
+                    "type": "integer"
+                },
+                "rates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.OwnershipPortfolioRate"
+                    }
+                },
+                "realized": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "staleValues": {
+                    "type": "integer"
+                },
+                "valued": {
+                    "type": "integer"
+                },
+                "vehicles": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.OwnershipPortfolioRate": {
+            "type": "object",
+            "properties": {
+                "rates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "vehicles": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.OwnershipReport": {
             "type": "object",
             "properties": {
@@ -18441,6 +18669,15 @@ const docTemplate = `{
                 },
                 "period": {
                     "$ref": "#/definitions/garage.CostPeriod"
+                },
+                "portfolio": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.OwnershipPortfolio"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "purchase": {
                     "allOf": [
@@ -21687,16 +21924,25 @@ const docTemplate = `{
                     "x-omitempty": true
                 },
                 "warrantyDistance": {
-                    "type": "string"
+                    "description": "Older clients may echo recorded warranty facts. Only coverage commands can\nintroduce new warranty terms.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "warrantyMonths": {
-                    "type": "integer"
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "warrantyNotes": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "warrantyUnit": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },

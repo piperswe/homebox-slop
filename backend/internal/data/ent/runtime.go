@@ -1090,15 +1090,15 @@ func init() {
 	// garagecoverageterm.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	garagecoverageterm.UpdateDefaultUpdatedAt = garagecoveragetermDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// garagecoveragetermDescLegacyLinked is the schema descriptor for legacy_linked field.
-	garagecoveragetermDescLegacyLinked := garagecoveragetermFields[4].Descriptor()
+	garagecoveragetermDescLegacyLinked := garagecoveragetermFields[5].Descriptor()
 	// garagecoverageterm.DefaultLegacyLinked holds the default value on creation for the legacy_linked field.
 	garagecoverageterm.DefaultLegacyLinked = garagecoveragetermDescLegacyLinked.Default.(bool)
 	// garagecoveragetermDescKind is the schema descriptor for kind field.
-	garagecoveragetermDescKind := garagecoveragetermFields[5].Descriptor()
+	garagecoveragetermDescKind := garagecoveragetermFields[6].Descriptor()
 	// garagecoverageterm.KindValidator is a validator for the "kind" field. It is called by the builders before save.
 	garagecoverageterm.KindValidator = garagecoveragetermDescKind.Validators[0].(func(string) error)
 	// garagecoveragetermDescName is the schema descriptor for name field.
-	garagecoveragetermDescName := garagecoveragetermFields[6].Descriptor()
+	garagecoveragetermDescName := garagecoveragetermFields[7].Descriptor()
 	// garagecoverageterm.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	garagecoverageterm.NameValidator = func() func(string) error {
 		validators := garagecoveragetermDescName.Validators
@@ -1116,97 +1116,97 @@ func init() {
 		}
 	}()
 	// garagecoveragetermDescStartsOn is the schema descriptor for starts_on field.
-	garagecoveragetermDescStartsOn := garagecoveragetermFields[7].Descriptor()
+	garagecoveragetermDescStartsOn := garagecoveragetermFields[8].Descriptor()
 	// garagecoverageterm.DefaultStartsOn holds the default value on creation for the starts_on field.
 	garagecoverageterm.DefaultStartsOn = garagecoveragetermDescStartsOn.Default.(string)
 	// garagecoverageterm.StartsOnValidator is a validator for the "starts_on" field. It is called by the builders before save.
 	garagecoverageterm.StartsOnValidator = garagecoveragetermDescStartsOn.Validators[0].(func(string) error)
 	// garagecoveragetermDescExpiresOn is the schema descriptor for expires_on field.
-	garagecoveragetermDescExpiresOn := garagecoveragetermFields[8].Descriptor()
+	garagecoveragetermDescExpiresOn := garagecoveragetermFields[9].Descriptor()
 	// garagecoverageterm.DefaultExpiresOn holds the default value on creation for the expires_on field.
 	garagecoverageterm.DefaultExpiresOn = garagecoveragetermDescExpiresOn.Default.(string)
 	// garagecoverageterm.ExpiresOnValidator is a validator for the "expires_on" field. It is called by the builders before save.
 	garagecoverageterm.ExpiresOnValidator = garagecoveragetermDescExpiresOn.Validators[0].(func(string) error)
 	// garagecoveragetermDescDurationMonths is the schema descriptor for duration_months field.
-	garagecoveragetermDescDurationMonths := garagecoveragetermFields[9].Descriptor()
+	garagecoveragetermDescDurationMonths := garagecoveragetermFields[10].Descriptor()
 	// garagecoverageterm.DefaultDurationMonths holds the default value on creation for the duration_months field.
 	garagecoverageterm.DefaultDurationMonths = garagecoveragetermDescDurationMonths.Default.(int)
 	// garagecoverageterm.DurationMonthsValidator is a validator for the "duration_months" field. It is called by the builders before save.
 	garagecoverageterm.DurationMonthsValidator = garagecoveragetermDescDurationMonths.Validators[0].(func(int) error)
 	// garagecoveragetermDescDurationDays is the schema descriptor for duration_days field.
-	garagecoveragetermDescDurationDays := garagecoveragetermFields[10].Descriptor()
+	garagecoveragetermDescDurationDays := garagecoveragetermFields[11].Descriptor()
 	// garagecoverageterm.DefaultDurationDays holds the default value on creation for the duration_days field.
 	garagecoverageterm.DefaultDurationDays = garagecoveragetermDescDurationDays.Default.(int)
 	// garagecoverageterm.DurationDaysValidator is a validator for the "duration_days" field. It is called by the builders before save.
 	garagecoverageterm.DurationDaysValidator = garagecoveragetermDescDurationDays.Validators[0].(func(int) error)
 	// garagecoveragetermDescLifetime is the schema descriptor for lifetime field.
-	garagecoveragetermDescLifetime := garagecoveragetermFields[11].Descriptor()
+	garagecoveragetermDescLifetime := garagecoveragetermFields[12].Descriptor()
 	// garagecoverageterm.DefaultLifetime holds the default value on creation for the lifetime field.
 	garagecoverageterm.DefaultLifetime = garagecoveragetermDescLifetime.Default.(bool)
 	// garagecoveragetermDescUsageLimit is the schema descriptor for usage_limit field.
-	garagecoveragetermDescUsageLimit := garagecoveragetermFields[12].Descriptor()
+	garagecoveragetermDescUsageLimit := garagecoveragetermFields[13].Descriptor()
 	// garagecoverageterm.DefaultUsageLimit holds the default value on creation for the usage_limit field.
 	garagecoverageterm.DefaultUsageLimit = garagecoveragetermDescUsageLimit.Default.(string)
 	// garagecoverageterm.UsageLimitValidator is a validator for the "usage_limit" field. It is called by the builders before save.
 	garagecoverageterm.UsageLimitValidator = garagecoveragetermDescUsageLimit.Validators[0].(func(string) error)
 	// garagecoveragetermDescUsageUnit is the schema descriptor for usage_unit field.
-	garagecoveragetermDescUsageUnit := garagecoveragetermFields[13].Descriptor()
+	garagecoveragetermDescUsageUnit := garagecoveragetermFields[14].Descriptor()
 	// garagecoverageterm.DefaultUsageUnit holds the default value on creation for the usage_unit field.
 	garagecoverageterm.DefaultUsageUnit = garagecoveragetermDescUsageUnit.Default.(string)
 	// garagecoverageterm.UsageUnitValidator is a validator for the "usage_unit" field. It is called by the builders before save.
 	garagecoverageterm.UsageUnitValidator = garagecoveragetermDescUsageUnit.Validators[0].(func(string) error)
 	// garagecoveragetermDescUsageMode is the schema descriptor for usage_mode field.
-	garagecoveragetermDescUsageMode := garagecoveragetermFields[14].Descriptor()
+	garagecoveragetermDescUsageMode := garagecoveragetermFields[15].Descriptor()
 	// garagecoverageterm.DefaultUsageMode holds the default value on creation for the usage_mode field.
 	garagecoverageterm.DefaultUsageMode = garagecoveragetermDescUsageMode.Default.(string)
 	// garagecoverageterm.UsageModeValidator is a validator for the "usage_mode" field. It is called by the builders before save.
 	garagecoverageterm.UsageModeValidator = garagecoveragetermDescUsageMode.Validators[0].(func(string) error)
 	// garagecoveragetermDescUsageSource is the schema descriptor for usage_source field.
-	garagecoveragetermDescUsageSource := garagecoveragetermFields[15].Descriptor()
+	garagecoveragetermDescUsageSource := garagecoveragetermFields[16].Descriptor()
 	// garagecoverageterm.DefaultUsageSource holds the default value on creation for the usage_source field.
 	garagecoverageterm.DefaultUsageSource = garagecoveragetermDescUsageSource.Default.(string)
 	// garagecoverageterm.UsageSourceValidator is a validator for the "usage_source" field. It is called by the builders before save.
 	garagecoverageterm.UsageSourceValidator = garagecoveragetermDescUsageSource.Validators[0].(func(string) error)
 	// garagecoveragetermDescUsageInclusive is the schema descriptor for usage_inclusive field.
-	garagecoveragetermDescUsageInclusive := garagecoveragetermFields[16].Descriptor()
+	garagecoveragetermDescUsageInclusive := garagecoveragetermFields[17].Descriptor()
 	// garagecoverageterm.DefaultUsageInclusive holds the default value on creation for the usage_inclusive field.
 	garagecoverageterm.DefaultUsageInclusive = garagecoveragetermDescUsageInclusive.Default.(bool)
 	// garagecoveragetermDescProvider is the schema descriptor for provider field.
-	garagecoveragetermDescProvider := garagecoveragetermFields[17].Descriptor()
+	garagecoveragetermDescProvider := garagecoveragetermFields[18].Descriptor()
 	// garagecoverageterm.DefaultProvider holds the default value on creation for the provider field.
 	garagecoverageterm.DefaultProvider = garagecoveragetermDescProvider.Default.(string)
 	// garagecoverageterm.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
 	garagecoverageterm.ProviderValidator = garagecoveragetermDescProvider.Validators[0].(func(string) error)
 	// garagecoveragetermDescReference is the schema descriptor for reference field.
-	garagecoveragetermDescReference := garagecoveragetermFields[18].Descriptor()
+	garagecoveragetermDescReference := garagecoveragetermFields[19].Descriptor()
 	// garagecoverageterm.DefaultReference holds the default value on creation for the reference field.
 	garagecoverageterm.DefaultReference = garagecoveragetermDescReference.Default.(string)
 	// garagecoverageterm.ReferenceValidator is a validator for the "reference" field. It is called by the builders before save.
 	garagecoverageterm.ReferenceValidator = garagecoveragetermDescReference.Validators[0].(func(string) error)
 	// garagecoveragetermDescClaimContact is the schema descriptor for claim_contact field.
-	garagecoveragetermDescClaimContact := garagecoveragetermFields[19].Descriptor()
+	garagecoveragetermDescClaimContact := garagecoveragetermFields[20].Descriptor()
 	// garagecoverageterm.DefaultClaimContact holds the default value on creation for the claim_contact field.
 	garagecoverageterm.DefaultClaimContact = garagecoveragetermDescClaimContact.Default.(string)
 	// garagecoverageterm.ClaimContactValidator is a validator for the "claim_contact" field. It is called by the builders before save.
 	garagecoverageterm.ClaimContactValidator = garagecoveragetermDescClaimContact.Validators[0].(func(string) error)
 	// garagecoveragetermDescExclusions is the schema descriptor for exclusions field.
-	garagecoveragetermDescExclusions := garagecoveragetermFields[20].Descriptor()
+	garagecoveragetermDescExclusions := garagecoveragetermFields[21].Descriptor()
 	// garagecoverageterm.DefaultExclusions holds the default value on creation for the exclusions field.
 	garagecoverageterm.DefaultExclusions = garagecoveragetermDescExclusions.Default.(string)
 	// garagecoverageterm.ExclusionsValidator is a validator for the "exclusions" field. It is called by the builders before save.
 	garagecoverageterm.ExclusionsValidator = garagecoveragetermDescExclusions.Validators[0].(func(string) error)
 	// garagecoveragetermDescNotes is the schema descriptor for notes field.
-	garagecoveragetermDescNotes := garagecoveragetermFields[21].Descriptor()
+	garagecoveragetermDescNotes := garagecoveragetermFields[22].Descriptor()
 	// garagecoverageterm.DefaultNotes holds the default value on creation for the notes field.
 	garagecoverageterm.DefaultNotes = garagecoveragetermDescNotes.Default.(string)
 	// garagecoverageterm.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
 	garagecoverageterm.NotesValidator = garagecoveragetermDescNotes.Validators[0].(func(string) error)
 	// garagecoveragetermDescRemind is the schema descriptor for remind field.
-	garagecoveragetermDescRemind := garagecoveragetermFields[22].Descriptor()
+	garagecoveragetermDescRemind := garagecoveragetermFields[23].Descriptor()
 	// garagecoverageterm.DefaultRemind holds the default value on creation for the remind field.
 	garagecoverageterm.DefaultRemind = garagecoveragetermDescRemind.Default.(bool)
 	// garagecoveragetermDescRevision is the schema descriptor for revision field.
-	garagecoveragetermDescRevision := garagecoveragetermFields[23].Descriptor()
+	garagecoveragetermDescRevision := garagecoveragetermFields[24].Descriptor()
 	// garagecoverageterm.DefaultRevision holds the default value on creation for the revision field.
 	garagecoverageterm.DefaultRevision = garagecoveragetermDescRevision.Default.(int)
 	// garagecoverageterm.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.

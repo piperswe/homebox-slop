@@ -4220,6 +4220,10 @@ definitions:
         type: string
       usageUnit:
         type: string
+      wheelSourceId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.GarageDocumentLink:
     properties:
@@ -4424,6 +4428,8 @@ definitions:
         items:
           $ref: '#/definitions/repo.GarageModelEvidenceTarget'
         type: array
+      mountedDistanceAllowed:
+        type: boolean
       plates:
         items:
           $ref: '#/definitions/repo.GaragePlateView'
@@ -4442,6 +4448,11 @@ definitions:
         items:
           $ref: '#/definitions/repo.GarageCoverageView'
         type: array
+      wheelWarrantySource:
+        allOf:
+        - $ref: '#/definitions/repo.GarageWheelWarrantySource'
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.GaragePlateFields:
     properties:
@@ -4689,6 +4700,74 @@ definitions:
       name:
         type: string
       state:
+        type: string
+    type: object
+  repo.GarageWheelWarrantyAdoption:
+    properties:
+      baselineReadingId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      claimContact:
+        type: string
+      durationDays:
+        type: integer
+      durationMonths:
+        type: integer
+      exclusions:
+        type: string
+      expectedRevision:
+        type: integer
+      expiresOn:
+        type: string
+      kind:
+        type: string
+      lifetime:
+        type: boolean
+      meterId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+      notes:
+        type: string
+      provider:
+        type: string
+      reference:
+        type: string
+      remind:
+        type: boolean
+      requestKey:
+        type: string
+      sourceId:
+        type: string
+      startsOn:
+        type: string
+      usageInclusive:
+        type: boolean
+      usageLimit:
+        type: string
+      usageMode:
+        type: string
+      usageSource:
+        type: string
+      usageUnit:
+        type: string
+    type: object
+  repo.GarageWheelWarrantySource:
+    properties:
+      distance:
+        type: string
+      id:
+        type: string
+      months:
+        type: integer
+      notes:
+        type: string
+      revision:
+        type: integer
+      unit:
         type: string
     type: object
   repo.Group:
@@ -5652,6 +5731,50 @@ definitions:
       unit:
         type: string
     type: object
+  repo.OwnershipPortfolio:
+    properties:
+      depreciation:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      estimated:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      incomplete:
+        type: integer
+      marketValue:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      rateVehicles:
+        type: integer
+      rates:
+        items:
+          $ref: '#/definitions/repo.OwnershipPortfolioRate'
+        type: array
+      realized:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      staleValues:
+        type: integer
+      valued:
+        type: integer
+      vehicles:
+        type: integer
+    type: object
+  repo.OwnershipPortfolioRate:
+    properties:
+      rates:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      unit:
+        type: string
+      vehicles:
+        type: integer
+    type: object
   repo.OwnershipReport:
     properties:
       annual:
@@ -5700,6 +5823,11 @@ definitions:
         x-omitempty: true
       period:
         $ref: '#/definitions/garage.CostPeriod'
+      portfolio:
+        allOf:
+        - $ref: '#/definitions/repo.OwnershipPortfolio'
+        x-nullable: true
+        x-omitempty: true
       purchase:
         allOf:
         - $ref: '#/definitions/garage.CostAmount'
@@ -7887,13 +8015,24 @@ definitions:
         x-nullable: true
         x-omitempty: true
       warrantyDistance:
+        description: |-
+          Older clients may echo recorded warranty facts. Only coverage commands can
+          introduce new warranty terms.
         type: string
+        x-nullable: true
+        x-omitempty: true
       warrantyMonths:
         type: integer
+        x-nullable: true
+        x-omitempty: true
       warrantyNotes:
         type: string
+        x-nullable: true
+        x-omitempty: true
       warrantyUnit:
         type: string
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.WheelItemView:
     properties:
@@ -10350,6 +10489,33 @@ paths:
       security:
       - Bearer: []
       summary: Correct a warranty term
+      tags:
+      - Garage
+  /v1/entities/{id}/garage-ownership/warranties/adopt-wheel:
+    post:
+      parameters:
+      - description: Item ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reviewed wheel warranty
+        in: body
+        name: update
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageWheelWarrantyAdoption'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageOwnershipWrite'
+      security:
+      - Bearer: []
+      summary: Adopt a saved wheel warranty as a structured term
       tags:
       - Garage
   /v1/entities/{id}/garage-ownership/warranties/legacy:

@@ -34,7 +34,17 @@ func wheelTools(env *Env) []ToolDef {
 					return nil, err
 				}
 				limit, _ := getInt(args, usageLimit)
-				return env.Services.Garage.TireSets(auth, item, cursor, limit, time.Now())
+				page, err := env.Services.Garage.TireSets(auth, item, cursor, limit, time.Now())
+				if err != nil {
+					return nil, err
+				}
+				for i := range page.TireSets {
+					redactWheelWarranty(&page.TireSets[i].WheelItemView)
+				}
+				for i := range page.MountedSets {
+					redactWheelWarranty(&page.MountedSets[i].WheelItemView)
+				}
+				return page, nil
 			},
 		},
 		{
@@ -45,7 +55,9 @@ func wheelTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				return env.Services.Garage.WheelItem(auth, item)
+				view, err := env.Services.Garage.WheelItem(auth, item)
+				redactWheelWarranty(view)
+				return view, err
 			},
 		},
 		{
@@ -60,7 +72,9 @@ func wheelTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				return env.Services.Garage.SaveWheelItem(auth, item, in, time.Now())
+				view, err := env.Services.Garage.SaveWheelItem(auth, item, in, time.Now())
+				redactWheelWarranty(view)
+				return view, err
 			},
 		},
 		{
@@ -114,6 +128,12 @@ func wheelTools(env *Env) []ToolDef {
 	}
 }
 
+func redactWheelWarranty(view *repo.WheelItemView) {
+	if view != nil {
+		view.WarrantyDistance, view.WarrantyUnit, view.WarrantyMonths, view.WarrantyNotes = "", "", 0, ""
+	}
+}
+
 func wheelItemSchema() map[string]any {
 	return schemaObj(map[string]any{
 		serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision, or zero when registering", intPtr(0), nil),
@@ -125,8 +145,6 @@ func wheelItemSchema() map[string]any {
 		"manufactureCode": propStr("Manufacturing code"), "manufacturedOn": propStr("Manufacturing date, if known"),
 		"direction":       propEnum("Direction markings", "", "directional", "non_directional"),
 		"breakInDistance": propStr("Recorded break-in limit"), "breakInUnit": propStr("mi or km"),
-		"warrantyDistance": propStr("Recorded warranty distance"), "warrantyUnit": propStr("mi or km"),
-		"warrantyMonths": propInt("Recorded duration in months", intPtr(0), intPtr(1200)), "warrantyNotes": propStr("Warranty terms or exclusions"),
 		"startingDistance": schemaObj(map[string]any{wheelMeasurementValue: propStr("Exact use before the tracked fitments"),
 			"unit": propStr("mi or km"), "complete": propBool("Whether prior use is complete")}, wheelMeasurementValue, "unit"),
 	}, "kind", serviceRequestKey, serviceExpectedRevision)

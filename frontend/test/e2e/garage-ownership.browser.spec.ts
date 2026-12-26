@@ -103,5 +103,26 @@ for (const width of [390, 1280]) {
     await expect(page.getByText("Powertrain promise")).toBeVisible();
     await page.getByRole("button", { name: /Lifetime/ }).click();
     await expect(page.getByText("Frame lifetime")).toBeVisible();
+
+    const tire = await (
+      await request.post("/api/v1/entities", { headers, data: { name: "Unmounted reference tire", quantity: 1 } })
+    ).json();
+    const tireRegistration = await request.put(`/api/v1/entities/${tire.id}/wheel-item`, {
+      headers,
+      data: { kind: "tire", expectedRevision: 0, requestKey: "reference-tire" },
+    });
+    expect(tireRegistration.ok(), await tireRegistration.text()).toBeTruthy();
+    await page.goto(`/item/${tire.id}#garage-ownership`);
+    await panel.getByRole("button", { name: "Warranties", exact: true }).click();
+    await panel.getByRole("button", { name: "Add warranty" }).click();
+    await panel.getByLabel("Warranty name").fill("Contracted tread distance");
+    await panel.getByLabel("Warranty type").selectOption("tire");
+    await panel.getByLabel("Usage evidence").selectOption("mounted");
+    await panel.getByLabel("Usage limit", { exact: true }).fill("40000");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(panel.getByText("Contracted tread distance")).toBeVisible();
+    const tireTerm = panel.getByRole("article").filter({ hasText: "Contracted tread distance" });
+    await expect(tireTerm.getByText(/Needs evidence/)).toBeVisible();
+    await expect(tireTerm.getByText(/Mounted tire distance.*40000 mi/)).toBeVisible();
   });
 }

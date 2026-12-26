@@ -1241,6 +1241,11 @@
       "current_plate": "Current plate",
       "change_plate": "Record a plate change with this term",
       "add_warranty": "Add warranty",
+      "earlier_wheel_warranty": "Earlier wheel warranty",
+      "recorded_wheel_months": "Recorded duration in months: {months}",
+      "review_wheel_warranty": "Review earlier tire warranty",
+      "wheel_adoption_help": "Review the recorded terms and enter the effective date if you know it.",
+      "manage_warranties": "Manage warranties",
       "warranty_kind": "Warranty type",
       "warranty_name": "Warranty name",
       "no_warranties": "Add a warranty for this item or link its existing item warranty.",
@@ -3405,6 +3410,13 @@
             "tolls": "tolls",
             "parking": "parking",
             "insurance": "insurance"
+        },
+        "portfolio": {
+            "title": "Collection lifecycle totals",
+            "values": "Market value includes {valued} vehicles with dated estimates.",
+            "stale": "Estimates older than one year: {count}.",
+            "incomplete": "Vehicles with incomplete lifecycle data: {count}.",
+            "measured": "Vehicles with matching usage and spending: {count}."
         },
         "buyer": {
             "title": "Buyer service history",
