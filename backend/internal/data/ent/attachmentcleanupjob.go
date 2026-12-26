@@ -25,7 +25,9 @@ type AttachmentCleanupJob struct {
 	// Path holds the value of the "path" field.
 	Path string `json:"path,omitempty"`
 	// RunAfter holds the value of the "run_after" field.
-	RunAfter     time.Time `json:"run_after,omitempty"`
+	RunAfter time.Time `json:"run_after,omitempty"`
+	// ClaimToken holds the value of the "claim_token" field.
+	ClaimToken   *uuid.UUID `json:"claim_token,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -34,6 +36,8 @@ func (*AttachmentCleanupJob) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case attachmentcleanupjob.FieldClaimToken:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case attachmentcleanupjob.FieldPath:
 			values[i] = new(sql.NullString)
 		case attachmentcleanupjob.FieldCreatedAt, attachmentcleanupjob.FieldUpdatedAt, attachmentcleanupjob.FieldRunAfter:
@@ -85,6 +89,13 @@ func (_m *AttachmentCleanupJob) assignValues(columns []string, values []any) err
 			} else if value.Valid {
 				_m.RunAfter = value.Time
 			}
+		case attachmentcleanupjob.FieldClaimToken:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field claim_token", values[i])
+			} else if value.Valid {
+				_m.ClaimToken = new(uuid.UUID)
+				*_m.ClaimToken = *value.S.(*uuid.UUID)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -132,6 +143,11 @@ func (_m *AttachmentCleanupJob) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("run_after=")
 	builder.WriteString(_m.RunAfter.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.ClaimToken; v != nil {
+		builder.WriteString("claim_token=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

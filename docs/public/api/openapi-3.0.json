@@ -10023,6 +10023,9 @@
                     "enabled": {
                         "type": "boolean"
                     },
+                    "groupId": {
+                        "type": "string"
+                    },
                     "nextCursor": {
                         "type": "string",
                         "x-omitempty": true,

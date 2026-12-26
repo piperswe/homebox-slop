@@ -22,7 +22,7 @@ const fixtureVIN = "1M8GDM9AXKP042788"
 func TestVehicleLifecycleDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			checkVehicleLifecycle(t, f)
 		})
 	}
@@ -41,7 +41,8 @@ func checkVehicleLifecycle(t *testing.T, f garageFixture) { //nolint:gocyclo // 
 
 	car, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Unvalued car", Quantity: 1})
 	require.NoError(t, err)
-	_, err = f.client.Entity.UpdateOneID(car.ID).SetSerialNumber("Original serial").Save(ctx)
+	legacyPurchaseDate := time.Date(1, time.January, 1, 0, 0, 0, 0, time.FixedZone("legacy CST", -6*60*60))
+	_, err = f.client.Entity.UpdateOneID(car.ID).SetSerialNumber("Original serial").SetPurchaseDate(legacyPurchaseDate).Save(ctx)
 	require.NoError(t, err)
 	update := repo.VehicleUpdate{Kind: "automobile", RequestKey: "enable", VIN: fixtureVIN}
 	_, err = f.svc.Garage.SaveVehicle(owner, car.ID, update, now)
@@ -67,6 +68,9 @@ func checkVehicleLifecycle(t *testing.T, f garageFixture) { //nolint:gocyclo // 
 	require.Equal(t, car.ID, saved.EntityID)
 	require.Equal(t, 1, saved.Profile.Revision)
 	require.Nil(t, saved.Profile.Identifiers)
+	require.Len(t, saved.Activity, 1)
+	assert.Equal(t, "enabled", saved.Activity[0].Kind)
+	assert.True(t, saved.Activity[0].At.Equal(now))
 	replayed, err := f.svc.Garage.SaveVehicle(owner, car.ID, update, now.Add(time.Second))
 	require.NoError(t, err)
 	assert.Equal(t, saved, replayed)
@@ -123,6 +127,7 @@ func checkVehicleLifecycle(t *testing.T, f garageFixture) { //nolint:gocyclo // 
 	checkVehicleInventoryGuards(t, f, owner, car, now)
 	page, err := f.svc.Garage.Vehicles(owner, repo.VehicleQuery{Limit: 1}, false, false)
 	require.NoError(t, err)
+	assert.Equal(t, g.ID, page.GroupID)
 	require.Len(t, page.Vehicles, 1)
 	require.NotNil(t, page.NextCursor)
 	second, err := f.svc.Garage.Vehicles(owner, repo.VehicleQuery{Cursor: *page.NextCursor}, false, false)

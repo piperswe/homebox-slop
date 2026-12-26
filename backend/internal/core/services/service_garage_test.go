@@ -43,7 +43,13 @@ type garageFixture struct {
 	svc    *AllServices
 }
 
-func newGarageFixture(t *testing.T, dialect, pgDSN string, upgrade bool) garageFixture {
+const (
+	preGarageVersion       int64 = 20261230000001
+	garageM0Version        int64 = 20261231000004
+	vehicleProfilesVersion int64 = 20261231000005
+)
+
+func newGarageFixture(t *testing.T, dialect, pgDSN string, upgradeFrom int64) garageFixture {
 	t.Helper()
 	ctx := context.Background()
 	root := t.TempDir()
@@ -80,23 +86,61 @@ func newGarageFixture(t *testing.T, dialect, pgDSN string, upgrade bool) garageF
 	goose.SetBaseFS(fs)
 	require.NoError(t, goose.SetDialect(dialect))
 	priorID := uuid.New()
-	if upgrade {
-		require.NoError(t, goose.UpTo(db, dialect, 20261230000001))
+	if upgradeFrom != 0 {
+		require.NoError(t, goose.UpTo(db, dialect, upgradeFrom))
+		version, err := goose.GetDBVersion(db)
+		require.NoError(t, err)
+		require.Equal(t, upgradeFrom, version)
 		q := rebindPlaceholders("INSERT INTO groups (id, name, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", dialect)
-		_, err := db.ExecContext(ctx, q, priorID, "Preexisting household", "cad", time.Now(), time.Now())
+		_, err = db.ExecContext(ctx, q, priorID, "Preexisting household", "cad", time.Now(), time.Now())
 		require.NoError(t, err)
 	}
-	require.NoError(t, goose.Up(db, dialect))
 	drv := entsql.OpenDB(strings.TrimSuffix(dialect, "3"), db)
 	client := ent.NewClient(ent.Driver(drv))
 	storage := config.Storage{ConnString: "file://" + root}
 	repos := repo.New(client, nil, storage, "mem://{{ .Topic }}", config.Thumbnail{}, nil)
 	svc := New(repos, WithExportPlumbing(nil, client, storage, "mem://{{ .Topic }}", dialect))
-	if upgrade {
+	var priorItemID, priorCorrectionID, priorClaimID uuid.UUID
+	claimToken := uuid.New()
+	if upgradeFrom == garageM0Version {
+		item, err := repos.Entities.Create(ctx, priorID, repo.EntityCreate{Name: "Existing Garage inventory", Quantity: 1})
+		require.NoError(t, err)
+		priorItemID = item.ID
+		correction, err := client.GarageCorrection.Create().SetEntityID(priorItemID).
+			SetActorLabel("Household").SetReason("Existing correction").SetOldValue("old").SetNewValue("corrected").Save(ctx)
+		require.NoError(t, err)
+		priorCorrectionID = correction.ID
+		claim, err := client.AttachmentCleanupJob.Create().SetPath("attachments/existing-claim").
+			SetRunAfter(time.Now().Add(time.Hour)).SetClaimToken(claimToken).Save(ctx)
+		require.NoError(t, err)
+		priorClaimID = claim.ID
+	}
+
+	// Use the application's plain Goose Up path, with no allowance for missing
+	// migrations below the recorded M0 version.
+	require.NoError(t, goose.Up(db, dialect))
+	version, err := goose.GetDBVersion(db)
+	require.NoError(t, err)
+	require.GreaterOrEqual(t, version, vehicleProfilesVersion)
+
+	if upgradeFrom != 0 {
 		original, err := repos.Groups.GroupByID(ctx, priorID)
 		require.NoError(t, err)
 		assert.Equal(t, "CAD", original.Currency)
 		assert.Equal(t, repo.GarageSettings{TimeZone: "UTC", RemindersPaused: true}, original.Garage)
+	}
+	if upgradeFrom == garageM0Version {
+		item, err := repos.Entities.GetOneByGroup(ctx, priorID, priorItemID)
+		require.NoError(t, err)
+		assert.Equal(t, "Existing Garage inventory", item.Name)
+		correction, err := client.GarageCorrection.Get(ctx, priorCorrectionID)
+		require.NoError(t, err)
+		assert.Equal(t, priorItemID, correction.EntityID)
+		assert.Equal(t, "corrected", correction.NewValue)
+		claim, err := client.AttachmentCleanupJob.Get(ctx, priorClaimID)
+		require.NoError(t, err)
+		require.NotNil(t, claim.ClaimToken)
+		assert.Equal(t, claimToken, *claim.ClaimToken)
 	}
 	return garageFixture{client: client, repos: repos, svc: svc}
 }
@@ -104,16 +148,18 @@ func newGarageFixture(t *testing.T, dialect, pgDSN string, upgrade bool) garageF
 func TestGarageArchiveDatabaseParity(t *testing.T) {
 	cases := []struct {
 		name, dialect string
-		upgrade       bool
+		upgradeFrom   int64
 	}{
-		{"sqlite-fresh", config.DriverSqlite3, false},
-		{"sqlite-upgrade", config.DriverSqlite3, true},
-		{"postgres-fresh", config.DriverPostgres, false},
-		{"postgres-upgrade", config.DriverPostgres, true},
+		{"sqlite-fresh", config.DriverSqlite3, 0},
+		{"sqlite-upgrade", config.DriverSqlite3, preGarageVersion},
+		{"sqlite-m0-upgrade", config.DriverSqlite3, garageM0Version},
+		{"postgres-fresh", config.DriverPostgres, 0},
+		{"postgres-upgrade", config.DriverPostgres, preGarageVersion},
+		{"postgres-m0-upgrade", config.DriverPostgres, garageM0Version},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			fixture := newGarageFixture(t, tc.dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), tc.upgrade)
+			fixture := newGarageFixture(t, tc.dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), tc.upgradeFrom)
 			checkGarageRoundTrip(t, fixture)
 		})
 	}
@@ -570,7 +616,7 @@ func TestGarageFutureReferenceContracts(t *testing.T) {
 }
 
 func checkGarageCurrencyReference(t *testing.T, dialect string) {
-	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	ctx := context.Background()
 	g, err := f.repos.Groups.GroupCreate(ctx, "Fixture", uuid.Nil)
 	require.NoError(t, err)
@@ -599,7 +645,7 @@ func TestGarageAttachmentRollbackAndCleanup(t *testing.T) {
 }
 
 func checkGarageAttachmentRollback(t *testing.T, dialect string) {
-	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	ctx := context.Background()
 	g, err := f.repos.Groups.GroupCreate(ctx, "Files", uuid.Nil)
 	require.NoError(t, err)
@@ -711,7 +757,7 @@ func checkGarageAttachmentRollback(t *testing.T, dialect string) {
 }
 
 func TestGarageInventoryGuardsLeaveRowsUnchanged(t *testing.T) {
-	f := newGarageFixture(t, config.DriverSqlite3, "", false)
+	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
 	ctx := context.Background()
 	g, err := f.repos.Groups.GroupCreate(ctx, "Garage inventory", uuid.Nil)
 	require.NoError(t, err)
@@ -792,7 +838,7 @@ func TestGarageArchiveTimestampsUseUTC(t *testing.T) {
 func TestGarageMergeObservesConcurrentCorrection(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			g, err := f.repos.Groups.GroupCreate(ctx, "Merge guard", uuid.Nil)

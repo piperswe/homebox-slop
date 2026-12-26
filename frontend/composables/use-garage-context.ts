@@ -1,4 +1,5 @@
 import { useI18n } from "vue-i18n";
+import { baseRoute } from "~~/lib/api/base";
 
 /** Scope transient Garage data to the active collection and signed-in session. */
 export function useGarageContext() {
@@ -48,11 +49,17 @@ export function useConfirmGarageResume() {
     )
       return false;
     const vehicle = await api.garage.get(groupId, id);
-    if (vehicle.error || !vehicle.data.profile || vehicle.data.lifecycle === "active") return false;
+    if (
+      vehicle.error ||
+      vehicle.data.groupId !== groupId ||
+      !vehicle.data.profile ||
+      vehicle.data.lifecycle === "active"
+    )
+      return false;
     if (tenant.value !== groupId || session.value !== user) return false;
     const { isCanceled } = await confirm.open({
       message: t("garage.resume_confirm", { count: vehicle.data.pendingMaintenance }),
-      href: `/item/${id}/maintenance`,
+      href: baseRoute(`/item/${id}/maintenance`),
     });
     return !isCanceled && tenant.value === groupId && session.value === user;
   };

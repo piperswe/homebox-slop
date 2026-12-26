@@ -1,0 +1,835 @@
+kind,make,family,research_status,observed_years_needing_schedule_evidence
+automobile,Acura,Integra,partial evidence,2000-2001 2023-2025
+automobile,Acura,MDX,partial evidence,2001-2002
+automobile,Acura,RDX,partial evidence,
+automobile,Acura,RSX,schedule needed,2002-2006
+automobile,Acura,TL,schedule needed,2004-2008
+automobile,Acura,TLX,partial evidence,2015-2020
+automobile,Acura,TSX,schedule needed,2004-2014
+automobile,Acura,ZDX,US identity needed,
+automobile,Alfa Romeo,Giulia,schedule needed,2017-2026
+automobile,Alfa Romeo,Stelvio,schedule needed,2019-2024
+automobile,Alfa Romeo,Tonale,US identity needed,
+automobile,Audi,A3,partial evidence,2006-2020 2022-2024 2027
+automobile,Audi,A4,schedule needed,2000-2023
+automobile,Audi,A5,partial evidence,2013-2014 2027
+automobile,Audi,A6,schedule needed,2000-2004 2006-2018 2022-2023 2026
+automobile,Audi,A7,schedule needed,2012 2014-2016 2019-2021
+automobile,Audi,A8,schedule needed,2003-2021
+automobile,Audi,e-tron,schedule needed,2023
+automobile,Audi,Q3,partial evidence,2015-2021 2023 2027
+automobile,Audi,Q4 e-tron,partial evidence,
+automobile,Audi,Q5,partial evidence,2009-2023
+automobile,Audi,Q7,partial evidence,2007-2015 2017-2023
+automobile,Audi,Q8,partial evidence,2019-2023
+automobile,BMW,2 Series,partial evidence,
+automobile,BMW,3 Series,partial evidence,
+automobile,BMW,4 Series,partial evidence,
+automobile,BMW,5 Series,partial evidence,
+automobile,BMW,7 Series,partial evidence,
+automobile,BMW,i4,partial evidence,
+automobile,BMW,iX,partial evidence,
+automobile,BMW,X1,partial evidence,
+automobile,BMW,X3,partial evidence,2004-2006
+automobile,BMW,X5,partial evidence,2000-2006
+automobile,BMW,X6,partial evidence,
+automobile,BMW,X7,partial evidence,
+automobile,Buick,Enclave,US identity needed,
+automobile,Buick,Encore,schedule needed,2013 2016-2019
+automobile,Buick,Encore GX,US identity needed,
+automobile,Buick,Envision,US identity needed,
+automobile,Buick,Envista,partial evidence,2024-2025
+automobile,Buick,LaCrosse,schedule needed,2011-2019
+automobile,Buick,LeSabre,partial evidence,2001-2005
+automobile,Buick,Lucerne,schedule needed,2006-2011
+automobile,Buick,Regal,schedule needed,2000-2004 2011-2020
+automobile,Cadillac,ATS,schedule needed,2013-2018
+automobile,Cadillac,CT4,schedule needed,2020-2026
+automobile,Cadillac,CT5,schedule needed,2020-2026
+automobile,Cadillac,CTS,schedule needed,2003-2013 2017-2019
+automobile,Cadillac,DTS,schedule needed,2006-2011
+automobile,Cadillac,Escalade,US identity needed,
+automobile,Cadillac,LYRIQ,partial evidence,2024 2026-2027
+automobile,Cadillac,SRX,US identity needed,
+automobile,Cadillac,XT4,US identity needed,
+automobile,Cadillac,XT5,schedule needed,2017-2019
+automobile,Cadillac,XT6,US identity needed,
+automobile,Chevrolet,Blazer,US identity needed,
+automobile,Chevrolet,Bolt EV,schedule needed,2020-2023
+automobile,Chevrolet,Camaro,schedule needed,2000-2002 2010-2024
+automobile,Chevrolet,Cobalt,schedule needed,2005-2009
+automobile,Chevrolet,Colorado,US identity needed,
+automobile,Chevrolet,Corvette,schedule needed,2000-2027
+automobile,Chevrolet,Cruze,schedule needed,2011-2019
+automobile,Chevrolet,Equinox,partial evidence,2018-2019
+automobile,Chevrolet,Impala,schedule needed,2000-2020
+automobile,Chevrolet,Malibu,schedule needed,2000-2025
+automobile,Chevrolet,Silverado 1500,partial evidence,2020-2024 2026-2027
+automobile,Chevrolet,Silverado 2500 HD,US identity needed,
+automobile,Chevrolet,Silverado 3500 HD,US identity needed,
+automobile,Chevrolet,Sonic,schedule needed,2012-2020
+automobile,Chevrolet,Suburban,schedule needed,2000
+automobile,Chevrolet,Tahoe,US identity needed,
+automobile,Chevrolet,Trailblazer,US identity needed,
+automobile,Chevrolet,Traverse,schedule needed,2018-2023
+automobile,Chevrolet,Trax,schedule needed,2013 2015-2018 2024-2026
+automobile,Chrysler,200,partial evidence,2011-2013 2016
+automobile,Chrysler,300,schedule needed,2011-2019
+automobile,Chrysler,Pacifica,partial evidence,2018-2027
+automobile,Chrysler,PT Cruiser,schedule needed,2001-2010
+automobile,Chrysler,Sebring,schedule needed,2001-2005 2007-2010
+automobile,Chrysler,Town & Country,schedule needed,2011-2020
+automobile,Chrysler,Voyager,schedule needed,2024
+automobile,Dodge,Avenger,partial evidence,2008-2013 2015-2019
+automobile,Dodge,Caliber,schedule needed,2007-2014
+automobile,Dodge,Challenger,partial evidence,2008-2012 2014 2016-2023
+automobile,Dodge,Charger,partial evidence,2006-2014 2016-2023
+automobile,Dodge,Dart,schedule needed,2012-2016
+automobile,Dodge,Durango,partial evidence,2012-2013
+automobile,Dodge,Grand Caravan,partial evidence,2011-2013
+automobile,Dodge,Hornet,US identity needed,
+automobile,Dodge,Journey,partial evidence,2011-2015 2019
+automobile,Dodge,Neon,schedule needed,2000 2002
+automobile,Fiat,124 Spider,schedule needed,2017-2020
+automobile,Fiat,500,schedule needed,2012-2017
+automobile,Fiat,500e,schedule needed,2013-2019 2024-2027
+automobile,Fiat,500L,schedule needed,2014-2020
+automobile,Fiat,500X,schedule needed,2016-2018
+automobile,Ford,Bronco,schedule needed,2021-2026
+automobile,Ford,Bronco Sport,schedule needed,2021-2026
+automobile,Ford,Edge,partial evidence,2015-2023
+automobile,Ford,Escape,partial evidence,2017-2019 2021-2026
+automobile,Ford,Expedition,partial evidence,2015-2027
+automobile,Ford,Explorer,partial evidence,2016 2018-2024 2027
+automobile,Ford,F-150,partial evidence,2000-2001 2003-2009 2011-2014 2017 2019 2021-2026
+automobile,Ford,F-250 Super Duty,US identity needed,
+automobile,Ford,F-350 Super Duty,US identity needed,
+automobile,Ford,Fiesta,schedule needed,2011-2019
+automobile,Ford,Focus,partial evidence,2000-2001 2003-2004 2011-2018
+automobile,Ford,Fusion,schedule needed,2006-2007 2010-2012 2017-2020
+automobile,Ford,Maverick,schedule needed,2022-2025
+automobile,Ford,Mustang,partial evidence,2000-2001 2003-2009 2011-2026
+automobile,Ford,Mustang Mach-E,US identity needed,
+automobile,Ford,Ranger,partial evidence,2011 2019 2022-2023
+automobile,Ford,Taurus,partial evidence,2000-2001 2003-2007 2013 2016-2019
+automobile,Ford,Transit,US identity needed,
+automobile,Ford,Transit Connect,partial evidence,2011-2016
+automobile,Genesis,G70,schedule needed,2019-2027
+automobile,Genesis,G80,schedule needed,2021-2027
+automobile,Genesis,G90,partial evidence,2020-2026
+automobile,Genesis,GV60,US identity needed,
+automobile,Genesis,GV70,schedule needed,2022-2027
+automobile,Genesis,GV80,schedule needed,2021-2027
+automobile,GMC,Acadia,schedule needed,2017
+automobile,GMC,Canyon,US identity needed,
+automobile,GMC,Envoy,US identity needed,
+automobile,GMC,Hummer EV Pickup,schedule needed,2024-2025
+automobile,GMC,Savana,US identity needed,
+automobile,GMC,Sierra 1500,partial evidence,2020-2024 2026-2027
+automobile,GMC,Sierra 2500 HD,US identity needed,
+automobile,GMC,Sierra 3500 HD,US identity needed,
+automobile,GMC,Terrain,US identity needed,
+automobile,GMC,Yukon,US identity needed,
+automobile,GMC,Yukon XL,US identity needed,
+automobile,Honda,Accord,schedule needed,2000-2007 2013-2026
+automobile,Honda,Civic,schedule needed,2000-2015
+automobile,Honda,CR-V,schedule needed,2020-2027
+automobile,Honda,Element,US identity needed,
+automobile,Honda,Fit,schedule needed,2007-2013 2018-2020
+automobile,Honda,HR-V,US identity needed,
+automobile,Honda,Insight,schedule needed,2000-2006 2010-2013 2019-2022
+automobile,Honda,Odyssey,schedule needed,2000-2002 2018-2019
+automobile,Honda,Passport,schedule needed,2019-2021
+automobile,Honda,Pilot,schedule needed,2003 2017-2022
+automobile,Honda,Prologue,US identity needed,
+automobile,Honda,Ridgeline,schedule needed,2012-2014
+automobile,Hyundai,Accent,schedule needed,2010-2022
+automobile,Hyundai,Elantra,partial evidence,2001 2010-2025
+automobile,Hyundai,Genesis,schedule needed,2010-2017
+automobile,Hyundai,Ioniq,schedule needed,2017-2022
+automobile,Hyundai,Ioniq 5,partial evidence,2022-2024 2026-2027
+automobile,Hyundai,Ioniq 6,US identity needed,
+automobile,Hyundai,Kona,schedule needed,2018-2027
+automobile,Hyundai,Palisade,schedule needed,2020-2027
+automobile,Hyundai,Santa Cruz,schedule needed,2022-2027
+automobile,Hyundai,Santa Fe,schedule needed,2010-2027
+automobile,Hyundai,Sonata,schedule needed,2000-2001 2010-2027
+automobile,Hyundai,Tucson,partial evidence,2010-2024 2026
+automobile,Hyundai,Veloster,schedule needed,2012-2017 2019-2021
+automobile,Hyundai,Venue,schedule needed,2020-2027
+automobile,Infiniti,EX35,partial evidence,
+automobile,Infiniti,FX35,partial evidence,
+automobile,Infiniti,G35,schedule needed,2003-2008
+automobile,Infiniti,G37,partial evidence,
+automobile,Infiniti,M35,schedule needed,2006-2010
+automobile,Infiniti,Q50,partial evidence,2016-2020
+automobile,Infiniti,Q60,schedule needed,2017-2020
+automobile,Infiniti,QX50,partial evidence,2019-2020
+automobile,Infiniti,QX55,partial evidence,
+automobile,Infiniti,QX60,partial evidence,
+automobile,Infiniti,QX80,partial evidence,
+automobile,Jaguar,E-PACE,schedule needed,2021-2024
+automobile,Jaguar,F-PACE,schedule needed,2017-2026
+automobile,Jaguar,F-TYPE,schedule needed,2014-2021
+automobile,Jaguar,I-PACE,schedule needed,2019-2021
+automobile,Jaguar,XE,schedule needed,2017-2020
+automobile,Jaguar,XF,schedule needed,2010 2013-2023
+automobile,Jaguar,XJ,schedule needed,2010-2012 2016-2019
+automobile,Jeep,Cherokee,partial evidence,2000-2001 2014-2016
+automobile,Jeep,Compass,partial evidence,2010-2012
+automobile,Jeep,Gladiator,US identity needed,
+automobile,Jeep,Grand Cherokee,partial evidence,2010
+automobile,Jeep,Grand Wagoneer,US identity needed,
+automobile,Jeep,Liberty,US identity needed,
+automobile,Jeep,Patriot,schedule needed,2009-2012
+automobile,Jeep,Renegade,US identity needed,
+automobile,Jeep,Wagoneer,US identity needed,
+automobile,Jeep,Wrangler,partial evidence,2000-2014 2016-2018
+automobile,Kia,Carnival,schedule needed,2022-2027
+automobile,Kia,EV6,schedule needed,2022 2025-2027
+automobile,Kia,EV9,US identity needed,
+automobile,Kia,Forte,schedule needed,2010-2024
+automobile,Kia,K4,schedule needed,2025-2027
+automobile,Kia,K5,schedule needed,2021-2027
+automobile,Kia,Niro,schedule needed,2017-2022 2024 2027
+automobile,Kia,Optima,schedule needed,2010-2020
+automobile,Kia,Rio,schedule needed,2010-2023
+automobile,Kia,Sedona,schedule needed,2010-2012 2014-2021
+automobile,Kia,Seltos,schedule needed,2021-2027
+automobile,Kia,Sorento,schedule needed,2011-2027
+automobile,Kia,Soul,partial evidence,2010-2024
+automobile,Kia,Sportage,partial evidence,2010-2024 2026-2027
+automobile,Kia,Telluride,partial evidence,2020-2024 2027
+automobile,Land Rover,Defender,schedule needed,2020-2023
+automobile,Land Rover,Discovery,schedule needed,2017-2026
+automobile,Land Rover,Discovery Sport,schedule needed,2015-2017 2020-2026
+automobile,Land Rover,LR2,schedule needed,2010-2015
+automobile,Land Rover,LR3,schedule needed,2010-2013
+automobile,Land Rover,LR4,schedule needed,2010-2016
+automobile,Land Rover,Range Rover,schedule needed,2000-2001 2010-2013 2018-2022 2024-2027
+automobile,Land Rover,Range Rover Evoque,schedule needed,2012-2017 2024
+automobile,Land Rover,Range Rover Sport,schedule needed,2010-2022 2027
+automobile,Land Rover,Range Rover Velar,schedule needed,2018-2026
+automobile,Lexus,CT,US identity needed,
+automobile,Lexus,ES,partial evidence,
+automobile,Lexus,GS,US identity needed,
+automobile,Lexus,GX,partial evidence,
+automobile,Lexus,IS,partial evidence,
+automobile,Lexus,LC,US identity needed,
+automobile,Lexus,LS,partial evidence,
+automobile,Lexus,LX,partial evidence,
+automobile,Lexus,NX,partial evidence,
+automobile,Lexus,RC,US identity needed,
+automobile,Lexus,RX,partial evidence,
+automobile,Lexus,RZ,US identity needed,
+automobile,Lexus,TX,partial evidence,
+automobile,Lexus,UX,partial evidence,
+automobile,Lincoln,Aviator,schedule needed,2020-2024 2027
+automobile,Lincoln,Continental,schedule needed,2017-2020
+automobile,Lincoln,Corsair,schedule needed,2020-2022
+automobile,Lincoln,MKC,schedule needed,2015-2019
+automobile,Lincoln,MKX,US identity needed,
+automobile,Lincoln,MKZ,US identity needed,
+automobile,Lincoln,Nautilus,schedule needed,2019 2022-2023
+automobile,Lincoln,Navigator,schedule needed,2018-2021
+automobile,Lincoln,Town Car,partial evidence,2010-2011
+automobile,Lucid,Air,US identity needed,
+automobile,Lucid,Gravity,US identity needed,
+automobile,Mazda,CX-3,schedule needed,2016-2021
+automobile,Mazda,CX-30,schedule needed,2020-2026
+automobile,Mazda,CX-5,schedule needed,2013-2025
+automobile,Mazda,CX-50,partial evidence,2023-2025
+automobile,Mazda,CX-7,schedule needed,2010-2012
+automobile,Mazda,CX-70,US identity needed,
+automobile,Mazda,CX-9,schedule needed,2016-2023
+automobile,Mazda,CX-90,US identity needed,
+automobile,Mazda,Mazda3,schedule needed,2004-2027
+automobile,Mazda,Mazda6,schedule needed,2003-2021
+automobile,Mazda,MX-5 Miata,partial evidence,2000-2006
+automobile,Mercedes-Benz,A-Class,US identity needed,
+automobile,Mercedes-Benz,C-Class,US identity needed,
+automobile,Mercedes-Benz,CLA,US identity needed,
+automobile,Mercedes-Benz,E-Class,US identity needed,
+automobile,Mercedes-Benz,EQB,US identity needed,
+automobile,Mercedes-Benz,EQE,US identity needed,
+automobile,Mercedes-Benz,EQS,US identity needed,
+automobile,Mercedes-Benz,GLA,US identity needed,
+automobile,Mercedes-Benz,GLB,US identity needed,
+automobile,Mercedes-Benz,GLC,US identity needed,
+automobile,Mercedes-Benz,GLE,US identity needed,
+automobile,Mercedes-Benz,GLK,US identity needed,
+automobile,Mercedes-Benz,GLS,US identity needed,
+automobile,Mercedes-Benz,M-Class,US identity needed,
+automobile,Mercedes-Benz,S-Class,US identity needed,
+automobile,Mercedes-Benz,Sprinter,US identity needed,
+automobile,Mercury,Grand Marquis,US identity needed,
+automobile,Mercury,Mariner,US identity needed,
+automobile,Mercury,Milan,US identity needed,
+automobile,Mercury,Mountaineer,US identity needed,
+automobile,Mercury,Sable,US identity needed,
+automobile,MINI,Clubman,US identity needed,
+automobile,MINI,Cooper,US identity needed,
+automobile,MINI,Countryman,US identity needed,
+automobile,MINI,Paceman,US identity needed,
+automobile,Mitsubishi,Eclipse,schedule needed,2001-2012
+automobile,Mitsubishi,Eclipse Cross,partial evidence,
+automobile,Mitsubishi,Endeavor,schedule needed,2004
+automobile,Mitsubishi,Galant,schedule needed,2001-2012
+automobile,Mitsubishi,Lancer,schedule needed,2002-2017
+automobile,Mitsubishi,Mirage,partial evidence,2001-2002 2014-2015 2017 2020-2022 2024
+automobile,Mitsubishi,Montero,schedule needed,2000-2006
+automobile,Mitsubishi,Outlander,partial evidence,
+automobile,Mitsubishi,Outlander Sport,partial evidence,
+automobile,Nissan,370Z,schedule needed,2009-2013 2019-2021
+automobile,Nissan,Altima,partial evidence,2000-2007 2018-2021
+automobile,Nissan,ARIYA,partial evidence,
+automobile,Nissan,Armada,partial evidence,
+automobile,Nissan,Frontier,partial evidence,
+automobile,Nissan,Kicks,partial evidence,2018-2023
+automobile,Nissan,LEAF,partial evidence,2011-2013 2018-2023
+automobile,Nissan,Maxima,schedule needed,2000-2013 2017-2020
+automobile,Nissan,Murano,partial evidence,
+automobile,Nissan,Pathfinder,partial evidence,
+automobile,Nissan,Rogue,partial evidence,
+automobile,Nissan,Rogue Sport,schedule needed,2017-2020
+automobile,Nissan,Sentra,partial evidence,2000-2007 2017-2021
+automobile,Nissan,Titan,partial evidence,
+automobile,Nissan,Versa,partial evidence,2007-2013 2018-2023
+automobile,Nissan,Z,partial evidence,
+automobile,Oldsmobile,Alero,schedule needed,2000-2004
+automobile,Oldsmobile,Aurora,schedule needed,2000-2003
+automobile,Oldsmobile,Bravada,US identity needed,
+automobile,Oldsmobile,Silhouette,US identity needed,
+automobile,Polestar,Polestar 2,schedule needed,2021
+automobile,Polestar,Polestar 3,US identity needed,
+automobile,Polestar,Polestar 4,US identity needed,
+automobile,Pontiac,Firebird,schedule needed,2002
+automobile,Pontiac,G6,schedule needed,2005-2010
+automobile,Pontiac,Grand Am,schedule needed,2000-2005
+automobile,Pontiac,Grand Prix,schedule needed,2000-2008
+automobile,Pontiac,GTO,schedule needed,2004-2006
+automobile,Pontiac,Sunfire,schedule needed,2000-2005
+automobile,Pontiac,Torrent,US identity needed,
+automobile,Pontiac,Vibe,schedule needed,2003-2010
+automobile,Porsche,718 Boxster,schedule needed,2024
+automobile,Porsche,718 Cayman,schedule needed,2024
+automobile,Porsche,911,US identity needed,
+automobile,Porsche,Boxster,schedule needed,2000-2025
+automobile,Porsche,Cayenne,partial evidence,2004-2014 2019-2027
+automobile,Porsche,Cayman,schedule needed,2007-2013
+automobile,Porsche,Macan,partial evidence,2017-2026
+automobile,Porsche,Panamera,schedule needed,2011-2027
+automobile,Porsche,Taycan,schedule needed,2025-2027
+automobile,Ram,1500,partial evidence,2015-2024
+automobile,Ram,1500 Classic,US identity needed,
+automobile,Ram,2500,partial evidence,
+automobile,Ram,3500,partial evidence,
+automobile,Ram,ProMaster,US identity needed,
+automobile,Ram,ProMaster City,schedule needed,2015-2022
+automobile,Rivian,R1S,schedule needed,2022
+automobile,Rivian,R1T,schedule needed,2022
+automobile,Saab,9-2X,US identity needed,
+automobile,Saab,9-3,US identity needed,
+automobile,Saab,9-5,US identity needed,
+automobile,Saab,9-7X,US identity needed,
+automobile,Saturn,Astra,US identity needed,
+automobile,Saturn,Aura,schedule needed,2007-2010
+automobile,Saturn,ION,schedule needed,2003-2007
+automobile,Saturn,L-Series,US identity needed,
+automobile,Saturn,Outlook,US identity needed,
+automobile,Saturn,S-Series,US identity needed,
+automobile,Saturn,VUE,US identity needed,
+automobile,Scion,FR-S,schedule needed,2013 2016
+automobile,Scion,iA,schedule needed,2016
+automobile,Scion,iM,schedule needed,2016-2018
+automobile,Scion,iQ,schedule needed,2011-2015
+automobile,Scion,tC,schedule needed,2011-2016
+automobile,Scion,xA,US identity needed,
+automobile,Scion,xB,schedule needed,2011-2013
+automobile,Scion,xD,schedule needed,2011-2013
+automobile,Subaru,Ascent,partial evidence,2019-2022
+automobile,Subaru,Baja,US identity needed,
+automobile,Subaru,BRZ,partial evidence,2013-2020 2022-2023 2027
+automobile,Subaru,Crosstrek,partial evidence,2014-2023
+automobile,Subaru,Forester,partial evidence,2014-2023
+automobile,Subaru,Impreza,partial evidence,2015-2016 2027
+automobile,Subaru,Legacy,partial evidence,2015-2023
+automobile,Subaru,Outback,partial evidence,2015-2019
+automobile,Subaru,Solterra,schedule needed,2026-2027
+automobile,Subaru,Tribeca,US identity needed,
+automobile,Subaru,WRX,partial evidence,2015-2023
+automobile,Suzuki,Aerio,schedule needed,2002-2007
+automobile,Suzuki,Forenza,schedule needed,2004-2008
+automobile,Suzuki,Grand Vitara,schedule needed,2001-2013
+automobile,Suzuki,Kizashi,schedule needed,2010-2013
+automobile,Suzuki,SX4,schedule needed,2007-2013
+automobile,Suzuki,XL7,US identity needed,
+automobile,Tesla,Cybertruck,US identity needed,
+automobile,Tesla,Model 3,partial evidence,
+automobile,Tesla,Model S,partial evidence,2024
+automobile,Tesla,Model X,schedule needed,2024 2026
+automobile,Tesla,Model Y,US identity needed,
+automobile,Toyota,4Runner,partial evidence,2001-2024
+automobile,Toyota,Avalon,partial evidence,2001-2013 2019-2022
+automobile,Toyota,bZ4X,schedule needed,2023-2025
+automobile,Toyota,C-HR,schedule needed,2018-2022
+automobile,Toyota,Camry,partial evidence,2003-2011 2020-2024
+automobile,Toyota,Corolla,partial evidence,2001-2024 2026-2027
+automobile,Toyota,Corolla Cross,schedule needed,2022-2027
+automobile,Toyota,Crown,US identity needed,
+automobile,Toyota,FJ Cruiser,US identity needed,
+automobile,Toyota,GR Supra,US identity needed,
+automobile,Toyota,GR86,schedule needed,2022 2024
+automobile,Toyota,Grand Highlander,US identity needed,
+automobile,Toyota,Highlander,partial evidence,2014-2024
+automobile,Toyota,Land Cruiser,partial evidence,2006 2024-2027
+automobile,Toyota,Matrix,US identity needed,
+automobile,Toyota,Prius,partial evidence,2001-2003 2005-2024 2027
+automobile,Toyota,Prius Prime,schedule needed,2017-2026
+automobile,Toyota,RAV4,partial evidence,2001-2027
+automobile,Toyota,Sequoia,US identity needed,
+automobile,Toyota,Sienna,partial evidence,2001-2003 2011-2024
+automobile,Toyota,Tacoma,partial evidence,2001-2004
+automobile,Toyota,Tundra,partial evidence,
+automobile,Toyota,Venza,schedule needed,2009-2015
+automobile,Toyota,Yaris,schedule needed,2006-2019
+automobile,Volkswagen,Arteon,schedule needed,2019-2020 2022-2024
+automobile,Volkswagen,Atlas,partial evidence,2018-2023 2027
+automobile,Volkswagen,Atlas Cross Sport,partial evidence,2021
+automobile,Volkswagen,Beetle,schedule needed,2012-2019
+automobile,Volkswagen,Eos,schedule needed,2007-2016
+automobile,Volkswagen,Golf,schedule needed,2000-2006 2010-2021
+automobile,Volkswagen,Golf GTI,schedule needed,2019-2022
+automobile,Volkswagen,ID. Buzz,schedule needed,2025-2026
+automobile,Volkswagen,ID.4,partial evidence,
+automobile,Volkswagen,Jetta,partial evidence,2000-2023 2027
+automobile,Volkswagen,Passat,schedule needed,2000-2022
+automobile,Volkswagen,Rabbit,schedule needed,2006-2009
+automobile,Volkswagen,Taos,partial evidence,2022-2023 2027
+automobile,Volkswagen,Tiguan,partial evidence,2009-2020 2022-2023 2027
+automobile,Volkswagen,Touareg,schedule needed,2004-2017
+automobile,Volvo,C40,partial evidence,
+automobile,Volvo,EX30,US identity needed,
+automobile,Volvo,EX90,schedule needed,2026-2027
+automobile,Volvo,S40,schedule needed,2000-2004
+automobile,Volvo,S60,partial evidence,2001
+automobile,Volvo,S80,schedule needed,2000
+automobile,Volvo,S90,partial evidence,
+automobile,Volvo,V50,US identity needed,
+automobile,Volvo,V60,partial evidence,
+automobile,Volvo,V70,schedule needed,2000-2001
+automobile,Volvo,V90,partial evidence,
+automobile,Volvo,XC40,partial evidence,
+automobile,Volvo,XC60,partial evidence,
+automobile,Volvo,XC70,US identity needed,
+automobile,Volvo,XC90,partial evidence,
+bicycle,Aventon,Abound,US identity needed,
+bicycle,Aventon,Aventure,US identity needed,
+bicycle,Aventon,Level,US identity needed,
+bicycle,Aventon,Pace 500,US identity needed,
+bicycle,Aventon,Ramblas,US identity needed,
+bicycle,Aventon,Soltera,US identity needed,
+bicycle,BMC,Kaius,US identity needed,
+bicycle,BMC,Roadmachine,US identity needed,
+bicycle,BMC,Teammachine,US identity needed,
+bicycle,BMC,Twostroke,US identity needed,
+bicycle,Brompton,C Line,US identity needed,
+bicycle,Brompton,Electric C Line,US identity needed,
+bicycle,Brompton,P Line,US identity needed,
+bicycle,Brompton,T Line,US identity needed,
+bicycle,Cannondale,CAAD13,US identity needed,
+bicycle,Cannondale,Habit,partial evidence,
+bicycle,Cannondale,Moterra Neo,US identity needed,
+bicycle,Cannondale,Quick,US identity needed,
+bicycle,Cannondale,Scalpel,partial evidence,
+bicycle,Cannondale,SuperSix EVO,US identity needed,
+bicycle,Cannondale,Synapse,US identity needed,
+bicycle,Cannondale,Topstone,US identity needed,
+bicycle,Cannondale,Trail,US identity needed,
+bicycle,Canyon,Aeroad,US identity needed,
+bicycle,Canyon,Endurace,US identity needed,
+bicycle,Canyon,Grail,US identity needed,
+bicycle,Canyon,Grizl,US identity needed,
+bicycle,Canyon,Lux,US identity needed,
+bicycle,Canyon,Neuron,US identity needed,
+bicycle,Canyon,Spectral,US identity needed,
+bicycle,Canyon,Torque,US identity needed,
+bicycle,Canyon,Ultimate,US identity needed,
+bicycle,Cervélo,Caledonia,US identity needed,
+bicycle,Cervélo,P-Series,US identity needed,
+bicycle,Cervélo,R5,US identity needed,
+bicycle,Cervélo,S5,partial evidence,
+bicycle,Cervélo,Soloist,US identity needed,
+bicycle,Cervélo,Áspero,US identity needed,
+bicycle,Co-op Cycles,ADV 2.1,US identity needed,
+bicycle,Co-op Cycles,CTY 1.1,US identity needed,
+bicycle,Co-op Cycles,CTY 2.1,US identity needed,
+bicycle,Co-op Cycles,DRT 1.1,US identity needed,
+bicycle,Co-op Cycles,DRT 1.2,US identity needed,
+bicycle,Co-op Cycles,Generation e1.1,US identity needed,
+bicycle,Fuji,Absolute,US identity needed,
+bicycle,Fuji,Feather,US identity needed,
+bicycle,Fuji,Jari,US identity needed,
+bicycle,Fuji,Nevada,US identity needed,
+bicycle,Fuji,Roubaix,US identity needed,
+bicycle,Fuji,Sportif,US identity needed,
+bicycle,Gary Fisher,Big Sur,schedule needed,2004-2009
+bicycle,Gary Fisher,Cake,US identity needed,
+bicycle,Gary Fisher,Caliber,schedule needed,2006-2008
+bicycle,Gary Fisher,HiFi,schedule needed,2007-2009
+bicycle,Gary Fisher,Hoo Koo E Koo,schedule needed,2002 2004-2009
+bicycle,Gary Fisher,Marlin,schedule needed,2004-2009
+bicycle,Gary Fisher,Sugar,US identity needed,
+bicycle,Gary Fisher,Tassajara,schedule needed,2004-2009
+bicycle,Giant,Anthem,US identity needed,
+bicycle,Giant,Contend,US identity needed,
+bicycle,Giant,Defy,US identity needed,
+bicycle,Giant,Escape,US identity needed,
+bicycle,Giant,Fathom,US identity needed,
+bicycle,Giant,Reign,US identity needed,
+bicycle,Giant,Revolt,US identity needed,
+bicycle,Giant,Roam,US identity needed,
+bicycle,Giant,Stance,US identity needed,
+bicycle,Giant,Talon,US identity needed,
+bicycle,Giant,TCR,US identity needed,
+bicycle,Giant,Trance,US identity needed,
+bicycle,Giant,Trance X,US identity needed,
+bicycle,GT,Aggressor,US identity needed,
+bicycle,GT,Avalanche,US identity needed,
+bicycle,GT,Force,US identity needed,
+bicycle,GT,Grade,US identity needed,
+bicycle,GT,Pro Performer,schedule needed,
+bicycle,GT,Sensor,US identity needed,
+bicycle,GT,Zaskar,US identity needed,
+bicycle,Ibis,DV9,schedule needed,
+bicycle,Ibis,Hakka MX,schedule needed,
+bicycle,Ibis,HD6,schedule needed,
+bicycle,Ibis,Ripley,schedule needed,
+bicycle,Ibis,Ripmo,partial evidence,
+bicycle,Jamis,Citizen,US identity needed,
+bicycle,Jamis,Coda,US identity needed,
+bicycle,Jamis,Dakar,US identity needed,
+bicycle,Jamis,Dragon,US identity needed,
+bicycle,Jamis,Renegade,US identity needed,
+bicycle,Juliana,Furtado,schedule needed,
+bicycle,Juliana,Joplin,schedule needed,
+bicycle,Juliana,Roubion,schedule needed,
+bicycle,Juliana,Wilder,schedule needed,
+bicycle,Kona,Dew,schedule needed,
+bicycle,Kona,Hei Hei,schedule needed,
+bicycle,Kona,Honzo,schedule needed,
+bicycle,Kona,Process 134,schedule needed,
+bicycle,Kona,Process 153,schedule needed,
+bicycle,Kona,Rove,schedule needed,
+bicycle,Kona,Sutra,schedule needed,
+bicycle,Kona,Unit,schedule needed,
+bicycle,Lectric,XP,partial evidence,
+bicycle,Lectric,XP Lite,US identity needed,
+bicycle,Lectric,XP Trike,US identity needed,
+bicycle,Lectric,XPedition,partial evidence,
+bicycle,Lectric,XPress,US identity needed,
+bicycle,Liv,Alight,US identity needed,
+bicycle,Liv,Avail,US identity needed,
+bicycle,Liv,Devote,US identity needed,
+bicycle,Liv,Intrigue,US identity needed,
+bicycle,Liv,Intrigue X,US identity needed,
+bicycle,Liv,Langma,US identity needed,
+bicycle,Liv,Pique,US identity needed,
+bicycle,Liv,Tempt,US identity needed,
+bicycle,Marin Bikes,Bobcat Trail,US identity needed,
+bicycle,Marin Bikes,Four Corners,US identity needed,
+bicycle,Marin Bikes,Nicasio,schedule needed,2023
+bicycle,Marin Bikes,Pine Mountain,US identity needed,
+bicycle,Marin Bikes,Presidio,US identity needed,
+bicycle,Marin Bikes,Rift Zone,US identity needed,
+bicycle,Marin Bikes,San Quentin,US identity needed,
+bicycle,Norco,Fluid FS,US identity needed,
+bicycle,Norco,Optic,US identity needed,
+bicycle,Norco,Range,US identity needed,
+bicycle,Norco,Search XR,US identity needed,
+bicycle,Norco,Sight,US identity needed,
+bicycle,Norco,Storm,US identity needed,
+bicycle,Norco,Torrent,US identity needed,
+bicycle,Orbea,Alma,US identity needed,
+bicycle,Orbea,Avant,partial evidence,
+bicycle,Orbea,Occam,US identity needed,
+bicycle,Orbea,Oiz,US identity needed,
+bicycle,Orbea,Orca,partial evidence,
+bicycle,Orbea,Rise,partial evidence,
+bicycle,Orbea,Terra,partial evidence,
+bicycle,Orbea,Wild,US identity needed,
+bicycle,Pivot,Firebird,schedule needed,
+bicycle,Pivot,Mach 4 SL,schedule needed,
+bicycle,Pivot,Shuttle,US identity needed,
+bicycle,Pivot,Switchblade,schedule needed,
+bicycle,Pivot,Trail 429,US identity needed,
+bicycle,Priority,600,US identity needed,
+bicycle,Priority,Apollo,US identity needed,
+bicycle,Priority,Classic Plus,US identity needed,
+bicycle,Priority,Continuum Onyx,US identity needed,
+bicycle,Priority,Current,US identity needed,
+bicycle,Rad Power Bikes,RadCity,US identity needed,
+bicycle,Rad Power Bikes,RadExpand,US identity needed,
+bicycle,Rad Power Bikes,RadRover,US identity needed,
+bicycle,Rad Power Bikes,RadRunner,US identity needed,
+bicycle,Rad Power Bikes,Radster,US identity needed,
+bicycle,Rad Power Bikes,RadWagon,US identity needed,
+bicycle,Salsa,Beargrease,schedule needed,2013-2014
+bicycle,Salsa,Cutthroat,US identity needed,
+bicycle,Salsa,Journeyer,US identity needed,
+bicycle,Salsa,Mukluk,schedule needed,2011-2013
+bicycle,Salsa,Rangefinder,US identity needed,
+bicycle,Salsa,Spearfish,schedule needed,2011-2013
+bicycle,Salsa,Timberjack,US identity needed,
+bicycle,Salsa,Vaya,schedule needed,2011-2013
+bicycle,Salsa,Warbird,schedule needed,2013
+bicycle,Salsa,Warroad,US identity needed,
+bicycle,Santa Cruz,5010,US identity needed,
+bicycle,Santa Cruz,Blur,US identity needed,
+bicycle,Santa Cruz,Bronson,US identity needed,
+bicycle,Santa Cruz,Chameleon,US identity needed,
+bicycle,Santa Cruz,Heckler,US identity needed,
+bicycle,Santa Cruz,Hightower,US identity needed,
+bicycle,Santa Cruz,Nomad,US identity needed,
+bicycle,Santa Cruz,Stigmata,US identity needed,
+bicycle,Santa Cruz,Tallboy,US identity needed,
+bicycle,Santa Cruz,V10,US identity needed,
+bicycle,Scott,Addict,US identity needed,
+bicycle,Scott,Foil,US identity needed,
+bicycle,Scott,Genius,US identity needed,
+bicycle,Scott,Ransom,US identity needed,
+bicycle,Scott,Scale,US identity needed,
+bicycle,Scott,Spark,US identity needed,
+bicycle,Scott,Speedster,US identity needed,
+bicycle,Specialized,Aethos,US identity needed,
+bicycle,Specialized,Allez,schedule needed,
+bicycle,Specialized,Crux,US identity needed,
+bicycle,Specialized,Diverge,US identity needed,
+bicycle,Specialized,Enduro,US identity needed,
+bicycle,Specialized,Epic,partial evidence,
+bicycle,Specialized,Rockhopper,schedule needed,2026
+bicycle,Specialized,Roubaix,US identity needed,
+bicycle,Specialized,Sirrus,schedule needed,
+bicycle,Specialized,Stumpjumper,schedule needed,
+bicycle,Specialized,Tarmac,US identity needed,
+bicycle,Specialized,Turbo Levo,partial evidence,
+bicycle,Specialized,Turbo Vado,US identity needed,
+bicycle,SUPER73,R Adventure,US identity needed,
+bicycle,SUPER73,S2,US identity needed,
+bicycle,SUPER73,Z Adventure,partial evidence,
+bicycle,SUPER73,ZX,US identity needed,
+bicycle,Surly,Bridge Club,schedule needed,
+bicycle,Surly,Cross-Check,schedule needed,
+bicycle,Surly,Disc Trucker,schedule needed,
+bicycle,Surly,Ice Cream Truck,schedule needed,
+bicycle,Surly,Karate Monkey,schedule needed,
+bicycle,Surly,Krampus,schedule needed,
+bicycle,Surly,Long Haul Trucker,schedule needed,
+bicycle,Surly,Midnight Special,schedule needed,
+bicycle,Surly,Pugsley,schedule needed,
+bicycle,Surly,Straggler,schedule needed,
+bicycle,Tern,BYB,schedule needed,
+bicycle,Tern,GSD,partial evidence,
+bicycle,Tern,HSD,schedule needed,
+bicycle,Tern,Link,schedule needed,
+bicycle,Tern,Quick Haul,schedule needed,
+bicycle,Tern,Vektron,schedule needed,
+bicycle,Transition,Patrol,US identity needed,
+bicycle,Transition,Relay,US identity needed,
+bicycle,Transition,Scout,US identity needed,
+bicycle,Transition,Sentinel,US identity needed,
+bicycle,Transition,Smuggler,US identity needed,
+bicycle,Transition,Spire,US identity needed,
+bicycle,Transition,TR11,US identity needed,
+bicycle,Trek,Checkpoint,US identity needed,
+bicycle,Trek,Domane,US identity needed,
+bicycle,Trek,Dual Sport,US identity needed,
+bicycle,Trek,Farley EX,US identity needed,
+bicycle,Trek,Fuel,US identity needed,
+bicycle,Trek,Fuel EX,US identity needed,
+bicycle,Trek,FX,US identity needed,
+bicycle,Trek,Madone,US identity needed,
+bicycle,Trek,Marlin,US identity needed,
+bicycle,Trek,Powerfly,US identity needed,
+bicycle,Trek,Procaliber,US identity needed,
+bicycle,Trek,Rail,US identity needed,
+bicycle,Trek,Roscoe,US identity needed,
+bicycle,Trek,Slash,US identity needed,
+bicycle,Trek,Supercaliber,US identity needed,
+bicycle,Trek,Top Fuel,US identity needed,
+bicycle,Trek,Verve,US identity needed,
+bicycle,Trek,Émonda,US identity needed,
+bicycle,Velotric,Breeze,partial evidence,
+bicycle,Velotric,Discover,US identity needed,
+bicycle,Velotric,Fold,partial evidence,
+bicycle,Velotric,Go,US identity needed,
+bicycle,Velotric,GoMad,US identity needed,
+bicycle,Velotric,Nomad,partial evidence,
+bicycle,Velotric,Packer,US identity needed,
+bicycle,Velotric,Summit,partial evidence,
+bicycle,Velotric,T1,US identity needed,
+bicycle,Velotric,Tempo,US identity needed,
+bicycle,woom,EXPLORE,US identity needed,
+bicycle,woom,OFF,US identity needed,
+bicycle,woom,OFF AIR,US identity needed,
+bicycle,woom,ORIGINAL,US identity needed,
+bicycle,woom,UP,partial evidence,
+bicycle,Yeti,ARC,schedule needed,
+bicycle,Yeti,ASR,schedule needed,
+bicycle,Yeti,SB120,schedule needed,
+bicycle,Yeti,SB130,schedule needed,
+bicycle,Yeti,SB140,schedule needed,
+bicycle,Yeti,SB150,schedule needed,
+bicycle,Yeti,SB160,schedule needed,
+motorcycle,Aprilia,RS 660,US identity needed,
+motorcycle,Aprilia,RSV4,US identity needed,
+motorcycle,Aprilia,Tuareg 660,US identity needed,
+motorcycle,Aprilia,Tuono 660,US identity needed,
+motorcycle,Aprilia,Tuono V4,US identity needed,
+motorcycle,BMW Motorrad,F 850 GS,US identity needed,
+motorcycle,BMW Motorrad,F 900 GS,US identity needed,
+motorcycle,BMW Motorrad,F 900 R,US identity needed,
+motorcycle,BMW Motorrad,G 310 R,US identity needed,
+motorcycle,BMW Motorrad,K 1600 GT,US identity needed,
+motorcycle,BMW Motorrad,R 1200 GS,US identity needed,
+motorcycle,BMW Motorrad,R 1250 GS,US identity needed,
+motorcycle,BMW Motorrad,R 1300 GS,partial evidence,
+motorcycle,BMW Motorrad,R nineT,US identity needed,
+motorcycle,BMW Motorrad,S 1000 RR,US identity needed,
+motorcycle,Can-Am,Origin,partial evidence,
+motorcycle,Can-Am,Pulse,partial evidence,
+motorcycle,Can-Am,Ryker,US identity needed,
+motorcycle,Can-Am,Spyder,US identity needed,
+motorcycle,Ducati,DesertX,US identity needed,
+motorcycle,Ducati,Diavel,schedule needed,2000-2001 2003-2004
+motorcycle,Ducati,Hypermotard,partial evidence,
+motorcycle,Ducati,Monster,partial evidence,2002 2004
+motorcycle,Ducati,Multistrada,partial evidence,
+motorcycle,Ducati,Panigale V4,partial evidence,
+motorcycle,Ducati,Scrambler,partial evidence,
+motorcycle,Ducati,Streetfighter V4,US identity needed,
+motorcycle,Harley-Davidson,Electra Glide,schedule needed,2003-2005
+motorcycle,Harley-Davidson,Fat Boy,schedule needed,2000-2005
+motorcycle,Harley-Davidson,Heritage Classic,US identity needed,
+motorcycle,Harley-Davidson,Low Rider,US identity needed,
+motorcycle,Harley-Davidson,Pan America,US identity needed,
+motorcycle,Harley-Davidson,Road Glide,schedule needed,2000-2005
+motorcycle,Harley-Davidson,Road King,schedule needed,2000-2005
+motorcycle,Harley-Davidson,Softail Standard,schedule needed,2000-2005
+motorcycle,Harley-Davidson,Sportster,partial evidence,
+motorcycle,Harley-Davidson,Street Glide,US identity needed,
+motorcycle,Honda,Africa Twin,US identity needed,
+motorcycle,Honda,CB650R,US identity needed,
+motorcycle,Honda,CBR500R,US identity needed,
+motorcycle,Honda,CBR600RR,schedule needed,2003-2005
+motorcycle,Honda,CRF300L,US identity needed,
+motorcycle,Honda,Gold Wing,partial evidence,2000-2005
+motorcycle,Honda,Grom,US identity needed,
+motorcycle,Honda,NX500,US identity needed,
+motorcycle,Honda,Rebel 1100,US identity needed,
+motorcycle,Honda,Rebel 300,US identity needed,
+motorcycle,Honda,Rebel 500,partial evidence,
+motorcycle,Honda,Shadow Aero,US identity needed,
+motorcycle,Honda,Transalp,US identity needed,
+motorcycle,Husqvarna,701 Enduro,US identity needed,
+motorcycle,Husqvarna,Norden 901,US identity needed,
+motorcycle,Husqvarna,Svartpilen 401,US identity needed,
+motorcycle,Husqvarna,Vitpilen 401,US identity needed,
+motorcycle,Indian Motorcycle,Challenger,partial evidence,
+motorcycle,Indian Motorcycle,Chief,schedule needed,2000-2002
+motorcycle,Indian Motorcycle,Chieftain,US identity needed,
+motorcycle,Indian Motorcycle,FTR,US identity needed,
+motorcycle,Indian Motorcycle,Pursuit,partial evidence,
+motorcycle,Indian Motorcycle,Roadmaster,US identity needed,
+motorcycle,Indian Motorcycle,Scout,partial evidence,2000-2002
+motorcycle,Indian Motorcycle,Scout Bobber,US identity needed,
+motorcycle,Indian Motorcycle,Springfield,US identity needed,
+motorcycle,Kawasaki,Eliminator,US identity needed,
+motorcycle,Kawasaki,KLR650,schedule needed,2000-2005 2007
+motorcycle,Kawasaki,KLX300,US identity needed,
+motorcycle,Kawasaki,Ninja 400,partial evidence,
+motorcycle,Kawasaki,Ninja 500,US identity needed,
+motorcycle,Kawasaki,Ninja 650,US identity needed,
+motorcycle,Kawasaki,Ninja ZX-10R,schedule needed,2004-2005
+motorcycle,Kawasaki,Ninja ZX-6R,schedule needed,2000-2005
+motorcycle,Kawasaki,Versys 650,US identity needed,
+motorcycle,Kawasaki,Vulcan S,US identity needed,
+motorcycle,Kawasaki,Z400,US identity needed,
+motorcycle,Kawasaki,Z650,US identity needed,
+motorcycle,Kawasaki,Z900,US identity needed,
+motorcycle,KTM,1290 Super Adventure S,US identity needed,
+motorcycle,KTM,1390 Super Duke R,US identity needed,
+motorcycle,KTM,390 Adventure,US identity needed,
+motorcycle,KTM,390 Duke,US identity needed,
+motorcycle,KTM,690 Enduro R,US identity needed,
+motorcycle,KTM,790 Adventure,US identity needed,
+motorcycle,KTM,790 Duke,US identity needed,
+motorcycle,KTM,890 Adventure,US identity needed,
+motorcycle,LiveWire,LiveWire ONE,US identity needed,
+motorcycle,LiveWire,S2 Del Mar,partial evidence,
+motorcycle,LiveWire,S2 Mulholland,partial evidence,
+motorcycle,Moto Guzzi,Stelvio,US identity needed,
+motorcycle,Moto Guzzi,V100 Mandello,US identity needed,
+motorcycle,Moto Guzzi,V7,US identity needed,
+motorcycle,Moto Guzzi,V85 TT,US identity needed,
+motorcycle,Moto Guzzi,V9,US identity needed,
+motorcycle,Piaggio,BV 400,US identity needed,
+motorcycle,Piaggio,Liberty,US identity needed,
+motorcycle,Piaggio,MP3,US identity needed,
+motorcycle,Royal Enfield,Classic 350,US identity needed,
+motorcycle,Royal Enfield,Continental GT 650,US identity needed,
+motorcycle,Royal Enfield,Himalayan,US identity needed,
+motorcycle,Royal Enfield,Hunter 350,US identity needed,
+motorcycle,Royal Enfield,Interceptor 650,US identity needed,
+motorcycle,Royal Enfield,Meteor 350,US identity needed,
+motorcycle,Royal Enfield,Super Meteor 650,US identity needed,
+motorcycle,Suzuki,Boulevard C50,schedule needed,2001
+motorcycle,Suzuki,DR-Z400S,schedule needed,2000-2005 2024
+motorcycle,Suzuki,DR650S,schedule needed,2000-2005 2025
+motorcycle,Suzuki,GSX-8R,US identity needed,
+motorcycle,Suzuki,GSX-8S,US identity needed,
+motorcycle,Suzuki,GSX-R1000,schedule needed,2000-2005
+motorcycle,Suzuki,GSX-R600,schedule needed,2000-2005
+motorcycle,Suzuki,GSX-R750,schedule needed,2000-2005
+motorcycle,Suzuki,Hayabusa,schedule needed,2000-2005
+motorcycle,Suzuki,SV650,schedule needed,2000-2005
+motorcycle,Suzuki,V-Strom 650,schedule needed,2000-2005
+motorcycle,Suzuki,V-Strom 800DE,US identity needed,
+motorcycle,Triumph,Bonneville T100,schedule needed,2000-2005
+motorcycle,Triumph,Bonneville T120,schedule needed,2000-2005
+motorcycle,Triumph,Rocket 3,US identity needed,
+motorcycle,Triumph,Scrambler 400 X,partial evidence,
+motorcycle,Triumph,Scrambler 400 XC,US identity needed,
+motorcycle,Triumph,Speed 400,partial evidence,
+motorcycle,Triumph,Speed Triple,schedule needed,2000-2005
+motorcycle,Triumph,Street Triple,schedule needed,2000-2005
+motorcycle,Triumph,Thruxton 400,partial evidence,
+motorcycle,Triumph,Tiger 1200,US identity needed,
+motorcycle,Triumph,Tiger 900,US identity needed,
+motorcycle,Triumph,Tracker 400,partial evidence,
+motorcycle,Triumph,Trident 660,US identity needed,
+motorcycle,Vespa,GTS,US identity needed,
+motorcycle,Vespa,Primavera,US identity needed,
+motorcycle,Vespa,Sprint,US identity needed,
+motorcycle,Yamaha,Bolt,US identity needed,
+motorcycle,Yamaha,MT-03,US identity needed,
+motorcycle,Yamaha,MT-07,partial evidence,
+motorcycle,Yamaha,MT-09,US identity needed,
+motorcycle,Yamaha,MT-10,US identity needed,
+motorcycle,Yamaha,Tracer 9 GT,US identity needed,
+motorcycle,Yamaha,TW200,schedule needed,2000-2005
+motorcycle,Yamaha,Ténéré 700,partial evidence,
+motorcycle,Yamaha,XSR700,US identity needed,
+motorcycle,Yamaha,XSR900,US identity needed,
+motorcycle,Yamaha,YZF-R1,schedule needed,2000-2005
+motorcycle,Yamaha,YZF-R3,US identity needed,
+motorcycle,Yamaha,YZF-R6,schedule needed,2000-2005
+motorcycle,Yamaha,YZF-R7,US identity needed,
+motorcycle,Zero Motorcycles,DS,partial evidence,
+motorcycle,Zero Motorcycles,DSR,partial evidence,
+motorcycle,Zero Motorcycles,FX,partial evidence,
+motorcycle,Zero Motorcycles,FXE,partial evidence,
+motorcycle,Zero Motorcycles,S,partial evidence,
+motorcycle,Zero Motorcycles,SR,partial evidence,
+motorcycle,Zero Motorcycles,SR/F,partial evidence,
+motorcycle,Zero Motorcycles,SR/S,partial evidence,

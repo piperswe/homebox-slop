@@ -22,6 +22,8 @@ const (
 	FieldPath = "path"
 	// FieldRunAfter holds the string denoting the run_after field in the database.
 	FieldRunAfter = "run_after"
+	// FieldClaimToken holds the string denoting the claim_token field in the database.
+	FieldClaimToken = "claim_token"
 	// Table holds the table name of the attachmentcleanupjob in the database.
 	Table = "attachment_cleanup_jobs"
 )
@@ -33,6 +35,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldPath,
 	FieldRunAfter,
+	FieldClaimToken,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -84,4 +87,9 @@ func ByPath(opts ...sql.OrderTermOption) OrderOption {
 // ByRunAfter orders the results by the run_after field.
 func ByRunAfter(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRunAfter, opts...).ToFunc()
+}
+
+// ByClaimToken orders the results by the claim_token field.
+func ByClaimToken(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClaimToken, opts...).ToFunc()
 }

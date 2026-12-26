@@ -125,10 +125,10 @@ const (
 func (l Lifecycle) Valid() bool { return l == Active || l == Former || l == Archived }
 
 // Some older inventory rows store year 1 instead of NULL for an unset date.
-func HasSale(sold time.Time) bool { return sold.Year() >= 100 }
+func HasInventoryDate(date time.Time) bool { return date.Year() >= 100 }
 
 func ItemLifecycle(archived bool, sold time.Time) Lifecycle {
-	if HasSale(sold) {
+	if HasInventoryDate(sold) {
 		return Former
 	}
 	if archived {

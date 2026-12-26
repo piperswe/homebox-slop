@@ -26,7 +26,7 @@ import (
 func TestGarageArchiveStorageDoesNotBlockOtherCollections(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), false)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			t.Run("export pin survives deletion", func(t *testing.T) { checkExportStorageLease(t, f) })
 			t.Run("restore staging and rollback", func(t *testing.T) { checkRestoreStorageStaging(t, f) })
 			t.Run("abandoned keys expire", func(t *testing.T) { checkAbandonedStorageExpires(t, f) })

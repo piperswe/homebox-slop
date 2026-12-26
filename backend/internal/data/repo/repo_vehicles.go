@@ -27,7 +27,7 @@ var (
 	ErrVehicleReview     = errors.New("review the identifier warnings before saving")
 	ErrVehicleKind       = errors.New("this version cannot edit the vehicle kind or definition")
 	ErrGarageResume      = errors.New("review pending work before returning this vehicle to Active")
-	firstSaleDate        = time.Date(100, 1, 1, 0, 0, 0, 0, time.UTC)
+	firstInventoryDate   = time.Date(100, 1, 1, 0, 0, 0, 0, time.UTC)
 	standardVIN          = regexp.MustCompile(`^[A-HJ-NPR-Z0-9]{17}$`)
 )
 
@@ -42,6 +42,7 @@ type VehicleSummary struct {
 }
 
 type VehiclePage struct {
+	GroupID    uuid.UUID        `json:"groupId"`
 	Enabled    bool             `json:"enabled"`
 	CanWrite   bool             `json:"canWrite"`
 	Vehicles   []VehicleSummary `json:"vehicles"`
@@ -127,11 +128,11 @@ type VehicleReview struct {
 }
 
 func vehicleSalePredicate() predicate.Entity {
-	return entity.SoldDateGTE(firstSaleDate)
+	return entity.SoldDateGTE(firstInventoryDate)
 }
 
 func vehicleActivePredicate() predicate.Entity {
-	return entity.And(entity.Archived(false), entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstSaleDate)))
+	return entity.And(entity.Archived(false), entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
 }
 
 func vehicleCandidateQuery(db *ent.Client, gid uuid.UUID) *ent.EntityQuery {
@@ -149,7 +150,7 @@ func (r *GarageRepository) ListVehicles(ctx context.Context, gid uuid.UUID, opti
 	case garage.Former:
 		q.Where(vehicleSalePredicate())
 	case garage.Archived:
-		q.Where(entity.Archived(true), entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstSaleDate)))
+		q.Where(entity.Archived(true), entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
 	}
 	if options.Kind != "" {
 		q.Where(entity.HasVehicleProfileWith(vehicleprofile.Kind(options.Kind)))
@@ -264,14 +265,14 @@ func (r *GarageRepository) vehicleActivity(ctx context.Context, item *ent.Entity
 	if !profile.UpdatedAt.Equal(profile.CreatedAt) {
 		activity = append(activity, VehicleActivity{At: profile.UpdatedAt, Kind: "profile_updated"})
 	}
-	if garage.HasSale(item.SoldDate) {
+	if garage.HasInventoryDate(item.SoldDate) {
 		activity = append(activity, VehicleActivity{At: item.SoldDate, Kind: "sold"})
 	}
-	if !item.PurchaseDate.IsZero() {
+	if garage.HasInventoryDate(item.PurchaseDate) {
 		activity = append(activity, VehicleActivity{At: item.PurchaseDate, Kind: "purchased"})
 	}
 	completed, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(item.ID),
-		maintenanceentry.DateGTE(firstSaleDate)).Order(ent.Desc(maintenanceentry.FieldDate, maintenanceentry.FieldID)).
+		maintenanceentry.DateGTE(firstInventoryDate)).Order(ent.Desc(maintenanceentry.FieldDate, maintenanceentry.FieldID)).
 		Limit(maxEvents).Select(maintenanceentry.FieldDate, maintenanceentry.FieldName).All(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -290,8 +291,8 @@ func (r *GarageRepository) vehicleActivity(ctx context.Context, item *ent.Entity
 	}
 	slices.SortStableFunc(activity, func(a, b VehicleActivity) int { return b.At.Compare(a.At) })
 	pending, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(item.ID),
-		maintenanceentry.ScheduledDateGTE(firstSaleDate),
-		maintenanceentry.Or(maintenanceentry.DateIsNil(), maintenanceentry.DateLT(firstSaleDate))).Count(ctx)
+		maintenanceentry.ScheduledDateGTE(firstInventoryDate),
+		maintenanceentry.Or(maintenanceentry.DateIsNil(), maintenanceentry.DateLT(firstInventoryDate))).Count(ctx)
 	return activity[:min(len(activity), maxEvents)], pending, err
 }
 
@@ -391,7 +392,7 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 }
 
 func checkVehicleResume(ctx context.Context, db *ent.Client, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
-	if archived == nil || *archived || confirmed || (soldDate != nil && garage.HasSale(*soldDate)) {
+	if archived == nil || *archived || confirmed || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
 		return nil
 	}
 	retired := entity.Archived(true)
@@ -399,7 +400,7 @@ func checkVehicleResume(ctx context.Context, db *ent.Client, gid, id uuid.UUID, 
 		retired = entity.Or(retired, vehicleSalePredicate())
 	} else {
 		// A patch that only unarchives a sold vehicle keeps it in Former.
-		retired = entity.And(retired, entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstSaleDate)))
+		retired = entity.And(retired, entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
 	}
 	exists, err := db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)),
 		entity.HasVehicleProfile(), retired).Exist(ctx)

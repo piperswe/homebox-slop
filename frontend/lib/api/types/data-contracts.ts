@@ -2110,6 +2110,7 @@ export interface VehicleLocation {
 export interface VehiclePage {
   canWrite: boolean;
   enabled: boolean;
+  groupId: string;
   nextCursor?: string | null;
   vehicles: VehicleSummary[];
 }

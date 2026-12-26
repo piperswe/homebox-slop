@@ -1628,6 +1628,7 @@ type AttachmentCleanupJobMutation struct {
 	updated_at    *time.Time
 	_path         *string
 	run_after     *time.Time
+	claim_token   *uuid.UUID
 	clearedFields map[string]struct{}
 	done          bool
 	oldValue      func(context.Context) (*AttachmentCleanupJob, error)
@@ -1882,6 +1883,55 @@ func (m *AttachmentCleanupJobMutation) ResetRunAfter() {
 	m.run_after = nil
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (m *AttachmentCleanupJobMutation) SetClaimToken(u uuid.UUID) {
+	m.claim_token = &u
+}
+
+// ClaimToken returns the value of the "claim_token" field in the mutation.
+func (m *AttachmentCleanupJobMutation) ClaimToken() (r uuid.UUID, exists bool) {
+	v := m.claim_token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimToken returns the old "claim_token" field's value of the AttachmentCleanupJob entity.
+// If the AttachmentCleanupJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCleanupJobMutation) OldClaimToken(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimToken: %w", err)
+	}
+	return oldValue.ClaimToken, nil
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (m *AttachmentCleanupJobMutation) ClearClaimToken() {
+	m.claim_token = nil
+	m.clearedFields[attachmentcleanupjob.FieldClaimToken] = struct{}{}
+}
+
+// ClaimTokenCleared returns if the "claim_token" field was cleared in this mutation.
+func (m *AttachmentCleanupJobMutation) ClaimTokenCleared() bool {
+	_, ok := m.clearedFields[attachmentcleanupjob.FieldClaimToken]
+	return ok
+}
+
+// ResetClaimToken resets all changes to the "claim_token" field.
+func (m *AttachmentCleanupJobMutation) ResetClaimToken() {
+	m.claim_token = nil
+	delete(m.clearedFields, attachmentcleanupjob.FieldClaimToken)
+}
+
 // Where appends a list predicates to the AttachmentCleanupJobMutation builder.
 func (m *AttachmentCleanupJobMutation) Where(ps ...predicate.AttachmentCleanupJob) {
 	m.predicates = append(m.predicates, ps...)
@@ -1916,7 +1966,7 @@ func (m *AttachmentCleanupJobMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AttachmentCleanupJobMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 5)
 	if m.created_at != nil {
 		fields = append(fields, attachmentcleanupjob.FieldCreatedAt)
 	}
@@ -1928,6 +1978,9 @@ func (m *AttachmentCleanupJobMutation) Fields() []string {
 	}
 	if m.run_after != nil {
 		fields = append(fields, attachmentcleanupjob.FieldRunAfter)
+	}
+	if m.claim_token != nil {
+		fields = append(fields, attachmentcleanupjob.FieldClaimToken)
 	}
 	return fields
 }
@@ -1945,6 +1998,8 @@ func (m *AttachmentCleanupJobMutation) Field(name string) (ent.Value, bool) {
 		return m.Path()
 	case attachmentcleanupjob.FieldRunAfter:
 		return m.RunAfter()
+	case attachmentcleanupjob.FieldClaimToken:
+		return m.ClaimToken()
 	}
 	return nil, false
 }
@@ -1962,6 +2017,8 @@ func (m *AttachmentCleanupJobMutation) OldField(ctx context.Context, name string
 		return m.OldPath(ctx)
 	case attachmentcleanupjob.FieldRunAfter:
 		return m.OldRunAfter(ctx)
+	case attachmentcleanupjob.FieldClaimToken:
+		return m.OldClaimToken(ctx)
 	}
 	return nil, fmt.Errorf("unknown AttachmentCleanupJob field %s", name)
 }
@@ -1999,6 +2056,13 @@ func (m *AttachmentCleanupJobMutation) SetField(name string, value ent.Value) er
 		}
 		m.SetRunAfter(v)
 		return nil
+	case attachmentcleanupjob.FieldClaimToken:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimToken(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AttachmentCleanupJob field %s", name)
 }
@@ -2028,7 +2092,11 @@ func (m *AttachmentCleanupJobMutation) AddField(name string, value ent.Value) er
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *AttachmentCleanupJobMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(attachmentcleanupjob.FieldClaimToken) {
+		fields = append(fields, attachmentcleanupjob.FieldClaimToken)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -2041,6 +2109,11 @@ func (m *AttachmentCleanupJobMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *AttachmentCleanupJobMutation) ClearField(name string) error {
+	switch name {
+	case attachmentcleanupjob.FieldClaimToken:
+		m.ClearClaimToken()
+		return nil
+	}
 	return fmt.Errorf("unknown AttachmentCleanupJob nullable field %s", name)
 }
 
@@ -2059,6 +2132,9 @@ func (m *AttachmentCleanupJobMutation) ResetField(name string) error {
 		return nil
 	case attachmentcleanupjob.FieldRunAfter:
 		m.ResetRunAfter()
+		return nil
+	case attachmentcleanupjob.FieldClaimToken:
+		m.ResetClaimToken()
 		return nil
 	}
 	return fmt.Errorf("unknown AttachmentCleanupJob field %s", name)

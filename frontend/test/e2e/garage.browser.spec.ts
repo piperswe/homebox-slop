@@ -134,3 +134,60 @@ test("switches collections without exposing a vehicle from the previous collecti
   await page.getByRole("option", { name: group.name }).click();
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
 });
+
+test.describe("collection recovery on a mounted Garage page", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("loads the validated collection and discards the previous list response", async ({ page, request }) => {
+    const { session, headers, group } = await setupGarage(request);
+    const created = await request.post("/api/v1/groups", { headers, data: { name: "Validated Garage collection" } });
+    expect(created.ok()).toBeTruthy();
+    const other = await created.json();
+
+    const firstRequested = Promise.withResolvers<void>();
+    const releasePrevious = Promise.withResolvers<void>();
+    const previousFinished = Promise.withResolvers<void>();
+    const vehiclesFor = (groupId: string, suffix: string) => ({
+      groupId,
+      enabled: true,
+      canWrite: true,
+      vehicles: [{ entityId: crypto.randomUUID(), name: `${suffix} vehicle`, kind: "motorcycle", lifecycle: "active" }],
+    });
+
+    await page.addInitScript(tenant => {
+      localStorage.setItem("homebox/preferences/location", JSON.stringify({ collectionId: tenant }));
+    }, group.id);
+    await page.route(/\/api\/v1\/groups\/all$/, async route => {
+      await firstRequested.promise;
+      await route.fulfill({ json: [other] });
+    });
+    await page.route(/\/api\/v1\/garage\?/, async route => {
+      const tenant = await route.request().headerValue("x-tenant");
+      if (tenant === group.id) {
+        firstRequested.resolve();
+        await releasePrevious.promise;
+        try {
+          await route.fulfill({ json: vehiclesFor(group.id, "Previous collection") });
+        } catch {
+          // Switching collections can abort the in-flight request.
+        } finally {
+          previousFinished.resolve();
+        }
+        return;
+      }
+      expect(tenant).toBe(other.id);
+      await route.fulfill({ json: vehiclesFor(other.id, "Validated collection") });
+    });
+
+    await setSessionCookies(page, session);
+    await page.goto("/garage");
+    try {
+      await expect(page.getByRole("link", { name: /Validated collection vehicle/ })).toBeVisible();
+    } finally {
+      releasePrevious.resolve();
+    }
+    await previousFinished.promise;
+    await expect(page.getByRole("link", { name: /Previous collection vehicle/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Validated collection vehicle/ })).toBeVisible();
+  });
+});

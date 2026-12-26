@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -45,6 +46,26 @@ func (_u *AttachmentCleanupJobUpdate) SetNillableRunAfter(v *time.Time) *Attachm
 	if v != nil {
 		_u.SetRunAfter(*v)
 	}
+	return _u
+}
+
+// SetClaimToken sets the "claim_token" field.
+func (_u *AttachmentCleanupJobUpdate) SetClaimToken(v uuid.UUID) *AttachmentCleanupJobUpdate {
+	_u.mutation.SetClaimToken(v)
+	return _u
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_u *AttachmentCleanupJobUpdate) SetNillableClaimToken(v *uuid.UUID) *AttachmentCleanupJobUpdate {
+	if v != nil {
+		_u.SetClaimToken(*v)
+	}
+	return _u
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (_u *AttachmentCleanupJobUpdate) ClearClaimToken() *AttachmentCleanupJobUpdate {
+	_u.mutation.ClearClaimToken()
 	return _u
 }
 
@@ -104,6 +125,12 @@ func (_u *AttachmentCleanupJobUpdate) sqlSave(ctx context.Context) (_node int, e
 	if value, ok := _u.mutation.RunAfter(); ok {
 		_spec.SetField(attachmentcleanupjob.FieldRunAfter, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.ClaimToken(); ok {
+		_spec.SetField(attachmentcleanupjob.FieldClaimToken, field.TypeUUID, value)
+	}
+	if _u.mutation.ClaimTokenCleared() {
+		_spec.ClearField(attachmentcleanupjob.FieldClaimToken, field.TypeUUID)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{attachmentcleanupjob.Label}
@@ -141,6 +168,26 @@ func (_u *AttachmentCleanupJobUpdateOne) SetNillableRunAfter(v *time.Time) *Atta
 	if v != nil {
 		_u.SetRunAfter(*v)
 	}
+	return _u
+}
+
+// SetClaimToken sets the "claim_token" field.
+func (_u *AttachmentCleanupJobUpdateOne) SetClaimToken(v uuid.UUID) *AttachmentCleanupJobUpdateOne {
+	_u.mutation.SetClaimToken(v)
+	return _u
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_u *AttachmentCleanupJobUpdateOne) SetNillableClaimToken(v *uuid.UUID) *AttachmentCleanupJobUpdateOne {
+	if v != nil {
+		_u.SetClaimToken(*v)
+	}
+	return _u
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (_u *AttachmentCleanupJobUpdateOne) ClearClaimToken() *AttachmentCleanupJobUpdateOne {
+	_u.mutation.ClearClaimToken()
 	return _u
 }
 
@@ -229,6 +276,12 @@ func (_u *AttachmentCleanupJobUpdateOne) sqlSave(ctx context.Context) (_node *At
 	}
 	if value, ok := _u.mutation.RunAfter(); ok {
 		_spec.SetField(attachmentcleanupjob.FieldRunAfter, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.ClaimToken(); ok {
+		_spec.SetField(attachmentcleanupjob.FieldClaimToken, field.TypeUUID, value)
+	}
+	if _u.mutation.ClaimTokenCleared() {
+		_spec.ClearField(attachmentcleanupjob.FieldClaimToken, field.TypeUUID)
 	}
 	_node = &AttachmentCleanupJob{config: _u.config}
 	_spec.Assign = _node.assignValues
