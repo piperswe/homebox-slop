@@ -112,6 +112,9 @@ func scheduleOccurrence(ctx context.Context, db *ent.Client, gid, itemID uuid.UU
 	if err != nil {
 		return garage.ServicePlanProgress{}, "", err
 	}
+	if snapshot.ProjectionLimited {
+		return garage.ServicePlanProgress{}, "", ErrScheduleProjectionLimit
+	}
 	for _, status := range snapshot.Statuses {
 		if status.Occurrence == key || (skippedAllowed && slices.Contains(status.Skipped, key)) {
 			return status, today, nil

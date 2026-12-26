@@ -51,10 +51,13 @@
   <section v-if="enabled || error" class="space-y-3 rounded-lg border bg-card p-4">
     <h2 class="text-lg font-semibold">{{ t("garage.schedules.upcoming") }}</h2>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ t("garage.load_error") }}</p>
-    <p v-if="!items.length && !busy" class="text-sm text-muted-foreground">{{ t("garage.schedules.no_upcoming") }}</p>
+    <p v-if="!items.length && !busy && !next && !error" class="text-sm text-muted-foreground">
+      {{ t("garage.schedules.no_upcoming") }}
+    </p>
     <article v-for="item in items" :key="item.itemId" class="rounded border px-3 py-2">
       <NuxtLink :to="`/item/${item.itemId}/maintenance`" class="font-semibold underline">{{ item.name }}</NuxtLink>
-      <ScheduleStatusList :statuses="item.upcoming.flatMap(group => group.reasons)" />
+      <p v-if="item.projectionLimited" class="text-sm text-destructive">{{ t("garage.schedules.upcoming_limited") }}</p>
+      <ScheduleStatusList v-else :statuses="item.upcoming.flatMap(group => group.reasons)" />
     </article>
     <Button v-if="next" variant="outline" :disabled="busy" @click="load(next)">{{
       t("garage.schedules.load_more")

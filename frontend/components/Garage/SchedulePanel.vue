@@ -52,7 +52,9 @@
   const basisFilter = ref("");
   const canWrite = computed(() => !!data.value?.canWrite && !readOnly.value);
   const plans = computed(() =>
-    (data.value?.plans ?? []).filter(plan => !basisFilter.value || plan.basis === basisFilter.value)
+    (data.value?.plans ?? []).filter(
+      plan => data.value?.projectionLimited || !basisFilter.value || plan.basis === basisFilter.value
+    )
   );
   const statuses = computed(() =>
     (data.value?.statuses ?? []).filter(status => plans.value.some(plan => plan.id === status.planId))
@@ -163,7 +165,8 @@
     data.value = result.data;
     rulePreview.value = undefined;
     refreshOccurrence(result.data.statuses);
-    if (!result.data.enabled) return;
+    if (result.data.projectionLimited) closeEditors();
+    if (!result.data.enabled || result.data.projectionLimited) return;
     await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory()]);
   }
 
@@ -493,7 +496,7 @@
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-lg font-semibold">{{ t("garage.schedules.title") }}</h2>
-      <label class="flex items-center gap-2 text-sm"
+      <label v-if="!data?.projectionLimited" class="flex items-center gap-2 text-sm"
         >{{ t("garage.schedules.filter_plans") }}
         <select v-model="basisFilter" class="h-9 rounded-md border bg-background px-2">
           <option value="">{{ t("garage.schedules.all_plans") }}</option>
@@ -509,7 +512,10 @@
       <Button type="button" variant="outline" size="sm" @click="load">{{ t("garage.retry") }}</Button>
     </div>
     <p v-if="loading" role="status">{{ t("global.loading") }}</p>
-    <details :open="statuses.length > 0">
+    <p v-if="data?.projectionLimited" role="alert" class="text-sm text-destructive">
+      {{ t("garage.schedules.projection_limited") }}
+    </p>
+    <details v-if="!data?.projectionLimited" :open="statuses.length > 0">
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>
       <ScheduleStatusList
         v-if="statuses.length"
@@ -524,7 +530,11 @@
       />
       <p v-else class="mt-2 text-sm text-muted-foreground">{{ t("garage.schedules.no_status") }}</p>
     </details>
-    <form v-if="occurrence && canWrite" class="grid gap-2 rounded border p-3" @submit.prevent="saveOccurrence">
+    <form
+      v-if="occurrence && canWrite && !data?.projectionLimited"
+      class="grid gap-2 rounded border p-3"
+      @submit.prevent="saveOccurrence"
+    >
       <h3 class="font-medium">{{ ruleNames[occurrence.ruleId] }}</h3>
       <label class="grid gap-1"
         >{{ t("garage.schedules.action") }}
@@ -587,9 +597,11 @@
             </p>
           </div>
           <div v-if="canWrite" class="flex flex-wrap gap-1">
-            <Button size="sm" variant="outline" @click="editRule(plan)">{{ t("garage.schedules.add_rule") }}</Button>
-            <Button size="sm" variant="ghost" @click="editPlan(plan)">{{ t("global.edit") }}</Button>
-            <Button size="sm" variant="ghost" @click="editClone(plan)">{{ t("garage.schedules.clone") }}</Button>
+            <template v-if="!data?.projectionLimited">
+              <Button size="sm" variant="outline" @click="editRule(plan)">{{ t("garage.schedules.add_rule") }}</Button>
+              <Button size="sm" variant="ghost" @click="editPlan(plan)">{{ t("global.edit") }}</Button>
+              <Button size="sm" variant="ghost" @click="editClone(plan)">{{ t("garage.schedules.clone") }}</Button>
+            </template>
             <Button size="sm" variant="ghost" @click="remove('plan', plan.id, plan.revision, plan.name)">{{
               t("global.delete")
             }}</Button>
@@ -613,7 +625,9 @@
           </li>
         </ul>
       </article>
-      <Button v-if="canWrite" variant="outline" @click="editPlan()">{{ t("garage.schedules.add_plan") }}</Button>
+      <Button v-if="canWrite && !data?.projectionLimited" variant="outline" @click="editPlan()">{{
+        t("garage.schedules.add_plan")
+      }}</Button>
     </details>
     <form v-if="planDraft && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="savePlan">
       <div class="grid gap-2 sm:grid-cols-2">
@@ -721,7 +735,7 @@
       >
       <Button size="sm" variant="ghost" @click="revisionHistory = undefined">{{ t("global.close") }}</Button>
     </section>
-    <details class="space-y-2" :open="!!contextDraft">
+    <details class="space-y-2" :open="!!contextDraft || !!data?.projectionLimited">
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.events_storage") }}</summary>
       <ul class="divide-y text-sm">
         <li
@@ -743,7 +757,9 @@
           </div>
         </li>
       </ul>
-      <Button v-if="canWrite" variant="outline" @click="editContext()">{{ t("garage.schedules.add_event") }}</Button>
+      <Button v-if="canWrite && !data?.projectionLimited" variant="outline" @click="editContext()">{{
+        t("garage.schedules.add_event")
+      }}</Button>
       <ScheduleContextForm
         v-if="contextDraft && canWrite"
         v-model="contextDraft"
@@ -753,7 +769,7 @@
         @cancel="closeEditors"
       />
     </details>
-    <details class="space-y-2" :open="!!conditionDraft">
+    <details v-if="!data?.projectionLimited" class="space-y-2" :open="!!conditionDraft">
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.conditions") }}</summary>
       <ul class="divide-y text-sm">
         <li

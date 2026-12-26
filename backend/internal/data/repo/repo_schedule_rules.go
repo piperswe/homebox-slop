@@ -174,6 +174,9 @@ func (r *GarageRepository) PreviewScheduleRule(ctx context.Context, gid, itemID,
 	if err != nil {
 		return ServiceScheduleSnapshot{}, err
 	}
+	if data.limited[itemID] {
+		return ServiceScheduleSnapshot{}, ErrScheduleProjectionLimit
+	}
 	return data.snapshot(item, collection, today, now, false)
 }
 
@@ -198,6 +201,13 @@ func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid
 	}
 	def := in.ScheduleRuleDefinition
 	def.Name = strings.TrimSpace(def.Name)
+	var previousMode string
+	if previous != nil {
+		previousMode = previous.Mode
+	}
+	if err := checkScheduleRuleChange(ctx, tx.Client(), gid, itemID, previousMode, def.Mode); err != nil {
+		return uuid.Nil, err
+	}
 	roleID, operationID, err := resolveScheduleTarget(ctx, tx.Client(), gid, itemID, def, previous)
 	if err != nil {
 		return uuid.Nil, err
