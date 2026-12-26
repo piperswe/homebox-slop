@@ -1,0 +1,47 @@
+frontend/pages/item/[id]/index.vue
+  s_74a3efa75254fd::t_b660083aa4dfba 3,80-81
+  s_74a3efa75254fd::t_4bc957e8d09e79 82-84,1098
+frontend/lib/garage-usage.ts
+  s_74a3efa75254fd::t_b660083aa4dfba 1,4
+  s_54b4dea6db94d1::t_44a41c5f6a518b 5
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_74a3efa75254fd::t_4bc957e8d09e79 250-266,268-311,313-334
+  s_74a3efa75254fd::t_e2ad154467221a 312
+  s_74a3efa75254fd::t_2b3402f5dd6886 267
+frontend/components/Garage/MeterPanel.vue
+  s_74a3efa75254fd::t_b660083aa4dfba 17,170,174-178,297
+frontend/pages/item/[id]/index/maintenance.vue
+  s_74a3efa75254fd::t_b660083aa4dfba 6,12-13
+frontend/components/Garage/MeterForm.vue
+  s_74a3efa75254fd::t_b660083aa4dfba 55,74,83-90
+frontend/components/Garage/ReadingForm.vue
+  s_74a3efa75254fd::t_b660083aa4dfba 62,87,94-101
+frontend/pages/garage/[id].vue
+  s_74a3efa75254fd::t_b660083aa4dfba 274
+docs/superpowers/plans/garage-m4-handoff.md
+  s_74a3efa75254fd::t_e2ad154467221a 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "72ea1c6d0c443ac46f69ba8bd86866a58f586099",
+  "prompts": {},
+  "sessions": {
+    "s_54b4dea6db94d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b19a-0527-7212-bce9-00c523ed7409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_74a3efa75254fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-2b1c-7cb2-9784-117bee2e95e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
