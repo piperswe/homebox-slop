@@ -1283,6 +1283,7 @@
       "until": "Snooze until",
       "reason_label": "Reason",
       "qualifying_work": "Qualifying service line",
+      "load_more_work": "Load older service records",
       "select_work": "Select completed work",
       "session_number": "Session {number}",
       "deadline": "Calendar deadline",

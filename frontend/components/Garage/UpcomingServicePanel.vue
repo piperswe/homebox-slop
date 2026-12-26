@@ -44,6 +44,7 @@
   watch([tenant, session, readOnly], () => void load(), { immediate: true, flush: "sync" });
   onPageRefresh(() => load());
   onScopeDispose(() => request?.abort());
+  defineExpose({ refresh: () => load() });
 </script>
 
 <template>

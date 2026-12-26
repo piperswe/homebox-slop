@@ -44,6 +44,7 @@
   });
 
   const { tenant, session, readOnly } = useGarageContext();
+  const emit = defineEmits<{ serviceChanged: [] }>();
   const garageNavigation = useGarageNavigation();
   const servicePanel = ref<InstanceType<typeof ServicePanel>>();
   const draftFilters = reactive({
@@ -87,6 +88,11 @@
     loadError.value = list.error || summary.error;
     maintenanceDataList.value = list.error ? [] : list.data;
     allEntries.value = summary.error ? [] : summary.data;
+  }
+
+  function serviceChanged() {
+    emit("serviceChanged");
+    void refresh();
   }
 
   watch(
@@ -258,7 +264,7 @@
     maintenance
     :item-id="props.currentItemId"
     :show-history="maintenanceFilterStatus !== MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
-    @changed="refresh"
+    @changed="serviceChanged"
   />
   <section>
     <p v-if="readOnly" class="text-sm text-muted-foreground">{{ t("service_log.offline") }}</p>

@@ -20,6 +20,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
+  const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
   const identifiers = ref<VehicleIdentifiers>();
@@ -263,7 +264,7 @@
         {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
       </p>
 
-      <SchedulePanel v-if="detail.profile" :item-id="id" />
+      <SchedulePanel v-if="detail.profile" ref="schedulePanel" :item-id="id" />
       <MeterPanel
         v-if="detail.profile"
         :key="`${id}:${detail.lifecycle}`"
@@ -271,7 +272,7 @@
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
       />
-      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" />
+      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
         <ol class="divide-y">

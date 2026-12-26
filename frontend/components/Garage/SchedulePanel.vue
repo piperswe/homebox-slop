@@ -43,6 +43,8 @@
   const operations = shallowRef<ServiceOperation[]>([]);
   const roles = shallowRef<ServiceRole[]>([]);
   const history = shallowRef<ServiceHistoryPage>();
+  const historyLoading = ref(false);
+  const historyError = ref(false);
   const loading = ref(false);
   const busy = ref(false);
   const error = ref("");
@@ -83,24 +85,32 @@
   const lineId = ref("");
 
   const candidateLines = computed(() => {
-    const target = occurrence.value?.target;
-    if (!target) return [];
-    return [...(history.value?.visits ?? []), ...(history.value?.historical ?? [])].flatMap(visit =>
-      visit.lines
+    const status = occurrence.value;
+    if (!status) return [];
+    const context = data.value?.contexts.find(row => row.id === status.occurrence.contextId);
+    const earliest = status.window?.earliest || context?.date || "";
+    const latest = status.occurrence.phase === "preparation" ? status.window?.latest : undefined;
+    return [...(history.value?.visits ?? []), ...(history.value?.historical ?? [])].flatMap(visit => {
+      const from = "date" in visit ? visit.date : visit.confidence === "verified" ? visit.dateFrom : undefined;
+      const through = "date" in visit ? visit.date : visit.dateTo;
+      if (!from || !through || from < earliest || (latest && through > latest)) return [];
+      return visit.lines
         .filter(
           line =>
-            line.operationKey === target.operation &&
-            line.definition.effect === target.effect &&
-            (line.roleId || wholeItemRole) === target.roleId
+            line.operationKey === status.target.operation &&
+            line.definition.effect === status.target.effect &&
+            (line.roleId || wholeItemRole) === status.target.roleId
         )
         .map(line => ({
           id: line.id,
-          label: `${"date" in visit ? visit.date : visit.dateFrom || ""} · ${visit.title}`,
-        }))
-    );
+          label: `${from} · ${visit.title}`,
+        }));
+    });
   });
 
   let requests: AbortController | undefined;
+  let readRequest: AbortController | undefined;
+  const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
   function closeEditors() {
     planDraft.value = undefined;
     clone.value = undefined;
@@ -113,19 +123,26 @@
     error.value = "";
   }
 
-  async function load(reset = false) {
+  function resetScope() {
     requests?.abort();
+    requests = new AbortController();
+    data.value = undefined;
+    meters.value = undefined;
+    operations.value = [];
+    roles.value = [];
+    busy.value = false;
+    closeEditors();
+    return load();
+  }
+
+  async function load() {
+    readRequest?.abort();
     const controller = new AbortController();
-    requests = controller;
-    if (reset) {
-      data.value = undefined;
-      meters.value = undefined;
-      history.value = undefined;
-      operations.value = [];
-      roles.value = [];
-      busy.value = false;
-      closeEditors();
-    }
+    readRequest = controller;
+    history.value = undefined;
+    historyLoading.value = false;
+    historyError.value = false;
+    loading.value = false;
     const groupId = tenant.value;
     const itemId = props.itemId;
     if (!groupId || !session.value || readOnly.value || !itemId) return;
@@ -134,7 +151,7 @@
       api.garage.serviceSchedules(groupId, itemId, controller.signal),
       controller.signal
     );
-    if (!result) return;
+    if (!result || readRequest !== controller) return;
     loading.value = false;
     if (result.error) {
       if (result.status !== 404 && result.status !== 409) error.value = t("garage.load_error");
@@ -142,26 +159,93 @@
     }
     if (result.data.groupId !== groupId || result.data.itemId !== itemId) return;
     data.value = result.data;
-    if (!result.data.enabled || (!reset && operations.value.length > 0)) return;
+    refreshOccurrence(result.data.statuses);
+    if (!result.data.enabled) return;
+    await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory()]);
+  }
+
+  async function loadReferences(groupId: string, itemId: string, signal: AbortSignal) {
     const refs = await garageRequest(
       Promise.all([
-        api.garage.serviceOperations(groupId, itemId, controller.signal),
-        api.garage.equipmentRoles(groupId, itemId, controller.signal),
-        api.garage.meters(groupId, itemId, null, controller.signal),
-        api.garage.serviceHistory(groupId, itemId, {}, controller.signal),
+        api.garage.serviceOperations(groupId, itemId, signal),
+        api.garage.equipmentRoles(groupId, itemId, signal),
+        api.garage.meters(groupId, itemId, null, signal),
       ]),
-      controller.signal
+      signal
     );
-    if (!refs) return;
+    if (!refs || signal.aborted) return;
     if (!refs[0].error) operations.value = refs[0].data;
     if (!refs[1].error) roles.value = refs[1].data;
     if (!refs[2].error) meters.value = refs[2].data;
-    if (!refs[3].error) history.value = refs[3].data;
   }
 
-  watch([tenant, session, readOnly, () => props.itemId], () => void load(true), { immediate: true, flush: "sync" });
-  onPageRefresh(() => load(true));
-  onScopeDispose(() => requests?.abort());
+  function appendRecords<T extends { id: string }>(previous: T[], next: T[]) {
+    return [...new Map([...previous, ...next].map(record => [record.id, record])).values()];
+  }
+
+  async function loadHistory() {
+    const controller = readRequest;
+    const groupId = tenant.value;
+    const itemId = props.itemId;
+    const prior = history.value;
+    if (
+      !controller ||
+      !groupId ||
+      !itemId ||
+      historyLoading.value ||
+      (prior && !prior.nextVisit && !prior.nextHistorical)
+    )
+      return;
+    const params = prior
+      ? { cursor: prior.nextVisit || finishedCursor, historicalCursor: prior.nextHistorical || finishedCursor }
+      : {};
+    historyLoading.value = true;
+    historyError.value = false;
+    const result = await garageRequest(
+      api.garage.serviceHistory(groupId, itemId, params, controller.signal),
+      controller.signal
+    );
+    if (!result || readRequest !== controller) return;
+    historyLoading.value = false;
+    if (result.error || result.data.groupId !== groupId || result.data.itemId !== itemId) {
+      historyError.value = true;
+      return;
+    }
+    const page = result.data;
+    history.value = prior
+      ? {
+          ...page,
+          visits: prior.nextVisit ? appendRecords(prior.visits, page.visits) : prior.visits,
+          historical: prior.nextHistorical ? appendRecords(prior.historical, page.historical) : prior.historical,
+          nextVisit: prior.nextVisit && page.nextVisit !== prior.nextVisit ? page.nextVisit : null,
+          nextHistorical:
+            prior.nextHistorical && page.nextHistorical !== prior.nextHistorical ? page.nextHistorical : null,
+        }
+      : page;
+  }
+
+  function refreshOccurrence(current: GarageServicePlanProgress[]) {
+    const selected = occurrence.value?.occurrence;
+    if (!selected) return;
+    occurrence.value = current.find(
+      ({ occurrence: key }) =>
+        key.revisionId === selected.revisionId &&
+        key.anchorId === selected.anchorId &&
+        key.slot === selected.slot &&
+        key.contextId === selected.contextId &&
+        key.phase === selected.phase &&
+        key.session === selected.session
+    );
+    if (occurrence.value?.state === "completed") occurrenceDecision.value = "complete";
+  }
+
+  watch([tenant, session, readOnly, () => props.itemId], () => void resetScope(), { immediate: true, flush: "sync" });
+  onPageRefresh(load);
+  onScopeDispose(() => {
+    requests?.abort();
+    readRequest?.abort();
+  });
+  defineExpose({ refresh: load });
 
   async function run<T>(
     action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>
@@ -348,6 +432,7 @@
     const key = status.occurrence;
     const kind = occurrenceDecision.value;
     if (kind === "complete") {
+      if (!candidateLines.value.some(line => line.id === lineId.value)) return;
       return saved((groupId, itemId, signal) =>
         api.garage.linkScheduleCompletion(
           groupId,
@@ -460,13 +545,27 @@
           <option v-for="line in candidateLines" :key="line.id" :value="line.id">{{ line.label }}</option>
         </select>
       </label>
-      <div class="flex gap-2">
-        <Button type="submit" :disabled="busy">{{ t("global.save") }}</Button><Button
+      <template v-if="occurrenceDecision === 'complete'">
+        <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
+        <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
+        <Button
+          v-if="historyError || history?.nextVisit || history?.nextHistorical"
           type="button"
-          variant="ghost"
-          @click="closeEditors"
-          >{{ t("global.cancel") }}</Button
+          variant="outline"
+          class="w-fit"
+          :disabled="historyLoading"
+          @click="loadHistory"
         >
+          {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
+        </Button>
+      </template>
+      <div class="flex gap-2">
+        <Button
+          type="submit"
+          :disabled="busy || (occurrenceDecision === 'complete' && !candidateLines.some(line => line.id === lineId))"
+          >{{ t("global.save") }}</Button><Button type="button" variant="ghost" @click="closeEditors">{{
+          t("global.cancel")
+        }}</Button>
       </div>
     </form>
     <details open class="space-y-2">

@@ -7,11 +7,12 @@
   const props = defineProps<{
     item: EntityOut;
   }>();
+  const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
 </script>
 
 <template>
   <BaseContainer class="flex flex-col gap-8">
-    <SchedulePanel :item-id="props.item.id" />
-    <MaintenanceListView :current-item-id="props.item.id" />
+    <SchedulePanel ref="schedulePanel" :item-id="props.item.id" />
+    <MaintenanceListView :current-item-id="props.item.id" @service-changed="schedulePanel?.refresh()" />
   </BaseContainer>
 </template>
