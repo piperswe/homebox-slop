@@ -244,6 +244,9 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     `${inventoryPath}/wheel-measurements`,
     `${inventoryPath}/garage-ownership`,
     `${inventoryPath}/garage-ownership/documents?category=title`,
+    `${inventoryPath}/issues`,
+    `${inventoryPath}/inspections`,
+    `${inventoryPath}/restoration-projects`,
     `${attachmentPath}?garageEvidence=true`,
     "/api/v1/garage/warranties",
   ];
@@ -352,6 +355,11 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
   const capturePath = `/api/v1/entities/${item.id}/capture`;
   const oldCaptureDetail = `${capturePath}/${crypto.randomUUID()}`;
   const additionalPrivatePaths = [
+    "installations",
+    "components",
+    "issues",
+    "inspections",
+    "restoration-projects",
     "tire-sets",
     "wheel-item",
     "wheel-measurements",

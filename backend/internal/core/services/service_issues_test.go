@@ -507,7 +507,7 @@ func TestGarageIssueFollowupSharedDelivery(t *testing.T) {
 			require.NoError(t, err)
 			require.Empty(t, items)
 			require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item.ID, repo.EntityPatch{Archived: new(false)}))
-			require.Greater(t, readGeneration(), generation)
+			require.Equal(t, generation+1, readGeneration())
 
 			update, err := item.AsUpdate()
 			require.NoError(t, err)
@@ -521,7 +521,7 @@ func TestGarageIssueFollowupSharedDelivery(t *testing.T) {
 			update.SoldDate = types.Date{}
 			_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
 			require.NoError(t, err)
-			require.Greater(t, readGeneration(), generation)
+			require.Equal(t, generation+1, readGeneration())
 			items, _, err = store.Page(sc, sc.GID, uuid.Nil, usageTestNow)
 			require.NoError(t, err)
 			require.Len(t, items, 1, "an issue-only item must enter the shared evaluation")
@@ -585,6 +585,17 @@ func TestGarageIssueFollowupAndEventCalendars(t *testing.T) {
 				IssueRequest: repo.IssueRequest{RequestKey: "calendar-followup"}, Title: "Inspect bearing", DueDate: due,
 			}, now)
 			require.NoError(t, err)
+
+			store := f.repos.Garage.ReminderStore(false)
+			require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, event.EntityID, repo.EntityPatch{Archived: new(true)}))
+			before, err := store.RunState(sc, sc.GID)
+			require.NoError(t, err)
+			require.NotNil(t, before)
+			require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, event.EntityID, repo.EntityPatch{Archived: new(false)}))
+			after, err := store.RunState(sc, sc.GID)
+			require.NoError(t, err)
+			require.NotNil(t, after)
+			require.Equal(t, before.DesiredGeneration+1, after.DesiredGeneration)
 
 			clock := newEventReminderClock(t, f, sc, collection, now)
 			var observed []reminders.Key
