@@ -60,6 +60,16 @@ func TestGarageVehicleRESTAndMCPParity(t *testing.T) {
 	mcpList := o.ok("vehicles_list", map[string]any{"lifecycle": "active"})
 	require.JSONEq(t, list.Body.String(), mcpList)
 	require.NotContains(t, mcpList, vin)
+	require.NotContains(t, mcpList, `"item":`)
+	expanded := do(http.MethodGet, "/api/v1/garage?lifecycle=active&includeItem=true", nil, o.gid)
+	require.Equal(t, http.StatusOK, expanded.Code, expanded.Body.String())
+	require.Equal(t, "private, no-store", expanded.Header().Get("Cache-Control"))
+	var expandedPage repo.VehiclePage
+	require.NoError(t, json.Unmarshal(expanded.Body.Bytes(), &expandedPage))
+	require.Len(t, expandedPage.Vehicles, 1)
+	require.NotNil(t, expandedPage.Vehicles[0].Item)
+	require.Equal(t, item, expandedPage.Vehicles[0].Item.ID)
+	require.NotContains(t, expanded.Body.String(), vin)
 
 	rest := do(http.MethodGet, path, nil, o.gid)
 	require.Equal(t, http.StatusOK, rest.Code, rest.Body.String())

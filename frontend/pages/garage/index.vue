@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import MdiGarage from "~icons/mdi/garage";
+  import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
+  import type { ItemBrowseView } from "~/components/Item/View/browse";
   import { Button } from "~/components/ui/button";
   import LocationSelector from "~/components/Location/Selector.vue";
   import { Input } from "~/components/ui/input";
@@ -10,7 +11,7 @@
     type GarageVehicleKind,
     type VehiclePage,
   } from "~/lib/api/types/data-contracts";
-  import { vehicleKindName } from "~/lib/garage";
+  import { garagePhotoURL, vehicleKindName } from "~/lib/garage";
 
   definePageMeta({ middleware: ["auth"] });
   const { t } = useI18n();
@@ -33,6 +34,26 @@
   let request: AbortController | undefined;
   let createRequest: AbortController | undefined;
 
+  const vehicleItems = computed(
+    () => page.value?.vehicles.flatMap(vehicle => (vehicle.item ? [vehicle.item] : [])) ?? []
+  );
+  const vehicleDetails = computed(
+    () =>
+      new Map(
+        page.value?.vehicles.map(vehicle => [
+          vehicle.entityId,
+          [vehicle.modelYear, vehicle.manufacturer, vehicle.model, vehicleKindName(kinds.value, vehicle.kind, t)]
+            .filter(Boolean)
+            .join(" · "),
+        ])
+      )
+  );
+  const browse: ItemBrowseView = {
+    href: item => `/garage/${item.id}`,
+    details: item => vehicleDetails.value.get(item.id),
+    photoUrl: garagePhotoURL,
+  };
+
   const lifecycleOptions = [GarageLifecycle.Active, GarageLifecycle.Former, GarageLifecycle.Archived];
   useHead({ title: () => `HomeBox | ${t("garage.title")}` });
 
@@ -47,6 +68,7 @@
     const previous = page.value?.vehicles ?? [];
     const params = {
       q: submittedSearch.value,
+      includeItem: true,
       ...(cursor ? { cursor } : {}),
       ...(view.value === "list"
         ? { lifecycle: lifecycle.value, kind: kind.value }
@@ -59,8 +81,11 @@
     const result = await garageRequest(api.list(groupId, params, current.signal), current.signal);
     if (!result || groupId !== tenant.value) return;
     loading.value = false;
-    failure.value = result.error || result.data.groupId !== groupId;
-    if (!failure.value) page.value = { ...result.data, vehicles: [...previous, ...result.data.vehicles] };
+    if (result.error || result.data.groupId !== groupId || result.data.vehicles.some(v => v.item?.id !== v.entityId)) {
+      failure.value = true;
+      return;
+    }
+    page.value = { ...result.data, vehicles: [...previous, ...result.data.vehicles] };
   }
 
   watch(
@@ -125,7 +150,7 @@
 </script>
 
 <template>
-  <main class="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
+  <main class="mx-auto w-full space-y-5 p-4 sm:p-6">
     <header class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold">{{ $t("garage.title") }}</h1>
       <Button v-if="page?.canWrite && view === 'list'" @click="changeView('suggestions')">{{
@@ -218,7 +243,7 @@
       <p v-if="loading" role="status" class="text-sm text-muted-foreground">{{ $t("global.loading") }}</p>
       <div v-if="failure" role="alert" class="flex flex-wrap items-center gap-3">
         <p>{{ $t("garage.load_error") }}</p>
-        <Button variant="outline" @click="load()">{{ $t("garage.retry") }}</Button>
+        <Button variant="outline" @click="load(page?.nextCursor ?? undefined)">{{ $t("garage.retry") }}</Button>
       </div>
       <div v-if="page && !page.vehicles.length" class="space-y-3 rounded-lg border bg-card p-4">
         <p>
@@ -236,26 +261,13 @@
           $t("garage.eligible")
         }}</Button>
       </div>
-      <ul v-if="page?.vehicles.length" class="grid gap-3 sm:grid-cols-2">
-        <li v-for="vehicle in page.vehicles" :key="vehicle.entityId" class="min-w-0 rounded-lg border bg-card">
-          <NuxtLink
-            :to="`/garage/${vehicle.entityId}`"
-            class="flex h-full items-center gap-3 rounded-lg p-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <MdiGarage class="size-7 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <div class="min-w-0">
-              <p class="break-words font-semibold">{{ vehicle.name }}</p>
-              <p class="break-words text-sm text-muted-foreground">
-                {{
-                  [vehicle.modelYear, vehicle.manufacturer, vehicle.model, vehicleKindName(kinds, vehicle.kind, t)]
-                    .filter(Boolean)
-                    .join(" · ")
-                }}
-              </p>
-            </div>
-          </NuxtLink>
-        </li>
-      </ul>
+      <ItemViewSelectable
+        v-if="vehicleItems.length"
+        :items="vehicleItems"
+        :browse="browse"
+        :title="view === 'list' ? $t('garage.vehicles') : undefined"
+        :hide-count="!!page?.nextCursor"
+      />
       <Button
         v-if="page?.nextCursor"
         variant="outline"

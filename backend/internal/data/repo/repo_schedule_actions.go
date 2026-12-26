@@ -168,7 +168,9 @@ func scheduleOccurrence(ctx context.Context, db *ent.Client, gid, itemID uuid.UU
 	if err != nil {
 		return garage.ServicePlanProgress{}, "", err
 	}
-	data, err := loadScheduleData(ctx, db, gid, []uuid.UUID{itemID}, today)
+	data, err := loadScheduleDataForWheelRules(ctx, db, gid, []uuid.UUID{itemID}, today, func(revision *ent.ScheduleRuleRevision) bool {
+		return key.Phase == scheduleConditionMode && key.RevisionID == revision.ID
+	})
 	if err != nil {
 		return garage.ServicePlanProgress{}, "", err
 	}

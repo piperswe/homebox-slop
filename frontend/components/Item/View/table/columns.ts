@@ -19,10 +19,12 @@ export function makeColumns({
   t,
   refresh,
   disableSort,
+  details,
 }: {
   t: (key: string) => string;
   refresh?: () => void;
   disableSort?: boolean;
+  details?: (item: EntitySummary) => string | undefined;
 }): ColumnDef<EntitySummary>[] {
   const sortable = (column: Column<EntitySummary, unknown>, key: string) => {
     const sortState = column.getIsSorted(); // 'asc' | 'desc' | false
@@ -90,7 +92,16 @@ export function makeColumns({
           },
           () => sortable(column, "items.name")
         ),
-      cell: ({ row }) => h("span", { class: "text-sm font-medium" }, row.getValue("name")),
+      cell: ({ row }) => {
+        const name = h("span", { class: "text-sm font-medium" }, row.original.name);
+        const detail = details?.(row.original);
+        return detail
+          ? h("span", { class: "flex flex-col gap-1" }, [
+              name,
+              h("span", { class: "text-xs text-muted-foreground" }, detail),
+            ])
+          : name;
+      },
     },
     {
       id: "quantity",

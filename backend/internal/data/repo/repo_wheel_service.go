@@ -61,12 +61,16 @@ func (t wheelTimeline) supportsWheelVisit(host uuid.UUID, state installationStat
 		return false
 	}
 	for _, at := range t.wheelServicePoints(state.HostID, state, day) {
-		if t.mountAt(state.PartID, at, true).ID != state.ID {
-			continue
-		}
-		position, ok := t.positionOf(state.PartID, host, at, true)
-		if ok && wheelServiceRoleMatches(line, position, explicitPart) {
-			return true
+		// Service is recorded to the day. Check both sides of each fitment
+		// boundary, using the same side throughout the host chain.
+		for _, opening := range []bool{true, false} {
+			if t.mountAt(state.PartID, at, opening).ID != state.ID {
+				continue
+			}
+			position, ok := t.positionOf(state.PartID, host, at, opening)
+			if ok && wheelServiceRoleMatches(line, position, explicitPart) {
+				return true
+			}
 		}
 	}
 	return false
@@ -76,6 +80,9 @@ func (t wheelTimeline) wheelServicePoints(host uuid.UUID, state installationStat
 	points := []garage.UsagePoint{{Date: day, Order: 1}}
 	if state.Start.Date == day {
 		points = append(points, state.Start)
+	}
+	if state.End != nil && state.End.Date == day {
+		points = append(points, *state.End)
 	}
 	seen := make(map[uuid.UUID]bool)
 	queue := []uuid.UUID{host}
@@ -92,6 +99,9 @@ func (t wheelTimeline) wheelServicePoints(host uuid.UUID, state installationStat
 			}
 			if mount.Start.Date == day {
 				points = append(points, mount.Start)
+			}
+			if mount.End != nil && mount.End.Date == day {
+				points = append(points, *mount.End)
 			}
 			queue = append(queue, mount.HostID)
 		}
