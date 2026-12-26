@@ -9,62 +9,108 @@ permissions:
 on:
   workflow_call:
 
+env:
+  PLAYWRIGHT_IMAGE: homebox-playwright:ci
+  SHARD_TOTAL: 8
 
 jobs:
-  playwright-tests:
-    timeout-minutes: 60
-    strategy:
-      matrix:
-        shardIndex: [1,2,3,4]
-        shardTotal: [4]
-    name: E2E Playwright Testing ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+  build-playwright-image:
+    name: Build Playwright image
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          fetch-depth: 0
+          name: api-linux-amd64
+          path: ${{ runner.temp }}
 
-      - name: Set up mise
-        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - name: Extract API build context
+        run: |
+          mkdir -p "$RUNNER_TEMP/api-context"
+          tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP/api-context"
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          install_args: go node pnpm rust task
+          name: playwright-deps
+          path: ${{ runner.temp }}
 
-      - name: Cache Go modules and build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Extract Playwright dependency context
+        run: |
+          mkdir -p "$RUNNER_TEMP/playwright-context"
+          tar -xzf "$RUNNER_TEMP/playwright-deps.tar.gz" -C "$RUNNER_TEMP/playwright-context"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
         with:
-          path: |
-            ~/go/pkg/mod
-            ~/.cache/go-build
-          key: ${{ runner.os }}-go-${{ hashFiles('backend/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
+          # The hosted runner is discarded after this job.
+          cleanup: false
 
-      - name: Install dependencies
-        run: pnpm install
-        working-directory: frontend
+      - name: Build and export image
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83
+        with:
+          context: .
+          target: playwright
+          platforms: linux/amd64
+          tags: ${{ env.PLAYWRIGHT_IMAGE }}
+          build-contexts: |
+            builder=${{ runner.temp }}/api-context
+            playwright-dependencies=${{ runner.temp }}/playwright-context
+          cache-from: type=gha,scope=linux-amd64
+          outputs: type=docker,dest=${{ runner.temp }}/playwright-image.tar
 
-      - name: Install Go Dependencies
-        run: go mod download
-        working-directory: backend
+      - name: Upload image for all shards
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playwright-image
+          path: ${{ runner.temp }}/playwright-image.tar
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
 
-      - name: Build label printing WASM
-        run: ./ptouch-wasm/build.sh
+  playwright-tests:
+    needs: build-playwright-image
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4, 5, 6, 7, 8]
+    name: E2E Playwright Testing ${{ matrix.shardIndex }}/8
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download shared Playwright image
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: playwright-image
+          path: ${{ runner.temp }}
+
+      - name: Load Playwright image
+        run: docker load --input "$RUNNER_TEMP/playwright-image.tar"
 
       - name: Run E2E Tests
-        run: task test:e2e -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/blob-report"
+          docker run --rm --init --ipc=host \
+            --env CI=true --env PLAYWRIGHT_BLOB_OUTPUT_DIR=/reports \
+            --mount "type=bind,source=$RUNNER_TEMP/blob-report,target=/reports" \
+            "$PLAYWRIGHT_IMAGE" --shard="$SHARD_INDEX/$SHARD_TOTAL"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         name: Upload partial Playwright report
         if: ${{ !cancelled() }}
         with:
           name: blob-report-${{ matrix.shardIndex }}
-          path: frontend/blob-report/
-          retention-days: 2
+          path: ${{ runner.temp }}/blob-report/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
   merge-reports:
     # Merge reports after playwright-tests, even if some shards have failed
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.playwright-tests.result != 'skipped' }}
     needs: [playwright-tests]
     name: Merge Playwright Reports
     runs-on: ubuntu-latest
@@ -75,7 +121,7 @@ jobs:
         with:
           install_args: node pnpm
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
         working-directory: frontend
 
       - name: Download blob reports from GitHub Actions Artifacts
@@ -86,7 +132,18 @@ jobs:
           merge-multiple: true
 
       - name: Merge into HTML Report
-        run: pnpm exec playwright merge-reports --reporter html,github ./all-blob-reports
+        shell: bash
+        run: |
+          shopt -s nullglob
+          reports=(./all-blob-reports/*.zip)
+          if (( ${#reports[@]} < SHARD_TOTAL )); then
+            echo "::warning::Found ${#reports[@]} of $SHARD_TOTAL Playwright shard reports. The HTML report is partial."
+          fi
+          if (( ${#reports[@]} == 0 )); then
+            echo "::error::No Playwright shard reports are available."
+            exit 1
+          fi
+          pnpm exec playwright merge-reports -c ./test/playwright.config.ts --reporter html,github ./all-blob-reports
         working-directory: frontend
 
       - name: Upload HTML report
