@@ -1,0 +1,49 @@
+backend/internal/data/search/experimental_test.go
+  s_90aa0d4b7c6502::t_81464445b0e672 15,194,203,207,210,215-249
+  s_90aa0d4b7c6502::t_fc3e3b46c8a6e4 250-251
+backend/app/api/mcp_robust_search_test.go
+  s_90aa0d4b7c6502::t_b3ce1d43d735f9 16,123-124,138-149,253
+backend/internal/data/search/embedding.go
+  s_90aa0d4b7c6502::t_34ef631939f9f7 60-63,163-166,170-173,570,573,583-585,598-601,626-628,640-646,687,689-736,738-749,751-752,754-759,761-763,767-768,770-782,1008,1010
+backend/internal/data/search/embedding_test.go
+  s_90aa0d4b7c6502::t_81464445b0e672 7,75-80,103-177
+  s_90aa0d4b7c6502::t_e2178cd9e9ab9e 178
+backend/internal/data/search/image_budget.go
+  s_90aa0d4b7c6502::t_41658e93d359c2 8,12-17,22-33,35-36,38-43,45-58,70-89
+  s_90aa0d4b7c6502::t_d66522563732a6 90
+backend/internal/data/search/index_workers.go
+  s_90aa0d4b7c6502::t_34ef631939f9f7 1-95
+backend/internal/sys/config/conf.go
+  s_90aa0d4b7c6502::t_34ef631939f9f7 169,317-318
+  s_90aa0d4b7c6502::t_749163f35c176b 168,170-179
+  s_90aa0d4b7c6502::t_67b29ce367579d 319
+backend/internal/data/search/grounded.go
+  s_90aa0d4b7c6502::t_41658e93d359c2 164,169-171,211,218
+backend/internal/data/repo/repo_image_search.go
+  s_90aa0d4b7c6502::t_b3ce1d43d735f9 274-279
+  s_90aa0d4b7c6502::t_933fa2036d9fc0 66,101,112,120-146,159-172,174-178,180-212,214-219,222-228,231-245,247-258,260,262-267,270-273,280,283-290,292-293,295-296,298
+backend/internal/data/search/experimental.go
+  s_90aa0d4b7c6502::t_41658e93d359c2 556,602,640,710,757,795
+backend/internal/data/repo/repo_grounded_search.go
+  s_90aa0d4b7c6502::t_39e7b2f409ec72 86-126,128-152,162,165,168
+backend/internal/data/search/robust_test.go
+  s_90aa0d4b7c6502::t_0ca58a12dd7c1e 205,208,212,216,239,244,253
+docs/src/content/docs/en/quick-start/configure/search.mdx
+  s_90aa0d4b7c6502::t_e17af2ff18f8f4 128-129,595-607
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "403fcb840a1ddc1652b974a67704acdba3556144",
+  "prompts": {},
+  "sessions": {
+    "s_90aa0d4b7c6502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b00c-79d6-7091-93e1-19ddc1827554",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
