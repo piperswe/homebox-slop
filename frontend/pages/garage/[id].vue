@@ -46,13 +46,15 @@
 
   useHead({ title: () => `HomeBox | ${t("garage.title")}` });
 
-  async function load() {
+  async function load(reset = true) {
     request?.abort();
     privateRequest?.abort();
     const current = new AbortController();
     request = current;
-    detail.value = undefined;
-    definitions.value = undefined;
+    if (reset) {
+      detail.value = undefined;
+      definitions.value = undefined;
+    }
     editDetail.value = undefined;
     identifiers.value = undefined;
     loading.value = false;
@@ -76,7 +78,7 @@
   }
 
   watch([tenant, session, readOnly, id], () => void load(), { immediate: true, flush: "sync" });
-  onPageRefresh(load);
+  onPageRefresh(() => load(false));
   onScopeDispose(() => {
     request?.abort();
     privateRequest?.abort();
@@ -137,10 +139,10 @@
       $t("garage.back")
     }}</NuxtLink>
     <p v-if="readOnly" role="status" class="rounded-lg border bg-card p-4">{{ $t("garage.offline") }}</p>
-    <p v-else-if="loading" role="status">{{ $t("global.loading") }}</p>
+    <p v-else-if="loading && !detail" role="status">{{ $t("global.loading") }}</p>
     <div v-else-if="error" role="alert" class="flex flex-wrap items-center gap-3">
       <p>{{ $t("garage.load_error") }}</p>
-      <Button variant="outline" @click="load">{{ $t("garage.retry") }}</Button>
+      <Button variant="outline" @click="load()">{{ $t("garage.retry") }}</Button>
     </div>
     <template v-else-if="detail">
       <header class="space-y-2">

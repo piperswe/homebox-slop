@@ -210,7 +210,7 @@ export class GarageAPI extends BaseAPI {
 
   componentUsage(tenant: string, id: string, dimension: string, unit: string, measure?: string, signal?: AbortSignal) {
     return this.http.get<MountedUsageView>({
-      url: route(`/entities/${id}/installations/usage`, { dimension, unit, measure }),
+      url: route(`/entities/${id}/installations/usage`, { dimension, unit, ...(measure ? { measure } : {}) }),
       headers: { "X-Tenant": tenant },
       signal,
     });

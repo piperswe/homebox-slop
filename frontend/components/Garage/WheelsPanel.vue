@@ -42,6 +42,7 @@
     movingKind?: string;
   }>();
   const formRevision = ref(0);
+  const distanceRevision = ref(0);
   const heading = useId();
   const tableId = useId();
   const availableLayouts = computed(() => props.layouts ?? loadedLayouts.value);
@@ -72,7 +73,10 @@
     if (!group || !user || readOnly.value) return;
     error.value = "";
     if (appending) loadingMore.value = true;
-    else initialLoading.value = true;
+    else {
+      initialLoading.value = true;
+      distanceRevision.value++;
+    }
     const [data, spec, definitions] =
       (await garageRequest(
         Promise.all([
@@ -304,7 +308,12 @@
         <NuxtLink class="block underline" :to="`/item/${itemId}#purchase-details`">{{
           t("items.purchase_details")
         }}</NuxtLink>
-        <WheelDistance v-if="physical.kind !== 'inner_tube'" :item-id="itemId" :unit="unit" />
+        <WheelDistance
+          v-if="physical.kind !== 'inner_tube'"
+          :item-id="itemId"
+          :unit="unit"
+          :refresh-version="distanceRevision"
+        />
       </div>
       <div v-if="page.positions.length" class="grid items-start gap-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(0,2fr)]">
         <figure class="space-y-2 rounded-lg border bg-muted/40 p-3">
@@ -354,7 +363,12 @@
                       <NuxtLink :to="`/item/${part.partId}`" class="font-medium underline">{{
                         part.partName
                       }}</NuxtLink><span v-if="part.size"> · {{ part.size }}</span>
-                      <WheelDistance v-if="part.kind !== 'inner_tube'" :item-id="part.partId" :unit="unit" />
+                      <WheelDistance
+                        v-if="part.kind !== 'inner_tube'"
+                        :item-id="part.partId"
+                        :unit="unit"
+                        :refresh-version="distanceRevision"
+                      />
                       <div v-if="page.canWrite && !fitting" class="flex flex-wrap gap-1">
                         <Button size="sm" variant="ghost" @click="beginPositionChange(part, Change.RemovePart)">{{
                           t("garage_wheels.dismount")
@@ -387,7 +401,7 @@
               <NuxtLink :to="`/location/${set.storage.id}`" class="underline">{{ set.storage.name }}</NuxtLink>
             </p>
             <p v-else class="text-muted-foreground">{{ t("garage_wheels.no_storage") }}</p>
-            <WheelDistance :item-id="set.itemId" :unit="unit" />
+            <WheelDistance :item-id="set.itemId" :unit="unit" :refresh-version="distanceRevision" />
             <div v-if="page.canWrite && !fitting" class="flex flex-wrap gap-2">
               <template v-if="set.mount?.hostId === itemId">
                 <Button
