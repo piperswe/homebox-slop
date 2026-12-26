@@ -119,8 +119,12 @@ func (r *GarageRepository) SaveEquipmentRole(ctx context.Context, tx *ent.Tx, gi
 			return uuid.Nil, err
 		}
 		id = uuid.New()
-		return id, tx.EquipmentRole.Create().SetID(id).SetEntityID(itemID).SetName(in.Name).
+		err := tx.EquipmentRole.Create().SetID(id).SetEntityID(itemID).SetName(in.Name).
 			SetComponent(in.Component).SetPosition(in.Position).SetRetired(in.Retired).Exec(ctx)
+		if ent.IsConstraintError(err) {
+			return uuid.Nil, fmt.Errorf("%w: this component role already exists", ErrServiceRevision)
+		}
+		return id, err
 	}
 	role, err := serviceRoles(tx.Client(), itemID).Where(equipmentrole.ID(id)).Only(ctx)
 	if err != nil {
@@ -132,7 +136,11 @@ func (r *GarageRepository) SaveEquipmentRole(ctx context.Context, tx *ent.Tx, gi
 	if role.Component != in.Component || role.Position != in.Position {
 		return uuid.Nil, fmt.Errorf("%w: create a separate role for a different component or position", garage.ErrServiceInput)
 	}
-	return id, tx.EquipmentRole.UpdateOneID(id).SetName(in.Name).SetRetired(in.Retired).AddRevision(1).Exec(ctx)
+	err = tx.EquipmentRole.UpdateOneID(id).SetName(in.Name).SetRetired(in.Retired).AddRevision(1).Exec(ctx)
+	if ent.IsConstraintError(err) {
+		return uuid.Nil, fmt.Errorf("%w: this component role already exists", ErrServiceRevision)
+	}
+	return id, err
 }
 
 func operationRevisions(db *ent.Client, gid uuid.UUID) *ent.ServiceOperationRevisionQuery {

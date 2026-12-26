@@ -297,7 +297,7 @@ func (r *GarageRepository) vehicleActivity(ctx context.Context, gid uuid.UUID, i
 	slices.SortStableFunc(activity, func(a, b VehicleActivity) int { return b.At.Compare(a.At) })
 	pending, err := r.db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(item.ID),
 		maintenanceentry.ScheduledDateGTE(firstInventoryDate),
-		maintenanceentry.Not(completion)).Count(ctx)
+		scheduledMaintenance(types.DateFromString(day).Time())).Count(ctx)
 	return activity[:min(len(activity), maxEvents)], pending, err
 }
 

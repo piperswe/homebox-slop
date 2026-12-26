@@ -11,10 +11,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 )
 
 const serviceTestTitleKey = "title"
+const testServiceRequestKey = "requestKey"
 
 func TestGarageServiceRESTAndMCP(t *testing.T) {
 	o := newContactOwner(t)
@@ -46,7 +49,7 @@ func TestGarageServiceRESTAndMCP(t *testing.T) {
 	var visit repo.ServiceVisit
 	require.NoError(t, json.Unmarshal(saved.Body.Bytes(), &visit))
 	args := map[string]any{"id": item.String(), "visit": map[string]any{
-		serviceTestTitleKey: "First visit", "date": "2025-12-01", "payer": "current_owner", "costKind": "unknown", "requestKey": "service-rest-mcp",
+		serviceTestTitleKey: "First visit", "date": "2025-12-01", "payer": "current_owner", "costKind": "unknown", testServiceRequestKey: "service-rest-mcp",
 		"lines": []map[string]any{{"operationKey": "vehicle.inspect", "operationRevision": 1}},
 	}}
 	require.Contains(t, o.ok("vehicles_log_service", args), visit.ID.String())
@@ -74,4 +77,96 @@ func TestGarageServiceRESTAndMCP(t *testing.T) {
 		removed := do(http.MethodDelete, deletePath, nil, o.gid)
 		require.Equal(t, http.StatusNoContent, removed.Code, removed.Body.String())
 	}
+}
+
+const (
+	garageLogTool      = "vehicles_log_service"
+	garageDeleteTool   = "vehicles_delete_service"
+	garageGetVisitTool = "vehicles_get_service_visit"
+	garageCodeWrite    = "codemode_write"
+)
+
+func TestGarageServiceDeleteOAuthScopes(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "Scoped service fixture"})
+	grant := func(scope string) string {
+		b := newMCPBrowser(t, o.r)
+		return b.tokens(b.consent(o.token, scope)).AccessToken
+	}
+	reader := grant(oauth.ScopeInventoryRead)
+	writer := grant(oauth.ScopeInventoryWrite)
+	deleter := grant(oauth.ScopeInventoryDelete)
+	newVisit := func(key string) repo.ServiceVisit {
+		t.Helper()
+		out, failed := o.callAs(writer, garageLogTool, map[string]any{"id": item, "visit": map[string]any{
+			serviceTestTitleKey: "OAuth fixture", "date": "2025-12-01", "payer": "current_owner", "costKind": "unknown", testServiceRequestKey: key,
+		}})
+		require.False(t, failed, out)
+		var v repo.ServiceVisit
+		require.NoError(t, json.Unmarshal([]byte(out), &v))
+		require.NotEqual(t, uuid.Nil, v.ID)
+		return v
+	}
+	direct := newVisit("direct")
+	mode := newVisit("code-mode")
+	deleteArgs := func(v repo.ServiceVisit) map[string]any {
+		return map[string]any{"id": item, "recordId": v.ID, testServiceRequestKey: v.ID.String(), "expectedRevision": v.Revision}
+	}
+	modeBody, err := json.Marshal(deleteArgs(mode))
+	require.NoError(t, err)
+	code := map[string]any{"code": fmt.Sprintf("return call('%s', %s);", garageDeleteTool, modeBody)}
+
+	for _, token := range []string{reader, writer} {
+		_, denied := o.callRaw(token, garageDeleteTool, deleteArgs(direct))
+		require.Contains(t, denied, "error")
+		_, denied = o.callRaw(token, garageCodeWrite, code)
+		if _, unavailable := denied["error"]; !unavailable {
+			out, failed := o.callAs(token, garageCodeWrite, code)
+			require.True(t, failed, out)
+			require.Contains(t, out, "is not available")
+		}
+	}
+	out, failed := o.callAs(deleter, garageDeleteTool, deleteArgs(direct))
+	require.False(t, failed, out)
+	require.Contains(t, out, direct.ID.String())
+	out, failed = o.callAs(deleter, garageCodeWrite, code)
+	require.False(t, failed, out)
+	require.Contains(t, out, mode.ID.String())
+	for _, v := range []repo.ServiceVisit{direct, mode} {
+		out, failed = o.callAs(reader, garageGetVisitTool, map[string]any{"id": item, "recordId": v.ID})
+		require.True(t, failed, out)
+	}
+}
+
+func TestGarageMCPPartialEditPreservesVisitDetails(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "MCP visit edits"})
+	evidence, err := o.a.repos.Attachments.CreateExternalLink(t.Context(), item, "https://example.test/invoice", "Receipt", repo.MimeTypeLinkURL, attachment.TypeManual)
+	require.NoError(t, err)
+
+	args := map[string]any{"id": item, "visit": map[string]any{
+		serviceTestTitleKey: "Original", "date": "2025-12-01", "payer": "current_owner", "costKind": "actual",
+		"currency": "usd", "totalMinor": 10000, testServiceRequestKey: "original", "notes": "Visit notes",
+		"lines": []map[string]any{{"operationKey": "engine_oil.replace", "operationRevision": 1, "amountMinor": 4000,
+			"notes": "Original line", "answers": map[string]any{"product": map[string]any{"value": "Fixture oil"}}}},
+		"evidence": []map[string]any{{"attachmentId": evidence.ID, "kind": "receipt"}},
+	}}
+	var before, after repo.ServiceVisit
+	require.NoError(t, json.Unmarshal([]byte(o.ok(garageLogTool, args)), &before))
+	require.Len(t, before.Lines, 1)
+	require.Len(t, before.Evidence, 1)
+	patch := map[string]any{"id": item, "recordId": before.ID, "visit": map[string]any{
+		serviceTestTitleKey: "Corrected title", "expectedRevision": before.Revision, testServiceRequestKey: "title-change",
+	}}
+	saved := o.ok(garageLogTool, patch)
+	require.JSONEq(t, saved, o.ok(garageLogTool, patch))
+	require.JSONEq(t, saved, o.ok(garageGetVisitTool, map[string]any{"id": item, "recordId": before.ID}))
+	require.NoError(t, json.Unmarshal([]byte(saved), &after))
+	require.Equal(t, "Corrected title", after.Title)
+	require.Equal(t, before.Notes, after.Notes)
+	require.Equal(t, before.ServiceCost, after.ServiceCost)
+	require.Equal(t, before.Lines, after.Lines)
+	require.Equal(t, before.Evidence, after.Evidence)
 }

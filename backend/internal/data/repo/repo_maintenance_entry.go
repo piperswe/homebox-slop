@@ -85,7 +85,7 @@ func (r *MaintenanceEntryRepository) GetScheduled(ctx context.Context, gid uuid.
 				entity.Or(entity.Not(entity.HasVehicleProfile()), vehicleActivePredicate()),
 			),
 			maintenanceentry.ScheduledDate(dt.Time()),
-			maintenanceentry.Not(completedMaintenance(dt.Time())),
+			scheduledMaintenance(dt.Time()),
 		).
 		All(ctx)
 

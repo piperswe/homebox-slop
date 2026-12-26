@@ -96,7 +96,10 @@
           title: row.title,
           date: row.day,
           payer: row.payer,
-          costKind: "actual",
+          costKind:
+            row.visit?.costKind === "no_charge" && minorUnits(row.amount, props.exponent) === 0
+              ? "no_charge"
+              : "actual",
           currency: props.currency,
           totalMinor: minorUnits(row.amount, props.exponent),
           requestKey: key.value,

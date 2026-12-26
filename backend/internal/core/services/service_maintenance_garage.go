@@ -100,7 +100,8 @@ func (s *GarageService) SaveServiceVisit(ctx Context, itemID, id uuid.UUID, in r
 	id, err = s.usageCommand(ctx, now, "service_visit_save", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
 		Update     repo.ServiceVisitInput
-	}{itemID, id, in}, func(tx *ent.Tx) (uuid.UUID, error) {
+		EditFields map[string]bool `json:",omitempty"`
+	}{itemID, id, in, in.EditFields}, func(tx *ent.Tx) (uuid.UUID, error) {
 		return s.repos.Garage.ApplyServiceVisit(ctx, tx, ctx.GID, itemID, id, in, exponent, now)
 	})
 	if err != nil {

@@ -103,6 +103,9 @@ type VisitReading struct {
 }
 
 type ServiceVisitInput struct {
+	// EditFields is set by the MCP edit adapter to preserve omitted fields.
+	// REST replacements leave it nil.
+	EditFields map[string]bool `json:"-" swaggerignore:"true"`
 	ServiceCommand
 	LegacyEntryID     *uuid.UUID `json:"legacyEntryId,omitempty" extensions:"x-nullable,x-omitempty"`
 	ConfirmLegacyDate bool       `json:"confirmLegacyDate"`

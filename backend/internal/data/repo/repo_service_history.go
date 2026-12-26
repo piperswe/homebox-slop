@@ -36,9 +36,13 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := validateHistorical(in, item, today, g.Currency); err != nil {
+	if err := validateHistorical(in, today, g.Currency); err != nil {
 		return uuid.Nil, err
 	}
+	if in.DateFrom != "" && garage.HasInventoryDate(item.SoldDate) && in.DateFrom > types.DateFromDBTime(item.SoldDate).String() {
+		return uuid.Nil, fmt.Errorf("%w: the reported work follows the item's sale date", garage.ErrServiceInput)
+	}
+
 	old, err := existingHistorical(ctx, tx.Client(), gid, itemID, id, in.ExpectedRevision)
 	if err != nil {
 		return uuid.Nil, err
@@ -89,7 +93,7 @@ func existingHistorical(ctx context.Context, db *ent.Client, gid, itemID, id uui
 	return row, nil
 }
 
-func validateHistorical(in HistoricalServiceInput, item *ent.Entity, today, currency string) error {
+func validateHistorical(in HistoricalServiceInput, today, currency string) error {
 	if !garage.ServiceText(in.Title, 255, true) || !garage.ServiceText(in.Notes, 2500, false) ||
 		!slices.Contains([]string{"verified", "reported", "uncertain"}, in.Confidence) ||
 		!slices.Contains([]string{"invoice", "service_book", "seller", "recollection", "other"}, in.Provenance) {
@@ -97,9 +101,6 @@ func validateHistorical(in HistoricalServiceInput, item *ent.Entity, today, curr
 	}
 	if err := in.HistoricalDate.Validate(today); err != nil {
 		return err
-	}
-	if in.DateFrom != "" && garage.HasInventoryDate(item.SoldDate) && in.DateFrom > types.DateFromDBTime(item.SoldDate).String() {
-		return fmt.Errorf("%w: the reported work follows the item's sale date", garage.ErrServiceInput)
 	}
 	if err := in.ServiceCost.Validate(currency); err != nil {
 		return err

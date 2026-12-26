@@ -86,10 +86,10 @@ func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gi
 		return uuid.Nil, err
 	}
 	parent := serviceParent{visit: &id}
-	if err := writeServiceLines(ctx, tx, gid, itemID, parent, in.Lines, in.TotalMinor); err != nil {
+	if err := writeServiceLines(ctx, tx, gid, itemID, parent, w.in.Lines, w.in.TotalMinor); err != nil {
 		return uuid.Nil, err
 	}
-	if err := writeServiceEvidence(ctx, tx, gid, parent, in.Evidence); err != nil {
+	if err := writeServiceEvidence(ctx, tx, gid, parent, w.in.Evidence); err != nil {
 		return uuid.Nil, err
 	}
 	return id, nil
@@ -97,10 +97,6 @@ func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gi
 
 func (r *GarageRepository) planVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, now time.Time, invoiceEdit bool) (visitWrite, error) {
 	w := visitWrite{in: in, exponent: exponent}
-	if !garage.ServiceText(in.Title, 255, true) || !garage.ServiceText(in.Notes, 2500, false) ||
-		!garage.ServiceText(in.InvoiceNumber, 200, false) || (id != uuid.Nil && in.LegacyEntryID != nil) {
-		return w, garage.ErrServiceInput
-	}
 	var err error
 	w.group, err = tx.Group.Get(ctx, gid)
 	if err != nil {
@@ -110,23 +106,10 @@ func (r *GarageRepository) planVisit(ctx context.Context, tx *ent.Tx, gid, itemI
 	if err != nil {
 		return w, err
 	}
-	today, err := serviceDay(w.group.GarageTimeZone, now)
-	if err != nil {
-		return w, err
-	}
-	if err := checkVisitDate(w.item, in.Date, today); err != nil {
-		return w, err
-	}
-	if err := in.Validate(w.group.Currency); err != nil {
-		return w, err
-	}
-	if in.TotalMinor == nil {
-		w.exponent = 0
-	}
 	var oldProvider *uuid.UUID
 	var oldName string
 	if id != uuid.Nil {
-		w.old, err = visitByID(tx.Client(), gid, itemID, id).Only(ctx)
+		w.old, err = visitByID(tx.Client(), gid, itemID, id).WithEntry().Only(ctx)
 		if err != nil {
 			return w, err
 		}
@@ -140,12 +123,100 @@ func (r *GarageRepository) planVisit(ctx context.Context, tx *ent.Tx, gid, itemI
 	} else if err := checkServiceRevision(0, in.ExpectedRevision); err != nil {
 		return w, err
 	}
+	if w.old != nil && in.EditFields != nil {
+		if err := w.retainVisitFields(ctx, tx.Client()); err != nil {
+			return w, err
+		}
+		in = w.in
+	}
+
+	if !garage.ServiceText(in.Title, 255, true) || !garage.ServiceText(in.Notes, 2500, false) ||
+		!garage.ServiceText(in.InvoiceNumber, 200, false) || (id != uuid.Nil && in.LegacyEntryID != nil) {
+		return w, garage.ErrServiceInput
+	}
+	today, err := serviceDay(w.group.GarageTimeZone, now)
+	if err != nil {
+		return w, err
+	}
+	if w.old == nil || in.Date != types.DateFromDBTime(w.old.Edges.Entry.Date).String() {
+		if err := checkVisitDate(w.item, in.Date, today); err != nil {
+			return w, err
+		}
+	}
+	if err := in.Validate(w.group.Currency); err != nil {
+		return w, err
+	}
+	if in.TotalMinor == nil {
+		w.exponent = 0
+	}
 	w.providerName, err = serviceProviderName(ctx, tx.Client(), gid, in.ProviderID, oldProvider, oldName)
 	if err != nil {
 		return w, err
 	}
 	w.readingID, err = visitReading(ctx, r, tx, gid, itemID, in.Date, in.Reading, now)
 	return w, err
+}
+
+func (w *visitWrite) retainVisitFields(ctx context.Context, db *ent.Client) error {
+	in, old := &w.in, w.old
+	fields := in.EditFields
+	if !fields["title"] {
+		in.Title = old.Edges.Entry.Name
+	}
+	if !fields["notes"] {
+		in.Notes = old.Edges.Entry.Description
+	}
+	if !fields["date"] {
+		in.Date = types.DateFromDBTime(old.Edges.Entry.Date).String()
+	}
+	if !fields["providerId"] {
+		in.ProviderID = old.ProviderID
+	}
+	if !fields["invoiceNumber"] {
+		in.InvoiceNumber = old.InvoiceNumber
+	}
+	if !fields["reading"] && old.ReadingID != nil {
+		in.Reading = &VisitReading{ReadingID: old.ReadingID}
+	}
+	if err := w.retainVisitCost(fields); err != nil {
+		return err
+	}
+	parent := serviceParent{visit: &old.ID}
+	if !fields["lines"] {
+		lines, err := readServiceLines(ctx, db, parent)
+		if err != nil {
+			return err
+		}
+		for _, line := range lines {
+			retained := line.ServiceLineInput
+			retained.LineID = &line.ID
+			in.Lines = append(in.Lines, retained)
+		}
+	}
+	if !fields["evidence"] {
+		var err error
+		in.Evidence, err = readServiceEvidence(ctx, db, parent)
+		return err
+	}
+	return nil
+}
+
+func (w *visitWrite) retainVisitCost(fields map[string]bool) error {
+	in, old := &w.in, w.old
+	if fields["costKind"] || fields["currency"] || fields["totalMinor"] {
+		if !fields["costKind"] {
+			return fmt.Errorf("%w: include the cost kind when changing the amount", garage.ErrServiceInput)
+		}
+	} else {
+		payer := in.Payer
+		in.ServiceCost = visitAsCost(old.Payer, old.CostKind, old.PriceCurrency, old.TotalMinor)
+		w.exponent = old.CurrencyExponent
+		in.Payer = payer
+	}
+	if !fields["payer"] {
+		in.Payer = old.Payer
+	}
+	return nil
 }
 
 func (w visitWrite) writeEntry(ctx context.Context, tx *ent.Tx, now time.Time) (uuid.UUID, error) {

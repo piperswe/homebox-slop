@@ -12,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
 )
@@ -201,6 +202,14 @@ func checkServiceInvoice(t *testing.T, f garageFixture, sc Context, item repo.En
 
 func checkServiceArchive(t *testing.T, f garageFixture, sc Context, original repo.EntityOut) {
 	t.Helper()
+	_, err := f.svc.Garage.SaveHistoricalService(sc, original.ID, uuid.Nil, repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "archive-historical"},
+		Title:          "Historical with revised sale date", HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2025-02-02", DateTo: "2025-02-02"},
+		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: "unknown"}, Confidence: "reported", Provenance: "seller",
+	}, usageTestNow)
+	require.NoError(t, err)
+	require.NoError(t, f.client.Entity.UpdateOneID(original.ID).SetSoldDate(types.DateFromString("2025-01-15").Time()).Exec(sc))
+
 	destination, err := f.repos.Groups.GroupCreate(sc, "Restore Garage M3", sc.UID)
 	require.NoError(t, err)
 	job, err := f.repos.Exports.Create(sc, sc.GID)
@@ -229,5 +238,5 @@ func checkServiceArchive(t *testing.T, f garageFixture, sc Context, original rep
 	hist, err := f.svc.Garage.ServiceHistory(dest, restored.ID, uuid.Nil, uuid.Nil, 10, usageTestNow)
 	require.NoError(t, err)
 	require.Len(t, hist.Visits, 3)
-	require.Empty(t, hist.Historical)
+	require.Len(t, hist.Historical, 1)
 }

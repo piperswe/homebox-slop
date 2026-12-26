@@ -393,6 +393,12 @@
       />
       <div v-else-if="editVisit?.sourceHistoryId" class="space-y-3 rounded border p-4">
         <p>{{ t("service_log.reconciled_notice") }}</p>
+        <p v-if="editVisit.notes" class="whitespace-pre-wrap break-words">{{ editVisit.notes }}</p>
+        <p>{{ t(`service_log.payers.${editVisit.payer}`) }}</p>
+        <Button size="sm" variant="outline" @click="openReadOnly(editVisit.sourceHistoryId!, false)">
+          {{ t("service_log.history_evidence") }}
+        </Button>
+
         <Button v-write-guard size="sm" variant="outline" @click="undoReconciliation">{{
           t("service_log.undo_reconciliation")
         }}</Button>

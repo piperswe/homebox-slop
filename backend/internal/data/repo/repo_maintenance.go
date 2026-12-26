@@ -57,6 +57,10 @@ func completedMaintenance(today time.Time) predicate.MaintenanceEntry {
 		maintenanceentry.DateLT(today.AddDate(0, 0, 1)))
 }
 
+func scheduledMaintenance(today time.Time) predicate.MaintenanceEntry {
+	return maintenanceentry.Or(maintenanceentry.DateIsNil(), maintenanceentry.Not(completedMaintenance(today)))
+}
+
 func (r *MaintenanceEntryRepository) GetAllMaintenance(ctx context.Context, groupID uuid.UUID, filters MaintenanceFilters) ([]MaintenanceEntryWithDetails, error) {
 	return r.listMaintenance(ctx, groupID, nil, filters, time.Now())
 }
@@ -69,9 +73,15 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 	if err != nil {
 		return nil, err
 	}
-	today, err := serviceDay(g.GarageTimeZone, now)
-	if err != nil {
-		return nil, err
+	today := now.UTC().Format(time.DateOnly)
+	zone := ""
+	settings := GarageSettings{Enabled: g.GarageEnabled, TimeZone: g.GarageTimeZone}
+	if settings.UsesCollectionCalendar() {
+		zone = settings.TimeZone
+		today, err = serviceDay(zone, now)
+		if err != nil {
+			return nil, err
+		}
 	}
 	query := r.db.MaintenanceEntry.Query().Where(maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
 	if itemID != nil {
@@ -80,7 +90,7 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 	completed := completedMaintenance(types.DateFromString(today).Time())
 	switch filters.Status {
 	case MaintenanceFilterStatusScheduled:
-		query.Where(maintenanceentry.Not(completed)).Order(maintenanceentry.ByScheduledDate())
+		query.Where(scheduledMaintenance(types.DateFromString(today).Time())).Order(maintenanceentry.ByScheduledDate())
 	case MaintenanceFilterStatusCompleted:
 		query.Where(completed).Order(maintenanceentry.ByDate(sql.OrderDesc()))
 	case "", MaintenanceFilterStatusBoth:
@@ -99,7 +109,7 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 	out := make([]MaintenanceEntryWithDetails, 0, len(rows))
 	// Bound SQL parameter counts even for older installations with long logs.
 	for start := 0; start < len(rows); start += 300 {
-		batch, err := r.maintenanceDetails(ctx, gid, g.GarageTimeZone, today, rows[start:min(start+300, len(rows))], matcher)
+		batch, err := r.maintenanceDetails(ctx, gid, zone, today, rows[start:min(start+300, len(rows))], matcher)
 		if err != nil {
 			return nil, err
 		}
@@ -201,6 +211,9 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 			ItemID: row.EntityID, Today: today, TimeZone: zone, EffectiveStatus: MaintenanceFilterStatusScheduled, CountsAsSpend: true}
 		if day := mapped.CompletedDate.String(); garage.HasInventoryDate(row.Date) && day <= today {
 			mapped.EffectiveStatus = MaintenanceFilterStatusCompleted
+		}
+		if zone == "" {
+			mapped.Today = ""
 		}
 		v := byEntry[row.ID]
 		var visitID uuid.UUID

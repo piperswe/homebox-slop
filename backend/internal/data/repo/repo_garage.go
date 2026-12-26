@@ -27,6 +27,12 @@ type GarageSettings struct {
 	RemindersPaused bool   `json:"remindersPaused"`
 }
 
+// UsesCollectionCalendar preserves the legacy local clock for collections
+// that never enabled Garage or chose a non-default time zone.
+func (g GarageSettings) UsesCollectionCalendar() bool {
+	return g.Enabled || (g.TimeZone != "" && g.TimeZone != "UTC")
+}
+
 type GarageSettingsUpdate struct {
 	Enabled         *bool   `json:"enabled,omitempty"         extensions:"x-nullable,x-omitempty"`
 	TimeZone        *string `json:"timeZone,omitempty"        extensions:"x-nullable,x-omitempty"`

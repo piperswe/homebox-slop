@@ -154,3 +154,23 @@ func TestMaintenanceCollectionMidnight(t *testing.T) {
 		})
 	}
 }
+
+func TestMaintenanceNullCompletionRemainsScheduled(t *testing.T) {
+	ctx := t.Context()
+	g, err := tRepos.Groups.GroupCreate(ctx, "Legacy null completion", uuid.Nil)
+	require.NoError(t, err)
+	item, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Legacy scheduled item", Quantity: 1})
+	require.NoError(t, err)
+	day := types.DateFromString("2025-03-01")
+	entry, err := tRepos.MaintEntry.Create(ctx, g.ID, item.ID, MaintenanceEntryCreate{Name: "Legacy service", ScheduledDate: day})
+	require.NoError(t, err)
+	require.NoError(t, tRepos.MaintEntry.db.MaintenanceEntry.UpdateOneID(entry.ID).ClearDate().Exec(ctx))
+	rows, err := tRepos.MaintEntry.listMaintenance(ctx, g.ID, &item.ID, MaintenanceFilters{Status: MaintenanceFilterStatusScheduled}, day.Time())
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.Empty(t, rows[0].Today)
+	due, err := tRepos.MaintEntry.GetScheduled(ctx, g.ID, day)
+	require.NoError(t, err)
+	require.Len(t, due, 1)
+	require.Equal(t, entry.ID, due[0].ID)
+}

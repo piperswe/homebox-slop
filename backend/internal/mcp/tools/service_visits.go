@@ -51,8 +51,21 @@ func serviceTools(env *Env) []ToolDef {
 			},
 		},
 		{
+			Name:        "vehicles_get_service_visit",
+			Description: "Read an authorized service visit including line IDs, recorded answers, price breakdowns, and attachment references.",
+			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID")}, "id", "recordId"),
+			Handler: func(ctx context.Context, args map[string]any) (any, error) {
+				auth, item, record, err := serviceArgs(ctx, args)
+				if err != nil {
+					return nil, err
+				}
+				return env.Services.Garage.ServiceVisit(auth, item, record)
+			},
+		},
+
+		{
 			Name: "vehicles_log_service", Write: true,
-			Description: "Preview or save a completed service visit with optional operation lines and a confirmed meter observation. Supply an existing record ID and revision to edit.",
+			Description: "Preview or save a completed service visit. New visits need a title, date, payer and cost kind. To edit, supply the visit ID and revision. Omitted fields stay unchanged. Supplied line and evidence arrays replace those lists.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID when editing"),
 				"preview": propBool("Run full validation and return the preview without saving"), "visit": serviceVisitSchema()}, "id", "visit"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -64,14 +77,21 @@ func serviceTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
+				if record != uuid.Nil {
+					if raw, ok := args["visit"].(map[string]any); ok {
+						visit.EditFields = make(map[string]bool, len(raw))
+						for key := range raw {
+							visit.EditFields[key] = true
+						}
+					}
+				}
 				preview, _ := args["preview"].(bool)
-				out, err := env.Services.Garage.SaveServiceVisit(auth, item, record, visit, preview, time.Now())
-				out.Evidence = nil
-				return out, err
+				return env.Services.Garage.SaveServiceVisit(auth, item, record, visit, preview, time.Now())
 			},
 		},
 		{
 			Name: "vehicles_delete_service", Write: true,
+			Annotations: &ToolAnnotations{Destructive: true},
 			Description: "Delete one standalone structured service visit after reviewing its effects. Its confirmed readings and attachments are preserved.",
 			InputSchema: schemaObj(map[string]any{"id": propSafeID("Item UUID"), "recordId": propSafeID("Visit UUID"),
 				serviceRequestKey: propStr("Unique retry key"), "expectedRevision": propInt("Current revision", intPtr(1), nil)},
@@ -137,7 +157,7 @@ func serviceVisitSchema() map[string]any {
 	answer := schemaObj(map[string]any{"value": propStr("Typed value, encoded as a string"), "unit": propStr("Catalog unit key")}, "value")
 	line := schemaObj(map[string]any{
 		"operationKey": propStr("Operation catalog key"), "operationRevision": propInt("Operation revision", intPtr(1), nil),
-		"roleId": propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", "additionalProperties": answer},
+		"lineId": propSafeID("Existing line UUID to retain its identity"), "roleId": propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", "additionalProperties": answer},
 		"followUp": propBool("Request follow-up"), "notes": propStr("Line notes"),
 		"amountMinor": propInt("Signed amount in integer minor units", intPtr(-maxCost), intPtr(maxCost)), "partsMinor": amount,
 		"laborMinor": amount, "discountMinor": propInt("Discount in signed integer minor units", intPtr(-maxCost), intPtr(0)),
@@ -160,5 +180,5 @@ func serviceVisitSchema() map[string]any {
 		"evidence": map[string]any{"type": "array", "items": evidence, "maxItems": 25},
 		"reading": schemaObj(map[string]any{"readingId": propSafeID("Existing reading"), "meterId": propSafeID("Counter UUID"),
 			"observation": observation, "confirmSameDay": propBool("Accept a separate, explicitly ordered same-day reading")}),
-	}, "title", "date", "payer", "costKind")
+	})
 }

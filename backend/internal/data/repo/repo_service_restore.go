@@ -133,15 +133,16 @@ func validateRestoredOperations(ctx context.Context, db *ent.Client, gid uuid.UU
 }
 
 func validateRestoredVisits(ctx context.Context, db *ent.Client, g *ent.Group) error {
-	rows, err := db.ServiceVisit.Query().Where(servicevisit.GroupID(g.ID)).WithEntity().WithEntry().WithReading().All(ctx)
+	rows, err := db.ServiceVisit.Query().Where(servicevisit.GroupID(g.ID)).WithEntry().WithReading().All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range rows {
 		entry := row.Edges.Entry
 		day := types.DateFromDBTime(entry.Date).String()
-		if err := checkVisitDate(row.Edges.Entity, day, serviceRestoredLastDay); err != nil {
-			return err
+		// A later sale-date correction does not invalidate already recorded history.
+		if !garage.ValidServiceDay(day) {
+			return fmt.Errorf("%w: invalid stored completion date", garage.ErrServiceInput)
 		}
 		if row.Edges.Reading != nil && day != row.Edges.Reading.ObservedDate {
 			return ErrServiceReading
@@ -161,7 +162,7 @@ func validateRestoredVisits(ctx context.Context, db *ent.Client, g *ent.Group) e
 }
 
 func validateRestoredHistorical(ctx context.Context, db *ent.Client, g *ent.Group) error {
-	rows, err := db.HistoricalEvent.Query().Where(historicalevent.GroupID(g.ID)).WithEntity().All(ctx)
+	rows, err := db.HistoricalEvent.Query().Where(historicalevent.GroupID(g.ID)).All(ctx)
 	if err != nil {
 		return err
 	}
@@ -169,7 +170,7 @@ func validateRestoredHistorical(ctx context.Context, db *ent.Client, g *ent.Grou
 		h := historicalSummary(row)
 		in := HistoricalServiceInput{Title: h.Title, Notes: h.Notes, HistoricalDate: h.HistoricalDate, ServiceCost: h.ServiceCost,
 			Confidence: h.Confidence, Provenance: h.Provenance, ReadingUnit: h.ReadingUnit, ReportedReading: h.ReportedReading}
-		if err := validateHistorical(in, row.Edges.Entity, serviceRestoredLastDay, g.Currency); err != nil {
+		if err := validateHistorical(in, serviceRestoredLastDay, g.Currency); err != nil {
 			return err
 		}
 		if err := validateRestoredLines(ctx, db, serviceParent{history: &row.ID}, row.TotalMinor); err != nil {
