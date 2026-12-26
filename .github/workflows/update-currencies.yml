@@ -12,6 +12,7 @@ on:
       - ".github/scripts/update_currencies.py"
       - ".github/scripts/test_update_currencies.py"
       - "mise.toml"
+      - "mise.lock"
 
 permissions:
   contents: write
