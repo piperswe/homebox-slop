@@ -212,7 +212,8 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
     data: { kind: "automobile", requestKey: "diagnostic-profile" },
   });
   expect(profile.ok()).toBeTruthy();
-  const firstDate = new Date().toISOString().slice(0, 10);
+  const observedAt = new Date(Date.now() - 5000).toISOString();
+  const firstDate = observedAt.slice(0, 10);
   const created = await request.post(`${path}/issues`, {
     headers,
     data: { title: "Investigate engine light", firstDate, severity: "moderate", requestKey: "diagnostic-issue" },
@@ -220,6 +221,16 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   expect(created.ok(), await created.text()).toBeTruthy();
   const { id: issueId } = await created.json();
   const issuePath = `${path}/issues/${issueId}`;
+  const existing = await request.post(`${issuePath}/observations`, {
+    headers,
+    data: {
+      date: firstDate,
+      source: "Manual check",
+      finding: "Existing same-day finding",
+      requestKey: "existing-diagnostic-history",
+    },
+  });
+  expect(existing.ok(), await existing.text()).toBeTruthy();
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${id}`);
@@ -232,25 +243,46 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   const field = panel.getByRole("textbox", { name: /Copy this secret/ });
   await expect(field).toBeVisible();
   const secret = await field.inputValue();
-  const sample = { observedAt: new Date(Date.now() - 5000).toISOString(), codes: ["P0133"] };
+  const sample = { observedAt, codes: ["P0133"] };
   const diagnostics = "/api/v1/garage/integration/diagnostic-drafts";
   const submitted = await request.post(diagnostics, { headers: { Authorization: `Bearer ${secret}` }, data: sample });
   expect(await submitted.json()).toEqual({ status: "quarantined" });
   const replayed = await request.post(diagnostics, { headers: { Authorization: `Bearer ${secret}` }, data: sample });
   expect(await replayed.json()).toEqual({ status: "duplicate" });
   const before = await (await request.get(issuePath, { headers })).json();
-  expect(before.timeline.filter((event: { kind: string }) => event.kind === "observation")).toHaveLength(0);
+  expect(before.timeline.filter((event: { kind: string }) => event.kind === "observation")).toEqual([
+    expect.objectContaining({ finding: "Existing same-day finding" }),
+  ]);
 
   await page.reload();
   await expect(field).toHaveCount(0);
+  const issues = page.getByRole("region", { name: "Issues and restoration" });
+  await issues.getByRole("button", { name: "Investigate engine light" }).click();
+  await expect(issues.getByRole("heading", { name: "Issue timeline" })).toBeVisible();
+  await issues.getByRole("button", { name: "Add observation" }).click();
+  const finding = issues.getByLabel("Technician finding");
+  await finding.fill("Unsaved manual finding");
+  await expect(issues.getByText("P0133", { exact: true })).toHaveCount(0);
   await expect(panel.getByText("P0133", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Review stored codes" }).click();
   await panel.getByLabel("Existing issue").selectOption(issueId);
   await expect(panel.getByRole("button", { name: "Confirm observation" })).toBeDisabled();
   await panel.getByLabel(/I reviewed these codes/).check();
+  const refreshedTimeline = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return (
+      response.request().method() === "GET" &&
+      url.pathname === issuePath &&
+      !["cursor", "beforeDate", "followupCursor"].some(key => url.searchParams.has(key))
+    );
+  });
   await panel.getByRole("button", { name: "Confirm observation" }).press("Enter");
+  expect((await refreshedTimeline).ok()).toBeTruthy();
   await expect(panel.getByRole("status")).toContainText("Stored codes added to the issue history.");
   await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
+  await expect(issues.getByText("P0133", { exact: true })).toBeVisible();
+  await expect(issues.getByText("Existing same-day finding", { exact: true })).toBeVisible();
+  await expect(finding).toHaveValue("Unsaved manual finding");
   const after = await (await request.get(issuePath, { headers })).json();
   expect(after.state).toBe(before.state);
   expect(after.timeline.filter((event: { codes?: string[] }) => event.codes?.includes("P0133"))).toEqual([

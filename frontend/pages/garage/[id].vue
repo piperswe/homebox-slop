@@ -22,6 +22,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
+  const issueWorkspace = ref<InstanceType<typeof IssueWorkspace>>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
@@ -268,6 +269,7 @@
 
       <IssueWorkspace
         v-if="detail.profile || detail.canEnable"
+        ref="issueWorkspace"
         :key="`${detail.groupId}-${id}`"
         :group-id="detail.groupId"
         :item-id="id"
@@ -293,6 +295,7 @@
         :item-id="id"
         :time-zone="detail.timeZone"
         :can-connect="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
+        @observation-confirmed="issueWorkspace?.refreshObservation($event)"
       />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">

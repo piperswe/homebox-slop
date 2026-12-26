@@ -10,6 +10,7 @@
   } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{ itemId: string; timeZone: string; canConnect: boolean }>();
+  const emit = defineEmits<{ observationConfirmed: [issueId: string] }>();
   const { t, locale } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
@@ -229,6 +230,7 @@
     if (!result.error) {
       review.value = undefined;
       observationSaved.value = true;
+      emit("observationConfirmed", approval.issueId);
       await refresh(groupId, itemId, signal);
     }
     if (!signal.aborted) busy.value = false;

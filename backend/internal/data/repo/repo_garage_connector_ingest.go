@@ -154,6 +154,11 @@ func (r *GarageRepository) IngestConnectorReading(ctx context.Context, digest []
 	if err := markConnectorSync(ctx, tx, grant, reading.ObservedAt, now); err != nil {
 		return ConnectorResult{}, uuid.Nil, err
 	}
+	if status == "accepted" && !collection.GarageEffectsPaused {
+		if err := markGarageRemindersDirty(ctx, tx, grant.GroupID); err != nil {
+			return ConnectorResult{}, uuid.Nil, err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return ConnectorResult{}, uuid.Nil, err
 	}

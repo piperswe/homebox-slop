@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -52,14 +53,39 @@ func checkConnectorArchive(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	digest, err := service.AuthorizeConnectorRequest(sc, issued.Secret, now)
 	require.NoError(t, err)
+	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+	require.NoError(t, err)
+	setRemindersPaused := func(paused bool) {
+		t.Helper()
+		_, err := f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: collection.Name, Currency: collection.Currency,
+			Garage: &repo.GarageSettingsUpdate{RemindersPaused: &paused}})
+		require.NoError(t, err)
+	}
+	generation := func() int64 {
+		t.Helper()
+		run, err := f.client.GarageReminderRun.Query().Where(garagereminderrun.GroupID(sc.GID)).Only(sc)
+		require.NoError(t, err)
+		return run.DesiredGeneration
+	}
+	setRemindersPaused(false)
+	beforeReading := generation()
 	sample := garage.ConnectorReading{ObservedAt: now.Add(-time.Hour), Value: "6000", Unit: "km"}
 	status, err := service.IngestConnectorReading(sc, digest, sample, now)
 	require.NoError(t, err)
 	require.Equal(t, "accepted", status.Status)
+	require.Equal(t, beforeReading+1, generation())
+	status, err = service.IngestConnectorReading(sc, digest, sample, now)
+	require.NoError(t, err)
+	require.Equal(t, "duplicate", status.Status)
+	status, err = service.IngestConnectorReading(sc, digest,
+		garage.ConnectorReading{ObservedAt: now.Add(-30 * time.Minute), Value: "6001", Unit: "km"}, now)
+	require.NoError(t, err)
+	require.Equal(t, "sampled", status.Status)
 	status, err = service.IngestConnectorReading(sc, digest,
 		garage.ConnectorReading{ObservedAt: now.Add(-time.Minute), Value: "6", Unit: "km"}, now)
 	require.NoError(t, err)
 	require.Equal(t, "quarantined", status.Status)
+	require.Equal(t, beforeReading+1, generation())
 	confirmed := checkConnectorDiagnosticDraft(t, f, sc, item.ID, digest, now)
 	before, err := f.repos.Garage.Connectors(sc, sc.GID, item.ID, now)
 	require.NoError(t, err)
@@ -137,6 +163,15 @@ func checkConnectorArchive(t *testing.T, f garageFixture) {
 	count, err := f.client.UsageReading.Query().Where(usagereading.MeterID(newMeterID)).Count(sc)
 	require.NoError(t, err)
 	require.Equal(t, 1, count)
+
+	setRemindersPaused(true)
+	pausedGeneration := generation()
+	nextDay := now.Add(6 * time.Hour)
+	status, err = service.IngestConnectorReading(sc, digest,
+		garage.ConnectorReading{ObservedAt: nextDay, Value: "6010", Unit: "km"}, nextDay)
+	require.NoError(t, err)
+	require.Equal(t, "accepted", status.Status)
+	require.Equal(t, pausedGeneration, generation())
 
 	require.NoError(t, f.repos.Entities.DeleteWithGarageConfirmation(sc, sc.GID, item.ID, true))
 	_, err = service.AuthorizeConnectorRequest(sc, issued.Secret, now)
