@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
 func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today string, now time.Time, paused bool) (ServiceScheduleSnapshot, error) {
@@ -22,7 +23,13 @@ func (d scheduleData) snapshot(item *ent.Entity, collection *ent.Group, today st
 	for _, row := range d.conditions[item.ID] {
 		view := scheduleConditionView(row)
 		out.Conditions = append(out.Conditions, view)
-		observations = append(observations, view.observation())
+		condition := view.observation()
+		if visit := row.Edges.Visit; visit != nil && (visit.Edges.Entry == nil || types.DateFromDBTime(visit.Edges.Entry.Date).String() != row.Date) {
+			// A visit edit can invalidate the ordering relationship while leaving
+			// the independently recorded observation and its date intact.
+			condition.At.Visit, condition.AfterService = uuid.Nil, false
+		}
+		observations = append(observations, condition)
 	}
 	input := garage.ServiceIntervalInputs{Today: today, Completions: d.byItem[item.ID], Meters: d.meters, Decisions: d.decisions}
 	for _, plan := range d.plans[item.ID] {
@@ -115,7 +122,7 @@ func (d scheduleData) evaluateScheduleTasks(input garage.ServiceIntervalInputs, 
 		cancelled[c.ID] = c.Cancelled
 	}
 	for _, c := range contexts {
-		if !scheduleTaskUsesContext(phase, c.Kind) || (def.EffectiveFrom != "" && c.Date < def.EffectiveFrom) {
+		if !scheduleTaskUsesContext(phase, c.Kind) {
 			continue
 		}
 		first, last := 0, 0
@@ -123,6 +130,9 @@ func (d scheduleData) evaluateScheduleTasks(input garage.ServiceIntervalInputs, 
 			first, last = 1, c.SessionCount
 		}
 		for session := first; session <= last; session++ {
+			if c.Date < def.EffectiveFrom && d.finish[scheduleTaskKey(row.ID, c.ID, row.Mode, session)] == nil {
+				continue
+			}
 			taskInput := input
 			if storage != nil && phase == garage.ServiceEventPreSession && taskInput.Suppression == "" {
 				taskInput.Suppression = "in_storage"
@@ -133,7 +143,8 @@ func (d scheduleData) evaluateScheduleTasks(input garage.ServiceIntervalInputs, 
 				return nil, err
 			}
 			statuses = append(statuses, garage.ServicePlanProgress{
-				PlanID: plan.ID, ServiceIntervalProgress: status.ServiceIntervalProgress, Window: status.Window, CompletionID: status.CompletionID,
+				PlanID: plan.ID, ServiceIntervalProgress: status.ServiceIntervalProgress, Window: status.Window,
+				CompletionID: status.CompletionID, ChecklistLinkID: status.ChecklistLinkID,
 			})
 		}
 	}
@@ -153,18 +164,33 @@ func scheduleTaskUsesContext(phase garage.ServiceTaskPhase, kind string) bool {
 	}
 }
 
+func scheduleTaskKey(revisionID, contextID uuid.UUID, phase string, session int) garage.ServiceOccurrenceKey {
+	return garage.ServiceOccurrenceKey{RevisionID: revisionID, ContextID: contextID, Slot: 1, Phase: phase, Session: session}
+}
+
 func (d scheduleData) evaluateTask(input garage.ServiceIntervalInputs, task garage.ServiceContextTask, row *ent.ScheduleContext, seriesCancelled bool, storage *garage.ServiceStoragePeriod, now time.Time) (garage.ServiceTaskProgress, error) {
-	key := garage.ServiceOccurrenceKey{RevisionID: task.RevisionID, ContextID: row.ID, Slot: 1, Phase: string(task.Phase), Session: task.Session}
+	key := scheduleTaskKey(task.RevisionID, row.ID, string(task.Phase), task.Session)
 	var evidence *garage.ServiceTaskCompletion
-	if done := d.finish[key]; done != nil {
+	done := d.finish[key]
+	if done != nil {
 		evidence = &garage.ServiceTaskCompletion{Occurrence: key, Service: d.byLine[done.LineID],
 			Window: garage.ServiceDateRange{Earliest: done.WindowFrom, Latest: done.WindowThrough}}
 	}
-	if row.Cancelled && row.Kind != scheduleTrack && evidence == nil {
-		return garage.ServiceTaskProgress{ServiceIntervalProgress: garage.ServiceIntervalProgress{
-			RuleID: task.RuleID, Target: task.Target, Occurrence: key, State: garage.ScheduleCancelled, Reasons: []string{},
-		}}, nil
+	status, err := projectScheduleTask(input, task, row, seriesCancelled, storage, evidence, now)
+	if err != nil {
+		return status, err
 	}
+	if row.Cancelled && row.Kind != scheduleTrack && status.State != garage.ScheduleCompleted {
+		status.State, status.Reasons = garage.ScheduleCancelled, []string{}
+		status.Window, status.Decision = nil, nil
+	}
+	if done != nil {
+		status.ChecklistLinkID = done.ID
+	}
+	return status, nil
+}
+
+func projectScheduleTask(input garage.ServiceIntervalInputs, task garage.ServiceContextTask, row *ent.ScheduleContext, seriesCancelled bool, storage *garage.ServiceStoragePeriod, evidence *garage.ServiceTaskCompletion, now time.Time) (garage.ServiceTaskProgress, error) {
 	switch row.Kind {
 	case scheduleRide:
 		if row.Date > input.Today {

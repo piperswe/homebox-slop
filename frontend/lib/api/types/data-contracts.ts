@@ -1166,6 +1166,7 @@ export interface GarageServicePlanProgress {
   baseline: GarageServiceDateRange;
   baselineId: string;
   calendar: GarageServiceCalendarProgress;
+  checklistLinkId: string;
   completionId: string;
   condition: GarageServiceConditionObservation;
   conditionAgeDays: GarageServiceDayRange;

@@ -99,7 +99,8 @@ func serviceScheduleTools(env *Env) []ToolDef {
 			}),
 		scheduleWriteTool("vehicles_service_checklist_complete", "Link a qualifying recorded service line to a specific event, session, ride or storage checklist task.",
 			scheduleWriteSchema(map[string]any{
-				"occurrence": scheduleOccurrenceSchema(), "serviceLineId": propSafeID("Qualifying service line UUID"), "expectedLink": propSafeID("Existing link UUID for replacement"),
+				"occurrence": scheduleOccurrenceSchema(), "serviceLineId": propSafeID("Qualifying service line UUID"),
+				"expectedLink": propSafeID("The current checklistLinkId from component status, required when replacing a link even if completionId is absent"),
 			}, "occurrence", "serviceLineId"), false, false, env,
 			func(garage *services.GarageService, auth services.Context, item, _ uuid.UUID, in repo.ScheduleCompletionUpdate, now time.Time) (services.ScheduleWriteResult, error) {
 				return garage.LinkScheduleCompletion(auth, item, in, now)

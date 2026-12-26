@@ -1749,6 +1749,8 @@ definitions:
         type: string
       calendar:
         $ref: '#/definitions/garage.ServiceCalendarProgress'
+      checklistLinkId:
+        type: string
       completionId:
         type: string
       condition:

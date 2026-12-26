@@ -1,6 +1,6 @@
 <script setup lang="ts">
-  import type { GarageServicePlanProgress } from "~/lib/api/types/data-contracts";
-  import { serviceDateRange, serviceDayRange } from "~/lib/garage-schedules";
+  import type { GarageServiceOccurrenceKey, GarageServicePlanProgress } from "~/lib/api/types/data-contracts";
+  import { serviceDateRange, serviceDayRange, wholeItemRole } from "~/lib/garage-schedules";
   import { Button } from "~/components/ui/button";
   import { useI18n } from "vue-i18n";
 
@@ -12,7 +12,10 @@
     contextNames?: Record<string, string>;
     canWrite?: boolean;
   }>();
-  const emit = defineEmits<{ select: [status: GarageServicePlanProgress] }>();
+  const emit = defineEmits<{
+    select: [status: GarageServicePlanProgress];
+    undo: [occurrence: GarageServiceOccurrenceKey];
+  }>();
   const { t, te } = useI18n();
 
   function label(section: string, key: string) {
@@ -112,12 +115,26 @@
         {{ label("suppression", status.suppression) }}
       </p>
       <Button
-        v-if="canWrite && status.state !== 'completed' && status.state !== 'cancelled'"
+        v-if="
+          canWrite &&
+          status.state !== 'cancelled' &&
+          (status.state !== 'completed' || (status.checklistLinkId && status.checklistLinkId !== wholeItemRole))
+        "
         variant="outline"
         size="sm"
         @click="emit('select', status)"
       >
-        {{ t("garage.schedules.manage_occurrence") }}
+        {{ t(status.state === "completed" ? "garage.schedules.correct_link" : "garage.schedules.manage_occurrence") }}
+      </Button>
+      <Button
+        v-for="skipped in status.skipped ?? []"
+        v-show="canWrite"
+        :key="skipped.slot"
+        variant="ghost"
+        size="sm"
+        @click="emit('undo', skipped)"
+      >
+        {{ t("garage.schedules.undo_skip", { number: skipped.slot }) }}
       </Button>
     </li>
   </ul>

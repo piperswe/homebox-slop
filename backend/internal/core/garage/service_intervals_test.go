@@ -189,6 +189,12 @@ func TestServiceIntervalMissingBaselineAndMeterGap(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, rule.Start.ID, got.BaselineID)
 	require.Equal(t, ScheduleReview, got.Usage.State)
+
+	rule.Start.At = ServicePoint{}
+	got, err = EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, work.ID, got.BaselineID)
+	require.Equal(t, "2027-02-01", got.Calendar.Due.Earliest)
 }
 
 func TestServiceIntervalTripHistory(t *testing.T) {

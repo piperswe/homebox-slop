@@ -176,9 +176,19 @@ func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid
 	if err != nil {
 		return uuid.Nil, err
 	}
+	readingDays := map[string]bool{}
 	for ix := range def.Limits {
-		if err := resolveScheduleLimit(ctx, tx.Client(), gid, itemID, def.Baseline, &def.Limits[ix]); err != nil {
+		readingDay, err := resolveScheduleLimit(ctx, tx.Client(), gid, itemID, def.Baseline, &def.Limits[ix])
+		if err != nil {
 			return uuid.Nil, err
+		}
+		if readingDay != "" {
+			readingDays[readingDay] = true
+		}
+	}
+	if def.Baseline == (garage.ServiceDateRange{}) && len(readingDays) == 1 {
+		for day := range readingDays {
+			def.Baseline = garage.ServiceDateRange{Earliest: day, Latest: day}
 		}
 	}
 	today, err := usageLocalDay(ctx, tx.Client(), gid, now)
@@ -257,47 +267,49 @@ func optionalScheduleID(value *uuid.UUID) uuid.UUID {
 	return *value
 }
 
-func resolveScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, baseline garage.ServiceDateRange, limit *ScheduleLimitSettings) error {
+func resolveScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, baseline garage.ServiceDateRange, limit *ScheduleLimitSettings) (string, error) {
 	if limit.MeterID == nil {
 		if limit.Amount != "" || limit.Unit != "" || limit.LeadUsage != "" || limit.BaselineReading != nil || limit.BaselineTotal != "" || limit.SourceAmount != "" || limit.SourceUnit != "" {
-			return fmt.Errorf("%w: usage thresholds and baselines require a meter", garage.ErrServiceInterval)
+			return "", fmt.Errorf("%w: usage thresholds and baselines require a meter", garage.ErrServiceInterval)
 		}
-		return nil
+		return "", nil
 	}
 	meter, err := usageMetersForItem(db, gid, itemID).Where(usagemeter.ID(*limit.MeterID)).Only(ctx)
 	if err != nil {
-		return err
+		return "", err
 	}
 	limit.Dimension = garage.Dimension(meter.Dimension)
+	readingDay := ""
 	if limit.BaselineReading != nil {
 		if limit.BaselineTotal != "" {
-			return fmt.Errorf("%w: choose a baseline reading or a verified lifetime total", garage.ErrServiceInterval)
+			return "", fmt.Errorf("%w: choose a baseline reading or a verified lifetime total", garage.ErrServiceInterval)
 		}
 		reading, err := db.UsageReading.Query().Where(usagereading.ID(*limit.BaselineReading), usagereading.MeterID(meter.ID)).Only(ctx)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if baseline.Earliest != "" && (reading.ObservedDate < baseline.Earliest || reading.ObservedDate > baseline.Latest) {
-			return fmt.Errorf("%w: verified reading does not fall within the starting baseline dates", garage.ErrServiceInterval)
+			return "", fmt.Errorf("%w: verified reading does not fall within the starting baseline dates", garage.ErrServiceInterval)
 		}
+		readingDay = reading.ObservedDate
 	}
 	if limit.BaselineTotal != "" {
 		value, err := garage.NormalizeQuantity(limit.BaselineTotal, limit.Unit, limit.Dimension)
 		if err != nil {
-			return err
+			return "", err
 		}
 		limit.BaselineTotal = value
 	}
 	if limit.SourceAmount != "" || limit.SourceUnit != "" {
 		_, err := garage.NormalizeQuantity(limit.SourceAmount, limit.SourceUnit, limit.Dimension)
-		return err
+		return readingDay, err
 	}
-	return nil
+	return readingDay, nil
 }
 
 func validateScheduleDefinition(id uuid.UUID, def ScheduleRuleDefinition, today string) error {
 	if !garage.ServiceText(def.Name, 200, true) || !garage.ServiceText(def.SourceName, 255, false) || !garage.ServiceText(def.SourceReference, 500, false) ||
-		def.TaskDays < 0 || def.TaskDays > 36600 || def.BaselineOrder < 0 || def.BaselineOrder > 1_000_000 {
+		def.TaskDays < 0 || def.TaskDays > 36600 || def.BaselineOrder < 0 || def.BaselineOrder > 1_000_000 || def.Baseline.Latest > today {
 		return garage.ErrServiceInterval
 	}
 	if def.EffectiveFrom != "" {

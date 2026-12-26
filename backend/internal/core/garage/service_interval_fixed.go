@@ -185,7 +185,9 @@ func evaluateFixedInterval(rule ServiceIntervalRule, input ServiceIntervalInputs
 		return ServiceIntervalProgress{}, err
 	}
 	if anchor.point.Dates.Latest > input.Today {
-		return ServiceIntervalProgress{}, fmt.Errorf("%w: fixed calendar anchor cannot be in the future", ErrServiceInterval)
+		result := newServiceIntervalProgress(rule, anchor, input.Suppression)
+		result.review("baseline_after_today")
+		return result, nil
 	}
 	baseline, err := latestIntervalBaseline(rule.Target, rule.Start, input.Completions, input.Today, rule.EligibleFrom)
 	if err != nil {
@@ -213,6 +215,16 @@ func evaluateFixedInterval(rule ServiceIntervalRule, input ServiceIntervalInputs
 	}
 	if err := evaluateIntervalLimits(&result, input, baseline, anchor.point.Dates, limit, true); err != nil {
 		return ServiceIntervalProgress{}, err
+	}
+	if baseline.completed && result.Usage != nil && urgency(result.Usage.State) >= urgency(ScheduleDue) {
+		completion := ServiceCompletion{At: baseline.point, Usage: baseline.usage}
+		quantity, err := fixedCompletionQuantity(completion, *limit.usage, input.Meters[limit.usage.MeterID], input.Today)
+		if err != nil {
+			return ServiceIntervalProgress{}, err
+		}
+		if quantity == nil {
+			result.review("fixed_completion_without_lifetime_reading")
+		}
 	}
 	result.applyDecision(input)
 	return result, nil

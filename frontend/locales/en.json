@@ -1276,6 +1276,8 @@
       "reported_due": "Indicator reports service due",
       "verify_observation": "Confirm this observation",
       "manage_occurrence": "Manage occurrence",
+      "correct_link": "Correct linked work",
+      "undo_skip": "Undo skip for occurrence {number}",
       "action": "Occurrence action",
       "link_work": "Link completed work",
       "until": "Snooze until",
@@ -1355,6 +1357,8 @@
         "in_storage": "Riding prompts paused during storage"
       },
       "reason": {
+        "baseline_after_today": "The recorded starting date is after the collection's current date",
+        "fixed_completion_without_lifetime_reading": "The last matching service has no verified lifetime reading",
         "missing_service_date": "Service date unknown",
         "within_due_date_range": "The deadline is within a date range",
         "calendar_threshold_exceeded": "The calendar limit passed",

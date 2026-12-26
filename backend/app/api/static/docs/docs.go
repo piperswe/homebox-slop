@@ -9875,6 +9875,9 @@ const docTemplate = `{
                 "calendar": {
                     "$ref": "#/definitions/garage.ServiceCalendarProgress"
                 },
+                "checklistLinkId": {
+                    "type": "string"
+                },
                 "completionId": {
                     "type": "string"
                 },

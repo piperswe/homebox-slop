@@ -198,7 +198,8 @@ func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []
 		d.contexts[row.EntityID] = append(d.contexts[row.EntityID], row)
 	}
 	conditions, err := db.ScheduleConditionReport.Query().Where(scheduleconditionreport.EntityIDIn(ids...),
-		scheduleconditionreport.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).All(ctx)
+		scheduleconditionreport.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).
+		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).Order(ent.Asc(scheduleconditionreport.FieldDate, scheduleconditionreport.FieldID)).All(ctx)
 	if err != nil {
 		return d, err
 	}
@@ -267,13 +268,21 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 			d.byLine[line.ID] = completion
 		}
 	}
-	finished, err := db.ScheduleCompletion.Query().Where(schedulecompletion.ScheduleRevisionIDIn(revisionIDs...)).WithScheduleRevision().All(ctx)
+	finished, err := db.ScheduleCompletion.Query().Where(schedulecompletion.HasScheduleRevisionWith(schedulerulerevision.RuleIDIn(ruleIDs...))).
+		WithScheduleRevision().All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range finished {
-		key := garage.ServiceOccurrenceKey{RevisionID: row.ScheduleRevisionID, ContextID: row.ContextID, Slot: 1, Phase: row.Edges.ScheduleRevision.Mode, Session: row.Session}
-		d.finish[key] = row
+		original := row.Edges.ScheduleRevision
+		current := d.revisions[original.RuleID]
+		if current == nil || current.Mode != original.Mode || scheduleTargetFromRow(current) != scheduleTargetFromRow(original) {
+			continue
+		}
+		key := scheduleTaskKey(current.ID, row.ContextID, current.Mode, row.Session)
+		if old := d.finish[key]; old == nil || old.Edges.ScheduleRevision.Revision < original.Revision {
+			d.finish[key] = row
+		}
 	}
 	return nil
 }

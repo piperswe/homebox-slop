@@ -65,6 +65,7 @@ type ServicePlanProgress struct {
 	ServiceIntervalProgress
 	Window             *ServiceDateRange            `json:"window,omitempty"`
 	CompletionID       uuid.UUID                    `json:"completionId,omitempty"`
+	ChecklistLinkID    uuid.UUID                    `json:"checklistLinkId,omitempty"`
 	Condition          *ServiceConditionObservation `json:"condition,omitempty"`
 	ConditionAge       *ServiceDayRange             `json:"conditionAgeDays,omitempty"`
 	ConditionThreshold string                       `json:"conditionThreshold,omitempty"`
@@ -125,10 +126,8 @@ func UpcomingService(current []ServicePlanProgress) []ServiceUpcomingGroup {
 			}
 			return 1
 		}
-		if a.Actionable && (a.EarliestDue == "" || b.EarliestDue == "") {
-			if order := cmp.Compare(urgency(b.State), urgency(a.State)); order != 0 {
-				return order
-			}
+		if order := cmp.Compare(urgency(b.State), urgency(a.State)); order != 0 {
+			return order
 		}
 		if a.EarliestDue == "" {
 			if b.EarliestDue == "" {

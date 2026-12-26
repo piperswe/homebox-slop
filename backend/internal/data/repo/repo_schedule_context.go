@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -11,8 +12,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 )
+
+var ErrScheduleSessionHistory = errors.New("cannot reduce the session count while removed sessions have linked service history")
 
 const (
 	scheduleTrack   = "track"
@@ -93,6 +97,15 @@ func (r *GarageRepository) SaveScheduleContext(ctx context.Context, tx *ent.Tx, 
 	}
 	if err := validateScheduleContext(ctx, tx.Client(), gid, itemID, id, settings, now); err != nil {
 		return uuid.Nil, err
+	}
+	if settings.SessionCount < row.SessionCount {
+		linked, err := tx.ScheduleCompletion.Query().Where(schedulecompletion.ContextID(id), schedulecompletion.SessionGT(settings.SessionCount)).Exist(ctx)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		if linked {
+			return uuid.Nil, ErrScheduleSessionHistory
+		}
 	}
 	err = tx.ScheduleContext.UpdateOneID(id).SetName(settings.Name).SetDate(settings.Date).SetFinishDate(settings.FinishDate).SetTimeZone(settings.TimeZone).
 		SetRepeatMonths(settings.RepeatMonths).SetRepeatDays(settings.RepeatDays).SetSeriesDate(settings.SeriesDate).SetCancelled(settings.Cancelled).
@@ -221,6 +234,9 @@ func validateScheduleEvent(settings ScheduleContextSettings, now time.Time) erro
 }
 
 func (r *GarageRepository) DeleteScheduleContext(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, expected int) (uuid.UUID, error) {
+	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
+	}
 	row, err := scheduleContextsForItem(tx.Client(), gid, itemID).Where(schedulecontext.ID(id)).Only(ctx)
 	if err != nil {
 		return uuid.Nil, err

@@ -167,6 +167,9 @@ func (r *GarageRepository) LinkScheduleCompletion(ctx context.Context, tx *ent.T
 	if status.State == garage.ScheduleWaiting || status.State == garage.ScheduleCancelled {
 		return uuid.Nil, fmt.Errorf("%w: this task has no open completion window", garage.ErrServiceInterval)
 	}
+	if status.ChecklistLinkID != optionalScheduleID(in.ExpectedLink) {
+		return uuid.Nil, ErrServiceRevision
+	}
 	contextRow, err := scheduleContextsForItem(tx.Client(), gid, itemID).Where(schedulecontext.ID(key.ContextID)).Only(ctx)
 	if err != nil {
 		return uuid.Nil, err
@@ -185,17 +188,19 @@ func (r *GarageRepository) LinkScheduleCompletion(ctx context.Context, tx *ent.T
 	if err != nil && !ent.IsNotFound(err) {
 		return uuid.Nil, err
 	}
-	if old == nil && in.ExpectedLink == nil {
-		id := uuid.New()
-		err := tx.ScheduleCompletion.Create().SetID(id).SetScheduleRevisionID(key.RevisionID).SetContextID(key.ContextID).SetSession(key.Session).
-			SetLineID(line.ID).SetWindowFrom(window.Earliest).SetWindowThrough(window.Latest).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
-		return id, err
+	if old != nil {
+		if old.ID != status.ChecklistLinkID {
+			return uuid.Nil, ErrServiceRevision
+		}
+		// Rotate the association ID so a second edit cannot reuse the old token.
+		if err := tx.ScheduleCompletion.DeleteOneID(old.ID).Exec(ctx); err != nil {
+			return uuid.Nil, err
+		}
 	}
-	if old == nil || in.ExpectedLink == nil || old.ID != *in.ExpectedLink {
-		return uuid.Nil, ErrServiceRevision
-	}
-	err = tx.ScheduleCompletion.UpdateOneID(old.ID).SetLineID(line.ID).SetWindowFrom(window.Earliest).SetWindowThrough(window.Latest).SetUpdatedAt(now).Exec(ctx)
-	return old.ID, err
+	id := uuid.New()
+	err = tx.ScheduleCompletion.Create().SetID(id).SetScheduleRevisionID(key.RevisionID).SetContextID(key.ContextID).SetSession(key.Session).
+		SetLineID(line.ID).SetWindowFrom(window.Earliest).SetWindowThrough(window.Latest).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
+	return id, err
 }
 
 func scheduleCompletionWindow(status garage.ServicePlanProgress, row *ent.ScheduleContext, evidence garage.ServiceCompletion, today string, now time.Time) (garage.ServiceDateRange, error) {
@@ -209,7 +214,7 @@ func scheduleCompletionWindow(status garage.ServicePlanProgress, row *ent.Schedu
 	window := garage.ServiceDateRange{Earliest: row.Date, Latest: today}
 	if status.Window != nil {
 		window.Earliest = status.Window.Earliest
-		if status.Occurrence.Phase == string(garage.ServiceEventPreparation) {
+		if status.State == garage.ScheduleCompleted || status.Occurrence.Phase == string(garage.ServiceEventPreparation) {
 			window.Latest = status.Window.Latest
 		}
 	}

@@ -207,6 +207,9 @@ func (r *GarageRepository) CloneSchedulePlan(ctx context.Context, tx *ent.Tx, gi
 }
 
 func (r *GarageRepository) DeleteSchedulePlan(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, expectedRevision int) (uuid.UUID, error) {
+	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
+	}
 	if _, err := scopedSchedulePlan(ctx, tx.Client(), gid, itemID, id, expectedRevision); err != nil {
 		return uuid.Nil, err
 	}

@@ -9,6 +9,7 @@
   import {
     GarageServiceDecisionKind,
     GarageServicePlanBasis,
+    type GarageServiceOccurrenceKey,
     type GarageServicePlanProgress,
     type MeterList,
     type ScheduleConditionView,
@@ -335,7 +336,7 @@
   function selectOccurrence(status: GarageServicePlanProgress) {
     closeEditors();
     occurrence.value = status;
-    occurrenceDecision.value = GarageServiceDecisionKind.ServiceSnooze;
+    occurrenceDecision.value = status.state === "completed" ? "complete" : GarageServiceDecisionKind.ServiceSnooze;
     untilDate.value = "";
     reason.value = "";
     lineId.value = "";
@@ -351,7 +352,13 @@
         api.garage.linkScheduleCompletion(
           groupId,
           itemId,
-          { occurrence: key, serviceLineId: lineId.value, requestKey: crypto.randomUUID() },
+          {
+            occurrence: key,
+            serviceLineId: lineId.value,
+            expectedLink:
+              status.checklistLinkId && status.checklistLinkId !== wholeItemRole ? status.checklistLinkId : undefined,
+            requestKey: crypto.randomUUID(),
+          },
           signal
         )
       );
@@ -365,6 +372,23 @@
           kind,
           reason: reason.value,
           untilDate: kind === "snooze" ? untilDate.value : "",
+          requestKey: crypto.randomUUID(),
+        },
+        signal
+      )
+    );
+  }
+
+  function undoSkip(key: GarageServiceOccurrenceKey) {
+    return saved((groupId, itemId, signal) =>
+      api.garage.applyScheduleDecision(
+        groupId,
+        itemId,
+        {
+          occurrence: key,
+          kind: GarageServiceDecisionKind.ServiceClear,
+          reason: "",
+          untilDate: "",
           requestKey: crypto.randomUUID(),
         },
         signal
@@ -404,6 +428,7 @@
         :context-names="contextNames"
         :can-write="canWrite"
         @select="selectOccurrence"
+        @undo="undoSkip"
       />
       <p v-else class="mt-2 text-sm text-muted-foreground">{{ t("garage.schedules.no_status") }}</p>
     </details>
@@ -412,9 +437,11 @@
       <label class="grid gap-1"
         >{{ t("garage.schedules.action") }}
         <select v-model="occurrenceDecision" class="h-9 rounded-md border bg-background px-2">
-          <option value="snooze">{{ t("garage.schedules.decision.snooze") }}</option>
-          <option value="skip">{{ t("garage.schedules.decision.skip") }}</option>
-          <option value="clear">{{ t("garage.schedules.decision.clear") }}</option>
+          <template v-if="occurrence.state !== 'completed'">
+            <option value="snooze">{{ t("garage.schedules.decision.snooze") }}</option>
+            <option value="skip">{{ t("garage.schedules.decision.skip") }}</option>
+            <option value="clear">{{ t("garage.schedules.decision.clear") }}</option>
+          </template>
           <option v-if="contextNames[occurrence.occurrence.contextId]" value="complete">
             {{ t("garage.schedules.link_work") }}
           </option>

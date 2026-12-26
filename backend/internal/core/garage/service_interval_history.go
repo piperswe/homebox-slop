@@ -136,10 +136,17 @@ func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline
 		if err := first.point.validate(); err != nil {
 			return intervalBaseline{}, err
 		}
-		if first.point.Dates.Latest > today || start.ID == uuid.Nil {
-			return intervalBaseline{}, fmt.Errorf("%w: starting baseline must have an identity and cannot be in the future", ErrServiceInterval)
+		if start.ID == uuid.Nil {
+			return intervalBaseline{}, fmt.Errorf("%w: starting baseline must have an identity", ErrServiceInterval)
 		}
-		candidates = append(candidates, first)
+		if first.point.Dates.Latest > today {
+			return intervalBaseline{unresolved: true}, nil
+		}
+		// An undated starting assertion supplies fallback facts. It does not
+		// compete with an actual service whose effective day is known.
+		if first.point.Dates.Earliest != "" {
+			candidates = append(candidates, first)
+		}
 	}
 	for _, line := range lines {
 		if line.Target != target {
@@ -149,7 +156,7 @@ func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline
 			return intervalBaseline{}, err
 		}
 		bounds := line.At.Dates
-		if bounds.Earliest > today || (bounds.Latest != "" && bounds.Latest < eligibleFrom) {
+		if bounds.Earliest > today || (eligibleFrom != "" && (bounds.Latest == "" || bounds.Latest < eligibleFrom)) {
 			continue
 		}
 		candidate := completedIntervalBaseline(line)
@@ -159,6 +166,10 @@ func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline
 	if len(candidates) == 0 {
 		return first, nil
 	}
+	return mostRecentIntervalBaseline(candidates), nil
+}
+
+func mostRecentIntervalBaseline(candidates []intervalBaseline) intervalBaseline {
 	latest := candidates[0]
 	for _, candidate := range candidates[1:] {
 		if order, known := compareServicePoints(candidate.point, latest.point); known && order > 0 {
@@ -172,7 +183,7 @@ func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline
 		}
 	}
 	if !latest.verified || latest.id == uuid.Nil {
-		return intervalBaseline{unresolved: true}, nil
+		return intervalBaseline{unresolved: true}
 	}
 	for _, candidate := range candidates {
 		if candidate.id == latest.id {
@@ -180,13 +191,13 @@ func latestIntervalBaseline(target ServiceTarget, start *ServiceStartingBaseline
 		}
 		order, known := compareServicePoints(latest.point, candidate.point)
 		if !known || order < 0 || (order == 0 && !equivalentIntervalBaselines(latest, candidate)) {
-			return intervalBaseline{unresolved: true}, nil
+			return intervalBaseline{unresolved: true}
 		}
 		if order == 0 && candidate.id.String() < latest.id.String() {
 			latest = candidate
 		}
 	}
-	return latest, nil
+	return latest
 }
 
 func equivalentIntervalBaselines(a, b intervalBaseline) bool {

@@ -78,8 +78,9 @@ type ServiceTaskCompletion struct {
 
 type ServiceTaskProgress struct {
 	ServiceIntervalProgress
-	Window       *ServiceDateRange `json:"calendarWindow,omitempty"`
-	CompletionID uuid.UUID         `json:"completionId,omitempty"`
+	Window          *ServiceDateRange `json:"calendarWindow,omitempty"`
+	CompletionID    uuid.UUID         `json:"completionId,omitempty"`
+	ChecklistLinkID uuid.UUID         `json:"checklistLinkId,omitempty"`
 }
 
 func newContextTaskProgress(task ServiceContextTask, contextID uuid.UUID, suppression string) (ServiceTaskProgress, error) {
@@ -112,6 +113,9 @@ func (r *ServiceTaskProgress) matchCompletion(completion *ServiceTaskCompletion,
 	}
 	r.State = ScheduleCompleted
 	r.CompletionID = completion.Service.ID
+	if completion.Window.Earliest != "" {
+		r.Window = &completion.Window
+	}
 	return true, nil
 }
 

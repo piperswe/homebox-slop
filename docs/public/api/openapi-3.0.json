@@ -10450,6 +10450,9 @@
                     "calendar": {
                         "$ref": "#/components/schemas/garage.ServiceCalendarProgress"
                     },
+                    "checklistLinkId": {
+                        "type": "string"
+                    },
                     "completionId": {
                         "type": "string"
                     },
