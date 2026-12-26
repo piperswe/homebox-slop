@@ -91,11 +91,16 @@ func newGarageFixtureFrom(t *testing.T, dialect, pgDSN string, upgradeFrom int64
 	goose.SetBaseFS(fs)
 	require.NoError(t, goose.SetDialect(dialect))
 	priorID := uuid.New()
+	usesCurrentSeed := seed != nil || upgradeFrom == garageM0Version
+	if usesCurrentSeed {
+		// Seed through the current Ent schema, then materialize the historical
+		// schema before exercising the application's forward migration path.
+		require.NoError(t, goose.Up(db, dialect))
+	}
 	if upgradeFrom != 0 {
-		require.NoError(t, goose.UpTo(db, dialect, upgradeFrom))
-		version, err := goose.GetDBVersion(db)
-		require.NoError(t, err)
-		require.Equal(t, upgradeFrom, version)
+		if !usesCurrentSeed {
+			require.NoError(t, goose.UpTo(db, dialect, upgradeFrom))
+		}
 		q := rebindPlaceholders("INSERT INTO groups (id, name, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", dialect)
 		_, err = db.ExecContext(ctx, q, priorID, "Preexisting household", "cad", time.Now(), time.Now())
 		require.NoError(t, err)
@@ -120,13 +125,18 @@ func newGarageFixtureFrom(t *testing.T, dialect, pgDSN string, upgradeFrom int64
 			SetRunAfter(time.Now().Add(time.Hour)).SetClaimToken(claimToken).Save(ctx)
 		require.NoError(t, err)
 		priorClaimID = claim.ID
-		require.NoError(t, goose.UpTo(db, dialect, vehicleProfilesVersion))
-		version, err := goose.GetDBVersion(db)
-		require.NoError(t, err)
-		require.Equal(t, vehicleProfilesVersion, version)
 	}
 	if seed != nil {
 		seed(fixture)
+	}
+
+	if upgradeFrom != 0 {
+		if usesCurrentSeed {
+			require.NoError(t, goose.DownTo(db, dialect, upgradeFrom))
+		}
+		version, err := goose.GetDBVersion(db)
+		require.NoError(t, err)
+		require.Equal(t, upgradeFrom, version)
 	}
 
 	// Use the application's plain Goose Up path, with no allowance for missing

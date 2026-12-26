@@ -260,7 +260,7 @@ func checkCaptureMigration(t *testing.T, dialect string, f garageFixture, ctx Co
 	require.NoError(t, goose.SetDialect(dialect))
 	version, err := goose.GetDBVersion(db)
 	require.NoError(t, err)
-	require.EqualValues(t, captureMigration, version)
+	require.GreaterOrEqual(t, version, int64(captureMigration))
 	documents := f.client.GarageDocument.Query().CountX(ctx)
 	issueLinks := f.client.GarageWorkDocument.Query().CountX(ctx)
 	visits := f.client.ServiceVisit.Query().CountX(ctx)
@@ -274,13 +274,20 @@ func checkCaptureMigration(t *testing.T, dialect string, f garageFixture, ctx Co
 	require.Error(t, err)
 	_, err = f.client.CaptureDraft.Query().Count(ctx)
 	require.Error(t, err)
-	require.NoError(t, goose.Up(db, dialect))
+	require.NoError(t, goose.UpTo(db, dialect, captureMigration))
+	captureVersion, err := goose.GetDBVersion(db)
+	require.NoError(t, err)
+	require.EqualValues(t, captureMigration, captureVersion)
 	require.Zero(t, f.client.CaptureSource.Query().CountX(ctx))
 	require.Zero(t, f.client.CaptureDraft.Query().CountX(ctx))
 	require.Equal(t, documents, f.client.GarageDocument.Query().CountX(ctx))
 	require.Equal(t, issueLinks, f.client.GarageWorkDocument.Query().CountX(ctx))
 	require.Equal(t, visits, f.client.ServiceVisit.Query().CountX(ctx))
 	require.Equal(t, readings, f.client.UsageReading.Query().CountX(ctx))
+	require.NoError(t, goose.Up(db, dialect))
+	finalVersion, err := goose.GetDBVersion(db)
+	require.NoError(t, err)
+	require.Equal(t, version, finalVersion)
 }
 
 func captureAttachmentFixture(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut, name string, data []byte) uuid.UUID {
@@ -530,8 +537,9 @@ func checkCaptureAppointment(t *testing.T, f garageFixture, ctx Context, item re
 			ExpectedRevision: booking.Revision, Performed: []repo.AppointmentPerformedWork{{TargetID: uuid.New(), LineIndex: 0}},
 			Visit: repo.ServiceVisitInput{
 				Title: booking.Name, Date: appointmentDay, InvoiceNumber: "AP-45", Lines: []repo.ServiceLineInput{line},
-				ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, Currency: "usd",
-					CostKind: testServiceActual, TotalMinor: new(int64(12500))},
+				ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, Currency: "CAD",
+					CostKind: testServiceActual, TotalMinor: new(int64(12500)),
+					Converted: &garage.CostAmount{Currency: "USD", Exponent: 2, Minor: 12_000}, ConversionSource: "Card statement"},
 			},
 		},
 	}
@@ -561,6 +569,9 @@ func checkCaptureAppointment(t *testing.T, f garageFixture, ctx Context, item re
 	require.NoError(t, err)
 	require.Equal(t, booking.EntryID, visit.EntryID)
 	require.EqualValues(t, 12500, *visit.TotalMinor)
+	require.Equal(t, "cad", visit.Currency)
+	require.NotNil(t, visit.Converted)
+	require.Equal(t, garage.CostAmount{Currency: "usd", Exponent: 2, Minor: 12_000}, *visit.Converted)
 	require.Len(t, visit.Lines, 1)
 	require.EqualValues(t, 12500, *visit.Lines[0].AmountMinor)
 	require.Equal(t, &visit.Lines[0].ID, closed.Targets[0].PerformedLine)

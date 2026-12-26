@@ -33,6 +33,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
@@ -54,6 +55,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageworkdocument"
@@ -483,16 +485,24 @@ func init() {
 	entityDescPurchasePrice := entityFields[16].Descriptor()
 	// entity.DefaultPurchasePrice holds the default value on creation for the purchase_price field.
 	entity.DefaultPurchasePrice = entityDescPurchasePrice.Default.(float64)
+	// entityDescGaragePurchasePriceKnown is the schema descriptor for garage_purchase_price_known field.
+	entityDescGaragePurchasePriceKnown := entityFields[17].Descriptor()
+	// entity.DefaultGaragePurchasePriceKnown holds the default value on creation for the garage_purchase_price_known field.
+	entity.DefaultGaragePurchasePriceKnown = entityDescGaragePurchasePriceKnown.Default.(bool)
 	// entityDescEstimatedMarketValueJustification is the schema descriptor for estimated_market_value_justification field.
-	entityDescEstimatedMarketValueJustification := entityFields[19].Descriptor()
+	entityDescEstimatedMarketValueJustification := entityFields[20].Descriptor()
 	// entity.EstimatedMarketValueJustificationValidator is a validator for the "estimated_market_value_justification" field. It is called by the builders before save.
 	entity.EstimatedMarketValueJustificationValidator = entityDescEstimatedMarketValueJustification.Validators[0].(func(string) error)
 	// entityDescSoldPrice is the schema descriptor for sold_price field.
-	entityDescSoldPrice := entityFields[22].Descriptor()
+	entityDescSoldPrice := entityFields[23].Descriptor()
 	// entity.DefaultSoldPrice holds the default value on creation for the sold_price field.
 	entity.DefaultSoldPrice = entityDescSoldPrice.Default.(float64)
+	// entityDescGarageSalePriceKnown is the schema descriptor for garage_sale_price_known field.
+	entityDescGarageSalePriceKnown := entityFields[24].Descriptor()
+	// entity.DefaultGarageSalePriceKnown holds the default value on creation for the garage_sale_price_known field.
+	entity.DefaultGarageSalePriceKnown = entityDescGarageSalePriceKnown.Default.(bool)
 	// entityDescSoldNotes is the schema descriptor for sold_notes field.
-	entityDescSoldNotes := entityFields[23].Descriptor()
+	entityDescSoldNotes := entityFields[25].Descriptor()
 	// entity.SoldNotesValidator is a validator for the "sold_notes" field. It is called by the builders before save.
 	entity.SoldNotesValidator = entityDescSoldNotes.Validators[0].(func(string) error)
 	// entityDescID is the schema descriptor for id field.
@@ -1456,6 +1466,73 @@ func init() {
 	garagedocumentevidenceDescID := garagedocumentevidenceMixinFields0[0].Descriptor()
 	// garagedocumentevidence.DefaultID holds the default value on creation for the id field.
 	garagedocumentevidence.DefaultID = garagedocumentevidenceDescID.Default.(func() uuid.UUID)
+	garageexpenseMixin := schema.GarageExpense{}.Mixin()
+	garageexpenseMixinFields0 := garageexpenseMixin[0].Fields()
+	_ = garageexpenseMixinFields0
+	garageexpenseFields := schema.GarageExpense{}.Fields()
+	_ = garageexpenseFields
+	// garageexpenseDescCreatedAt is the schema descriptor for created_at field.
+	garageexpenseDescCreatedAt := garageexpenseMixinFields0[1].Descriptor()
+	// garageexpense.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageexpense.DefaultCreatedAt = garageexpenseDescCreatedAt.Default.(func() time.Time)
+	// garageexpenseDescUpdatedAt is the schema descriptor for updated_at field.
+	garageexpenseDescUpdatedAt := garageexpenseMixinFields0[2].Descriptor()
+	// garageexpense.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageexpense.DefaultUpdatedAt = garageexpenseDescUpdatedAt.Default.(func() time.Time)
+	// garageexpense.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageexpense.UpdateDefaultUpdatedAt = garageexpenseDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageexpenseDescDate is the schema descriptor for date field.
+	garageexpenseDescDate := garageexpenseFields[2].Descriptor()
+	// garageexpense.DateValidator is a validator for the "date" field. It is called by the builders before save.
+	garageexpense.DateValidator = garageexpenseDescDate.Validators[0].(func(string) error)
+	// garageexpenseDescCategory is the schema descriptor for category field.
+	garageexpenseDescCategory := garageexpenseFields[3].Descriptor()
+	// garageexpense.CategoryValidator is a validator for the "category" field. It is called by the builders before save.
+	garageexpense.CategoryValidator = garageexpenseDescCategory.Validators[0].(func(string) error)
+	// garageexpenseDescKind is the schema descriptor for kind field.
+	garageexpenseDescKind := garageexpenseFields[4].Descriptor()
+	// garageexpense.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	garageexpense.KindValidator = garageexpenseDescKind.Validators[0].(func(string) error)
+	// garageexpenseDescTitle is the schema descriptor for title field.
+	garageexpenseDescTitle := garageexpenseFields[5].Descriptor()
+	// garageexpense.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	garageexpense.TitleValidator = garageexpenseDescTitle.Validators[0].(func(string) error)
+	// garageexpenseDescNotes is the schema descriptor for notes field.
+	garageexpenseDescNotes := garageexpenseFields[6].Descriptor()
+	// garageexpense.DefaultNotes holds the default value on creation for the notes field.
+	garageexpense.DefaultNotes = garageexpenseDescNotes.Default.(string)
+	// garageexpense.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	garageexpense.NotesValidator = garageexpenseDescNotes.Validators[0].(func(string) error)
+	// garageexpenseDescCurrency is the schema descriptor for currency field.
+	garageexpenseDescCurrency := garageexpenseFields[8].Descriptor()
+	// garageexpense.CurrencyValidator is a validator for the "currency" field. It is called by the builders before save.
+	garageexpense.CurrencyValidator = garageexpenseDescCurrency.Validators[0].(func(string) error)
+	// garageexpenseDescCurrencyExponent is the schema descriptor for currency_exponent field.
+	garageexpenseDescCurrencyExponent := garageexpenseFields[9].Descriptor()
+	// garageexpense.DefaultCurrencyExponent holds the default value on creation for the currency_exponent field.
+	garageexpense.DefaultCurrencyExponent = garageexpenseDescCurrencyExponent.Default.(int)
+	// garageexpenseDescCollectionCurrency is the schema descriptor for collection_currency field.
+	garageexpenseDescCollectionCurrency := garageexpenseFields[10].Descriptor()
+	// garageexpense.CollectionCurrencyValidator is a validator for the "collection_currency" field. It is called by the builders before save.
+	garageexpense.CollectionCurrencyValidator = garageexpenseDescCollectionCurrency.Validators[0].(func(string) error)
+	// garageexpenseDescConvertedExponent is the schema descriptor for converted_exponent field.
+	garageexpenseDescConvertedExponent := garageexpenseFields[12].Descriptor()
+	// garageexpense.DefaultConvertedExponent holds the default value on creation for the converted_exponent field.
+	garageexpense.DefaultConvertedExponent = garageexpenseDescConvertedExponent.Default.(int)
+	// garageexpenseDescConversionSource is the schema descriptor for conversion_source field.
+	garageexpenseDescConversionSource := garageexpenseFields[13].Descriptor()
+	// garageexpense.DefaultConversionSource holds the default value on creation for the conversion_source field.
+	garageexpense.DefaultConversionSource = garageexpenseDescConversionSource.Default.(string)
+	// garageexpense.ConversionSourceValidator is a validator for the "conversion_source" field. It is called by the builders before save.
+	garageexpense.ConversionSourceValidator = garageexpenseDescConversionSource.Validators[0].(func(string) error)
+	// garageexpenseDescRevision is the schema descriptor for revision field.
+	garageexpenseDescRevision := garageexpenseFields[20].Descriptor()
+	// garageexpense.DefaultRevision holds the default value on creation for the revision field.
+	garageexpense.DefaultRevision = garageexpenseDescRevision.Default.(int)
+	// garageexpenseDescID is the schema descriptor for id field.
+	garageexpenseDescID := garageexpenseMixinFields0[0].Descriptor()
+	// garageexpense.DefaultID holds the default value on creation for the id field.
+	garageexpense.DefaultID = garageexpenseDescID.Default.(func() uuid.UUID)
 	garageinspectionMixin := schema.GarageInspection{}.Mixin()
 	garageinspectionMixinFields0 := garageinspectionMixin[0].Fields()
 	_ = garageinspectionMixinFields0
@@ -2521,6 +2598,41 @@ func init() {
 	garagestockmovementDescID := garagestockmovementMixinFields0[0].Descriptor()
 	// garagestockmovement.DefaultID holds the default value on creation for the id field.
 	garagestockmovement.DefaultID = garagestockmovementDescID.Default.(func() uuid.UUID)
+	garagevaluationpointMixin := schema.GarageValuationPoint{}.Mixin()
+	garagevaluationpointMixinFields0 := garagevaluationpointMixin[0].Fields()
+	_ = garagevaluationpointMixinFields0
+	garagevaluationpointFields := schema.GarageValuationPoint{}.Fields()
+	_ = garagevaluationpointFields
+	// garagevaluationpointDescCreatedAt is the schema descriptor for created_at field.
+	garagevaluationpointDescCreatedAt := garagevaluationpointMixinFields0[1].Descriptor()
+	// garagevaluationpoint.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garagevaluationpoint.DefaultCreatedAt = garagevaluationpointDescCreatedAt.Default.(func() time.Time)
+	// garagevaluationpointDescUpdatedAt is the schema descriptor for updated_at field.
+	garagevaluationpointDescUpdatedAt := garagevaluationpointMixinFields0[2].Descriptor()
+	// garagevaluationpoint.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garagevaluationpoint.DefaultUpdatedAt = garagevaluationpointDescUpdatedAt.Default.(func() time.Time)
+	// garagevaluationpoint.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garagevaluationpoint.UpdateDefaultUpdatedAt = garagevaluationpointDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garagevaluationpointDescDate is the schema descriptor for date field.
+	garagevaluationpointDescDate := garagevaluationpointFields[2].Descriptor()
+	// garagevaluationpoint.DateValidator is a validator for the "date" field. It is called by the builders before save.
+	garagevaluationpoint.DateValidator = garagevaluationpointDescDate.Validators[0].(func(string) error)
+	// garagevaluationpointDescCurrency is the schema descriptor for currency field.
+	garagevaluationpointDescCurrency := garagevaluationpointFields[4].Descriptor()
+	// garagevaluationpoint.CurrencyValidator is a validator for the "currency" field. It is called by the builders before save.
+	garagevaluationpoint.CurrencyValidator = garagevaluationpointDescCurrency.Validators[0].(func(string) error)
+	// garagevaluationpointDescSource is the schema descriptor for source field.
+	garagevaluationpointDescSource := garagevaluationpointFields[6].Descriptor()
+	// garagevaluationpoint.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	garagevaluationpoint.SourceValidator = garagevaluationpointDescSource.Validators[0].(func(string) error)
+	// garagevaluationpointDescRevision is the schema descriptor for revision field.
+	garagevaluationpointDescRevision := garagevaluationpointFields[7].Descriptor()
+	// garagevaluationpoint.DefaultRevision holds the default value on creation for the revision field.
+	garagevaluationpoint.DefaultRevision = garagevaluationpointDescRevision.Default.(int)
+	// garagevaluationpointDescID is the schema descriptor for id field.
+	garagevaluationpointDescID := garagevaluationpointMixinFields0[0].Descriptor()
+	// garagevaluationpoint.DefaultID holds the default value on creation for the id field.
+	garagevaluationpoint.DefaultID = garagevaluationpointDescID.Default.(func() uuid.UUID)
 	garagewheelitemMixin := schema.GarageWheelItem{}.Mixin()
 	garagewheelitemMixinFields0 := garagewheelitemMixin[0].Fields()
 	_ = garagewheelitemMixinFields0
@@ -4008,8 +4120,12 @@ func init() {
 	serviceinvoiceDescCurrencyExponent := serviceinvoiceFields[5].Descriptor()
 	// serviceinvoice.DefaultCurrencyExponent holds the default value on creation for the currency_exponent field.
 	serviceinvoice.DefaultCurrencyExponent = serviceinvoiceDescCurrencyExponent.Default.(int)
+	// serviceinvoiceDescTransactionCurrency is the schema descriptor for transaction_currency field.
+	serviceinvoiceDescTransactionCurrency := serviceinvoiceFields[7].Descriptor()
+	// serviceinvoice.TransactionCurrencyValidator is a validator for the "transaction_currency" field. It is called by the builders before save.
+	serviceinvoice.TransactionCurrencyValidator = serviceinvoiceDescTransactionCurrency.Validators[0].(func(string) error)
 	// serviceinvoiceDescRevision is the schema descriptor for revision field.
-	serviceinvoiceDescRevision := serviceinvoiceFields[7].Descriptor()
+	serviceinvoiceDescRevision := serviceinvoiceFields[8].Descriptor()
 	// serviceinvoice.DefaultRevision holds the default value on creation for the revision field.
 	serviceinvoice.DefaultRevision = serviceinvoiceDescRevision.Default.(int)
 	// serviceinvoiceDescID is the schema descriptor for id field.
@@ -4131,8 +4247,22 @@ func init() {
 	servicevisitDescCurrencyExponent := servicevisitFields[10].Descriptor()
 	// servicevisit.DefaultCurrencyExponent holds the default value on creation for the currency_exponent field.
 	servicevisit.DefaultCurrencyExponent = servicevisitDescCurrencyExponent.Default.(int)
+	// servicevisitDescTransactionCurrency is the schema descriptor for transaction_currency field.
+	servicevisitDescTransactionCurrency := servicevisitFields[12].Descriptor()
+	// servicevisit.TransactionCurrencyValidator is a validator for the "transaction_currency" field. It is called by the builders before save.
+	servicevisit.TransactionCurrencyValidator = servicevisitDescTransactionCurrency.Validators[0].(func(string) error)
+	// servicevisitDescConvertedExponent is the schema descriptor for converted_exponent field.
+	servicevisitDescConvertedExponent := servicevisitFields[14].Descriptor()
+	// servicevisit.DefaultConvertedExponent holds the default value on creation for the converted_exponent field.
+	servicevisit.DefaultConvertedExponent = servicevisitDescConvertedExponent.Default.(int)
+	// servicevisitDescConversionSource is the schema descriptor for conversion_source field.
+	servicevisitDescConversionSource := servicevisitFields[15].Descriptor()
+	// servicevisit.DefaultConversionSource holds the default value on creation for the conversion_source field.
+	servicevisit.DefaultConversionSource = servicevisitDescConversionSource.Default.(string)
+	// servicevisit.ConversionSourceValidator is a validator for the "conversion_source" field. It is called by the builders before save.
+	servicevisit.ConversionSourceValidator = servicevisitDescConversionSource.Validators[0].(func(string) error)
 	// servicevisitDescRevision is the schema descriptor for revision field.
-	servicevisitDescRevision := servicevisitFields[12].Descriptor()
+	servicevisitDescRevision := servicevisitFields[16].Descriptor()
 	// servicevisit.DefaultRevision holds the default value on creation for the revision field.
 	servicevisit.DefaultRevision = servicevisitDescRevision.Default.(int)
 	// servicevisitDescID is the schema descriptor for id field.

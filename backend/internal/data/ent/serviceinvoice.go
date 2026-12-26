@@ -38,6 +38,8 @@ type ServiceInvoice struct {
 	CurrencyExponent int `json:"currency_exponent,omitempty"`
 	// TotalMinor holds the value of the "total_minor" field.
 	TotalMinor *int64 `json:"total_minor,omitempty"`
+	// TransactionCurrency holds the value of the "transaction_currency" field.
+	TransactionCurrency *string `json:"transaction_currency,omitempty"`
 	// Revision holds the value of the "revision" field.
 	Revision int `json:"revision,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -88,7 +90,7 @@ func (*ServiceInvoice) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case serviceinvoice.FieldCurrencyExponent, serviceinvoice.FieldTotalMinor, serviceinvoice.FieldRevision:
 			values[i] = new(sql.NullInt64)
-		case serviceinvoice.FieldProviderName, serviceinvoice.FieldNumber, serviceinvoice.FieldPriceCurrency:
+		case serviceinvoice.FieldProviderName, serviceinvoice.FieldNumber, serviceinvoice.FieldPriceCurrency, serviceinvoice.FieldTransactionCurrency:
 			values[i] = new(sql.NullString)
 		case serviceinvoice.FieldCreatedAt, serviceinvoice.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -171,6 +173,13 @@ func (_m *ServiceInvoice) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TotalMinor = new(int64)
 				*_m.TotalMinor = value.Int64
+			}
+		case serviceinvoice.FieldTransactionCurrency:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field transaction_currency", values[i])
+			} else if value.Valid {
+				_m.TransactionCurrency = new(string)
+				*_m.TransactionCurrency = value.String
 			}
 		case serviceinvoice.FieldRevision:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -255,6 +264,11 @@ func (_m *ServiceInvoice) String() string {
 	if v := _m.TotalMinor; v != nil {
 		builder.WriteString("total_minor=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.TransactionCurrency; v != nil {
+		builder.WriteString("transaction_currency=")
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
 	builder.WriteString("revision=")

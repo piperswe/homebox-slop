@@ -354,7 +354,27 @@ test("Garage profiles, readings, appointments and capture drafts bypass caches e
   const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
   const capturePath = `/api/v1/entities/${item.id}/capture`;
   const oldCaptureDetail = `${capturePath}/${crypto.randomUUID()}`;
-  const privatePaths = [detailPath, historyPath, appointmentsPath, oldAppointmentDetail, capturePath, oldCaptureDetail];
+  const additionalPrivatePaths = [
+    "installations",
+    "components",
+    "issues",
+    "inspections",
+    "restoration-projects",
+    "tire-sets",
+    "wheel-item",
+    "wheel-measurements",
+    "ownership-costs",
+    "buyer-history/preview",
+  ].map(path => `/api/v1/entities/${item.id}/${path}`);
+  const privatePaths = [
+    detailPath,
+    historyPath,
+    appointmentsPath,
+    oldAppointmentDetail,
+    capturePath,
+    oldCaptureDetail,
+    ...additionalPrivatePaths,
+  ];
   try {
     await page.goto(host + "/api/v1/status");
     await page.evaluate(async paths => {

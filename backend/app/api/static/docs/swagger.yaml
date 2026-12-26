@@ -505,6 +505,14 @@ definitions:
         description: EstimatedMarketValueJustification holds the value of the "estimated_market_value_justification"
           field.
         type: string
+      garage_purchase_price_known:
+        description: GaragePurchasePriceKnown holds the value of the "garage_purchase_price_known"
+          field.
+        type: boolean
+      garage_sale_price_known:
+        description: GarageSalePriceKnown holds the value of the "garage_sale_price_known"
+          field.
+        type: boolean
       id:
         description: ID of the ent.
         type: string
@@ -1730,6 +1738,107 @@ definitions:
     - StatusRunning
     - StatusCompleted
     - StatusFailed
+  garage.BuyerFile:
+    properties:
+      name:
+        type: string
+      printPath:
+        type: string
+    type: object
+  garage.BuyerHistory:
+    properties:
+      entries:
+        items:
+          $ref: '#/definitions/garage.BuyerHistoryEntry'
+        type: array
+      files:
+        items:
+          $ref: '#/definitions/garage.BuyerFile'
+        type: array
+      from:
+        type: string
+      previewToken:
+        type: string
+      redacted:
+        items:
+          type: string
+        type: array
+      to:
+        type: string
+      vehicle:
+        $ref: '#/definitions/garage.BuyerVehicle'
+    type: object
+  garage.BuyerHistoryEntry:
+    properties:
+      date:
+        type: string
+      dateTo:
+        type: string
+      kind:
+        type: string
+      notes:
+        type: string
+      operations:
+        items:
+          type: string
+        type: array
+      provenance:
+        type: string
+      provider:
+        type: string
+      reading:
+        type: string
+      title:
+        type: string
+    type: object
+  garage.BuyerHistorySelection:
+    properties:
+      attachmentIds:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      build:
+        type: boolean
+      from:
+        type: string
+      identifiers:
+        type: boolean
+      identity:
+        type: boolean
+      privateNotes:
+        type: boolean
+      provenance:
+        type: boolean
+      provider:
+        type: boolean
+      reading:
+        type: boolean
+      retainedParts:
+        type: boolean
+      titles:
+        type: boolean
+      to:
+        type: string
+    type: object
+  garage.BuyerVehicle:
+    properties:
+      frame:
+        type: string
+      make:
+        type: string
+      model:
+        type: string
+      modelYear:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      serial:
+        type: string
+      vin:
+        type: string
+    type: object
   garage.CompatibilityState:
     enum:
     - unknown
@@ -1752,6 +1861,116 @@ definitions:
     - OriginUnknown
     - OriginFactory
     - OriginReplacement
+  garage.CostAmount:
+    properties:
+      amountMinor:
+        type: integer
+      currency:
+        type: string
+      currencyExponent:
+        type: integer
+    type: object
+  garage.CostCategory:
+    enum:
+    - maintenance
+    - repair
+    - modification
+    - consumables
+    - registration
+    - fuel
+    - charging
+    - other
+    - legacy_maintenance
+    type: string
+    x-enum-varnames:
+    - CostMaintenance
+    - CostRepair
+    - CostModification
+    - CostConsumables
+    - CostRegistration
+    - CostFuel
+    - CostCharging
+    - CostOther
+    - CostLegacy
+  garage.CostEvent:
+    properties:
+      converted:
+        items:
+          $ref: '#/definitions/garage.CostPortion'
+        type: array
+      credit:
+        type: boolean
+      date:
+        type: string
+      dateTo:
+        type: string
+      itemId:
+        type: string
+      legacyOmitted:
+        type: boolean
+      portions:
+        items:
+          $ref: '#/definitions/garage.CostPortion'
+        type: array
+      projectId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      source:
+        $ref: '#/definitions/garage.CostSource'
+      sourceId:
+        type: string
+      title:
+        type: string
+      visitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  garage.CostPeriod:
+    properties:
+      from:
+        type: string
+      to:
+        type: string
+    type: object
+  garage.CostPortion:
+    properties:
+      amount:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
+      category:
+        $ref: '#/definitions/garage.CostCategory'
+    type: object
+  garage.CostSource:
+    enum:
+    - expense
+    - visit
+    - allocation
+    - legacy
+    - historical
+    type: string
+    x-enum-varnames:
+    - CostExpenseSource
+    - CostVisitSource
+    - CostAllocationSource
+    - CostLegacySource
+    - CostHistorySource
+  garage.CostTotals:
+    properties:
+      amounts:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      dateGaps:
+        type: integer
+      legacyOmissions:
+        type: integer
+      missingAmounts:
+        type: integer
+    type: object
   garage.CounterTransition:
     properties:
       capacity:
@@ -1772,6 +1991,13 @@ definitions:
         description: |-
           The quantities above use Unit. It remains fixed if the opening reading
           is later corrected to use a different unit.
+        type: string
+    type: object
+  garage.CurrencyTotal:
+    properties:
+      amount:
+        type: string
+      currency:
         type: string
     type: object
   garage.Dimension:
@@ -1893,6 +2119,22 @@ definitions:
       revision:
         type: integer
     type: object
+  garage.OwnershipLifecycleCost:
+    properties:
+      basis:
+        type: string
+      depreciation:
+        allOf:
+        - $ref: '#/definitions/garage.CurrencyTotal'
+        x-nullable: true
+        x-omitempty: true
+      ownership:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      partial:
+        type: boolean
+    type: object
   garage.ScheduleState:
     enum:
     - upcoming
@@ -1980,6 +2222,15 @@ definitions:
     type: object
   garage.ServiceCost:
     properties:
+      conversionSource:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -2574,6 +2825,13 @@ definitions:
         type: string
       userId:
         type: string
+    type: object
+  repo.AnnualOwnershipCost:
+    properties:
+      totals:
+        $ref: '#/definitions/garage.CostTotals'
+      year:
+        type: integer
     type: object
   repo.AppointmentPerformedWork:
     properties:
@@ -3200,6 +3458,8 @@ definitions:
       issues:
         type: integer
       maintenanceEntries:
+        type: integer
+      ownershipRecords:
         type: integer
       restorationProjects:
         type: integer
@@ -4203,6 +4463,59 @@ definitions:
       title:
         type: string
     type: object
+  repo.GarageExpenseInput:
+    properties:
+      amountMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      attachmentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      category:
+        $ref: '#/definitions/garage.CostCategory'
+      conversionSource:
+        type: string
+      convertedMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      coverageTermId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      creditVisitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      currency:
+        type: string
+      date:
+        type: string
+      expectedRevision:
+        type: integer
+      kind:
+        type: string
+      notes:
+        type: string
+      projectId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      purchaseItemId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      renewalTermId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      title:
+        type: string
+    type: object
   repo.GarageLegacyEnrollment:
     properties:
       requestKey:
@@ -4467,6 +4780,21 @@ definitions:
       state:
         type: string
     type: object
+  repo.GarageSaleChecklist:
+    properties:
+      itemId:
+        type: string
+      openIssues:
+        type: integer
+      pendingMaintenance:
+        type: integer
+      retainedParts:
+        type: integer
+      sold:
+        type: boolean
+      updatedAt:
+        type: string
+    type: object
   repo.GarageSettings:
     properties:
       enabled:
@@ -4661,6 +4989,15 @@ definitions:
     properties:
       confidence:
         type: string
+      conversionSource:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -4730,6 +5067,15 @@ definitions:
     properties:
       confidence:
         type: string
+      conversionSource:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -5671,6 +6017,8 @@ definitions:
         type: string
       itemName:
         type: string
+      legacyCostOmitted:
+        type: boolean
       name:
         type: string
       providerId:
@@ -5906,6 +6254,247 @@ definitions:
         type: string
       retired:
         type: boolean
+    type: object
+  repo.OwnershipMeasurement:
+    properties:
+      quantity:
+        type: string
+      rate:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      unit:
+        type: string
+    type: object
+  repo.OwnershipPortfolio:
+    properties:
+      depreciation:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      estimated:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      incomplete:
+        type: integer
+      marketValue:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      rateVehicles:
+        type: integer
+      rates:
+        items:
+          $ref: '#/definitions/repo.OwnershipPortfolioRate'
+        type: array
+      realized:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      staleValues:
+        type: integer
+      valued:
+        type: integer
+      vehicles:
+        type: integer
+    type: object
+  repo.OwnershipPortfolioRate:
+    properties:
+      rates:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      unit:
+        type: string
+      vehicles:
+        type: integer
+    type: object
+  repo.OwnershipProjectReport:
+    properties:
+      actual:
+        $ref: '#/definitions/garage.CostTotals'
+      budget:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
+      commitments:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      estimates:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      id:
+        type: string
+      itemId:
+        type: string
+      name:
+        type: string
+      projected:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      status:
+        type: string
+      unpriced:
+        type: integer
+    type: object
+  repo.OwnershipReport:
+    properties:
+      annual:
+        items:
+          $ref: '#/definitions/repo.AnnualOwnershipCost'
+        type: array
+      canWrite:
+        type: boolean
+      currency:
+        type: string
+      currencyExponent:
+        type: integer
+      events:
+        items:
+          $ref: '#/definitions/garage.CostEvent'
+        type: array
+      exclusions:
+        items:
+          type: string
+        type: array
+      groupId:
+        type: string
+      itemId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      itemUpdatedAt:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      lifecycle:
+        allOf:
+        - $ref: '#/definitions/garage.OwnershipLifecycleCost'
+        x-nullable: true
+        x-omitempty: true
+      maintenanceYtd:
+        $ref: '#/definitions/garage.CostTotals'
+      measurement:
+        allOf:
+        - $ref: '#/definitions/repo.OwnershipMeasurement'
+        x-nullable: true
+        x-omitempty: true
+      nextOffset:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      period:
+        $ref: '#/definitions/garage.CostPeriod'
+      portfolio:
+        allOf:
+        - $ref: '#/definitions/repo.OwnershipPortfolio'
+        x-nullable: true
+        x-omitempty: true
+      projectAllocationGaps:
+        type: integer
+      projected:
+        items:
+          $ref: '#/definitions/garage.CurrencyTotal'
+        type: array
+      projectionGaps:
+        type: integer
+      projects:
+        items:
+          $ref: '#/definitions/repo.OwnershipProjectReport'
+        type: array
+      purchase:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
+      purchaseDate:
+        type: string
+      sale:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
+      saleDate:
+        type: string
+      today:
+        type: string
+      totals:
+        $ref: '#/definitions/garage.CostTotals'
+      valuation:
+        allOf:
+        - $ref: '#/definitions/repo.OwnershipValuation'
+        x-nullable: true
+        x-omitempty: true
+      valuationStale:
+        type: boolean
+      valuations:
+        items:
+          $ref: '#/definitions/repo.OwnershipValuation'
+        type: array
+      warnings:
+        items:
+          type: string
+        type: array
+    type: object
+  repo.OwnershipTransactionInput:
+    properties:
+      amountMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      date:
+        type: string
+      expectedUpdatedAt:
+        type: string
+      garageSaleIncludes:
+        items:
+          $ref: '#/definitions/repo.RetainedInstallation'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      garageSaleKeeps:
+        items:
+          $ref: '#/definitions/repo.RetainedComponent'
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      reviewSale:
+        type: boolean
+    type: object
+  repo.OwnershipValuation:
+    properties:
+      date:
+        type: string
+      id:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      price:
+        $ref: '#/definitions/garage.CostAmount'
+      revision:
+        type: integer
+      source:
+        type: string
+    type: object
+  repo.OwnershipValuationInput:
+    properties:
+      amountMinor:
+        type: integer
+      date:
+        type: string
+      expectedRevision:
+        type: integer
+      requestKey:
+        type: string
+      source:
+        type: string
     type: object
   repo.PaginationResult-repo_EntitySummary:
     properties:
@@ -7252,6 +7841,15 @@ definitions:
     type: object
   repo.ServiceVisit:
     properties:
+      conversionSource:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -7322,6 +7920,15 @@ definitions:
     properties:
       confirmLegacyDate:
         type: boolean
+      conversionSource:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
       costKind:
         type: string
       currency:
@@ -8729,6 +9336,97 @@ definitions:
       task:
         type: string
     type: object
+  services.GarageBuyerDownload:
+    properties:
+      attachmentIds:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
+      build:
+        type: boolean
+      from:
+        type: string
+      identifiers:
+        type: boolean
+      identity:
+        type: boolean
+      previewToken:
+        type: string
+      privateNotes:
+        type: boolean
+      provenance:
+        type: boolean
+      provider:
+        type: boolean
+      reading:
+        type: boolean
+      retainedParts:
+        type: boolean
+      titles:
+        type: boolean
+      to:
+        type: string
+    type: object
+  services.GarageExpenseView:
+    properties:
+      amountMinor:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      attachmentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      category:
+        $ref: '#/definitions/garage.CostCategory'
+      conversionSource:
+        type: string
+      converted:
+        allOf:
+        - $ref: '#/definitions/garage.CostAmount'
+        x-nullable: true
+        x-omitempty: true
+      coverageTermId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      creditVisitId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      currency:
+        type: string
+      currencyExponent:
+        type: integer
+      date:
+        type: string
+      id:
+        type: string
+      itemId:
+        type: string
+      kind:
+        type: string
+      notes:
+        type: string
+      projectId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      purchaseItemId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      renewalTermId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      revision:
+        type: integer
+      title:
+        type: string
+    type: object
   services.GarageOwnershipWrite:
     properties:
       id:
@@ -9926,6 +10624,57 @@ paths:
       summary: Create External Link Attachment
       tags:
       - Entities Attachments
+  /v1/entities/{id}/buyer-history/download:
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Preview token and selected fields
+        in: body
+        name: selection
+        required: true
+        schema:
+          $ref: '#/definitions/services.GarageBuyerDownload'
+      produces:
+      - text/html
+      - application/zip
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - Bearer: []
+      summary: Download the previewed printable buyer history privately
+      tags:
+      - Garage
+  /v1/entities/{id}/buyer-history/preview:
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to include
+        in: body
+        name: selection
+        required: true
+        schema:
+          $ref: '#/definitions/garage.BuyerHistorySelection'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/garage.BuyerHistory'
+      security:
+      - Bearer: []
+      summary: Preview the exact redacted buyer history
+      tags:
+      - Garage
   /v1/entities/{id}/capture:
     get:
       parameters:
@@ -12177,6 +12926,344 @@ paths:
       summary: Preview a counter observation or trip before recording it
       tags:
       - Garage
+  /v1/entities/{id}/ownership-costs:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - enum:
+        - maintenance
+        - repair
+        - modification
+        - consumables
+        - registration
+        - fuel
+        - charging
+        - other
+        - legacy_maintenance
+        in: query
+        name: category
+        type: string
+        x-enum-varnames:
+        - CostMaintenance
+        - CostRepair
+        - CostModification
+        - CostConsumables
+        - CostRegistration
+        - CostFuel
+        - CostCharging
+        - CostOther
+        - CostLegacy
+      - in: query
+        name: from
+        type: string
+      - in: query
+        name: meterId
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: offset
+        type: integer
+      - in: query
+        name: to
+        type: string
+      - in: query
+        name: year
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.OwnershipReport'
+      security:
+      - Bearer: []
+      summary: Report ownership costs and lifecycle totals for an item
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/csv:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - enum:
+        - maintenance
+        - repair
+        - modification
+        - consumables
+        - registration
+        - fuel
+        - charging
+        - other
+        - legacy_maintenance
+        in: query
+        name: category
+        type: string
+        x-enum-varnames:
+        - CostMaintenance
+        - CostRepair
+        - CostModification
+        - CostConsumables
+        - CostRegistration
+        - CostFuel
+        - CostCharging
+        - CostOther
+        - CostLegacy
+      - in: query
+        name: from
+        type: string
+      - in: query
+        name: meterId
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: offset
+        type: integer
+      - in: query
+        name: to
+        type: string
+      - in: query
+        name: year
+        type: integer
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - Bearer: []
+      summary: Download the item's itemized ownership costs
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/expenses:
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Expense or credit
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageExpenseInput'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.GarageExpenseView'
+      security:
+      - Bearer: []
+      summary: Record a non-service expense or credit
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/expenses/{recordId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Expense ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - in: query
+        name: expectedRevision
+        type: integer
+      - in: query
+        name: requestKey
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Delete a non-service expense or credit
+      tags:
+      - Garage
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Expense ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.GarageExpenseView'
+      security:
+      - Bearer: []
+      summary: Read one scoped non-service expense
+      tags:
+      - Garage
+    put:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Expense ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Expense revision
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/repo.GarageExpenseInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.GarageExpenseView'
+      security:
+      - Bearer: []
+      summary: Revision-check an expense correction
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/purchase:
+    put:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Purchase input
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/repo.OwnershipTransactionInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.OwnershipReport'
+      security:
+      - Bearer: []
+      summary: Record the item's purchase date and known or unknown price
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/sale:
+    put:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Sale input
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/repo.OwnershipTransactionInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.OwnershipReport'
+      security:
+      - Bearer: []
+      summary: Record a reviewed vehicle sale and retain the vehicle's history
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/sale-checklist:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.GarageSaleChecklist'
+      security:
+      - Bearer: []
+      summary: Review outstanding work before recording a sale
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/valuations:
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Valuation input
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/repo.OwnershipValuationInput'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.OwnershipValuation'
+      security:
+      - Bearer: []
+      summary: Record an item-level market valuation
+      tags:
+      - Garage
+  /v1/entities/{id}/ownership-costs/valuations/{recordId}:
+    put:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Valuation ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Valuation input
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/repo.OwnershipValuationInput'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.OwnershipValuation'
+      security:
+      - Bearer: []
+      summary: Revision-check an item-level valuation correction
+      tags:
+      - Garage
   /v1/entities/{id}/path:
     get:
       parameters:
@@ -13865,6 +14952,114 @@ paths:
       security:
       - Bearer: []
       summary: Save Service Operation
+      tags:
+      - Garage
+  /v1/garage/ownership-costs:
+    get:
+      parameters:
+      - enum:
+        - maintenance
+        - repair
+        - modification
+        - consumables
+        - registration
+        - fuel
+        - charging
+        - other
+        - legacy_maintenance
+        in: query
+        name: category
+        type: string
+        x-enum-varnames:
+        - CostMaintenance
+        - CostRepair
+        - CostModification
+        - CostConsumables
+        - CostRegistration
+        - CostFuel
+        - CostCharging
+        - CostOther
+        - CostLegacy
+      - in: query
+        name: from
+        type: string
+      - in: query
+        name: meterId
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: offset
+        type: integer
+      - in: query
+        name: to
+        type: string
+      - in: query
+        name: year
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.OwnershipReport'
+      security:
+      - Bearer: []
+      summary: Report ownership costs across Garage vehicles
+      tags:
+      - Garage
+  /v1/garage/ownership-costs/csv:
+    get:
+      parameters:
+      - enum:
+        - maintenance
+        - repair
+        - modification
+        - consumables
+        - registration
+        - fuel
+        - charging
+        - other
+        - legacy_maintenance
+        in: query
+        name: category
+        type: string
+        x-enum-varnames:
+        - CostMaintenance
+        - CostRepair
+        - CostModification
+        - CostConsumables
+        - CostRegistration
+        - CostFuel
+        - CostCharging
+        - CostOther
+        - CostLegacy
+      - in: query
+        name: from
+        type: string
+      - in: query
+        name: meterId
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      - in: query
+        name: offset
+        type: integer
+      - in: query
+        name: to
+        type: string
+      - in: query
+        name: year
+        type: integer
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - Bearer: []
+      summary: Download the collection's itemized ownership costs
       tags:
       - Garage
   /v1/garage/providers:

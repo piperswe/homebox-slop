@@ -37,13 +37,18 @@ func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, g
 	var oldName string
 	if old != nil {
 		oldProvider, oldName = old.ProviderID, old.ProviderName
-		exponent = old.CurrencyExponent
+		if invoiceCurrency(old) == in.Currency {
+			exponent = old.CurrencyExponent
+		}
+	}
+	if err := garage.ValidateCurrencyExponent(in.Currency, exponent); err != nil {
+		return uuid.Nil, err
 	}
 	name, err := serviceProviderName(ctx, tx.Client(), gid, in.ProviderID, oldProvider, oldName)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	id, err = writeInvoice(ctx, tx, gid, old, in, exponent, name)
+	id, err = writeInvoice(ctx, tx, gid, old, in, g.Currency, exponent, name)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -74,17 +79,17 @@ func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, g
 
 func validateInvoice(in ServiceInvoiceInput, currency string) error {
 	if !garage.ServiceText(in.Number, 200, false) || in.TotalMinor < 0 || in.TotalMinor > garage.MaxMinorUnits ||
-		in.Currency != currency || len(in.Items) < 2 || len(in.Items) > 25 {
-		return fmt.Errorf("%w: enter a collection-currency invoice with between 2 and 25 allocations", garage.ErrServiceInput)
+		!garage.ServiceText(in.Currency, 10, true) || len(in.Items) < 2 || len(in.Items) > 25 {
+		return fmt.Errorf("%w: enter an invoice with one transaction currency and between 2 and 25 allocations", garage.ErrServiceInput)
 	}
 	seen := make(map[uuid.UUID]bool, len(in.Items))
 	var sum int64
 	for _, item := range in.Items {
 		cost := item.Visit.ServiceCost
-		if err := cost.Validate(currency); err != nil {
+		if err := cost.ValidateTransaction(currency); err != nil {
 			return err
 		}
-		if seen[item.ItemID] || cost.TotalMinor == nil || (cost.CostKind != "actual" && cost.CostKind != "no_charge") {
+		if seen[item.ItemID] || cost.TotalMinor == nil || cost.Currency != in.Currency || (cost.CostKind != "actual" && cost.CostKind != "no_charge") {
 			return fmt.Errorf("%w: allocate the paid amount once per item", garage.ErrServiceInput)
 		}
 		sum += *cost.TotalMinor
@@ -126,15 +131,24 @@ func loadInvoiceEdit(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in 
 	return old, existing, nil
 }
 
-func writeInvoice(ctx context.Context, tx *ent.Tx, gid uuid.UUID, old *ent.ServiceInvoice, in ServiceInvoiceInput, exponent int, name string) (uuid.UUID, error) {
+func writeInvoice(ctx context.Context, tx *ent.Tx, gid uuid.UUID, old *ent.ServiceInvoice, in ServiceInvoiceInput, collectionCurrency string, exponent int, name string) (uuid.UUID, error) {
+	var foreign *string
+	if in.Currency != collectionCurrency {
+		foreign = &in.Currency
+	}
 	if old == nil {
 		id := uuid.New()
-		return id, tx.ServiceInvoice.Create().SetID(id).SetGroupID(gid).SetPriceCurrency(in.Currency).
+		return id, tx.ServiceInvoice.Create().SetID(id).SetGroupID(gid).SetPriceCurrency(collectionCurrency).SetNillableTransactionCurrency(foreign).
 			SetCurrencyExponent(exponent).SetTotalMinor(in.TotalMinor).SetNumber(in.Number).
 			SetNillableProviderID(in.ProviderID).SetProviderName(name).Exec(ctx)
 	}
-	update := tx.ServiceInvoice.UpdateOneID(old.ID).SetPriceCurrency(in.Currency).SetCurrencyExponent(exponent).
+	update := tx.ServiceInvoice.UpdateOneID(old.ID).SetPriceCurrency(collectionCurrency).SetCurrencyExponent(exponent).
 		SetTotalMinor(in.TotalMinor).SetNumber(in.Number).SetProviderName(name).AddRevision(1)
+	if foreign == nil {
+		update.ClearTransactionCurrency()
+	} else {
+		update.SetTransactionCurrency(*foreign)
+	}
 	if in.ProviderID != nil {
 		update.SetProviderID(*in.ProviderID)
 	} else {
@@ -190,7 +204,7 @@ func (r *GarageRepository) ServiceInvoice(ctx context.Context, gid, id uuid.UUID
 	if err != nil {
 		return ServiceInvoiceView{}, err
 	}
-	out := ServiceInvoiceView{ID: id, Revision: row.Revision, Currency: *row.PriceCurrency,
+	out := ServiceInvoiceView{ID: id, Revision: row.Revision, Currency: invoiceCurrency(row),
 		CurrencyExponent: row.CurrencyExponent, TotalMinor: *row.TotalMinor, Number: row.Number,
 		ProviderID: row.ProviderID, ProviderName: row.ProviderName, Visits: []ServiceVisit{}}
 	allocations, err := invoiceAllocations(r.db, id).All(ctx)
@@ -206,4 +220,11 @@ func (r *GarageRepository) ServiceInvoice(ctx context.Context, gid, id uuid.UUID
 	}
 	out.Evidence, err = readServiceEvidence(ctx, r.db, serviceParent{invoice: &id})
 	return out, err
+}
+
+func invoiceCurrency(row *ent.ServiceInvoice) string {
+	if row.TransactionCurrency != nil {
+		return *row.TransactionCurrency
+	}
+	return *row.PriceCurrency
 }

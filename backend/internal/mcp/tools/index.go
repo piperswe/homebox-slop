@@ -9,6 +9,7 @@ func AllTools(env *Env) []ToolDef {
 	all = append(all, customFieldTools(env)...)
 	all = append(all, inventoryTools(env)...)
 	all = append(all, vehicleTools(env)...)
+	all = append(all, ownershipTools(env)...)
 	all = append(all, usageTools(env)...)
 	all = append(all, serviceTools(env)...)
 	all = append(all, serviceScheduleTools(env)...)
@@ -17,9 +18,9 @@ func AllTools(env *Env) []ToolDef {
 	all = append(all, installationTools(env)...)
 	all = append(all, wheelTools(env)...)
 	all = append(all, garageOwnershipTools(env)...)
+	all = append(all, captureTools(env)...)
 
 	all = append(all, issueTools(env)...)
-	all = append(all, captureTools(env)...)
 
 	all = append(all, bulkTools(env)...)
 	all = append(all, identityTools(env)...)

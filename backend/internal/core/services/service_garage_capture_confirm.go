@@ -276,7 +276,7 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 	}
 	if d.History != nil {
 		update := *d.History
-		update.Currency = strings.ToLower(update.Currency)
+		normalizeServiceCurrency(&update.ServiceCost)
 		exponent, err := s.decimalExponent(update.Currency)
 		if err != nil {
 			return uuid.Nil, err
@@ -290,7 +290,7 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 	if update.LegacyEntryID != nil {
 		return uuid.Nil, ErrCaptureReview
 	}
-	update.Currency = strings.ToLower(update.Currency)
+	normalizeServiceCurrency(&update.ServiceCost)
 	exponent, err := s.decimalExponent(update.Currency)
 	if err != nil {
 		return uuid.Nil, err

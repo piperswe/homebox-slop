@@ -1,4 +1,6 @@
+import { formatGarageTotal, GARAGE_MAX_CURRENCY_EXPONENT } from "./garage-ownership";
 import type {
+  GarageCostAmount,
   GarageOperationDefinition,
   GarageServiceAnswer,
   ServiceComponentTarget,
@@ -10,6 +12,9 @@ import type {
 
 export function minorUnits(value: string, exponent: number): number | null {
   if (value === "") return null;
+  if (!Number.isInteger(exponent) || exponent < 0 || exponent > GARAGE_MAX_CURRENCY_EXPONENT) {
+    throw new Error("This currency precision is unsupported for Garage records.");
+  }
   if (!/^-?\d{1,12}(\.\d+)?$/.test(value)) throw new Error("Enter an amount in the collection currency.");
   const negative = value.startsWith("-");
   const [whole, fraction = ""] = value.replace(/^-/, "").split(".");
@@ -23,13 +28,23 @@ export function decimalAmount(amount: number | null | undefined, exponent: numbe
   return amount == null ? "" : (amount / 10 ** exponent).toFixed(exponent);
 }
 
+export function convertedPriceExponent(
+  sourceCurrency: string,
+  collectionCurrency: string,
+  collectionExponent: number,
+  existing?: { currency?: string | null; converted?: GarageCostAmount | null }
+): number {
+  if (
+    existing?.currency?.toLowerCase() === sourceCurrency.toLowerCase() &&
+    existing.converted?.currency.toLowerCase() === collectionCurrency.toLowerCase()
+  ) {
+    return existing.converted.currencyExponent;
+  }
+  return collectionExponent;
+}
+
 export function formattedServiceAmount(amount: number, exponent: number, currency: string, locale?: string): string {
-  const value = amount / 10 ** exponent;
-  const code = currency.toUpperCase();
-  const digits = { minimumFractionDigits: exponent, maximumFractionDigits: exponent };
-  return /^[A-Z]{3}$/.test(code)
-    ? value.toLocaleString(locale, { ...digits, style: "currency", currency: code })
-    : `${value.toLocaleString(locale, digits)} ${code}`;
+  return formatGarageTotal(decimalAmount(amount, exponent), currency, locale);
 }
 
 export function historicalBounds(precision: string, date: string, end: string) {

@@ -807,6 +807,7 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NoError(t, err)
 	require.Len(t, mounts.Installations, 1)
 	require.Equal(t, copy.Targets[0].PerformedLine, mounts.Installations[0].FitLineID)
+	verifyLegacyAppointmentArchive(t, f, sc, item, data)
 
 	status, err := f.svc.Garage.ReminderStatus(dest)
 	require.NoError(t, err)
@@ -837,6 +838,22 @@ func verifyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item re
 	require.NoError(t, err)
 	require.False(t, status.Paused || status.RestoreReview)
 	require.NotNil(t, status.LastEvaluatedAt)
+}
+
+func verifyLegacyAppointmentArchive(t *testing.T, f garageFixture, sc Context, item repo.EntityOut, current []byte) {
+	t.Helper()
+	legacy := garageArchiveForVersion(t, current, appointmentArchiveVersion)
+	destination, err := f.repos.Groups.GroupCreate(sc, "Restore version 8 appointments", sc.UID)
+	require.NoError(t, err)
+	dest := sc
+	dest.GID = destination.ID
+	finished := importReminderFixture(t, f, dest, legacy)
+	require.Equal(t, "completed", finished.Status, finished.Error)
+	restored, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dest.GID))).Only(sc)
+	require.NoError(t, err)
+	page, err := f.svc.Garage.ServiceAppointments(dest, restored.ID, uuid.Nil, 10, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
 }
 
 func exportReminderFixture(t *testing.T, f garageFixture, sc Context) []byte {

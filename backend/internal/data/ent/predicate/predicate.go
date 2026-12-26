@@ -90,6 +90,9 @@ type GarageDocument func(*sql.Selector)
 // GarageDocumentEvidence is the predicate function for garagedocumentevidence builders.
 type GarageDocumentEvidence func(*sql.Selector)
 
+// GarageExpense is the predicate function for garageexpense builders.
+type GarageExpense func(*sql.Selector)
+
 // GarageInspection is the predicate function for garageinspection builders.
 type GarageInspection func(*sql.Selector)
 
@@ -152,6 +155,9 @@ type GarageServiceComponent func(*sql.Selector)
 
 // GarageStockMovement is the predicate function for garagestockmovement builders.
 type GarageStockMovement func(*sql.Selector)
+
+// GarageValuationPoint is the predicate function for garagevaluationpoint builders.
+type GarageValuationPoint func(*sql.Selector)
 
 // GarageWheelItem is the predicate function for garagewheelitem builders.
 type GarageWheelItem func(*sql.Selector)

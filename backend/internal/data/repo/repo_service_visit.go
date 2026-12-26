@@ -39,6 +39,18 @@ func visitAsCost(payer, kind string, currency *string, amount *int64) garage.Ser
 	return out
 }
 
+func visitStoredCost(row *ent.ServiceVisit) garage.ServiceCost {
+	out := visitAsCost(row.Payer, row.CostKind, row.PriceCurrency, row.TotalMinor)
+	if row.TransactionCurrency != nil {
+		out.Currency = *row.TransactionCurrency
+	}
+	if row.ConvertedMinor != nil && row.PriceCurrency != nil {
+		out.Converted = &garage.CostAmount{Currency: *row.PriceCurrency, Minor: *row.ConvertedMinor, Exponent: row.ConvertedExponent}
+		out.ConversionSource = row.ConversionSource
+	}
+	return out
+}
+
 func serviceDay(zone string, now time.Time) (string, error) {
 	location, err := time.LoadLocation(zone)
 	if err != nil {
@@ -181,13 +193,16 @@ func (r *GarageRepository) planVisit(ctx context.Context, tx *ent.Tx, gid, itemI
 			return w, err
 		}
 	}
-	if err := in.Validate(w.group.Currency); err != nil {
+	if err := in.ValidateTransaction(w.group.Currency); err != nil {
 		return w, err
 	}
 	if in.TotalMinor == nil {
 		w.exponent = 0
-	} else if w.old != nil && w.old.TotalMinor != nil && !invoiceEdit {
+	} else if w.old != nil && w.old.TotalMinor != nil && !invoiceEdit && visitStoredCost(w.old).Currency == in.Currency {
 		w.exponent = w.old.CurrencyExponent
+	}
+	if err := garage.ValidateCurrencyExponent(in.Currency, w.exponent); err != nil {
+		return w, err
 	}
 	w.providerName, err = serviceProviderName(ctx, tx.Client(), gid, in.ProviderID, oldProvider, oldName)
 	if err != nil {
@@ -243,13 +258,13 @@ func (w *visitWrite) retainVisitFields(ctx context.Context, db *ent.Client) erro
 
 func (w *visitWrite) retainVisitCost(fields map[string]bool) error {
 	in, old := &w.in, w.old
-	if fields["costKind"] || fields["currency"] || fields["totalMinor"] {
+	if fields["costKind"] || fields["currency"] || fields["totalMinor"] || fields["converted"] || fields["conversionSource"] {
 		if !fields["costKind"] {
 			return fmt.Errorf("%w: include the cost kind when changing the amount", garage.ErrServiceInput)
 		}
 	} else {
 		payer := in.Payer
-		in.ServiceCost = visitAsCost(old.Payer, old.CostKind, old.PriceCurrency, old.TotalMinor)
+		in.ServiceCost = visitStoredCost(old)
 		w.exponent = old.CurrencyExponent
 		in.Payer = payer
 	}
@@ -262,7 +277,7 @@ func (w *visitWrite) retainVisitCost(fields map[string]bool) error {
 func (w visitWrite) writeEntry(ctx context.Context, tx *ent.Tx, now time.Time) (uuid.UUID, error) {
 	in := w.in
 	date := types.DateFromString(in.Date).Time()
-	cost := in.LegacyCost(w.exponent)
+	cost := in.LegacyCostIn(w.group.Currency, w.exponent)
 	if w.appointmentEntry != uuid.Nil {
 		return w.appointmentEntry, tx.MaintenanceEntry.UpdateOneID(w.appointmentEntry).
 			SetDate(date).SetName(in.Title).SetDescription(in.Notes).SetCost(cost).Exec(ctx)
@@ -305,7 +320,13 @@ func (w visitWrite) create(ctx context.Context, tx *ent.Tx, id, entry uuid.UUID)
 		SetNillableReadingID(w.readingID).SetPayer(in.Payer).SetCostKind(in.CostKind).SetCurrencyExponent(w.exponent).
 		SetNillableTotalMinor(in.TotalMinor)
 	if in.TotalMinor != nil {
-		q.SetPriceCurrency(in.Currency)
+		q.SetPriceCurrency(w.group.Currency)
+		if in.Currency != w.group.Currency {
+			q.SetTransactionCurrency(in.Currency)
+		}
+	}
+	if in.Converted != nil {
+		q.SetConvertedMinor(in.Converted.Minor).SetConvertedExponent(in.Converted.Exponent).SetConversionSource(in.ConversionSource)
 	}
 	return q.Exec(ctx)
 }
@@ -325,9 +346,19 @@ func (w visitWrite) update(ctx context.Context, tx *ent.Tx) error {
 		q.ClearReadingID()
 	}
 	if in.TotalMinor != nil {
-		q.SetPriceCurrency(in.Currency).SetTotalMinor(*in.TotalMinor)
+		q.SetPriceCurrency(w.group.Currency).SetTotalMinor(*in.TotalMinor)
 	} else {
 		q.ClearPriceCurrency().ClearTotalMinor()
+	}
+	if in.TotalMinor != nil && in.Currency != w.group.Currency {
+		q.SetTransactionCurrency(in.Currency)
+	} else {
+		q.ClearTransactionCurrency()
+	}
+	if in.Converted != nil {
+		q.SetConvertedMinor(in.Converted.Minor).SetConvertedExponent(in.Converted.Exponent).SetConversionSource(in.ConversionSource)
+	} else {
+		q.ClearConvertedMinor().SetConvertedExponent(0).SetConversionSource("")
 	}
 	return q.Exec(ctx)
 }

@@ -68,6 +68,8 @@ type Tx struct {
 	GarageDocument *GarageDocumentClient
 	// GarageDocumentEvidence is the client for interacting with the GarageDocumentEvidence builders.
 	GarageDocumentEvidence *GarageDocumentEvidenceClient
+	// GarageExpense is the client for interacting with the GarageExpense builders.
+	GarageExpense *GarageExpenseClient
 	// GarageInspection is the client for interacting with the GarageInspection builders.
 	GarageInspection *GarageInspectionClient
 	// GarageInspectionChecklist is the client for interacting with the GarageInspectionChecklist builders.
@@ -110,6 +112,8 @@ type Tx struct {
 	GarageServiceComponent *GarageServiceComponentClient
 	// GarageStockMovement is the client for interacting with the GarageStockMovement builders.
 	GarageStockMovement *GarageStockMovementClient
+	// GarageValuationPoint is the client for interacting with the GarageValuationPoint builders.
+	GarageValuationPoint *GarageValuationPointClient
 	// GarageWheelItem is the client for interacting with the GarageWheelItem builders.
 	GarageWheelItem *GarageWheelItemClient
 	// GarageWheelMeasurement is the client for interacting with the GarageWheelMeasurement builders.
@@ -347,6 +351,7 @@ func (tx *Tx) init() {
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
 	tx.GarageDocument = NewGarageDocumentClient(tx.config)
 	tx.GarageDocumentEvidence = NewGarageDocumentEvidenceClient(tx.config)
+	tx.GarageExpense = NewGarageExpenseClient(tx.config)
 	tx.GarageInspection = NewGarageInspectionClient(tx.config)
 	tx.GarageInspectionChecklist = NewGarageInspectionChecklistClient(tx.config)
 	tx.GarageInstallation = NewGarageInstallationClient(tx.config)
@@ -368,6 +373,7 @@ func (tx *Tx) init() {
 	tx.GarageRestorationTask = NewGarageRestorationTaskClient(tx.config)
 	tx.GarageServiceComponent = NewGarageServiceComponentClient(tx.config)
 	tx.GarageStockMovement = NewGarageStockMovementClient(tx.config)
+	tx.GarageValuationPoint = NewGarageValuationPointClient(tx.config)
 	tx.GarageWheelItem = NewGarageWheelItemClient(tx.config)
 	tx.GarageWheelMeasurement = NewGarageWheelMeasurementClient(tx.config)
 	tx.GarageWorkDocument = NewGarageWorkDocumentClient(tx.config)

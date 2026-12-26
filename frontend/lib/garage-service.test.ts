@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { historicalBounds, minorUnits, decimalAmount, formattedServiceAmount } from "./garage-service";
+import {
+  convertedPriceExponent,
+  historicalBounds,
+  minorUnits,
+  decimalAmount,
+  formattedServiceAmount,
+} from "./garage-service";
 import { isGarageRequest } from "./offline/garage";
 
 describe("Garage service values", () => {
@@ -14,6 +20,19 @@ describe("Garage service values", () => {
     expect(decimalAmount(1023, 3)).toBe("1.023");
   });
 
+  test.each([0, 4])("round-trips a saved conversion when the collection now uses %i decimal places", current => {
+    const converted = { currency: "USD", currencyExponent: 2, amountMinor: 19025 };
+    const existing = { currency: "CAD", converted };
+    const exponent = convertedPriceExponent("cad", "usd", current, existing);
+    const decimal = decimalAmount(converted.amountMinor, converted.currencyExponent);
+    expect(exponent).toBe(2);
+    expect(decimal).toBe("190.25");
+    expect(minorUnits(decimal, exponent)).toBe(converted.amountMinor);
+    expect(convertedPriceExponent("eur", "usd", current, existing)).toBe(current);
+    expect(convertedPriceExponent("cad", "gbp", current, existing)).toBe(current);
+    expect(convertedPriceExponent("cad", "usd", current, { currency: "CAD" })).toBe(current);
+  });
+
   test("uses bounds without selecting a day for partial evidence", () => {
     expect(historicalBounds("unknown", "", "")).toEqual({});
     expect(historicalBounds("year", "2023", "")).toEqual({ dateFrom: "2023-01-01", dateTo: "2023-12-31" });
@@ -21,6 +40,8 @@ describe("Garage service values", () => {
   });
 
   test("formats prices at stored precision and keeps a custom currency code visible", () => {
+    expect(formattedServiceAmount(82510, 3, "usd", "en@pirate")).toBe("$82.510");
+    expect(() => minorUnits("1", 9)).toThrow();
     expect(formattedServiceAmount(82510, 3, "usd", "en-US")).toBe("$82.510");
     expect(formattedServiceAmount(82510, 3, "slsh", "de-DE")).toBe("82,510 SLSH");
   });
@@ -35,6 +56,9 @@ test.each([
   "/api/v1/entities/item/equipment-roles",
   "/api/v1/entities/item/service-operations/answers",
   "/api/v1/garage/service-invoices/record",
+  "/api/v1/garage/ownership-costs/csv",
+  "/api/v1/entities/item/ownership-costs",
+  "/api/v1/entities/item/buyer-history/preview",
   "/api/v1/entities/item/attachments/receipt?garageEvidence=true",
 ])("keeps %s out of the offline cache", path => {
   expect(isGarageRequest({ url: new URL(path, "https://homebox.example") })).toBe(true);

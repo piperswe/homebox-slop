@@ -23,6 +23,7 @@ func (ServiceInvoice) Fields() []ent.Field {
 		field.String("price_currency").MaxLen(10).Optional().Nillable(),
 		field.Int("currency_exponent").Default(0),
 		field.Int64("total_minor").Optional().Nillable(),
+		field.String("transaction_currency").MaxLen(10).Optional().Nillable(),
 		field.Int("revision").Default(1),
 	}
 }

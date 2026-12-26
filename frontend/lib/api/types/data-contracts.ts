@@ -131,6 +131,26 @@ export enum GarageDimension {
   Volume = "volume",
 }
 
+export enum GarageCostSource {
+  CostExpenseSource = "expense",
+  CostVisitSource = "visit",
+  CostAllocationSource = "allocation",
+  CostLegacySource = "legacy",
+  CostHistorySource = "historical",
+}
+
+export enum GarageCostCategory {
+  CostMaintenance = "maintenance",
+  CostRepair = "repair",
+  CostModification = "modification",
+  CostConsumables = "consumables",
+  CostRegistration = "registration",
+  CostFuel = "fuel",
+  CostCharging = "charging",
+  CostOther = "other",
+  CostLegacy = "legacy_maintenance",
+}
+
 export enum GarageComponentOrigin {
   OriginUnknown = "unknown",
   OriginFactory = "factory",
@@ -463,6 +483,10 @@ export interface EntEntity {
   estimated_market_value_date: Date | string;
   /** EstimatedMarketValueJustification holds the value of the "estimated_market_value_justification" field. */
   estimated_market_value_justification: string;
+  /** GaragePurchasePriceKnown holds the value of the "garage_purchase_price_known" field. */
+  garage_purchase_price_known: boolean;
+  /** GarageSalePriceKnown holds the value of the "garage_sale_price_known" field. */
+  garage_sale_price_known: boolean;
   /** ID of the ent. */
   id: string;
   /** ImportRef holds the value of the "import_ref" field. */
@@ -1232,6 +1256,95 @@ export interface EntValueSnapshotEdges {
   group: EntGroup;
 }
 
+export interface GarageBuyerFile {
+  name: string;
+  printPath: string;
+}
+
+export interface GarageBuyerHistory {
+  entries: GarageBuyerHistoryEntry[];
+  files: GarageBuyerFile[];
+  from: string;
+  previewToken: string;
+  redacted: string[];
+  to: string;
+  vehicle: GarageBuyerVehicle;
+}
+
+export interface GarageBuyerHistoryEntry {
+  date: Date | string;
+  dateTo: string;
+  kind: string;
+  notes: string;
+  operations: string[];
+  provenance: string;
+  provider: string;
+  reading: string;
+  title: string;
+}
+
+export interface GarageBuyerHistorySelection {
+  attachmentIds?: string[] | null;
+  build: boolean;
+  from: string;
+  identifiers: boolean;
+  identity: boolean;
+  privateNotes: boolean;
+  provenance: boolean;
+  provider: boolean;
+  reading: boolean;
+  retainedParts: boolean;
+  titles: boolean;
+  to: string;
+}
+
+export interface GarageBuyerVehicle {
+  frame: string;
+  make: string;
+  model: string;
+  modelYear?: number | null;
+  serial: string;
+  vin: string;
+}
+
+export interface GarageCostAmount {
+  amountMinor: number;
+  currency: string;
+  currencyExponent: number;
+}
+
+export interface GarageCostEvent {
+  converted: GarageCostPortion[];
+  credit: boolean;
+  date: Date | string;
+  dateTo: string;
+  itemId: string;
+  legacyOmitted: boolean;
+  portions: GarageCostPortion[];
+  projectId?: string | null;
+  source: GarageCostSource;
+  sourceId: string;
+  title: string;
+  visitId?: string | null;
+}
+
+export interface GarageCostPeriod {
+  from: string;
+  to: string;
+}
+
+export interface GarageCostPortion {
+  amount?: GarageCostAmount | null;
+  category: GarageCostCategory;
+}
+
+export interface GarageCostTotals {
+  amounts: GarageCurrencyTotal[];
+  dateGaps: number;
+  legacyOmissions: number;
+  missingAmounts: number;
+}
+
 export interface GarageCounterTransition {
   capacity?: string | null;
   kind: GarageTransitionKind;
@@ -1242,6 +1355,11 @@ export interface GarageCounterTransition {
    * is later corrected to use a different unit.
    */
   unit: string;
+}
+
+export interface GarageCurrencyTotal {
+  amount: string;
+  currency: string;
 }
 
 export interface GarageInspectionAnswer {
@@ -1278,6 +1396,13 @@ export interface GarageOperationDefinition {
   revision: number;
 }
 
+export interface GarageOwnershipLifecycleCost {
+  basis: string;
+  depreciation?: GarageCurrencyTotal | null;
+  ownership: GarageCurrencyTotal[];
+  partial: boolean;
+}
+
 export interface GarageServiceAnswer {
   unit?: string | null;
   value: string;
@@ -1308,6 +1433,8 @@ export interface GarageServiceConditionObservation {
 }
 
 export interface GarageServiceCost {
+  conversionSource?: string | null;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   payer: string;
@@ -1617,6 +1744,11 @@ export interface APIKeyOut {
   userId: string;
 }
 
+export interface AnnualOwnershipCost {
+  totals: GarageCostTotals;
+  year: number;
+}
+
 export interface AppointmentPerformedWork {
   expectedLink?: string | null;
   lineIndex: number;
@@ -1918,6 +2050,7 @@ export interface EntityDeletionPreview {
   inspections: number;
   issues: number;
   maintenanceEntries: number;
+  ownershipRecords: number;
   restorationProjects: number;
   scheduleConditions: number;
   scheduleContexts: number;
@@ -2442,6 +2575,26 @@ export interface GarageDocumentView {
   title: string;
 }
 
+export interface GarageExpenseInput {
+  amountMinor?: number | null;
+  attachmentId?: string | null;
+  category: GarageCostCategory;
+  conversionSource: string;
+  convertedMinor?: number | null;
+  coverageTermId?: string | null;
+  creditVisitId?: string | null;
+  currency: string;
+  date: Date | string;
+  expectedRevision: number;
+  kind: string;
+  notes: string;
+  projectId?: string | null;
+  purchaseItemId?: string | null;
+  renewalTermId?: string | null;
+  requestKey: string;
+  title: string;
+}
+
 export interface GarageLegacyEnrollment {
   requestKey: string;
   reviewKey: string;
@@ -2574,6 +2727,15 @@ export interface GarageRenewalView {
   state: string;
 }
 
+export interface GarageSaleChecklist {
+  itemId: string;
+  openIssues: number;
+  pendingMaintenance: number;
+  retainedParts: number;
+  sold: boolean;
+  updatedAt: Date | string;
+}
+
 export interface GarageSettings {
   enabled: boolean;
   remindersPaused: boolean;
@@ -2680,6 +2842,8 @@ export interface GroupUpdate {
 
 export interface HistoricalService {
   confidence: string;
+  conversionSource?: string | null;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   currencyExponent: number;
@@ -2705,6 +2869,8 @@ export interface HistoricalService {
 
 export interface HistoricalServiceInput {
   confidence: string;
+  conversionSource?: string | null;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   dateFrom?: string | null;
@@ -3148,6 +3314,7 @@ export interface MaintenanceEntryWithDetails {
   id: string;
   itemID: string;
   itemName: string;
+  legacyCostOmitted: boolean;
   name: string;
   providerId?: string | null;
   providerName?: string | null;
@@ -3261,6 +3428,102 @@ export interface OperationUpdate {
   expectedRevision: number;
   requestKey: string;
   retired: boolean;
+}
+
+export interface OwnershipMeasurement {
+  quantity: string;
+  rate: GarageCurrencyTotal[];
+  unit: string;
+}
+
+export interface OwnershipPortfolio {
+  depreciation: GarageCurrencyTotal[];
+  estimated: GarageCurrencyTotal[];
+  incomplete: number;
+  marketValue: GarageCurrencyTotal[];
+  rateVehicles: number;
+  rates: OwnershipPortfolioRate[];
+  realized: GarageCurrencyTotal[];
+  staleValues: number;
+  valued: number;
+  vehicles: number;
+}
+
+export interface OwnershipPortfolioRate {
+  rates: GarageCurrencyTotal[];
+  unit: string;
+  vehicles: number;
+}
+
+export interface OwnershipProjectReport {
+  actual: GarageCostTotals;
+  budget?: GarageCostAmount | null;
+  commitments: GarageCurrencyTotal[];
+  estimates: GarageCurrencyTotal[];
+  id: string;
+  itemId: string;
+  name: string;
+  projected: GarageCurrencyTotal[];
+  status: string;
+  unpriced: number;
+}
+
+export interface OwnershipReport {
+  annual: AnnualOwnershipCost[];
+  canWrite: boolean;
+  currency: string;
+  currencyExponent: number;
+  events: GarageCostEvent[];
+  exclusions: string[];
+  groupId: string;
+  itemId?: string | null;
+  itemUpdatedAt?: string | null;
+  lifecycle?: GarageOwnershipLifecycleCost | null;
+  maintenanceYtd: GarageCostTotals;
+  measurement?: OwnershipMeasurement | null;
+  nextOffset?: number | null;
+  period: GarageCostPeriod;
+  portfolio?: OwnershipPortfolio | null;
+  projectAllocationGaps: number;
+  projected: GarageCurrencyTotal[];
+  projectionGaps: number;
+  projects: OwnershipProjectReport[];
+  purchase?: GarageCostAmount | null;
+  purchaseDate: Date | string;
+  sale?: GarageCostAmount | null;
+  saleDate: string;
+  today: string;
+  totals: GarageCostTotals;
+  valuation?: OwnershipValuation | null;
+  valuationStale: boolean;
+  valuations: OwnershipValuation[];
+  warnings: string[];
+}
+
+export interface OwnershipTransactionInput {
+  amountMinor?: number | null;
+  date: Date | string;
+  expectedUpdatedAt: string;
+  garageSaleIncludes?: RetainedInstallation[] | null;
+  garageSaleKeeps?: RetainedComponent[] | null;
+  requestKey: string;
+  reviewSale: boolean;
+}
+
+export interface OwnershipValuation {
+  date: Date | string;
+  id?: string | null;
+  price: GarageCostAmount;
+  revision: number;
+  source: string;
+}
+
+export interface OwnershipValuationInput {
+  amountMinor: number;
+  date: Date | string;
+  expectedRevision: number;
+  requestKey: string;
+  source: string;
 }
 
 export interface PaginationResultEntitySummary {
@@ -3892,6 +4155,8 @@ export interface ServiceUpcomingPage {
 }
 
 export interface ServiceVisit {
+  conversionSource?: string | null;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   currencyExponent: number;
@@ -3917,6 +4182,8 @@ export interface ServiceVisit {
 
 export interface ServiceVisitInput {
   confirmLegacyDate: boolean;
+  conversionSource?: string | null;
+  converted?: GarageCostAmount | null;
   costKind: string;
   currency?: string | null;
   date: Date | string;
@@ -4577,6 +4844,44 @@ export interface CaptureSelection {
   model: string;
   pages: number[];
   task: string;
+}
+
+export interface GarageBuyerDownload {
+  attachmentIds?: string[] | null;
+  build: boolean;
+  from: string;
+  identifiers: boolean;
+  identity: boolean;
+  previewToken: string;
+  privateNotes: boolean;
+  provenance: boolean;
+  provider: boolean;
+  reading: boolean;
+  retainedParts: boolean;
+  titles: boolean;
+  to: string;
+}
+
+export interface GarageExpenseView {
+  amountMinor?: number | null;
+  attachmentId?: string | null;
+  category: GarageCostCategory;
+  conversionSource: string;
+  converted?: GarageCostAmount | null;
+  coverageTermId?: string | null;
+  creditVisitId?: string | null;
+  currency: string;
+  currencyExponent: number;
+  date: Date | string;
+  id: string;
+  itemId: string;
+  kind: string;
+  notes: string;
+  projectId?: string | null;
+  purchaseItemId?: string | null;
+  renewalTermId?: string | null;
+  revision: number;
+  title: string;
 }
 
 export interface GarageOwnershipWrite {

@@ -1,0 +1,190 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/hay-kot/httpkit/errchain"
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
+	"github.com/sysadminsmedia/homebox/backend/internal/web/mid"
+)
+
+const (
+	ownershipMCPReport = "vehicles_ownership_costs"
+	ownershipMCPBuyer  = "vehicles_export_service_history"
+	ownershipAPICosts  = "/ownership-costs"
+)
+
+func TestGarageOwnershipRESTAndMCP(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "Ownership API fixture"})
+	path := "/api/v1/entities/" + item.String()
+	do := func(method, url string, body any, tenant uuid.UUID) *httptest.ResponseRecorder {
+		t.Helper()
+		payload, err := json.Marshal(body)
+		require.NoError(t, err)
+		req := httptest.NewRequest(method, url, bytes.NewReader(payload))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+o.token)
+		req.Header.Set("X-Tenant", tenant.String())
+		out := httptest.NewRecorder()
+		o.r.ServeHTTP(out, req)
+		return out
+	}
+	costs := path + ownershipAPICosts
+	zero := int64(0)
+	posted := do(http.MethodPost, costs+"/expenses", repo.GarageExpenseInput{Kind: garage.ExpenseCharge, Category: garage.CostCharging,
+		Title: "Confirmed free session", Date: "2025-06-01", AmountMinor: &zero, RequestKey: "free-session"}, o.gid)
+	require.Equal(t, http.StatusCreated, posted.Code, posted.Body.String())
+	require.Contains(t, posted.Body.String(), `"amountMinor":0`)
+	report := do(http.MethodGet, costs+"?year=2025&category=charging", nil, o.gid)
+	require.Equal(t, http.StatusOK, report.Code, report.Body.String())
+	require.Equal(t, "private, no-store", report.Header().Get("Cache-Control"))
+	require.Contains(t, report.Body.String(), `"amount":"0.00"`)
+	readerBrowser := newMCPBrowser(t, o.r)
+	readToken := readerBrowser.tokens(readerBrowser.consent(o.token, oauth.ScopeInventoryRead)).AccessToken
+	args := map[string]any{"id": item.String(), "year": 2025, "category": "charging"}
+	result, failed := o.callAs(readToken, ownershipMCPReport, args)
+	require.False(t, failed, result)
+	require.JSONEq(t, report.Body.String(), result)
+	code := fmt.Sprintf("return call('%s', {id: '%s', year: 2025, category: 'charging'});", ownershipMCPReport, item)
+	result, failed = o.callAs(readToken, "codemode_read", map[string]any{"code": code})
+	require.False(t, failed, result)
+	require.Contains(t, result, "Confirmed free session")
+	other, err := o.a.repos.Groups.GroupCreate(t.Context(), "Other ownership collection", o.uid)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNotFound, do(http.MethodGet, costs, nil, other.ID).Code)
+	csv := do(http.MethodGet, costs+"/csv", nil, o.gid)
+	require.Equal(t, http.StatusOK, csv.Code, csv.Body.String())
+	require.Contains(t, csv.Header().Get("Content-Disposition"), "ownership-costs.csv")
+	require.Contains(t, csv.Body.String(), "Confirmed free session")
+}
+
+func TestGarageBuyerRESTAndMCP(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "Identity owner@example.test"})
+	path := "/api/v1/entities/" + item.String()
+	zero := int64(0)
+	body, err := json.Marshal(repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "buyer-api-visit"},
+		Title:          "Private title (555) 555-5555", Date: "2025-06-02", Notes: "seller@example.test",
+		ServiceCost: garage.ServiceCost{Payer: appointmentPayer, CostKind: "no_charge", Currency: "usd", TotalMinor: &zero},
+	})
+	require.NoError(t, err)
+	logVisit := httptest.NewRequest(http.MethodPost, path+"/visits", bytes.NewReader(body))
+	logVisit.Header.Set("Content-Type", "application/json")
+	logVisit.Header.Set("Authorization", "Bearer "+o.token)
+	visit := httptest.NewRecorder()
+	o.r.ServeHTTP(visit, logVisit)
+	require.Equal(t, http.StatusCreated, visit.Code, visit.Body.String())
+	require.Contains(t, visit.Body.String(), "seller@example.test")
+	reader := newMCPBrowser(t, o.r)
+	token := reader.tokens(reader.consent(o.token, oauth.ScopeInventoryRead)).AccessToken
+	text, failed := o.callAs(token, ownershipMCPBuyer, map[string]any{"id": item.String()})
+	require.False(t, failed, text)
+	var preview garage.BuyerHistory
+	require.NoError(t, json.Unmarshal([]byte(text), &preview))
+	require.Len(t, preview.Entries, 1)
+	require.Empty(t, preview.Entries[0].Title)
+	require.Empty(t, preview.Entries[0].Notes)
+	download, failed := o.callAs(token, ownershipMCPBuyer, map[string]any{"id": item.String(), "previewToken": preview.PreviewToken})
+	require.False(t, failed, download)
+	require.Contains(t, download, "service-history.html")
+	require.NotContains(t, download, "5555")
+
+	payload, err := json.Marshal(services.GarageBuyerDownload{PreviewToken: preview.PreviewToken})
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, path+"/buyer-history/download", bytes.NewReader(payload))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+o.token)
+	out := httptest.NewRecorder()
+	o.r.ServeHTTP(out, req)
+	require.Equal(t, http.StatusOK, out.Code, out.Body.String())
+	require.Equal(t, "private, no-store", out.Header().Get("Cache-Control"))
+	require.Contains(t, out.Header().Get("Content-Disposition"), "service-history.html")
+	require.NotContains(t, out.Body.String(), "seller@example.test")
+}
+
+func TestGarageBuyerIdentifierAuthorization(t *testing.T) {
+	workload := newWorkloadIdentityTest(t)
+	workloadToken := workload.exchangeToken(t)
+	workload.app.conf.Web.AppBase = "/"
+	workload.app.bus = eventbus.New()
+	router := chi.NewMux()
+	workload.app.mountRoutes(router, errchain.New(mid.Errors(zerolog.Nop())), workload.app.repos)
+
+	owner, err := workload.app.services.User.GetSelf(t.Context(), workload.session)
+	require.NoError(t, err)
+	enableTestGarage(t, &mcpOwner{a: workload.app, gid: owner.DefaultGroupID})
+	item, err := workload.app.repos.Entities.Create(t.Context(), owner.DefaultGroupID, repo.EntityCreate{
+		Name: "Buyer identifier fixture", Quantity: 1,
+	})
+	require.NoError(t, err)
+
+	path := "/api/v1/entities/" + item.ID.String()
+	do := func(method, suffix, token string, input any) *httptest.ResponseRecorder {
+		t.Helper()
+		payload, err := json.Marshal(input)
+		require.NoError(t, err)
+		request := httptest.NewRequest(method, path+suffix, bytes.NewReader(payload))
+		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Authorization", "Bearer "+token)
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+		require.Equal(t, "private, no-store", response.Header().Get("Cache-Control"))
+		return response
+	}
+	const vin = "1M8GDM9AXKP042788"
+	setup := do(http.MethodPut, "/vehicle", workload.session, repo.VehicleUpdate{
+		Kind: "automobile", VIN: vin, RequestKey: "buyer-identifier-access",
+	})
+	require.Equal(t, http.StatusOK, setup.Code, setup.Body.String())
+
+	preview := func(token string, selection garage.BuyerHistorySelection) garage.BuyerHistory {
+		t.Helper()
+		response := do(http.MethodPost, "/buyer-history/preview", token, selection)
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+		var result garage.BuyerHistory
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &result))
+		require.NotEmpty(t, result.PreviewToken)
+		return result
+	}
+	const downloadPath = "/buyer-history/download"
+	for _, token := range []string{workload.session, workloadToken} {
+		redacted := preview(token, garage.BuyerHistorySelection{})
+		require.Empty(t, redacted.Vehicle.VIN)
+		response := do(http.MethodPost, downloadPath, token, services.GarageBuyerDownload{PreviewToken: redacted.PreviewToken})
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+		require.NotContains(t, response.Body.String(), vin)
+	}
+
+	selected := garage.BuyerHistorySelection{Identifiers: true}
+	authorized := preview(workload.session, selected)
+	require.Equal(t, vin, authorized.Vehicle.VIN)
+	download := services.GarageBuyerDownload{BuyerHistorySelection: selected, PreviewToken: authorized.PreviewToken}
+	response := do(http.MethodPost, downloadPath, workload.session, download)
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	require.Contains(t, response.Body.String(), vin)
+
+	deniedPreview := do(http.MethodPost, "/buyer-history/preview", workloadToken, selected)
+	deniedDownload := do(http.MethodPost, downloadPath, workloadToken, download)
+	for _, denied := range []*httptest.ResponseRecorder{deniedPreview, deniedDownload} {
+		require.Equal(t, http.StatusForbidden, denied.Code, denied.Body.String())
+		require.Contains(t, denied.Body.String(), services.ErrVehicleIdentifiers.Error())
+		require.NotContains(t, denied.Body.String(), vin)
+	}
+}

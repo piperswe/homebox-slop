@@ -23,6 +23,8 @@ import (
 	"gocloud.dev/blob"
 )
 
+const testFactoryCoverage = "factory"
+
 const (
 	reportedClaim      = "reported"
 	unknownOriginality = "unknown"
@@ -231,7 +233,7 @@ func verifyGarageOwnershipTerms(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	lifetime, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "lifetime"}, GarageCoverageFields: repo.GarageCoverageFields{
-			Kind: "factory", Name: "Frame", WarrantyTerms: garage.WarrantyTerms{Lifetime: true},
+			Kind: testFactoryCoverage, Name: "Frame", WarrantyTerms: garage.WarrantyTerms{Lifetime: true},
 		},
 	}, usageTestNow)
 	require.NoError(t, err)
@@ -276,7 +278,7 @@ func verifyAbsoluteWarrantyAfterReplacement(t *testing.T, f garageFixture) {
 	sc, item := usageFixture(t, f)
 	g := f.svc.Garage
 	meter, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "odometer", MeterSettings: repo.MeterSettings{
-		Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", PriorKnown: true,
+		Name: testOdometerLabel, Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", PriorKnown: true,
 	}}, usageTestNow)
 	require.NoError(t, err)
 	_, err = g.RecordReading(sc, testCounterReading(item.ID, meter.ID, "2026-12-01", "100", "mi", "original-odometer"), usageTestNow)
@@ -304,7 +306,7 @@ func verifyAbsoluteWarrantyAfterReplacement(t *testing.T, f garageFixture) {
 		term, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
 			ServiceCommand: repo.ServiceCommand{RequestKey: tc.name},
 			GarageCoverageFields: repo.GarageCoverageFields{
-				Kind: "factory", Name: tc.name, MeterID: &meter.ID, Remind: true,
+				Kind: testFactoryCoverage, Name: tc.name, MeterID: &meter.ID, Remind: true,
 				WarrantyTerms: garage.WarrantyTerms{ExpiresOn: "2027-01-05", UsageLimit: tc.limit,
 					UsageMode: garage.UsageAbsolute, UsageSource: garage.UsageMeter, UsageUnit: "mi", UsageInclusive: tc.inclusive},
 			},
@@ -448,7 +450,7 @@ func verifyOwnershipReminders(t *testing.T, f garageFixture) {
 	require.Empty(t, legacy)
 	plain, err := g.SaveGarageCoverage(sc, item.ID, uuid.Nil, repo.GarageCoverageUpdate{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "regular"}, GarageCoverageFields: repo.GarageCoverageFields{
-			Kind: "factory", Name: "Private contract title", ClaimContact: "Private contact", Remind: true,
+			Kind: testFactoryCoverage, Name: "Private contract title", ClaimContact: "Private contact", Remind: true,
 			WarrantyTerms: garage.WarrantyTerms{ExpiresOn: "2027-01-05"},
 		},
 	}, now)

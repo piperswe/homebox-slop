@@ -1866,6 +1866,7 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 }
 
 type EntityDeletionPreview struct {
+	OwnershipRecords int `json:"ownershipRecords"`
 	serviceInventoryCount
 	scheduleInventoryCount
 	issueInventoryCount
@@ -1916,6 +1917,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	result.scheduleInventoryCount, err = countScheduleInventory(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
+	result.OwnershipRecords, err = countOwnershipHistory(ctx, r.db, gid, []uuid.UUID{id})
 	if err != nil {
 		return result, err
 	}

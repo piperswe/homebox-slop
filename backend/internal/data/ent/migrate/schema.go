@@ -458,12 +458,14 @@ var (
 		{Name: "purchase_date", Type: field.TypeTime, Nullable: true},
 		{Name: "purchase_from", Type: field.TypeString, Nullable: true},
 		{Name: "purchase_price", Type: field.TypeFloat64, Default: 0},
+		{Name: "garage_purchase_price_known", Type: field.TypeBool, Default: false},
 		{Name: "estimated_market_value", Type: field.TypeFloat64, Nullable: true},
 		{Name: "estimated_market_value_date", Type: field.TypeTime, Nullable: true},
 		{Name: "estimated_market_value_justification", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "sold_date", Type: field.TypeTime, Nullable: true},
 		{Name: "sold_to", Type: field.TypeString, Nullable: true},
 		{Name: "sold_price", Type: field.TypeFloat64, Default: 0},
+		{Name: "garage_sale_price_known", Type: field.TypeBool, Default: false},
 		{Name: "sold_notes", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "entity_children", Type: field.TypeUUID, Nullable: true},
 		{Name: "entity_location_entities", Type: field.TypeUUID, Nullable: true},
@@ -478,25 +480,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_entities_children",
-				Columns:    []*schema.Column{EntitiesColumns[29]},
+				Columns:    []*schema.Column{EntitiesColumns[31]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entities_location_entities",
-				Columns:    []*schema.Column{EntitiesColumns[30]},
+				Columns:    []*schema.Column{EntitiesColumns[32]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entity_types_entities",
-				Columns:    []*schema.Column{EntitiesColumns[31]},
+				Columns:    []*schema.Column{EntitiesColumns[33]},
 				RefColumns: []*schema.Column{EntityTypesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "entities_groups_entities",
-				Columns:    []*schema.Column{EntitiesColumns[32]},
+				Columns:    []*schema.Column{EntitiesColumns[34]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1389,6 +1391,126 @@ var (
 				Name:    "garagedocumentevidence_document_id",
 				Unique:  false,
 				Columns: []*schema.Column{GarageDocumentEvidencesColumns[3]},
+			},
+		},
+	}
+	// GarageExpensesColumns holds the columns for the "garage_expenses" table.
+	GarageExpensesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "date", Type: field.TypeString, Size: 10},
+		{Name: "category", Type: field.TypeString, Size: 30},
+		{Name: "kind", Type: field.TypeString, Size: 10},
+		{Name: "title", Type: field.TypeString, Size: 255},
+		{Name: "notes", Type: field.TypeString, Size: 2500, Default: ""},
+		{Name: "amount_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "currency", Type: field.TypeString, Size: 10},
+		{Name: "currency_exponent", Type: field.TypeInt, Default: 0},
+		{Name: "collection_currency", Type: field.TypeString, Nullable: true, Size: 10},
+		{Name: "converted_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "converted_exponent", Type: field.TypeInt, Default: 0},
+		{Name: "conversion_source", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "attachment_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "credit_visit_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "purchase_item_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "renewal_term_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "coverage_term_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "project_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageExpensesTable holds the schema information for the "garage_expenses" table.
+	GarageExpensesTable = &schema.Table{
+		Name:       "garage_expenses",
+		Columns:    GarageExpensesColumns,
+		PrimaryKey: []*schema.Column{GarageExpensesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_expenses_groups_group",
+				Columns:    []*schema.Column{GarageExpensesColumns[16]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_expenses_entities_entity",
+				Columns:    []*schema.Column{GarageExpensesColumns[17]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_expenses_attachments_attachment",
+				Columns:    []*schema.Column{GarageExpensesColumns[18]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "garage_expenses_service_visits_credit_visit",
+				Columns:    []*schema.Column{GarageExpensesColumns[19]},
+				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "garage_expenses_entities_purchase_item",
+				Columns:    []*schema.Column{GarageExpensesColumns[20]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "garage_expenses_garage_renewal_terms_renewal_term",
+				Columns:    []*schema.Column{GarageExpensesColumns[21]},
+				RefColumns: []*schema.Column{GarageRenewalTermsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "garage_expenses_garage_coverage_terms_coverage_term",
+				Columns:    []*schema.Column{GarageExpensesColumns[22]},
+				RefColumns: []*schema.Column{GarageCoverageTermsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "garage_expenses_garage_restoration_projects_project",
+				Columns:    []*schema.Column{GarageExpensesColumns[23]},
+				RefColumns: []*schema.Column{GarageRestorationProjectsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garageexpense_group_id_date_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageExpensesColumns[16], GarageExpensesColumns[3], GarageExpensesColumns[0]},
+			},
+			{
+				Name:    "garageexpense_entity_id_date_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageExpensesColumns[17], GarageExpensesColumns[3], GarageExpensesColumns[0]},
+			},
+			{
+				Name:    "garageexpense_attachment_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageExpensesColumns[18]},
+			},
+			{
+				Name:    "garageexpense_credit_visit_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageExpensesColumns[19]},
+			},
+			{
+				Name:    "garageexpense_renewal_term_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageExpensesColumns[21]},
+			},
+			{
+				Name:    "garageexpense_coverage_term_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageExpensesColumns[22]},
+			},
+			{
+				Name:    "garageexpense_project_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageExpensesColumns[23]},
 			},
 		},
 	}
@@ -2431,6 +2553,47 @@ var (
 				Name:    "garagestockmovement_group_id_item_id_id",
 				Unique:  false,
 				Columns: []*schema.Column{GarageStockMovementsColumns[5], GarageStockMovementsColumns[6], GarageStockMovementsColumns[0]},
+			},
+		},
+	}
+	// GarageValuationPointsColumns holds the columns for the "garage_valuation_points" table.
+	GarageValuationPointsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "date", Type: field.TypeString, Size: 10},
+		{Name: "amount_minor", Type: field.TypeInt64},
+		{Name: "currency", Type: field.TypeString, Size: 10},
+		{Name: "currency_exponent", Type: field.TypeInt},
+		{Name: "source", Type: field.TypeString, Size: 255},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// GarageValuationPointsTable holds the schema information for the "garage_valuation_points" table.
+	GarageValuationPointsTable = &schema.Table{
+		Name:       "garage_valuation_points",
+		Columns:    GarageValuationPointsColumns,
+		PrimaryKey: []*schema.Column{GarageValuationPointsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_valuation_points_groups_group",
+				Columns:    []*schema.Column{GarageValuationPointsColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_valuation_points_entities_entity",
+				Columns:    []*schema.Column{GarageValuationPointsColumns[10]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagevaluationpoint_group_id_entity_id_date_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageValuationPointsColumns[9], GarageValuationPointsColumns[10], GarageValuationPointsColumns[3], GarageValuationPointsColumns[0]},
 			},
 		},
 	}
@@ -3716,6 +3879,7 @@ var (
 		{Name: "price_currency", Type: field.TypeString, Nullable: true, Size: 10},
 		{Name: "currency_exponent", Type: field.TypeInt, Default: 0},
 		{Name: "total_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "transaction_currency", Type: field.TypeString, Nullable: true, Size: 10},
 		{Name: "revision", Type: field.TypeInt, Default: 1},
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "provider_id", Type: field.TypeUUID, Nullable: true},
@@ -3728,13 +3892,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "service_invoices_groups_group",
-				Columns:    []*schema.Column{ServiceInvoicesColumns[9]},
+				Columns:    []*schema.Column{ServiceInvoicesColumns[10]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "service_invoices_garage_providers_provider",
-				Columns:    []*schema.Column{ServiceInvoicesColumns[10]},
+				Columns:    []*schema.Column{ServiceInvoicesColumns[11]},
 				RefColumns: []*schema.Column{GarageProvidersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -3743,7 +3907,7 @@ var (
 			{
 				Name:    "serviceinvoice_group_id_id",
 				Unique:  false,
-				Columns: []*schema.Column{ServiceInvoicesColumns[9], ServiceInvoicesColumns[0]},
+				Columns: []*schema.Column{ServiceInvoicesColumns[10], ServiceInvoicesColumns[0]},
 			},
 		},
 	}
@@ -3869,6 +4033,10 @@ var (
 		{Name: "price_currency", Type: field.TypeString, Nullable: true, Size: 10},
 		{Name: "currency_exponent", Type: field.TypeInt, Default: 0},
 		{Name: "total_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "transaction_currency", Type: field.TypeString, Nullable: true, Size: 10},
+		{Name: "converted_minor", Type: field.TypeInt64, Nullable: true},
+		{Name: "converted_exponent", Type: field.TypeInt, Default: 0},
+		{Name: "conversion_source", Type: field.TypeString, Size: 255, Default: ""},
 		{Name: "revision", Type: field.TypeInt, Default: 1},
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "entity_id", Type: field.TypeUUID},
@@ -3884,31 +4052,31 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "service_visits_groups_group",
-				Columns:    []*schema.Column{ServiceVisitsColumns[11]},
+				Columns:    []*schema.Column{ServiceVisitsColumns[15]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "service_visits_entities_entity",
-				Columns:    []*schema.Column{ServiceVisitsColumns[12]},
+				Columns:    []*schema.Column{ServiceVisitsColumns[16]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "service_visits_maintenance_entries_entry",
-				Columns:    []*schema.Column{ServiceVisitsColumns[13]},
+				Columns:    []*schema.Column{ServiceVisitsColumns[17]},
 				RefColumns: []*schema.Column{MaintenanceEntriesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "service_visits_garage_providers_provider",
-				Columns:    []*schema.Column{ServiceVisitsColumns[14]},
+				Columns:    []*schema.Column{ServiceVisitsColumns[18]},
 				RefColumns: []*schema.Column{GarageProvidersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "service_visits_usage_readings_reading",
-				Columns:    []*schema.Column{ServiceVisitsColumns[15]},
+				Columns:    []*schema.Column{ServiceVisitsColumns[19]},
 				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -3917,17 +4085,17 @@ var (
 			{
 				Name:    "servicevisit_entity_id_id",
 				Unique:  false,
-				Columns: []*schema.Column{ServiceVisitsColumns[12], ServiceVisitsColumns[0]},
+				Columns: []*schema.Column{ServiceVisitsColumns[16], ServiceVisitsColumns[0]},
 			},
 			{
 				Name:    "servicevisit_group_id_provider_id",
 				Unique:  false,
-				Columns: []*schema.Column{ServiceVisitsColumns[11], ServiceVisitsColumns[14]},
+				Columns: []*schema.Column{ServiceVisitsColumns[15], ServiceVisitsColumns[18]},
 			},
 			{
 				Name:    "servicevisit_reading_id",
 				Unique:  false,
-				Columns: []*schema.Column{ServiceVisitsColumns[15]},
+				Columns: []*schema.Column{ServiceVisitsColumns[19]},
 			},
 		},
 	}
@@ -4329,6 +4497,7 @@ var (
 		GarageDeliveriesTable,
 		GarageDocumentsTable,
 		GarageDocumentEvidencesTable,
+		GarageExpensesTable,
 		GarageInspectionsTable,
 		GarageInspectionChecklistsTable,
 		GarageInstallationsTable,
@@ -4350,6 +4519,7 @@ var (
 		GarageRestorationTasksTable,
 		GarageServiceComponentsTable,
 		GarageStockMovementsTable,
+		GarageValuationPointsTable,
 		GarageWheelItemsTable,
 		GarageWheelMeasurementsTable,
 		GarageWorkDocumentsTable,
@@ -4475,6 +4645,14 @@ func init() {
 	GarageDocumentEvidencesTable.Annotation.Checks = map[string]string{
 		"garage_document_evidence_source": "(CASE WHEN provenance_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN renewal_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN coverage_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN observation_id IS NULL THEN 0 ELSE 1 END) = 1",
 	}
+	GarageExpensesTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageExpensesTable.ForeignKeys[1].RefTable = EntitiesTable
+	GarageExpensesTable.ForeignKeys[2].RefTable = AttachmentsTable
+	GarageExpensesTable.ForeignKeys[3].RefTable = ServiceVisitsTable
+	GarageExpensesTable.ForeignKeys[4].RefTable = EntitiesTable
+	GarageExpensesTable.ForeignKeys[5].RefTable = GarageRenewalTermsTable
+	GarageExpensesTable.ForeignKeys[6].RefTable = GarageCoverageTermsTable
+	GarageExpensesTable.ForeignKeys[7].RefTable = GarageRestorationProjectsTable
 	GarageInspectionsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageInspectionsTable.ForeignKeys[1].RefTable = GarageInspectionChecklistsTable
 	GarageInspectionsTable.ForeignKeys[2].RefTable = ServiceVisitsTable
@@ -4527,6 +4705,8 @@ func init() {
 	GarageStockMovementsTable.ForeignKeys[2].RefTable = ServiceLinesTable
 	GarageStockMovementsTable.ForeignKeys[3].RefTable = EntitiesTable
 	GarageStockMovementsTable.ForeignKeys[4].RefTable = GarageStockMovementsTable
+	GarageValuationPointsTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageValuationPointsTable.ForeignKeys[1].RefTable = EntitiesTable
 	GarageWheelItemsTable.ForeignKeys[0].RefTable = EntitiesTable
 	GarageWheelMeasurementsTable.ForeignKeys[0].RefTable = GroupsTable
 	GarageWheelMeasurementsTable.ForeignKeys[1].RefTable = EntitiesTable

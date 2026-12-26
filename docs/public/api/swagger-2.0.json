@@ -1286,6 +1286,88 @@
                 }
             }
         },
+        "/v1/entities/{id}/buyer-history/download": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "text/html",
+                    "application/zip"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Download the previewed printable buyer history privately",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Preview token and selected fields",
+                        "name": "selection",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/services.GarageBuyerDownload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/buyer-history/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview the exact redacted buyer history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to include",
+                        "name": "selection",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/garage.BuyerHistorySelection"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/garage.BuyerHistory"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/capture": {
             "get": {
                 "security": [
@@ -4847,6 +4929,532 @@
                 }
             }
         },
+        "/v1/entities/{id}/ownership-costs": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Report ownership costs and lifecycle totals for an item",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "maintenance",
+                            "repair",
+                            "modification",
+                            "consumables",
+                            "registration",
+                            "fuel",
+                            "charging",
+                            "other",
+                            "legacy_maintenance"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "CostMaintenance",
+                            "CostRepair",
+                            "CostModification",
+                            "CostConsumables",
+                            "CostRegistration",
+                            "CostFuel",
+                            "CostCharging",
+                            "CostOther",
+                            "CostLegacy"
+                        ],
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "meterId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "year",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipReport"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ownership-costs/csv": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "text/csv"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Download the item's itemized ownership costs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "maintenance",
+                            "repair",
+                            "modification",
+                            "consumables",
+                            "registration",
+                            "fuel",
+                            "charging",
+                            "other",
+                            "legacy_maintenance"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "CostMaintenance",
+                            "CostRepair",
+                            "CostModification",
+                            "CostConsumables",
+                            "CostRegistration",
+                            "CostFuel",
+                            "CostCharging",
+                            "CostOther",
+                            "CostLegacy"
+                        ],
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "meterId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "year",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ownership-costs/expenses": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record a non-service expense or credit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Expense or credit",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.GarageExpenseInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/services.GarageExpenseView"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ownership-costs/expenses/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read one scoped non-service expense",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Expense ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.GarageExpenseView"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Revision-check an expense correction",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Expense ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Expense revision",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.GarageExpenseInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.GarageExpenseView"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Delete a non-service expense or credit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Expense ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "name": "expectedRevision",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "requestKey",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ownership-costs/purchase": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record the item's purchase date and known or unknown price",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Purchase input",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipTransactionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipReport"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ownership-costs/sale": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record a reviewed vehicle sale and retain the vehicle's history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Sale input",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipTransactionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipReport"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ownership-costs/sale-checklist": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Review outstanding work before recording a sale",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.GarageSaleChecklist"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ownership-costs/valuations": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record an item-level market valuation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Valuation input",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipValuationInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipValuation"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ownership-costs/valuations/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Revision-check an item-level valuation correction",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Valuation ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Valuation input",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipValuationInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipValuation"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/path": {
             "get": {
                 "security": [
@@ -7387,6 +7995,163 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.ServiceOperation"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/ownership-costs": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Report ownership costs across Garage vehicles",
+                "parameters": [
+                    {
+                        "enum": [
+                            "maintenance",
+                            "repair",
+                            "modification",
+                            "consumables",
+                            "registration",
+                            "fuel",
+                            "charging",
+                            "other",
+                            "legacy_maintenance"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "CostMaintenance",
+                            "CostRepair",
+                            "CostModification",
+                            "CostConsumables",
+                            "CostRegistration",
+                            "CostFuel",
+                            "CostCharging",
+                            "CostOther",
+                            "CostLegacy"
+                        ],
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "meterId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "year",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipReport"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/ownership-costs/csv": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "text/csv"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Download the collection's itemized ownership costs",
+                "parameters": [
+                    {
+                        "enum": [
+                            "maintenance",
+                            "repair",
+                            "modification",
+                            "consumables",
+                            "registration",
+                            "fuel",
+                            "charging",
+                            "other",
+                            "legacy_maintenance"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "CostMaintenance",
+                            "CostRepair",
+                            "CostModification",
+                            "CostConsumables",
+                            "CostRegistration",
+                            "CostFuel",
+                            "CostCharging",
+                            "CostOther",
+                            "CostLegacy"
+                        ],
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "x-nullable": true,
+                        "x-omitempty": true,
+                        "name": "meterId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "year",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
                         }
                     }
                 }
@@ -11783,6 +12548,14 @@
                     "description": "EstimatedMarketValueJustification holds the value of the \"estimated_market_value_justification\" field.",
                     "type": "string"
                 },
+                "garage_purchase_price_known": {
+                    "description": "GaragePurchasePriceKnown holds the value of the \"garage_purchase_price_known\" field.",
+                    "type": "boolean"
+                },
+                "garage_sale_price_known": {
+                    "description": "GarageSalePriceKnown holds the value of the \"garage_sale_price_known\" field.",
+                    "type": "boolean"
+                },
                 "id": {
                     "description": "ID of the ent.",
                     "type": "string"
@@ -13542,6 +14315,158 @@
                 "StatusFailed"
             ]
         },
+        "garage.BuyerFile": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "printPath": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.BuyerHistory": {
+            "type": "object",
+            "properties": {
+                "entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.BuyerHistoryEntry"
+                    }
+                },
+                "files": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.BuyerFile"
+                    }
+                },
+                "from": {
+                    "type": "string"
+                },
+                "previewToken": {
+                    "type": "string"
+                },
+                "redacted": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "to": {
+                    "type": "string"
+                },
+                "vehicle": {
+                    "$ref": "#/definitions/garage.BuyerVehicle"
+                }
+            }
+        },
+        "garage.BuyerHistoryEntry": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "dateTo": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "operations": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "provenance": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "reading": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.BuyerHistorySelection": {
+            "type": "object",
+            "properties": {
+                "attachmentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "build": {
+                    "type": "boolean"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "identifiers": {
+                    "type": "boolean"
+                },
+                "identity": {
+                    "type": "boolean"
+                },
+                "privateNotes": {
+                    "type": "boolean"
+                },
+                "provenance": {
+                    "type": "boolean"
+                },
+                "provider": {
+                    "type": "boolean"
+                },
+                "reading": {
+                    "type": "boolean"
+                },
+                "retainedParts": {
+                    "type": "boolean"
+                },
+                "titles": {
+                    "type": "boolean"
+                },
+                "to": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.BuyerVehicle": {
+            "type": "object",
+            "properties": {
+                "frame": {
+                    "type": "string"
+                },
+                "make": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "modelYear": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "serial": {
+                    "type": "string"
+                },
+                "vin": {
+                    "type": "string"
+                }
+            }
+        },
         "garage.CompatibilityState": {
             "type": "string",
             "enum": [
@@ -13570,6 +14495,161 @@
                 "OriginReplacement"
             ]
         },
+        "garage.CostAmount": {
+            "type": "object",
+            "properties": {
+                "amountMinor": {
+                    "type": "integer"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "currencyExponent": {
+                    "type": "integer"
+                }
+            }
+        },
+        "garage.CostCategory": {
+            "type": "string",
+            "enum": [
+                "maintenance",
+                "repair",
+                "modification",
+                "consumables",
+                "registration",
+                "fuel",
+                "charging",
+                "other",
+                "legacy_maintenance"
+            ],
+            "x-enum-varnames": [
+                "CostMaintenance",
+                "CostRepair",
+                "CostModification",
+                "CostConsumables",
+                "CostRegistration",
+                "CostFuel",
+                "CostCharging",
+                "CostOther",
+                "CostLegacy"
+            ]
+        },
+        "garage.CostEvent": {
+            "type": "object",
+            "properties": {
+                "converted": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CostPortion"
+                    }
+                },
+                "credit": {
+                    "type": "boolean"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "dateTo": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "legacyOmitted": {
+                    "type": "boolean"
+                },
+                "portions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CostPortion"
+                    }
+                },
+                "projectId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "source": {
+                    "$ref": "#/definitions/garage.CostSource"
+                },
+                "sourceId": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "visitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "garage.CostPeriod": {
+            "type": "object",
+            "properties": {
+                "from": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                }
+            }
+        },
+        "garage.CostPortion": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "category": {
+                    "$ref": "#/definitions/garage.CostCategory"
+                }
+            }
+        },
+        "garage.CostSource": {
+            "type": "string",
+            "enum": [
+                "expense",
+                "visit",
+                "allocation",
+                "legacy",
+                "historical"
+            ],
+            "x-enum-varnames": [
+                "CostExpenseSource",
+                "CostVisitSource",
+                "CostAllocationSource",
+                "CostLegacySource",
+                "CostHistorySource"
+            ]
+        },
+        "garage.CostTotals": {
+            "type": "object",
+            "properties": {
+                "amounts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "dateGaps": {
+                    "type": "integer"
+                },
+                "legacyOmissions": {
+                    "type": "integer"
+                },
+                "missingAmounts": {
+                    "type": "integer"
+                }
+            }
+        },
         "garage.CounterTransition": {
             "type": "object",
             "properties": {
@@ -13593,6 +14673,17 @@
                 },
                 "unit": {
                     "description": "The quantities above use Unit. It remains fixed if the opening reading\nis later corrected to use a different unit.",
+                    "type": "string"
+                }
+            }
+        },
+        "garage.CurrencyTotal": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string"
+                },
+                "currency": {
                     "type": "string"
                 }
             }
@@ -13763,6 +14854,32 @@
                 }
             }
         },
+        "garage.OwnershipLifecycleCost": {
+            "type": "object",
+            "properties": {
+                "basis": {
+                    "type": "string"
+                },
+                "depreciation": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CurrencyTotal"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "ownership": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "partial": {
+                    "type": "boolean"
+                }
+            }
+        },
         "garage.ScheduleState": {
             "type": "string",
             "enum": [
@@ -13883,6 +15000,20 @@
         "garage.ServiceCost": {
             "type": "object",
             "properties": {
+                "conversionSource": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "converted": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "costKind": {
                     "type": "string"
                 },
@@ -14745,6 +15876,17 @@
                 },
                 "userId": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.AnnualOwnershipCost": {
+            "type": "object",
+            "properties": {
+                "totals": {
+                    "$ref": "#/definitions/garage.CostTotals"
+                },
+                "year": {
+                    "type": "integer"
                 }
             }
         },
@@ -15664,6 +16806,9 @@
                     "type": "integer"
                 },
                 "maintenanceEntries": {
+                    "type": "integer"
+                },
+                "ownershipRecords": {
                     "type": "integer"
                 },
                 "restorationProjects": {
@@ -17083,6 +18228,78 @@
                 }
             }
         },
+        "repo.GarageExpenseInput": {
+            "type": "object",
+            "properties": {
+                "amountMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "attachmentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "category": {
+                    "$ref": "#/definitions/garage.CostCategory"
+                },
+                "conversionSource": {
+                    "type": "string"
+                },
+                "convertedMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "coverageTermId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "creditVisitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "projectId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseItemId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "renewalTermId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.GarageLegacyEnrollment": {
             "type": "object",
             "properties": {
@@ -17478,6 +18695,29 @@
                 }
             }
         },
+        "repo.GarageSaleChecklist": {
+            "type": "object",
+            "properties": {
+                "itemId": {
+                    "type": "string"
+                },
+                "openIssues": {
+                    "type": "integer"
+                },
+                "pendingMaintenance": {
+                    "type": "integer"
+                },
+                "retainedParts": {
+                    "type": "integer"
+                },
+                "sold": {
+                    "type": "boolean"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.GarageSettings": {
             "type": "object",
             "properties": {
@@ -17764,6 +19004,20 @@
                 "confidence": {
                     "type": "string"
                 },
+                "conversionSource": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "converted": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "costKind": {
                     "type": "string"
                 },
@@ -17858,6 +19112,20 @@
             "properties": {
                 "confidence": {
                     "type": "string"
+                },
+                "conversionSource": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "converted": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "costKind": {
                     "type": "string"
@@ -19228,6 +20496,9 @@
                 "itemName": {
                     "type": "string"
                 },
+                "legacyCostOmitted": {
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -19574,6 +20845,375 @@
                 },
                 "retired": {
                     "type": "boolean"
+                }
+            }
+        },
+        "repo.OwnershipMeasurement": {
+            "type": "object",
+            "properties": {
+                "quantity": {
+                    "type": "string"
+                },
+                "rate": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.OwnershipPortfolio": {
+            "type": "object",
+            "properties": {
+                "depreciation": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "estimated": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "incomplete": {
+                    "type": "integer"
+                },
+                "marketValue": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "rateVehicles": {
+                    "type": "integer"
+                },
+                "rates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.OwnershipPortfolioRate"
+                    }
+                },
+                "realized": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "staleValues": {
+                    "type": "integer"
+                },
+                "valued": {
+                    "type": "integer"
+                },
+                "vehicles": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.OwnershipPortfolioRate": {
+            "type": "object",
+            "properties": {
+                "rates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "vehicles": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.OwnershipProjectReport": {
+            "type": "object",
+            "properties": {
+                "actual": {
+                    "$ref": "#/definitions/garage.CostTotals"
+                },
+                "budget": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "commitments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "estimates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "projected": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "status": {
+                    "type": "string"
+                },
+                "unpriced": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.OwnershipReport": {
+            "type": "object",
+            "properties": {
+                "annual": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.AnnualOwnershipCost"
+                    }
+                },
+                "canWrite": {
+                    "type": "boolean"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "currencyExponent": {
+                    "type": "integer"
+                },
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CostEvent"
+                    }
+                },
+                "exclusions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "groupId": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "itemUpdatedAt": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "lifecycle": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.OwnershipLifecycleCost"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "maintenanceYtd": {
+                    "$ref": "#/definitions/garage.CostTotals"
+                },
+                "measurement": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.OwnershipMeasurement"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "nextOffset": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "period": {
+                    "$ref": "#/definitions/garage.CostPeriod"
+                },
+                "portfolio": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.OwnershipPortfolio"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "projectAllocationGaps": {
+                    "type": "integer"
+                },
+                "projected": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "projectionGaps": {
+                    "type": "integer"
+                },
+                "projects": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.OwnershipProjectReport"
+                    }
+                },
+                "purchase": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseDate": {
+                    "type": "string"
+                },
+                "sale": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "saleDate": {
+                    "type": "string"
+                },
+                "today": {
+                    "type": "string"
+                },
+                "totals": {
+                    "$ref": "#/definitions/garage.CostTotals"
+                },
+                "valuation": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.OwnershipValuation"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "valuationStale": {
+                    "type": "boolean"
+                },
+                "valuations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.OwnershipValuation"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "repo.OwnershipTransactionInput": {
+            "type": "object",
+            "properties": {
+                "amountMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "date": {
+                    "type": "string"
+                },
+                "expectedUpdatedAt": {
+                    "type": "string"
+                },
+                "garageSaleIncludes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.RetainedInstallation"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "garageSaleKeeps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.RetainedComponent"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "reviewSale": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "repo.OwnershipValuation": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "price": {
+                    "$ref": "#/definitions/garage.CostAmount"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.OwnershipValuationInput": {
+            "type": "object",
+            "properties": {
+                "amountMinor": {
+                    "type": "integer"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
                 }
             }
         },
@@ -21565,6 +23205,20 @@
         "repo.ServiceVisit": {
             "type": "object",
             "properties": {
+                "conversionSource": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "converted": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "costKind": {
                     "type": "string"
                 },
@@ -21663,6 +23317,20 @@
             "properties": {
                 "confirmLegacyDate": {
                     "type": "boolean"
+                },
+                "conversionSource": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "converted": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "costKind": {
                     "type": "string"
@@ -23743,6 +25411,137 @@
                     }
                 },
                 "task": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.GarageBuyerDownload": {
+            "type": "object",
+            "properties": {
+                "attachmentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "build": {
+                    "type": "boolean"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "identifiers": {
+                    "type": "boolean"
+                },
+                "identity": {
+                    "type": "boolean"
+                },
+                "previewToken": {
+                    "type": "string"
+                },
+                "privateNotes": {
+                    "type": "boolean"
+                },
+                "provenance": {
+                    "type": "boolean"
+                },
+                "provider": {
+                    "type": "boolean"
+                },
+                "reading": {
+                    "type": "boolean"
+                },
+                "retainedParts": {
+                    "type": "boolean"
+                },
+                "titles": {
+                    "type": "boolean"
+                },
+                "to": {
+                    "type": "string"
+                }
+            }
+        },
+        "services.GarageExpenseView": {
+            "type": "object",
+            "properties": {
+                "amountMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "attachmentId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "category": {
+                    "$ref": "#/definitions/garage.CostCategory"
+                },
+                "conversionSource": {
+                    "type": "string"
+                },
+                "converted": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "coverageTermId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "creditVisitId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "currencyExponent": {
+                    "type": "integer"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "projectId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseItemId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "renewalTermId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "title": {
                     "type": "string"
                 }
             }

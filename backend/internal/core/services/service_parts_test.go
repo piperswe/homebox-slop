@@ -151,7 +151,7 @@ func checkReconcileStockDate(t *testing.T, f garageFixture, sc Context, host rep
 	record := repo.HistoricalServiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: "reported-stock-use"},
 		Title: "Reported use", HistoricalDate: garage.HistoricalDate{Precision: "range", DateFrom: from, DateTo: "2025-02-25"},
 		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Confidence: testServiceReported,
-		Provenance: "invoice", Lines: []repo.ServiceLineInput{line}}
+		Provenance: testInvoiceSource, Lines: []repo.ServiceLineInput{line}}
 	stored, err := g.SaveHistoricalService(sc, host.ID, uuid.Nil, record, usageTestNow)
 	require.NoError(t, err)
 	item, err := f.repos.Entities.GetOneByGroup(sc, sc.GID, supply.ID)
@@ -541,7 +541,7 @@ func checkHistoricalComponentBounds(t *testing.T, f garageFixture, sc Context, h
 	oil.PhysicalTarget = &repo.ServiceComponentTarget{PartID: part.ID, InstallationID: &partFit}
 	input := repo.HistoricalServiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: "component-reported-work"},
 		Title: "Service on the installed component", HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2025-02-11", DateTo: "2025-02-11"},
-		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Confidence: testServiceReported, Provenance: "invoice", Lines: []repo.ServiceLineInput{oil}}
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Confidence: testServiceReported, Provenance: testInvoiceSource, Lines: []repo.ServiceLineInput{oil}}
 	work, err := g.SaveHistoricalService(sc, host.ID, uuid.Nil, input, usageTestNow)
 	require.NoError(t, err)
 	input.ServiceCommand = repo.ServiceCommand{RequestKey: "exclude-installation-from-reported-work", ExpectedRevision: work.Revision}
