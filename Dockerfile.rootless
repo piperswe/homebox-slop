@@ -96,8 +96,6 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -ldflags "-s -w -X main.commit=$COMMIT -X main.buildTime=$BUILD_TIME -X main.version=$VERSION" \
         -tags nodynamic -o /go/bin/api -v ./app/api/*.go
 
-RUN mkdir /data
-
 # Production stage
 FROM mirror.gcr.io/library/alpine:latest
 ENV HBOX_MODE=production
@@ -112,9 +110,8 @@ RUN apk --no-cache add ca-certificates wget mosquitto-clients poppler-utils
 RUN addgroup -g 65532 nonroot && adduser -u 65532 -G nonroot -S nonroot
 
 # Create application directory and copy over built Go binary
-RUN mkdir /app
+RUN mkdir /app /data && chown nonroot:nonroot /data
 COPY --from=builder --chown=nonroot /go/bin/api /app
-COPY --from=builder --chown=nonroot /data /data
 RUN chmod +x /app/api
 
 # Labels and configuration for the final image

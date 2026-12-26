@@ -1,0 +1,65 @@
+name: Docker source builds
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docker-inputs: ${{ steps.paths.outputs.docker-inputs }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          fetch-depth: 2
+      - name: Check Docker build inputs
+        id: paths
+        shell: bash
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD -- \
+            'Dockerfile*' .dockerignore mise.toml mise.lock .mise/ ptouch-wasm/ \
+            frontend/package.json frontend/pnpm-lock.yaml \
+            mcp-apps/package.json mcp-apps/pnpm-lock.yaml mcp-apps/scripts/ \
+            backend/go.mod backend/go.sum \
+            .github/workflows/docker-source-check.yaml .github/scripts/check-ci-image.sh)
+          if [[ -n "$changed" ]]; then
+            printf '%s\n' "$changed"
+            echo 'docker-inputs=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'docker-inputs=false' >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.docker-inputs == 'true'
+    name: Source build (${{ matrix.image.file }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - file: Dockerfile
+            cache-suffix: ""
+          - file: Dockerfile.rootless
+            cache-suffix: "-rootless"
+          - file: Dockerfile.hardened
+            cache-suffix: "-hardened"
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+        with:
+          cleanup: false
+      - name: Build from source without a shared binary
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83
+        with:
+          context: .
+          file: ./${{ matrix.image.file }}
+          platforms: linux/amd64
+          tags: homebox-ci:source
+          load: true
+          cache-from: type=gha,scope=linux-amd64${{ matrix.image.cache-suffix }}
+      - name: Boot image
+        run: bash .github/scripts/check-ci-image.sh homebox-ci:source

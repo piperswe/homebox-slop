@@ -112,9 +112,10 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -ldflags "-s -w -X main.commit=$COMMIT -X main.buildTime=$BUILD_TIME -X main.version=$VERSION" \
         -tags nodynamic -o /go/bin/api -v ./app/api/*.go
 
-RUN chmod +x /go/bin/api
-RUN mkdir /app
-RUN mkdir /data
+FROM go-base AS healthcheck-builder
+ARG TARGETOS
+ARG TARGETARCH
+RUN mkdir /app /data
 
 # ---------- Build static healthcheck helper ----------
 # A small Go program that GETs the status URL and exits 0 on 2xx.
@@ -159,12 +160,12 @@ ENV HBOX_STORAGE_PREFIX_PATH=data
 ENV HBOX_DATABASE_SQLITE_PATH=/data/homebox.db?_pragma=busy_timeout=2000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite
 
 # Create application directory and copy over built Go binary and assets
-COPY --from=builder --chown=65532:65532 /app /app
+COPY --from=healthcheck-builder --chown=65532:65532 /app /app
 COPY --from=builder --chown=65532:65532 --chmod=755 /go/bin/api /app
-COPY --from=builder --chown=65532:65532 /data /data
+COPY --from=healthcheck-builder --chown=65532:65532 /data /data
 
 # Copy the healthcheck helper
-COPY --from=builder --chown=65532:65532 --chmod=755 /go/bin/hc /app/healthcheck
+COPY --from=healthcheck-builder --chown=65532:65532 --chmod=755 /go/bin/hc /app/healthcheck
 
 # Labels and configuration for the final image
 LABEL Name=homebox Version=0.0.1

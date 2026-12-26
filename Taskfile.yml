@@ -264,8 +264,7 @@ tasks:
       HBOX_AUTH_RATE_LIMIT_ENABLED: "false"
     desc: Runs end-to-end test on a live server (only for use in CI)
     cmds:
-      - cd backend && go build ./app/api
-      - backend/api &
+      - task: test:ci:start-api
       - sleep 15
       - cd frontend && pnpm run test:ci
     silent: true
@@ -283,11 +282,24 @@ tasks:
       HBOX_DATABASE_SSL_MODE: disable
     desc: Runs end-to-end test on a live server with postgresql (only for use in CI)
     cmds:
-      - cd backend && go build ./app/api
-      - backend/api &
+      - task: test:ci:start-api
       - sleep 15
       - cd frontend && pnpm run test:ci
     silent: true
+
+  test:ci:start-api:
+    internal: true
+    cmds:
+      - |
+        api=${HOMEBOX_CI_API_BINARY:-backend/api}
+        if [ -z "${HOMEBOX_CI_API_BINARY:-}" ]; then
+          (cd backend && go build ./app/api) || exit
+        fi
+        if [ ! -x "$api" ]; then
+          echo "API binary is missing or not executable: $api" >&2
+          exit 1
+        fi
+        "$api" &
 
   test:e2e:
     desc: Runs end-to-end tests on an isolated live server

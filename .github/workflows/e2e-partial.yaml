@@ -20,6 +20,16 @@ jobs:
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: api-linux-amd64
+          path: ${{ runner.temp }}
+
+      - name: Extract API build context
+        run: |
+          mkdir -p "$RUNNER_TEMP/api-context"
+          tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP/api-context"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
         with:
@@ -33,10 +43,8 @@ jobs:
           target: playwright
           platforms: linux/amd64
           tags: ${{ env.PLAYWRIGHT_IMAGE }}
-          build-args: |
-            VERSION=nightly
-            COMMIT=HEAD
-            BUILD_TIME=now
+          build-contexts: |
+            builder=${{ runner.temp }}/api-context
           cache-from: type=gha,scope=linux-amd64
           outputs: type=docker,dest=${{ runner.temp }}/playwright-image.tar
 
