@@ -56,6 +56,9 @@ func (s *GarageService) DeleteSchedulePlan(ctx Context, itemID, id uuid.UUID, in
 }
 
 func (s *GarageService) SaveScheduleRule(ctx Context, itemID, planID, id uuid.UUID, in repo.ScheduleRuleUpdate, now time.Time) (ScheduleWriteResult, error) {
+	if err := in.ValidateLimitVariants(); err != nil {
+		return ScheduleWriteResult{}, err
+	}
 	payload := scheduleResourceWrite[repo.ScheduleRuleUpdate]{ItemID: itemID, ParentID: planID, ID: id, Input: in}
 	newID, err := s.usageCommand(ctx, now, "schedule_rule_save", in.RequestKey, payload, func(tx *ent.Tx) (uuid.UUID, error) {
 		return s.repos.Garage.SaveScheduleRule(ctx, tx, ctx.GID, itemID, planID, id, in, now)
@@ -66,6 +69,9 @@ func (s *GarageService) SaveScheduleRule(ctx Context, itemID, planID, id uuid.UU
 func (s *GarageService) PreviewScheduleRule(ctx Context, itemID, planID, id uuid.UUID, in repo.ScheduleRuleUpdate, now time.Time) (repo.ServiceScheduleSnapshot, error) {
 	if s.emergencyStop {
 		return repo.ServiceScheduleSnapshot{}, repo.ErrGarageEmergencyStop
+	}
+	if err := in.ValidateLimitVariants(); err != nil {
+		return repo.ServiceScheduleSnapshot{}, err
 	}
 	return s.repos.Garage.PreviewScheduleRule(ctx, ctx.GID, itemID, planID, id, in, now)
 }

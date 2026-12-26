@@ -51,7 +51,7 @@ var scheduleRestoreChecks = []serviceRestoreCheck{
 		JOIN schedule_decisions d ON d.schedule_revision_id = r.id LEFT JOIN schedule_contexts c ON c.id = d.context_id
 		LEFT JOIN schedule_condition_reports o ON o.id = d.condition_report_id
 		LEFT JOIN garage_wheel_measurements wheel ON wheel.id = d.wheel_measurement_id
-		LEFT JOIN garage_wheel_items wheel_source ON wheel_source.item_id = wheel.item_id LEFT JOIN usage_meters m ON m.id = d.until_meter_id
+		LEFT JOIN usage_meters m ON m.id = d.until_meter_id
 		LEFT JOIN service_lines l ON l.id = d.baseline_line_id LEFT JOIN service_visits v ON v.id = l.visit_id
 		LEFT JOIN historical_events h ON h.id = l.historical_event_id WHERE e.group_entities = ? AND (
 		(` + restoredWheelConditionMismatch + `) OR

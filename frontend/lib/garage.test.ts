@@ -21,6 +21,12 @@ describe("Garage presentation", () => {
     "/api/v1/garage",
     "/boxes/api/v1/garage/definitions",
     "/api/v1/entities/item/vehicle?identifiers=true",
+    "/boxes/api/v1/entities/item/appointments",
+    "/api/v1/entities/item/installations",
+    "/api/v1/entities/item/components",
+    "/api/v1/entities/item/tire-sets",
+    "/api/v1/entities/item/wheel-item",
+    "/api/v1/entities/item/wheel-measurements",
     "/api/v1/entities/item/attachments/photo?garagePhoto=true",
   ])("fetches sensitive Garage reads through the network %s", path => {
     expect(isGarageRequest({ url: new URL(path, "http://localhost") })).toBe(true);
