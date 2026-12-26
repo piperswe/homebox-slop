@@ -54,6 +54,19 @@ type CatalogAdoptionInput struct {
 	RequestKey           string             `json:"requestKey,omitempty"`
 }
 
+// ValidateSelections checks the bounded request shape before catalog or storage access.
+func (in CatalogAdoptionInput) ValidateSelections() error {
+	if len(in.Selections) == 0 || len(in.Selections) > maxCatalogSelections {
+		return catalog.ErrInput
+	}
+	for _, selection := range in.Selections {
+		if err := validateScheduleLimitVariants(selection.Limits, func(limit CatalogLimitChoice) string { return limit.Variant }); err != nil {
+			return fmt.Errorf("%w: %w", catalog.ErrInput, err)
+		}
+	}
+	return nil
+}
+
 type CatalogRuleChange struct {
 	Old                 *ScheduleRuleView            `json:"old,omitempty"       extensions:"x-nullable,x-omitempty"`
 	New                 ScheduleRuleView             `json:"new"`
@@ -88,6 +101,9 @@ type catalogAdoption struct {
 }
 
 func (r *GarageRepository) PreviewCatalog(ctx context.Context, gid, itemID, planID uuid.UUID, index *catalog.Catalog, in CatalogAdoptionInput, now time.Time) (CatalogAdoptionPreview, error) {
+	if err := in.ValidateSelections(); err != nil {
+		return CatalogAdoptionPreview{}, err
+	}
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return CatalogAdoptionPreview{}, err
@@ -97,6 +113,9 @@ func (r *GarageRepository) PreviewCatalog(ctx context.Context, gid, itemID, plan
 }
 
 func (r *GarageRepository) AdoptCatalog(ctx context.Context, tx *ent.Tx, gid, itemID, planID uuid.UUID, index *catalog.Catalog, in CatalogAdoptionInput, now time.Time) (uuid.UUID, error) {
+	if err := in.ValidateSelections(); err != nil {
+		return uuid.Nil, err
+	}
 	out, err := r.applyCatalog(ctx, tx, gid, itemID, planID, index, in, now, true)
 	return out.PlanID, err
 }
@@ -106,7 +125,7 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if in.CatalogHash != index.Digest() {
 		return out, fmt.Errorf("%w: catalog changed; preview the current revision", ErrServiceRevision)
 	}
-	if len(in.Selections) == 0 || len(in.Selections) > maxCatalogSelections || (in.Duty != catalog.Normal && in.Duty != catalog.Severe) {
+	if in.Duty != catalog.Normal && in.Duty != catalog.Severe {
 		return out, catalog.ErrInput
 	}
 	if err := catalog.CheckAnswers(in.Answers); err != nil {

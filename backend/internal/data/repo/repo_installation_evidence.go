@@ -90,7 +90,7 @@ func validateFitmentIdentity(ctx context.Context, db *ent.Client, gid uuid.UUID,
 		if err != nil {
 			return err
 		}
-		if (item.Archived && isNewFit && state.End == nil) || (!item.SoldDate.IsZero() && state.Start.Date > types.DateFromDBTime(item.SoldDate).String()) {
+		if (item.Archived && isNewFit && state.End == nil) || (garage.HasInventoryDate(item.SoldDate) && state.Start.Date > types.DateFromDBTime(item.SoldDate).String()) {
 			return fmt.Errorf("%w: fit the part while the item is available", garage.ErrInstallationConflict)
 		}
 	}

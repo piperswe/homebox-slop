@@ -204,10 +204,8 @@ func (r *GarageRepository) ReconcileHistoricalService(ctx context.Context, tx *e
 		return uuid.Nil, err
 	}
 	parent := serviceParent{history: &id}
-	if in.Date != h.DateFrom {
-		if err := checkReconciledStockDay(ctx, tx, gid, parent, in.Date); err != nil {
-			return uuid.Nil, err
-		}
+	if err := checkReconciledStockDay(ctx, tx, gid, parent, in.Date); err != nil {
+		return uuid.Nil, err
 	}
 	w.in.ProviderID, w.providerName = h.ProviderID, h.ProviderName
 	entryID, err := w.writeEntry(ctx, tx, now)

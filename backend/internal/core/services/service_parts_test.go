@@ -21,6 +21,7 @@ import (
 
 const (
 	garageM5MigrationID     = 20261231000010
+	testLegacyDateYear      = 42
 	testServiceCurrentOwner = "current_owner"
 	testServiceUnknown      = "unknown"
 	testServiceReported     = "reported"
@@ -157,6 +158,14 @@ func checkReconcileStockDate(t *testing.T, f garageFixture, sc Context, host rep
 	require.NoError(t, err)
 	update, err := item.AsUpdate()
 	require.NoError(t, err)
+	update.SoldDate = types.DateFromString("2025-02-17")
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
+	require.NoError(t, err)
+	_, err = g.ReconcileHistoricalService(sc, host.ID, stored.ID, repo.ReconcileServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "reconcile-unchanged-date-after-sale", ExpectedRevision: stored.Revision}, Date: from,
+	}, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockConflict)
+	checkGarageStockBalance(t, f, sc, supply.ID, 1)
 	update.SoldDate = types.DateFromString("2025-02-20")
 	update.Archived = true
 	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, update)
@@ -390,14 +399,18 @@ func newGaragePartItem(t *testing.T, f garageFixture, sc Context, name string, q
 
 func checkPartsStockService(t *testing.T, f garageFixture, sc Context, host, supply repo.EntityOut) {
 	t.Helper()
-	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchasePrice(20).Exec(sc))
 	g := f.svc.Garage
 	line := serviceLine("engine_oil.replace", nil)
 	line.Stock = &[]repo.ServiceStockUse{{ItemID: supply.ID, Quantity: "1.125", ExistingPurchase: true}}
 	in := repo.ServiceVisitInput{ServiceCommand: repo.ServiceCommand{RequestKey: "m6-stock-first"}, Title: "Stock service", Date: "2025-02-01",
 		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: "no_charge", Currency: "USD", TotalMinor: new(int64)},
 		Lines:       []repo.ServiceLineInput{line}}
+	legacyDate := time.Date(testLegacyDateYear, time.January, 1, 0, 0, 0, 0, time.UTC)
+	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchaseDate(legacyDate).Exec(sc))
 	_, err := g.SaveServiceVisit(sc, host.ID, uuid.Nil, in, true, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrStockInput)
+	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchaseDate(time.Time{}).SetPurchasePrice(20).Exec(sc))
+	_, err = g.SaveServiceVisit(sc, host.ID, uuid.Nil, in, true, usageTestNow)
 	require.NoError(t, err)
 	checkGarageStockBalance(t, f, sc, supply.ID, 4)
 	visit, err := g.SaveServiceVisit(sc, host.ID, uuid.Nil, in, false, usageTestNow)
@@ -467,6 +480,8 @@ func checkPartsInstallations(t *testing.T, f garageFixture, sc Context, host, pa
 	t.Helper()
 	g := f.svc.Garage
 	other := newGaragePartItem(t, f, sc, "Second host", 1)
+	legacyDate := time.Date(testLegacyDateYear, time.January, 1, 0, 0, 0, 0, time.UTC)
+	require.NoError(t, f.client.Entity.UpdateOneID(part.ID).SetSoldDate(legacyDate).Exec(sc))
 	fit := repo.InstallationCommandInput{RequestKey: "m6-fit", Changes: []repo.InstallationChangeInput{
 		{Kind: garage.FitPart, PartID: part.ID, HostID: &host.ID, At: garage.UsagePoint{Date: "2025-02-10", Order: 1}},
 	}}
@@ -478,6 +493,7 @@ func checkPartsInstallations(t *testing.T, f garageFixture, sc Context, host, pa
 	require.Empty(t, page.Installations)
 	result, err := g.ChangeInstallations(sc, fit, false, usageTestNow)
 	require.NoError(t, err)
+	require.NoError(t, f.client.Entity.UpdateOneID(part.ID).SetSoldDate(time.Time{}).Exec(sc))
 	require.Len(t, result.Changes, 1)
 	current := result.Changes[0]
 	move := repo.InstallationCommandInput{RequestKey: "m6-transfer", Changes: []repo.InstallationChangeInput{

@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
 const (
@@ -86,7 +87,7 @@ func catalogAdoptionSchema(write bool) map[string]any {
 		catalogExpectedRevision: propInt("Existing rule revision or zero", intPtr(0), nil), serviceRoleID: propSafeID("Equipment task position UUID"), "observationRoleId": propSafeID("Current assembly position UUID"),
 		"name": propStr("Local rule name"), "baseline": schemaObj(map[string]any{"earliest": propStr("Earliest local date"), "latest": propStr("Latest local date")}, "earliest", "latest"),
 		"baselinePhase": propEnum("Evidence for initial or subsequent service", "initial", "subsequent"), "decisionChoice": propEnum("Explicit handling of existing live decisions", "carry", "clear"),
-		"limits": map[string]any{"type": schemaTypeArray, keyItems: limit, catalogMaxItems: 4}}, "key", catalogExpectedRevision, "baseline", "limits")
+		"limits": map[string]any{"type": schemaTypeArray, keyItems: limit, catalogMaxItems: repo.MaxScheduleLimitVariants}}, "key", catalogExpectedRevision, "baseline", "limits")
 	props["selections"] = map[string]any{"type": "array", "minItems": 1, catalogMaxItems: 20, "items": selection}
 	required := []string{"duty", "catalogHash", "expectedPlanRevision", "selections"}
 	if write {
