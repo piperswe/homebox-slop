@@ -199,10 +199,25 @@ func BuildServer(env *tools.Env) *sdkmcp.Server {
 }
 
 func buildServer(env *tools.Env, scopes []string, delegated bool) *sdkmcp.Server {
+	// Both capability discovery and resource listings vary with the OAuth grant.
+	opts := &sdkmcp.ServerOptions{
+		SetCacheable: func(_ context.Context, _ sdkmcp.Request, cache *sdkmcp.Cacheable) {
+			cache.CacheScope = "private"
+		},
+	}
+	withSkills := !delegated || oauth.ScopeAllows(scopes, oauth.ScopeInventoryRead)
+	if withSkills {
+		// Supplying capabilities replaces the SDK's legacy logging default.
+		opts.Capabilities = &sdkmcp.ServerCapabilities{Logging: &sdkmcp.LoggingCapabilities{}} //nolint:staticcheck // Preserve logging for legacy clients.
+		opts.Capabilities.AddExtension(skillExtension, nil)
+	}
 	server := sdkmcp.NewServer(&sdkmcp.Implementation{
 		Name:    ServerName,
 		Version: ServerVersion,
-	}, nil)
+	}, opts)
+	if withSkills {
+		registerSkills(server)
+	}
 
 	availableApps := map[string]bool{}
 	var missingBundles []string
