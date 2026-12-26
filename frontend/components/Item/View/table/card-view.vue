@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import ItemCard from "@/components/Item/Card.vue";
+  import type { ItemBrowseView } from "../browse";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
   import type { Table as TableType } from "@tanstack/vue-table";
   import MdiLoading from "~icons/mdi/loading";
@@ -14,6 +15,7 @@
     table: TableType<EntitySummary>;
     locationFlatTree?: FlatTreeItem[];
     loading?: boolean;
+    browse?: ItemBrowseView;
   }>();
 
   defineEmits<{
@@ -24,7 +26,7 @@
 </script>
 
 <template>
-  <Teleport to="#selectable-subtitle" defer>
+  <Teleport v-if="!browse" to="#selectable-subtitle" defer>
     <Checkbox
       class="size-6 p-0"
       :model-value="
@@ -71,7 +73,9 @@
       v-for="item in table.getRowModel().rows"
       :key="item.original.id"
       :item="item.original"
-      :table-row="preferences.quickActions.enabled ? item : undefined"
+      :table-row="!browse && preferences.quickActions.enabled ? item : undefined"
+      :href="browse?.href(item.original)"
+      :details="browse?.details(item.original)"
       :location-flat-tree="locationFlatTree"
     />
   </div>

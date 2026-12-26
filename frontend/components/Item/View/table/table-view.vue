@@ -9,6 +9,7 @@
     table: TableType<EntitySummary>;
     columns: ColumnDef<EntitySummary, TValue>[];
     loading?: boolean;
+    itemHref?: (item: EntitySummary) => string;
   }>();
 
   const UNLINKED_COLUMNS = ["select", "actions", "location"];
@@ -69,7 +70,8 @@
               :key="cell.id"
               :href="
                 !UNLINKED_COLUMNS.includes(cell.column.id)
-                  ? `/${cell.row.original.entityType?.isLocation ? 'location' : 'item'}/${row.original.id}`
+                  ? (itemHref?.(row.original) ??
+                    `/${row.original.entityType?.isLocation ? 'location' : 'item'}/${row.original.id}`)
                   : undefined
               "
               :link-hidden="cell.column.id !== primaryLinkColumn"

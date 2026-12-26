@@ -9,6 +9,7 @@
   import DataTable from "./table/data-table.vue";
   import { makeColumns } from "./table/columns";
   import { useI18n } from "vue-i18n";
+  import type { ItemBrowseView } from "./browse";
   import type { Pagination } from "./pagination";
   import MaintenanceEditModal from "@/components/Maintenance/EditModal.vue";
   import ItemChangeDetails from "./ItemChangeDetails.vue";
@@ -21,6 +22,8 @@
     disableSort?: boolean;
     title?: string;
     loading?: boolean;
+    browse?: ItemBrowseView;
+    hideCount?: boolean;
   }>();
 
   const emit = defineEmits<{
@@ -33,8 +36,15 @@
     makeColumns({
       t,
       refresh: () => emit("refresh"),
-      disableSort: props.disableSort,
+      disableSort: !!props.browse || props.disableSort,
+      details: props.browse?.details,
     })
+  );
+
+  const itemColumns = computed(() =>
+    !props.browse && preferences.value.quickActions.enabled
+      ? columns.value
+      : columns.value.filter(column => column.enableHiding !== false)
   );
 
   const viewSet = computed(() => {
@@ -54,18 +64,19 @@
 
 <template>
   <section>
-    <MaintenanceEditModal />
-    <ItemChangeDetails />
+    <MaintenanceEditModal v-if="!browse" />
+    <ItemChangeDetails v-if="!browse" />
 
     <BaseSectionHeader class="flex items-center justify-between" :class="{ 'mb-2 mt-4': !externalPagination }">
       <div class="flex gap-2 text-nowrap">
         {{ title ? title : $t("components.item.view.selectable.items") }}
-        <Badge v-if="!externalPagination">
+        <Badge v-if="!externalPagination && !hideCount">
           {{ items.length }}
         </Badge>
       </div>
       <template #subtitle>
         <div
+          v-if="!browse"
           id="selectable-subtitle"
           class="flex grow items-center px-2"
           :class="{ hidden: !preferences.quickActions.enabled }"
@@ -74,13 +85,19 @@
       <template #description>
         <div v-if="!viewSet">
           <ButtonGroup>
-            <Button size="sm" :variant="itemView === 'card' ? 'default' : 'outline'" @click="setViewPreference('card')">
+            <Button
+              size="sm"
+              :variant="itemView === 'card' ? 'default' : 'outline'"
+              :aria-pressed="itemView === 'card'"
+              @click="setViewPreference('card')"
+            >
               <MdiCardTextOutline class="size-5" />
               {{ $t("components.item.view.selectable.card") }}
             </Button>
             <Button
               size="sm"
               :variant="itemView === 'table' ? 'default' : 'outline'"
+              :aria-pressed="itemView === 'table'"
               @click="setViewPreference('table')"
             >
               <MdiTable class="size-5" />
@@ -108,7 +125,8 @@
 
     <DataTable
       :view="itemView"
-      :columns="preferences.quickActions.enabled ? columns : columns.filter(c => c.enableHiding !== false)"
+      :columns="itemColumns"
+      :browse="browse"
       :data="items"
       :location-flat-tree="locationFlatTree"
       :external-pagination="pagination"
