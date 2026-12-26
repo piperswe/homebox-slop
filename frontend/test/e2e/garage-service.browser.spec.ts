@@ -1,5 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-import type { ServiceInvoiceView } from "../../lib/api/types/data-contracts";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import type { MaintenanceEntryWithDetails, ServiceInvoiceView, ServiceVisit } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
 
 async function serviceSession(request: APIRequestContext, enabled = true) {
@@ -43,6 +43,14 @@ async function serviceFixtureItem(request: APIRequestContext, headers: Record<st
   return item as { id: string; name: string };
 }
 
+async function showCurrencyPrecision(page: Page, itemId: string, currencyExponent: number) {
+  // Simulate a change to the configured currency while retaining stored records.
+  await page.route(`**/api/v1/entities/${itemId}/service-history`, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), currencyExponent } });
+  });
+}
+
 test("logs a detailed visit on a phone and opens the same visit from Maintenance", async ({ page, request }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 360, height: 740 });
@@ -75,6 +83,54 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await page.getByRole("link", { name: "Service details" }).click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
+});
+
+test("keeps visit and line prices when editing a record saved at the previous currency precision", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request);
+  const item = await serviceFixtureItem(request, headers, "Visit price precision");
+  const visits = `/api/v1/entities/${item.id}/visits`;
+  const creation = await request.post(visits, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      title: "Visit before precision change",
+      date: "2025-12-01",
+      payer: "current_owner",
+      costKind: "actual",
+      currency: "usd",
+      totalMinor: 8251,
+      lines: [{ operationKey: "engine_oil.replace", operationRevision: 1, amountMinor: 3504 }],
+    },
+  });
+  expect(creation.ok(), await creation.text()).toBeTruthy();
+  const visit: ServiceVisit = await creation.json();
+  const path = `${visits}/${visit.id}`;
+  await showCurrencyPrecision(page, item.id, 1);
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  await page.getByRole("button", { name: "Service details" }).click();
+  await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
+  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
+  await page.getByLabel("Title", { exact: true }).fill("Visit after precision change");
+  const saving = page.waitForResponse(r => r.url().endsWith(path) && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const save = await saving;
+  expect(save.ok(), await save.text()).toBeTruthy();
+  const saved: ServiceVisit = await save.json();
+  expect(saved.currencyExponent).toBe(2);
+  expect(saved.totalMinor).toBe(8251);
+  expect(saved.lines[0]).toMatchObject({ id: visit.lines[0]?.id, amountMinor: 3504 });
+
+  await page.getByRole("button", { name: "Service details" }).click();
+  await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
+  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
+  const maintenance = await request.get(`/api/v1/entities/${item.id}/maintenance?status=completed`, { headers });
+  expect(maintenance.ok(), await maintenance.text()).toBeTruthy();
+  const entries: MaintenanceEntryWithDetails[] = await maintenance.json();
+  expect(Number(entries.find(entry => entry.serviceVisitId === visit.id)?.cost)).toBe(82.51);
 });
 
 test("edits allocated operations and retains visit links when correcting the invoice split", async ({
@@ -120,6 +176,7 @@ test("edits allocated operations and retains visit links when correcting the inv
     const picker = row.getByRole("combobox", { name: "Component role" });
     await expect(picker.locator(`option[value="${foreign}"]`)).toHaveCount(0);
     await picker.selectOption(owned);
+    await row.getByLabel("Amount", { exact: true }).last().fill("25.04");
     const suggestionResponse = page.waitForResponse(response => {
       const url = new URL(response.url());
       return (
@@ -201,10 +258,14 @@ test("edits allocated operations and retains visit links when correcting the inv
   });
   expect(seeded.ok(), await seeded.text()).toBeTruthy();
 
+  await showCurrencyPrecision(page, first.id, 1);
   await page.goto(`/garage/${first.id}`);
   await page.getByRole("button", { name: "Service details" }).click();
   const index = created.visits.findIndex(v => v.id === visit.id);
   const target = page.getByRole("group", { name: `Allocation ${index + 1}`, exact: true });
+  await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
+  await expect(target.getByLabel("Amount", { exact: true }).first()).toHaveValue("180.00");
+  await expect(target.getByLabel("Amount", { exact: true }).last()).toHaveValue("25.04");
   await target.getByLabel("Line notes", { exact: true }).fill("Retained line with revised notes");
   const editedResponse = page.waitForResponse(
     response => response.url().endsWith(invoicePath) && response.request().method() === "PUT"
@@ -214,12 +275,16 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(edit.ok(), await edit.text()).toBeTruthy();
   const edited: ServiceInvoiceView = await edit.json();
   const editedVisit = edited.visits.find(v => v.id === visit.id)!;
+  expect(edited).toMatchObject({ currencyExponent: 2, totalMinor: 29500 });
+  expect(editedVisit.totalMinor).toBe(18000);
   expect(editedVisit.lines[0]?.id).toBe(visit.lines[0]?.id);
+  expect(editedVisit.lines[0]?.amountMinor).toBe(2504);
   expect(editedVisit.lines[0]?.notes).toBe("Retained line with revised notes");
   expect(editedVisit.reading?.id).toBe(reading.id);
   expect(editedVisit.evidence.map(link => link.attachmentId)).toEqual([original]);
 
   await page.getByRole("button", { name: "Service details" }).click();
+  await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
   // The form follows the server order, which is stable across edits.
   for (const [i, v] of edited.visits.entries()) {
     const allocation = page.getByRole("group", { name: `Allocation ${i + 1}`, exact: true });

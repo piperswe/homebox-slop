@@ -82,7 +82,8 @@
   const preview = ref<ServiceVisit>();
   const key = ref(crypto.randomUUID());
 
-  const lines = ref(serviceLineDrafts(existing?.lines, props.exponent));
+  const lines = ref(serviceLineDrafts(existing?.lines, existing?.currencyExponent ?? props.exponent));
+  const priceExponent = existing?.totalMinor != null ? existing.currencyExponent : props.exponent;
 
   const meter = computed(() => props.meters.find(m => m.id === meterId.value));
   const dateType = computed(() =>
@@ -128,7 +129,7 @@
           ? undefined
           : costKind.value === "no_charge"
             ? 0
-            : minorUnits(String(amount.value), props.exponent);
+            : minorUnits(String(amount.value), priceExponent);
       const common = {
         requestKey: key.value,
         expectedRevision: existing?.revision ?? 0,
@@ -139,7 +140,7 @@
         currency: total == null ? undefined : props.currency,
         totalMinor: total,
         providerId: providerId.value || undefined,
-        lines: serviceLinePayloads(lines.value, props.exponent, t("service_log.operation_required")),
+        lines: serviceLinePayloads(lines.value, priceExponent, t("service_log.operation_required")),
         evidence: evidence.value,
       };
       const result = props.historical
@@ -467,7 +468,9 @@
       <section v-if="preview?.unallocatedMinor != null" class="space-y-1 rounded bg-muted p-3" aria-live="polite">
         <h4 class="font-medium">{{ t("service_log.effects") }}</h4>
         <p>
-          {{ t("service_log.unallocated", { amount: decimalAmount(preview.unallocatedMinor, exponent) }) }}
+          {{
+            t("service_log.unallocated", { amount: decimalAmount(preview.unallocatedMinor, preview.currencyExponent) })
+          }}
         </p>
       </section>
       <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>

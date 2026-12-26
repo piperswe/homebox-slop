@@ -149,6 +149,8 @@ func (r *GarageRepository) planVisit(ctx context.Context, tx *ent.Tx, gid, itemI
 	}
 	if in.TotalMinor == nil {
 		w.exponent = 0
+	} else if w.old != nil && w.old.TotalMinor != nil && !invoiceEdit {
+		w.exponent = w.old.CurrencyExponent
 	}
 	w.providerName, err = serviceProviderName(ctx, tx.Client(), gid, in.ProviderID, oldProvider, oldName)
 	if err != nil {

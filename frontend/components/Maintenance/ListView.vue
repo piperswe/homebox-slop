@@ -25,13 +25,14 @@
   import { toast } from "@/components/ui/sonner";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { toDateOnlyString } from "~/lib/datelib/dateOnly";
+  import { formattedServiceAmount } from "~/lib/garage-service";
   import { maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
   import { DialogID } from "../ui/dialog-provider/utils";
 
   const maintenanceFilterStatus = ref(MaintenanceFilterStatus.MaintenanceFilterStatusScheduled);
 
   const api = useUserApi();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const confirm = useConfirm();
   const { openDialog } = useDialog();
 
@@ -317,10 +318,12 @@
                 {{ t(`service_log.costs.${e.serviceCost.costKind}`) }}
                 <span v-if="e.serviceCost.totalMinor != null">
                   &nbsp;{{
-                    (e.serviceCost.totalMinor / 10 ** (e.currencyExponent ?? 0)).toLocaleString(undefined, {
-                      style: "currency",
-                      currency: e.serviceCost.currency || "USD",
-                    })
+                    formattedServiceAmount(
+                      e.serviceCost.totalMinor,
+                      e.currencyExponent ?? 0,
+                      e.serviceCost.currency || "USD",
+                      locale
+                    )
                   }}
                 </span>
               </Badge>
@@ -328,7 +331,15 @@
                 <Tooltip>
                   <TooltipTrigger>
                     <Badge>
-                      <Currency :amount="e.cost" />
+                      <span v-if="e.serviceCost?.totalMinor != null && e.serviceCost.currency">{{
+                        formattedServiceAmount(
+                          e.serviceCost.totalMinor,
+                          e.currencyExponent ?? 0,
+                          e.serviceCost.currency,
+                          locale
+                        )
+                      }}</span>
+                      <Currency v-else :amount="e.cost" />
                     </Badge>
                   </TooltipTrigger>
                   <TooltipContent> {{ $t("maintenance.modal.cost") }} </TooltipContent>

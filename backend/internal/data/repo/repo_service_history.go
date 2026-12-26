@@ -60,6 +60,8 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 	w := historicalWrite{in: in, provider: name, exponent: exponent}
 	if in.TotalMinor == nil {
 		w.exponent = 0
+	} else if old != nil && old.TotalMinor != nil {
+		w.exponent = old.CurrencyExponent
 	}
 	if old == nil {
 		id = uuid.New()

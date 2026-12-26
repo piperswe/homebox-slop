@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -18,6 +19,7 @@ import (
 )
 
 const meterMigrationID = 20261231000006
+const testServiceActual = "actual"
 
 func TestServiceVisitDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
@@ -43,8 +45,104 @@ func TestServiceVisitDatabaseParity(t *testing.T) {
 			checkStructuredService(t, f, sc, item, meter.ID)
 			checkServiceInvoice(t, f, sc, item)
 			checkServiceArchive(t, f, sc, item)
+			checkPricedEditsAfterCurrencyOverride(t, f, sc)
 		})
 	}
+}
+
+func checkPricedEditsAfterCurrencyOverride(t *testing.T, f garageFixture, sc Context) {
+	t.Helper()
+	g := f.svc.Garage
+	item, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Second currency allocation", Quantity: 1})
+	require.NoError(t, err)
+	other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Currency precision fixture", Quantity: 1})
+	require.NoError(t, err)
+	input := repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "precision-visit"}, Title: "Service with stored precision", Date: "2025-04-01",
+		ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(8251))},
+		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", new(int64(3504)))},
+	}
+	visit, err := g.SaveServiceVisit(sc, other.ID, uuid.Nil, input, false, usageTestNow)
+	require.NoError(t, err)
+	historyInput := repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "precision-history"}, Title: "Previous service amount",
+		HistoricalDate: garage.HistoricalDate{Precision: "unknown"}, Confidence: "reported", Provenance: "invoice",
+		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(8251))},
+		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", new(int64(3504)))},
+	}
+	history, err := g.SaveHistoricalService(sc, other.ID, uuid.Nil, historyInput, usageTestNow)
+	require.NoError(t, err)
+	invoiceInput := repo.ServiceInvoiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "precision-invoice"}, Currency: "usd", TotalMinor: 16502,
+		Items: []repo.ServiceInvoiceItem{{ItemID: item.ID, Visit: input}, {ItemID: other.ID, Visit: input}},
+	}
+	invoice, err := g.SaveServiceInvoice(sc, uuid.Nil, invoiceInput, usageTestNow)
+	require.NoError(t, err)
+
+	// Load the same override that a restart would apply, keeping the existing records.
+	data, err := currencies.CollectionCurrencies(currencies.CollectDefaults(), currencies.CollectJSON(strings.NewReader(`[{"code":"USD","decimals":1}]`)))
+	require.NoError(t, err)
+	original := g.currencies
+	g.currencies = currencies.NewCurrencyService(data)
+	t.Cleanup(func() { g.currencies = original })
+	page, err := g.ServiceHistory(sc, other.ID, uuid.Nil, uuid.Nil, 10, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 1, page.CurrencyExponent)
+
+	partial, err := g.SaveServiceVisit(sc, other.ID, visit.ID, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "precision-visit-partial", ExpectedRevision: visit.Revision},
+		EditFields:     map[string]bool{"notes": true}, Notes: "Price omitted",
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 2, partial.CurrencyExponent)
+	input.ServiceCommand = repo.ServiceCommand{RequestKey: "precision-visit-full", ExpectedRevision: partial.Revision}
+	input.Lines[0].LineID = &visit.Lines[0].ID
+	edited, err := g.SaveServiceVisit(sc, other.ID, visit.ID, input, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 2, edited.CurrencyExponent)
+	require.Equal(t, visit.TotalMinor, edited.TotalMinor)
+	require.Equal(t, visit.Lines, edited.Lines)
+
+	historyInput.ServiceCommand = repo.ServiceCommand{RequestKey: "precision-history-edit", ExpectedRevision: history.Revision}
+	historyInput.Lines[0].LineID = &history.Lines[0].ID
+	updatedHistory, err := g.SaveHistoricalService(sc, other.ID, history.ID, historyInput, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 2, updatedHistory.CurrencyExponent)
+	require.Equal(t, history.TotalMinor, updatedHistory.TotalMinor)
+	require.Equal(t, history.Lines, updatedHistory.Lines)
+
+	invoiceInput.ServiceCommand = repo.ServiceCommand{RequestKey: "precision-invoice-edit", ExpectedRevision: invoice.Revision}
+	for _, allocation := range invoice.Visits {
+		for i := range invoiceInput.Items {
+			row := &invoiceInput.Items[i]
+			if row.ItemID == allocation.ItemID {
+				row.VisitID, row.Visit.ExpectedRevision = &allocation.ID, allocation.Revision
+				row.Visit.Lines = []repo.ServiceLineInput{{LineID: &allocation.Lines[0].ID,
+					OperationKey: "engine_oil.replace", OperationRevision: 1, ServiceBreakdown: garage.ServiceBreakdown{AmountMinor: new(int64(3504))}}}
+			}
+		}
+	}
+	updatedInvoice, err := g.SaveServiceInvoice(sc, invoice.ID, invoiceInput, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 2, updatedInvoice.CurrencyExponent)
+	require.Equal(t, invoice.TotalMinor, updatedInvoice.TotalMinor)
+	entries, err := f.repos.MaintEntry.GetMaintenanceByItemID(sc, sc.GID, other.ID, repo.MaintenanceFilters{})
+	require.NoError(t, err)
+	require.Len(t, entries, 2)
+	for _, entry := range entries {
+		require.InDelta(t, 82.51, entry.Cost, 0.000001)
+	}
+	for i, allocation := range updatedInvoice.Visits {
+		require.Equal(t, 2, allocation.CurrencyExponent)
+		require.Equal(t, invoice.Visits[i].TotalMinor, allocation.TotalMinor)
+		require.Equal(t, invoice.Visits[i].Lines, allocation.Lines)
+	}
+
+	input.ServiceCommand = repo.ServiceCommand{RequestKey: "precision-visit-new"}
+	input.TotalMinor, input.Lines = new(int64(825)), nil
+	created, err := g.SaveServiceVisit(sc, other.ID, uuid.Nil, input, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 1, created.CurrencyExponent)
 }
 
 func checkServiceVisitDateBounds(t *testing.T, f garageFixture, sc Context) {
@@ -125,7 +223,7 @@ func checkStructuredService(t *testing.T, f garageFixture, sc Context, item repo
 	input := repo.ServiceVisitInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "service-295"}, Title: "Regular service", Date: "2025-02-01",
 		ProviderID: &shop.ID, InvoiceNumber: "295-A",
-		ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: "actual", Currency: "USD", TotalMinor: new(int64(29500))},
+		ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: testServiceActual, Currency: "USD", TotalMinor: new(int64(29500))},
 		Reading: &repo.VisitReading{MeterID: &meter, Observation: &garage.UsageObservation{
 			At: garage.UsagePoint{Date: "2025-02-01", Order: 1}, RawValue: "1100", Unit: "mi",
 		}},
@@ -194,7 +292,7 @@ func checkStructuredService(t *testing.T, f garageFixture, sc Context, item repo
 		ServiceCommand: repo.ServiceCommand{RequestKey: "old-receipt"}, Title: "Previous owner receipt",
 		HistoricalDate: garage.HistoricalDate{Precision: "year", DateFrom: "2023-01-01", DateTo: "2023-12-31"},
 		Confidence:     "reported", Provenance: "invoice",
-		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: "actual", Currency: "usd", TotalMinor: new(int64(9000))},
+		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(9000))},
 		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", nil)},
 	}, usageTestNow)
 	require.NoError(t, err)
@@ -221,7 +319,7 @@ func checkServiceInvoice(t *testing.T, f garageFixture, sc Context, item repo.En
 	require.NoError(t, err)
 	visit := func(name string, amount int64) repo.ServiceVisitInput {
 		return repo.ServiceVisitInput{Title: name, Date: "2025-03-01",
-			ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: "actual", Currency: "usd", TotalMinor: &amount}}
+			ServiceCost: garage.ServiceCost{Payer: "current_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: &amount}}
 	}
 	in := repo.ServiceInvoiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "multi-295"}, Currency: "usd", TotalMinor: 29500,

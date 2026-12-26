@@ -37,6 +37,7 @@ func (r *GarageRepository) SaveServiceInvoice(ctx context.Context, tx *ent.Tx, g
 	var oldName string
 	if old != nil {
 		oldProvider, oldName = old.ProviderID, old.ProviderName
+		exponent = old.CurrencyExponent
 	}
 	name, err := serviceProviderName(ctx, tx.Client(), gid, in.ProviderID, oldProvider, oldName)
 	if err != nil {

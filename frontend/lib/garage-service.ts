@@ -20,6 +20,15 @@ export function decimalAmount(amount: number | null | undefined, exponent: numbe
   return amount == null ? "" : (amount / 10 ** exponent).toFixed(exponent);
 }
 
+export function formattedServiceAmount(amount: number, exponent: number, currency: string, locale?: string): string {
+  return (amount / 10 ** exponent).toLocaleString(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: exponent,
+    maximumFractionDigits: exponent,
+  });
+}
+
 export function historicalBounds(precision: string, date: string, end: string) {
   if (precision === "unknown") return {};
   if (precision === "year" && /^\d{4}$/.test(date)) {
