@@ -46,6 +46,7 @@
   const historyLoading = ref(false);
   const historyError = ref(false);
   const loading = ref(false);
+  const loadError = ref(false);
   const busy = ref(false);
   const error = ref("");
   const basisFilter = ref("");
@@ -143,6 +144,7 @@
     historyLoading.value = false;
     historyError.value = false;
     loading.value = false;
+    loadError.value = false;
     const groupId = tenant.value;
     const itemId = props.itemId;
     if (!groupId || !session.value || readOnly.value || !itemId) return;
@@ -154,11 +156,12 @@
     if (!result || readRequest !== controller) return;
     loading.value = false;
     if (result.error) {
-      if (result.status !== 404 && result.status !== 409) error.value = t("garage.load_error");
+      loadError.value = result.status !== 404 && result.status !== 409;
       return;
     }
     if (result.data.groupId !== groupId || result.data.itemId !== itemId) return;
     data.value = result.data;
+    rulePreview.value = undefined;
     refreshOccurrence(result.data.statuses);
     if (!result.data.enabled) return;
     await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory()]);
@@ -484,7 +487,7 @@
 
 <template>
   <section
-    v-if="data?.enabled || error"
+    v-if="data?.enabled || loadError || error"
     class="space-y-4 rounded-lg border bg-card p-4"
     data-testid="service-schedules"
   >
@@ -501,6 +504,10 @@
       </label>
     </div>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+    <div v-if="loadError" class="flex flex-wrap items-center gap-2">
+      <p role="alert" class="text-sm text-destructive">{{ t("garage.load_error") }}</p>
+      <Button type="button" variant="outline" size="sm" @click="load">{{ t("garage.retry") }}</Button>
+    </div>
     <p v-if="loading" role="status">{{ t("global.loading") }}</p>
     <details :open="statuses.length > 0">
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>

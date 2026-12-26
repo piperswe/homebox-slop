@@ -199,8 +199,18 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await draft.fill("Unsaved preventive plan");
   await page.getByRole("button", { name: "Service details" }).click();
   await page.getByLabel("Completed date", { exact: true }).fill("2025-10-01");
+  await page.route(
+    `**${root}/schedules`,
+    route => route.fulfill({ status: 500, json: { error: "Temporary fixture error" } }),
+    { times: 1 }
+  );
   await page.getByRole("button", { name: "Save service record" }).click();
+  const loadAlert = panel.getByRole("alert").filter({ hasText: "Could not load Garage for this collection." });
+  await expect(loadAlert).toBeVisible();
+  await expect(draft).toHaveValue("Unsaved preventive plan");
+  await panel.getByRole("button", { name: "Try again" }).click();
   await expect(panel.getByRole("button", { name: "Manage occurrence" })).toBeVisible();
+  await expect(loadAlert).toHaveCount(0);
   await expect(draft).toHaveValue("Unsaved preventive plan");
   await panel.getByRole("button", { name: "Cancel", exact: true }).click();
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
