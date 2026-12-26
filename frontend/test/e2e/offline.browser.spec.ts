@@ -242,6 +242,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     `${inventoryPath}/tire-sets`,
     `${inventoryPath}/wheel-item`,
     `${inventoryPath}/wheel-measurements`,
+    `${inventoryPath}/connectors`,
     `${inventoryPath}/garage-ownership`,
     `${inventoryPath}/garage-ownership/documents?category=title`,
     `${inventoryPath}/issues`,
@@ -278,7 +279,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     await seed([...paths, ...ordinary]);
     // Register from a plain API document so account initialization cannot clear the fixture cache.
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
     expect(await cached(paths)).toEqual(paths.map(() => false));
     expect(await cached(ordinary)).toEqual([true, true]);
     expect(await fetchStatuses()).toEqual(paths.map(() => 200));
@@ -292,7 +293,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
   }
 });
 
-test("Garage profiles, readings and appointments bypass cached responses even after an account change", async ({
+test("Garage profiles, readings, appointments and connectors bypass cached responses after an account change", async ({
   page,
   request,
   baseURL,
@@ -352,11 +353,15 @@ test("Garage profiles, readings and appointments bypass cached responses even af
   const detailPath = `/api/v1/entities/${item.id}/vehicle?identifiers=true`;
   const appointmentsPath = `/api/v1/entities/${item.id}/appointments`;
   const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
+  const connectorsPath = `/api/v1/entities/${item.id}/connectors`;
+  const oldDraftPath = `/api/v1/entities/${item.id}/connector-drafts/${crypto.randomUUID()}`;
   const privatePaths = [
     detailPath,
     historyPath,
     appointmentsPath,
     oldAppointmentDetail,
+    connectorsPath,
+    oldDraftPath,
     ...[
       "installations",
       "components",
@@ -385,6 +390,7 @@ test("Garage profiles, readings and appointments bypass cached responses even af
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
     expect(await page.evaluate(async path => (await fetch(path)).ok, appointmentsPath)).toBe(true);
+    expect(await page.evaluate(async path => (await fetch(path)).ok, connectorsPath)).toBe(true);
     expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await setSessionCookies(page, second, host);
@@ -394,6 +400,7 @@ test("Garage profiles, readings and appointments bypass cached responses even af
     const otherUsage = await page.request.get(host + historyPath);
     expect(otherUsage.status()).toBe(404);
     expect((await page.request.get(host + appointmentsPath)).status()).toBe(404);
+    expect((await page.request.get(host + connectorsPath)).status()).toBe(404);
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
     await expect(page.getByText("123,456.75 h", { exact: true })).toHaveCount(0);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);

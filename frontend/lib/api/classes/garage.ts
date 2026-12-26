@@ -7,6 +7,11 @@ import type {
   CatalogMatchInput,
   CatalogMatchResult,
   CatalogObservationUpdate,
+  ConnectorGrantInput,
+  ConnectorGrantIssued,
+  ConnectorDiagnosticApproval,
+  ConnectorDiagnosticConfirmation,
+  ConnectorView,
   GarageVehicleDefinitions,
   GarageReminderStatus,
   MeterList,
@@ -527,6 +532,55 @@ export class GarageAPI extends BaseAPI {
       url: route(`/entities/${item}/appointments/${id}/complete${preview ? "/preview" : ""}`),
       headers: { "X-Tenant": tenant },
       body,
+    });
+  }
+
+  connectors(tenant: string, id: string, signal?: AbortSignal) {
+    return this.http.get<ConnectorView>({
+      url: route(`/entities/${id}/connectors`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  issueConnector(tenant: string, id: string, body: ConnectorGrantInput, rotateId?: string, signal?: AbortSignal) {
+    const path = rotateId ? `/entities/${id}/connectors/${rotateId}/rotate` : `/entities/${id}/connectors`;
+    return this.http.post<ConnectorGrantInput, ConnectorGrantIssued>({
+      url: route(path),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  disconnectConnector(tenant: string, id: string, connectorId: string, signal?: AbortSignal) {
+    return this.http.delete<void>({
+      url: route(`/entities/${id}/connectors/${connectorId}`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  dismissConnectorDraft(tenant: string, id: string, draftId: string, signal?: AbortSignal) {
+    return this.http.delete<void>({
+      url: route(`/entities/${id}/connector-drafts/${draftId}`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  confirmConnectorDraft(
+    tenant: string,
+    id: string,
+    draftId: string,
+    body: ConnectorDiagnosticApproval,
+    signal?: AbortSignal
+  ) {
+    return this.http.post<ConnectorDiagnosticApproval, ConnectorDiagnosticConfirmation>({
+      url: route(`/entities/${id}/connector-drafts/${draftId}/confirm`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
     });
   }
 

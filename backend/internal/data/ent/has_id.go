@@ -84,6 +84,14 @@ func (_m *GarageComponentPriorUsage) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageConnectorDraft) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageConnectorGrant) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageCorrection) GetID() uuid.UUID {
 	return _m.ID
 }

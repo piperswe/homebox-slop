@@ -1,6 +1,6 @@
 /* Shared by the worker's NetworkOnly route and activation cleanup. */
 globalThis.homeboxGarageRequest = ({ url }) =>
-  /\/api\/v1\/(?:garage|maintenance|entities\/[^/]+\/(?:vehicle|meters|maintenance|visits|service-history|service-operations|historical-services|equipment-roles|schedules|catalog|appointments|installations|components|tire-sets|wheel-item|wheel-measurements|garage-ownership|issues|inspections|inspection-checklists|restoration-projects))(?:\/|$)/.test(
+  /\/api\/v1\/(?:garage|maintenance|entities\/[^/]+\/(?:vehicle|meters|maintenance|visits|service-history|service-operations|historical-services|equipment-roles|schedules|catalog|appointments|installations|components|tire-sets|wheel-item|wheel-measurements|garage-ownership|issues|inspections|inspection-checklists|restoration-projects|connectors|connector-drafts))(?:\/|$)/.test(
     url.pathname
   ) ||
   (/\/api\/v1\/entities\/[^/]+\/attachments\/[^/]+$/.test(url.pathname) &&

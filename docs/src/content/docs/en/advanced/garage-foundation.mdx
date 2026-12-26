@@ -35,6 +35,8 @@ The REST meter routes are under `/api/v1/entities/{id}/meters`. Meter history an
 
 The equivalent MCP tools are `meters_list`, `meters_history`, `meters_save`, `meters_record_reading` and `meters_reading_corrections`. Use `vehicles_record_odometer` to record an observation on a tracked vehicle's primary distance meter. The write tools require inventory write access. Usage pages need a connection to the Homebox server to fetch or change readings. They work on a local network without third-party services. Usage data is neither stored in offline caches nor queued for later writes.
 
+Collection owners can opt in to local, read-only [Garage adapters](../garage-adapters/) for selected signals.
+
 ## Record a service visit
 
 Use **Log service visit** in the vehicle overview or the item's Maintenance tab. Quick mode records an exact completed date and the known cost. Detailed mode adds a shop or DIY provider, invoice number, counter reading, evidence and ordered operations. Browse providers, component roles and custom operations from **Providers, roles and operations**. A role identifies a position on one item, such as a rear hub or a front brake. Select the role when you want the service to apply to that position.

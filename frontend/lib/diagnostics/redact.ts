@@ -20,6 +20,7 @@ const SAFE_PARAMS = new Set([
 const SAFE_HEADERS = ["content-type", "content-length", "date", "server", "x-request-id"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HOMEBOX_KEY = /\bhb(?:wi|g)?_[\w-]+/g;
 
 // A label and its value. The label may be a JSON key, escaped or not, or a longer name such
 // as `password_confirmation`. Only a JSON string (`"key": "value"`) has an end that can be
@@ -49,7 +50,7 @@ export function sanitizePath(url: string): string {
     .map((segment, i) => {
       if (UUID.test(segment) || segment === "") return segment;
       if (segments[i - 1] === "invitations" || looksOpaque(segment)) return REDACTED;
-      return segment;
+      return segment.replace(HOMEBOX_KEY, REDACTED);
     })
     .join("/");
 
@@ -72,7 +73,7 @@ export function redactText(text: string, max = 500): string {
     )
     .replace(/\b(Bearer|Basic)\s+[^\s"',;]+/gi, `$1 ${REDACTED}`)
     .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]*/g, REDACTED)
-    .replace(/\bhb(?:wi)?_[\w-]+/g, REDACTED)
+    .replace(HOMEBOX_KEY, REDACTED)
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]")
     .replace(/[A-Za-z0-9]{20,}/g, run => (looksOpaque(run) ? REDACTED : run));
 

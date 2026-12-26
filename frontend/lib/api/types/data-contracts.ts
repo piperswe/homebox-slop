@@ -131,6 +131,11 @@ export enum GarageDimension {
   Volume = "volume",
 }
 
+export enum GarageConnectorSource {
+  ConnectorBMW = "bmw-cardata",
+  ConnectorOBD = "elm327-obd2",
+}
+
 export enum GarageComponentOrigin {
   OriginUnknown = "unknown",
   OriginFactory = "factory",
@@ -1206,6 +1211,17 @@ export interface EntValueSnapshotEdges {
   group: EntGroup;
 }
 
+export interface GarageConnectorDiagnostics {
+  codes: string[];
+  observedAt: string;
+}
+
+export interface GarageConnectorReading {
+  observedAt: string;
+  unit: string;
+  value: string;
+}
+
 export interface GarageCounterTransition {
   capacity?: string | null;
   kind: GarageTransitionKind;
@@ -1805,6 +1821,73 @@ export interface ComponentWork {
 export interface ComponentWorkPage {
   nextCursor?: string | null;
   work: ComponentWork[];
+}
+
+export interface ConnectorDiagnosticApproval {
+  confirmed: boolean;
+  issueId: string;
+  requestKey: string;
+}
+
+export interface ConnectorDiagnosticConfirmation {
+  observationId: string;
+}
+
+export interface ConnectorDraftView {
+  codes: string[];
+  expiresAt: Date | string;
+  id: string;
+  meterId?: string | null;
+  observedAt: string;
+  reason: string;
+  source: GarageConnectorSource;
+  unit: string;
+  value: string;
+}
+
+export interface ConnectorGrantInput {
+  allowReadings: boolean;
+  allowSummary: boolean;
+  consent: boolean;
+  expiresAt: Date | string;
+  meterId?: string | null;
+  source: GarageConnectorSource;
+}
+
+export interface ConnectorGrantIssued {
+  grant: ConnectorGrantView;
+  secret: string;
+}
+
+export interface ConnectorGrantView {
+  allowReadings: boolean;
+  allowSummary: boolean;
+  expiresAt: Date | string;
+  id: string;
+  lastSyncAt?: string | null;
+  meterId?: string | null;
+  revokedAt?: string | null;
+  source: GarageConnectorSource;
+  sourceClock?: string | null;
+}
+
+export interface ConnectorResult {
+  status: string;
+}
+
+export interface ConnectorSummary {
+  lastSyncAt?: string | null;
+  readingDate: string;
+  source: GarageConnectorSource;
+  sourceClock?: string | null;
+  stale: boolean;
+  unit: string;
+  value: string;
+}
+
+export interface ConnectorView {
+  drafts: ConnectorDraftView[];
+  grants: ConnectorGrantView[];
 }
 
 export interface CoverageItem {

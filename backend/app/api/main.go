@@ -92,6 +92,10 @@ func validatePostgresSSLMode(sslMode string) bool {
 //	@in							header
 //	@name						Authorization
 //	@description				"Type 'Bearer TOKEN' to correctly set the API Key"
+//	@securityDefinitions.apikey	GarageConnector
+//	@in							header
+//	@name						Authorization
+//	@description				Provide 'Bearer' followed by a scoped Garage connector secret.
 //	@externalDocs.url			https://homebox.software/en/api
 
 func main() {

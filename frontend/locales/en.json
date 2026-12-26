@@ -1185,6 +1185,53 @@
         "api_failure": "Backend API call failed: "
     },
     "garage": {
+    "connectors": {
+      "title": "Data connections",
+      "sources": {
+        "bmw-cardata": "BMW CarData (experimental)",
+        "elm327-obd2": "ELM327 OBD-II (experimental)"
+      },
+      "error": "The connection request could not be completed.",
+      "active": "Grant active",
+      "expired": "Grant expired",
+      "disconnected": "Disconnected",
+      "expires": "Expires",
+      "last_sync": "Last sync",
+      "source_time": "Latest source time",
+      "never": "Never",
+      "rotate": "Replace secret",
+      "disconnect": "Disconnect and revoke",
+      "configure_bmw": "Connect BMW CarData",
+      "configure_obd": "Connect OBD-II",
+      "bmw_requirements": "Experimental. Requires a compatible EU-market BMW, a linked ConnectedDrive account and BMW CarData consent. US availability is unverified. The local adapter reads the odometer only.",
+      "obd_requirements": "Experimental. Use a USB serial ELM327 adapter and an ISO 15765-4 CAN vehicle with 11-bit IDs at 500 kbit/s. This grant submits stored fault codes for review on this vehicle.",
+      "meter_required": "Set up a primary distance meter before connecting BMW CarData.",
+      "meter_target": "Target meter for this vehicle: {name}",
+      "scope_readings": "Allow odometer submissions",
+      "scope_summary": "Allow reading the latest meter value and freshness",
+      "valid_for": "Grant duration",
+      "days": "{count} day | {count} days",
+      "consent": "I authorize the selected access for this vehicle and will store the secret on my local adapter.",
+      "issue": "Generate secret",
+      "one_time_secret": "Copy this secret to the local adapter. It is shown once.",
+      "hide_secret": "Hide secret",
+      "drafts": "Samples to review",
+      "dismiss": "Dismiss",
+      "review_codes": "Review stored codes",
+      "issue_required": "Create an issue for this vehicle before adding the observation.",
+      "target_issue": "Existing issue",
+      "select_issue": "Select an issue",
+      "more_issues": "Load more issues",
+      "approve_codes": "I reviewed these codes and want to add them to the selected issue.",
+      "confirm_codes": "Confirm observation",
+      "observation_saved": "Stored codes added to the issue history.",
+      "draft_reason": {
+        "stale": "This sample is older than the current meter history or arrived more than seven days late. Check the observation date before entering it in the meter history.",
+        "reset": "The counter decreased. Use the meter history to record a confirmed rollover or replacement.",
+        "jump": "This sample shows a large increase. Check the source and enter the value manually if it is correct.",
+        "diagnostics": "Check these stored fault codes before adding them to an existing issue."
+      }
+    },
     "ownership": {
       "title": "Ownership records",
       "documents": "Documents",

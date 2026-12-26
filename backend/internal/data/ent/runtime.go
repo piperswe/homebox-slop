@@ -25,6 +25,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponentpriorusage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectordraft"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectorgrant"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
@@ -1008,6 +1010,80 @@ func init() {
 	garagecomponentpriorusageDescID := garagecomponentpriorusageMixinFields0[0].Descriptor()
 	// garagecomponentpriorusage.DefaultID holds the default value on creation for the id field.
 	garagecomponentpriorusage.DefaultID = garagecomponentpriorusageDescID.Default.(func() uuid.UUID)
+	garageconnectordraftMixin := schema.GarageConnectorDraft{}.Mixin()
+	garageconnectordraftMixinFields0 := garageconnectordraftMixin[0].Fields()
+	_ = garageconnectordraftMixinFields0
+	garageconnectordraftFields := schema.GarageConnectorDraft{}.Fields()
+	_ = garageconnectordraftFields
+	// garageconnectordraftDescCreatedAt is the schema descriptor for created_at field.
+	garageconnectordraftDescCreatedAt := garageconnectordraftMixinFields0[1].Descriptor()
+	// garageconnectordraft.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageconnectordraft.DefaultCreatedAt = garageconnectordraftDescCreatedAt.Default.(func() time.Time)
+	// garageconnectordraftDescUpdatedAt is the schema descriptor for updated_at field.
+	garageconnectordraftDescUpdatedAt := garageconnectordraftMixinFields0[2].Descriptor()
+	// garageconnectordraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageconnectordraft.DefaultUpdatedAt = garageconnectordraftDescUpdatedAt.Default.(func() time.Time)
+	// garageconnectordraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageconnectordraft.UpdateDefaultUpdatedAt = garageconnectordraftDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageconnectordraftDescFingerprint is the schema descriptor for fingerprint field.
+	garageconnectordraftDescFingerprint := garageconnectordraftFields[1].Descriptor()
+	// garageconnectordraft.FingerprintValidator is a validator for the "fingerprint" field. It is called by the builders before save.
+	garageconnectordraft.FingerprintValidator = func() func(string) error {
+		validators := garageconnectordraftDescFingerprint.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(fingerprint string) error {
+			for _, fn := range fns {
+				if err := fn(fingerprint); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// garageconnectordraftDescValue is the schema descriptor for value field.
+	garageconnectordraftDescValue := garageconnectordraftFields[4].Descriptor()
+	// garageconnectordraft.DefaultValue holds the default value on creation for the value field.
+	garageconnectordraft.DefaultValue = garageconnectordraftDescValue.Default.(string)
+	// garageconnectordraft.ValueValidator is a validator for the "value" field. It is called by the builders before save.
+	garageconnectordraft.ValueValidator = garageconnectordraftDescValue.Validators[0].(func(string) error)
+	// garageconnectordraftDescUnit is the schema descriptor for unit field.
+	garageconnectordraftDescUnit := garageconnectordraftFields[5].Descriptor()
+	// garageconnectordraft.DefaultUnit holds the default value on creation for the unit field.
+	garageconnectordraft.DefaultUnit = garageconnectordraftDescUnit.Default.(string)
+	// garageconnectordraft.UnitValidator is a validator for the "unit" field. It is called by the builders before save.
+	garageconnectordraft.UnitValidator = garageconnectordraftDescUnit.Validators[0].(func(string) error)
+	// garageconnectordraftDescID is the schema descriptor for id field.
+	garageconnectordraftDescID := garageconnectordraftMixinFields0[0].Descriptor()
+	// garageconnectordraft.DefaultID holds the default value on creation for the id field.
+	garageconnectordraft.DefaultID = garageconnectordraftDescID.Default.(func() uuid.UUID)
+	garageconnectorgrantMixin := schema.GarageConnectorGrant{}.Mixin()
+	garageconnectorgrantMixinFields0 := garageconnectorgrantMixin[0].Fields()
+	_ = garageconnectorgrantMixinFields0
+	garageconnectorgrantFields := schema.GarageConnectorGrant{}.Fields()
+	_ = garageconnectorgrantFields
+	// garageconnectorgrantDescCreatedAt is the schema descriptor for created_at field.
+	garageconnectorgrantDescCreatedAt := garageconnectorgrantMixinFields0[1].Descriptor()
+	// garageconnectorgrant.DefaultCreatedAt holds the default value on creation for the created_at field.
+	garageconnectorgrant.DefaultCreatedAt = garageconnectorgrantDescCreatedAt.Default.(func() time.Time)
+	// garageconnectorgrantDescUpdatedAt is the schema descriptor for updated_at field.
+	garageconnectorgrantDescUpdatedAt := garageconnectorgrantMixinFields0[2].Descriptor()
+	// garageconnectorgrant.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	garageconnectorgrant.DefaultUpdatedAt = garageconnectorgrantDescUpdatedAt.Default.(func() time.Time)
+	// garageconnectorgrant.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	garageconnectorgrant.UpdateDefaultUpdatedAt = garageconnectorgrantDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// garageconnectorgrantDescRateCount is the schema descriptor for rate_count field.
+	garageconnectorgrantDescRateCount := garageconnectorgrantFields[12].Descriptor()
+	// garageconnectorgrant.DefaultRateCount holds the default value on creation for the rate_count field.
+	garageconnectorgrant.DefaultRateCount = garageconnectorgrantDescRateCount.Default.(int)
+	// garageconnectorgrant.RateCountValidator is a validator for the "rate_count" field. It is called by the builders before save.
+	garageconnectorgrant.RateCountValidator = garageconnectorgrantDescRateCount.Validators[0].(func(int) error)
+	// garageconnectorgrantDescID is the schema descriptor for id field.
+	garageconnectorgrantDescID := garageconnectorgrantMixinFields0[0].Descriptor()
+	// garageconnectorgrant.DefaultID holds the default value on creation for the id field.
+	garageconnectorgrant.DefaultID = garageconnectorgrantDescID.Default.(func() uuid.UUID)
 	garagecorrectionMixin := schema.GarageCorrection{}.Mixin()
 	garagecorrectionMixinFields0 := garagecorrectionMixin[0].Fields()
 	_ = garagecorrectionMixinFields0

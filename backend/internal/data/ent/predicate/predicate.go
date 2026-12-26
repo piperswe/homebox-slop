@@ -66,6 +66,12 @@ type GarageComponent func(*sql.Selector)
 // GarageComponentPriorUsage is the predicate function for garagecomponentpriorusage builders.
 type GarageComponentPriorUsage func(*sql.Selector)
 
+// GarageConnectorDraft is the predicate function for garageconnectordraft builders.
+type GarageConnectorDraft func(*sql.Selector)
+
+// GarageConnectorGrant is the predicate function for garageconnectorgrant builders.
+type GarageConnectorGrant func(*sql.Selector)
+
 // GarageCorrection is the predicate function for garagecorrection builders.
 type GarageCorrection func(*sql.Selector)
 

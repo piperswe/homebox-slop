@@ -1,9 +1,28 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
 const fixtureVIN = "PRE-STANDARD-7";
 
-async function setupGarage(request: APIRequestContext) {
+async function pullToRefresh(page: Page) {
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 500],
+        ["touchend", 500],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+}
+
+async function setupGarage(request: APIRequestContext, timeZone?: string) {
   const email = `garage-vehicle-${crypto.randomUUID()}@example.com`;
   const password = "Garage fixture password";
   await expect(async () => {
@@ -19,7 +38,7 @@ async function setupGarage(request: APIRequestContext) {
     (
       await request.put("/api/v1/groups", {
         headers,
-        data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+        data: { name: group.name, currency: group.currency, garage: { enabled: true, timeZone } },
       })
     ).ok()
   ).toBeTruthy();
@@ -125,18 +144,227 @@ test("switches collections without exposing a vehicle from the previous collecti
   await setSessionCookies(page, session);
   await page.goto(`/garage/${id}`);
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
+  const connectors = page.getByRole("region", { name: "Data connections" });
+  await expect(connectors).toBeVisible();
   const collectionPicker = page.getByRole("combobox", { name: "Select Collection" });
   await collectionPicker.click();
   await page.getByRole("option", { name: "Other Garage collection" }).click();
   await expect(page.getByRole("alert")).toContainText("Could not load Garage");
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toHaveCount(0);
+  await expect(connectors).toHaveCount(0);
   await collectionPicker.click();
   await page.getByRole("option", { name: group.name }).click();
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
+  await expect(connectors).toBeVisible();
+});
+
+test("reviews BMW access, keeps the grant secret transient, and revokes it", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 760 });
+  const { session, headers } = await setupGarage(request);
+  const vehicle = await request.post("/api/v1/entities", { headers, data: { name: "Connector fixture", quantity: 1 } });
+  expect(vehicle.ok()).toBeTruthy();
+  const { id } = await vehicle.json();
+  const path = `/api/v1/entities/${id}`;
+  const profile = await request.put(`${path}/vehicle`, {
+    headers,
+    data: { kind: "automobile", requestKey: "connector-profile" },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const meter = await request.post(`${path}/meters`, {
+    headers,
+    data: {
+      name: "Fixture odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "km",
+      primary: true,
+      requestKey: "connector-meter",
+    },
+  });
+  expect(meter.ok()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}`);
+  const panel = page.getByRole("region", { name: "Data connections" });
+  await panel.getByRole("button", { name: "Connect BMW CarData" }).click();
+  await expect(panel.getByText(/compatible EU-market BMW/)).toBeVisible();
+  await expect(panel.getByText(/Fixture odometer/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Generate secret" })).toBeDisabled();
+  await panel.getByLabel("Allow reading the latest meter value and freshness").check();
+  await panel.getByLabel(/I authorize the selected access/).check();
+  await panel.getByRole("button", { name: "Generate secret" }).press("Enter");
+  const field = panel.getByRole("textbox", { name: /Copy this secret/ });
+  await expect(field).toBeVisible();
+  const secret = await field.inputValue();
+  expect(secret).toMatch(/^hbg_/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+
+  const apiSecret = { Authorization: `Bearer ${secret}` };
+  const readings = "/api/v1/garage/integration/readings";
+  const sample = { value: "4000", unit: "km", observedAt: new Date(Date.now() - 5000).toISOString() };
+  const result = await request.post(readings, { headers: apiSecret, data: sample });
+  expect(await result.json()).toEqual({ status: "accepted" });
+  await page.reload();
+  await expect(field).toHaveCount(0);
+  await expect(panel.getByText("Grant active")).toBeVisible();
+  await panel.getByRole("button", { name: "Disconnect and revoke" }).click();
+  await expect(panel.getByText("Disconnected", { exact: true })).toBeVisible();
+  expect((await request.post(readings, { headers: apiSecret, data: sample })).status()).toBe(401);
+  await expect(
+    page
+      .getByRole("region", { name: "Usage" })
+      .getByRole("definition")
+      .filter({ hasText: /BMW CarData$/ })
+  ).toBeVisible();
+});
+
+test("reviews stored OBD-II codes on an existing issue", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 760 });
+  const { session, headers } = await setupGarage(request, "UTC");
+  const vehicle = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Diagnostic fixture", quantity: 1 },
+  });
+  expect(vehicle.ok()).toBeTruthy();
+  const { id } = await vehicle.json();
+  const path = `/api/v1/entities/${id}`;
+  const profile = await request.put(`${path}/vehicle`, {
+    headers,
+    data: { kind: "automobile", requestKey: "diagnostic-profile" },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const observedAt = new Date(Date.now() - 5000).toISOString();
+  const firstDate = observedAt.slice(0, 10);
+  const created = await request.post(`${path}/issues`, {
+    headers,
+    data: { title: "Investigate engine light", firstDate, severity: "moderate", requestKey: "diagnostic-issue" },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id: issueId } = await created.json();
+  const issuePath = `${path}/issues/${issueId}`;
+  const existing = await request.post(`${issuePath}/observations`, {
+    headers,
+    data: {
+      date: firstDate,
+      source: "Manual check",
+      finding: "Existing same-day finding",
+      requestKey: "existing-diagnostic-history",
+    },
+  });
+  expect(existing.ok(), await existing.text()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${id}`);
+  const panel = page.getByRole("region", { name: "Data connections" });
+  await panel.getByRole("button", { name: "Connect OBD-II" }).click();
+  await expect(panel.getByText(/USB serial ELM327/)).toBeVisible();
+  await expect(panel.getByLabel("Allow odometer submissions")).toHaveCount(0);
+  await panel.getByLabel(/I authorize the selected access/).check();
+  await panel.getByRole("button", { name: "Generate secret" }).click();
+  const field = panel.getByRole("textbox", { name: /Copy this secret/ });
+  await expect(field).toBeVisible();
+  const secret = await field.inputValue();
+  await panel.getByRole("button", { name: "Hide secret" }).click();
+  await expect(field).toHaveCount(0);
+  const issues = page.getByRole("region", { name: "Issues and restoration" });
+  await issues.getByRole("button", { name: "Investigate engine light" }).click();
+  await expect(issues.getByRole("heading", { name: "Issue timeline" })).toBeVisible();
+  await issues.getByRole("button", { name: "Add observation" }).click();
+  const finding = issues.getByLabel("Technician finding");
+  await finding.fill("Unsaved manual finding");
+  await expect(panel.getByText("Never", { exact: true })).toBeVisible();
+
+  const sample = { observedAt, codes: ["P0133"] };
+  const diagnostics = "/api/v1/garage/integration/diagnostic-drafts";
+  const adapterHeaders = { Authorization: `Bearer ${secret}` };
+  const submitted = await request.post(diagnostics, { headers: adapterHeaders, data: sample });
+  expect(await submitted.json()).toEqual({ status: "quarantined" });
+  const replayed = await request.post(diagnostics, { headers: adapterHeaders, data: sample });
+  expect(await replayed.json()).toEqual({ status: "duplicate" });
+  const before = await (await request.get(issuePath, { headers })).json();
+  expect(before.timeline.filter((event: { kind: string }) => event.kind === "observation")).toEqual([
+    expect.objectContaining({ finding: "Existing same-day finding" }),
+  ]);
+
+  await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
+  await pullToRefresh(page);
+  await expect(issues.getByText("P0133", { exact: true })).toHaveCount(0);
+  await expect(panel.getByText("P0133", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Never", { exact: true })).toHaveCount(0);
+  await expect(finding).toHaveValue("Unsaved manual finding");
+  await panel.getByRole("button", { name: "Review stored codes" }).click();
+  const targetIssue = panel.getByLabel("Existing issue");
+  const approval = panel.getByLabel(/I reviewed these codes/);
+  await targetIssue.selectOption(issueId);
+  await expect(panel.getByRole("button", { name: "Confirm observation" })).toBeDisabled();
+  await approval.check();
+  const another = await request.post(diagnostics, { headers: adapterHeaders, data: { observedAt, codes: ["P0420"] } });
+  expect(await another.json()).toEqual({ status: "quarantined" });
+  await expect(panel.getByText("P0420", { exact: true })).toHaveCount(0);
+  await pullToRefresh(page);
+  await expect(panel.getByText("P0420", { exact: true })).toBeVisible();
+  await expect(targetIssue).toHaveValue(issueId);
+  await expect(approval).toBeChecked();
+  await expect(finding).toHaveValue("Unsaved manual finding");
+  const refreshedTimeline = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return (
+      response.request().method() === "GET" &&
+      url.pathname === issuePath &&
+      !["cursor", "beforeDate", "followupCursor"].some(key => url.searchParams.has(key))
+    );
+  });
+  await panel.getByRole("button", { name: "Confirm observation" }).press("Enter");
+  expect((await refreshedTimeline).ok()).toBeTruthy();
+  await expect(panel.getByRole("status")).toContainText("Stored codes added to the issue history.");
+  await expect(panel.getByText("P0133", { exact: true })).toHaveCount(0);
+  await expect(panel.getByText("P0420", { exact: true })).toBeVisible();
+  await expect(issues.getByText("P0133", { exact: true })).toBeVisible();
+  await expect(issues.getByText("Existing same-day finding", { exact: true })).toBeVisible();
+  await expect(finding).toHaveValue("Unsaved manual finding");
+  const newest = await request.get(issuePath, { headers, params: { limit: 1 } });
+  expect(newest.ok(), await newest.text()).toBeTruthy();
+  const firstPage = await newest.json();
+  expect(firstPage.state).toBe(before.state);
+  expect(firstPage.timeline).toEqual([
+    expect.objectContaining({ date: firstDate, source: "OBD-II (ELM327)", codes: ["P0133"] }),
+  ]);
+  expect(firstPage.nextTimeline).toEqual({ id: firstPage.timeline[0].id, date: firstDate });
+  const older = await request.get(issuePath, {
+    headers,
+    params: { limit: 1, cursor: firstPage.nextTimeline.id, beforeDate: firstPage.nextTimeline.date },
+  });
+  expect(older.ok(), await older.text()).toBeTruthy();
+  expect((await older.json()).timeline).toEqual([
+    expect.objectContaining({ date: firstDate, finding: "Existing same-day finding" }),
+  ]);
 });
 
 test.describe("collection recovery on a mounted Garage page", () => {
   test.use({ serviceWorkers: "block" });
+
+  test("retries the first connector load after a temporary outage", async ({ page, request }) => {
+    const { session, headers } = await setupGarage(request);
+    const vehicle = await request.post("/api/v1/entities", { headers, data: { name: "Retry vehicle", quantity: 1 } });
+    expect(vehicle.ok()).toBeTruthy();
+    const { id } = await vehicle.json();
+    const path = `/api/v1/entities/${id}`;
+    const profile = await request.put(`${path}/vehicle`, {
+      headers,
+      data: { kind: "automobile", requestKey: "retry-connector-profile" },
+    });
+    expect(profile.ok()).toBeTruthy();
+    await setSessionCookies(page, session);
+    await page.route(`**${path}/connectors`, route => route.fulfill({ status: 503 }), { times: 1 });
+    await page.goto(`/garage/${id}`);
+    const panel = page.getByRole("region", { name: "Data connections" });
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await panel.getByRole("button", { name: "Try again" }).click();
+    await expect(panel.getByRole("button", { name: "Connect OBD-II" })).toBeVisible();
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+  });
 
   test("loads the validated collection and discards the previous list response", async ({ page, request }) => {
     const { session, headers, group } = await setupGarage(request);

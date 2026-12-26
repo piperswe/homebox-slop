@@ -1952,6 +1952,275 @@
                 }
             }
         },
+        "/v1/entities/{id}/connector-drafts/{draftId}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Dismiss a connector draft",
+                "parameters": [
+                    {
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Draft ID",
+                        "name": "draftId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/connector-drafts/{draftId}/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Confirm a stored-code draft as an observation on an existing issue",
+                "parameters": [
+                    {
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Diagnostic draft ID",
+                        "name": "draftId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.ConnectorDiagnosticApproval"
+                            }
+                        }
+                    },
+                    "description": "Existing issue and explicit review approval",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ConnectorDiagnosticConfirmation"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/connectors": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List an item's connector grants and pending drafts",
+                "parameters": [
+                    {
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ConnectorView"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Consent to a scoped connector grant and reveal its secret once",
+                "parameters": [
+                    {
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.ConnectorGrantInput"
+                            }
+                        }
+                    },
+                    "description": "Scopes, target, consent and expiry",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ConnectorGrantIssued"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/connectors/{connectorId}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Disconnect a connector and revoke its active secret",
+                "parameters": [
+                    {
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Connector grant ID",
+                        "name": "connectorId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/connectors/{connectorId}/rotate": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Replace a connector secret with the same scope",
+                "parameters": [
+                    {
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Connector grant ID",
+                        "name": "connectorId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.ConnectorGrantInput"
+                            }
+                        }
+                    },
+                    "description": "Existing scopes, explicit consent and new expiry",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ConnectorGrantIssued"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/deletion-preview": {
             "get": {
                 "security": [
@@ -7446,6 +7715,103 @@
                 }
             }
         },
+        "/v1/garage/integration/diagnostic-drafts": {
+            "post": {
+                "security": [
+                    {
+                        "GarageConnector": []
+                    }
+                ],
+                "tags": [
+                    "Garage Connectors"
+                ],
+                "summary": "Submit stored codes for human review using a diagnostic draft grant",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/garage.ConnectorDiagnostics"
+                            }
+                        }
+                    },
+                    "description": "Stored codes from one scan",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ConnectorResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/integration/readings": {
+            "post": {
+                "security": [
+                    {
+                        "GarageConnector": []
+                    }
+                ],
+                "tags": [
+                    "Garage Connectors"
+                ],
+                "summary": "Submit one odometer sample using a reading grant",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/garage.ConnectorReading"
+                            }
+                        }
+                    },
+                    "description": "Observed counter sample",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ConnectorResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/garage/integration/summary": {
+            "get": {
+                "security": [
+                    {
+                        "GarageConnector": []
+                    }
+                ],
+                "tags": [
+                    "Garage Connectors"
+                ],
+                "summary": "Read the bound meter's latest value and freshness using a summary grant",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.ConnectorSummary"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/garage/operations": {
             "get": {
                 "security": [
@@ -11622,6 +11988,12 @@
                 "type": "apiKey",
                 "name": "Authorization",
                 "in": "header"
+            },
+            "GarageConnector": {
+                "description": "Provide 'Bearer' followed by a scoped Garage connector secret.",
+                "type": "apiKey",
+                "name": "Authorization",
+                "in": "header"
             }
         },
         "schemas": {
@@ -14090,6 +14462,45 @@
                     "OriginReplacement"
                 ]
             },
+            "garage.ConnectorDiagnostics": {
+                "type": "object",
+                "properties": {
+                    "codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "observedAt": {
+                        "type": "string"
+                    }
+                }
+            },
+            "garage.ConnectorReading": {
+                "type": "object",
+                "properties": {
+                    "observedAt": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            },
+            "garage.ConnectorSource": {
+                "type": "string",
+                "enum": [
+                    "bmw-cardata",
+                    "elm327-obd2"
+                ],
+                "x-enum-varnames": [
+                    "ConnectorBMW",
+                    "ConnectorOBD"
+                ]
+            },
             "garage.CounterTransition": {
                 "type": "object",
                 "properties": {
@@ -15943,6 +16354,196 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/repo.ComponentWork"
+                        }
+                    }
+                }
+            },
+            "repo.ConnectorDiagnosticApproval": {
+                "type": "object",
+                "properties": {
+                    "confirmed": {
+                        "type": "boolean"
+                    },
+                    "issueId": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.ConnectorDiagnosticConfirmation": {
+                "type": "object",
+                "properties": {
+                    "observationId": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.ConnectorDraftView": {
+                "type": "object",
+                "properties": {
+                    "codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "expiresAt": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "meterId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "observedAt": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/garage.ConnectorSource"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.ConnectorGrantInput": {
+                "type": "object",
+                "properties": {
+                    "allowReadings": {
+                        "type": "boolean"
+                    },
+                    "allowSummary": {
+                        "type": "boolean"
+                    },
+                    "consent": {
+                        "type": "boolean"
+                    },
+                    "expiresAt": {
+                        "type": "string"
+                    },
+                    "meterId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/garage.ConnectorSource"
+                    }
+                }
+            },
+            "repo.ConnectorGrantIssued": {
+                "type": "object",
+                "properties": {
+                    "grant": {
+                        "$ref": "#/components/schemas/repo.ConnectorGrantView"
+                    },
+                    "secret": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.ConnectorGrantView": {
+                "type": "object",
+                "properties": {
+                    "allowReadings": {
+                        "type": "boolean"
+                    },
+                    "allowSummary": {
+                        "type": "boolean"
+                    },
+                    "expiresAt": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "lastSyncAt": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "meterId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "revokedAt": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/garage.ConnectorSource"
+                    },
+                    "sourceClock": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.ConnectorResult": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.ConnectorSummary": {
+                "type": "object",
+                "properties": {
+                    "lastSyncAt": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "readingDate": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/garage.ConnectorSource"
+                    },
+                    "sourceClock": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "stale": {
+                        "type": "boolean"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.ConnectorView": {
+                "type": "object",
+                "properties": {
+                    "drafts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.ConnectorDraftView"
+                        }
+                    },
+                    "grants": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.ConnectorGrantView"
                         }
                     }
                 }

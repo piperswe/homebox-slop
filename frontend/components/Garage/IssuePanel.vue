@@ -51,6 +51,7 @@
   const state = ref<GarageIssueState>();
   const requestKey = ref("");
   const openOnly = ref(true);
+  let issueRead = 0;
   const activeStates = [
     GarageIssueState.IssueInvestigating,
     GarageIssueState.IssueMonitoring,
@@ -81,6 +82,7 @@
   }
 
   async function readIssue(id: string, timeline?: IssueTimelineCursor | null, nextFollowup?: string | null) {
+    const request = ++issueRead;
     if (!nextFollowup) timelineLoadFailed.value = false;
     const result = await run(signal =>
       api.garage.issueDetail(
@@ -95,7 +97,7 @@
         signal
       )
     );
-    if (selection.value !== id) return;
+    if (selection.value !== id || issueRead !== request) return;
     if (!result) {
       if (timeline && error.value) timelineLoadFailed.value = true;
       return;
@@ -116,6 +118,12 @@
       nextFollowupId: timeline ? detail.value?.nextFollowupId : result.nextFollowupId,
     };
   }
+
+  defineExpose({
+    refreshObservation: async (issueId: string) => {
+      if (selection.value === issueId) await readIssue(issueId);
+    },
+  });
 
   async function select(id: string) {
     selection.value = id;

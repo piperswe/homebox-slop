@@ -52,6 +52,10 @@ type Tx struct {
 	GarageComponent *GarageComponentClient
 	// GarageComponentPriorUsage is the client for interacting with the GarageComponentPriorUsage builders.
 	GarageComponentPriorUsage *GarageComponentPriorUsageClient
+	// GarageConnectorDraft is the client for interacting with the GarageConnectorDraft builders.
+	GarageConnectorDraft *GarageConnectorDraftClient
+	// GarageConnectorGrant is the client for interacting with the GarageConnectorGrant builders.
+	GarageConnectorGrant *GarageConnectorGrantClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
 	// GarageCoverageTerm is the client for interacting with the GarageCoverageTerm builders.
@@ -335,6 +339,8 @@ func (tx *Tx) init() {
 	tx.GarageCompatibilityEvidence = NewGarageCompatibilityEvidenceClient(tx.config)
 	tx.GarageComponent = NewGarageComponentClient(tx.config)
 	tx.GarageComponentPriorUsage = NewGarageComponentPriorUsageClient(tx.config)
+	tx.GarageConnectorDraft = NewGarageConnectorDraftClient(tx.config)
+	tx.GarageConnectorGrant = NewGarageConnectorGrantClient(tx.config)
 	tx.GarageCorrection = NewGarageCorrectionClient(tx.config)
 	tx.GarageCoverageTerm = NewGarageCoverageTermClient(tx.config)
 	tx.GarageDeadline = NewGarageDeadlineClient(tx.config)

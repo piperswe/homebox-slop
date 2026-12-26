@@ -33,6 +33,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponentpriorusage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectordraft"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectorgrant"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
@@ -132,6 +134,8 @@ const (
 	TypeGarageCompatibilityEvidence = "GarageCompatibilityEvidence"
 	TypeGarageComponent             = "GarageComponent"
 	TypeGarageComponentPriorUsage   = "GarageComponentPriorUsage"
+	TypeGarageConnectorDraft        = "GarageConnectorDraft"
+	TypeGarageConnectorGrant        = "GarageConnectorGrant"
 	TypeGarageCorrection            = "GarageCorrection"
 	TypeGarageCoverageTerm          = "GarageCoverageTerm"
 	TypeGarageDeadline              = "GarageDeadline"
@@ -19326,6 +19330,2443 @@ func (m *GarageComponentPriorUsageMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown GarageComponentPriorUsage edge %s", name)
+}
+
+// GarageConnectorDraftMutation represents an operation that mutates the GarageConnectorDraft nodes in the graph.
+type GarageConnectorDraftMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	fingerprint   *string
+	observed_at   *time.Time
+	expires_at    *time.Time
+	value         *string
+	unit          *string
+	codes         *[]string
+	appendcodes   []string
+	reason        *garageconnectordraft.Reason
+	state         *garageconnectordraft.State
+	clearedFields map[string]struct{}
+	grant         *uuid.UUID
+	clearedgrant  bool
+	done          bool
+	oldValue      func(context.Context) (*GarageConnectorDraft, error)
+	predicates    []predicate.GarageConnectorDraft
+}
+
+var _ ent.Mutation = (*GarageConnectorDraftMutation)(nil)
+
+// garageconnectordraftOption allows management of the mutation configuration using functional options.
+type garageconnectordraftOption func(*GarageConnectorDraftMutation)
+
+// newGarageConnectorDraftMutation creates new mutation for the GarageConnectorDraft entity.
+func newGarageConnectorDraftMutation(c config, op Op, opts ...garageconnectordraftOption) *GarageConnectorDraftMutation {
+	m := &GarageConnectorDraftMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGarageConnectorDraft,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGarageConnectorDraftID sets the ID field of the mutation.
+func withGarageConnectorDraftID(id uuid.UUID) garageconnectordraftOption {
+	return func(m *GarageConnectorDraftMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GarageConnectorDraft
+		)
+		m.oldValue = func(ctx context.Context) (*GarageConnectorDraft, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GarageConnectorDraft.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGarageConnectorDraft sets the old GarageConnectorDraft of the mutation.
+func withGarageConnectorDraft(node *GarageConnectorDraft) garageconnectordraftOption {
+	return func(m *GarageConnectorDraftMutation) {
+		m.oldValue = func(context.Context) (*GarageConnectorDraft, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GarageConnectorDraftMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GarageConnectorDraftMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GarageConnectorDraft entities.
+func (m *GarageConnectorDraftMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GarageConnectorDraftMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GarageConnectorDraftMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GarageConnectorDraft.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *GarageConnectorDraftMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *GarageConnectorDraftMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *GarageConnectorDraftMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *GarageConnectorDraftMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *GarageConnectorDraftMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *GarageConnectorDraftMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGrantID sets the "grant_id" field.
+func (m *GarageConnectorDraftMutation) SetGrantID(u uuid.UUID) {
+	m.grant = &u
+}
+
+// GrantID returns the value of the "grant_id" field in the mutation.
+func (m *GarageConnectorDraftMutation) GrantID() (r uuid.UUID, exists bool) {
+	v := m.grant
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGrantID returns the old "grant_id" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldGrantID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGrantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGrantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGrantID: %w", err)
+	}
+	return oldValue.GrantID, nil
+}
+
+// ResetGrantID resets all changes to the "grant_id" field.
+func (m *GarageConnectorDraftMutation) ResetGrantID() {
+	m.grant = nil
+}
+
+// SetFingerprint sets the "fingerprint" field.
+func (m *GarageConnectorDraftMutation) SetFingerprint(s string) {
+	m.fingerprint = &s
+}
+
+// Fingerprint returns the value of the "fingerprint" field in the mutation.
+func (m *GarageConnectorDraftMutation) Fingerprint() (r string, exists bool) {
+	v := m.fingerprint
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFingerprint returns the old "fingerprint" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldFingerprint(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFingerprint is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFingerprint requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFingerprint: %w", err)
+	}
+	return oldValue.Fingerprint, nil
+}
+
+// ResetFingerprint resets all changes to the "fingerprint" field.
+func (m *GarageConnectorDraftMutation) ResetFingerprint() {
+	m.fingerprint = nil
+}
+
+// SetObservedAt sets the "observed_at" field.
+func (m *GarageConnectorDraftMutation) SetObservedAt(t time.Time) {
+	m.observed_at = &t
+}
+
+// ObservedAt returns the value of the "observed_at" field in the mutation.
+func (m *GarageConnectorDraftMutation) ObservedAt() (r time.Time, exists bool) {
+	v := m.observed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedAt returns the old "observed_at" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldObservedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedAt: %w", err)
+	}
+	return oldValue.ObservedAt, nil
+}
+
+// ResetObservedAt resets all changes to the "observed_at" field.
+func (m *GarageConnectorDraftMutation) ResetObservedAt() {
+	m.observed_at = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *GarageConnectorDraftMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *GarageConnectorDraftMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *GarageConnectorDraftMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// SetValue sets the "value" field.
+func (m *GarageConnectorDraftMutation) SetValue(s string) {
+	m.value = &s
+}
+
+// Value returns the value of the "value" field in the mutation.
+func (m *GarageConnectorDraftMutation) Value() (r string, exists bool) {
+	v := m.value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldValue returns the old "value" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldValue(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldValue: %w", err)
+	}
+	return oldValue.Value, nil
+}
+
+// ResetValue resets all changes to the "value" field.
+func (m *GarageConnectorDraftMutation) ResetValue() {
+	m.value = nil
+}
+
+// SetUnit sets the "unit" field.
+func (m *GarageConnectorDraftMutation) SetUnit(s string) {
+	m.unit = &s
+}
+
+// Unit returns the value of the "unit" field in the mutation.
+func (m *GarageConnectorDraftMutation) Unit() (r string, exists bool) {
+	v := m.unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnit returns the old "unit" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnit: %w", err)
+	}
+	return oldValue.Unit, nil
+}
+
+// ResetUnit resets all changes to the "unit" field.
+func (m *GarageConnectorDraftMutation) ResetUnit() {
+	m.unit = nil
+}
+
+// SetCodes sets the "codes" field.
+func (m *GarageConnectorDraftMutation) SetCodes(s []string) {
+	m.codes = &s
+	m.appendcodes = nil
+}
+
+// Codes returns the value of the "codes" field in the mutation.
+func (m *GarageConnectorDraftMutation) Codes() (r []string, exists bool) {
+	v := m.codes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCodes returns the old "codes" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldCodes(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCodes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCodes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCodes: %w", err)
+	}
+	return oldValue.Codes, nil
+}
+
+// AppendCodes adds s to the "codes" field.
+func (m *GarageConnectorDraftMutation) AppendCodes(s []string) {
+	m.appendcodes = append(m.appendcodes, s...)
+}
+
+// AppendedCodes returns the list of values that were appended to the "codes" field in this mutation.
+func (m *GarageConnectorDraftMutation) AppendedCodes() ([]string, bool) {
+	if len(m.appendcodes) == 0 {
+		return nil, false
+	}
+	return m.appendcodes, true
+}
+
+// ClearCodes clears the value of the "codes" field.
+func (m *GarageConnectorDraftMutation) ClearCodes() {
+	m.codes = nil
+	m.appendcodes = nil
+	m.clearedFields[garageconnectordraft.FieldCodes] = struct{}{}
+}
+
+// CodesCleared returns if the "codes" field was cleared in this mutation.
+func (m *GarageConnectorDraftMutation) CodesCleared() bool {
+	_, ok := m.clearedFields[garageconnectordraft.FieldCodes]
+	return ok
+}
+
+// ResetCodes resets all changes to the "codes" field.
+func (m *GarageConnectorDraftMutation) ResetCodes() {
+	m.codes = nil
+	m.appendcodes = nil
+	delete(m.clearedFields, garageconnectordraft.FieldCodes)
+}
+
+// SetReason sets the "reason" field.
+func (m *GarageConnectorDraftMutation) SetReason(ga garageconnectordraft.Reason) {
+	m.reason = &ga
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *GarageConnectorDraftMutation) Reason() (r garageconnectordraft.Reason, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldReason(ctx context.Context) (v garageconnectordraft.Reason, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *GarageConnectorDraftMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetState sets the "state" field.
+func (m *GarageConnectorDraftMutation) SetState(ga garageconnectordraft.State) {
+	m.state = &ga
+}
+
+// State returns the value of the "state" field in the mutation.
+func (m *GarageConnectorDraftMutation) State() (r garageconnectordraft.State, exists bool) {
+	v := m.state
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldState returns the old "state" field's value of the GarageConnectorDraft entity.
+// If the GarageConnectorDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorDraftMutation) OldState(ctx context.Context) (v garageconnectordraft.State, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldState is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldState requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldState: %w", err)
+	}
+	return oldValue.State, nil
+}
+
+// ResetState resets all changes to the "state" field.
+func (m *GarageConnectorDraftMutation) ResetState() {
+	m.state = nil
+}
+
+// ClearGrant clears the "grant" edge to the GarageConnectorGrant entity.
+func (m *GarageConnectorDraftMutation) ClearGrant() {
+	m.clearedgrant = true
+	m.clearedFields[garageconnectordraft.FieldGrantID] = struct{}{}
+}
+
+// GrantCleared reports if the "grant" edge to the GarageConnectorGrant entity was cleared.
+func (m *GarageConnectorDraftMutation) GrantCleared() bool {
+	return m.clearedgrant
+}
+
+// GrantIDs returns the "grant" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GrantID instead. It exists only for internal usage by the builders.
+func (m *GarageConnectorDraftMutation) GrantIDs() (ids []uuid.UUID) {
+	if id := m.grant; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGrant resets all changes to the "grant" edge.
+func (m *GarageConnectorDraftMutation) ResetGrant() {
+	m.grant = nil
+	m.clearedgrant = false
+}
+
+// Where appends a list predicates to the GarageConnectorDraftMutation builder.
+func (m *GarageConnectorDraftMutation) Where(ps ...predicate.GarageConnectorDraft) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GarageConnectorDraftMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GarageConnectorDraftMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GarageConnectorDraft, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GarageConnectorDraftMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GarageConnectorDraftMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GarageConnectorDraft).
+func (m *GarageConnectorDraftMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GarageConnectorDraftMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, garageconnectordraft.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, garageconnectordraft.FieldUpdatedAt)
+	}
+	if m.grant != nil {
+		fields = append(fields, garageconnectordraft.FieldGrantID)
+	}
+	if m.fingerprint != nil {
+		fields = append(fields, garageconnectordraft.FieldFingerprint)
+	}
+	if m.observed_at != nil {
+		fields = append(fields, garageconnectordraft.FieldObservedAt)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, garageconnectordraft.FieldExpiresAt)
+	}
+	if m.value != nil {
+		fields = append(fields, garageconnectordraft.FieldValue)
+	}
+	if m.unit != nil {
+		fields = append(fields, garageconnectordraft.FieldUnit)
+	}
+	if m.codes != nil {
+		fields = append(fields, garageconnectordraft.FieldCodes)
+	}
+	if m.reason != nil {
+		fields = append(fields, garageconnectordraft.FieldReason)
+	}
+	if m.state != nil {
+		fields = append(fields, garageconnectordraft.FieldState)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GarageConnectorDraftMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case garageconnectordraft.FieldCreatedAt:
+		return m.CreatedAt()
+	case garageconnectordraft.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case garageconnectordraft.FieldGrantID:
+		return m.GrantID()
+	case garageconnectordraft.FieldFingerprint:
+		return m.Fingerprint()
+	case garageconnectordraft.FieldObservedAt:
+		return m.ObservedAt()
+	case garageconnectordraft.FieldExpiresAt:
+		return m.ExpiresAt()
+	case garageconnectordraft.FieldValue:
+		return m.Value()
+	case garageconnectordraft.FieldUnit:
+		return m.Unit()
+	case garageconnectordraft.FieldCodes:
+		return m.Codes()
+	case garageconnectordraft.FieldReason:
+		return m.Reason()
+	case garageconnectordraft.FieldState:
+		return m.State()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GarageConnectorDraftMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case garageconnectordraft.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case garageconnectordraft.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case garageconnectordraft.FieldGrantID:
+		return m.OldGrantID(ctx)
+	case garageconnectordraft.FieldFingerprint:
+		return m.OldFingerprint(ctx)
+	case garageconnectordraft.FieldObservedAt:
+		return m.OldObservedAt(ctx)
+	case garageconnectordraft.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case garageconnectordraft.FieldValue:
+		return m.OldValue(ctx)
+	case garageconnectordraft.FieldUnit:
+		return m.OldUnit(ctx)
+	case garageconnectordraft.FieldCodes:
+		return m.OldCodes(ctx)
+	case garageconnectordraft.FieldReason:
+		return m.OldReason(ctx)
+	case garageconnectordraft.FieldState:
+		return m.OldState(ctx)
+	}
+	return nil, fmt.Errorf("unknown GarageConnectorDraft field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageConnectorDraftMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case garageconnectordraft.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case garageconnectordraft.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case garageconnectordraft.FieldGrantID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGrantID(v)
+		return nil
+	case garageconnectordraft.FieldFingerprint:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFingerprint(v)
+		return nil
+	case garageconnectordraft.FieldObservedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedAt(v)
+		return nil
+	case garageconnectordraft.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case garageconnectordraft.FieldValue:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetValue(v)
+		return nil
+	case garageconnectordraft.FieldUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnit(v)
+		return nil
+	case garageconnectordraft.FieldCodes:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCodes(v)
+		return nil
+	case garageconnectordraft.FieldReason:
+		v, ok := value.(garageconnectordraft.Reason)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case garageconnectordraft.FieldState:
+		v, ok := value.(garageconnectordraft.State)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetState(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorDraft field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GarageConnectorDraftMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GarageConnectorDraftMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageConnectorDraftMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown GarageConnectorDraft numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GarageConnectorDraftMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(garageconnectordraft.FieldCodes) {
+		fields = append(fields, garageconnectordraft.FieldCodes)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GarageConnectorDraftMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GarageConnectorDraftMutation) ClearField(name string) error {
+	switch name {
+	case garageconnectordraft.FieldCodes:
+		m.ClearCodes()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorDraft nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GarageConnectorDraftMutation) ResetField(name string) error {
+	switch name {
+	case garageconnectordraft.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case garageconnectordraft.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case garageconnectordraft.FieldGrantID:
+		m.ResetGrantID()
+		return nil
+	case garageconnectordraft.FieldFingerprint:
+		m.ResetFingerprint()
+		return nil
+	case garageconnectordraft.FieldObservedAt:
+		m.ResetObservedAt()
+		return nil
+	case garageconnectordraft.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case garageconnectordraft.FieldValue:
+		m.ResetValue()
+		return nil
+	case garageconnectordraft.FieldUnit:
+		m.ResetUnit()
+		return nil
+	case garageconnectordraft.FieldCodes:
+		m.ResetCodes()
+		return nil
+	case garageconnectordraft.FieldReason:
+		m.ResetReason()
+		return nil
+	case garageconnectordraft.FieldState:
+		m.ResetState()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorDraft field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GarageConnectorDraftMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.grant != nil {
+		edges = append(edges, garageconnectordraft.EdgeGrant)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GarageConnectorDraftMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case garageconnectordraft.EdgeGrant:
+		if id := m.grant; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GarageConnectorDraftMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GarageConnectorDraftMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GarageConnectorDraftMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedgrant {
+		edges = append(edges, garageconnectordraft.EdgeGrant)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GarageConnectorDraftMutation) EdgeCleared(name string) bool {
+	switch name {
+	case garageconnectordraft.EdgeGrant:
+		return m.clearedgrant
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GarageConnectorDraftMutation) ClearEdge(name string) error {
+	switch name {
+	case garageconnectordraft.EdgeGrant:
+		m.ClearGrant()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorDraft unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GarageConnectorDraftMutation) ResetEdge(name string) error {
+	switch name {
+	case garageconnectordraft.EdgeGrant:
+		m.ResetGrant()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorDraft edge %s", name)
+}
+
+// GarageConnectorGrantMutation represents an operation that mutates the GarageConnectorGrant nodes in the graph.
+type GarageConnectorGrantMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	source         *garageconnectorgrant.Source
+	allow_readings *bool
+	allow_summary  *bool
+	secret_digest  *[]byte
+	expires_at     *time.Time
+	revoked_at     *time.Time
+	last_sync_at   *time.Time
+	source_clock   *time.Time
+	rate_window    *time.Time
+	rate_count     *int
+	addrate_count  *int
+	clearedFields  map[string]struct{}
+	group          *uuid.UUID
+	clearedgroup   bool
+	entity         *uuid.UUID
+	clearedentity  bool
+	meter          *uuid.UUID
+	clearedmeter   bool
+	drafts         map[uuid.UUID]struct{}
+	removeddrafts  map[uuid.UUID]struct{}
+	cleareddrafts  bool
+	done           bool
+	oldValue       func(context.Context) (*GarageConnectorGrant, error)
+	predicates     []predicate.GarageConnectorGrant
+}
+
+var _ ent.Mutation = (*GarageConnectorGrantMutation)(nil)
+
+// garageconnectorgrantOption allows management of the mutation configuration using functional options.
+type garageconnectorgrantOption func(*GarageConnectorGrantMutation)
+
+// newGarageConnectorGrantMutation creates new mutation for the GarageConnectorGrant entity.
+func newGarageConnectorGrantMutation(c config, op Op, opts ...garageconnectorgrantOption) *GarageConnectorGrantMutation {
+	m := &GarageConnectorGrantMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGarageConnectorGrant,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGarageConnectorGrantID sets the ID field of the mutation.
+func withGarageConnectorGrantID(id uuid.UUID) garageconnectorgrantOption {
+	return func(m *GarageConnectorGrantMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GarageConnectorGrant
+		)
+		m.oldValue = func(ctx context.Context) (*GarageConnectorGrant, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GarageConnectorGrant.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGarageConnectorGrant sets the old GarageConnectorGrant of the mutation.
+func withGarageConnectorGrant(node *GarageConnectorGrant) garageconnectorgrantOption {
+	return func(m *GarageConnectorGrantMutation) {
+		m.oldValue = func(context.Context) (*GarageConnectorGrant, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GarageConnectorGrantMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GarageConnectorGrantMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GarageConnectorGrant entities.
+func (m *GarageConnectorGrantMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GarageConnectorGrantMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GarageConnectorGrantMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GarageConnectorGrant.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *GarageConnectorGrantMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *GarageConnectorGrantMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *GarageConnectorGrantMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *GarageConnectorGrantMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *GarageConnectorGrantMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *GarageConnectorGrantMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *GarageConnectorGrantMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *GarageConnectorGrantMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *GarageConnectorGrantMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *GarageConnectorGrantMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *GarageConnectorGrantMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *GarageConnectorGrantMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetMeterID sets the "meter_id" field.
+func (m *GarageConnectorGrantMutation) SetMeterID(u uuid.UUID) {
+	m.meter = &u
+}
+
+// MeterID returns the value of the "meter_id" field in the mutation.
+func (m *GarageConnectorGrantMutation) MeterID() (r uuid.UUID, exists bool) {
+	v := m.meter
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMeterID returns the old "meter_id" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldMeterID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMeterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMeterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMeterID: %w", err)
+	}
+	return oldValue.MeterID, nil
+}
+
+// ClearMeterID clears the value of the "meter_id" field.
+func (m *GarageConnectorGrantMutation) ClearMeterID() {
+	m.meter = nil
+	m.clearedFields[garageconnectorgrant.FieldMeterID] = struct{}{}
+}
+
+// MeterIDCleared returns if the "meter_id" field was cleared in this mutation.
+func (m *GarageConnectorGrantMutation) MeterIDCleared() bool {
+	_, ok := m.clearedFields[garageconnectorgrant.FieldMeterID]
+	return ok
+}
+
+// ResetMeterID resets all changes to the "meter_id" field.
+func (m *GarageConnectorGrantMutation) ResetMeterID() {
+	m.meter = nil
+	delete(m.clearedFields, garageconnectorgrant.FieldMeterID)
+}
+
+// SetSource sets the "source" field.
+func (m *GarageConnectorGrantMutation) SetSource(ga garageconnectorgrant.Source) {
+	m.source = &ga
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *GarageConnectorGrantMutation) Source() (r garageconnectorgrant.Source, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldSource(ctx context.Context) (v garageconnectorgrant.Source, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *GarageConnectorGrantMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetAllowReadings sets the "allow_readings" field.
+func (m *GarageConnectorGrantMutation) SetAllowReadings(b bool) {
+	m.allow_readings = &b
+}
+
+// AllowReadings returns the value of the "allow_readings" field in the mutation.
+func (m *GarageConnectorGrantMutation) AllowReadings() (r bool, exists bool) {
+	v := m.allow_readings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowReadings returns the old "allow_readings" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldAllowReadings(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowReadings is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowReadings requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowReadings: %w", err)
+	}
+	return oldValue.AllowReadings, nil
+}
+
+// ResetAllowReadings resets all changes to the "allow_readings" field.
+func (m *GarageConnectorGrantMutation) ResetAllowReadings() {
+	m.allow_readings = nil
+}
+
+// SetAllowSummary sets the "allow_summary" field.
+func (m *GarageConnectorGrantMutation) SetAllowSummary(b bool) {
+	m.allow_summary = &b
+}
+
+// AllowSummary returns the value of the "allow_summary" field in the mutation.
+func (m *GarageConnectorGrantMutation) AllowSummary() (r bool, exists bool) {
+	v := m.allow_summary
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowSummary returns the old "allow_summary" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldAllowSummary(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowSummary is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowSummary requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowSummary: %w", err)
+	}
+	return oldValue.AllowSummary, nil
+}
+
+// ResetAllowSummary resets all changes to the "allow_summary" field.
+func (m *GarageConnectorGrantMutation) ResetAllowSummary() {
+	m.allow_summary = nil
+}
+
+// SetSecretDigest sets the "secret_digest" field.
+func (m *GarageConnectorGrantMutation) SetSecretDigest(b []byte) {
+	m.secret_digest = &b
+}
+
+// SecretDigest returns the value of the "secret_digest" field in the mutation.
+func (m *GarageConnectorGrantMutation) SecretDigest() (r []byte, exists bool) {
+	v := m.secret_digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSecretDigest returns the old "secret_digest" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldSecretDigest(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSecretDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSecretDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSecretDigest: %w", err)
+	}
+	return oldValue.SecretDigest, nil
+}
+
+// ClearSecretDigest clears the value of the "secret_digest" field.
+func (m *GarageConnectorGrantMutation) ClearSecretDigest() {
+	m.secret_digest = nil
+	m.clearedFields[garageconnectorgrant.FieldSecretDigest] = struct{}{}
+}
+
+// SecretDigestCleared returns if the "secret_digest" field was cleared in this mutation.
+func (m *GarageConnectorGrantMutation) SecretDigestCleared() bool {
+	_, ok := m.clearedFields[garageconnectorgrant.FieldSecretDigest]
+	return ok
+}
+
+// ResetSecretDigest resets all changes to the "secret_digest" field.
+func (m *GarageConnectorGrantMutation) ResetSecretDigest() {
+	m.secret_digest = nil
+	delete(m.clearedFields, garageconnectorgrant.FieldSecretDigest)
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *GarageConnectorGrantMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *GarageConnectorGrantMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *GarageConnectorGrantMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// SetRevokedAt sets the "revoked_at" field.
+func (m *GarageConnectorGrantMutation) SetRevokedAt(t time.Time) {
+	m.revoked_at = &t
+}
+
+// RevokedAt returns the value of the "revoked_at" field in the mutation.
+func (m *GarageConnectorGrantMutation) RevokedAt() (r time.Time, exists bool) {
+	v := m.revoked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevokedAt returns the old "revoked_at" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldRevokedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevokedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevokedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevokedAt: %w", err)
+	}
+	return oldValue.RevokedAt, nil
+}
+
+// ClearRevokedAt clears the value of the "revoked_at" field.
+func (m *GarageConnectorGrantMutation) ClearRevokedAt() {
+	m.revoked_at = nil
+	m.clearedFields[garageconnectorgrant.FieldRevokedAt] = struct{}{}
+}
+
+// RevokedAtCleared returns if the "revoked_at" field was cleared in this mutation.
+func (m *GarageConnectorGrantMutation) RevokedAtCleared() bool {
+	_, ok := m.clearedFields[garageconnectorgrant.FieldRevokedAt]
+	return ok
+}
+
+// ResetRevokedAt resets all changes to the "revoked_at" field.
+func (m *GarageConnectorGrantMutation) ResetRevokedAt() {
+	m.revoked_at = nil
+	delete(m.clearedFields, garageconnectorgrant.FieldRevokedAt)
+}
+
+// SetLastSyncAt sets the "last_sync_at" field.
+func (m *GarageConnectorGrantMutation) SetLastSyncAt(t time.Time) {
+	m.last_sync_at = &t
+}
+
+// LastSyncAt returns the value of the "last_sync_at" field in the mutation.
+func (m *GarageConnectorGrantMutation) LastSyncAt() (r time.Time, exists bool) {
+	v := m.last_sync_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastSyncAt returns the old "last_sync_at" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldLastSyncAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastSyncAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastSyncAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastSyncAt: %w", err)
+	}
+	return oldValue.LastSyncAt, nil
+}
+
+// ClearLastSyncAt clears the value of the "last_sync_at" field.
+func (m *GarageConnectorGrantMutation) ClearLastSyncAt() {
+	m.last_sync_at = nil
+	m.clearedFields[garageconnectorgrant.FieldLastSyncAt] = struct{}{}
+}
+
+// LastSyncAtCleared returns if the "last_sync_at" field was cleared in this mutation.
+func (m *GarageConnectorGrantMutation) LastSyncAtCleared() bool {
+	_, ok := m.clearedFields[garageconnectorgrant.FieldLastSyncAt]
+	return ok
+}
+
+// ResetLastSyncAt resets all changes to the "last_sync_at" field.
+func (m *GarageConnectorGrantMutation) ResetLastSyncAt() {
+	m.last_sync_at = nil
+	delete(m.clearedFields, garageconnectorgrant.FieldLastSyncAt)
+}
+
+// SetSourceClock sets the "source_clock" field.
+func (m *GarageConnectorGrantMutation) SetSourceClock(t time.Time) {
+	m.source_clock = &t
+}
+
+// SourceClock returns the value of the "source_clock" field in the mutation.
+func (m *GarageConnectorGrantMutation) SourceClock() (r time.Time, exists bool) {
+	v := m.source_clock
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceClock returns the old "source_clock" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldSourceClock(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceClock is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceClock requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceClock: %w", err)
+	}
+	return oldValue.SourceClock, nil
+}
+
+// ClearSourceClock clears the value of the "source_clock" field.
+func (m *GarageConnectorGrantMutation) ClearSourceClock() {
+	m.source_clock = nil
+	m.clearedFields[garageconnectorgrant.FieldSourceClock] = struct{}{}
+}
+
+// SourceClockCleared returns if the "source_clock" field was cleared in this mutation.
+func (m *GarageConnectorGrantMutation) SourceClockCleared() bool {
+	_, ok := m.clearedFields[garageconnectorgrant.FieldSourceClock]
+	return ok
+}
+
+// ResetSourceClock resets all changes to the "source_clock" field.
+func (m *GarageConnectorGrantMutation) ResetSourceClock() {
+	m.source_clock = nil
+	delete(m.clearedFields, garageconnectorgrant.FieldSourceClock)
+}
+
+// SetRateWindow sets the "rate_window" field.
+func (m *GarageConnectorGrantMutation) SetRateWindow(t time.Time) {
+	m.rate_window = &t
+}
+
+// RateWindow returns the value of the "rate_window" field in the mutation.
+func (m *GarageConnectorGrantMutation) RateWindow() (r time.Time, exists bool) {
+	v := m.rate_window
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRateWindow returns the old "rate_window" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldRateWindow(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRateWindow is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRateWindow requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRateWindow: %w", err)
+	}
+	return oldValue.RateWindow, nil
+}
+
+// ClearRateWindow clears the value of the "rate_window" field.
+func (m *GarageConnectorGrantMutation) ClearRateWindow() {
+	m.rate_window = nil
+	m.clearedFields[garageconnectorgrant.FieldRateWindow] = struct{}{}
+}
+
+// RateWindowCleared returns if the "rate_window" field was cleared in this mutation.
+func (m *GarageConnectorGrantMutation) RateWindowCleared() bool {
+	_, ok := m.clearedFields[garageconnectorgrant.FieldRateWindow]
+	return ok
+}
+
+// ResetRateWindow resets all changes to the "rate_window" field.
+func (m *GarageConnectorGrantMutation) ResetRateWindow() {
+	m.rate_window = nil
+	delete(m.clearedFields, garageconnectorgrant.FieldRateWindow)
+}
+
+// SetRateCount sets the "rate_count" field.
+func (m *GarageConnectorGrantMutation) SetRateCount(i int) {
+	m.rate_count = &i
+	m.addrate_count = nil
+}
+
+// RateCount returns the value of the "rate_count" field in the mutation.
+func (m *GarageConnectorGrantMutation) RateCount() (r int, exists bool) {
+	v := m.rate_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRateCount returns the old "rate_count" field's value of the GarageConnectorGrant entity.
+// If the GarageConnectorGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageConnectorGrantMutation) OldRateCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRateCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRateCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRateCount: %w", err)
+	}
+	return oldValue.RateCount, nil
+}
+
+// AddRateCount adds i to the "rate_count" field.
+func (m *GarageConnectorGrantMutation) AddRateCount(i int) {
+	if m.addrate_count != nil {
+		*m.addrate_count += i
+	} else {
+		m.addrate_count = &i
+	}
+}
+
+// AddedRateCount returns the value that was added to the "rate_count" field in this mutation.
+func (m *GarageConnectorGrantMutation) AddedRateCount() (r int, exists bool) {
+	v := m.addrate_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRateCount resets all changes to the "rate_count" field.
+func (m *GarageConnectorGrantMutation) ResetRateCount() {
+	m.rate_count = nil
+	m.addrate_count = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *GarageConnectorGrantMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[garageconnectorgrant.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *GarageConnectorGrantMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *GarageConnectorGrantMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *GarageConnectorGrantMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *GarageConnectorGrantMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[garageconnectorgrant.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *GarageConnectorGrantMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *GarageConnectorGrantMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *GarageConnectorGrantMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// ClearMeter clears the "meter" edge to the UsageMeter entity.
+func (m *GarageConnectorGrantMutation) ClearMeter() {
+	m.clearedmeter = true
+	m.clearedFields[garageconnectorgrant.FieldMeterID] = struct{}{}
+}
+
+// MeterCleared reports if the "meter" edge to the UsageMeter entity was cleared.
+func (m *GarageConnectorGrantMutation) MeterCleared() bool {
+	return m.MeterIDCleared() || m.clearedmeter
+}
+
+// MeterIDs returns the "meter" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// MeterID instead. It exists only for internal usage by the builders.
+func (m *GarageConnectorGrantMutation) MeterIDs() (ids []uuid.UUID) {
+	if id := m.meter; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetMeter resets all changes to the "meter" edge.
+func (m *GarageConnectorGrantMutation) ResetMeter() {
+	m.meter = nil
+	m.clearedmeter = false
+}
+
+// AddDraftIDs adds the "drafts" edge to the GarageConnectorDraft entity by ids.
+func (m *GarageConnectorGrantMutation) AddDraftIDs(ids ...uuid.UUID) {
+	if m.drafts == nil {
+		m.drafts = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.drafts[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDrafts clears the "drafts" edge to the GarageConnectorDraft entity.
+func (m *GarageConnectorGrantMutation) ClearDrafts() {
+	m.cleareddrafts = true
+}
+
+// DraftsCleared reports if the "drafts" edge to the GarageConnectorDraft entity was cleared.
+func (m *GarageConnectorGrantMutation) DraftsCleared() bool {
+	return m.cleareddrafts
+}
+
+// RemoveDraftIDs removes the "drafts" edge to the GarageConnectorDraft entity by IDs.
+func (m *GarageConnectorGrantMutation) RemoveDraftIDs(ids ...uuid.UUID) {
+	if m.removeddrafts == nil {
+		m.removeddrafts = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.drafts, ids[i])
+		m.removeddrafts[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDrafts returns the removed IDs of the "drafts" edge to the GarageConnectorDraft entity.
+func (m *GarageConnectorGrantMutation) RemovedDraftsIDs() (ids []uuid.UUID) {
+	for id := range m.removeddrafts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DraftsIDs returns the "drafts" edge IDs in the mutation.
+func (m *GarageConnectorGrantMutation) DraftsIDs() (ids []uuid.UUID) {
+	for id := range m.drafts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDrafts resets all changes to the "drafts" edge.
+func (m *GarageConnectorGrantMutation) ResetDrafts() {
+	m.drafts = nil
+	m.cleareddrafts = false
+	m.removeddrafts = nil
+}
+
+// Where appends a list predicates to the GarageConnectorGrantMutation builder.
+func (m *GarageConnectorGrantMutation) Where(ps ...predicate.GarageConnectorGrant) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GarageConnectorGrantMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GarageConnectorGrantMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GarageConnectorGrant, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GarageConnectorGrantMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GarageConnectorGrantMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GarageConnectorGrant).
+func (m *GarageConnectorGrantMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GarageConnectorGrantMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.created_at != nil {
+		fields = append(fields, garageconnectorgrant.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, garageconnectorgrant.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, garageconnectorgrant.FieldGroupID)
+	}
+	if m.entity != nil {
+		fields = append(fields, garageconnectorgrant.FieldEntityID)
+	}
+	if m.meter != nil {
+		fields = append(fields, garageconnectorgrant.FieldMeterID)
+	}
+	if m.source != nil {
+		fields = append(fields, garageconnectorgrant.FieldSource)
+	}
+	if m.allow_readings != nil {
+		fields = append(fields, garageconnectorgrant.FieldAllowReadings)
+	}
+	if m.allow_summary != nil {
+		fields = append(fields, garageconnectorgrant.FieldAllowSummary)
+	}
+	if m.secret_digest != nil {
+		fields = append(fields, garageconnectorgrant.FieldSecretDigest)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, garageconnectorgrant.FieldExpiresAt)
+	}
+	if m.revoked_at != nil {
+		fields = append(fields, garageconnectorgrant.FieldRevokedAt)
+	}
+	if m.last_sync_at != nil {
+		fields = append(fields, garageconnectorgrant.FieldLastSyncAt)
+	}
+	if m.source_clock != nil {
+		fields = append(fields, garageconnectorgrant.FieldSourceClock)
+	}
+	if m.rate_window != nil {
+		fields = append(fields, garageconnectorgrant.FieldRateWindow)
+	}
+	if m.rate_count != nil {
+		fields = append(fields, garageconnectorgrant.FieldRateCount)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GarageConnectorGrantMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case garageconnectorgrant.FieldCreatedAt:
+		return m.CreatedAt()
+	case garageconnectorgrant.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case garageconnectorgrant.FieldGroupID:
+		return m.GroupID()
+	case garageconnectorgrant.FieldEntityID:
+		return m.EntityID()
+	case garageconnectorgrant.FieldMeterID:
+		return m.MeterID()
+	case garageconnectorgrant.FieldSource:
+		return m.Source()
+	case garageconnectorgrant.FieldAllowReadings:
+		return m.AllowReadings()
+	case garageconnectorgrant.FieldAllowSummary:
+		return m.AllowSummary()
+	case garageconnectorgrant.FieldSecretDigest:
+		return m.SecretDigest()
+	case garageconnectorgrant.FieldExpiresAt:
+		return m.ExpiresAt()
+	case garageconnectorgrant.FieldRevokedAt:
+		return m.RevokedAt()
+	case garageconnectorgrant.FieldLastSyncAt:
+		return m.LastSyncAt()
+	case garageconnectorgrant.FieldSourceClock:
+		return m.SourceClock()
+	case garageconnectorgrant.FieldRateWindow:
+		return m.RateWindow()
+	case garageconnectorgrant.FieldRateCount:
+		return m.RateCount()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GarageConnectorGrantMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case garageconnectorgrant.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case garageconnectorgrant.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case garageconnectorgrant.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case garageconnectorgrant.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case garageconnectorgrant.FieldMeterID:
+		return m.OldMeterID(ctx)
+	case garageconnectorgrant.FieldSource:
+		return m.OldSource(ctx)
+	case garageconnectorgrant.FieldAllowReadings:
+		return m.OldAllowReadings(ctx)
+	case garageconnectorgrant.FieldAllowSummary:
+		return m.OldAllowSummary(ctx)
+	case garageconnectorgrant.FieldSecretDigest:
+		return m.OldSecretDigest(ctx)
+	case garageconnectorgrant.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case garageconnectorgrant.FieldRevokedAt:
+		return m.OldRevokedAt(ctx)
+	case garageconnectorgrant.FieldLastSyncAt:
+		return m.OldLastSyncAt(ctx)
+	case garageconnectorgrant.FieldSourceClock:
+		return m.OldSourceClock(ctx)
+	case garageconnectorgrant.FieldRateWindow:
+		return m.OldRateWindow(ctx)
+	case garageconnectorgrant.FieldRateCount:
+		return m.OldRateCount(ctx)
+	}
+	return nil, fmt.Errorf("unknown GarageConnectorGrant field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageConnectorGrantMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case garageconnectorgrant.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case garageconnectorgrant.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case garageconnectorgrant.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case garageconnectorgrant.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case garageconnectorgrant.FieldMeterID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMeterID(v)
+		return nil
+	case garageconnectorgrant.FieldSource:
+		v, ok := value.(garageconnectorgrant.Source)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case garageconnectorgrant.FieldAllowReadings:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowReadings(v)
+		return nil
+	case garageconnectorgrant.FieldAllowSummary:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowSummary(v)
+		return nil
+	case garageconnectorgrant.FieldSecretDigest:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSecretDigest(v)
+		return nil
+	case garageconnectorgrant.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case garageconnectorgrant.FieldRevokedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevokedAt(v)
+		return nil
+	case garageconnectorgrant.FieldLastSyncAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastSyncAt(v)
+		return nil
+	case garageconnectorgrant.FieldSourceClock:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceClock(v)
+		return nil
+	case garageconnectorgrant.FieldRateWindow:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRateWindow(v)
+		return nil
+	case garageconnectorgrant.FieldRateCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRateCount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorGrant field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GarageConnectorGrantMutation) AddedFields() []string {
+	var fields []string
+	if m.addrate_count != nil {
+		fields = append(fields, garageconnectorgrant.FieldRateCount)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GarageConnectorGrantMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case garageconnectorgrant.FieldRateCount:
+		return m.AddedRateCount()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageConnectorGrantMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case garageconnectorgrant.FieldRateCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRateCount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorGrant numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GarageConnectorGrantMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(garageconnectorgrant.FieldMeterID) {
+		fields = append(fields, garageconnectorgrant.FieldMeterID)
+	}
+	if m.FieldCleared(garageconnectorgrant.FieldSecretDigest) {
+		fields = append(fields, garageconnectorgrant.FieldSecretDigest)
+	}
+	if m.FieldCleared(garageconnectorgrant.FieldRevokedAt) {
+		fields = append(fields, garageconnectorgrant.FieldRevokedAt)
+	}
+	if m.FieldCleared(garageconnectorgrant.FieldLastSyncAt) {
+		fields = append(fields, garageconnectorgrant.FieldLastSyncAt)
+	}
+	if m.FieldCleared(garageconnectorgrant.FieldSourceClock) {
+		fields = append(fields, garageconnectorgrant.FieldSourceClock)
+	}
+	if m.FieldCleared(garageconnectorgrant.FieldRateWindow) {
+		fields = append(fields, garageconnectorgrant.FieldRateWindow)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GarageConnectorGrantMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GarageConnectorGrantMutation) ClearField(name string) error {
+	switch name {
+	case garageconnectorgrant.FieldMeterID:
+		m.ClearMeterID()
+		return nil
+	case garageconnectorgrant.FieldSecretDigest:
+		m.ClearSecretDigest()
+		return nil
+	case garageconnectorgrant.FieldRevokedAt:
+		m.ClearRevokedAt()
+		return nil
+	case garageconnectorgrant.FieldLastSyncAt:
+		m.ClearLastSyncAt()
+		return nil
+	case garageconnectorgrant.FieldSourceClock:
+		m.ClearSourceClock()
+		return nil
+	case garageconnectorgrant.FieldRateWindow:
+		m.ClearRateWindow()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorGrant nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GarageConnectorGrantMutation) ResetField(name string) error {
+	switch name {
+	case garageconnectorgrant.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case garageconnectorgrant.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case garageconnectorgrant.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case garageconnectorgrant.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case garageconnectorgrant.FieldMeterID:
+		m.ResetMeterID()
+		return nil
+	case garageconnectorgrant.FieldSource:
+		m.ResetSource()
+		return nil
+	case garageconnectorgrant.FieldAllowReadings:
+		m.ResetAllowReadings()
+		return nil
+	case garageconnectorgrant.FieldAllowSummary:
+		m.ResetAllowSummary()
+		return nil
+	case garageconnectorgrant.FieldSecretDigest:
+		m.ResetSecretDigest()
+		return nil
+	case garageconnectorgrant.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case garageconnectorgrant.FieldRevokedAt:
+		m.ResetRevokedAt()
+		return nil
+	case garageconnectorgrant.FieldLastSyncAt:
+		m.ResetLastSyncAt()
+		return nil
+	case garageconnectorgrant.FieldSourceClock:
+		m.ResetSourceClock()
+		return nil
+	case garageconnectorgrant.FieldRateWindow:
+		m.ResetRateWindow()
+		return nil
+	case garageconnectorgrant.FieldRateCount:
+		m.ResetRateCount()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorGrant field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GarageConnectorGrantMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, garageconnectorgrant.EdgeGroup)
+	}
+	if m.entity != nil {
+		edges = append(edges, garageconnectorgrant.EdgeEntity)
+	}
+	if m.meter != nil {
+		edges = append(edges, garageconnectorgrant.EdgeMeter)
+	}
+	if m.drafts != nil {
+		edges = append(edges, garageconnectorgrant.EdgeDrafts)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GarageConnectorGrantMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case garageconnectorgrant.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case garageconnectorgrant.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	case garageconnectorgrant.EdgeMeter:
+		if id := m.meter; id != nil {
+			return []ent.Value{*id}
+		}
+	case garageconnectorgrant.EdgeDrafts:
+		ids := make([]ent.Value, 0, len(m.drafts))
+		for id := range m.drafts {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GarageConnectorGrantMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.removeddrafts != nil {
+		edges = append(edges, garageconnectorgrant.EdgeDrafts)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GarageConnectorGrantMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case garageconnectorgrant.EdgeDrafts:
+		ids := make([]ent.Value, 0, len(m.removeddrafts))
+		for id := range m.removeddrafts {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GarageConnectorGrantMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, garageconnectorgrant.EdgeGroup)
+	}
+	if m.clearedentity {
+		edges = append(edges, garageconnectorgrant.EdgeEntity)
+	}
+	if m.clearedmeter {
+		edges = append(edges, garageconnectorgrant.EdgeMeter)
+	}
+	if m.cleareddrafts {
+		edges = append(edges, garageconnectorgrant.EdgeDrafts)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GarageConnectorGrantMutation) EdgeCleared(name string) bool {
+	switch name {
+	case garageconnectorgrant.EdgeGroup:
+		return m.clearedgroup
+	case garageconnectorgrant.EdgeEntity:
+		return m.clearedentity
+	case garageconnectorgrant.EdgeMeter:
+		return m.clearedmeter
+	case garageconnectorgrant.EdgeDrafts:
+		return m.cleareddrafts
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GarageConnectorGrantMutation) ClearEdge(name string) error {
+	switch name {
+	case garageconnectorgrant.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case garageconnectorgrant.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	case garageconnectorgrant.EdgeMeter:
+		m.ClearMeter()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorGrant unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GarageConnectorGrantMutation) ResetEdge(name string) error {
+	switch name {
+	case garageconnectorgrant.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case garageconnectorgrant.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	case garageconnectorgrant.EdgeMeter:
+		m.ResetMeter()
+		return nil
+	case garageconnectorgrant.EdgeDrafts:
+		m.ResetDrafts()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageConnectorGrant edge %s", name)
 }
 
 // GarageCorrectionMutation represents an operation that mutates the GarageCorrection nodes in the graph.
