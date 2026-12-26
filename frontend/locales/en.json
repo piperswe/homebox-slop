@@ -1305,6 +1305,8 @@
       "load_more": "Load more",
       "no_upcoming": "No upcoming service in this collection.",
       "upcoming": "Upcoming service",
+      "projection_limited": "This item exceeds the schedule limit. Service status is unavailable. Reduce the session count or remove plans or events from the recovery lists below.",
+      "upcoming_limited": "Service status is unavailable because this item exceeds the schedule limit. Open its maintenance page to recover the schedule.",
       "trigger": "Trigger",
       "operation": "Service operation",
       "select_operation": "Select operation",
@@ -1692,6 +1694,7 @@
             "currency_help": "For a version 1 archive, enter the destination currency. To restore a newer archive into an empty collection with a different currency, enter the archive’s currency."
         },
         "resume_confirm": "Return this vehicle to Active? It has {count} pending maintenance entries. Review them before confirming.",
+        "resume_limited_confirm": "Return this vehicle to Active? It exceeds the schedule limit, so the pending service count is unavailable. Open its maintenance page to recover the schedule.",
         "retired_pending": "Tracking is paused. Pending maintenance entries: {count}.",
         "retry": "Try again",
         "review_work": "Review maintenance",

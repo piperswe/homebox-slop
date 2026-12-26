@@ -55,6 +55,97 @@ func TestCatalogLimitValidationBeforeDatabase(t *testing.T) {
 	}
 }
 
+func TestCatalogAdoptionProjectionBudget(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) { testCatalogAdoptionBudget(t, dialect) })
+	}
+}
+
+func testCatalogAdoptionBudget(t *testing.T, dialect string) {
+	t.Helper()
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+	sc, item := usageFixture(t, f)
+	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
+	require.NoError(t, err)
+	_, err = f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "budget-profile",
+		VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
+	require.NoError(t, err)
+	bundle := catalog.Bundle{Schema: 1, Version: "1", Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}}
+	var selections []repo.CatalogSelection
+	for _, operation := range []string{scheduleInspectKey, "drivetrain.inspect"} {
+		key := "local.budget." + operation
+		bundle.Rules = append(bundle.Rules, catalog.Rule{Key: key, Revision: 1, Operation: operation, OperationRevision: 1, Effect: catalogInspectionEffect, Mode: string(garage.ServiceRolling),
+			Applies: catalog.Scope{Kind: catalogBicycle, Make: "Fixture Cycles", Model: "Road", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
+			Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "6", Unit: "month"}}}},
+			Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Budget test", Edition: "1", URL: "https://example.test/local", Locator: "Inspection"}}})
+		selections = append(selections, repo.CatalogSelection{Key: key, Baseline: garage.ServiceDateRange{Earliest: catalogBaselineDay, Latest: catalogBaselineDay}})
+	}
+	g := New(f.repos, WithScheduleCatalog(loadTestCatalog(t, bundle))).Garage
+	plan, err := g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{RequestKey: "budget-plan",
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Budget test", Basis: garage.ServicePlanTrack, Enabled: true}}, usageTestNow)
+	require.NoError(t, err)
+	const trackContext = "track"
+	var lastContext uuid.UUID
+	for _, sessions := range []int{100, 5} {
+		key := fmt.Sprintf("event-%d", sessions)
+		added, err := g.SaveScheduleContext(sc, item.ID, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: key,
+			ScheduleContextSettings: repo.ScheduleContextSettings{Kind: trackContext, Name: key, Date: scheduleEventDay, TimeZone: scheduleTestZone, SessionCount: sessions}}, usageTestNow)
+		require.NoError(t, err)
+		lastContext = added.ID
+	}
+	addRule := func(n int, mode garage.ServiceTaskPhase, limits []repo.ScheduleLimitSettings) {
+		t.Helper()
+		key := fmt.Sprintf("budget-rule-%d", n)
+		_, err := g.SaveScheduleRule(sc, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{RequestKey: key,
+			ScheduleRuleDefinition: repo.ScheduleRuleDefinition{Name: key, Mode: string(mode), Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: scheduleInspectEffect},
+				OperationRevision: 1, Confirmed: true, Limits: limits}}, usageTestNow)
+		require.NoError(t, err)
+	}
+	for n := range 19 {
+		addRule(n, garage.ServiceEventPreSession, nil)
+	}
+	limits := []repo.ScheduleLimitSettings{{Variant: catalogRepeat, Months: 6}}
+	for n := 19; n < 22; n++ {
+		addRule(n, garage.ServiceTaskPhase(garage.ServiceRolling), limits)
+	}
+	match := repo.CatalogMatchInput{Duty: catalog.Normal}
+	matched, err := g.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
+	require.NoError(t, err)
+	in := repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: matched.CatalogHash, NewPlanName: "Catalog recommendations", RequestKey: "adopt-at-budget", Selections: selections}
+	preview, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, preview.Changes, 2)
+	in.PreviewToken = preview.Token
+
+	// Only one of the two selected rules would fit. Preview rolls back both the
+	// provisional plan and the first rule, and the earlier token is stale.
+	addRule(22, garage.ServiceTaskPhase(garage.ServiceRolling), limits)
+	before, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, before.Statuses, 1999)
+	_, err = g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+	after, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, before.Plans, after.Plans)
+
+	// Simulate a legacy item already beyond its aggregate budget.
+	require.NoError(t, f.client.ScheduleContext.UpdateOneID(lastContext).SetSessionCount(6).Exec(sc))
+	limited, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.True(t, limited.ProjectionLimited)
+	require.Empty(t, limited.Statuses)
+	_, err = g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	sources, err := f.client.ScheduleCatalogSource.Query().Count(sc)
+	require.NoError(t, err)
+	require.Zero(t, sources)
+}
+
 func TestCatalogAdoptionDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {

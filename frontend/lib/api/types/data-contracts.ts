@@ -2960,6 +2960,7 @@ export interface ServiceScheduleSnapshot {
   itemId: string;
   lifecycle: GarageLifecycle;
   plans: SchedulePlanView[];
+  projectionLimited: boolean;
   statuses: GarageServicePlanProgress[];
   timeZone: string;
   today: string;
@@ -2969,6 +2970,7 @@ export interface ServiceScheduleSnapshot {
 export interface ServiceUpcomingItem {
   itemId: string;
   name: string;
+  projectionLimited: boolean;
   upcoming: GarageServiceUpcomingGroup[];
 }
 
@@ -3249,6 +3251,7 @@ export interface VehicleDetail {
   photoId?: string | null;
   profile?: VehicleProfileData | null;
   purchasePrice: number;
+  scheduleProjectionLimited: boolean;
   timeZone: string;
 }
 

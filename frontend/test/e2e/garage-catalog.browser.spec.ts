@@ -105,7 +105,7 @@ test("adopts an edited offline catalog interval and retains its published value"
     },
   });
   expect(correction.ok(), await correction.text()).toBeTruthy();
-  await page.reload();
+  await page.goto(`/item/${itemId}/maintenance?catalog=review`, { waitUntil: "commit" });
   await expect(await openCatalog()).toHaveValue(planId);
   await catalog
     .getByRole("checkbox", { name: /Inspect bicycle drivetrain rear drivetrain Reconfirm applicability/ })

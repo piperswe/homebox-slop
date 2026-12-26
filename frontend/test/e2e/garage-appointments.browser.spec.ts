@@ -125,6 +125,23 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   expect(booked.targets).toHaveLength(2);
   const bookedRow = appointments.getByRole("listitem").filter({ hasText: "Workshop booking" });
   await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toBeVisible();
+  const scheduleRoute = (url: URL) => url.pathname === `${root}/schedules`;
+  await page.route(scheduleRoute, async route => {
+    const response = await route.fetch();
+    const snapshot = await response.json();
+    await route.fulfill({
+      response,
+      json: { ...snapshot, projectionLimited: true, statuses: [], upcoming: [] },
+    });
+  });
+  await page.reload();
+  await expect(page.getByText(/This item exceeds the schedule limit/)).toBeVisible();
+  await expect(bookedRow.getByRole("button", { name: "Cancel appointment", exact: true })).toBeVisible();
+  await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toHaveCount(0);
+  await expect(bookedRow.getByRole("link", { name: "Complete", exact: true })).toHaveCount(0);
+  await page.unroute(scheduleRoute);
+  await page.reload();
+  await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toBeVisible();
   await appointments.getByRole("button", { name: "Book service", exact: true }).click();
   const pendingDraft = appointments.getByLabel("Title", { exact: true });
   await pendingDraft.fill("Unsaved second booking");
