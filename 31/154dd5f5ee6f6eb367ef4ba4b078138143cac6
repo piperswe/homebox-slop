@@ -1,0 +1,22 @@
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_99f8ac37aa17c2::t_f57fd593dca011 6
+frontend/test/e2e/offline.browser.spec.ts
+  s_99f8ac37aa17c2::t_014f29e2767500 203,232-235
+  s_99f8ac37aa17c2::t_8267e828f73e5c 204-231,236-278
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "31154dd5f5ee6f6eb367ef4ba4b078138143cac6",
+  "prompts": {},
+  "sessions": {
+    "s_99f8ac37aa17c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ad-f64d-78d1-a725-062332c31a09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
