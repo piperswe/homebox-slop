@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -20,6 +21,9 @@ const (
 	scheduleOil        = "engine_oil.replace"
 	scheduleTestPayer  = "current_owner"
 	scheduleTestCost   = "unknown"
+	scheduleEventDay   = "2026-12-25"
+	scheduleInspectKey = "vehicle.inspect"
+	scheduleBaseline   = "Corrected starting reading"
 )
 
 func TestServiceScheduleDatabaseParity(t *testing.T) {
@@ -33,6 +37,7 @@ func TestServiceScheduleDatabaseParity(t *testing.T) {
 				meter = seedScheduleVisit(t, f, sc, item.ID)
 			})
 			verifyScheduleCalculation(t, f, sc, item.ID, meter)
+			correctScheduleBaseline(t, f, sc, item.ID, meter.ID)
 			context := createScheduleEventWithCompletion(t, f, sc, item.ID)
 			verifyScheduleArchive(t, f, sc, item, context)
 			require.ErrorIs(t, f.repos.Entities.DeleteByGroup(sc, sc.GID, item.ID), repo.ErrGarageDelete)
@@ -40,9 +45,177 @@ func TestServiceScheduleDatabaseParity(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, 3, preview.SchedulePlans)
 			require.Equal(t, 2, preview.ScheduleContexts)
+			verifyCancelledScheduleTasks(t, f, sc, item.ID)
+			verifySupersededChecklistStaysRemoved(t, f, sc, item.ID)
+			verifyInactiveScheduleDeletes(t, f, sc, item.ID)
 			require.NoError(t, f.repos.Entities.DeleteWithGarageConfirmation(sc, sc.GID, item.ID, true))
 		})
 	}
+}
+
+func verifySupersededChecklistStaysRemoved(t *testing.T, f garageFixture, sc Context, item uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	const firstDay = "2026-12-24"
+	firstNow := usageTestNow.Add(-24 * time.Hour)
+	plan, err := g.SaveSchedulePlan(sc, item, uuid.Nil, repo.SchedulePlanUpdate{
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Corrected ride checklist", Basis: garage.ServicePlanPreventive, Enabled: true}, RequestKey: "corrected-plan",
+	}, firstNow)
+	require.NoError(t, err)
+	definition := repo.ScheduleRuleDefinition{Name: "Initial ride check", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: "inspection_recorded"},
+		OperationRevision: 1, Mode: string(garage.ServicePreRide), Confirmed: true}
+	rule, err := g.SaveScheduleRule(sc, item, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: definition, RequestKey: "original-ride-rule"}, firstNow)
+	require.NoError(t, err)
+	ride, err := g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "old-ride", ScheduleContextSettings: repo.ScheduleContextSettings{
+		Kind: "ride", Name: "Ride after inspection", Date: firstDay, TimeZone: "America/Chicago", SessionCount: 1, SessionsOpened: 1,
+	}}, firstNow)
+	require.NoError(t, err)
+	visit := repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "wrong-ride-visit"}, Title: "First ride inspection", Date: firstDay,
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost}, Lines: []repo.ServiceLineInput{serviceLine(scheduleInspectKey, nil)},
+	}
+	first, err := g.SaveServiceVisit(sc, item, uuid.Nil, visit, false, firstNow)
+	require.NoError(t, err)
+	status := findScheduleTask(t, g, sc, item, ride.ID, garage.ServicePreRide, 0)
+	firstLink, err := g.LinkScheduleCompletion(sc, item, repo.ScheduleCompletionUpdate{
+		Occurrence: status.Occurrence, ServiceLineID: first.Lines[0].ID, RequestKey: "first-ride-link",
+	}, firstNow)
+	require.NoError(t, err)
+	definition.Name = "Renamed ride check"
+	_, err = g.SaveScheduleRule(sc, item, plan.ID, rule.ID, repo.ScheduleRuleUpdate{
+		ScheduleRuleDefinition: definition, RequestKey: "renamed-ride-rule", ExpectedRevision: 1,
+	}, usageTestNow)
+	require.NoError(t, err)
+	status = findScheduleTask(t, g, sc, item, ride.ID, garage.ServicePreRide, 0)
+	require.Equal(t, garage.ScheduleCompleted, status.State)
+	require.Equal(t, firstLink.ID, status.ChecklistLinkID)
+	visit.RequestKey, visit.Date = "correct-ride-visit", scheduleEventDay
+	actual, err := g.SaveServiceVisit(sc, item, uuid.Nil, visit, false, usageTestNow)
+	require.NoError(t, err)
+	link, err := g.LinkScheduleCompletion(sc, item, repo.ScheduleCompletionUpdate{
+		Occurrence: status.Occurrence, ServiceLineID: actual.Lines[0].ID, ExpectedLink: &firstLink.ID, RequestKey: "correct-ride-link",
+	}, usageTestNow)
+	require.NoError(t, err)
+	status = findScheduleTask(t, g, sc, item, ride.ID, garage.ServicePreRide, 0)
+	require.Equal(t, link.ID, status.ChecklistLinkID)
+	require.NoError(t, g.DeleteServiceVisit(sc, item, actual.ID, repo.ServiceCommand{RequestKey: "delete-corrected-ride-visit", ExpectedRevision: actual.Revision}, usageTestNow))
+	status = findScheduleTask(t, g, sc, item, ride.ID, garage.ServicePreRide, 0)
+	require.Equal(t, garage.ScheduleDue, status.State)
+	require.Equal(t, uuid.Nil, status.ChecklistLinkID)
+	require.Equal(t, uuid.Nil, status.CompletionID)
+	_, err = g.ServiceVisit(sc, item, first.ID)
+	require.NoError(t, err)
+}
+
+func verifyCancelledScheduleTasks(t *testing.T, f garageFixture, sc Context, item uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	plan, err := g.SaveSchedulePlan(sc, item, uuid.Nil, repo.SchedulePlanUpdate{
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Ride and storage checks", Basis: garage.ServicePlanPreventive, Enabled: true}, RequestKey: "ride-storage-plan",
+	}, usageTestNow)
+	require.NoError(t, err)
+	visit, err := g.SaveServiceVisit(sc, item, uuid.Nil, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "ride-storage-check"}, Title: "Check before use", Date: scheduleEventDay,
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost}, Lines: []repo.ServiceLineInput{serviceLine(scheduleInspectKey, nil)},
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	for _, fixture := range []struct {
+		context repo.ScheduleContextSettings
+		phase   garage.ServiceTaskPhase
+	}{
+		{repo.ScheduleContextSettings{Kind: "ride", Name: "Ride", Date: scheduleEventDay, TimeZone: "America/Chicago", SessionCount: 1, SessionsOpened: 1}, garage.ServicePreRide},
+		{repo.ScheduleContextSettings{Kind: "storage", Name: "Storage", Date: scheduleEventDay, TimeZone: "America/Chicago"}, garage.ServiceStoragePrep},
+	} {
+		kind := fixture.context.Kind
+		_, err := g.SaveScheduleRule(sc, item, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{RequestKey: "check-" + kind, ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
+			Name: fixture.context.Name, Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: "inspection_recorded"},
+			OperationRevision: 1, Mode: string(fixture.phase), Confirmed: true,
+		}}, usageTestNow)
+		require.NoError(t, err)
+		period, err := g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "add-" + kind, ScheduleContextSettings: fixture.context}, usageTestNow)
+		require.NoError(t, err)
+		status := findScheduleTask(t, g, sc, item, period.ID, fixture.phase, 0)
+		_, err = g.LinkScheduleCompletion(sc, item, repo.ScheduleCompletionUpdate{
+			Occurrence: status.Occurrence, ServiceLineID: visit.Lines[0].ID, RequestKey: "link-" + kind,
+		}, usageTestNow)
+		require.NoError(t, err)
+		fixture.context.Cancelled = true
+		_, err = g.SaveScheduleContext(sc, item, period.ID, repo.ScheduleContextUpdate{
+			RequestKey: "cancel-" + kind, ScheduleContextSettings: fixture.context, ExpectedRevision: 1,
+		}, usageTestNow)
+		require.NoError(t, err)
+		status = findScheduleTask(t, g, sc, item, period.ID, fixture.phase, 0)
+		require.Equal(t, garage.ScheduleCompleted, status.State)
+	}
+	_, err = g.SaveServiceVisit(sc, item, visit.ID, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "correct-cancelled-check", ExpectedRevision: visit.Revision},
+		EditFields:     map[string]bool{"date": true}, Date: "2026-12-01",
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	snapshot, err := g.ServiceSchedules(sc, item, usageTestNow)
+	require.NoError(t, err)
+	count := 0
+	for _, status := range snapshot.Statuses {
+		if status.PlanID == plan.ID {
+			require.Equal(t, garage.ScheduleCancelled, status.State)
+			require.NotEqual(t, uuid.Nil, status.ChecklistLinkID)
+			require.Equal(t, uuid.Nil, status.CompletionID)
+			count++
+		}
+	}
+	require.Equal(t, 2, count)
+	for _, work := range snapshot.Upcoming {
+		require.NotContains(t, []string{string(garage.ServicePreRide), string(garage.ServiceStoragePrep)}, work.Phase)
+	}
+}
+
+func correctScheduleBaseline(t *testing.T, f garageFixture, sc Context, item, meter uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	before, err := g.ServiceSchedules(sc, item, usageTestNow)
+	require.NoError(t, err)
+	change := testCounterReading(item, meter, "2026-06-01", "125", "h", "starting-reading")
+	reading, err := g.RecordReading(sc, change, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveScheduleRule(sc, item, before.Plans[0].ID, uuid.Nil, repo.ScheduleRuleUpdate{
+		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
+			Name: scheduleBaseline, Target: garage.ServiceTarget{Operation: scheduleOil, Effect: "fluid_exchanged"}, OperationRevision: 1,
+			Mode: "rolling", Confirmed: true, Limits: []repo.ScheduleLimitSettings{
+				{Variant: "subsequent", Months: 12, MeterID: &meter, Unit: "h", Amount: "50", BaselineReading: &reading.ID},
+			},
+		}, RequestKey: "rule-with-starting-reading",
+	}, usageTestNow)
+	require.NoError(t, err)
+	change.ReadingID, change.Update.ExpectedRevision = reading.ID, reading.Revision
+	change.Update.RequestKey, change.Update.Reason, change.Update.At.Date = "move-starting-reading", "Correct date from service book", "2026-06-02"
+	_, err = g.RecordReading(sc, change, usageTestNow)
+	require.NoError(t, err)
+	after, err := g.ServiceSchedules(sc, item, usageTestNow)
+	require.NoError(t, err)
+	for _, status := range after.Statuses {
+		if status.RuleName == scheduleBaseline {
+			require.Equal(t, "2026-06-01", status.Baseline.Earliest)
+			require.Equal(t, garage.ScheduleReview, status.Usage.State)
+			return
+		}
+	}
+	t.Fatal("corrected starting reading rule was not returned")
+}
+
+func verifyInactiveScheduleDeletes(t *testing.T, f garageFixture, sc Context, item uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	require.NoError(t, f.repos.Entities.Patch(sc, sc.GID, item, repo.EntityPatch{Archived: new(true)}))
+	snapshot, err := g.ServiceSchedules(sc, item, usageTestNow)
+	require.NoError(t, err)
+	require.False(t, snapshot.CanWrite)
+	plan, event, condition := snapshot.Plans[0], snapshot.Contexts[0], snapshot.Conditions[0]
+	_, err = g.DeleteSchedulePlan(sc, item, plan.ID, repo.ScheduleDelete{ExpectedRevision: plan.Revision, RequestKey: "inactive-plan-delete"}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrVehicleIneligible)
+	_, err = g.DeleteScheduleContext(sc, item, event.ID, repo.ScheduleDelete{ExpectedRevision: event.Revision, RequestKey: "inactive-event-delete"}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrVehicleIneligible)
+	_, err = g.DeleteScheduleCondition(sc, item, condition.ID, repo.ScheduleDelete{ExpectedRevision: condition.Revision, RequestKey: "inactive-condition-delete"}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrVehicleIneligible)
 }
 
 func seedScheduleVisit(t *testing.T, f garageFixture, sc Context, item uuid.UUID) repo.MeterSummary {
@@ -131,37 +304,106 @@ func createScheduleEventWithCompletion(t *testing.T, f garageFixture, sc Context
 		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "Track", Basis: garage.ServicePlanTrack, Enabled: true}, RequestKey: "track-plan",
 	}, usageTestNow)
 	require.NoError(t, err)
-	_, err = g.SaveScheduleRule(sc, item, track.ID, uuid.Nil, repo.ScheduleRuleUpdate{
-		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{Name: "Check before event", Target: garage.ServiceTarget{Operation: "vehicle.inspect", Effect: "inspection_recorded"},
-			OperationRevision: 1, Mode: "preparation", Confirmed: true, TaskDays: 7}, RequestKey: "track-prep",
-	}, usageTestNow)
+	definition := repo.ScheduleRuleDefinition{Name: "Check before event", Target: garage.ServiceTarget{Operation: scheduleInspectKey, Effect: "inspection_recorded"},
+		OperationRevision: 1, Mode: "preparation", Confirmed: true, TaskDays: 7}
+	prep, err := g.SaveScheduleRule(sc, item, track.ID, uuid.Nil, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: definition, RequestKey: "track-prep"}, usageTestNow)
 	require.NoError(t, err)
-	event, err := g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "track-event", ScheduleContextSettings: repo.ScheduleContextSettings{
-		Kind: "track", Name: "Track outing", Date: "2026-12-25", TimeZone: "America/Chicago", RepeatMonths: 1,
-	}}, usageTestNow)
+	context := repo.ScheduleContextSettings{
+		Kind: "track", Name: "Track outing", Date: scheduleEventDay, TimeZone: "America/Chicago", RepeatMonths: 1, SessionCount: 3, SessionsOpened: 2,
+	}
+	event, err := g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "track-event", ScheduleContextSettings: context}, usageTestNow)
 	require.NoError(t, err)
 	_, err = g.SaveScheduleContext(sc, item, uuid.Nil, repo.ScheduleContextUpdate{RequestKey: "future-occurrence", ScheduleContextSettings: repo.ScheduleContextSettings{
 		Kind: "track", SeriesID: &event.ID, Occurrence: 2,
 	}}, usageTestNow)
 	require.NoError(t, err)
-	visit, err := g.SaveServiceVisit(sc, item, uuid.Nil, repo.ServiceVisitInput{
-		ServiceCommand: repo.ServiceCommand{RequestKey: "track-visit"}, Title: "Track inspection", Date: "2026-12-25",
-		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost}, Lines: []repo.ServiceLineInput{serviceLine("vehicle.inspect", nil)},
+	visitInput := repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "track-visit"}, Title: "Track inspection", Date: scheduleEventDay,
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost}, Lines: []repo.ServiceLineInput{serviceLine(scheduleInspectKey, nil)},
+	}
+	visit, err := g.SaveServiceVisit(sc, item, uuid.Nil, visitInput, false, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveScheduleCondition(sc, item, uuid.Nil, repo.ScheduleConditionUpdate{RequestKey: "condition-observed", ScheduleConditionSettings: repo.ScheduleConditionSettings{
+		VisitID: &visit.ID, Date: scheduleEventDay, Signal: "service_indicator", Verified: true, AfterService: true,
+	}}, usageTestNow)
+	require.NoError(t, err)
+	status := findScheduleTask(t, g, sc, item, event.ID, garage.ServiceEventPreparation, 0)
+	firstLink, err := g.LinkScheduleCompletion(sc, item, repo.ScheduleCompletionUpdate{
+		Occurrence: status.Occurrence, ServiceLineID: visit.Lines[0].ID, RequestKey: "link-track-work",
+	}, usageTestNow)
+	require.NoError(t, err)
+	definition.Name = "Renamed preparation"
+	_, err = g.SaveScheduleRule(sc, item, track.ID, prep.ID, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: definition, RequestKey: "renamed-prep", ExpectedRevision: 1}, usageTestNow)
+	require.NoError(t, err)
+	status = findScheduleTask(t, g, sc, item, event.ID, garage.ServiceEventPreparation, 0)
+	require.Equal(t, garage.ScheduleCompleted, status.State)
+	require.Equal(t, firstLink.ID, status.ChecklistLinkID)
+	require.Equal(t, visit.Lines[0].ID, status.CompletionID)
+	_, err = g.SaveServiceVisit(sc, item, visit.ID, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "track-visit-date-correction", ExpectedRevision: visit.Revision},
+		EditFields:     map[string]bool{"date": true}, Date: "2026-12-01",
 	}, false, usageTestNow)
 	require.NoError(t, err)
+	status = findScheduleTask(t, g, sc, item, event.ID, garage.ServiceEventPreparation, 0)
+	require.Equal(t, garage.ScheduleDue, status.State)
+	require.Equal(t, uuid.Nil, status.CompletionID)
+	require.Equal(t, firstLink.ID, status.ChecklistLinkID)
+	visitInput.RequestKey = "actual-event-visit"
+	actual, err := g.SaveServiceVisit(sc, item, uuid.Nil, visitInput, false, usageTestNow)
+	require.NoError(t, err)
+	link := repo.ScheduleCompletionUpdate{Occurrence: status.Occurrence, ServiceLineID: actual.Lines[0].ID, RequestKey: "replace-stale-track-link"}
+	_, err = g.LinkScheduleCompletion(sc, item, link, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+	link.ExpectedLink = &firstLink.ID
+	after, err := g.LinkScheduleCompletion(sc, item, link, usageTestNow)
+	require.NoError(t, err)
+	require.NotEqual(t, firstLink.ID, after.ID)
+	status = findScheduleTask(t, g, sc, item, event.ID, garage.ServiceEventPreparation, 0)
+	require.Equal(t, garage.ScheduleCompleted, status.State)
+	require.Equal(t, after.ID, status.ChecklistLinkID)
+	link.RequestKey = "old-link-token"
+	_, err = g.LinkScheduleCompletion(sc, item, link, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+	link.RequestKey, link.ExpectedLink = "replace-current-revision-link", &after.ID
+	replaced, err := g.LinkScheduleCompletion(sc, item, link, usageTestNow)
+	require.NoError(t, err)
+	require.NotEqual(t, after.ID, replaced.ID)
+	link.RequestKey = "stale-current-revision-link"
+	_, err = g.LinkScheduleCompletion(sc, item, link, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+
+	definition.Name, definition.Mode, definition.TaskDays = "Session inspection", "pre_session", 0
+	_, err = g.SaveScheduleRule(sc, item, track.ID, uuid.Nil, repo.ScheduleRuleUpdate{ScheduleRuleDefinition: definition, RequestKey: "session-rule"}, usageTestNow)
+	require.NoError(t, err)
+	status = findScheduleTask(t, g, sc, item, event.ID, garage.ServiceEventPreSession, 2)
+	_, err = g.LinkScheduleCompletion(sc, item, repo.ScheduleCompletionUpdate{
+		Occurrence: status.Occurrence, ServiceLineID: actual.Lines[0].ID, RequestKey: "complete-second-session",
+	}, usageTestNow)
+	require.NoError(t, err)
+	context.SessionCount = 2
+	_, err = g.SaveScheduleContext(sc, item, event.ID, repo.ScheduleContextUpdate{
+		RequestKey: "remove-unstarted-session", ScheduleContextSettings: context, ExpectedRevision: 1,
+	}, usageTestNow)
+	require.NoError(t, err)
+	context.SessionCount, context.SessionsOpened = 1, 1
+	_, err = g.SaveScheduleContext(sc, item, event.ID, repo.ScheduleContextUpdate{
+		RequestKey: "remove-completed-session", ScheduleContextSettings: context, ExpectedRevision: 2,
+	}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleSessionHistory)
+	return event.ID
+}
+
+func findScheduleTask(t *testing.T, g *GarageService, sc Context, item, context uuid.UUID, phase garage.ServiceTaskPhase, session int) garage.ServicePlanProgress {
+	t.Helper()
 	snapshot, err := g.ServiceSchedules(sc, item, usageTestNow)
 	require.NoError(t, err)
 	for _, status := range snapshot.Statuses {
-		if status.Occurrence.ContextID == event.ID {
-			_, err := g.LinkScheduleCompletion(sc, item, repo.ScheduleCompletionUpdate{
-				Occurrence: status.Occurrence, ServiceLineID: visit.Lines[0].ID, RequestKey: "link-track-work",
-			}, usageTestNow)
-			require.NoError(t, err)
-			return event.ID
+		if key := status.Occurrence; key.ContextID == context && key.Phase == string(phase) && key.Session == session {
+			return status
 		}
 	}
-	t.Fatal("event preparation status missing")
-	return uuid.Nil
+	t.Fatalf("schedule task missing for %s session %d", phase, session)
+	return garage.ServicePlanProgress{}
 }
 
 func verifyScheduleArchive(t *testing.T, f garageFixture, sc Context, item repo.EntityOut, oldEvent uuid.UUID) {
@@ -226,12 +468,15 @@ func verifyScheduleArchive(t *testing.T, f garageFixture, sc Context, item repo.
 	require.Equal(t, &got.Contexts[0].ID, got.Contexts[1].SeriesID)
 	found := false
 	for _, status := range got.Statuses {
-		if status.Occurrence.ContextID == got.Contexts[0].ID {
+		if status.Occurrence.ContextID == got.Contexts[0].ID && status.Occurrence.Phase == string(garage.ServiceEventPreparation) {
 			require.Equal(t, garage.ScheduleCompleted, status.State)
 			found = true
 		}
 	}
 	require.True(t, found)
+	require.Equal(t, 2, got.Contexts[0].SessionCount)
+	require.Len(t, got.Conditions, 1)
+	require.Equal(t, scheduleEventDay, got.Conditions[0].Date)
 	v5, err := f.repos.Groups.GroupCreate(sc, "Restore Garage M3 archive", sc.UID)
 	require.NoError(t, err)
 	result = run(v5.ID, garageArchiveForVersion(t, data, serviceArchiveVersion))
@@ -244,5 +489,5 @@ func verifyScheduleArchive(t *testing.T, f garageFixture, sc Context, item repo.
 	require.Empty(t, prior.Plans)
 	visits, err := f.svc.Garage.ServiceHistory(dest, legacy.ID, uuid.Nil, uuid.Nil, 10, usageTestNow)
 	require.NoError(t, err)
-	require.Len(t, visits.Visits, 2)
+	require.Len(t, visits.Visits, 3)
 }

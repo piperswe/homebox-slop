@@ -161,6 +161,126 @@ export enum AttachmentType {
   TypeVideo = "video",
 }
 
+export interface CatalogComponent {
+  assembly: string;
+  make: string;
+  model: string;
+  positions: string[];
+}
+
+export interface CatalogCondition {
+  comparison: GarageServiceConditionComparison;
+  signal: string;
+  threshold: CatalogValue;
+}
+
+export interface CatalogFactSource {
+  document: string;
+  edition: string;
+  evidence: string;
+  fingerprint: string;
+  locator: string;
+  publisher: string;
+  related: CatalogRelatedSource[];
+  reviewedBy: string;
+  reviewedOn: string;
+  url: string;
+}
+
+export interface CatalogIdentity {
+  basis: string;
+  generation: string;
+  kind: string;
+  make: string;
+  market: string;
+  model: string;
+  sourceUrl: string;
+  year: number;
+}
+
+export interface CatalogIdentityPage {
+  identities: CatalogIdentity[];
+  nextOffset: number;
+}
+
+export interface CatalogLimit {
+  calendar: CatalogValue[];
+  dimension: GarageDimension;
+  usage: CatalogValue[];
+  variant: string;
+}
+
+export interface CatalogMatch {
+  missing: string[];
+  rule: CatalogRule;
+}
+
+export interface CatalogPowertrain {
+  label: string;
+  propulsion: string;
+}
+
+export interface CatalogRelatedSource {
+  document: string;
+  locator: string;
+  publisher: string;
+  url: string;
+}
+
+export interface CatalogRule {
+  alternative: string;
+  applies: CatalogScope;
+  condition: CatalogCondition;
+  effect: string;
+  group: string;
+  key: string;
+  limits: CatalogLimit[];
+  mode: string;
+  notes: string[];
+  operation: string;
+  operationRevision: number;
+  partialGroup: boolean;
+  revision: number;
+  sources: CatalogFactSource[];
+}
+
+export interface CatalogScope {
+  component: CatalogComponent;
+  confirm: Record<string, string>;
+  duty: string;
+  kind: string;
+  make: string;
+  market: string;
+  model: string;
+  powertrains: CatalogPowertrain[];
+  profile: Record<string, string>;
+  years: number[];
+}
+
+export interface CatalogSnapshot {
+  answers: Record<string, string>;
+  catalogHash: string;
+  duty: string;
+  rule: CatalogRule;
+  schema: number;
+  vehicle: CatalogVehicle;
+  version: string;
+}
+
+export interface CatalogValue {
+  amount: string;
+  unit: string;
+}
+
+export interface CatalogVehicle {
+  kind: string;
+  make: string;
+  market: string;
+  model: string;
+  profile: Record<string, string>;
+  year: number;
+}
+
 export interface CurrenciesCurrency {
   code: string;
   decimals: number;
@@ -1163,9 +1283,11 @@ export interface GarageServiceOccurrenceKey {
 }
 
 export interface GarageServicePlanProgress {
+  applicabilityReview: boolean;
   baseline: GarageServiceDateRange;
   baselineId: string;
   calendar: GarageServiceCalendarProgress;
+  checklistLinkId: string;
   completionId: string;
   condition: GarageServiceConditionObservation;
   conditionAgeDays: GarageServiceDayRange;
@@ -1425,6 +1547,100 @@ export interface BarcodeProduct {
   /** Extras */
   notes: string;
   search_engine_name: string;
+}
+
+export interface CatalogAdoptionInput {
+  answers: Record<string, string>;
+  catalogHash: string;
+  duty: string;
+  expectedPlanRevision: number;
+  newPlanName: string;
+  planId?: string | null;
+  previewToken: string;
+  requestKey: string;
+  selections: CatalogSelection[];
+}
+
+export interface CatalogAdoptionPreview {
+  changes: CatalogRuleChange[];
+  planId: string;
+  today: string;
+  token: string;
+}
+
+export interface CatalogLimitChoice {
+  baselineLifetime: string;
+  baselineReadingId?: string | null;
+  meterId?: string | null;
+  override?: CatalogLimitOverride | null;
+  variant: string;
+}
+
+export interface CatalogLimitOverride {
+  amount: string;
+  days: number;
+  months: number;
+  unit: string;
+}
+
+export interface CatalogMatchInput {
+  answers: Record<string, string>;
+  duty: string;
+}
+
+export interface CatalogMatchResult {
+  catalogHash: string;
+  matches: CatalogMatch[];
+  observations: CatalogObservationView[];
+  state: string;
+  vehicle: CatalogVehicle;
+  version: string;
+}
+
+export interface CatalogObservationUpdate {
+  accountedLineId?: string | null;
+  confidence: string;
+  evidence: string;
+  expectedRevision: number;
+  make: string;
+  model: string;
+  observedOn: string;
+  requestKey: string;
+}
+
+export interface CatalogObservationView {
+  accountedLineId?: string | null;
+  confidence: string;
+  current: boolean;
+  evidence: string;
+  id: string;
+  make: string;
+  model: string;
+  observedOn: string;
+  reconfirmLineId?: string | null;
+  revision: number;
+  roleId: string;
+}
+
+export interface CatalogRuleChange {
+  needsDecisionChoice: boolean;
+  new: ScheduleRuleView;
+  newStatus: GarageServicePlanProgress[];
+  old?: ScheduleRuleView | null;
+  oldStatus: GarageServicePlanProgress[];
+}
+
+export interface CatalogSelection {
+  baseline: GarageServiceDateRange;
+  baselinePhase: GarageServiceIntervalPhase;
+  decisionChoice: string;
+  expectedRevision: number;
+  key: string;
+  limits: CatalogLimitChoice[];
+  name: string;
+  observationRoleId?: string | null;
+  roleId?: string | null;
+  ruleId?: string | null;
 }
 
 export interface CoverageItem {
@@ -2499,6 +2715,7 @@ export interface ScheduleRuleView {
   baseline: GarageServiceDateRange;
   baselineOrder: number;
   baselinePhase: GarageServiceIntervalPhase;
+  catalogSource?: CatalogSnapshot | null;
   conditionComparison: GarageServiceConditionComparison;
   conditionSignal: string;
   conditionThreshold: string;

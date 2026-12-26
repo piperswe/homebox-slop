@@ -22,6 +22,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -44,6 +45,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecatalogsource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
@@ -85,6 +87,8 @@ type Client struct {
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
 	AuthTokens *AuthTokensClient
+	// CatalogComponentObservation is the client for interacting with the CatalogComponentObservation builders.
+	CatalogComponentObservation *CatalogComponentObservationClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -129,6 +133,8 @@ type Client struct {
 	PasskeyCredential *PasskeyCredentialClient
 	// PasswordResetTokens is the client for interacting with the PasswordResetTokens builders.
 	PasswordResetTokens *PasswordResetTokensClient
+	// ScheduleCatalogSource is the client for interacting with the ScheduleCatalogSource builders.
+	ScheduleCatalogSource *ScheduleCatalogSourceClient
 	// ScheduleCompletion is the client for interacting with the ScheduleCompletion builders.
 	ScheduleCompletion *ScheduleCompletionClient
 	// ScheduleConditionReport is the client for interacting with the ScheduleConditionReport builders.
@@ -190,6 +196,7 @@ func (c *Client) init() {
 	c.AttachmentExportPin = NewAttachmentExportPinClient(c.config)
 	c.AuthRoles = NewAuthRolesClient(c.config)
 	c.AuthTokens = NewAuthTokensClient(c.config)
+	c.CatalogComponentObservation = NewCatalogComponentObservationClient(c.config)
 	c.Entity = NewEntityClient(c.config)
 	c.EntityField = NewEntityFieldClient(c.config)
 	c.EntityTemplate = NewEntityTemplateClient(c.config)
@@ -212,6 +219,7 @@ func (c *Client) init() {
 	c.PasskeyChallenge = NewPasskeyChallengeClient(c.config)
 	c.PasskeyCredential = NewPasskeyCredentialClient(c.config)
 	c.PasswordResetTokens = NewPasswordResetTokensClient(c.config)
+	c.ScheduleCatalogSource = NewScheduleCatalogSourceClient(c.config)
 	c.ScheduleCompletion = NewScheduleCompletionClient(c.config)
 	c.ScheduleConditionReport = NewScheduleConditionReportClient(c.config)
 	c.ScheduleContext = NewScheduleContextClient(c.config)
@@ -324,58 +332,60 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                      ctx,
-		config:                   cfg,
-		APIKey:                   NewAPIKeyClient(cfg),
-		Attachment:               NewAttachmentClient(cfg),
-		AttachmentCleanupJob:     NewAttachmentCleanupJobClient(cfg),
-		AttachmentExportPin:      NewAttachmentExportPinClient(cfg),
-		AuthRoles:                NewAuthRolesClient(cfg),
-		AuthTokens:               NewAuthTokensClient(cfg),
-		Entity:                   NewEntityClient(cfg),
-		EntityField:              NewEntityFieldClient(cfg),
-		EntityTemplate:           NewEntityTemplateClient(cfg),
-		EntityType:               NewEntityTypeClient(cfg),
-		EquipmentRole:            NewEquipmentRoleClient(cfg),
-		Export:                   NewExportClient(cfg),
-		FederatedCredential:      NewFederatedCredentialClient(cfg),
-		FederatedToken:           NewFederatedTokenClient(cfg),
-		GarageCommandReceipt:     NewGarageCommandReceiptClient(cfg),
-		GarageCorrection:         NewGarageCorrectionClient(cfg),
-		GarageProvider:           NewGarageProviderClient(cfg),
-		Group:                    NewGroupClient(cfg),
-		GroupInvitationToken:     NewGroupInvitationTokenClient(cfg),
-		HistoricalEvent:          NewHistoricalEventClient(cfg),
-		InvoiceAllocation:        NewInvoiceAllocationClient(cfg),
-		LabelTemplate:            NewLabelTemplateClient(cfg),
-		MaintenanceEntry:         NewMaintenanceEntryClient(cfg),
-		MeterSegment:             NewMeterSegmentClient(cfg),
-		Notifier:                 NewNotifierClient(cfg),
-		PasskeyChallenge:         NewPasskeyChallengeClient(cfg),
-		PasskeyCredential:        NewPasskeyCredentialClient(cfg),
-		PasswordResetTokens:      NewPasswordResetTokensClient(cfg),
-		ScheduleCompletion:       NewScheduleCompletionClient(cfg),
-		ScheduleConditionReport:  NewScheduleConditionReportClient(cfg),
-		ScheduleContext:          NewScheduleContextClient(cfg),
-		ScheduleDecision:         NewScheduleDecisionClient(cfg),
-		SchedulePlan:             NewSchedulePlanClient(cfg),
-		ScheduleRule:             NewScheduleRuleClient(cfg),
-		ScheduleRuleLimit:        NewScheduleRuleLimitClient(cfg),
-		ScheduleRuleRevision:     NewScheduleRuleRevisionClient(cfg),
-		ServiceEvidence:          NewServiceEvidenceClient(cfg),
-		ServiceInvoice:           NewServiceInvoiceClient(cfg),
-		ServiceLine:              NewServiceLineClient(cfg),
-		ServiceOperationRevision: NewServiceOperationRevisionClient(cfg),
-		ServiceVisit:             NewServiceVisitClient(cfg),
-		Tag:                      NewTagClient(cfg),
-		TemplateField:            NewTemplateFieldClient(cfg),
-		UsageCorrectionLink:      NewUsageCorrectionLinkClient(cfg),
-		UsageMeter:               NewUsageMeterClient(cfg),
-		UsageReading:             NewUsageReadingClient(cfg),
-		User:                     NewUserClient(cfg),
-		UserGroup:                NewUserGroupClient(cfg),
-		ValueSnapshot:            NewValueSnapshotClient(cfg),
-		VehicleProfile:           NewVehicleProfileClient(cfg),
+		ctx:                         ctx,
+		config:                      cfg,
+		APIKey:                      NewAPIKeyClient(cfg),
+		Attachment:                  NewAttachmentClient(cfg),
+		AttachmentCleanupJob:        NewAttachmentCleanupJobClient(cfg),
+		AttachmentExportPin:         NewAttachmentExportPinClient(cfg),
+		AuthRoles:                   NewAuthRolesClient(cfg),
+		AuthTokens:                  NewAuthTokensClient(cfg),
+		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
+		Entity:                      NewEntityClient(cfg),
+		EntityField:                 NewEntityFieldClient(cfg),
+		EntityTemplate:              NewEntityTemplateClient(cfg),
+		EntityType:                  NewEntityTypeClient(cfg),
+		EquipmentRole:               NewEquipmentRoleClient(cfg),
+		Export:                      NewExportClient(cfg),
+		FederatedCredential:         NewFederatedCredentialClient(cfg),
+		FederatedToken:              NewFederatedTokenClient(cfg),
+		GarageCommandReceipt:        NewGarageCommandReceiptClient(cfg),
+		GarageCorrection:            NewGarageCorrectionClient(cfg),
+		GarageProvider:              NewGarageProviderClient(cfg),
+		Group:                       NewGroupClient(cfg),
+		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
+		HistoricalEvent:             NewHistoricalEventClient(cfg),
+		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
+		LabelTemplate:               NewLabelTemplateClient(cfg),
+		MaintenanceEntry:            NewMaintenanceEntryClient(cfg),
+		MeterSegment:                NewMeterSegmentClient(cfg),
+		Notifier:                    NewNotifierClient(cfg),
+		PasskeyChallenge:            NewPasskeyChallengeClient(cfg),
+		PasskeyCredential:           NewPasskeyCredentialClient(cfg),
+		PasswordResetTokens:         NewPasswordResetTokensClient(cfg),
+		ScheduleCatalogSource:       NewScheduleCatalogSourceClient(cfg),
+		ScheduleCompletion:          NewScheduleCompletionClient(cfg),
+		ScheduleConditionReport:     NewScheduleConditionReportClient(cfg),
+		ScheduleContext:             NewScheduleContextClient(cfg),
+		ScheduleDecision:            NewScheduleDecisionClient(cfg),
+		SchedulePlan:                NewSchedulePlanClient(cfg),
+		ScheduleRule:                NewScheduleRuleClient(cfg),
+		ScheduleRuleLimit:           NewScheduleRuleLimitClient(cfg),
+		ScheduleRuleRevision:        NewScheduleRuleRevisionClient(cfg),
+		ServiceEvidence:             NewServiceEvidenceClient(cfg),
+		ServiceInvoice:              NewServiceInvoiceClient(cfg),
+		ServiceLine:                 NewServiceLineClient(cfg),
+		ServiceOperationRevision:    NewServiceOperationRevisionClient(cfg),
+		ServiceVisit:                NewServiceVisitClient(cfg),
+		Tag:                         NewTagClient(cfg),
+		TemplateField:               NewTemplateFieldClient(cfg),
+		UsageCorrectionLink:         NewUsageCorrectionLinkClient(cfg),
+		UsageMeter:                  NewUsageMeterClient(cfg),
+		UsageReading:                NewUsageReadingClient(cfg),
+		User:                        NewUserClient(cfg),
+		UserGroup:                   NewUserGroupClient(cfg),
+		ValueSnapshot:               NewValueSnapshotClient(cfg),
+		VehicleProfile:              NewVehicleProfileClient(cfg),
 	}, nil
 }
 
@@ -393,58 +403,60 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                      ctx,
-		config:                   cfg,
-		APIKey:                   NewAPIKeyClient(cfg),
-		Attachment:               NewAttachmentClient(cfg),
-		AttachmentCleanupJob:     NewAttachmentCleanupJobClient(cfg),
-		AttachmentExportPin:      NewAttachmentExportPinClient(cfg),
-		AuthRoles:                NewAuthRolesClient(cfg),
-		AuthTokens:               NewAuthTokensClient(cfg),
-		Entity:                   NewEntityClient(cfg),
-		EntityField:              NewEntityFieldClient(cfg),
-		EntityTemplate:           NewEntityTemplateClient(cfg),
-		EntityType:               NewEntityTypeClient(cfg),
-		EquipmentRole:            NewEquipmentRoleClient(cfg),
-		Export:                   NewExportClient(cfg),
-		FederatedCredential:      NewFederatedCredentialClient(cfg),
-		FederatedToken:           NewFederatedTokenClient(cfg),
-		GarageCommandReceipt:     NewGarageCommandReceiptClient(cfg),
-		GarageCorrection:         NewGarageCorrectionClient(cfg),
-		GarageProvider:           NewGarageProviderClient(cfg),
-		Group:                    NewGroupClient(cfg),
-		GroupInvitationToken:     NewGroupInvitationTokenClient(cfg),
-		HistoricalEvent:          NewHistoricalEventClient(cfg),
-		InvoiceAllocation:        NewInvoiceAllocationClient(cfg),
-		LabelTemplate:            NewLabelTemplateClient(cfg),
-		MaintenanceEntry:         NewMaintenanceEntryClient(cfg),
-		MeterSegment:             NewMeterSegmentClient(cfg),
-		Notifier:                 NewNotifierClient(cfg),
-		PasskeyChallenge:         NewPasskeyChallengeClient(cfg),
-		PasskeyCredential:        NewPasskeyCredentialClient(cfg),
-		PasswordResetTokens:      NewPasswordResetTokensClient(cfg),
-		ScheduleCompletion:       NewScheduleCompletionClient(cfg),
-		ScheduleConditionReport:  NewScheduleConditionReportClient(cfg),
-		ScheduleContext:          NewScheduleContextClient(cfg),
-		ScheduleDecision:         NewScheduleDecisionClient(cfg),
-		SchedulePlan:             NewSchedulePlanClient(cfg),
-		ScheduleRule:             NewScheduleRuleClient(cfg),
-		ScheduleRuleLimit:        NewScheduleRuleLimitClient(cfg),
-		ScheduleRuleRevision:     NewScheduleRuleRevisionClient(cfg),
-		ServiceEvidence:          NewServiceEvidenceClient(cfg),
-		ServiceInvoice:           NewServiceInvoiceClient(cfg),
-		ServiceLine:              NewServiceLineClient(cfg),
-		ServiceOperationRevision: NewServiceOperationRevisionClient(cfg),
-		ServiceVisit:             NewServiceVisitClient(cfg),
-		Tag:                      NewTagClient(cfg),
-		TemplateField:            NewTemplateFieldClient(cfg),
-		UsageCorrectionLink:      NewUsageCorrectionLinkClient(cfg),
-		UsageMeter:               NewUsageMeterClient(cfg),
-		UsageReading:             NewUsageReadingClient(cfg),
-		User:                     NewUserClient(cfg),
-		UserGroup:                NewUserGroupClient(cfg),
-		ValueSnapshot:            NewValueSnapshotClient(cfg),
-		VehicleProfile:           NewVehicleProfileClient(cfg),
+		ctx:                         ctx,
+		config:                      cfg,
+		APIKey:                      NewAPIKeyClient(cfg),
+		Attachment:                  NewAttachmentClient(cfg),
+		AttachmentCleanupJob:        NewAttachmentCleanupJobClient(cfg),
+		AttachmentExportPin:         NewAttachmentExportPinClient(cfg),
+		AuthRoles:                   NewAuthRolesClient(cfg),
+		AuthTokens:                  NewAuthTokensClient(cfg),
+		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
+		Entity:                      NewEntityClient(cfg),
+		EntityField:                 NewEntityFieldClient(cfg),
+		EntityTemplate:              NewEntityTemplateClient(cfg),
+		EntityType:                  NewEntityTypeClient(cfg),
+		EquipmentRole:               NewEquipmentRoleClient(cfg),
+		Export:                      NewExportClient(cfg),
+		FederatedCredential:         NewFederatedCredentialClient(cfg),
+		FederatedToken:              NewFederatedTokenClient(cfg),
+		GarageCommandReceipt:        NewGarageCommandReceiptClient(cfg),
+		GarageCorrection:            NewGarageCorrectionClient(cfg),
+		GarageProvider:              NewGarageProviderClient(cfg),
+		Group:                       NewGroupClient(cfg),
+		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
+		HistoricalEvent:             NewHistoricalEventClient(cfg),
+		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
+		LabelTemplate:               NewLabelTemplateClient(cfg),
+		MaintenanceEntry:            NewMaintenanceEntryClient(cfg),
+		MeterSegment:                NewMeterSegmentClient(cfg),
+		Notifier:                    NewNotifierClient(cfg),
+		PasskeyChallenge:            NewPasskeyChallengeClient(cfg),
+		PasskeyCredential:           NewPasskeyCredentialClient(cfg),
+		PasswordResetTokens:         NewPasswordResetTokensClient(cfg),
+		ScheduleCatalogSource:       NewScheduleCatalogSourceClient(cfg),
+		ScheduleCompletion:          NewScheduleCompletionClient(cfg),
+		ScheduleConditionReport:     NewScheduleConditionReportClient(cfg),
+		ScheduleContext:             NewScheduleContextClient(cfg),
+		ScheduleDecision:            NewScheduleDecisionClient(cfg),
+		SchedulePlan:                NewSchedulePlanClient(cfg),
+		ScheduleRule:                NewScheduleRuleClient(cfg),
+		ScheduleRuleLimit:           NewScheduleRuleLimitClient(cfg),
+		ScheduleRuleRevision:        NewScheduleRuleRevisionClient(cfg),
+		ServiceEvidence:             NewServiceEvidenceClient(cfg),
+		ServiceInvoice:              NewServiceInvoiceClient(cfg),
+		ServiceLine:                 NewServiceLineClient(cfg),
+		ServiceOperationRevision:    NewServiceOperationRevisionClient(cfg),
+		ServiceVisit:                NewServiceVisitClient(cfg),
+		Tag:                         NewTagClient(cfg),
+		TemplateField:               NewTemplateFieldClient(cfg),
+		UsageCorrectionLink:         NewUsageCorrectionLinkClient(cfg),
+		UsageMeter:                  NewUsageMeterClient(cfg),
+		UsageReading:                NewUsageReadingClient(cfg),
+		User:                        NewUserClient(cfg),
+		UserGroup:                   NewUserGroupClient(cfg),
+		ValueSnapshot:               NewValueSnapshotClient(cfg),
+		VehicleProfile:              NewVehicleProfileClient(cfg),
 	}, nil
 }
 
@@ -475,18 +487,18 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField, c.EntityTemplate,
-		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.GarageCommandReceipt, c.GarageCorrection, c.GarageProvider,
-		c.Group, c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
-		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
-		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
-		c.ScheduleCompletion, c.ScheduleConditionReport, c.ScheduleContext,
-		c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit,
-		c.ScheduleRuleRevision, c.ServiceEvidence, c.ServiceInvoice, c.ServiceLine,
-		c.ServiceOperationRevision, c.ServiceVisit, c.Tag, c.TemplateField,
-		c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User, c.UserGroup,
-		c.ValueSnapshot, c.VehicleProfile,
+		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation, c.Entity,
+		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCorrection, c.GarageProvider, c.Group, c.GroupInvitationToken,
+		c.HistoricalEvent, c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry,
+		c.MeterSegment, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
+		c.PasswordResetTokens, c.ScheduleCatalogSource, c.ScheduleCompletion,
+		c.ScheduleConditionReport, c.ScheduleContext, c.ScheduleDecision,
+		c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit, c.ScheduleRuleRevision,
+		c.ServiceEvidence, c.ServiceInvoice, c.ServiceLine, c.ServiceOperationRevision,
+		c.ServiceVisit, c.Tag, c.TemplateField, c.UsageCorrectionLink, c.UsageMeter,
+		c.UsageReading, c.User, c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
 	}
@@ -497,18 +509,18 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField, c.EntityTemplate,
-		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.GarageCommandReceipt, c.GarageCorrection, c.GarageProvider,
-		c.Group, c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
-		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
-		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
-		c.ScheduleCompletion, c.ScheduleConditionReport, c.ScheduleContext,
-		c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit,
-		c.ScheduleRuleRevision, c.ServiceEvidence, c.ServiceInvoice, c.ServiceLine,
-		c.ServiceOperationRevision, c.ServiceVisit, c.Tag, c.TemplateField,
-		c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User, c.UserGroup,
-		c.ValueSnapshot, c.VehicleProfile,
+		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation, c.Entity,
+		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCorrection, c.GarageProvider, c.Group, c.GroupInvitationToken,
+		c.HistoricalEvent, c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry,
+		c.MeterSegment, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
+		c.PasswordResetTokens, c.ScheduleCatalogSource, c.ScheduleCompletion,
+		c.ScheduleConditionReport, c.ScheduleContext, c.ScheduleDecision,
+		c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit, c.ScheduleRuleRevision,
+		c.ServiceEvidence, c.ServiceInvoice, c.ServiceLine, c.ServiceOperationRevision,
+		c.ServiceVisit, c.Tag, c.TemplateField, c.UsageCorrectionLink, c.UsageMeter,
+		c.UsageReading, c.User, c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -529,6 +541,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AuthRoles.mutate(ctx, m)
 	case *AuthTokensMutation:
 		return c.AuthTokens.mutate(ctx, m)
+	case *CatalogComponentObservationMutation:
+		return c.CatalogComponentObservation.mutate(ctx, m)
 	case *EntityMutation:
 		return c.Entity.mutate(ctx, m)
 	case *EntityFieldMutation:
@@ -573,6 +587,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.PasskeyCredential.mutate(ctx, m)
 	case *PasswordResetTokensMutation:
 		return c.PasswordResetTokens.mutate(ctx, m)
+	case *ScheduleCatalogSourceMutation:
+		return c.ScheduleCatalogSource.mutate(ctx, m)
 	case *ScheduleCompletionMutation:
 		return c.ScheduleCompletion.mutate(ctx, m)
 	case *ScheduleConditionReportMutation:
@@ -1513,6 +1529,171 @@ func (c *AuthTokensClient) mutate(ctx context.Context, m *AuthTokensMutation) (V
 		return (&AuthTokensDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AuthTokens mutation op: %q", m.Op())
+	}
+}
+
+// CatalogComponentObservationClient is a client for the CatalogComponentObservation schema.
+type CatalogComponentObservationClient struct {
+	config
+}
+
+// NewCatalogComponentObservationClient returns a client for the CatalogComponentObservation from the given config.
+func NewCatalogComponentObservationClient(c config) *CatalogComponentObservationClient {
+	return &CatalogComponentObservationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `catalogcomponentobservation.Hooks(f(g(h())))`.
+func (c *CatalogComponentObservationClient) Use(hooks ...Hook) {
+	c.hooks.CatalogComponentObservation = append(c.hooks.CatalogComponentObservation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `catalogcomponentobservation.Intercept(f(g(h())))`.
+func (c *CatalogComponentObservationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CatalogComponentObservation = append(c.inters.CatalogComponentObservation, interceptors...)
+}
+
+// Create returns a builder for creating a CatalogComponentObservation entity.
+func (c *CatalogComponentObservationClient) Create() *CatalogComponentObservationCreate {
+	mutation := newCatalogComponentObservationMutation(c.config, OpCreate)
+	return &CatalogComponentObservationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CatalogComponentObservation entities.
+func (c *CatalogComponentObservationClient) CreateBulk(builders ...*CatalogComponentObservationCreate) *CatalogComponentObservationCreateBulk {
+	return &CatalogComponentObservationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CatalogComponentObservationClient) MapCreateBulk(slice any, setFunc func(*CatalogComponentObservationCreate, int)) *CatalogComponentObservationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CatalogComponentObservationCreateBulk{err: fmt.Errorf("calling to CatalogComponentObservationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CatalogComponentObservationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CatalogComponentObservationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CatalogComponentObservation.
+func (c *CatalogComponentObservationClient) Update() *CatalogComponentObservationUpdate {
+	mutation := newCatalogComponentObservationMutation(c.config, OpUpdate)
+	return &CatalogComponentObservationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CatalogComponentObservationClient) UpdateOne(_m *CatalogComponentObservation) *CatalogComponentObservationUpdateOne {
+	mutation := newCatalogComponentObservationMutation(c.config, OpUpdateOne, withCatalogComponentObservation(_m))
+	return &CatalogComponentObservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CatalogComponentObservationClient) UpdateOneID(id uuid.UUID) *CatalogComponentObservationUpdateOne {
+	mutation := newCatalogComponentObservationMutation(c.config, OpUpdateOne, withCatalogComponentObservationID(id))
+	return &CatalogComponentObservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CatalogComponentObservation.
+func (c *CatalogComponentObservationClient) Delete() *CatalogComponentObservationDelete {
+	mutation := newCatalogComponentObservationMutation(c.config, OpDelete)
+	return &CatalogComponentObservationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CatalogComponentObservationClient) DeleteOne(_m *CatalogComponentObservation) *CatalogComponentObservationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CatalogComponentObservationClient) DeleteOneID(id uuid.UUID) *CatalogComponentObservationDeleteOne {
+	builder := c.Delete().Where(catalogcomponentobservation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CatalogComponentObservationDeleteOne{builder}
+}
+
+// Query returns a query builder for CatalogComponentObservation.
+func (c *CatalogComponentObservationClient) Query() *CatalogComponentObservationQuery {
+	return &CatalogComponentObservationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCatalogComponentObservation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CatalogComponentObservation entity by its id.
+func (c *CatalogComponentObservationClient) Get(ctx context.Context, id uuid.UUID) (*CatalogComponentObservation, error) {
+	return c.Query().Where(catalogcomponentobservation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CatalogComponentObservationClient) GetX(ctx context.Context, id uuid.UUID) *CatalogComponentObservation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRole queries the role edge of a CatalogComponentObservation.
+func (c *CatalogComponentObservationClient) QueryRole(_m *CatalogComponentObservation) *EquipmentRoleQuery {
+	query := (&EquipmentRoleClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID, id),
+			sqlgraph.To(equipmentrole.Table, equipmentrole.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, catalogcomponentobservation.RoleTable, catalogcomponentobservation.RoleColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAccountedLine queries the accounted_line edge of a CatalogComponentObservation.
+func (c *CatalogComponentObservationClient) QueryAccountedLine(_m *CatalogComponentObservation) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID, id),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, catalogcomponentobservation.AccountedLineTable, catalogcomponentobservation.AccountedLineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CatalogComponentObservationClient) Hooks() []Hook {
+	return c.hooks.CatalogComponentObservation
+}
+
+// Interceptors returns the client interceptors.
+func (c *CatalogComponentObservationClient) Interceptors() []Interceptor {
+	return c.inters.CatalogComponentObservation
+}
+
+func (c *CatalogComponentObservationClient) mutate(ctx context.Context, m *CatalogComponentObservationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CatalogComponentObservationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CatalogComponentObservationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CatalogComponentObservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CatalogComponentObservationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CatalogComponentObservation mutation op: %q", m.Op())
 	}
 }
 
@@ -5322,6 +5503,171 @@ func (c *PasswordResetTokensClient) mutate(ctx context.Context, m *PasswordReset
 	}
 }
 
+// ScheduleCatalogSourceClient is a client for the ScheduleCatalogSource schema.
+type ScheduleCatalogSourceClient struct {
+	config
+}
+
+// NewScheduleCatalogSourceClient returns a client for the ScheduleCatalogSource from the given config.
+func NewScheduleCatalogSourceClient(c config) *ScheduleCatalogSourceClient {
+	return &ScheduleCatalogSourceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `schedulecatalogsource.Hooks(f(g(h())))`.
+func (c *ScheduleCatalogSourceClient) Use(hooks ...Hook) {
+	c.hooks.ScheduleCatalogSource = append(c.hooks.ScheduleCatalogSource, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `schedulecatalogsource.Intercept(f(g(h())))`.
+func (c *ScheduleCatalogSourceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ScheduleCatalogSource = append(c.inters.ScheduleCatalogSource, interceptors...)
+}
+
+// Create returns a builder for creating a ScheduleCatalogSource entity.
+func (c *ScheduleCatalogSourceClient) Create() *ScheduleCatalogSourceCreate {
+	mutation := newScheduleCatalogSourceMutation(c.config, OpCreate)
+	return &ScheduleCatalogSourceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ScheduleCatalogSource entities.
+func (c *ScheduleCatalogSourceClient) CreateBulk(builders ...*ScheduleCatalogSourceCreate) *ScheduleCatalogSourceCreateBulk {
+	return &ScheduleCatalogSourceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ScheduleCatalogSourceClient) MapCreateBulk(slice any, setFunc func(*ScheduleCatalogSourceCreate, int)) *ScheduleCatalogSourceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ScheduleCatalogSourceCreateBulk{err: fmt.Errorf("calling to ScheduleCatalogSourceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ScheduleCatalogSourceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ScheduleCatalogSourceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ScheduleCatalogSource.
+func (c *ScheduleCatalogSourceClient) Update() *ScheduleCatalogSourceUpdate {
+	mutation := newScheduleCatalogSourceMutation(c.config, OpUpdate)
+	return &ScheduleCatalogSourceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ScheduleCatalogSourceClient) UpdateOne(_m *ScheduleCatalogSource) *ScheduleCatalogSourceUpdateOne {
+	mutation := newScheduleCatalogSourceMutation(c.config, OpUpdateOne, withScheduleCatalogSource(_m))
+	return &ScheduleCatalogSourceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ScheduleCatalogSourceClient) UpdateOneID(id uuid.UUID) *ScheduleCatalogSourceUpdateOne {
+	mutation := newScheduleCatalogSourceMutation(c.config, OpUpdateOne, withScheduleCatalogSourceID(id))
+	return &ScheduleCatalogSourceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ScheduleCatalogSource.
+func (c *ScheduleCatalogSourceClient) Delete() *ScheduleCatalogSourceDelete {
+	mutation := newScheduleCatalogSourceMutation(c.config, OpDelete)
+	return &ScheduleCatalogSourceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ScheduleCatalogSourceClient) DeleteOne(_m *ScheduleCatalogSource) *ScheduleCatalogSourceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ScheduleCatalogSourceClient) DeleteOneID(id uuid.UUID) *ScheduleCatalogSourceDeleteOne {
+	builder := c.Delete().Where(schedulecatalogsource.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ScheduleCatalogSourceDeleteOne{builder}
+}
+
+// Query returns a query builder for ScheduleCatalogSource.
+func (c *ScheduleCatalogSourceClient) Query() *ScheduleCatalogSourceQuery {
+	return &ScheduleCatalogSourceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeScheduleCatalogSource},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ScheduleCatalogSource entity by its id.
+func (c *ScheduleCatalogSourceClient) Get(ctx context.Context, id uuid.UUID) (*ScheduleCatalogSource, error) {
+	return c.Query().Where(schedulecatalogsource.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ScheduleCatalogSourceClient) GetX(ctx context.Context, id uuid.UUID) *ScheduleCatalogSource {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryScheduleRevision queries the schedule_revision edge of a ScheduleCatalogSource.
+func (c *ScheduleCatalogSourceClient) QueryScheduleRevision(_m *ScheduleCatalogSource) *ScheduleRuleRevisionQuery {
+	query := (&ScheduleRuleRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(schedulecatalogsource.Table, schedulecatalogsource.FieldID, id),
+			sqlgraph.To(schedulerulerevision.Table, schedulerulerevision.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, schedulecatalogsource.ScheduleRevisionTable, schedulecatalogsource.ScheduleRevisionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryObservation queries the observation edge of a ScheduleCatalogSource.
+func (c *ScheduleCatalogSourceClient) QueryObservation(_m *ScheduleCatalogSource) *CatalogComponentObservationQuery {
+	query := (&CatalogComponentObservationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(schedulecatalogsource.Table, schedulecatalogsource.FieldID, id),
+			sqlgraph.To(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, schedulecatalogsource.ObservationTable, schedulecatalogsource.ObservationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ScheduleCatalogSourceClient) Hooks() []Hook {
+	return c.hooks.ScheduleCatalogSource
+}
+
+// Interceptors returns the client interceptors.
+func (c *ScheduleCatalogSourceClient) Interceptors() []Interceptor {
+	return c.inters.ScheduleCatalogSource
+}
+
+func (c *ScheduleCatalogSourceClient) mutate(ctx context.Context, m *ScheduleCatalogSourceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ScheduleCatalogSourceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ScheduleCatalogSourceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ScheduleCatalogSourceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ScheduleCatalogSourceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ScheduleCatalogSource mutation op: %q", m.Op())
+	}
+}
+
 // ScheduleCompletionClient is a client for the ScheduleCompletion schema.
 type ScheduleCompletionClient struct {
 	config
@@ -6754,6 +7100,22 @@ func (c *ScheduleRuleRevisionClient) QueryLimits(_m *ScheduleRuleRevision) *Sche
 			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, id),
 			sqlgraph.To(schedulerulelimit.Table, schedulerulelimit.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, schedulerulerevision.LimitsTable, schedulerulerevision.LimitsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCatalogSources queries the catalog_sources edge of a ScheduleRuleRevision.
+func (c *ScheduleRuleRevisionClient) QueryCatalogSources(_m *ScheduleRuleRevision) *ScheduleCatalogSourceQuery {
+	query := (&ScheduleCatalogSourceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, id),
+			sqlgraph.To(schedulecatalogsource.Table, schedulecatalogsource.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, schedulerulerevision.CatalogSourcesTable, schedulerulerevision.CatalogSourcesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -9291,11 +9653,12 @@ func (c *VehicleProfileClient) mutate(ctx context.Context, m *VehicleProfileMuta
 type (
 	hooks struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, EquipmentRole,
-		Export, FederatedCredential, FederatedToken, GarageCommandReceipt,
-		GarageCorrection, GarageProvider, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
-		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, ScheduleCompletion,
+		AuthTokens, CatalogComponentObservation, Entity, EntityField, EntityTemplate,
+		EntityType, EquipmentRole, Export, FederatedCredential, FederatedToken,
+		GarageCommandReceipt, GarageCorrection, GarageProvider, Group,
+		GroupInvitationToken, HistoricalEvent, InvoiceAllocation, LabelTemplate,
+		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
 		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceEvidence,
 		ServiceInvoice, ServiceLine, ServiceOperationRevision, ServiceVisit, Tag,
@@ -9304,11 +9667,12 @@ type (
 	}
 	inters struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, EquipmentRole,
-		Export, FederatedCredential, FederatedToken, GarageCommandReceipt,
-		GarageCorrection, GarageProvider, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
-		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, ScheduleCompletion,
+		AuthTokens, CatalogComponentObservation, Entity, EntityField, EntityTemplate,
+		EntityType, EquipmentRole, Export, FederatedCredential, FederatedToken,
+		GarageCommandReceipt, GarageCorrection, GarageProvider, Group,
+		GroupInvitationToken, HistoricalEvent, InvoiceAllocation, LabelTemplate,
+		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
 		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceEvidence,
 		ServiceInvoice, ServiceLine, ServiceOperationRevision, ServiceVisit, Tag,

@@ -28,6 +28,10 @@ func (_m *AuthTokens) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *CatalogComponentObservation) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *Entity) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -113,6 +117,10 @@ func (_m *PasskeyCredential) GetID() uuid.UUID {
 }
 
 func (_m *PasswordResetTokens) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleCatalogSource) GetID() uuid.UUID {
 	return _m.ID
 }
 

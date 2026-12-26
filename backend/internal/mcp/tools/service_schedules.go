@@ -16,7 +16,6 @@ const (
 )
 
 func serviceScheduleTools(env *Env) []ToolDef {
-	garage := env.Services.Garage
 	return []ToolDef{
 		{
 			Name: "vehicles_component_status", Description: "Read service plans and derived component status for any eligible item, including due reasons, readings, uncertainty, and separately labeled forecasts.",
@@ -26,7 +25,7 @@ func serviceScheduleTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				return garage.ServiceSchedules(auth, item, time.Now())
+				return env.Services.Garage.ServiceSchedules(auth, item, time.Now())
 			},
 		},
 		{
@@ -42,7 +41,7 @@ func serviceScheduleTools(env *Env) []ToolDef {
 					if err != nil {
 						return nil, err
 					}
-					out, err := garage.ServiceSchedules(auth, item, time.Now())
+					out, err := env.Services.Garage.ServiceSchedules(auth, item, time.Now())
 					return map[string]any{"itemId": item, "today": out.Today, "upcoming": out.Upcoming}, err
 				}
 				cursor, err := optionalUsageID(args, serviceCursor)
@@ -50,7 +49,7 @@ func serviceScheduleTools(env *Env) []ToolDef {
 					return nil, err
 				}
 				limit, _ := getInt(args, usageLimit)
-				return garage.ServiceUpcoming(auth, cursor, limit, time.Now())
+				return env.Services.Garage.ServiceUpcoming(auth, cursor, limit, time.Now())
 			},
 		},
 		{
@@ -70,45 +69,46 @@ func serviceScheduleTools(env *Env) []ToolDef {
 				}
 				before, _ := getInt(args, "before")
 				limit, _ := getInt(args, usageLimit)
-				return garage.ScheduleRuleRevisions(auth, item, plan, rule, before, limit)
+				return env.Services.Garage.ScheduleRuleRevisions(auth, item, plan, rule, before, limit)
 			},
 		},
 		scheduleWriteTool("vehicles_service_plan_save", "Create or revision-check an edit to a manufacturer, preventive, or track plan. Set enabled to pause or resume it.",
 			scheduleWriteSchema(map[string]any{
 				"name": propStr("Plan name"), "basis": propStr("manufacturer, preventive or track"), "enabled": propBool("Enable this plan"),
 				"severeDuty": propBool("Use severe-duty limits where configured"), "from": propStr("Optional local start date"), "through": propStr("Optional last active date"),
-			}, "name", "basis"), false, false, garage.SaveSchedulePlan),
+			}, "name", "basis"), false, false, env, (*services.GarageService).SaveSchedulePlan),
 		scheduleWriteTool("vehicles_service_plan_clone", "Clone a plan and its latest rule revisions into an independent paused plan.",
-			scheduleWriteSchema(map[string]any{"name": propStr("Name of the new plan")}, "name", "expectedRevision"), true, false, garage.CloneSchedulePlan),
+			scheduleWriteSchema(map[string]any{"name": propStr("Name of the new plan")}, "name", "expectedRevision"), true, false, env, (*services.GarageService).CloneSchedulePlan),
 		scheduleWriteTool("vehicles_service_plan_delete", "Permanently delete a plan and its rules, decisions and checklist links. Review it with vehicles_component_status first.",
-			scheduleWriteSchema(map[string]any{}, "expectedRevision"), true, true, garage.DeleteSchedulePlan),
+			scheduleWriteSchema(map[string]any{}, "expectedRevision"), true, true, env, (*services.GarageService).DeleteSchedulePlan),
 		scheduleRuleWriteTool("vehicles_service_rule_save", "Save a new or edited service rule as an immutable revision. Use confirmed to authorize the selected intervals.",
-			garage.SaveScheduleRule),
+			env, (*services.GarageService).SaveScheduleRule),
 		scheduleRuleWriteTool("vehicles_service_rule_preview", "Validate a proposed service rule with the save path and project its status without saving.",
-			garage.PreviewScheduleRule),
+			env, (*services.GarageService).PreviewScheduleRule),
 		scheduleWriteTool("vehicles_service_event_save", "Create or update a track occurrence, ride, or seasonal storage period. For an occurrence generated from a series, select seriesId and occurrence.",
-			scheduleContextSchema(), false, false, garage.SaveScheduleContext),
+			scheduleContextSchema(), false, false, env, (*services.GarageService).SaveScheduleContext),
 		scheduleWriteTool("vehicles_service_event_delete", "Permanently delete an event or storage period and its scoped checklist links. Deleting a series root also removes its occurrences.",
-			scheduleWriteSchema(map[string]any{}, "expectedRevision"), true, true, garage.DeleteScheduleContext),
+			scheduleWriteSchema(map[string]any{}, "expectedRevision"), true, true, env, (*services.GarageService).DeleteScheduleContext),
 		scheduleWriteTool("vehicles_service_condition_save", "Record or correct a component observation or onboard indicator. Observations do not record a replacement.",
-			scheduleConditionSchema(), false, false, garage.SaveScheduleCondition),
+			scheduleConditionSchema(), false, false, env, (*services.GarageService).SaveScheduleCondition),
 		scheduleWriteTool("vehicles_service_condition_delete", "Permanently delete a component measurement or condition report.",
-			scheduleWriteSchema(map[string]any{}, "expectedRevision"), true, true, garage.DeleteScheduleCondition),
-		scheduleWriteTool("vehicles_service_decision_apply", "Snooze, skip or clear a decision for one occurrence copied from component status.", scheduleDecisionSchema(), false, false,
-			func(auth services.Context, item, _ uuid.UUID, in repo.ScheduleDecisionUpdate, now time.Time) (services.ScheduleWriteResult, error) {
+			scheduleWriteSchema(map[string]any{}, "expectedRevision"), true, true, env, (*services.GarageService).DeleteScheduleCondition),
+		scheduleWriteTool("vehicles_service_decision_apply", "Snooze, skip or clear a decision for one occurrence copied from component status.", scheduleDecisionSchema(), false, false, env,
+			func(garage *services.GarageService, auth services.Context, item, _ uuid.UUID, in repo.ScheduleDecisionUpdate, now time.Time) (services.ScheduleWriteResult, error) {
 				return garage.ApplyScheduleDecision(auth, item, in, now)
 			}),
 		scheduleWriteTool("vehicles_service_checklist_complete", "Link a qualifying recorded service line to a specific event, session, ride or storage checklist task.",
 			scheduleWriteSchema(map[string]any{
-				"occurrence": scheduleOccurrenceSchema(), "serviceLineId": propSafeID("Qualifying service line UUID"), "expectedLink": propSafeID("Existing link UUID for replacement"),
-			}, "occurrence", "serviceLineId"), false, false,
-			func(auth services.Context, item, _ uuid.UUID, in repo.ScheduleCompletionUpdate, now time.Time) (services.ScheduleWriteResult, error) {
+				"occurrence": scheduleOccurrenceSchema(), "serviceLineId": propSafeID("Qualifying service line UUID"),
+				"expectedLink": propSafeID("The current checklistLinkId from component status, required when replacing a link even if completionId is absent"),
+			}, "occurrence", "serviceLineId"), false, false, env,
+			func(garage *services.GarageService, auth services.Context, item, _ uuid.UUID, in repo.ScheduleCompletionUpdate, now time.Time) (services.ScheduleWriteResult, error) {
 				return garage.LinkScheduleCompletion(auth, item, in, now)
 			}),
 	}
 }
 
-func scheduleWriteTool[T, R any](name, description string, payload map[string]any, existing, destructive bool, write func(services.Context, uuid.UUID, uuid.UUID, T, time.Time) (R, error)) ToolDef {
+func scheduleWriteTool[T, R any](name, description string, payload map[string]any, existing, destructive bool, env *Env, write func(*services.GarageService, services.Context, uuid.UUID, uuid.UUID, T, time.Time) (R, error)) ToolDef {
 	required := []string{"id", schedulePayload}
 	if existing {
 		required = append(required, scheduleRecordArg)
@@ -125,7 +125,7 @@ func scheduleWriteTool[T, R any](name, description string, payload map[string]an
 			if err != nil {
 				return nil, err
 			}
-			return write(auth, item, record, in, time.Now())
+			return write(env.Services.Garage, auth, item, record, in, time.Now())
 		},
 	}
 	if destructive {
@@ -134,7 +134,7 @@ func scheduleWriteTool[T, R any](name, description string, payload map[string]an
 	return tool
 }
 
-func scheduleRuleWriteTool[R any](name, description string, write func(services.Context, uuid.UUID, uuid.UUID, uuid.UUID, repo.ScheduleRuleUpdate, time.Time) (R, error)) ToolDef {
+func scheduleRuleWriteTool[R any](name, description string, env *Env, write func(*services.GarageService, services.Context, uuid.UUID, uuid.UUID, uuid.UUID, repo.ScheduleRuleUpdate, time.Time) (R, error)) ToolDef {
 	return ToolDef{Name: name, Description: description, Write: true,
 		InputSchema: schemaObj(map[string]any{
 			"id": propSafeID("Item UUID"), schedulePlanArg: propSafeID("Plan UUID"), scheduleRecordArg: propSafeID("Rule UUID for editing"), schedulePayload: scheduleRuleSchema(),
@@ -152,7 +152,7 @@ func scheduleRuleWriteTool[R any](name, description string, write func(services.
 			if err != nil {
 				return nil, err
 			}
-			return write(auth, item, plan, rule, in, time.Now())
+			return write(env.Services.Garage, auth, item, plan, rule, in, time.Now())
 		},
 	}
 }

@@ -38,8 +38,7 @@ var scheduleRestoreChecks = []serviceRestoreCheck{
 	{"schedule meter or baseline reading", `SELECT count(*) ` + archiveRuleOwner + `
 		JOIN schedule_rule_limits l ON l.schedule_revision_id = r.id LEFT JOIN usage_meters m ON m.id = l.meter_id
 		LEFT JOIN usage_readings a ON a.id = l.baseline_reading_id WHERE e.group_entities = ? AND
-		((m.id IS NOT NULL AND m.entity_id <> e.id) OR (a.id IS NOT NULL AND (a.meter_id <> l.meter_id OR
-		(r.baseline_from <> '' AND (a.observed_date < r.baseline_from OR a.observed_date > r.baseline_through)))))`},
+		((m.id IS NOT NULL AND m.entity_id <> e.id) OR (a.id IS NOT NULL AND a.meter_id <> l.meter_id))`},
 	{"schedule event series", `SELECT count(*) FROM schedule_contexts c JOIN entities e ON e.id = c.entity_id
 		LEFT JOIN schedule_contexts parent ON parent.id = c.series_id WHERE e.group_entities = ? AND (
 		(parent.id IS NULL AND c.occurrence <> 1) OR (parent.id IS NOT NULL AND
@@ -162,7 +161,7 @@ func validateRestoredScheduleContexts(ctx context.Context, db *ent.Client, gid u
 		if settings.VisitID == nil {
 			settings.AfterService = false
 		}
-		if err := validateScheduleCondition(ctx, db, gid, row.EntityID, serviceRestoredLastDay, settings); err != nil {
+		if err := validateScheduleCondition(ctx, db, gid, row.EntityID, serviceRestoredLastDay, settings, false); err != nil {
 			return err
 		}
 	}

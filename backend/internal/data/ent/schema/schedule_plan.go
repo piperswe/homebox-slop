@@ -104,6 +104,7 @@ func (ScheduleRuleRevision) Edges() []ent.Edge {
 		edge.To("operation", ServiceOperationRevision.Type).Field("operation_revision_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Restrict}),
 		edge.From("limits", ScheduleRuleLimit.Type).Ref("schedule_revision"),
+		edge.From("catalog_sources", ScheduleCatalogSource.Type).Ref("schedule_revision"),
 	}
 }
 

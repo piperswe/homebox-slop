@@ -75,7 +75,7 @@ func (r *GarageRepository) SaveScheduleCondition(ctx context.Context, tx *ent.Tx
 		return uuid.Nil, err
 	}
 	settings := in.ScheduleConditionSettings
-	if err := validateScheduleCondition(ctx, tx.Client(), gid, itemID, today, settings); err != nil {
+	if err := validateScheduleCondition(ctx, tx.Client(), gid, itemID, today, settings, true); err != nil {
 		return uuid.Nil, err
 	}
 	if id == uuid.Nil {
@@ -112,7 +112,7 @@ func (r *GarageRepository) SaveScheduleCondition(ctx context.Context, tx *ent.Tx
 	return id, update.Exec(ctx)
 }
 
-func validateScheduleCondition(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, today string, in ScheduleConditionSettings) error {
+func validateScheduleCondition(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, today string, in ScheduleConditionSettings, newWrite bool) error {
 	date, err := time.Parse(time.DateOnly, in.Date)
 	if err != nil || date.Year() < 1800 || in.Date > today || in.Order < 0 || in.Order > 1_000_000 ||
 		!garage.ServiceText(in.Signal, 120, true) || !garage.ServiceText(in.Method, 250, false) || !garage.ServiceText(in.Source, 250, false) ||
@@ -130,7 +130,7 @@ func validateScheduleCondition(ctx context.Context, db *ent.Client, gid, itemID 
 		if err != nil {
 			return err
 		}
-		if visit.Edges.Entry == nil || types.DateFromDBTime(visit.Edges.Entry.Date).String() != in.Date {
+		if newWrite && (visit.Edges.Entry == nil || types.DateFromDBTime(visit.Edges.Entry.Date).String() != in.Date) {
 			return fmt.Errorf("%w: report date must match its service visit", garage.ErrServiceInterval)
 		}
 	}
@@ -138,6 +138,9 @@ func validateScheduleCondition(ctx context.Context, db *ent.Client, gid, itemID 
 }
 
 func (r *GarageRepository) DeleteScheduleCondition(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, expected int) (uuid.UUID, error) {
+	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+		return uuid.Nil, err
+	}
 	row, err := scheduleConditionsForItem(tx.Client(), gid, itemID).Where(scheduleconditionreport.ID(id)).Only(ctx)
 	if err != nil {
 		return uuid.Nil, err

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
 test("previews a service rule and shows a corrected interval in item and global Maintenance", async ({
@@ -120,3 +120,193 @@ test("previews a service rule and shows a corrected interval in item and global 
     `/item/${item.id}/maintenance`
   );
 });
+
+test("pages visit choices independently of historical work and links an older service once", async ({
+  page,
+  request,
+}) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  await addPreparationChecklist(request, root, headers);
+  const qualifying = await postServiceFixture(request, root + "/visits", headers, {
+    title: "Older qualifying inspection",
+    date: "2025-11-01",
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  const historical = await postServiceFixture(request, root + "/historical-services", headers, {
+    title: "Archived inspection",
+    precision: "day",
+    dateFrom: "2025-11-01",
+    dateTo: "2025-11-01",
+    confidence: "verified",
+    provenance: "invoice",
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  for (let index = 1; index <= 31; index++) {
+    await postServiceFixture(request, root + "/visits", headers, {
+      title: `Newer unrelated visit ${index}`,
+      date: "2025-12-01",
+    });
+  }
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  await panel.getByLabel("Occurrence action").selectOption("complete");
+  const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
+  await expect(choices.locator(`option[value="${historical.lines[0].id}"]`)).toHaveCount(1);
+  await expect(choices.locator(`option[value="${qualifying.lines[0].id}"]`)).toHaveCount(0);
+
+  const nextPage = page.waitForRequest(request => new URL(request.url()).searchParams.has("historicalCursor"));
+  const more = panel.getByRole("button", { name: "Load older service records" });
+  await more.click();
+  const cursor = new URL((await nextPage).url()).searchParams;
+  expect(cursor.get("historicalCursor")).toBe("ffffffff-ffff-ffff-ffff-ffffffffffff");
+  expect(cursor.get("cursor")).toBeTruthy();
+  await expect(choices.locator(`option[value="${qualifying.lines[0].id}"]`)).toHaveCount(1);
+  await expect(choices.locator(`option[value="${historical.lines[0].id}"]`)).toHaveCount(1);
+  await expect(more).toHaveCount(0);
+  await choices.selectOption(qualifying.lines[0].id);
+  const completion = page.waitForResponse(response => response.url().endsWith("/schedules/completions"));
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  expect((await completion).ok()).toBeTruthy();
+  await expect(panel.getByRole("button", { name: "Correct linked work" })).toHaveCount(1);
+});
+
+test("refreshes checklist status and choices when service work changes, keeping open plan drafts", async ({
+  page,
+  request,
+}) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  await addPreparationChecklist(request, root, headers);
+  const first = await postServiceFixture(request, root + "/visits", headers, {
+    title: "Inspection to correct",
+    date: "2025-11-01",
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  const snapshot = await (await request.get(root + "/schedules", { headers })).json();
+  await postServiceFixture(request, root + "/schedules/completions", headers, {
+    occurrence: snapshot.statuses[0].occurrence,
+    serviceLineId: first.lines[0].id,
+  });
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}`);
+  const panel = page.getByTestId("service-schedules");
+  await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
+  await panel.getByRole("button", { name: "Add plan" }).click();
+  const draft = panel.getByLabel("Name", { exact: true });
+  await draft.fill("Unsaved preventive plan");
+  await page.getByRole("button", { name: "Service details" }).click();
+  await page.getByLabel("Completed date", { exact: true }).fill("2025-10-01");
+  await page.route(
+    `**${root}/schedules`,
+    route => route.fulfill({ status: 500, json: { error: "Temporary fixture error" } }),
+    { times: 1 }
+  );
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const loadAlert = panel.getByRole("alert").filter({ hasText: "Could not load Garage for this collection." });
+  await expect(loadAlert).toBeVisible();
+  await expect(draft).toHaveValue("Unsaved preventive plan");
+  await panel.getByRole("button", { name: "Try again" }).click();
+  await expect(panel.getByRole("button", { name: "Manage occurrence" })).toBeVisible();
+  await expect(loadAlert).toHaveCount(0);
+  await expect(draft).toHaveValue("Unsaved preventive plan");
+  await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+  await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  await panel.getByLabel("Occurrence action").selectOption("complete");
+  const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
+  await expect(choices.locator(`option[value="${first.lines[0].id}"]`)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Log service visit" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Replacement inspection");
+  await page.getByLabel("Completed date", { exact: true }).fill("2025-11-02");
+  await page.getByRole("button", { name: "Detailed mode" }).click();
+  await page.getByRole("button", { name: "Add operation" }).click();
+  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+  const savedVisit = page.waitForResponse(
+    response => response.url().endsWith(root + "/visits") && response.request().method() === "POST"
+  );
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const replacement = await (await savedVisit).json();
+  const option = choices.locator("option").filter({ hasText: "Replacement inspection" });
+  await expect(option).toHaveCount(1);
+  const lineId = await option.getAttribute("value");
+  expect(lineId).toBeTruthy();
+  await choices.selectOption(lineId!);
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
+
+  await page.goto(`/item/${itemId}/maintenance?visit=${replacement.id}`);
+  await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete service record" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(panel.getByRole("button", { name: "Manage occurrence" })).toBeVisible();
+  await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  await panel.getByLabel("Occurrence action").selectOption("complete");
+  await expect(choices.locator("option").filter({ hasText: "Replacement inspection" })).toHaveCount(0);
+});
+
+async function scheduleVehicle(request: APIRequestContext) {
+  const email = `checklist-${crypto.randomUUID()}@example.com`;
+  const password = "Schedule checklist fixture";
+  const register = await request.post("/api/v1/users/register", {
+    data: { name: "Checklist fixture", email, password },
+  });
+  expect(register.status()).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  const enable = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+  });
+  expect(enable.ok(), await enable.text()).toBeTruthy();
+  const item = await postServiceFixture(request, "/api/v1/entities", headers, {
+    name: "Checklist vehicle",
+    quantity: 1,
+  });
+  const root = `/api/v1/entities/${item.id}`;
+  const profile = await request.put(root + "/vehicle", {
+    headers,
+    data: { kind: "automobile", expectedRevision: 0, requestKey: "checklist-profile" },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  return { session, headers, root, itemId: item.id as string };
+}
+
+async function postServiceFixture(
+  request: APIRequestContext,
+  path: string,
+  headers: Record<string, string>,
+  data: Record<string, unknown>
+) {
+  const result = await request.post(path, {
+    headers,
+    data: { requestKey: crypto.randomUUID(), payer: "current_owner", costKind: "unknown", ...data },
+  });
+  expect(result.ok(), await result.text()).toBeTruthy();
+  return result.json();
+}
+
+async function addPreparationChecklist(request: APIRequestContext, root: string, headers: Record<string, string>) {
+  const plan = await postServiceFixture(request, root + "/schedules", headers, {
+    name: "Track checklist",
+    basis: "track",
+    enabled: true,
+  });
+  await postServiceFixture(request, root + `/schedules/${plan.id}/rules`, headers, {
+    name: "Preparation inspection",
+    mode: "preparation",
+    confirmed: true,
+    operationRevision: 1,
+    target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+    taskDays: 7,
+  });
+  await postServiceFixture(request, root + "/schedules/events", headers, {
+    name: "Track event",
+    kind: "track",
+    date: "2025-11-02",
+    timeZone: "UTC",
+  });
+}

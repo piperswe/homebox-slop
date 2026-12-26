@@ -89,6 +89,25 @@ func (h ServiceMeterHistory) asOf(today string) []UsageSample {
 	return samples
 }
 
+func serviceLifetimeAt(point ServicePoint, reading ServiceUsageAnchor, history ServiceMeterHistory, today string) (*big.Rat, error) {
+	if reading.ReadingID != uuid.Nil {
+		for _, sample := range history.asOf(today) {
+			if sample.ID != reading.ReadingID || !sample.Lifetime {
+				continue
+			}
+			bounds := point.Dates
+			if bounds.Earliest == "" || (sample.Date >= bounds.Earliest && sample.Date <= bounds.Latest) {
+				return exactIntervalQuantity(sample.Known)
+			}
+		}
+		return nil, nil
+	}
+	if reading.Lifetime != "" {
+		return exactIntervalQuantity(reading.Lifetime)
+	}
+	return nil, nil
+}
+
 func intervalCounterUse(baseline intervalBaseline, meterID uuid.UUID, samples []UsageSample) (intervalMeterUse, error) {
 	latest := &samples[len(samples)-1]
 	out := intervalMeterUse{latest: latest, reason: "missing_service_reading"}

@@ -189,6 +189,141 @@ func TestServiceIntervalMissingBaselineAndMeterGap(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, rule.Start.ID, got.BaselineID)
 	require.Equal(t, ScheduleReview, got.Usage.State)
+
+	rule.Start.At = ServicePoint{}
+	got, err = EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, work.ID, got.BaselineID)
+	require.Equal(t, "2027-02-01", got.Calendar.Due.Earliest)
+}
+
+func TestUndatedLifetimeBaselineSurvivesOlderBackfill(t *testing.T) {
+	meter := uuid.New()
+	rule := intervalFixture(ServiceRolling, uuid.Nil)
+	rule.Subsequent = ServiceIntervalLimit{Usage: &ServiceUsageLimit{MeterID: meter, Dimension: Distance, Unit: "mi", Amount: "5000"}}
+	lifetime, err := NormalizeQuantity("50000", "mi", Distance)
+	require.NoError(t, err)
+	rule.Start = &ServiceStartingBaseline{ID: uuid.New(), Usage: map[uuid.UUID]ServiceUsageAnchor{meter: {Lifetime: lifetime}}}
+	older := observation("2019-06-01", 1, "30000", "mi")
+	later := observation("2026-11-01", 1, "51000", "mi")
+	current := observation("2026-12-01", 1, "52000", "mi")
+	input := ServiceIntervalInputs{Today: testToday, Meters: map[uuid.UUID]ServiceMeterHistory{
+		meter: serviceMeterFixture(t, Distance, Counter, true, older, later, current),
+	}}
+	before, err := EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, ScheduleUpcoming, before.State)
+	require.Equal(t, "3000", before.Usage.Remaining)
+
+	backfill := confirmedWork(rule.Target, older.At.Date)
+	backfill.Usage = map[uuid.UUID]ServiceUsageAnchor{meter: {ReadingID: older.ID}}
+	input.Completions = []ServiceCompletion{backfill}
+	after, err := EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+
+	newService := confirmedWork(rule.Target, later.At.Date)
+	newService.Usage = map[uuid.UUID]ServiceUsageAnchor{meter: {ReadingID: later.ID}}
+	input.Completions = []ServiceCompletion{newService, backfill}
+	after, err = EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, newService.ID, after.BaselineID)
+	require.Equal(t, "4000", after.Usage.Remaining)
+
+	input.Completions = []ServiceCompletion{confirmedWork(rule.Target, later.At.Date)}
+	after, err = EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, ScheduleReview, after.State)
+	require.True(t, after.Unresolved)
+
+	// A counter gap can make a reading's lifetime coordinate uncertain.
+	replacement := observation("2020-01-01", 1, "0", "mi")
+	replacement.Transition = &CounterTransition{Kind: Replacement, Unit: "mi"}
+	unknownLifetime := observation(later.At.Date, 1, "55000", "mi")
+	input.Meters[meter] = serviceMeterFixture(t, Distance, Counter, true, older, replacement, unknownLifetime)
+	newService.Usage[meter] = ServiceUsageAnchor{ReadingID: unknownLifetime.ID}
+	input.Completions = []ServiceCompletion{newService, backfill}
+	after, err = EvaluateServiceInterval(rule, input)
+	require.NoError(t, err)
+	require.Equal(t, ScheduleReview, after.State)
+	require.True(t, after.Unresolved)
+}
+
+func TestServiceChronologyThroughUndatedLifetimeBaseline(t *testing.T) {
+	for _, tc := range []struct {
+		name, starting, measured, current, threshold string
+		readingDate, undatedUsageDate                string
+		mode                                         ServiceIntervalMode
+		calendar                                     bool
+		firstSlot, wantSlot                          int
+		wantDue, wantRemaining                       string
+		useStart                                     bool
+	}{
+		{
+			name: "later work without a reading resets calendar", mode: ServiceRolling, calendar: true,
+			starting: "50000", measured: "51000", current: "56000", threshold: "5000",
+			readingDate: "2025-01-10", undatedUsageDate: "2025-06-01", wantDue: "2026-06-01", wantSlot: 1,
+		},
+		{
+			name: "same-day order can prove a later date reset", mode: ServiceRolling, calendar: true,
+			starting: "50000", measured: "51000", current: "56000", threshold: "5000",
+			readingDate: "2025-06-01", undatedUsageDate: "2025-06-01", wantDue: "2026-06-01", wantSlot: 1,
+		},
+		{
+			name: "older work without a reading leaves starting usage intact", mode: ServiceRolling,
+			starting: "50000", measured: "30000", current: "56000", threshold: "5000",
+			readingDate: "2019-06-01", undatedUsageDate: "2018-06-01", wantRemaining: "-1000", wantSlot: 1, useStart: true,
+		},
+		{
+			name: "later work without a reading keeps fixed milestone actionable", mode: ServiceFixed, firstSlot: 2,
+			starting: "120000", measured: "125000", current: "185000", threshold: "60000",
+			readingDate: "2025-01-10", undatedUsageDate: "2025-06-01", wantRemaining: "-5000", wantSlot: 3,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			meter := uuid.New()
+			rule := intervalFixture(tc.mode, uuid.Nil)
+			rule.Subsequent.Usage = &ServiceUsageLimit{MeterID: meter, Dimension: Distance, Unit: "mi", Amount: tc.threshold}
+			if !tc.calendar {
+				rule.Subsequent.Calendar, rule.Subsequent.LeadDays = nil, 0
+			}
+			rule.FixedFirstSlot = tc.firstSlot
+			lifetime, err := NormalizeQuantity(tc.starting, "mi", Distance)
+			require.NoError(t, err)
+			rule.Start = &ServiceStartingBaseline{ID: uuid.New(), Usage: map[uuid.UUID]ServiceUsageAnchor{meter: {Lifetime: lifetime}}}
+			reading := observation(tc.readingDate, 1, tc.measured, "mi")
+			current := observation("2026-12-01", 1, tc.current, "mi")
+			witness := confirmedWork(rule.Target, tc.readingDate)
+			witness.Usage = map[uuid.UUID]ServiceUsageAnchor{meter: {ReadingID: reading.ID}}
+			withoutReading := confirmedWork(rule.Target, tc.undatedUsageDate)
+			if tc.readingDate == tc.undatedUsageDate {
+				witness.At.Order, witness.At.OrderMeter = 1, meter
+				withoutReading.At.Order, withoutReading.At.OrderMeter = 2, meter
+			}
+			input := ServiceIntervalInputs{Today: testToday, Completions: []ServiceCompletion{withoutReading, witness}, Meters: map[uuid.UUID]ServiceMeterHistory{
+				meter: serviceMeterFixture(t, Distance, Counter, true, reading, current),
+			}}
+			wantID := withoutReading.ID
+			if tc.useStart {
+				wantID = rule.Start.ID
+			}
+			got, err := EvaluateServiceInterval(rule, input)
+			require.NoError(t, err)
+			require.Equal(t, ScheduleOverdue, got.State)
+			require.Equal(t, wantID, got.BaselineID)
+			require.Equal(t, tc.wantSlot, got.Occurrence.Slot)
+			require.Equal(t, tc.wantRemaining, got.Usage.Remaining)
+			if tc.calendar {
+				require.Equal(t, tc.wantDue, got.Calendar.Due.Earliest)
+				require.Equal(t, "missing_service_reading", got.Usage.Reason)
+				require.Empty(t, got.Usage.Elapsed)
+			}
+			input.Completions[0], input.Completions[1] = input.Completions[1], input.Completions[0]
+			reordered, err := EvaluateServiceInterval(rule, input)
+			require.NoError(t, err)
+			require.Equal(t, got, reordered)
+		})
+	}
 }
 
 func TestServiceIntervalTripHistory(t *testing.T) {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
@@ -78,12 +79,13 @@ type ScheduleRuleUpdate struct {
 
 type ScheduleRuleView struct {
 	ScheduleRuleDefinition
-	ID             uuid.UUID `json:"id"`
-	PlanID         uuid.UUID `json:"planId"`
-	RevisionID     uuid.UUID `json:"revisionId"`
-	Revision       int       `json:"revision"`
-	Retired        bool      `json:"retired"`
-	FixedFirstSlot int       `json:"fixedFirstSlot,omitempty"`
+	ID             uuid.UUID         `json:"id"`
+	PlanID         uuid.UUID         `json:"planId"`
+	RevisionID     uuid.UUID         `json:"revisionId"`
+	Revision       int               `json:"revision"`
+	Retired        bool              `json:"retired"`
+	FixedFirstSlot int               `json:"fixedFirstSlot,omitempty"`
+	CatalogSource  *catalog.Snapshot `json:"catalogSource,omitempty"  extensions:"x-nullable,x-omitempty"`
 }
 
 type ScheduleRuleRevisions struct {
@@ -101,7 +103,7 @@ func (r *GarageRepository) ScheduleRuleRevisions(ctx context.Context, gid, itemI
 		return out, err
 	}
 	query := r.db.ScheduleRuleRevision.Query().Where(schedulerulerevision.RuleID(id)).
-		Order(ent.Desc(schedulerulerevision.FieldRevision)).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).Limit(limit + 1)
+		Order(ent.Desc(schedulerulerevision.FieldRevision)).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).WithCatalogSources(withCatalogSource).Limit(limit + 1)
 	if before > 0 {
 		query.Where(schedulerulerevision.RevisionLT(before))
 	}
@@ -159,7 +161,12 @@ func scheduleRuleInPlan(ctx context.Context, db *ent.Client, planID, ruleID uuid
 }
 
 func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid, itemID, planID, ruleID uuid.UUID, in ScheduleRuleUpdate, now time.Time) (uuid.UUID, error) {
-	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
+	return r.saveScheduleRule(ctx, tx, gid, itemID, planID, ruleID, in, nil, now)
+}
+
+func (r *GarageRepository) saveScheduleRule(ctx context.Context, tx *ent.Tx, gid, itemID, planID, ruleID uuid.UUID, in ScheduleRuleUpdate, proposedSource *ent.ScheduleCatalogSource, now time.Time) (uuid.UUID, error) {
+	item, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID)
+	if err != nil {
 		return uuid.Nil, err
 	}
 	plan, err := schedulePlansForItem(tx.Client(), gid, itemID).Where(scheduleplan.ID(planID)).Only(ctx)
@@ -172,13 +179,42 @@ func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid
 	}
 	def := in.ScheduleRuleDefinition
 	def.Name = strings.TrimSpace(def.Name)
+	source := proposedSource
+	if source == nil {
+		source = catalogSource(previous)
+		if source != nil {
+			snapshot, err := sourceSnapshot(source)
+			if err != nil {
+				return uuid.Nil, err
+			}
+			if def.Target != scheduleTargetFromRow(previous) || def.Mode != previous.Mode || def.OperationRevision != previous.OperationRevision {
+				return uuid.Nil, fmt.Errorf("%w: create a separate manual rule to use a different target or mode", catalog.ErrInput)
+			}
+			preserveCatalogSource(&def, snapshot, previous)
+		}
+	}
+	if !in.Retired {
+		if err := checkCatalogSchedule(ctx, tx.Client(), gid, item, plan, source, def); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	roleID, operationID, err := resolveScheduleTarget(ctx, tx.Client(), gid, itemID, def, previous)
 	if err != nil {
 		return uuid.Nil, err
 	}
+	readingDays := map[string]bool{}
 	for ix := range def.Limits {
-		if err := resolveScheduleLimit(ctx, tx.Client(), gid, itemID, def.Baseline, &def.Limits[ix]); err != nil {
+		readingDay, err := resolveScheduleLimit(ctx, tx.Client(), gid, itemID, def.Baseline, &def.Limits[ix])
+		if err != nil {
 			return uuid.Nil, err
+		}
+		if readingDay != "" {
+			readingDays[readingDay] = true
+		}
+	}
+	if def.Baseline == (garage.ServiceDateRange{}) && len(readingDays) == 1 {
+		for day := range readingDays {
+			def.Baseline = garage.ServiceDateRange{Earliest: day, Latest: day}
 		}
 	}
 	today, err := usageLocalDay(ctx, tx.Client(), gid, now)
@@ -192,7 +228,7 @@ func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if _, err := insertScheduleRevision(ctx, tx, ruleID, in.ExpectedRevision+1, def, roleID, operationID, firstSlot, now); err != nil {
+	if _, err := insertScheduleRevision(ctx, tx, ruleID, in.ExpectedRevision+1, def, roleID, operationID, firstSlot, source, now); err != nil {
 		return uuid.Nil, err
 	}
 	return ruleID, tx.SchedulePlan.UpdateOneID(plan.ID).AddRevision(1).SetUpdatedAt(now).Exec(ctx)
@@ -257,47 +293,49 @@ func optionalScheduleID(value *uuid.UUID) uuid.UUID {
 	return *value
 }
 
-func resolveScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, baseline garage.ServiceDateRange, limit *ScheduleLimitSettings) error {
+func resolveScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, baseline garage.ServiceDateRange, limit *ScheduleLimitSettings) (string, error) {
 	if limit.MeterID == nil {
 		if limit.Amount != "" || limit.Unit != "" || limit.LeadUsage != "" || limit.BaselineReading != nil || limit.BaselineTotal != "" || limit.SourceAmount != "" || limit.SourceUnit != "" {
-			return fmt.Errorf("%w: usage thresholds and baselines require a meter", garage.ErrServiceInterval)
+			return "", fmt.Errorf("%w: usage thresholds and baselines require a meter", garage.ErrServiceInterval)
 		}
-		return nil
+		return "", nil
 	}
 	meter, err := usageMetersForItem(db, gid, itemID).Where(usagemeter.ID(*limit.MeterID)).Only(ctx)
 	if err != nil {
-		return err
+		return "", err
 	}
 	limit.Dimension = garage.Dimension(meter.Dimension)
+	readingDay := ""
 	if limit.BaselineReading != nil {
 		if limit.BaselineTotal != "" {
-			return fmt.Errorf("%w: choose a baseline reading or a verified lifetime total", garage.ErrServiceInterval)
+			return "", fmt.Errorf("%w: choose a baseline reading or a verified lifetime total", garage.ErrServiceInterval)
 		}
 		reading, err := db.UsageReading.Query().Where(usagereading.ID(*limit.BaselineReading), usagereading.MeterID(meter.ID)).Only(ctx)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if baseline.Earliest != "" && (reading.ObservedDate < baseline.Earliest || reading.ObservedDate > baseline.Latest) {
-			return fmt.Errorf("%w: verified reading does not fall within the starting baseline dates", garage.ErrServiceInterval)
+			return "", fmt.Errorf("%w: verified reading does not fall within the starting baseline dates", garage.ErrServiceInterval)
 		}
+		readingDay = reading.ObservedDate
 	}
 	if limit.BaselineTotal != "" {
 		value, err := garage.NormalizeQuantity(limit.BaselineTotal, limit.Unit, limit.Dimension)
 		if err != nil {
-			return err
+			return "", err
 		}
 		limit.BaselineTotal = value
 	}
 	if limit.SourceAmount != "" || limit.SourceUnit != "" {
 		_, err := garage.NormalizeQuantity(limit.SourceAmount, limit.SourceUnit, limit.Dimension)
-		return err
+		return readingDay, err
 	}
-	return nil
+	return readingDay, nil
 }
 
 func validateScheduleDefinition(id uuid.UUID, def ScheduleRuleDefinition, today string) error {
 	if !garage.ServiceText(def.Name, 200, true) || !garage.ServiceText(def.SourceName, 255, false) || !garage.ServiceText(def.SourceReference, 500, false) ||
-		def.TaskDays < 0 || def.TaskDays > 36600 || def.BaselineOrder < 0 || def.BaselineOrder > 1_000_000 {
+		def.TaskDays < 0 || def.TaskDays > 36600 || def.BaselineOrder < 0 || def.BaselineOrder > 1_000_000 || def.Baseline.Latest > today {
 		return garage.ErrServiceInterval
 	}
 	if def.EffectiveFrom != "" {

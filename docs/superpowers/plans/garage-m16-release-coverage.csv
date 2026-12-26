@@ -1,0 +1,1110 @@
+kind,make,model,market,model_year,identity_basis,released_rules,status
+automobile,acura,integra,US,2024,regulator,0,manual_only
+automobile,acura,integra a-spec,US,2024,regulator,0,manual_only
+automobile,acura,mdx awd,US,2024,regulator,0,manual_only
+automobile,acura,mdx awd type-s,US,2024,regulator,0,manual_only
+automobile,acura,mdx fwd,US,2024,regulator,0,manual_only
+automobile,acura,rdx awd,US,2024,regulator,0,manual_only
+automobile,acura,rdx awd a-spec,US,2024,regulator,0,manual_only
+automobile,acura,tlx awd a-spec,US,2024,regulator,0,manual_only
+automobile,acura,tlx fwd,US,2024,regulator,0,manual_only
+automobile,acura,tlx type-s,US,2024,regulator,0,manual_only
+automobile,acura,zdx awd,US,2024,regulator,0,manual_only
+automobile,acura,zdx awd type s,US,2024,regulator,0,manual_only
+automobile,acura,zdx rwd,US,2024,regulator,0,manual_only
+automobile,alfa romeo,giulia,US,2024,regulator,0,manual_only
+automobile,alfa romeo,giulia awd,US,2024,regulator,0,manual_only
+automobile,alfa romeo,stelvio,US,2024,regulator,0,manual_only
+automobile,alfa romeo,stelvio awd,US,2024,regulator,0,manual_only
+automobile,alfa romeo,tonale eawd,US,2024,regulator,0,manual_only
+automobile,am,db12 v8,US,2024,regulator,0,manual_only
+automobile,am,dbx 707,US,2024,regulator,0,manual_only
+automobile,am,dbx v8,US,2024,regulator,0,manual_only
+automobile,am,valour,US,2024,regulator,0,manual_only
+automobile,audi,a3,US,2024,regulator,0,manual_only
+automobile,audi,a3 quattro,US,2024,regulator,0,manual_only
+automobile,audi,a4 allroad quattro,US,2024,regulator,0,manual_only
+automobile,audi,a4 quattro,US,2024,regulator,0,manual_only
+automobile,audi,a4 s line quattro,US,2024,regulator,0,manual_only
+automobile,audi,a5 cabriolet quattro,US,2024,regulator,0,manual_only
+automobile,audi,a5 coupe quattro,US,2024,regulator,0,manual_only
+automobile,audi,a5 sportback quattro,US,2024,regulator,0,manual_only
+automobile,audi,a5 sportback s line quattro,US,2024,regulator,0,manual_only
+automobile,audi,a6 allroad quattro,US,2024,regulator,0,manual_only
+automobile,audi,a6 quattro,US,2024,regulator,0,manual_only
+automobile,audi,a7 quattro,US,2024,regulator,0,manual_only
+automobile,audi,a8 quattro,US,2024,regulator,0,manual_only
+automobile,audi,e-tron gt,US,2024,regulator,0,manual_only
+automobile,audi,q3 quattro,US,2024,regulator,0,manual_only
+automobile,audi,q3 s line quattro,US,2024,regulator,0,manual_only
+automobile,audi,q4 40 e-tron,US,2024,regulator,0,manual_only
+automobile,audi,q4 50 e-tron quattro,US,2024,regulator,0,manual_only
+automobile,audi,q4 55 e-tron quattro,US,2024,regulator,0,manual_only
+automobile,audi,q4 sportback 50 e-tron quattro,US,2024,regulator,0,manual_only
+automobile,audi,q4 sportback 55 e-tron quattro,US,2024,regulator,0,manual_only
+automobile,audi,q5 plug-in hybrid quattro,US,2024,regulator,0,manual_only
+automobile,audi,q5 quattro,US,2024,regulator,0,manual_only
+automobile,audi,q5 s line quattro,US,2024,regulator,0,manual_only
+automobile,audi,q5 sportback s line quattro,US,2024,regulator,0,manual_only
+automobile,audi,q7 quattro,US,2024,regulator,0,manual_only
+automobile,audi,q8 e-tron quattro,US,2024,regulator,0,manual_only
+automobile,audi,q8 quattro,US,2024,regulator,0,manual_only
+automobile,audi,q8 sportback e-tron quattro,US,2024,regulator,0,manual_only
+automobile,audi,q8 sportback e-tron ultra quattro,US,2024,regulator,0,manual_only
+automobile,audi,rs 3,US,2024,regulator,0,manual_only
+automobile,audi,rs 5 coupe,US,2024,regulator,0,manual_only
+automobile,audi,rs 5 sportback,US,2024,regulator,0,manual_only
+automobile,audi,rs 6 avant,US,2024,regulator,0,manual_only
+automobile,audi,rs 7,US,2024,regulator,0,manual_only
+automobile,audi,rs e-tron gt,US,2024,regulator,0,manual_only
+automobile,audi,rs q8,US,2024,regulator,0,manual_only
+automobile,audi,s3,US,2024,regulator,0,manual_only
+automobile,audi,s4,US,2024,regulator,0,manual_only
+automobile,audi,s5 cabriolet,US,2024,regulator,0,manual_only
+automobile,audi,s5 coupe,US,2024,regulator,0,manual_only
+automobile,audi,s5 sportback,US,2024,regulator,0,manual_only
+automobile,audi,s6,US,2024,regulator,0,manual_only
+automobile,audi,s7,US,2024,regulator,0,manual_only
+automobile,audi,s8,US,2024,regulator,0,manual_only
+automobile,audi,sq5,US,2024,regulator,0,manual_only
+automobile,audi,sq5 sportback,US,2024,regulator,0,manual_only
+automobile,audi,sq7,US,2024,regulator,0,manual_only
+automobile,audi,sq8,US,2024,regulator,0,manual_only
+automobile,audi,sq8 e-tron (20 in. wheels),US,2024,regulator,0,manual_only
+automobile,audi,sq8 e-tron (21/22 in.wheels),US,2024,regulator,0,manual_only
+automobile,audi,sq8 sportback e-tron (20 in.wheels),US,2024,regulator,0,manual_only
+automobile,audi,sq8 sportback e-tron (21/22 in.wheels),US,2024,regulator,0,manual_only
+automobile,bentley,bentayga,US,2024,regulator,0,manual_only
+automobile,bentley,bentayga ewb,US,2024,regulator,0,manual_only
+automobile,bentley,bentayga hybrid,US,2024,regulator,0,manual_only
+automobile,bentley,continental gt,US,2024,regulator,0,manual_only
+automobile,bentley,continental gtc,US,2024,regulator,0,manual_only
+automobile,bentley,flying spur,US,2024,regulator,0,manual_only
+automobile,bentley,flying spur hybrid,US,2024,regulator,0,manual_only
+automobile,bgr,nevera,US,2024,regulator,0,manual_only
+automobile,bmw,228i gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,228i xdrive gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,230i coupe,US,2024,regulator,0,manual_only
+automobile,bmw,230i xdrive coupe,US,2024,regulator,0,manual_only
+automobile,bmw,330e sedan,US,2024,regulator,0,manual_only
+automobile,bmw,330e xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,330i sedan,US,2024,regulator,0,manual_only
+automobile,bmw,330i xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,430i convertible,US,2024,regulator,0,manual_only
+automobile,bmw,430i coupe,US,2024,regulator,0,manual_only
+automobile,bmw,430i gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,430i xdrive convertible,US,2024,regulator,0,manual_only
+automobile,bmw,430i xdrive coupe,US,2024,regulator,0,manual_only
+automobile,bmw,430i xdrive gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,530i sedan,US,2024,regulator,0,manual_only
+automobile,bmw,530i xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,540i xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,740i sedan,US,2024,regulator,0,manual_only
+automobile,bmw,740i xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,750e xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,760i xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,840i convertible,US,2024,regulator,0,manual_only
+automobile,bmw,840i coupe,US,2024,regulator,0,manual_only
+automobile,bmw,840i gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,840i xdrive convertible,US,2024,regulator,0,manual_only
+automobile,bmw,840i xdrive coupe,US,2024,regulator,0,manual_only
+automobile,bmw,840i xdrive gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,alpina b8 gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,alpina xb7,US,2024,regulator,0,manual_only
+automobile,bmw,i4 m50 gran coupe (19'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i4 m50 gran coupe (20'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i4 xdrive40 gran coupe (18'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i4 xdrive40 gran coupe (19'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i4edrive35grancoupe(18'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i4edrive35grancoupe(19'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i4edrive40grancoupe(18'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i4edrive40grancoupe(19'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i5 edrive40 sedan (19'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i5 edrive40 sedan (20'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i5 edrive40 sedan (21'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i5 m60 xdrive sedan (19'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i5 m60 xdrive sedan (20'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i5 m60 xdrive sedan (21'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i7 edrive50 sedan (19'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i7 edrive50 sedan (20'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i7 edrive50 sedan (21'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i7 m70 xdrive sedan (20'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i7 m70 xdrive sedan (21'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i7 xdrive60 sedan (19'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i7 xdrive60 sedan (20'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,i7 xdrive60 sedan (21'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,ix m60 (21'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,ix m60 (22'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,ix xdrive50 (20'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,ix xdrive50 (21'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,ix xdrive50 (22'' wheels),US,2024,regulator,0,manual_only
+automobile,bmw,m2 coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m235i xdrive gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m240i coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m240i xdrive coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m3,US,2026,manufacturer,3,verified_rules
+automobile,bmw,m3 competition m xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,m3 competition sedan,US,2024,regulator,0,manual_only
+automobile,bmw,m3 cs sedan,US,2024,regulator,0,manual_only
+automobile,bmw,m3 sedan,US,2024,regulator,0,manual_only
+automobile,bmw,m340i sedan,US,2024,regulator,0,manual_only
+automobile,bmw,m340i xdrive sedan,US,2024,regulator,0,manual_only
+automobile,bmw,m4 competition coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m4 competition m xdrive coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m4 coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m440i convertible,US,2024,regulator,0,manual_only
+automobile,bmw,m440i coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m440i gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m440i xdrive convertible,US,2024,regulator,0,manual_only
+automobile,bmw,m440i xdrive coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m440i xdrive gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m4competitionmxdriveconvertible,US,2024,regulator,0,manual_only
+automobile,bmw,m8 competition convertible,US,2024,regulator,0,manual_only
+automobile,bmw,m8 competition coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m8 competition gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m850i xdrive convertible,US,2024,regulator,0,manual_only
+automobile,bmw,m850i xdrive coupe,US,2024,regulator,0,manual_only
+automobile,bmw,m850i xdrive gran coupe,US,2024,regulator,0,manual_only
+automobile,bmw,x1 m35i,US,2024,regulator,0,manual_only
+automobile,bmw,x1 xdrive28i,US,2024,regulator,0,manual_only
+automobile,bmw,x2 m35i,US,2024,regulator,0,manual_only
+automobile,bmw,x2 xdrive28i,US,2024,regulator,0,manual_only
+automobile,bmw,x3 m,US,2024,regulator,0,manual_only
+automobile,bmw,x3 m competition,US,2024,regulator,0,manual_only
+automobile,bmw,x3 m40i,US,2024,regulator,0,manual_only
+automobile,bmw,x3 sdrive30i,US,2024,regulator,0,manual_only
+automobile,bmw,x3 xdrive30i,US,2024,regulator,0,manual_only
+automobile,bmw,x4 m,US,2024,regulator,0,manual_only
+automobile,bmw,x4 m competition,US,2024,regulator,0,manual_only
+automobile,bmw,x4 m40i,US,2024,regulator,0,manual_only
+automobile,bmw,x4 xdrive30i,US,2024,regulator,0,manual_only
+automobile,bmw,x5 m competition,US,2024,regulator,0,manual_only
+automobile,bmw,x5 m60i xdrive,US,2024,regulator,0,manual_only
+automobile,bmw,x5 sdrive40i,US,2024,regulator,0,manual_only
+automobile,bmw,x5 xdrive40i,US,2024,regulator,0,manual_only
+automobile,bmw,x5 xdrive50e,US,2024,regulator,0,manual_only
+automobile,bmw,x6 m competition,US,2024,regulator,0,manual_only
+automobile,bmw,x6 m60i xdrive,US,2024,regulator,0,manual_only
+automobile,bmw,x6 xdrive40i,US,2024,regulator,0,manual_only
+automobile,bmw,x7 m60i xdrive,US,2024,regulator,0,manual_only
+automobile,bmw,x7 xdrive40i,US,2024,regulator,0,manual_only
+automobile,bmw,xm,US,2024,regulator,0,manual_only
+automobile,bmw,xm label,US,2024,regulator,0,manual_only
+automobile,bmw,z4 m40i,US,2024,regulator,0,manual_only
+automobile,bmw,z4 sdrive30i,US,2024,regulator,0,manual_only
+automobile,bugatti,chiron super sport,US,2024,regulator,0,manual_only
+automobile,buick,enclave awd,US,2024,regulator,0,manual_only
+automobile,buick,enclave fwd,US,2024,regulator,0,manual_only
+automobile,buick,encore gx awd,US,2024,regulator,0,manual_only
+automobile,buick,encore gx fwd,US,2024,regulator,0,manual_only
+automobile,buick,envision awd,US,2024,regulator,0,manual_only
+automobile,buick,envista,US,2024,regulator,0,manual_only
+automobile,cadillac,ct4,US,2024,regulator,0,manual_only
+automobile,cadillac,ct4 awd,US,2024,regulator,0,manual_only
+automobile,cadillac,ct4 v,US,2024,regulator,0,manual_only
+automobile,cadillac,ct4 v awd,US,2024,regulator,0,manual_only
+automobile,cadillac,ct5,US,2024,regulator,0,manual_only
+automobile,cadillac,ct5 awd,US,2024,regulator,0,manual_only
+automobile,cadillac,ct5 v,US,2024,regulator,0,manual_only
+automobile,cadillac,ct5 v awd,US,2024,regulator,0,manual_only
+automobile,cadillac,escalade 2wd,US,2024,regulator,0,manual_only
+automobile,cadillac,escalade 4wd,US,2024,regulator,0,manual_only
+automobile,cadillac,escalade v awd,US,2024,regulator,0,manual_only
+automobile,cadillac,lyriq,US,2024,regulator,0,manual_only
+automobile,cadillac,lyriq awd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt4 awd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt4 fwd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt5 awd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt5 fwd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt5 hearse awd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt5 hearse fwd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt5 limo awd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt5 limo fwd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt6 awd,US,2024,regulator,0,manual_only
+automobile,cadillac,xt6 fwd,US,2024,regulator,0,manual_only
+automobile,cert,pagani huayra roaster bc,US,2024,regulator,0,manual_only
+automobile,cert,pagani imola,US,2024,regulator,0,manual_only
+automobile,chevrolet,blazer awd,US,2024,regulator,0,manual_only
+automobile,chevrolet,blazer ev awd,US,2024,regulator,0,manual_only
+automobile,chevrolet,blazer ev rwd,US,2024,regulator,0,manual_only
+automobile,chevrolet,blazer fwd,US,2024,regulator,0,manual_only
+automobile,chevrolet,camaro,US,2024,regulator,0,manual_only
+automobile,chevrolet,colorado 2wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,colorado 4wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,colorado 4wd mud terrain tires,US,2024,regulator,0,manual_only
+automobile,chevrolet,colorado zr2 4wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,colorado zr2 bison 4wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,corvette,US,2024,regulator,0,manual_only
+automobile,chevrolet,corvette e-ray,US,2024,regulator,0,manual_only
+automobile,chevrolet,corvette z06,US,2024,regulator,0,manual_only
+automobile,chevrolet,corvette z06 carbon aero,US,2024,regulator,0,manual_only
+automobile,chevrolet,equinox awd,US,2024,regulator,0,manual_only
+automobile,chevrolet,equinox ev awd,US,2024,regulator,0,manual_only
+automobile,chevrolet,equinox ev fwd,US,2024,regulator,0,manual_only
+automobile,chevrolet,equinox fwd,US,2024,regulator,0,manual_only
+automobile,chevrolet,malibu,US,2024,regulator,0,manual_only
+automobile,chevrolet,silverado 2wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,silverado 2wd cab chassis,US,2024,regulator,0,manual_only
+automobile,chevrolet,silverado 4wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,silverado 4wd mud terrain tires,US,2024,regulator,0,manual_only
+automobile,chevrolet,silverado 4wd zr2,US,2024,regulator,0,manual_only
+automobile,chevrolet,silverado ev,US,2024,regulator,0,manual_only
+automobile,chevrolet,suburban 2wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,suburban 4wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,tahoe 2wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,tahoe 4wd,US,2024,regulator,0,manual_only
+automobile,chevrolet,trailblazer awd,US,2024,regulator,0,manual_only
+automobile,chevrolet,trailblazer fwd,US,2024,regulator,0,manual_only
+automobile,chevrolet,traverse awd,US,2024,regulator,0,manual_only
+automobile,chevrolet,traverse fwd,US,2024,regulator,0,manual_only
+automobile,chevrolet,traverse limited awd,US,2024,regulator,0,manual_only
+automobile,chevrolet,traverse limited fwd,US,2024,regulator,0,manual_only
+automobile,chevrolet,trax,US,2024,regulator,0,manual_only
+automobile,chrysler,pacifica,US,2024,regulator,0,manual_only
+automobile,chrysler,pacifica awd,US,2024,regulator,0,manual_only
+automobile,chrysler,pacifica hybrid,US,2024,regulator,0,manual_only
+automobile,chrysler,voyager,US,2024,regulator,0,manual_only
+automobile,dodge,charger 2-dr daytona r/t awd 18in,US,2024,regulator,0,manual_only
+automobile,dodge,charger 2-dr daytona r/t awd 20in goodyear,US,2024,regulator,0,manual_only
+automobile,dodge,charger 2-dr daytona r/t awd 20in nexen,US,2024,regulator,0,manual_only
+automobile,dodge,charger 2-dr daytona scat pack track pack awd,US,2024,regulator,0,manual_only
+automobile,dodge,charger 2-dr daytona scat pack track pack awd a/s,US,2024,regulator,0,manual_only
+automobile,dodge,durango awd,US,2024,regulator,0,manual_only
+automobile,dodge,durango rwd,US,2024,regulator,0,manual_only
+automobile,dodge,durango srt awd,US,2024,regulator,0,manual_only
+automobile,dodge,hornet awd,US,2024,regulator,0,manual_only
+automobile,dodge,hornet phev awd,US,2024,regulator,0,manual_only
+automobile,ferrari,296 gtb,US,2024,regulator,0,manual_only
+automobile,ferrari,296 gts,US,2024,regulator,0,manual_only
+automobile,ferrari,812 competizione,US,2024,regulator,0,manual_only
+automobile,ferrari,812 competizione a,US,2024,regulator,0,manual_only
+automobile,ferrari,f173 hfc,US,2024,regulator,0,manual_only
+automobile,ferrari,f173 hgc,US,2024,regulator,0,manual_only
+automobile,ferrari,ferrari daytona sp3,US,2024,regulator,0,manual_only
+automobile,ferrari,purosangue,US,2024,regulator,0,manual_only
+automobile,ferrari,roma,US,2024,regulator,0,manual_only
+automobile,ferrari,roma spider,US,2024,regulator,0,manual_only
+automobile,ferrari,sf90 spider,US,2024,regulator,0,manual_only
+automobile,ferrari,sf90 stradale,US,2024,regulator,0,manual_only
+automobile,fiat,500e,US,2024,regulator,0,manual_only
+automobile,fiat,500e all season,US,2024,regulator,0,manual_only
+automobile,fisker,ocean extreme 20in,US,2024,regulator,0,manual_only
+automobile,fisker,ocean extreme 22in,US,2024,regulator,0,manual_only
+automobile,fisker,ocean sport 20in,US,2024,regulator,0,manual_only
+automobile,fisker,ocean sport 22in,US,2024,regulator,0,manual_only
+automobile,fisker,ocean ultra 20in,US,2024,regulator,0,manual_only
+automobile,fisker,ocean ultra 22in,US,2024,regulator,0,manual_only
+automobile,ford,bronco 4wd,US,2024,regulator,0,manual_only
+automobile,ford,bronco badlands 4wd,US,2024,regulator,0,manual_only
+automobile,ford,bronco black diamond 4wd,US,2024,regulator,0,manual_only
+automobile,ford,bronco raptor 4wd,US,2024,regulator,0,manual_only
+automobile,ford,bronco sasquatch 4wd,US,2024,regulator,0,manual_only
+automobile,ford,bronco sport 4wd,US,2024,regulator,0,manual_only
+automobile,ford,edge awd,US,2024,regulator,0,manual_only
+automobile,ford,escape awd,US,2024,regulator,0,manual_only
+automobile,ford,escape awd hev,US,2024,regulator,0,manual_only
+automobile,ford,escape fwd,US,2024,regulator,0,manual_only
+automobile,ford,escape fwd hev,US,2024,regulator,0,manual_only
+automobile,ford,escape fwd phev,US,2024,regulator,0,manual_only
+automobile,ford,expedition 2wd,US,2024,regulator,0,manual_only
+automobile,ford,expedition 4wd,US,2024,regulator,0,manual_only
+automobile,ford,expedition timberline 4wd,US,2024,regulator,0,manual_only
+automobile,ford,explorer awd,US,2024,regulator,0,manual_only
+automobile,ford,explorer ffv awd,US,2024,regulator,0,manual_only
+automobile,ford,explorer rwd,US,2024,regulator,0,manual_only
+automobile,ford,explorer timberline awd,US,2024,regulator,0,manual_only
+automobile,ford,f150 lightning extended range 4wd,US,2024,regulator,0,manual_only
+automobile,ford,f150 lightning platinum 4wd,US,2024,regulator,0,manual_only
+automobile,ford,f150 lightning pro ext range 4wd,US,2024,regulator,0,manual_only
+automobile,ford,f150 pickup 2wd,US,2024,regulator,0,manual_only
+automobile,ford,f150 pickup 4wd,US,2024,regulator,0,manual_only
+automobile,ford,f150 pickup 4wd hev,US,2024,regulator,0,manual_only
+automobile,ford,f150 pickup lightning 4wd,US,2024,regulator,0,manual_only
+automobile,ford,f150 pickup tremor 4wd,US,2024,regulator,0,manual_only
+automobile,ford,f150 raptor 4wd,US,2024,regulator,0,manual_only
+automobile,ford,f150 raptor r 4wd,US,2024,regulator,0,manual_only
+automobile,ford,maverick awd,US,2024,regulator,0,manual_only
+automobile,ford,maverick fwd,US,2024,regulator,0,manual_only
+automobile,ford,maverick hev fwd,US,2024,regulator,0,manual_only
+automobile,ford,maverick tremor awd,US,2024,regulator,0,manual_only
+automobile,ford,mustang,US,2024,regulator,0,manual_only
+automobile,ford,mustang dark horse,US,2024,regulator,0,manual_only
+automobile,ford,mustang mach-e awd,US,2024,regulator,0,manual_only
+automobile,ford,mustang mach-e awd extended,US,2024,regulator,0,manual_only
+automobile,ford,mustang mach-e gt,US,2024,regulator,0,manual_only
+automobile,ford,mustang mach-e rally,US,2024,regulator,0,manual_only
+automobile,ford,mustang mach-e rwd,US,2024,regulator,0,manual_only
+automobile,ford,mustang mach-e rwd extended,US,2024,regulator,0,manual_only
+automobile,ford,mustang performance pack,US,2024,regulator,0,manual_only
+automobile,ford,ranger 2wd,US,2024,regulator,0,manual_only
+automobile,ford,ranger 4wd,US,2024,regulator,0,manual_only
+automobile,ford,ranger raptor 4wd,US,2024,regulator,0,manual_only
+automobile,genesis,electrified g80,US,2024,regulator,0,manual_only
+automobile,genesis,electrified gv70,US,2024,regulator,0,manual_only
+automobile,genesis,g70 awd,US,2024,regulator,0,manual_only
+automobile,genesis,g70 rwd,US,2024,regulator,0,manual_only
+automobile,genesis,g80 awd,US,2024,regulator,0,manual_only
+automobile,genesis,g90,US,2017,manufacturer,1,verified_rules
+automobile,genesis,g90 awd,US,2024,regulator,0,manual_only
+automobile,genesis,g90 mhev,US,2024,regulator,0,manual_only
+automobile,genesis,gv60 advanced (19'' wheels),US,2024,regulator,0,manual_only
+automobile,genesis,gv60 advanced (20'' wheels),US,2024,regulator,0,manual_only
+automobile,genesis,gv60 performance,US,2024,regulator,0,manual_only
+automobile,genesis,gv60 standard,US,2024,regulator,0,manual_only
+automobile,genesis,gv70 awd,US,2024,regulator,0,manual_only
+automobile,genesis,gv80 awd,US,2024,regulator,0,manual_only
+automobile,gmc,acadia awd,US,2024,regulator,0,manual_only
+automobile,gmc,acadia fwd,US,2024,regulator,0,manual_only
+automobile,gmc,canyon 2wd,US,2024,regulator,0,manual_only
+automobile,gmc,canyon 4wd,US,2024,regulator,0,manual_only
+automobile,gmc,canyon 4wd mud terrain tires,US,2024,regulator,0,manual_only
+automobile,gmc,canyon at4x 4wd,US,2024,regulator,0,manual_only
+automobile,gmc,canyon at4x aev 4wd,US,2024,regulator,0,manual_only
+automobile,gmc,hummer ev pickup,US,2024,regulator,0,manual_only
+automobile,gmc,hummer ev pickup mt tires,US,2024,regulator,0,manual_only
+automobile,gmc,hummer ev suv,US,2024,regulator,0,manual_only
+automobile,gmc,hummer ev suv mt tires,US,2024,regulator,0,manual_only
+automobile,gmc,sierra 2wd,US,2024,regulator,0,manual_only
+automobile,gmc,sierra 2wd cab chassis,US,2024,regulator,0,manual_only
+automobile,gmc,sierra 4wd,US,2024,regulator,0,manual_only
+automobile,gmc,sierra 4wd at4x,US,2024,regulator,0,manual_only
+automobile,gmc,sierra 4wd mud terrain tires,US,2024,regulator,0,manual_only
+automobile,gmc,terrain awd,US,2024,regulator,0,manual_only
+automobile,gmc,terrain fwd,US,2024,regulator,0,manual_only
+automobile,gmc,yukon 2wd,US,2024,regulator,0,manual_only
+automobile,gmc,yukon 4wd,US,2024,regulator,0,manual_only
+automobile,gmc,yukon xl 2wd,US,2024,regulator,0,manual_only
+automobile,gmc,yukon xl 4wd,US,2024,regulator,0,manual_only
+automobile,honda,accord,US,2024,regulator,0,manual_only
+automobile,honda,accord sport/touring,US,2024,regulator,0,manual_only
+automobile,honda,civic 4dr,US,2024,regulator,0,manual_only
+automobile,honda,civic 5dr,US,2024,regulator,0,manual_only
+automobile,honda,cr-v awd,US,2024,regulator,0,manual_only
+automobile,honda,cr-v fwd,US,2024,regulator,0,manual_only
+automobile,honda,hr-v awd,US,2024,regulator,0,manual_only
+automobile,honda,hr-v fwd,US,2024,regulator,0,manual_only
+automobile,honda,odyssey fwd,US,2024,regulator,0,manual_only
+automobile,honda,passport awd,US,2024,regulator,0,manual_only
+automobile,honda,pilot awd,US,2024,regulator,0,manual_only
+automobile,honda,pilot awd touring/elite/black,US,2024,regulator,0,manual_only
+automobile,honda,pilot awd trailsport,US,2024,regulator,0,manual_only
+automobile,honda,pilot fwd,US,2024,regulator,0,manual_only
+automobile,honda,prologue awd,US,2024,regulator,0,manual_only
+automobile,honda,prologue fwd,US,2024,regulator,0,manual_only
+automobile,honda,ridgeline awd,US,2024,regulator,0,manual_only
+automobile,honda,ridgeline awd trailsport,US,2024,regulator,0,manual_only
+automobile,hyundai,elantra,US,2024,regulator,0,manual_only
+automobile,hyundai,elantra,US,2026,manufacturer,2,verified_rules
+automobile,hyundai,elantra hybrid,US,2024,regulator,0,manual_only
+automobile,hyundai,elantra hybrid blue,US,2024,regulator,0,manual_only
+automobile,hyundai,elantra n,US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 5 long range awd,US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 5 long range rwd,US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 5 robo taxi,US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 5 standard range rwd,US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 6 long range awd (18'' wheels),US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 6 long range awd (20'' wheels),US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 6 long range rwd (18'' wheels),US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 6 long range rwd (20'' wheels),US,2024,regulator,0,manual_only
+automobile,hyundai,ioniq 6 standard range rwd,US,2024,regulator,0,manual_only
+automobile,hyundai,kona awd,US,2024,regulator,0,manual_only
+automobile,hyundai,kona electric long range,US,2024,regulator,0,manual_only
+automobile,hyundai,kona electric standard range,US,2024,regulator,0,manual_only
+automobile,hyundai,kona fwd,US,2024,regulator,0,manual_only
+automobile,hyundai,palisade awd,US,2024,regulator,0,manual_only
+automobile,hyundai,palisade fwd,US,2024,regulator,0,manual_only
+automobile,hyundai,santa cruz awd,US,2024,regulator,0,manual_only
+automobile,hyundai,santa cruz fwd,US,2024,regulator,0,manual_only
+automobile,hyundai,santa fe awd,US,2024,regulator,0,manual_only
+automobile,hyundai,santa fe awd xrt,US,2024,regulator,0,manual_only
+automobile,hyundai,santa fe fwd,US,2024,regulator,0,manual_only
+automobile,hyundai,santa fe hybrid awd,US,2024,regulator,0,manual_only
+automobile,hyundai,santa fe hybrid fwd,US,2024,regulator,0,manual_only
+automobile,hyundai,sonata awd,US,2024,regulator,0,manual_only
+automobile,hyundai,sonata fwd,US,2024,regulator,0,manual_only
+automobile,hyundai,sonata hybrid,US,2024,regulator,0,manual_only
+automobile,hyundai,tucson awd,US,2024,regulator,0,manual_only
+automobile,hyundai,tucson fwd,US,2024,regulator,0,manual_only
+automobile,hyundai,tucson hybrid,US,2024,regulator,0,manual_only
+automobile,hyundai,tucson hybrid blue,US,2024,regulator,0,manual_only
+automobile,hyundai,tucson plug-in hybrid,US,2024,regulator,0,manual_only
+automobile,hyundai,venue,US,2024,regulator,0,manual_only
+automobile,ial,grenadier fieldmaster edition,US,2024,regulator,0,manual_only
+automobile,ial,grenadier quartermaster,US,2024,regulator,0,manual_only
+automobile,ial,grenadier station wagon,US,2024,regulator,0,manual_only
+automobile,ial,grenadier trialmaster edition,US,2024,regulator,0,manual_only
+automobile,infiniti,q50,US,2024,regulator,0,manual_only
+automobile,infiniti,q50 awd,US,2024,regulator,0,manual_only
+automobile,infiniti,q50 awd red sport,US,2024,regulator,0,manual_only
+automobile,infiniti,q50 red sport,US,2024,regulator,0,manual_only
+automobile,infiniti,qx50,US,2024,regulator,0,manual_only
+automobile,infiniti,qx50 awd,US,2024,regulator,0,manual_only
+automobile,infiniti,qx55 awd,US,2024,regulator,0,manual_only
+automobile,infiniti,qx60 awd,US,2024,regulator,0,manual_only
+automobile,infiniti,qx60 fwd,US,2024,regulator,0,manual_only
+automobile,infiniti,qx80 2wd,US,2024,regulator,0,manual_only
+automobile,infiniti,qx80 4wd,US,2024,regulator,0,manual_only
+automobile,jaguar,e-pace,US,2024,regulator,0,manual_only
+automobile,jaguar,f-pace,US,2024,regulator,0,manual_only
+automobile,jaguar,f-pace p400 mhev,US,2024,regulator,0,manual_only
+automobile,jaguar,f-pace svr,US,2024,regulator,0,manual_only
+automobile,jaguar,f-type p450 awd r-dynamic conv,US,2024,regulator,0,manual_only
+automobile,jaguar,f-type p450 awd r-dynamic coupe,US,2024,regulator,0,manual_only
+automobile,jaguar,f-type p450 rwd convertible,US,2024,regulator,0,manual_only
+automobile,jaguar,f-type p450 rwd coupe,US,2024,regulator,0,manual_only
+automobile,jaguar,f-type r awd convertible,US,2024,regulator,0,manual_only
+automobile,jaguar,f-type r awd coupe,US,2024,regulator,0,manual_only
+automobile,jaguar,i-pace ev400 (20 inch tires),US,2024,regulator,0,manual_only
+automobile,jaguar,i-pace ev400 (22 inch tire),US,2024,regulator,0,manual_only
+automobile,jaguar,i-pace ev400 sds,US,2024,regulator,0,manual_only
+automobile,jaguar,xf p250,US,2024,regulator,0,manual_only
+automobile,jaguar,xf p300 awd,US,2024,regulator,0,manual_only
+automobile,jeep,compass 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,gladiator 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,grand cherokee 4x2,US,2024,regulator,0,manual_only
+automobile,jeep,grand cherokee 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,grand cherokee 4xe,US,2024,regulator,0,manual_only
+automobile,jeep,grand cherokee l 4x2,US,2024,regulator,0,manual_only
+automobile,jeep,grand cherokee l 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,grand wagoneer 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,grand wagoneer l 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,wagoneer 4x2,US,2024,regulator,0,manual_only
+automobile,jeep,wagoneer 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,wagoneer l 4x2,US,2024,regulator,0,manual_only
+automobile,jeep,wagoneer l 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,wagoneer s awd (falken tire),US,2024,regulator,0,manual_only
+automobile,jeep,wagoneer s awd (pirelli tire),US,2024,regulator,0,manual_only
+automobile,jeep,wrangler 2dr 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,wrangler 4dr 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,wrangler 4dr 4xe,US,2024,regulator,0,manual_only
+automobile,jeep,wrangler rubicon 2dr 4x4,US,2024,regulator,0,manual_only
+automobile,jeep,wrangler rubicon 4dr 4x4,US,2024,regulator,0,manual_only
+automobile,kia,carnival,US,2024,regulator,0,manual_only
+automobile,kia,ev6 awd gt,US,2024,regulator,0,manual_only
+automobile,kia,ev6 long range awd (19'' wheels),US,2024,regulator,0,manual_only
+automobile,kia,ev6 long range awd (20'' wheels),US,2024,regulator,0,manual_only
+automobile,kia,ev6 long range rwd,US,2024,regulator,0,manual_only
+automobile,kia,ev6 standard range rwd,US,2024,regulator,0,manual_only
+automobile,kia,ev9 long range awd,US,2024,regulator,0,manual_only
+automobile,kia,ev9 long range awd gt-line,US,2024,regulator,0,manual_only
+automobile,kia,ev9 long range rwd,US,2024,regulator,0,manual_only
+automobile,kia,ev9 standard range rwd,US,2024,regulator,0,manual_only
+automobile,kia,forte,US,2024,regulator,0,manual_only
+automobile,kia,forte fe,US,2024,regulator,0,manual_only
+automobile,kia,k5,US,2024,regulator,0,manual_only
+automobile,kia,k5 awd,US,2024,regulator,0,manual_only
+automobile,kia,niro,US,2024,regulator,0,manual_only
+automobile,kia,niro electric,US,2024,regulator,0,manual_only
+automobile,kia,niro fe,US,2024,regulator,0,manual_only
+automobile,kia,niro plug-in hybrid,US,2024,regulator,0,manual_only
+automobile,kia,seltos awd,US,2024,regulator,0,manual_only
+automobile,kia,seltos fwd,US,2024,regulator,0,manual_only
+automobile,kia,sorento awd,US,2024,regulator,0,manual_only
+automobile,kia,sorento fwd,US,2024,regulator,0,manual_only
+automobile,kia,sorento hybrid awd,US,2024,regulator,0,manual_only
+automobile,kia,sorento hybrid fwd,US,2024,regulator,0,manual_only
+automobile,kia,sorento plug-in hybrid,US,2024,regulator,0,manual_only
+automobile,kia,soul,US,2024,regulator,0,manual_only
+automobile,kia,soul eco dynamics,US,2024,regulator,0,manual_only
+automobile,kia,sportage awd,US,2024,regulator,0,manual_only
+automobile,kia,sportage fwd,US,2024,regulator,0,manual_only
+automobile,kia,sportage hybrid awd,US,2024,regulator,0,manual_only
+automobile,kia,sportage hybrid fwd,US,2024,regulator,0,manual_only
+automobile,kia,sportage plug-in hybrid,US,2024,regulator,0,manual_only
+automobile,kia,sportage x-pro,US,2024,regulator,0,manual_only
+automobile,kia,telluride awd,US,2024,regulator,0,manual_only
+automobile,kia,telluride fwd,US,2024,regulator,0,manual_only
+automobile,lamborghini,huracan coupe 2wd,US,2024,regulator,0,manual_only
+automobile,lamborghini,huracan spyder,US,2024,regulator,0,manual_only
+automobile,lamborghini,huracan sterrato,US,2024,regulator,0,manual_only
+automobile,lamborghini,revuelto,US,2024,regulator,0,manual_only
+automobile,lamborghini,urus performante,US,2024,regulator,0,manual_only
+automobile,lamborghini,urus s,US,2024,regulator,0,manual_only
+automobile,land rover,defender 110,US,2024,regulator,0,manual_only
+automobile,land rover,defender 110 mhev,US,2024,regulator,0,manual_only
+automobile,land rover,defender 130,US,2024,regulator,0,manual_only
+automobile,land rover,defender 130 outbound,US,2024,regulator,0,manual_only
+automobile,land rover,defender 130 p300 mhev,US,2024,regulator,0,manual_only
+automobile,land rover,defender 130 p400 mhev,US,2024,regulator,0,manual_only
+automobile,land rover,defender 90,US,2024,regulator,0,manual_only
+automobile,land rover,defender 90 mhev,US,2024,regulator,0,manual_only
+automobile,land rover,discovery,US,2024,regulator,0,manual_only
+automobile,land rover,discovery mhev,US,2024,regulator,0,manual_only
+automobile,land rover,discovery sport,US,2024,regulator,0,manual_only
+automobile,land rover,range rover evoque,US,2024,regulator,0,manual_only
+automobile,land rover,range rover lwb mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover p400 lwb mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover p400 mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover p550 phev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover sport p360 mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover sport p400 mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover sport p550 phev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover sport svr mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover sv lwb mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover sv mhev,US,2024,regulator,0,manual_only
+automobile,land rover,range rover velar,US,2024,regulator,0,manual_only
+automobile,land rover,range rover velar p400 mhev,US,2024,regulator,0,manual_only
+automobile,lexus,es 250 awd,US,2024,regulator,0,manual_only
+automobile,lexus,es 300h,US,2024,regulator,0,manual_only
+automobile,lexus,es 350,US,2024,regulator,0,manual_only
+automobile,lexus,es 350 f sport,US,2024,regulator,0,manual_only
+automobile,lexus,gx 550,US,2024,regulator,0,manual_only
+automobile,lexus,is 300,US,2024,regulator,0,manual_only
+automobile,lexus,is 300 awd,US,2024,regulator,0,manual_only
+automobile,lexus,is 350,US,2024,regulator,0,manual_only
+automobile,lexus,is 350 awd,US,2024,regulator,0,manual_only
+automobile,lexus,is 500,US,2024,regulator,0,manual_only
+automobile,lexus,lc 500,US,2024,regulator,0,manual_only
+automobile,lexus,lc 500 convertible,US,2024,regulator,0,manual_only
+automobile,lexus,lc 500h,US,2024,regulator,0,manual_only
+automobile,lexus,ls 500,US,2024,regulator,0,manual_only
+automobile,lexus,ls 500 awd,US,2024,regulator,0,manual_only
+automobile,lexus,ls 500h awd,US,2024,regulator,0,manual_only
+automobile,lexus,lx 600,US,2024,regulator,0,manual_only
+automobile,lexus,nx 250,US,2024,regulator,0,manual_only
+automobile,lexus,nx 250 awd,US,2024,regulator,0,manual_only
+automobile,lexus,nx 350 awd,US,2024,regulator,0,manual_only
+automobile,lexus,nx 350 awd f sport,US,2024,regulator,0,manual_only
+automobile,lexus,nx 350h awd,US,2024,regulator,0,manual_only
+automobile,lexus,nx 450h+ awd,US,2024,regulator,0,manual_only
+automobile,lexus,rc 300,US,2024,regulator,0,manual_only
+automobile,lexus,rc 300 awd,US,2024,regulator,0,manual_only
+automobile,lexus,rc 350,US,2024,regulator,0,manual_only
+automobile,lexus,rc 350 awd,US,2024,regulator,0,manual_only
+automobile,lexus,rc f,US,2024,regulator,0,manual_only
+automobile,lexus,rx 350,US,2024,regulator,0,manual_only
+automobile,lexus,rx 350 awd,US,2024,regulator,0,manual_only
+automobile,lexus,rx 350h awd,US,2024,regulator,0,manual_only
+automobile,lexus,rx 450h+ awd,US,2024,regulator,0,manual_only
+automobile,lexus,rx 500h awd,US,2024,regulator,0,manual_only
+automobile,lexus,rz 300e (18inch wheels),US,2024,regulator,0,manual_only
+automobile,lexus,rz 300e (20inch wheels),US,2024,regulator,0,manual_only
+automobile,lexus,rz 450e awd (18inch wheels),US,2024,regulator,0,manual_only
+automobile,lexus,rz 450e awd (20inch wheels),US,2024,regulator,0,manual_only
+automobile,lexus,tx 350,US,2024,regulator,0,manual_only
+automobile,lexus,tx 350 awd,US,2024,regulator,0,manual_only
+automobile,lexus,tx 500h awd,US,2024,regulator,0,manual_only
+automobile,lexus,tx 550h+ awd,US,2024,regulator,0,manual_only
+automobile,lexus,ux 250h,US,2024,regulator,0,manual_only
+automobile,lexus,ux 250h awd,US,2024,regulator,0,manual_only
+automobile,lincoln,aviator awd,US,2024,regulator,0,manual_only
+automobile,lincoln,aviator rwd,US,2024,regulator,0,manual_only
+automobile,lincoln,corsair awd,US,2024,regulator,0,manual_only
+automobile,lincoln,corsair awd phev,US,2024,regulator,0,manual_only
+automobile,lincoln,corsair fwd,US,2024,regulator,0,manual_only
+automobile,lincoln,nautilus awd,US,2024,regulator,0,manual_only
+automobile,lincoln,nautilus hev awd,US,2024,regulator,0,manual_only
+automobile,lincoln,navigator 4wd,US,2024,regulator,0,manual_only
+automobile,lotus,emira,US,2024,regulator,0,manual_only
+automobile,lucid,air g touring xr awd w/19&quot; wheels,US,2024,regulator,0,manual_only
+automobile,lucid,air g touring xr awd w/20&quot; wheels,US,2024,regulator,0,manual_only
+automobile,lucid,air g touring xr awd w/21&quot; wheels,US,2024,regulator,0,manual_only
+automobile,lucid,air pure rwd w/19&quot; wheels,US,2024,regulator,0,manual_only
+automobile,lucid,air pure rwd w/20&quot; wheels,US,2024,regulator,0,manual_only
+automobile,lucid,air sapphire awd,US,2024,regulator,0,manual_only
+automobile,lucid,air touring awd w/19&quot; wheels,US,2024,regulator,0,manual_only
+automobile,lucid,air touring awd w/20&quot; wheels,US,2024,regulator,0,manual_only
+automobile,lucid,air touring awd w/21&quot; wheels,US,2024,regulator,0,manual_only
+automobile,manufacturing plant,vf 8 eco,US,2024,regulator,0,manual_only
+automobile,manufacturing plant,vf 8 plus,US,2024,regulator,0,manual_only
+automobile,manufacturing plant,vf 9 eco,US,2024,regulator,0,manual_only
+automobile,manufacturing plant,vf 9 plus,US,2024,regulator,0,manual_only
+automobile,maserati,ghibli modena awd,US,2024,regulator,0,manual_only
+automobile,maserati,ghibli trofeo,US,2024,regulator,0,manual_only
+automobile,maserati,grancabrio folgore,US,2024,regulator,0,manual_only
+automobile,maserati,grancabrio trofeo,US,2024,regulator,0,manual_only
+automobile,maserati,granturismo folgore,US,2024,regulator,0,manual_only
+automobile,maserati,granturismo modena,US,2024,regulator,0,manual_only
+automobile,maserati,granturismo trofeo,US,2024,regulator,0,manual_only
+automobile,maserati,grecale gt,US,2024,regulator,0,manual_only
+automobile,maserati,grecale modena,US,2024,regulator,0,manual_only
+automobile,maserati,grecale trofeo,US,2024,regulator,0,manual_only
+automobile,maserati,levante gt,US,2024,regulator,0,manual_only
+automobile,maserati,levante modena,US,2024,regulator,0,manual_only
+automobile,maserati,levante trofeo,US,2024,regulator,0,manual_only
+automobile,maserati,mc20,US,2024,regulator,0,manual_only
+automobile,maserati,mc20 spyder,US,2024,regulator,0,manual_only
+automobile,maserati,quattroporte modena awd,US,2024,regulator,0,manual_only
+automobile,mazda,cx-30 4wd,US,2024,regulator,0,manual_only
+automobile,mazda,cx-5 4wd,US,2024,regulator,0,manual_only
+automobile,mazda,mazda cx-50 4wd,US,2024,regulator,0,manual_only
+automobile,mazda,mazda cx-90 4wd,US,2024,regulator,0,manual_only
+automobile,mazda,mazda3 4-door 2wd,US,2024,regulator,0,manual_only
+automobile,mazda,mazda3 4-door 4wd,US,2024,regulator,0,manual_only
+automobile,mazda,mazda3 5-door 2wd,US,2024,regulator,0,manual_only
+automobile,mazda,mazda3 5-door 4wd,US,2024,regulator,0,manual_only
+automobile,mazda,mx-5,US,2024,regulator,0,manual_only
+automobile,mbx,amg c 43 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,amg c 63 s e performance,US,2024,regulator,0,manual_only
+automobile,mbx,amg cla 35 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,amg cla 45 s 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,amg cle 53 4matic+ (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,amg eqe 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg eqe 4matic+ (suv),US,2024,regulator,0,manual_only
+automobile,mbx,amg eqs 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg g 63,US,2024,regulator,0,manual_only
+automobile,mbx,amg g 63 4x4 squared,US,2024,regulator,0,manual_only
+automobile,mbx,amg gla 35 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,amg glb 35 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,amg glc 43 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,amg glc 43 4matic (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,amg gle 53 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg gle 53 4matic+ (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,amg gle 63 s 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg gle 63 s 4matic+ (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,amg gls 63 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg gt 43 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg gt 53 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg gt 55 4matic+ (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,amg gt 63 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg gt 63 4matic+ (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,amg gt 63 s e performance,US,2024,regulator,0,manual_only
+automobile,mbx,amg s 63 e performance,US,2024,regulator,0,manual_only
+automobile,mbx,amg sl 43,US,2024,regulator,0,manual_only
+automobile,mbx,amg sl 55 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg sl 63 4matic+,US,2024,regulator,0,manual_only
+automobile,mbx,amg sl 63 s e performance,US,2024,regulator,0,manual_only
+automobile,mbx,c 300,US,2024,regulator,0,manual_only
+automobile,mbx,c 300 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,cla 250,US,2024,regulator,0,manual_only
+automobile,mbx,cla 250 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,cle 300 4matic (convertible),US,2024,regulator,0,manual_only
+automobile,mbx,cle 300 4matic (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,cle 450 4matic (convertible),US,2024,regulator,0,manual_only
+automobile,mbx,cle 450 4matic (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,e 350 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,e 450 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,e 450 4matic at (station wagon),US,2024,regulator,0,manual_only
+automobile,mbx,eqb 250+,US,2024,regulator,0,manual_only
+automobile,mbx,eqb 300 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,eqb 350 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,eqe 350 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,eqe 350 4matic (suv),US,2024,regulator,0,manual_only
+automobile,mbx,eqe 350+,US,2024,regulator,0,manual_only
+automobile,mbx,eqe 350+ (suv),US,2024,regulator,0,manual_only
+automobile,mbx,eqe 500 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,eqe 500 4matic (suv),US,2024,regulator,0,manual_only
+automobile,mbx,eqs 450 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,eqs 450 4matic (suv),US,2024,regulator,0,manual_only
+automobile,mbx,eqs 450+,US,2024,regulator,0,manual_only
+automobile,mbx,eqs 450+ (suv),US,2024,regulator,0,manual_only
+automobile,mbx,eqs 580 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,eqs 580 4matic (suv),US,2024,regulator,0,manual_only
+automobile,mbx,eqs 680 4matic maybach (suv),US,2024,regulator,0,manual_only
+automobile,mbx,g 550,US,2024,regulator,0,manual_only
+automobile,mbx,gla 250,US,2024,regulator,0,manual_only
+automobile,mbx,gla 250 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,glb 250,US,2024,regulator,0,manual_only
+automobile,mbx,glb 250 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,glc 300,US,2024,regulator,0,manual_only
+automobile,mbx,glc 300 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,glc 300 4matic (coupe),US,2024,regulator,0,manual_only
+automobile,mbx,gle 350 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,gle 450 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,gle 450 e 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,gle 580 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,gls 450 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,gls 580 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,gls 600 4matic maybach,US,2024,regulator,0,manual_only
+automobile,mbx,maybach s 680 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,s 500 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,s 580 4matic,US,2024,regulator,0,manual_only
+automobile,mbx,s 580 4matic maybach,US,2024,regulator,0,manual_only
+automobile,mbx,s 580 e 4matic,US,2024,regulator,0,manual_only
+automobile,mclaren,750s coupe,US,2024,regulator,0,manual_only
+automobile,mclaren,750s spider,US,2024,regulator,0,manual_only
+automobile,mclaren,artura,US,2024,regulator,0,manual_only
+automobile,mercedes-benz,sl-class,US,2005,manufacturer,4,verified_rules
+automobile,mini,cooper convertible,US,2024,regulator,0,manual_only
+automobile,mini,cooper countryman,US,2024,regulator,0,manual_only
+automobile,mini,cooper countryman all4,US,2024,regulator,0,manual_only
+automobile,mini,cooper hardtop 2 door,US,2024,regulator,0,manual_only
+automobile,mini,cooper hardtop 4 door,US,2024,regulator,0,manual_only
+automobile,mini,cooper s clubman,US,2024,regulator,0,manual_only
+automobile,mini,cooper s clubman all4,US,2024,regulator,0,manual_only
+automobile,mini,cooper s convertible,US,2024,regulator,0,manual_only
+automobile,mini,cooper s countryman,US,2024,regulator,0,manual_only
+automobile,mini,cooper s countryman all4,US,2024,regulator,0,manual_only
+automobile,mini,cooper s hardtop 2 door,US,2024,regulator,0,manual_only
+automobile,mini,cooper s hardtop 4 door,US,2024,regulator,0,manual_only
+automobile,mini,cooper se hardtop 2 door,US,2024,regulator,0,manual_only
+automobile,mini,jcw countryman all4,US,2024,regulator,0,manual_only
+automobile,mini,john cooper works clubman all4,US,2024,regulator,0,manual_only
+automobile,mini,john cooper works convertible,US,2024,regulator,0,manual_only
+automobile,mini,john cooper works hardtop 2 door,US,2024,regulator,0,manual_only
+automobile,mitsubishi,outlander 2wd,US,2024,regulator,0,manual_only
+automobile,mitsubishi,outlander 4wd,US,2024,regulator,0,manual_only
+automobile,mtx,eclipse cross 2wd,US,2024,regulator,0,manual_only
+automobile,mtx,eclipse cross 4wd,US,2024,regulator,0,manual_only
+automobile,mtx,eclipse cross es 4wd,US,2024,regulator,0,manual_only
+automobile,mtx,mirage,US,2024,regulator,0,manual_only
+automobile,mtx,mirage g4,US,2024,regulator,0,manual_only
+automobile,mtx,outlander phev,US,2024,regulator,0,manual_only
+automobile,mtx,outlander sport 2wd,US,2024,regulator,0,manual_only
+automobile,mtx,outlander sport 4wd,US,2024,regulator,0,manual_only
+automobile,nissan,altima,US,2024,regulator,0,manual_only
+automobile,nissan,altima awd,US,2024,regulator,0,manual_only
+automobile,nissan,altima sl/sr,US,2024,regulator,0,manual_only
+automobile,nissan,altima sr,US,2024,regulator,0,manual_only
+automobile,nissan,ariya engage e-4orce 63kwh,US,2024,regulator,0,manual_only
+automobile,nissan,ariya engage fwd 63kwh,US,2024,regulator,0,manual_only
+automobile,nissan,ariya engage+/evolve+ e-4orce 87kwh,US,2024,regulator,0,manual_only
+automobile,nissan,ariya evolve+/empower+ fwd 87kwh,US,2024,regulator,0,manual_only
+automobile,nissan,ariya platinum+ e-4orce 87kwh 19in. wheels,US,2024,regulator,0,manual_only
+automobile,nissan,ariya platinum+ e-4orce 87kwh 20in. wheels,US,2024,regulator,0,manual_only
+automobile,nissan,ariya venture+ fwd 87kwh,US,2024,regulator,0,manual_only
+automobile,nissan,armada 2wd,US,2024,regulator,0,manual_only
+automobile,nissan,armada 4wd,US,2024,regulator,0,manual_only
+automobile,nissan,frontier 2wd,US,2024,regulator,0,manual_only
+automobile,nissan,frontier 4wd,US,2024,regulator,0,manual_only
+automobile,nissan,frontier 4wd pro-4x,US,2024,regulator,0,manual_only
+automobile,nissan,gt-r,US,2024,regulator,0,manual_only
+automobile,nissan,kicks,US,2024,regulator,0,manual_only
+automobile,nissan,leaf,US,2024,regulator,0,manual_only
+automobile,nissan,leaf sv,US,2024,regulator,0,manual_only
+automobile,nissan,murano awd,US,2024,regulator,0,manual_only
+automobile,nissan,murano fwd,US,2024,regulator,0,manual_only
+automobile,nissan,pathfinder 2wd,US,2024,regulator,0,manual_only
+automobile,nissan,pathfinder 4wd,US,2024,regulator,0,manual_only
+automobile,nissan,pathfinder 4wd platinum,US,2024,regulator,0,manual_only
+automobile,nissan,pathfinder 4wd rock creek,US,2024,regulator,0,manual_only
+automobile,nissan,rogue awd,US,2024,regulator,0,manual_only
+automobile,nissan,rogue awd sl/platinum,US,2024,regulator,0,manual_only
+automobile,nissan,rogue fwd,US,2024,regulator,0,manual_only
+automobile,nissan,rogue fwd sl/platinum,US,2024,regulator,0,manual_only
+automobile,nissan,sentra,US,2024,regulator,0,manual_only
+automobile,nissan,sentra sr,US,2024,regulator,0,manual_only
+automobile,nissan,titan 2wd,US,2024,regulator,0,manual_only
+automobile,nissan,titan 4wd,US,2024,regulator,0,manual_only
+automobile,nissan,titan 4wd pro-4x,US,2024,regulator,0,manual_only
+automobile,nissan,versa,US,2024,regulator,0,manual_only
+automobile,nissan,z,US,2024,regulator,0,manual_only
+automobile,nissan,z nismo,US,2024,regulator,0,manual_only
+automobile,pagani,pagani utopia,US,2024,regulator,0,manual_only
+automobile,polestar,polestar 2 dual motor (19 inch wheels),US,2024,regulator,0,manual_only
+automobile,polestar,polestar 2 dual motor (20 inch wheels),US,2024,regulator,0,manual_only
+automobile,polestar,polestar 2 dual motor performance pack,US,2024,regulator,0,manual_only
+automobile,polestar,polestar 2 single motor (19 inch wheels),US,2024,regulator,0,manual_only
+automobile,polestar,polestar 2 single motor (20 inch wheels),US,2024,regulator,0,manual_only
+automobile,porsche,718 boxster,US,2024,regulator,0,manual_only
+automobile,porsche,718 boxster gts 4.0,US,2024,regulator,0,manual_only
+automobile,porsche,718 boxster s,US,2024,regulator,0,manual_only
+automobile,porsche,718 cayman,US,2024,regulator,0,manual_only
+automobile,porsche,718 cayman gts 4.0,US,2024,regulator,0,manual_only
+automobile,porsche,718 cayman s,US,2024,regulator,0,manual_only
+automobile,porsche,718 gt4 rs,US,2024,regulator,0,manual_only
+automobile,porsche,718 spyder rs,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera 4,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera 4 cabriolet,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera 4 gts,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera 4 gts cabriolet,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera 4s,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera 4s cabriolet,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera cabriolet,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera gts,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera gts cabriolet,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera s,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera s cabriolet,US,2024,regulator,0,manual_only
+automobile,porsche,911 carrera t,US,2024,regulator,0,manual_only
+automobile,porsche,911 dakar,US,2024,regulator,0,manual_only
+automobile,porsche,911 gt3,US,2024,regulator,0,manual_only
+automobile,porsche,911 gt3 rs,US,2024,regulator,0,manual_only
+automobile,porsche,911 gt3 touring,US,2024,regulator,0,manual_only
+automobile,porsche,911 s/t,US,2024,regulator,0,manual_only
+automobile,porsche,911 targa 4,US,2024,regulator,0,manual_only
+automobile,porsche,911 targa 4 gts,US,2024,regulator,0,manual_only
+automobile,porsche,911 targa 4s,US,2024,regulator,0,manual_only
+automobile,porsche,911 turbo,US,2024,regulator,0,manual_only
+automobile,porsche,911 turbo cabriolet,US,2024,regulator,0,manual_only
+automobile,porsche,911 turbo s,US,2024,regulator,0,manual_only
+automobile,porsche,911 turbo s cabriolet,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne,US,2015,manufacturer,15,verified_rules
+automobile,porsche,cayenne,US,2016,manufacturer,22,verified_rules
+automobile,porsche,cayenne,US,2017,manufacturer,19,verified_rules
+automobile,porsche,cayenne,US,2018,manufacturer,19,verified_rules
+automobile,porsche,cayenne,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne coupe,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne e-hybrid,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne e-hybrid coupe,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne s,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne s coupe,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne s e-hybrid,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne s e-hybrid coupe,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne turbo e-hybrid,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne turbo e-hybrid coupe,US,2024,regulator,0,manual_only
+automobile,porsche,cayenne turbo gt,US,2024,regulator,0,manual_only
+automobile,porsche,macan,US,2015,manufacturer,14,verified_rules
+automobile,porsche,macan,US,2024,regulator,0,manual_only
+automobile,porsche,macan 4 electric,US,2024,regulator,0,manual_only
+automobile,porsche,macan gts,US,2024,regulator,0,manual_only
+automobile,porsche,macan s,US,2024,regulator,0,manual_only
+automobile,porsche,macan t,US,2024,regulator,0,manual_only
+automobile,porsche,macan turbo electric,US,2024,regulator,0,manual_only
+automobile,porsche,panamera,US,2024,regulator,0,manual_only
+automobile,porsche,panamera 4,US,2024,regulator,0,manual_only
+automobile,porsche,taycan 4 cross turismo,US,2024,regulator,0,manual_only
+automobile,porsche,taycan 4s cross turismo,US,2024,regulator,0,manual_only
+automobile,porsche,taycan 4s perf battery plus,US,2024,regulator,0,manual_only
+automobile,porsche,taycan 4s performance battery,US,2024,regulator,0,manual_only
+automobile,porsche,taycan gts,US,2024,regulator,0,manual_only
+automobile,porsche,taycan gts sport turismo,US,2024,regulator,0,manual_only
+automobile,porsche,taycan perf battery plus,US,2024,regulator,0,manual_only
+automobile,porsche,taycan performance battery,US,2024,regulator,0,manual_only
+automobile,porsche,taycan turbo,US,2024,regulator,0,manual_only
+automobile,porsche,taycan turbo cross turismo,US,2024,regulator,0,manual_only
+automobile,porsche,taycan turbo s,US,2024,regulator,0,manual_only
+automobile,porsche,taycan turbo s cross turismo,US,2024,regulator,0,manual_only
+automobile,ram,1500 4x2,US,2024,regulator,0,manual_only
+automobile,ram,1500 4x4,US,2024,regulator,0,manual_only
+automobile,ram,1500 classic 4x2,US,2024,regulator,0,manual_only
+automobile,ram,1500 classic 4x4,US,2024,regulator,0,manual_only
+automobile,ram,1500 hfe 4x2,US,2024,regulator,0,manual_only
+automobile,ram,1500 trx 4x4,US,2024,regulator,0,manual_only
+automobile,rivian,r1s all-terrain dual large (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s all-terrain dual max (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s all-terrain dual standard plus (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s all-terrain performance dual large (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s all-terrain performance dual max (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s all-terrain quad large (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s at performance dual standard plus (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s dual large (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s dual large (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s dual max (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s dual max (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s dual standard (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s dual standard (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s dual standard plus (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s dual standard plus (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s performance dual large (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s performance dual large (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s performance dual max (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s performance dual max (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s performance dual standard (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s performance dual standard plus (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s quad large (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s quad large (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1s quad large (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t all-terrain dual large (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t all-terrain dual max (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t all-terrain dual standard plus (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t all-terrain performance dual large (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t all-terrain performance dual max (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t all-terrain quad large (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t at performance dual standard plus (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t dual large (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t dual large (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t dual max (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t dual max (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t dual standard (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t dual standard (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t dual standard plus (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t dual standard plus (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t performance dual large (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t performance dual large (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t performance dual max (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t performance dual max (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t performance dual standard plus (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t performance dual standard plus (22in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t quad large (20in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t quad large (21in),US,2024,regulator,0,manual_only
+automobile,rivian,r1t quad large (22in),US,2024,regulator,0,manual_only
+automobile,rolls-royce,black badge spectre (23'' wheels),US,2024,regulator,0,manual_only
+automobile,rolls-royce,cullinan,US,2024,regulator,0,manual_only
+automobile,rolls-royce,cullinan black badge,US,2024,regulator,0,manual_only
+automobile,rolls-royce,ghost,US,2024,regulator,0,manual_only
+automobile,rolls-royce,ghost black badge,US,2024,regulator,0,manual_only
+automobile,rolls-royce,ghost extended,US,2024,regulator,0,manual_only
+automobile,rolls-royce,phantom,US,2024,regulator,0,manual_only
+automobile,rolls-royce,phantom extended,US,2024,regulator,0,manual_only
+automobile,rolls-royce,spectre (22'' wheels),US,2024,regulator,0,manual_only
+automobile,rolls-royce,spectre (23'' wheels),US,2024,regulator,0,manual_only
+automobile,subaru,ascent awd,US,2024,regulator,0,manual_only
+automobile,subaru,ascent limited/touring/onyx edition awd,US,2024,regulator,0,manual_only
+automobile,subaru,brz,US,2024,regulator,0,manual_only
+automobile,subaru,crosstrek awd,US,2024,regulator,0,manual_only
+automobile,subaru,crosstrek wilderness awd,US,2024,regulator,0,manual_only
+automobile,subaru,forester awd,US,2024,regulator,0,manual_only
+automobile,subaru,forester wilderness awd,US,2024,regulator,0,manual_only
+automobile,subaru,impreza,US,2024,regulator,0,manual_only
+automobile,subaru,legacy,US,2024,regulator,0,manual_only
+automobile,subaru,outback awd,US,2024,regulator,0,manual_only
+automobile,subaru,outback wilderness awd,US,2024,regulator,0,manual_only
+automobile,subaru,solterra awd,US,2024,regulator,0,manual_only
+automobile,subaru,solterra limited/touring awd,US,2024,regulator,0,manual_only
+automobile,subaru,wrx,US,2024,regulator,0,manual_only
+automobile,tesla,model 3 long range awd,US,2024,regulator,0,manual_only
+automobile,tesla,model 3 long range awd-e,US,2024,regulator,0,manual_only
+automobile,tesla,model 3 long range rwd,US,2024,regulator,0,manual_only
+automobile,tesla,model 3 performance awd,US,2024,regulator,0,manual_only
+automobile,tesla,model 3 rwd,US,2024,regulator,0,manual_only
+automobile,tesla,model s,US,2024,regulator,0,manual_only
+automobile,tesla,model s plaid (19&quot; wheels),US,2024,regulator,0,manual_only
+automobile,tesla,model s plaid (21&quot; wheels),US,2024,regulator,0,manual_only
+automobile,tesla,model x,US,2024,regulator,0,manual_only
+automobile,tesla,model x plaid (20&quot; wheels),US,2024,regulator,0,manual_only
+automobile,tesla,model x plaid (22&quot; wheels),US,2024,regulator,0,manual_only
+automobile,tesla,model y long range awd,US,2024,regulator,0,manual_only
+automobile,tesla,model y long range awd-i,US,2024,regulator,0,manual_only
+automobile,tesla,model y long range rwd,US,2024,regulator,0,manual_only
+automobile,tesla,model y performance awd,US,2024,regulator,0,manual_only
+automobile,tesla,model y rwd,US,2024,regulator,0,manual_only
+automobile,tesla,roadster,US,2008,manufacturer,1,verified_rules
+automobile,toyota,4runner 2wd,US,2024,regulator,0,manual_only
+automobile,toyota,4runner 4wd,US,2024,regulator,0,manual_only
+automobile,toyota,bz4x,US,2024,regulator,0,manual_only
+automobile,toyota,bz4x awd,US,2024,regulator,0,manual_only
+automobile,toyota,bz4x limited,US,2024,regulator,0,manual_only
+automobile,toyota,bz4x limited awd,US,2024,regulator,0,manual_only
+automobile,toyota,camry,US,2024,regulator,0,manual_only
+automobile,toyota,camry awd le/se,US,2024,regulator,0,manual_only
+automobile,toyota,camry awd xle/xse,US,2024,regulator,0,manual_only
+automobile,toyota,camry hybrid le,US,2024,regulator,0,manual_only
+automobile,toyota,camry hybrid se/xle/xse,US,2024,regulator,0,manual_only
+automobile,toyota,camry le/se,US,2024,regulator,0,manual_only
+automobile,toyota,camry trd,US,2024,regulator,0,manual_only
+automobile,toyota,camry xle/xse,US,2024,regulator,0,manual_only
+automobile,toyota,camry xse,US,2024,regulator,0,manual_only
+automobile,toyota,corolla,US,2024,regulator,0,manual_only
+automobile,toyota,corolla cross,US,2024,regulator,0,manual_only
+automobile,toyota,corolla cross awd,US,2024,regulator,0,manual_only
+automobile,toyota,corolla cross hybrid awd,US,2024,regulator,0,manual_only
+automobile,toyota,corolla hatchback,US,2024,regulator,0,manual_only
+automobile,toyota,corolla hatchback xse,US,2024,regulator,0,manual_only
+automobile,toyota,corolla hybrid,US,2024,regulator,0,manual_only
+automobile,toyota,corolla hybrid awd,US,2024,regulator,0,manual_only
+automobile,toyota,gr corolla,US,2024,regulator,0,manual_only
+automobile,toyota,gr86,US,2024,regulator,0,manual_only
+automobile,toyota,grand highlander awd le/xle,US,2024,regulator,0,manual_only
+automobile,toyota,grand highlander awd limited/platinum,US,2024,regulator,0,manual_only
+automobile,toyota,grand highlander hybrid,US,2024,regulator,0,manual_only
+automobile,toyota,grand highlander hybrid awd,US,2024,regulator,0,manual_only
+automobile,toyota,grand highlander le/xle,US,2024,regulator,0,manual_only
+automobile,toyota,grand highlander limited,US,2024,regulator,0,manual_only
+automobile,toyota,highlander,US,2024,regulator,0,manual_only
+automobile,toyota,highlander awd,US,2024,regulator,0,manual_only
+automobile,toyota,highlander hybrid,US,2024,regulator,0,manual_only
+automobile,toyota,highlander hybrid awd,US,2024,regulator,0,manual_only
+automobile,toyota,highlander hybrid awd ltd/plat,US,2024,regulator,0,manual_only
+automobile,toyota,land cruiser,US,2024,regulator,0,manual_only
+automobile,toyota,mirai limited,US,2024,regulator,0,manual_only
+automobile,toyota,mirai xle,US,2024,regulator,0,manual_only
+automobile,toyota,prius,US,2024,regulator,0,manual_only
+automobile,toyota,prius awd,US,2024,regulator,0,manual_only
+automobile,toyota,prius awd xle/ltd,US,2024,regulator,0,manual_only
+automobile,toyota,prius prime,US,2024,regulator,0,manual_only
+automobile,toyota,prius prime se,US,2024,regulator,0,manual_only
+automobile,toyota,prius xle/ltd,US,2024,regulator,0,manual_only
+automobile,toyota,rav4,US,2024,regulator,0,manual_only
+automobile,toyota,rav4 awd,US,2024,regulator,0,manual_only
+automobile,toyota,rav4 awd le,US,2024,regulator,0,manual_only
+automobile,toyota,rav4 awd trd offroad,US,2024,regulator,0,manual_only
+automobile,toyota,rav4 hybrid awd,US,2024,regulator,0,manual_only
+automobile,toyota,rav4 hybrid awd woodland edition,US,2024,regulator,0,manual_only
+automobile,toyota,rav4 prime awd,US,2024,regulator,0,manual_only
+automobile,toyota,sequoia 2wd,US,2024,regulator,0,manual_only
+automobile,toyota,sequoia 4wd,US,2024,regulator,0,manual_only
+automobile,toyota,sienna,US,2024,regulator,0,manual_only
+automobile,toyota,sienna awd,US,2024,regulator,0,manual_only
+automobile,toyota,supra 2.0,US,2024,regulator,0,manual_only
+automobile,toyota,supra 3.0,US,2024,regulator,0,manual_only
+automobile,toyota,tacoma 2wd,US,2024,regulator,0,manual_only
+automobile,toyota,tacoma 4wd,US,2024,regulator,0,manual_only
+automobile,toyota,tacoma 4wd mt,US,2024,regulator,0,manual_only
+automobile,toyota,tacoma hybrid 4wd,US,2024,regulator,0,manual_only
+automobile,toyota,tacoma sr5/sport/offroad/limited 4wd,US,2024,regulator,0,manual_only
+automobile,toyota,tacoma sr5/sport/prerunner 2wd,US,2024,regulator,0,manual_only
+automobile,toyota,toyota crown awd,US,2024,regulator,0,manual_only
+automobile,toyota,tundra 2wd,US,2024,regulator,0,manual_only
+automobile,toyota,tundra 4wd,US,2024,regulator,0,manual_only
+automobile,toyota,tundra 4wd pro,US,2024,regulator,0,manual_only
+automobile,toyota,venza awd,US,2024,regulator,0,manual_only
+automobile,volkswagen,atlas,US,2024,regulator,0,manual_only
+automobile,volkswagen,atlas 4motion peak edition,US,2024,regulator,0,manual_only
+automobile,volkswagen,atlas cross sport,US,2024,regulator,0,manual_only
+automobile,volkswagen,atlas cross sport 4motion,US,2024,regulator,0,manual_only
+automobile,volkswagen,atlas se 4motion,US,2024,regulator,0,manual_only
+automobile,volkswagen,atlas sel 4motion,US,2024,regulator,0,manual_only
+automobile,volkswagen,gli,US,2024,regulator,0,manual_only
+automobile,volkswagen,golf r,US,2024,regulator,0,manual_only
+automobile,volkswagen,gti,US,2024,regulator,0,manual_only
+automobile,volkswagen,id.4,US,2024,regulator,0,manual_only
+automobile,volkswagen,id.4 awd pro,US,2024,regulator,0,manual_only
+automobile,volkswagen,id.4 awd pro s,US,2024,regulator,0,manual_only
+automobile,volkswagen,id.4 pro,US,2024,regulator,0,manual_only
+automobile,volkswagen,id.4 pro s,US,2024,regulator,0,manual_only
+automobile,volkswagen,id.4 s,US,2024,regulator,0,manual_only
+automobile,volkswagen,jetta,US,2024,regulator,0,manual_only
+automobile,volkswagen,jetta sport/se/sel,US,2024,regulator,0,manual_only
+automobile,volkswagen,taos,US,2024,regulator,0,manual_only
+automobile,volkswagen,taos 4motion,US,2024,regulator,0,manual_only
+automobile,volkswagen,tiguan,US,2024,regulator,0,manual_only
+automobile,volkswagen,tiguan 4motion,US,2024,regulator,0,manual_only
+automobile,volkswagen,tiguan r-line 4motion,US,2024,regulator,0,manual_only
+automobile,volkswagen,tiguan s,US,2024,regulator,0,manual_only
+automobile,volvo,c40 recharge,US,2024,regulator,0,manual_only
+automobile,volvo,c40 recharge twin,US,2024,regulator,0,manual_only
+automobile,volvo,s60,US,2022,manufacturer,2,verified_rules
+automobile,volvo,s60,US,2023,manufacturer,2,verified_rules
+automobile,volvo,s60,US,2024,manufacturer,3,verified_rules
+automobile,volvo,s60 b5,US,2024,regulator,0,manual_only
+automobile,volvo,s60 b5 awd,US,2024,regulator,0,manual_only
+automobile,volvo,s60 t8 awd recharge,US,2024,regulator,0,manual_only
+automobile,volvo,s90,US,2022,manufacturer,2,verified_rules
+automobile,volvo,s90,US,2023,manufacturer,2,verified_rules
+automobile,volvo,s90,US,2024,manufacturer,3,verified_rules
+automobile,volvo,s90 b6 awd,US,2024,regulator,0,manual_only
+automobile,volvo,s90 t8 awd recharge,US,2024,regulator,0,manual_only
+automobile,volvo,v60,US,2022,manufacturer,2,verified_rules
+automobile,volvo,v60,US,2023,manufacturer,2,verified_rules
+automobile,volvo,v60,US,2024,manufacturer,3,verified_rules
+automobile,volvo,v60 t8 awd recharge,US,2024,regulator,0,manual_only
+automobile,volvo,v60cc,US,2022,manufacturer,2,verified_rules
+automobile,volvo,v60cc,US,2023,manufacturer,2,verified_rules
+automobile,volvo,v60cc,US,2024,manufacturer,3,verified_rules
+automobile,volvo,v60cc b5 awd,US,2024,regulator,0,manual_only
+automobile,volvo,v90,US,2022,manufacturer,2,verified_rules
+automobile,volvo,v90,US,2023,manufacturer,2,verified_rules
+automobile,volvo,v90,US,2024,manufacturer,3,verified_rules
+automobile,volvo,v90cc,US,2022,manufacturer,2,verified_rules
+automobile,volvo,v90cc,US,2023,manufacturer,2,verified_rules
+automobile,volvo,v90cc,US,2024,manufacturer,3,verified_rules
+automobile,volvo,v90cc b6 awd,US,2024,regulator,0,manual_only
+automobile,volvo,xc40,US,2022,manufacturer,2,verified_rules
+automobile,volvo,xc40,US,2023,manufacturer,2,verified_rules
+automobile,volvo,xc40,US,2024,manufacturer,3,verified_rules
+automobile,volvo,xc40 b5 awd,US,2024,regulator,0,manual_only
+automobile,volvo,xc40 recharge,US,2024,regulator,0,manual_only
+automobile,volvo,xc40 recharge twin,US,2024,regulator,0,manual_only
+automobile,volvo,xc60,US,2022,manufacturer,2,verified_rules
+automobile,volvo,xc60,US,2023,manufacturer,2,verified_rules
+automobile,volvo,xc60,US,2024,manufacturer,3,verified_rules
+automobile,volvo,xc60 b5 awd,US,2024,regulator,0,manual_only
+automobile,volvo,xc60 t8 awd recharge,US,2024,regulator,0,manual_only
+automobile,volvo,xc90,US,2022,manufacturer,2,verified_rules
+automobile,volvo,xc90,US,2023,manufacturer,2,verified_rules
+automobile,volvo,xc90,US,2024,manufacturer,3,verified_rules
+automobile,volvo,xc90 b5 awd,US,2024,regulator,0,manual_only
+automobile,volvo,xc90 b6 awd,US,2024,regulator,0,manual_only
+automobile,volvo,xc90 t8 awd recharge,US,2024,regulator,0,manual_only
+bicycle,cannondale,habit,US,2023,manufacturer,6,verified_rules
+bicycle,santa cruz,5010,US,2024,manufacturer,4,verified_rules
+bicycle,velotric,breeze 1,US,2025,manufacturer,1,verified_rules
+bicycle,velotric,fold 1,US,2024,manufacturer,1,verified_rules
+bicycle,velotric,fold 1 lite,US,2024,manufacturer,1,verified_rules
+bicycle,velotric,fold 1 plus,US,2025,manufacturer,1,verified_rules
+bicycle,velotric,nomad 2,US,2025,manufacturer,1,verified_rules
+bicycle,velotric,nomad 2x,US,2025,manufacturer,1,verified_rules
+bicycle,velotric,summit 1,US,2024,manufacturer,1,verified_rules
+motorcycle,bmw motorrad,r 1300 gs,US,2024,manufacturer,1,verified_rules
+motorcycle,honda,rebel 500,US,2021,manufacturer,2,verified_rules
+motorcycle,ktm,500 exc-f,US,2024,manufacturer,16,verified_rules
+motorcycle,triumph,scrambler 400 x,US,2024,manufacturer,4,verified_rules
+motorcycle,triumph,speed 400,US,2024,manufacturer,4,verified_rules
+motorcycle,triumph,speed 400,US,2026,manufacturer,4,verified_rules
+motorcycle,triumph,speed 400,US,2027,manufacturer,4,verified_rules
+motorcycle,triumph,thruxton 400,US,2026,manufacturer,4,verified_rules
+motorcycle,triumph,thruxton 400,US,2027,manufacturer,4,verified_rules
+motorcycle,triumph,tracker 400,US,2026,manufacturer,4,verified_rules
+motorcycle,triumph,tracker 400,US,2027,manufacturer,4,verified_rules
