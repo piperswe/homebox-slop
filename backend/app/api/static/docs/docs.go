@@ -8562,7 +8562,8 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/catalog.Limit"
-                    }
+                    },
+                    "x-nullable": true
                 },
                 "mode": {
                     "type": "string"
@@ -11970,6 +11971,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "baselineLifetime": {
+                    "description": "BaselineLifetime uses the effective threshold unit shown in the preview.",
                     "type": "string"
                 },
                 "baselineReadingId": {

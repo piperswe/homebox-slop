@@ -119,7 +119,7 @@ tasks:
         - pnpm install
         - pnpm run build
         - cp -r ./.output/public ../backend/app/api/static/
-        - task: go:ci
+        - HBOX_GARAGE_CATALOG_PATH="{{.ROOT_DIR}}/frontend/test/e2e/fixtures/garage-condition-catalog.json" task go:ci
       silent: true
 
   go:test:
@@ -293,7 +293,7 @@ tasks:
       - pnpm exec playwright install
       # Wait for the server; compiling it takes longer when the Go cache is cold
       - curl -fsS -o /dev/null --retry 90 --retry-delay 2 --retry-connrefused http://localhost:7745/api/v1/status
-      - TEST_SHUTDOWN_API_SERVER=true E2E_BASE_URL=http://localhost:7745 pnpm exec playwright test -c ./test/playwright.config.ts {{ .CLI_ARGS }}
+      - TEST_SHUTDOWN_API_SERVER=true E2E_GARAGE_CONDITION_CATALOG=true E2E_BASE_URL=http://localhost:7745 pnpm exec playwright test -c ./test/playwright.config.ts {{ .CLI_ARGS }}
 
   test:e2e:passkeys:
     desc: Runs Chromium WebAuthn/passkey and MCP OAuth E2E tests against a dedicated non-demo server

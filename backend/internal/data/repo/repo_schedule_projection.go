@@ -27,13 +27,7 @@ func (d scheduleData) projectSnapshot(item *ent.Entity, collection *ent.Group, t
 	for _, row := range d.conditions[item.ID] {
 		view := scheduleConditionView(row)
 		out.Conditions = append(out.Conditions, view)
-		condition := view.observation()
-		if visit := row.Edges.Visit; visit != nil && (visit.Edges.Entry == nil || types.DateFromDBTime(visit.Edges.Entry.Date).String() != row.Date) {
-			// A visit edit can invalidate the ordering relationship while leaving
-			// the independently recorded observation and its date intact.
-			condition.At.Visit, condition.AfterService = uuid.Nil, false
-		}
-		observations = append(observations, condition)
+		observations = append(observations, scheduleConditionEvidence(row, view))
 	}
 	input := garage.ServiceIntervalInputs{Today: today, Completions: d.byItem[item.ID], Meters: d.meters, Decisions: d.decisions}
 	for _, plan := range d.plans[item.ID] {
@@ -71,6 +65,15 @@ func (d scheduleData) projectSnapshot(item *ent.Entity, collection *ent.Group, t
 	}
 	out.Upcoming = garage.UpcomingService(out.Statuses)
 	return out, nil
+}
+
+func scheduleConditionEvidence(row *ent.ScheduleConditionReport, view ScheduleConditionView) garage.ServiceConditionObservation {
+	condition := view.observation()
+	if visit := row.Edges.Visit; visit != nil && (visit.Edges.Entry == nil || types.DateFromDBTime(visit.Edges.Entry.Date).String() != row.Date) {
+		// A visit edit can invalidate ordering without changing the observation.
+		condition.At.Visit, condition.AfterService = uuid.Nil, false
+	}
+	return condition
 }
 
 func scheduleSuppression(item ServiceScheduleSnapshot, plan SchedulePlanView, rule ScheduleRuleView, paused bool) string {

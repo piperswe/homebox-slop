@@ -401,7 +401,7 @@ func requireCaptureScheduleUsage(t *testing.T, f garageFixture, ctx Context, ite
 		RequestKey: "capture-usage-rule-" + visit.ID.String(),
 		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
 			Name: visit.Title, Target: garage.ServiceTarget{Operation: operation, Effect: effect},
-			OperationRevision: 1, Mode: "rolling", Confirmed: true,
+			OperationRevision: 1, Mode: string(garage.ServiceRolling), Confirmed: true,
 			Limits: []repo.ScheduleLimitSettings{{Variant: catalogRepeat, MeterID: &meterID, Unit: "mi", Amount: "2000"}},
 		},
 	}, usageTestNow)

@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -479,6 +480,9 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					return nil, err
 				}
 				if err := env.Repos.MaintEntry.Delete(ctx, sc.GID, id); err != nil {
+					if errors.Is(err, repo.ErrBookedMaintenance) || errors.Is(err, repo.ErrStructuredMaintenance) {
+						return nil, NewStructuredError(errCodeConflict, err.Error())
+					}
 					return nil, err
 				}
 				return map[string]any{resDeleted: true, "id": id.String()}, nil
