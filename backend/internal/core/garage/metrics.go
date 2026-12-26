@@ -8,26 +8,40 @@ import (
 	"go.opentelemetry.io/otel/metric"
 )
 
-var (
-	garageMeter         = otel.Meter("homebox/garage")
-	rejectedReadings, _ = garageMeter.Int64Counter("homebox.garage.readings.rejected",
+const garageMeterName = "homebox/garage"
+
+var garageInstruments = newGarageMetrics(otel.Meter(garageMeterName))
+
+type garageMetrics struct {
+	rejectedReadings    metric.Int64Counter
+	calculationFailures metric.Int64Counter
+	deliveryRetries     metric.Int64Counter
+	retryQueueAge       metric.Float64Histogram
+}
+
+func newGarageMetrics(meter metric.Meter) garageMetrics {
+	var instruments garageMetrics
+	instruments.rejectedReadings, _ = meter.Int64Counter("homebox.garage.readings.rejected",
 		metric.WithDescription("Reading commands rejected by validation or a write conflict"))
-	calculationFailures, _ = garageMeter.Int64Counter("homebox.garage.calculation.failures",
+	instruments.calculationFailures, _ = meter.Int64Counter("homebox.garage.calculation.failures",
 		metric.WithDescription("Failed Garage schedule or reminder projections"))
-	deliveryRetries, _ = garageMeter.Int64Counter("homebox.garage.reminders.retries",
+	instruments.deliveryRetries, _ = meter.Int64Counter("homebox.garage.reminders.retries",
 		metric.WithDescription("Reminder source retries with a persisted outcome"))
-	retryQueueAge, _ = garageMeter.Float64Histogram("homebox.garage.reminders.queue.age",
+	instruments.retryQueueAge, _ = meter.Float64Histogram("homebox.garage.reminders.queue.age",
 		metric.WithUnit("s"), metric.WithDescription("Delay past the scheduled retry time of the oldest ready reminder"))
-)
+	return instruments
+}
 
 // These measurements are process-wide. They carry no record identifiers,
 // payloads, provider destinations or collection attributes.
-func CountRejectedReading(ctx context.Context) { rejectedReadings.Add(ctx, 1) }
+func CountRejectedReading(ctx context.Context) { garageInstruments.rejectedReadings.Add(ctx, 1) }
 
-func CountCalculationFailure(ctx context.Context) { calculationFailures.Add(ctx, 1) }
+func CountCalculationFailure(ctx context.Context) { garageInstruments.calculationFailures.Add(ctx, 1) }
 
-func CountDeliveryRetries(ctx context.Context, count int64) { deliveryRetries.Add(ctx, count) }
+func CountDeliveryRetries(ctx context.Context, count int64) {
+	garageInstruments.deliveryRetries.Add(ctx, count)
+}
 
 func ObserveRetryQueueAge(ctx context.Context, age time.Duration) {
-	retryQueueAge.Record(ctx, age.Seconds())
+	garageInstruments.retryQueueAge.Record(ctx, age.Seconds())
 }

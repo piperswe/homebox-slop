@@ -635,7 +635,7 @@ func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, g
 		mf.Counts[spec.name] = len(rows)
 		totalRows += len(rows)
 		if totalRows > maxImportRowsTotal {
-			return Manifest{}, nil, fmt.Errorf("backup exceeds collection restore limit of %d total rows", maxImportRowsTotal)
+			return Manifest{}, nil, fmt.Errorf("backup exceeds collection restore limit of %d total rows, measured at least %d", maxImportRowsTotal, totalRows)
 		}
 		if err := spoolZipTable(ctx, spool, spec.name+".json", rows); err != nil {
 			return Manifest{}, nil, fmt.Errorf("spool %s: %w", spec.name, err)
@@ -653,7 +653,7 @@ func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, g
 
 func spoolZipTable(ctx context.Context, spool, name string, rows []map[string]any) (err error) {
 	if len(rows) > maxImportRowsPerTable {
-		return fmt.Errorf("backup table exceeds collection restore limit of %d rows", maxImportRowsPerTable)
+		return fmt.Errorf("backup table exceeds collection restore limit of %d rows, measured %d", maxImportRowsPerTable, len(rows))
 	}
 	f, err := os.OpenFile(filepath.Join(spool, name), os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
@@ -676,7 +676,7 @@ func spoolZipTable(ctx context.Context, spool, name string, rows []map[string]an
 		}
 		rowBytes := uint64(len(data))
 		if rowBytes > maxImportJSONRowBytes {
-			return fmt.Errorf("backup row exceeds collection restore limit of %d bytes", maxImportJSONRowBytes)
+			return fmt.Errorf("backup row exceeds collection restore limit of %d bytes, measured %d", maxImportJSONRowBytes, rowBytes)
 		}
 		largestRow = max(largestRow, rowBytes)
 		tableBytes += rowBytes
@@ -687,7 +687,7 @@ func spoolZipTable(ctx context.Context, spool, name string, rows []map[string]an
 			}
 		}
 		if tableBytes > maxImportTableBytes {
-			return fmt.Errorf("backup table exceeds collection restore limit of %d bytes", maxImportTableBytes)
+			return fmt.Errorf("backup table exceeds collection restore limit of %d bytes, measured at least %d", maxImportTableBytes, tableBytes)
 		}
 		if _, err := w.Write(data); err != nil {
 			return err
@@ -719,6 +719,12 @@ func checkExportArchiveBudget(ctx context.Context, r io.ReaderAt, size int64) er
 	}
 	var total, largest uint64
 	for _, file := range zr.File {
+		if file.Name == manifestFile {
+			if file.UncompressedSize64 > maxImportManifestBytes {
+				return fmt.Errorf("backup manifest exceeds collection restore limit of %d bytes, measured %d", maxImportManifestBytes, file.UncompressedSize64)
+			}
+			warnExportBudget(ctx, "manifest bytes", file.UncompressedSize64, maxImportManifestBytes)
+		}
 		total += file.UncompressedSize64
 		largest = max(largest, file.UncompressedSize64)
 	}
@@ -913,7 +919,7 @@ func dumpTable(ctx context.Context, db sqlQuerier, dialect string, spec tableSpe
 	out := make([]map[string]any, 0)
 	for rows.Next() {
 		if len(out) == maxImportRowsPerTable {
-			return nil, fmt.Errorf("backup table exceeds collection restore limit of %d rows", maxImportRowsPerTable)
+			return nil, fmt.Errorf("backup table exceeds collection restore limit of %d rows, measured at least %d", maxImportRowsPerTable, len(out)+1)
 		}
 		vals := make([]any, len(cols))
 		ptrs := make([]any, len(cols))

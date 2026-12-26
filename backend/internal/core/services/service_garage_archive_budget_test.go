@@ -1,6 +1,8 @@
 package services
 
 import (
+	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -26,4 +28,23 @@ func TestGarageExportChecksRestoreRowBudgets(t *testing.T) {
 	require.ErrorContains(t, spoolZipTable(t.Context(), dir, "outside.json", []map[string]any{row}), "backup row exceeds")
 	require.ErrorContains(t, spoolZipTable(t.Context(), dir, "too-many.json", make([]map[string]any, maxImportRowsPerTable+1)),
 		"backup table exceeds collection restore limit")
+}
+
+func TestGarageExportChecksRestoreManifestBudget(t *testing.T) {
+	for _, size := range []uint64{maxImportManifestBytes, maxImportManifestBytes + 1} {
+		var archive bytes.Buffer
+		writer := zip.NewWriter(&archive)
+		manifest, err := writer.CreateHeader(&zip.FileHeader{Name: manifestFile, Method: zip.Store})
+		require.NoError(t, err)
+		_, err = manifest.Write(bytes.Repeat([]byte{' '}, int(size)))
+		require.NoError(t, err)
+		require.NoError(t, writer.Close())
+
+		err = checkExportArchiveBudget(t.Context(), bytes.NewReader(archive.Bytes()), int64(archive.Len()))
+		if size == maxImportManifestBytes {
+			require.NoError(t, err)
+		} else {
+			require.ErrorContains(t, err, "manifest exceeds collection restore limit of 1048576 bytes, measured 1048577")
+		}
+	}
 }

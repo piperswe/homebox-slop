@@ -109,16 +109,30 @@ func seedReleaseRecovery(t *testing.T, f garageFixture, sc Context, item uuid.UU
 	_, err = f.svc.Garage.RecordReading(sc, change, usageTestNow)
 	require.NoError(t, err)
 
-	stopped := New(f.repos, WithGarageConfig(config.GarageConf{EmergencyStop: true}))
-	visible, err := stopped.Garage.Vehicle(sc, item, false, false)
+	setupReleaseReminder(t, f, sc, item)
+	clock := func() time.Time { return usageTestNow }
+	stopped := f
+	exports := f.svc.Exports
+	stopped.svc = New(f.repos, WithGarageConfig(config.GarageConf{EmergencyStop: true}),
+		WithExportPlumbing(exports.bus, f.client, exports.storage, exports.pubSubConn, exports.dialect))
+	visible, err := stopped.svc.Garage.Vehicle(sc, item, false, false)
 	require.NoError(t, err)
 	require.False(t, visible.CanWrite)
-	_, err = stopped.Garage.SaveMeter(sc, item, uuid.Nil, repo.MeterUpdate{
+	_, err = stopped.svc.Garage.SaveMeter(sc, item, uuid.Nil, repo.MeterUpdate{
 		RequestKey: "m13-write-while-paused", MeterSettings: repo.MeterSettings{Name: "Hour meter", Dimension: garage.Duration, Mode: garage.Counter, DisplayUnit: "h"},
 	}, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrGarageEmergencyStop)
-	require.NoError(t, stopped.BackgroundService.sweepGarageReminders(sc, time.Now, rejectReleaseDispatch(t), true))
-	data := exportReminderFixture(t, f, sc)
+	require.NoError(t, stopped.svc.BackgroundService.sweepGarageReminders(sc, clock, rejectReleaseDispatch(t), true))
+	data := exportReminderFixture(t, stopped, sc)
+
+	// A live sweep with the same clock and destination must have work to do.
+	// This catches a fixture that would pass even without the emergency stop.
+	deliveries := 0
+	require.NoError(t, f.svc.BackgroundService.sweepGarageReminders(sc, clock, func(context.Context, reminders.Dispatch) reminders.Result {
+		deliveries++
+		return reminders.Accepted
+	}, true))
+	require.Positive(t, deliveries)
 
 	// Missing originals must make a new backup fail. Retain the successful
 	// backup in memory to prove the existing copy still restores the bytes.
