@@ -179,6 +179,7 @@ definitions:
         items:
           $ref: '#/definitions/catalog.Limit'
         type: array
+        x-nullable: true
       mode:
         type: string
       notes:
@@ -2542,6 +2543,8 @@ definitions:
   repo.CatalogLimitChoice:
     properties:
       baselineLifetime:
+        description: BaselineLifetime uses the effective threshold unit shown in the
+          preview.
         type: string
       baselineReadingId:
         type: string

@@ -157,18 +157,19 @@ func (r *GarageRepository) ServiceUpcoming(ctx context.Context, gid, cursor uuid
 }
 
 func scheduledCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uuid.UUID, limit int, extra ...predicate.Entity) ([]*ent.Entity, error) {
-	hasActivePlan := func(sel *entsql.Selector) {
-		plans := entsql.Table(scheduleplan.Table)
-		sel.Where(entsql.Exists(entsql.Select(plans.C(scheduleplan.FieldID)).From(plans).Where(entsql.And(
-			entsql.ColumnsEQ(plans.C(scheduleplan.FieldEntityID), sel.C(entity.FieldID)), entsql.EQ(plans.C(scheduleplan.FieldEnabled), true),
-		))))
-	}
-	sources := append([]predicate.Entity{hasActivePlan}, extra...)
+	sources := append([]predicate.Entity{hasEnabledSchedulePlan}, extra...)
 	query := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate(), entity.Or(sources...))
 	if cursor != uuid.Nil {
 		query.Where(entity.IDGT(cursor))
 	}
 	return query.Order(ent.Asc(entity.FieldID)).Limit(limit).All(ctx)
+}
+
+func hasEnabledSchedulePlan(sel *entsql.Selector) {
+	plans := entsql.Table(scheduleplan.Table)
+	sel.Where(entsql.Exists(entsql.Select(plans.C(scheduleplan.FieldID)).From(plans).Where(entsql.And(
+		entsql.ColumnsEQ(plans.C(scheduleplan.FieldEntityID), sel.C(entity.FieldID)), entsql.EQ(plans.C(scheduleplan.FieldEnabled), true),
+	))))
 }
 
 func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) (scheduleData, error) {

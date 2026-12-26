@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -25,7 +26,34 @@ const (
 	catalogRepeat            = "subsequent"
 	catalogBicycle           = "bicycle"
 	catalogAutomobile        = "automobile"
+	catalogInspectionEffect  = "inspection_recorded"
 )
+
+func TestCatalogLimitValidationBeforeDatabase(t *testing.T) {
+	// Both entry points reject malformed variants before acquiring storage.
+	var service GarageService
+	var repository repo.GarageRepository
+	ctx := Context{Context: context.Background()}
+	item, plan := uuid.New(), uuid.New()
+	variants := []repo.CatalogLimitChoice{{Variant: "initial"}, {Variant: catalogRepeat}, {Variant: "severe_initial"}, {Variant: "severe_subsequent"}}
+	valid := repo.CatalogAdoptionInput{Selections: []repo.CatalogSelection{{Limits: variants}}}
+	require.NoError(t, valid.ValidateSelections())
+	for _, limits := range [][]repo.CatalogLimitChoice{
+		append(variants, variants[0]),
+		{variants[0], variants[0]},
+		{{Variant: "unexpected"}},
+	} {
+		in := repo.CatalogAdoptionInput{Selections: []repo.CatalogSelection{{Limits: limits}}}
+		_, err := service.PreviewCatalog(ctx, item, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, catalog.ErrInput)
+		_, err = service.AdoptCatalog(ctx, item, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, catalog.ErrInput)
+		_, err = repository.PreviewCatalog(ctx, ctx.GID, item, plan, nil, in, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrServiceInterval)
+		_, err = repository.AdoptCatalog(ctx, nil, ctx.GID, item, plan, nil, in, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrServiceInterval)
+	}
+}
 
 func TestCatalogAdoptionDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
@@ -215,6 +243,12 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 	in := repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: matched.CatalogHash, NewPlanName: "Pads", Selections: selections, RequestKey: "adopt-pads"}
 	preview, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
+	require.Nil(t, matched.Matches[0].Rule.Limits)
+	require.Len(t, preview.Changes, 2)
+	for _, change := range preview.Changes {
+		require.Empty(t, change.New.Limits)
+		require.Equal(t, "0.5", change.New.ConditionThreshold)
+	}
 	in.PreviewToken = preview.Token
 	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)
@@ -342,6 +376,84 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 	assertReview(0)
 }
 
+func TestCatalogPreviewsInvalidateWhenServiceEvidenceChanges(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		for _, paused := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/applicability_paused_%t", dialect, paused), func(t *testing.T) {
+				testCatalogServiceEvidence(t, dialect, paused)
+			})
+		}
+	}
+}
+
+func testCatalogServiceEvidence(t *testing.T, dialect string, paused bool) {
+	t.Helper()
+	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+	sc, item := usageFixture(t, f)
+	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
+	require.NoError(t, err)
+	profile := repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "history-profile", VehicleDescription: repo.VehicleDescription{Market: "US", Trim: "Original trim", ModelYear: new(2024)}}
+	vehicle, err := f.svc.Garage.SaveVehicle(sc, item.ID, profile, usageTestNow)
+	require.NoError(t, err)
+	rule := catalog.Rule{Key: "local.history-inspection", Revision: 1, Operation: "drivetrain.inspect", OperationRevision: 1,
+		Effect: catalogInspectionEffect, Mode: "rolling", Applies: catalog.Scope{Kind: catalogBicycle, Make: "Fixture Cycles", Model: "Road", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
+		Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "6", Unit: "month"}}}},
+		Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Local inspection", Edition: "1", URL: "https://example.test/local", Locator: "Inspection"}},
+	}
+	g := New(f.repos, WithScheduleCatalog(loadTestCatalog(t, catalog.Bundle{Schema: 1, Version: "1", Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}, Rules: []catalog.Rule{rule}}))).Garage
+	match := repo.CatalogMatchInput{Duty: catalog.Normal}
+	matches, err := g.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
+	require.NoError(t, err)
+	in := repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: matches.CatalogHash, NewPlanName: "Tracked inspections", RequestKey: "adopt-inspection",
+		Selections: []repo.CatalogSelection{{Key: rule.Key, Baseline: garage.ServiceDateRange{Earliest: catalogBaselineDay, Latest: catalogBaselineDay}}}}
+	if paused {
+		preview, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.NoError(t, err)
+		in.PreviewToken = preview.Token
+		_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.NoError(t, err)
+		profile.Trim, profile.RequestKey = "Corrected trim", "correct-history-profile"
+		profile.ExpectedRevision, profile.Capabilities = vehicle.Profile.Revision, &vehicle.Profile.Capabilities
+		_, err = g.SaveVehicle(sc, item.ID, profile, usageTestNow)
+		require.NoError(t, err)
+		saved, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+		require.NoError(t, err)
+		require.True(t, saved.Statuses[0].ApplicabilityReview)
+		for _, kind := range []garage.ServiceDecisionKind{garage.ServiceSkip, garage.ServiceSnooze, garage.ServiceClear} {
+			decision := garage.ServiceOccurrenceDecision{Occurrence: saved.Statuses[0].Occurrence, Kind: kind, Reason: "Owner decision"}
+			if kind == garage.ServiceSnooze {
+				decision.UntilDate = "2027-01-31"
+			}
+			_, err := g.ApplyScheduleDecision(sc, item.ID, repo.ScheduleDecisionUpdate{RequestKey: "reject-review-" + string(kind), ServiceOccurrenceDecision: decision}, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrServiceInterval)
+		}
+		plan, adopted := saved.Plans[0], saved.Plans[0].Rules[0]
+		in.PlanID, in.ExpectedPlanRevision, in.NewPlanName = &plan.ID, plan.Revision, ""
+		in.PreviewToken, in.RequestKey = "", "reconfirm-inspection"
+		in.Selections[0] = repo.CatalogSelection{Key: rule.Key, RuleID: &adopted.ID, ExpectedRevision: adopted.Revision}
+	}
+	preview, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	before := preview.Changes[0].NewStatus[0]
+	require.Equal(t, catalogBaselineDay, before.Baseline.Latest)
+	completion := "2026-06-15"
+	_, err = g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "completed-inspection"}, Title: "Drivetrain inspection", Date: completion,
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost}, Lines: []repo.ServiceLineInput{serviceLine(rule.Operation, nil)},
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	in.PreviewToken = preview.Token
+	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrServiceRevision)
+	updated, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+	require.NotEqual(t, preview.Token, updated.Token)
+	require.Equal(t, completion, updated.Changes[0].NewStatus[0].Baseline.Latest)
+	in.PreviewToken = updated.Token
+	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.NoError(t, err)
+}
+
 func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {
 	for _, kind := range []garage.ServiceDecisionKind{garage.ServiceSkip, garage.ServiceSnooze} {
 		t.Run(string(kind), func(t *testing.T) { testCatalogUpdateCarriesDecision(t, kind) })
@@ -358,7 +470,7 @@ func testCatalogUpdateCarriesDecision(t *testing.T, kind garage.ServiceDecisionK
 	require.NoError(t, err)
 	index := func(revision int, threshold string) *catalog.Catalog {
 		return loadTestCatalog(t, catalog.Bundle{Schema: 1, Version: threshold, Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}, Rules: []catalog.Rule{{
-			Key: "local.first-inspection", Revision: revision, Operation: "drivetrain.inspect", OperationRevision: 1, Effect: "inspection_recorded", Mode: "once",
+			Key: "local.first-inspection", Revision: revision, Operation: "drivetrain.inspect", OperationRevision: 1, Effect: catalogInspectionEffect, Mode: "once",
 			Applies: catalog.Scope{Kind: catalogBicycle, Make: "Fixture Cycles", Model: "Road", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
 			Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: threshold, Unit: "month"}}}},
 			Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Local inspection", Edition: threshold, URL: "https://example.test/local", Locator: "First inspection"}},
