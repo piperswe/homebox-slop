@@ -495,6 +495,206 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/validate.ErrorResponse"
+  "/v1/entities/{id}/appointments":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List service appointments
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentPage"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Book service against current occurrences
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ServiceAppointmentUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentView"
+  "/v1/entities/{id}/appointments/{recordId}":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Get a service appointment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentView"
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Reschedule or change a service appointment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ServiceAppointmentUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentView"
+  "/v1/entities/{id}/appointments/{recordId}/cancel":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Cancel a service appointment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.ServiceCommand"
+        description: Revision and request key
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceAppointmentView"
+  "/v1/entities/{id}/appointments/{recordId}/complete":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Complete a booked appointment with the actual visit and performed targets
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ServiceAppointmentCompletion"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceVisit"
+  "/v1/entities/{id}/appointments/{recordId}/complete/preview":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Preview completing a booked appointment
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Appointment ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ServiceAppointmentCompletion"
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.ServiceVisit"
   "/v1/entities/{id}/attachments":
     post:
       security:
@@ -682,6 +882,124 @@ paths:
             "*/*":
               schema:
                 $ref: "#/components/schemas/validate.ErrorResponse"
+  "/v1/entities/{id}/catalog/adopt":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Adopt or update selected manufacturer rules from a current preview
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CatalogAdoptionInput"
+        description: Confirmed preview and request key
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/catalog/matches":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Match offline maintenance guidance against a vehicle
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CatalogMatchInput"
+        description: Owner-confirmed selectors and duty
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CatalogMatchResult"
+  "/v1/entities/{id}/catalog/observations/{recordId}":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Confirm the model currently fitted at an equipment position
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Assembly role ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CatalogObservationUpdate"
+        description: Dated component model observation
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/catalog/preview":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Preview the selected catalog rules and their projected deadlines
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.CatalogAdoptionInput"
+        description: Selection and local overrides
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.CatalogAdoptionPreview"
   "/v1/entities/{id}/components":
     get:
       security:
@@ -1682,6 +2000,545 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/repo.EntityPath"
+  "/v1/entities/{id}/schedules":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Get an item's plans, events, component status and upcoming service
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.ServiceScheduleSnapshot"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Create service plan
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.SchedulePlanUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/completions":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Link qualifying service to a scoped checklist occurrence
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.ScheduleCompletionUpdate"
+        description: Command input
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/conditions":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Record a component measurement or condition
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ScheduleConditionUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/conditions/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Correct a component measurement or condition
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ScheduleConditionUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Permanently delete a component observation
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: expectedRevision
+          in: query
+          schema:
+            type: integer
+        - name: requestKey
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/decisions":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Snooze, skip or clear a service occurrence decision
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.ScheduleDecisionUpdate"
+        description: Command input
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/events":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Create a track occurrence, ride or storage period
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ScheduleContextUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/events/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Edit a scheduled event, ride or storage period
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ScheduleContextUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Permanently delete a scheduled event or storage period
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: expectedRevision
+          in: query
+          schema:
+            type: integer
+        - name: requestKey
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/{planId}/rules":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Create a service rule
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ScheduleRuleUpdate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/{planId}/rules/preview":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Preview a service rule before saving
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ScheduleRuleUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.ServiceScheduleSnapshot"
+  "/v1/entities/{id}/schedules/{planId}/rules/{ruleId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Create a revision of a service rule
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Rule ID
+          name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ScheduleRuleUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/{planId}/rules/{ruleId}/preview":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Preview an edited service rule
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Rule ID
+          name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.ScheduleRuleUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.ServiceScheduleSnapshot"
+  "/v1/entities/{id}/schedules/{planId}/rules/{ruleId}/revisions":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List immutable service rule revisions
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Rule ID
+          name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Show earlier revisions
+          name: before
+          in: query
+          schema:
+            type: integer
+        - description: Page size, 1 to 100
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.ScheduleRuleRevisions"
+  "/v1/entities/{id}/schedules/{recordId}":
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Edit service plan
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: "#/components/requestBodies/repo.SchedulePlanUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Permanently delete a service plan
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: expectedRevision
+          in: query
+          schema:
+            type: integer
+        - name: requestKey
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
+  "/v1/entities/{id}/schedules/{recordId}/clone":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Clone service plan and its current rule revisions
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Record ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.SchedulePlanClone"
+        description: Command input
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/services.ScheduleWriteResult"
   "/v1/entities/{id}/service-history":
     get:
       security:
@@ -2156,6 +3013,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.VehiclePage"
+  /v1/garage/catalog/identities:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List sourced vehicle identities for manual setup
+      parameters:
+        - description: Vehicle kind
+          name: kind
+          in: query
+          schema:
+            type: string
+        - description: Make and model search
+          name: search
+          in: query
+          schema:
+            type: string
+        - description: Result offset
+          name: offset
+          in: query
+          schema:
+            type: integer
+        - description: Page size, 1 to 100
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/catalog.IdentityPage"
   /v1/garage/definitions:
     get:
       security:
@@ -2292,6 +3184,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.ServiceProvider"
+  /v1/garage/reminders:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Garage reminder health and restore review status
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/repo.GarageReminderStatus"
   /v1/garage/service-history:
     get:
       security:
@@ -2405,6 +3311,31 @@ paths:
       responses:
         "204":
           description: No Content
+  /v1/garage/upcoming-maintenance:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: List upcoming service across the active collection
+      parameters:
+        - description: Item cursor
+          name: cursor
+          in: query
+          schema:
+            type: string
+        - description: Page size, 1 to 100
+          name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.ServiceUpcomingPage"
   /v1/group/exports:
     get:
       security:
@@ -4471,11 +5402,53 @@ components:
             $ref: "#/components/schemas/repo.ServiceVisitInput"
       description: Command input
       required: true
+    repo.ScheduleRuleUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.ScheduleRuleUpdate"
+      description: Command input
+      required: true
+    repo.ScheduleContextUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.ScheduleContextUpdate"
+      description: Command input
+      required: true
+    repo.ServiceAppointmentUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.ServiceAppointmentUpdate"
+      description: Appointment details and targets
+      required: true
+    repo.ServiceAppointmentCompletion:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.ServiceAppointmentCompletion"
+      description: Actual service and performed targets
+      required: true
     repo.HistoricalServiceInput:
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/repo.HistoricalServiceInput"
+      description: Command input
+      required: true
+    repo.SchedulePlanUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.SchedulePlanUpdate"
+      description: Command input
+      required: true
+    repo.ScheduleConditionUpdate:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/repo.ScheduleConditionUpdate"
       description: Command input
       required: true
     repo.ProviderUpdate:
@@ -4543,6 +5516,234 @@ components:
         - RoleAdmin
         - RoleUser
         - RoleAttachments
+    catalog.Component:
+      type: object
+      properties:
+        assembly:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        positions:
+          type: array
+          items:
+            type: string
+    catalog.Condition:
+      type: object
+      properties:
+        comparison:
+          $ref: "#/components/schemas/garage.ServiceConditionComparison"
+        signal:
+          type: string
+        threshold:
+          $ref: "#/components/schemas/catalog.Value"
+    catalog.FactSource:
+      type: object
+      properties:
+        document:
+          type: string
+        edition:
+          type: string
+        evidence:
+          type: string
+        fingerprint:
+          type: string
+        locator:
+          type: string
+        publisher:
+          type: string
+        related:
+          type: array
+          items:
+            $ref: "#/components/schemas/catalog.RelatedSource"
+        reviewedBy:
+          type: string
+        reviewedOn:
+          type: string
+        url:
+          type: string
+    catalog.Identity:
+      type: object
+      properties:
+        basis:
+          type: string
+        generation:
+          type: string
+        kind:
+          type: string
+        make:
+          type: string
+        market:
+          type: string
+        model:
+          type: string
+        sourceUrl:
+          type: string
+        year:
+          type: integer
+    catalog.IdentityPage:
+      type: object
+      properties:
+        identities:
+          type: array
+          items:
+            $ref: "#/components/schemas/catalog.Identity"
+        nextOffset:
+          type: integer
+    catalog.Limit:
+      type: object
+      properties:
+        calendar:
+          type: array
+          items:
+            $ref: "#/components/schemas/catalog.Value"
+        dimension:
+          $ref: "#/components/schemas/garage.Dimension"
+        usage:
+          type: array
+          items:
+            $ref: "#/components/schemas/catalog.Value"
+        variant:
+          type: string
+    catalog.Match:
+      type: object
+      properties:
+        missing:
+          type: array
+          items:
+            type: string
+        rule:
+          $ref: "#/components/schemas/catalog.Rule"
+    catalog.Powertrain:
+      type: object
+      properties:
+        label:
+          type: string
+        propulsion:
+          type: string
+    catalog.RelatedSource:
+      type: object
+      properties:
+        document:
+          type: string
+        locator:
+          type: string
+        publisher:
+          type: string
+        url:
+          type: string
+    catalog.Rule:
+      type: object
+      properties:
+        alternative:
+          type: string
+        applies:
+          $ref: "#/components/schemas/catalog.Scope"
+        condition:
+          $ref: "#/components/schemas/catalog.Condition"
+        effect:
+          type: string
+        group:
+          type: string
+        key:
+          type: string
+        limits:
+          type: array
+          items:
+            $ref: "#/components/schemas/catalog.Limit"
+        mode:
+          type: string
+        notes:
+          type: array
+          items:
+            type: string
+        operation:
+          type: string
+        operationRevision:
+          type: integer
+        partialGroup:
+          type: boolean
+        revision:
+          type: integer
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/catalog.FactSource"
+    catalog.Scope:
+      type: object
+      properties:
+        component:
+          $ref: "#/components/schemas/catalog.Component"
+        confirm:
+          type: object
+          additionalProperties:
+            type: string
+        duty:
+          type: string
+        kind:
+          type: string
+        make:
+          type: string
+        market:
+          type: string
+        model:
+          type: string
+        powertrains:
+          type: array
+          items:
+            $ref: "#/components/schemas/catalog.Powertrain"
+        profile:
+          type: object
+          additionalProperties:
+            type: string
+        years:
+          type: array
+          items:
+            type: integer
+    catalog.Snapshot:
+      type: object
+      properties:
+        answers:
+          type: object
+          additionalProperties:
+            type: string
+        catalogHash:
+          type: string
+        duty:
+          type: string
+        rule:
+          $ref: "#/components/schemas/catalog.Rule"
+        schema:
+          type: integer
+        vehicle:
+          $ref: "#/components/schemas/catalog.Vehicle"
+        version:
+          type: string
+    catalog.Value:
+      type: object
+      properties:
+        amount:
+          type: string
+        unit:
+          type: string
+    catalog.Vehicle:
+      type: object
+      properties:
+        kind:
+          type: string
+        make:
+          type: string
+        market:
+          type: string
+        model:
+          type: string
+        profile:
+          type: object
+          additionalProperties:
+            type: string
+        year:
+          type: integer
     currencies.Currency:
       type: object
       properties:
@@ -6113,6 +7314,26 @@ components:
           nullable: true
         revision:
           type: integer
+    garage.ScheduleState:
+      type: string
+      enum:
+        - upcoming
+        - due_soon
+        - due
+        - overdue
+        - review
+        - completed
+        - waiting
+        - cancelled
+      x-enum-varnames:
+        - ScheduleUpcoming
+        - ScheduleDueSoon
+        - ScheduleDue
+        - ScheduleOverdue
+        - ScheduleReview
+        - ScheduleCompleted
+        - ScheduleWaiting
+        - ScheduleCancelled
     garage.ServiceAnswer:
       type: object
       properties:
@@ -6122,6 +7343,54 @@ components:
           nullable: true
         value:
           type: string
+    garage.ServiceCalendarProgress:
+      type: object
+      properties:
+        due:
+          $ref: "#/components/schemas/garage.ServiceDateRange"
+        elapsedDays:
+          $ref: "#/components/schemas/garage.ServiceDayRange"
+        reason:
+          type: string
+        remainingDays:
+          $ref: "#/components/schemas/garage.ServiceDayRange"
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
+    garage.ServiceConditionComparison:
+      type: string
+      enum:
+        - at_or_below
+        - at_or_above
+        - reported_due
+      x-enum-varnames:
+        - ServiceConditionMinimum
+        - ServiceConditionMaximum
+        - ServiceConditionIndicator
+    garage.ServiceConditionObservation:
+      type: object
+      properties:
+        afterService:
+          type: boolean
+        at:
+          $ref: "#/components/schemas/garage.ServicePoint"
+        id:
+          type: string
+        indicatedDue:
+          type: boolean
+        method:
+          type: string
+        signal:
+          type: string
+        source:
+          type: string
+        target:
+          $ref: "#/components/schemas/garage.ServiceTarget"
+        unit:
+          type: string
+        value:
+          type: string
+        verified:
+          type: boolean
     garage.ServiceCost:
       type: object
       properties:
@@ -6137,6 +7406,30 @@ components:
           type: integer
           x-omitempty: true
           nullable: true
+    garage.ServiceDateRange:
+      type: object
+      properties:
+        earliest:
+          type: string
+        latest:
+          type: string
+    garage.ServiceDayRange:
+      type: object
+      properties:
+        maximum:
+          type: integer
+        minimum:
+          type: integer
+    garage.ServiceDecisionKind:
+      type: string
+      enum:
+        - snooze
+        - skip
+        - clear
+      x-enum-varnames:
+        - ServiceSnooze
+        - ServiceSkip
+        - ServiceClear
     garage.ServiceField:
       type: object
       properties:
@@ -6162,6 +7455,202 @@ components:
             type: string
           x-omitempty: true
           nullable: true
+    garage.ServiceIntervalPhase:
+      type: string
+      enum:
+        - initial
+        - subsequent
+      x-enum-varnames:
+        - ServicePhaseInitial
+        - ServicePhaseSubsequent
+    garage.ServiceOccurrenceDecision:
+      type: object
+      properties:
+        kind:
+          $ref: "#/components/schemas/garage.ServiceDecisionKind"
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        reason:
+          type: string
+        untilDate:
+          type: string
+        untilUsage:
+          description: >-
+            UntilUsage is a normalized observed meter total with the specified
+
+            continuity, independent of the rule's elapsed usage or any projection.
+          allOf:
+            - $ref: "#/components/schemas/garage.ServiceSnoozeUsage"
+          x-omitempty: true
+          nullable: true
+    garage.ServiceOccurrenceKey:
+      type: object
+      properties:
+        anchorId:
+          type: string
+        contextId:
+          type: string
+        phase:
+          type: string
+        revisionId:
+          type: string
+        session:
+          type: integer
+        slot:
+          type: integer
+    garage.ServicePlanBasis:
+      type: string
+      enum:
+        - manufacturer
+        - preventive
+        - track
+      x-enum-varnames:
+        - ServicePlanManufacturer
+        - ServicePlanPreventive
+        - ServicePlanTrack
+    garage.ServicePlanProgress:
+      type: object
+      properties:
+        applicabilityReview:
+          type: boolean
+        baseline:
+          $ref: "#/components/schemas/garage.ServiceDateRange"
+        baselineId:
+          type: string
+        calendar:
+          $ref: "#/components/schemas/garage.ServiceCalendarProgress"
+        checklistLinkId:
+          type: string
+        completionId:
+          type: string
+        condition:
+          $ref: "#/components/schemas/garage.ServiceConditionObservation"
+        conditionAgeDays:
+          $ref: "#/components/schemas/garage.ServiceDayRange"
+        conditionThreshold:
+          type: string
+        decision:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceDecision"
+        missed:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServiceSlotRange"
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        planId:
+          type: string
+        planName:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        ruleId:
+          type: string
+        ruleName:
+          type: string
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
+        suppression:
+          type: string
+        target:
+          $ref: "#/components/schemas/garage.ServiceTarget"
+        unresolved:
+          type: boolean
+        usage:
+          $ref: "#/components/schemas/garage.ServiceUsageProgress"
+        window:
+          $ref: "#/components/schemas/garage.ServiceDateRange"
+    garage.ServicePoint:
+      type: object
+      properties:
+        dates:
+          $ref: "#/components/schemas/garage.ServiceDateRange"
+        localTime:
+          type: string
+        order:
+          type: integer
+        orderMeterId:
+          type: string
+        visitId:
+          type: string
+    garage.ServiceSlotRange:
+      type: object
+      properties:
+        first:
+          type: integer
+        last:
+          type: integer
+    garage.ServiceSnoozeUsage:
+      type: object
+      properties:
+        continuity:
+          type: integer
+        meterId:
+          type: string
+        quantity:
+          type: string
+    garage.ServiceTarget:
+      type: object
+      properties:
+        effect:
+          type: string
+        operation:
+          type: string
+        roleId:
+          type: string
+    garage.ServiceUpcomingGroup:
+      type: object
+      properties:
+        actionable:
+          type: boolean
+        contextId:
+          type: string
+        earliestDue:
+          type: string
+        phase:
+          type: string
+        reasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServicePlanProgress"
+        session:
+          type: integer
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
+        target:
+          $ref: "#/components/schemas/garage.ServiceTarget"
+    garage.ServiceUsageProgress:
+      type: object
+      properties:
+        consumptionPercent:
+          type: string
+        elapsed:
+          type: string
+        lowerBound:
+          type: boolean
+        measured:
+          type: string
+        measuredAt:
+          type: string
+        measurementAgeDays:
+          type: integer
+        projectedDueDate:
+          type: string
+        reason:
+          type: string
+        remaining:
+          type: string
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
+        threshold:
+          type: string
+        unit:
+          type: string
     garage.TransitionKind:
       type: string
       enum:
@@ -6481,6 +7970,17 @@ components:
           type: string
         userId:
           type: string
+    repo.AppointmentPerformedWork:
+      type: object
+      properties:
+        expectedLink:
+          type: string
+          x-omitempty: true
+          nullable: true
+        lineIndex:
+          type: integer
+        targetId:
+          type: string
     repo.BarcodeProduct:
       type: object
       properties:
@@ -6508,6 +8008,220 @@ components:
           type: string
         search_engine_name:
           type: string
+    repo.CatalogAdoptionInput:
+      type: object
+      properties:
+        answers:
+          type: object
+          additionalProperties:
+            type: string
+        catalogHash:
+          type: string
+        duty:
+          type: string
+        expectedPlanRevision:
+          type: integer
+        newPlanName:
+          type: string
+        planId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        previewToken:
+          type: string
+        requestKey:
+          type: string
+        selections:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CatalogSelection"
+    repo.CatalogAdoptionPreview:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CatalogRuleChange"
+        planId:
+          type: string
+        today:
+          type: string
+        token:
+          type: string
+    repo.CatalogLimitChoice:
+      type: object
+      properties:
+        baselineLifetime:
+          type: string
+        baselineReadingId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        meterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        override:
+          allOf:
+            - $ref: "#/components/schemas/repo.CatalogLimitOverride"
+          x-omitempty: true
+          nullable: true
+        variant:
+          type: string
+    repo.CatalogLimitOverride:
+      type: object
+      properties:
+        amount:
+          type: string
+        days:
+          type: integer
+        months:
+          type: integer
+        unit:
+          type: string
+    repo.CatalogMatchInput:
+      type: object
+      properties:
+        answers:
+          type: object
+          additionalProperties:
+            type: string
+        duty:
+          type: string
+    repo.CatalogMatchResult:
+      type: object
+      properties:
+        catalogHash:
+          type: string
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/catalog.Match"
+        observations:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CatalogObservationView"
+        state:
+          type: string
+        vehicle:
+          $ref: "#/components/schemas/catalog.Vehicle"
+        version:
+          type: string
+    repo.CatalogObservationUpdate:
+      type: object
+      properties:
+        accountedLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        accountedLineIds:
+          type: array
+          items:
+            type: string
+          x-omitempty: true
+          nullable: true
+        confidence:
+          type: string
+        evidence:
+          type: string
+        expectedRevision:
+          type: integer
+        make:
+          type: string
+        model:
+          type: string
+        observedOn:
+          type: string
+        requestKey:
+          type: string
+    repo.CatalogObservationView:
+      type: object
+      properties:
+        accountedLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        accountedLineIds:
+          type: array
+          items:
+            type: string
+        confidence:
+          type: string
+        current:
+          type: boolean
+        evidence:
+          type: string
+        id:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        observedOn:
+          type: string
+        reconfirmLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        reconfirmLineIds:
+          type: array
+          items:
+            type: string
+        revision:
+          type: integer
+        roleId:
+          type: string
+    repo.CatalogRuleChange:
+      type: object
+      properties:
+        needsDecisionChoice:
+          type: boolean
+        new:
+          $ref: "#/components/schemas/repo.ScheduleRuleView"
+        newStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServicePlanProgress"
+        old:
+          allOf:
+            - $ref: "#/components/schemas/repo.ScheduleRuleView"
+          x-omitempty: true
+          nullable: true
+        oldStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServicePlanProgress"
+    repo.CatalogSelection:
+      type: object
+      properties:
+        baseline:
+          $ref: "#/components/schemas/garage.ServiceDateRange"
+        baselinePhase:
+          $ref: "#/components/schemas/garage.ServiceIntervalPhase"
+        decisionChoice:
+          type: string
+        expectedRevision:
+          type: integer
+        key:
+          type: string
+        limits:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CatalogLimitChoice"
+        name:
+          type: string
+        observationRoleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        ruleId:
+          type: string
+          x-omitempty: true
+          nullable: true
     repo.CompatibilityInput:
       type: object
       properties:
@@ -6802,6 +8516,14 @@ components:
         historicalServices:
           type: integer
         maintenanceEntries:
+          type: integer
+        scheduleConditions:
+          type: integer
+        scheduleContexts:
+          type: integer
+        schedulePlans:
+          type: integer
+        serviceAppointments:
           type: integer
         serviceVisits:
           type: integer
@@ -7576,6 +9298,25 @@ components:
           type: string
         userId:
           type: string
+    repo.GarageReminderStatus:
+      type: object
+      properties:
+        groupId:
+          type: string
+        lastEvaluatedAt:
+          type: string
+          x-omitempty: true
+          nullable: true
+        lastFailureAt:
+          type: string
+          x-omitempty: true
+          nullable: true
+        paused:
+          type: boolean
+        restoreReview:
+          type: boolean
+        uncertain:
+          type: integer
     repo.GarageSettings:
       type: object
       properties:
@@ -7803,6 +9544,29 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+        scheduleImpact:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationScheduleImpact"
+          x-omitempty: true
+          nullable: true
+    repo.InstallationAppointmentImpact:
+      type: object
+      properties:
+        appointmentId:
+          type: string
+        available:
+          type: boolean
+        date:
+          type: string
+        name:
+          type: string
+        targetId:
+          type: string
+        targetName:
+          type: string
+        wasAvailable:
+          type: boolean
     repo.InstallationChangeInput:
       type: object
       properties:
@@ -7874,6 +9638,32 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+    repo.InstallationDeadlineImpact:
+      type: object
+      properties:
+        after:
+          allOf:
+            - $ref: "#/components/schemas/repo.InstallationDeadlineState"
+          x-omitempty: true
+          nullable: true
+        before:
+          allOf:
+            - $ref: "#/components/schemas/repo.InstallationDeadlineState"
+          x-omitempty: true
+          nullable: true
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        ruleName:
+          type: string
+    repo.InstallationDeadlineState:
+      type: object
+      properties:
+        due:
+          type: string
+        review:
+          type: boolean
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
     repo.InstallationPage:
       type: object
       properties:
@@ -7891,6 +9681,21 @@ components:
         meterId:
           type: string
         readingId:
+          type: string
+    repo.InstallationScheduleImpact:
+      type: object
+      properties:
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationAppointmentImpact"
+        deadlines:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InstallationDeadlineImpact"
+        itemId:
+          type: string
+        itemName:
           type: string
     repo.InstallationView:
       type: object
@@ -8206,6 +10011,10 @@ components:
     repo.MaintenanceEntryWithDetails:
       type: object
       properties:
+        appointmentId:
+          type: string
+          x-omitempty: true
+          nullable: true
         completedDate:
           type: string
         cost:
@@ -8638,6 +10447,429 @@ components:
           type: string
         revision:
           type: integer
+    repo.ScheduleCompletionUpdate:
+      type: object
+      properties:
+        expectedLink:
+          type: string
+          x-omitempty: true
+          nullable: true
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        requestKey:
+          type: string
+        serviceLineId:
+          type: string
+    repo.ScheduleConditionUpdate:
+      type: object
+      properties:
+        afterService:
+          type: boolean
+        date:
+          type: string
+        expectedRevision:
+          type: integer
+        indicatedDue:
+          type: boolean
+        method:
+          type: string
+        order:
+          type: integer
+        requestKey:
+          type: string
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        signal:
+          type: string
+        source:
+          type: string
+        unit:
+          type: string
+        value:
+          type: string
+        verified:
+          type: boolean
+        visitId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ScheduleConditionView:
+      type: object
+      properties:
+        afterService:
+          type: boolean
+        date:
+          type: string
+        id:
+          type: string
+        indicatedDue:
+          type: boolean
+        method:
+          type: string
+        order:
+          type: integer
+        revision:
+          type: integer
+        roleId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        signal:
+          type: string
+        source:
+          type: string
+        unit:
+          type: string
+        value:
+          type: string
+        verified:
+          type: boolean
+        visitId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ScheduleContextUpdate:
+      type: object
+      properties:
+        cancelled:
+          type: boolean
+        date:
+          type: string
+        distance:
+          type: string
+        distanceUnit:
+          type: string
+        duration:
+          type: string
+        durationUnit:
+          type: string
+        expectedRevision:
+          type: integer
+        finishDate:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        occurrence:
+          type: integer
+        repeatDays:
+          type: integer
+        repeatMonths:
+          type: integer
+        requestKey:
+          type: string
+        seriesDate:
+          type: string
+        seriesId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        sessionCount:
+          type: integer
+        sessionsClosed:
+          type: integer
+        sessionsOpened:
+          type: integer
+        timeZone:
+          type: string
+    repo.ScheduleContextView:
+      type: object
+      properties:
+        cancelled:
+          type: boolean
+        date:
+          type: string
+        distance:
+          type: string
+        distanceUnit:
+          type: string
+        duration:
+          type: string
+        durationUnit:
+          type: string
+        finishDate:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        occurrence:
+          type: integer
+        repeatDays:
+          type: integer
+        repeatMonths:
+          type: integer
+        revision:
+          type: integer
+        seriesDate:
+          type: string
+        seriesId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        sessionCount:
+          type: integer
+        sessionsClosed:
+          type: integer
+        sessionsOpened:
+          type: integer
+        timeZone:
+          type: string
+    repo.ScheduleDecisionUpdate:
+      type: object
+      properties:
+        kind:
+          $ref: "#/components/schemas/garage.ServiceDecisionKind"
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        reason:
+          type: string
+        requestKey:
+          type: string
+        untilDate:
+          type: string
+        untilReading:
+          allOf:
+            - $ref: "#/components/schemas/repo.ScheduleSnoozeReading"
+          x-omitempty: true
+          nullable: true
+        untilUsage:
+          description: >-
+            UntilUsage is a normalized observed meter total with the specified
+
+            continuity, independent of the rule's elapsed usage or any projection.
+          allOf:
+            - $ref: "#/components/schemas/garage.ServiceSnoozeUsage"
+          x-omitempty: true
+          nullable: true
+    repo.ScheduleLimitSettings:
+      type: object
+      properties:
+        amount:
+          type: string
+        baselineLifetime:
+          type: string
+        baselineReadingId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        days:
+          type: integer
+        dimension:
+          $ref: "#/components/schemas/garage.Dimension"
+        leadDays:
+          type: integer
+        leadUsage:
+          type: string
+        meterId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        months:
+          type: integer
+        sourceAmount:
+          type: string
+        sourceDays:
+          type: integer
+        sourceMonths:
+          type: integer
+        sourceUnit:
+          type: string
+        unit:
+          type: string
+        variant:
+          type: string
+    repo.SchedulePlanClone:
+      type: object
+      properties:
+        expectedRevision:
+          type: integer
+        name:
+          type: string
+        requestKey:
+          type: string
+    repo.SchedulePlanUpdate:
+      type: object
+      properties:
+        basis:
+          $ref: "#/components/schemas/garage.ServicePlanBasis"
+        enabled:
+          type: boolean
+        expectedRevision:
+          type: integer
+        from:
+          type: string
+        name:
+          type: string
+        requestKey:
+          type: string
+        severeDuty:
+          type: boolean
+        through:
+          type: string
+    repo.SchedulePlanView:
+      type: object
+      properties:
+        basis:
+          $ref: "#/components/schemas/garage.ServicePlanBasis"
+        enabled:
+          type: boolean
+        from:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        revision:
+          type: integer
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ScheduleRuleView"
+        severeDuty:
+          type: boolean
+        through:
+          type: string
+    repo.ScheduleRuleRevisions:
+      type: object
+      properties:
+        nextBefore:
+          type: integer
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ScheduleRuleView"
+    repo.ScheduleRuleUpdate:
+      type: object
+      properties:
+        baseline:
+          $ref: "#/components/schemas/garage.ServiceDateRange"
+        baselineOrder:
+          type: integer
+        baselinePhase:
+          $ref: "#/components/schemas/garage.ServiceIntervalPhase"
+        conditionComparison:
+          $ref: "#/components/schemas/garage.ServiceConditionComparison"
+        conditionSignal:
+          type: string
+        conditionThreshold:
+          type: string
+        conditionUnit:
+          type: string
+        confirmed:
+          type: boolean
+        effectiveFrom:
+          type: string
+        eligibleFrom:
+          type: string
+        expectedRevision:
+          type: integer
+        fixedEarlyDays:
+          type: integer
+        fixedEarlyUsage:
+          type: string
+        limits:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ScheduleLimitSettings"
+        mode:
+          type: string
+        name:
+          type: string
+        operationRevision:
+          type: integer
+        requestKey:
+          type: string
+        retired:
+          type: boolean
+        ridingOnly:
+          type: boolean
+        sourceName:
+          type: string
+        sourceReference:
+          type: string
+        target:
+          $ref: "#/components/schemas/garage.ServiceTarget"
+        taskDays:
+          type: integer
+    repo.ScheduleRuleView:
+      type: object
+      properties:
+        baseline:
+          $ref: "#/components/schemas/garage.ServiceDateRange"
+        baselineOrder:
+          type: integer
+        baselinePhase:
+          $ref: "#/components/schemas/garage.ServiceIntervalPhase"
+        catalogSource:
+          allOf:
+            - $ref: "#/components/schemas/catalog.Snapshot"
+          x-omitempty: true
+          nullable: true
+        conditionComparison:
+          $ref: "#/components/schemas/garage.ServiceConditionComparison"
+        conditionSignal:
+          type: string
+        conditionThreshold:
+          type: string
+        conditionUnit:
+          type: string
+        confirmed:
+          type: boolean
+        effectiveFrom:
+          type: string
+        eligibleFrom:
+          type: string
+        fixedEarlyDays:
+          type: integer
+        fixedEarlyUsage:
+          type: string
+        fixedFirstSlot:
+          type: integer
+        id:
+          type: string
+        limits:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ScheduleLimitSettings"
+        mode:
+          type: string
+        name:
+          type: string
+        operationRevision:
+          type: integer
+        planId:
+          type: string
+        retired:
+          type: boolean
+        revision:
+          type: integer
+        revisionId:
+          type: string
+        ridingOnly:
+          type: boolean
+        sourceName:
+          type: string
+        sourceReference:
+          type: string
+        target:
+          $ref: "#/components/schemas/garage.ServiceTarget"
+        taskDays:
+          type: integer
+    repo.ScheduleSnoozeReading:
+      type: object
+      properties:
+        meterId:
+          type: string
+        quantity:
+          type: string
+        unit:
+          type: string
     repo.ServiceAnswerSuggestion:
       type: object
       properties:
@@ -8647,6 +10879,97 @@ components:
             $ref: "#/components/schemas/garage.ServiceAnswer"
         date:
           type: string
+    repo.ServiceAppointmentCompletion:
+      type: object
+      properties:
+        expectedRevision:
+          type: integer
+        performed:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.AppointmentPerformedWork"
+        requestKey:
+          type: string
+        visit:
+          $ref: "#/components/schemas/repo.ServiceVisitInput"
+    repo.ServiceAppointmentPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceAppointmentView"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ServiceAppointmentUpdate:
+      type: object
+      properties:
+        expectedRevision:
+          type: integer
+        name:
+          type: string
+        notes:
+          type: string
+        requestKey:
+          type: string
+        scheduledDate:
+          type: string
+        targets:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+    repo.ServiceAppointmentView:
+      type: object
+      properties:
+        entryId:
+          type: string
+        id:
+          type: string
+        itemId:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        revision:
+          type: integer
+        scheduledDate:
+          type: string
+        state:
+          type: string
+        targets:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceAppointmentWorkView"
+        visitId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.ServiceAppointmentWorkView:
+      type: object
+      properties:
+        available:
+          type: boolean
+        expectedLink:
+          type: string
+          x-omitempty: true
+          nullable: true
+        id:
+          type: string
+        name:
+          type: string
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
+        outcome:
+          type: string
+        performedLineId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        target:
+          $ref: "#/components/schemas/garage.ServiceTarget"
     repo.ServiceCommand:
       type: object
       properties:
@@ -9011,6 +11334,43 @@ components:
           type: boolean
         revision:
           type: integer
+    repo.ServiceScheduleSnapshot:
+      type: object
+      properties:
+        canWrite:
+          type: boolean
+        conditions:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ScheduleConditionView"
+        contexts:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ScheduleContextView"
+        enabled:
+          type: boolean
+        groupId:
+          type: string
+        itemId:
+          type: string
+        lifecycle:
+          $ref: "#/components/schemas/garage.Lifecycle"
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.SchedulePlanView"
+        statuses:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServicePlanProgress"
+        timeZone:
+          type: string
+        today:
+          type: string
+        upcoming:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServiceUpcomingGroup"
     repo.ServiceStockUse:
       type: object
       properties:
@@ -9019,6 +11379,34 @@ components:
         itemId:
           type: string
         quantity:
+          type: string
+    repo.ServiceUpcomingItem:
+      type: object
+      properties:
+        itemId:
+          type: string
+        name:
+          type: string
+        upcoming:
+          type: array
+          items:
+            $ref: "#/components/schemas/garage.ServiceUpcomingGroup"
+    repo.ServiceUpcomingPage:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        groupId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ServiceUpcomingItem"
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+        today:
           type: string
     repo.ServiceVisit:
       type: object
@@ -9564,6 +11952,8 @@ components:
           type: string
         pendingMaintenance:
           type: integer
+        pendingSchedules:
+          type: integer
         photoId:
           type: string
           x-omitempty: true
@@ -9766,6 +12156,11 @@ components:
         date:
           type: string
         version:
+          type: string
+    services.ScheduleWriteResult:
+      type: object
+      properties:
+        id:
           type: string
     services.UserRegistration:
       type: object

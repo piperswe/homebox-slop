@@ -44,6 +44,7 @@
   });
 
   const { tenant, session, readOnly } = useGarageContext();
+  const emit = defineEmits<{ serviceChanged: [] }>();
   const garageNavigation = useGarageNavigation();
   const servicePanel = ref<InstanceType<typeof ServicePanel>>();
   const draftFilters = reactive({
@@ -87,6 +88,11 @@
     loadError.value = list.error || summary.error;
     maintenanceDataList.value = list.error ? [] : list.data;
     allEntries.value = summary.error ? [] : summary.data;
+  }
+
+  function serviceChanged() {
+    emit("serviceChanged");
+    void refresh();
   }
 
   watch(
@@ -164,6 +170,15 @@
   }
 
   async function completeEntry(maintenanceEntry: MaintenanceEntryWithDetails) {
+    if (maintenanceEntry.appointmentId) {
+      if (props.currentItemId) await servicePanel.value?.openAppointment(maintenanceEntry.appointmentId);
+      else
+        await navigateTo({
+          path: `/item/${maintenanceEntry.itemID}/maintenance`,
+          query: { appointment: maintenanceEntry.appointmentId },
+        });
+      return;
+    }
     const { error } = await api.maintenance.update(maintenanceEntry.id, {
       name: maintenanceEntry.name,
       // Local YYYY-MM-DD — using a Date object would JSON-stringify to UTC and
@@ -253,12 +268,12 @@
     </div>
   </section>
   <ServicePanel
-    v-if="garageNavigation.enabled.value || maintenanceDataList.some(row => row.serviceVisitId)"
+    v-if="garageNavigation.enabled.value || maintenanceDataList.some(row => row.serviceVisitId || row.appointmentId)"
     ref="servicePanel"
     maintenance
     :item-id="props.currentItemId"
     :show-history="maintenanceFilterStatus !== MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
-    @changed="refresh"
+    @changed="serviceChanged"
   />
   <section>
     <p v-if="readOnly" class="text-sm text-muted-foreground">{{ t("service_log.offline") }}</p>
@@ -352,7 +367,13 @@
           <Markdown :source="e.description" />
         </div>
         <ButtonGroup class="flex flex-wrap justify-end p-4">
-          <template v-if="e.serviceVisitId">
+          <template v-if="e.appointmentId">
+            <Button v-write-guard size="sm" @click="completeEntry(e)">
+              <MdiCheck />
+              {{ $t("maintenance.list.complete") }}
+            </Button>
+          </template>
+          <template v-else-if="e.serviceVisitId">
             <Button v-if="props.currentItemId" size="sm" @click="servicePanel?.openVisit(e.serviceVisitId)">{{
               t("service_log.details")
             }}</Button>

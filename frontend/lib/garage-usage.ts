@@ -1,4 +1,7 @@
+import type { InjectionKey, Ref } from "vue";
 import type { GarageUsagePoint } from "./api/types/data-contracts";
+
+export const itemMeterRevision: InjectionKey<Readonly<Ref<number>>> = Symbol("itemMeterRevision");
 
 export function usageDate(date: string | Date, locale: string) {
   const value = typeof date === "string" ? new Date(`${date}T00:00:00Z`) : date;

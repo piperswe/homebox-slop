@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
@@ -17,6 +18,7 @@ type GarageService struct {
 	emergencyStop        bool
 	currencies           *currencies.CurrencyRegistry
 	autoIncrementAssetID bool
+	catalog              *catalog.Catalog
 }
 
 func (s *GarageService) Command(ctx context.Context, gid uuid.UUID, now time.Time, command repo.GarageCommand, apply func(*ent.Tx) (string, error)) (string, bool, error) {

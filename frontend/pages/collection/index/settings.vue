@@ -66,7 +66,8 @@
       name.value = res.data.name;
       currencyCode.value = res.data.currency;
       garageEnabled.value = res.data.garage?.enabled ?? false;
-      garageTimeZone.value = res.data.garage?.timeZone ?? "UTC";
+      garageTimeZone.value =
+        !garageEnabled.value && res.data.garage?.timeZone === "UTC" ? "" : (res.data.garage?.timeZone ?? "");
       garageRemindersPaused.value = res.data.garage?.remindersPaused ?? true;
       contactMessage.value = res.data.contactMessage;
       contactDetails.value = res.data.contactDetails;
@@ -127,7 +128,7 @@
           currency: currencyCode.value,
           garage: {
             enabled: garageEnabled.value,
-            timeZone: garageTimeZone.value.trim(),
+            timeZone: garageTimeZone.value.trim() || undefined,
             remindersPaused: garageRemindersPaused.value,
           },
           contactMessage: contactMessage.value,
@@ -149,6 +150,7 @@
       }
 
       group.value = res.data;
+      garageTimeZone.value = res.data.garage.timeZone;
       setCurrency(res.data.currency);
       garageNavigation.setEnabled(collectionId, res.data.garage.enabled);
       toast.success(t("profile.toast.group_updated"));
@@ -204,7 +206,7 @@
           <FormTextField
             v-model="garageTimeZone"
             :label="$t('garage.settings.time_zone')"
-            placeholder="America/Chicago"
+            :placeholder="$t('garage.reminders.server_time_zone')"
           />
           <label class="flex items-center gap-2">
             <input v-model="garageRemindersPaused" type="checkbox" />

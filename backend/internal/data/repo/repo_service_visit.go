@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceappointment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
@@ -58,13 +59,14 @@ func checkVisitDate(item *ent.Entity, day, today string) error {
 }
 
 type visitWrite struct {
-	group        *ent.Group
-	item         *ent.Entity
-	in           ServiceVisitInput
-	old          *ent.ServiceVisit
-	providerName string
-	readingID    *uuid.UUID
-	exponent     int
+	group            *ent.Group
+	item             *ent.Entity
+	in               ServiceVisitInput
+	old              *ent.ServiceVisit
+	providerName     string
+	readingID        *uuid.UUID
+	exponent         int
+	appointmentEntry uuid.UUID
 }
 
 func (r *GarageRepository) ApplyServiceVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, settings ServicePartSettings, now time.Time) (uuid.UUID, error) {
@@ -81,6 +83,10 @@ func (r *GarageRepository) applyServiceVisit(ctx context.Context, tx *ent.Tx, gi
 	if err != nil {
 		return uuid.Nil, err
 	}
+	return writePlannedVisit(ctx, tx, gid, itemID, id, w, effects, now)
+}
+
+func writePlannedVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, w visitWrite, effects *serviceVisitEffects, now time.Time) (uuid.UUID, error) {
 	entry, err := w.writeEntry(ctx, tx, now)
 	if err != nil {
 		return uuid.Nil, err
@@ -254,6 +260,10 @@ func (w visitWrite) writeEntry(ctx context.Context, tx *ent.Tx, now time.Time) (
 	in := w.in
 	date := types.DateFromString(in.Date).Time()
 	cost := in.LegacyCost(w.exponent)
+	if w.appointmentEntry != uuid.Nil {
+		return w.appointmentEntry, tx.MaintenanceEntry.UpdateOneID(w.appointmentEntry).
+			SetDate(date).SetName(in.Title).SetDescription(in.Notes).SetCost(cost).Exec(ctx)
+	}
 	if w.old == nil && in.LegacyEntryID == nil {
 		id := uuid.New()
 		err := tx.MaintenanceEntry.Create().SetID(id).SetEntityID(w.item.ID).
@@ -323,6 +333,13 @@ func requireLegacyMaintenance(ctx context.Context, db *ent.Client, entryID uuid.
 	found, err := db.ServiceVisit.Query().Where(servicevisit.EntryID(entryID)).Exist(ctx)
 	if found {
 		return ErrStructuredMaintenance
+	}
+	if err != nil {
+		return err
+	}
+	booked, err := db.ServiceAppointment.Query().Where(serviceappointment.EntryID(entryID)).Exist(ctx)
+	if booked {
+		return ErrBookedMaintenance
 	}
 	return err
 }

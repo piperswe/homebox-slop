@@ -99,13 +99,13 @@ func installationTools(env *Env) []ToolDef {
 
 func installationCommandSchema() map[string]any {
 	point := schemaObj(map[string]any{"date": propStr("Local event date in YYYY-MM-DD"), "time": propStr("Optional local time in HH:MM"),
-		"order": propInt("Same-day installation order", intPtr(1), intPtr(1000000))}, "date", "order")
+		serviceDayOrder: propInt("Same-day installation order", intPtr(1), intPtr(1000000))}, "date", serviceDayOrder)
 	reading := schemaObj(map[string]any{"meterId": propSafeID("Meter UUID"), "readingId": propSafeID("Confirmed reading UUID")}, "meterId", "readingId")
 	readings := map[string]any{"type": schemaTypeArray, keyItems: reading, keyMaxItems: 25}
 	change := schemaObj(map[string]any{
 		"kind": propEnum("Change kind", "fit", "remove", "transfer", "correct"), "partId": propSafeID("Physical part UUID"),
 		"installationId": propSafeID("Current installation UUID"), serviceExpectedRevision: propInt("Current revision", intPtr(0), nil),
-		"hostId": propSafeID("Destination host UUID"), "roleId": propSafeID("Destination equipment role UUID"), "adapterId": propSafeID("Adapter item UUID"),
+		"hostId": propSafeID("Destination host UUID"), serviceRoleID: propSafeID("Destination equipment role UUID"), "adapterId": propSafeID("Adapter item UUID"),
 		"at": point, "end": point, "observed": propBool("First confirmed fitted on this day with installation date unknown"),
 		"removalReadings": readings, "fitReadings": readings,
 		"removalLineId": propSafeID("Removal operation line UUID"), "fitLineId": propSafeID("Fit operation line UUID"),

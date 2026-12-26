@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -198,12 +199,17 @@ func run(cfg *config.Config) error {
 		}
 	}
 
+	maintenanceCatalog, err := catalog.Load(cfg.Garage.CatalogPath)
+	if err != nil {
+		return fmt.Errorf("load Garage maintenance catalog: %w", err)
+	}
 	app.services = services.New(
 		app.repos,
 		services.WithAutoIncrementAssetID(cfg.Options.AutoIncrementAssetID),
 		services.WithCurrencies(currencyData),
 		services.WithNotifierConfig(&cfg.Notifier),
 		services.WithGarageConfig(cfg.Garage),
+		services.WithScheduleCatalog(maintenanceCatalog),
 		services.WithExportPlumbing(app.bus, app.db, cfg.Storage, cfg.Database.PubSubConnString, sqlDialect),
 		services.WithMailer(&app.mailer),
 		services.WithWorkloadIdentity(cfg.Auth.WorkloadIdentity),

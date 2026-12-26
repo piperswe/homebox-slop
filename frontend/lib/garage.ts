@@ -25,6 +25,9 @@ export function hasGarageDeletionHistory(preview: EntityDeletionPreview | null |
     preview?.usageMeters ||
     preview?.serviceVisits ||
     preview?.historicalServices ||
-    preview?.equipmentRoles
+    preview?.equipmentRoles ||
+    preview?.schedulePlans ||
+    preview?.scheduleContexts ||
+    preview?.scheduleConditions
   );
 }

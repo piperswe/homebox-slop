@@ -1865,6 +1865,7 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 
 type EntityDeletionPreview struct {
 	serviceInventoryCount
+	scheduleInventoryCount
 	GarageCorrections  int `json:"garageCorrections"`
 	VehicleProfiles    int `json:"vehicleProfiles"`
 	UsageMeters        int `json:"usageMeters"`
@@ -1906,6 +1907,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	result.serviceInventoryCount, err = countServiceInventory(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
+	result.scheduleInventoryCount, err = countScheduleInventory(ctx, r.db, gid, id)
 	return result, err
 }
 
@@ -1944,6 +1949,9 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 
 func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filters ...predicate.Entity) (int, error) {
 	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
+	if err := removeItemSchedules(ctx, tx, filters); err != nil {
+		return 0, err
+	}
 	if err := removeItemServiceHistory(ctx, tx, gid, filters); err != nil {
 		return 0, err
 	}
@@ -2044,6 +2052,11 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	defer func() { _ = tx.Rollback() }()
 	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
 		return EntityOut{}, err
+	}
+	if data.ConfirmGarageResume {
+		if err := markGarageReminderResume(ctx, tx, gid); err != nil {
+			return EntityOut{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
@@ -2621,6 +2634,12 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 
 	// A parent change deliberately leaves children alone: they stay attached
 	// to this entity and follow it through the ancestor chain (#1591).
+
+	if data.ConfirmGarageResume {
+		if err := markGarageReminderResume(ctx, tx, gid); err != nil {
+			return err
+		}
+	}
 
 	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
 	if err := tx.Commit(); err != nil {

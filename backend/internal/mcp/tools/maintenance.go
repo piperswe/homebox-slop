@@ -3,6 +3,7 @@ package tools
 import (
 	"bytes"
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -79,6 +80,9 @@ func maintenanceTools(env *Env) []ToolDef {
 				actual, changed, err := env.Repos.MaintEntry.Complete(ctx, sc.GID, id, types.DateFromTime(date))
 				if ent.IsNotFound(err) {
 					return nil, NewStructuredError(errCodeNotFound, "maintenance entry not found")
+				}
+				if errors.Is(err, repo.ErrBookedMaintenance) || errors.Is(err, repo.ErrStructuredMaintenance) {
+					return nil, NewStructuredError(errCodeConflict, err.Error())
 				}
 				if err != nil {
 					return nil, err

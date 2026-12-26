@@ -2,7 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import ServicePartsFields from "~/components/Garage/ServicePartsFields.vue";
-  import { serviceLinePriceFields, type ServiceLineDraft } from "~/lib/garage-service";
+  import { newServiceLineDraft, serviceLinePriceFields, type ServiceLineDraft } from "~/lib/garage-service";
   import type { ServiceOperation, ServiceRole } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -59,17 +59,7 @@
   );
 
   function addLine() {
-    lines.value.push({
-      id: crypto.randomUUID(),
-      roleId: "",
-      answers: {},
-      notes: "",
-      followUp: false,
-      amount: "",
-      parts: "",
-      labor: "",
-      discount: "",
-    });
+    lines.value.push(newServiceLineDraft());
   }
 
   function moveLine(index: number, step: number) {

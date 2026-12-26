@@ -1,7 +1,14 @@
 import { BaseAPI, route } from "../base";
 import type { QueryValue } from "../base/urls";
 import type {
+  CatalogAdoptionInput,
+  CatalogAdoptionPreview,
+  CatalogIdentityPage,
+  CatalogMatchInput,
+  CatalogMatchResult,
+  CatalogObservationUpdate,
   GarageVehicleDefinitions,
+  GarageReminderStatus,
   MeterList,
   MeterSummary,
   MeterUpdate,
@@ -40,9 +47,86 @@ import type {
   ServiceRole,
   ServiceVisit,
   ServiceVisitInput,
+  ScheduleCompletionUpdate,
+  ScheduleConditionUpdate,
+  ScheduleContextUpdate,
+  ScheduleDecisionUpdate,
+  SchedulePlanClone,
+  SchedulePlanUpdate,
+  ScheduleRuleRevisions,
+  ScheduleRuleUpdate,
+  ScheduleWriteResult,
+  ServiceAppointmentCompletion,
+  ServiceAppointmentPage,
+  ServiceAppointmentUpdate,
+  ServiceAppointmentView,
+  ServiceScheduleSnapshot,
+  ServiceUpcomingPage,
 } from "../types/data-contracts";
 
 export class GarageAPI extends BaseAPI {
+  reminderStatus(tenant: string, signal?: AbortSignal) {
+    return this.http.get<GarageReminderStatus>({
+      url: route("/garage/reminders"),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  serviceAppointments(tenant: string, item: string, cursor?: string, signal?: AbortSignal) {
+    return this.http.get<ServiceAppointmentPage>({
+      url: route(`/entities/${item}/appointments`, cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  serviceAppointment(tenant: string, item: string, id: string, signal?: AbortSignal) {
+    return this.http.get<ServiceAppointmentView>({
+      url: route(`/entities/${item}/appointments/${id}`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveServiceAppointment(tenant: string, item: string, id: string | undefined, body: ServiceAppointmentUpdate) {
+    const headers = { "X-Tenant": tenant };
+    if (id) {
+      return this.http.put<ServiceAppointmentUpdate, ServiceAppointmentView>({
+        url: route(`/entities/${item}/appointments/${id}`),
+        headers,
+        body,
+      });
+    }
+    return this.http.post<ServiceAppointmentUpdate, ServiceAppointmentView>({
+      url: route(`/entities/${item}/appointments`),
+      headers,
+      body,
+    });
+  }
+
+  cancelServiceAppointment(tenant: string, item: string, id: string, body: ServiceCommand) {
+    return this.http.post<ServiceCommand, ServiceAppointmentView>({
+      url: route(`/entities/${item}/appointments/${id}/cancel`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
+  completeServiceAppointment(
+    tenant: string,
+    item: string,
+    id: string,
+    body: ServiceAppointmentCompletion,
+    preview: boolean
+  ) {
+    return this.http.post<ServiceAppointmentCompletion, ServiceVisit>({
+      url: route(`/entities/${item}/appointments/${id}/complete${preview ? "/preview" : ""}`),
+      headers: { "X-Tenant": tenant },
+      body,
+    });
+  }
+
   components(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
     return this.http.get<ComponentPage>({
       url: route(`/entities/${id}/components`, cursor ? { cursor } : {}),
@@ -215,6 +299,178 @@ export class GarageAPI extends BaseAPI {
   serviceHistory(tenant: string, itemId?: string, params: Record<string, QueryValue> = {}, signal?: AbortSignal) {
     const path = itemId ? `/entities/${itemId}/service-history` : "/garage/service-history";
     return this.http.get<ServiceHistoryPage>({ url: route(path, params), headers: { "X-Tenant": tenant }, signal });
+  }
+
+  catalogIdentities(tenant: string, params: Record<string, QueryValue>, signal?: AbortSignal) {
+    return this.http.get<CatalogIdentityPage>({
+      url: route("/garage/catalog/identities", params),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  catalogMatches(tenant: string, itemId: string, body: CatalogMatchInput, signal?: AbortSignal) {
+    return this.http.post<CatalogMatchInput, CatalogMatchResult>({
+      url: route(`/entities/${itemId}/catalog/matches`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  previewCatalog(tenant: string, itemId: string, body: CatalogAdoptionInput, signal?: AbortSignal) {
+    return this.http.post<CatalogAdoptionInput, CatalogAdoptionPreview>({
+      url: route(`/entities/${itemId}/catalog/preview`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  adoptCatalog(tenant: string, itemId: string, body: CatalogAdoptionInput, signal?: AbortSignal) {
+    return this.http.post<CatalogAdoptionInput, ScheduleWriteResult>({
+      url: route(`/entities/${itemId}/catalog/adopt`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  saveCatalogObservation(
+    tenant: string,
+    itemId: string,
+    roleId: string,
+    body: CatalogObservationUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.http.post<CatalogObservationUpdate, ScheduleWriteResult>({
+      url: route(`/entities/${itemId}/catalog/observations/${roleId}`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  serviceSchedules(tenant: string, itemId: string, signal?: AbortSignal) {
+    return this.http.get<ServiceScheduleSnapshot>({
+      url: route(`/entities/${itemId}/schedules`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  upcomingService(tenant: string, cursor?: string | null, signal?: AbortSignal) {
+    return this.http.get<ServiceUpcomingPage>({
+      url: route("/garage/upcoming-maintenance", cursor ? { cursor } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveSchedulePlan(
+    tenant: string,
+    itemId: string,
+    id: string | undefined,
+    body: SchedulePlanUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules`, id, body, signal);
+  }
+
+  cloneSchedulePlan(tenant: string, itemId: string, id: string, body: SchedulePlanClone, signal?: AbortSignal) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/${id}/clone`, undefined, body, signal);
+  }
+
+  saveScheduleRule(
+    tenant: string,
+    itemId: string,
+    planId: string,
+    id: string | undefined,
+    body: ScheduleRuleUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/${planId}/rules`, id, body, signal);
+  }
+
+  previewScheduleRule(
+    tenant: string,
+    itemId: string,
+    planId: string,
+    id: string | undefined,
+    body: ScheduleRuleUpdate,
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/schedules/${planId}/rules` + (id ? `/${id}` : "");
+    return this.http.post<ScheduleRuleUpdate, ServiceScheduleSnapshot>({
+      url: route(`${path}/preview`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  scheduleRuleRevisions(
+    tenant: string,
+    itemId: string,
+    planId: string,
+    ruleId: string,
+    before?: number,
+    signal?: AbortSignal
+  ) {
+    return this.http.get<ScheduleRuleRevisions>({
+      url: route(`/entities/${itemId}/schedules/${planId}/rules/${ruleId}/revisions`, before ? { before } : {}),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveScheduleContext(
+    tenant: string,
+    itemId: string,
+    id: string | undefined,
+    body: ScheduleContextUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/events`, id, body, signal);
+  }
+
+  saveScheduleCondition(
+    tenant: string,
+    itemId: string,
+    id: string | undefined,
+    body: ScheduleConditionUpdate,
+    signal?: AbortSignal
+  ) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/conditions`, id, body, signal);
+  }
+
+  applyScheduleDecision(tenant: string, itemId: string, body: ScheduleDecisionUpdate, signal?: AbortSignal) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/decisions`, undefined, body, signal);
+  }
+
+  linkScheduleCompletion(tenant: string, itemId: string, body: ScheduleCompletionUpdate, signal?: AbortSignal) {
+    return this.scheduleSave(tenant, `/entities/${itemId}/schedules/completions`, undefined, body, signal);
+  }
+
+  deleteScheduleRecord(
+    tenant: string,
+    itemId: string,
+    resource: "plan" | "events" | "conditions",
+    id: string,
+    input: Pick<SchedulePlanUpdate, "requestKey" | "expectedRevision">
+  ) {
+    const path = `/entities/${itemId}/schedules` + (resource === "plan" ? "" : `/${resource}`);
+    return this.http.delete<ScheduleWriteResult>({
+      url: route(`${path}/${id}`, { ...input }),
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
+  private scheduleSave<T>(tenant: string, path: string, id: string | undefined, body: T, signal?: AbortSignal) {
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<T, ScheduleWriteResult>({ url: route(`${path}/${id}`), headers, body, signal })
+      : this.http.post<T, ScheduleWriteResult>({ url: route(path), headers, body, signal });
   }
 
   serviceOperations(tenant: string, itemId: string, signal?: AbortSignal) {

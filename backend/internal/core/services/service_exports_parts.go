@@ -4,12 +4,13 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 )
 
-// Provisional for the M3 stack. Assign the next version on the integrated
-// release branch after M4, M16 and M5 are merged.
-const partsArchiveVersion = 6
+const partsArchiveVersion = 9
 
 const (
 	partsComponentsTable   = "garage_components"
@@ -35,15 +36,15 @@ var partsArchiveTables = []tableSpec{
 	partsArchiveTable("garage_component_prior_usages", "component_id IN (SELECT c.id FROM garage_components c JOIN entities e ON e.id = c.part_id WHERE e.group_entities = ?)", false,
 		map[string]string{"component_id": partsComponentsTable}, nil),
 	partsArchiveTable("garage_compatibility_evidences", "group_id = ?", true,
-		map[string]string{"part_id": entitiesTable, "role_id": serviceRoleTable, "adapter_id": entitiesTable}, nil),
+		map[string]string{"part_id": entitiesTable, garagecompatibilityevidence.FieldRoleID: serviceRoleTable, "adapter_id": entitiesTable}, nil),
 	partsArchiveTable(partsInstallations, "group_id = ?", true,
 		map[string]string{"part_id": entitiesTable, "host_id": entitiesTable}, nil),
 	partsArchiveTable(partsActions, "group_id = ?", true, nil, map[string]string{"undo_of_id": partsActions}),
 	partsArchiveTable(partsRevisions, "installation_id IN ("+partsScope+")", false,
-		map[string]string{"installation_id": partsInstallations, "action_id": partsActions, "role_id": serviceRoleTable,
+		map[string]string{"installation_id": partsInstallations, "action_id": partsActions, garageinstallationrevision.FieldRoleID: serviceRoleTable,
 			"adapter_id": entitiesTable, "start_line_id": partsServiceLinesTable, "end_line_id": partsServiceLinesTable}, nil),
 	partsArchiveTable("garage_installation_readings", "revision_id IN (SELECT id FROM garage_installation_revisions WHERE installation_id IN ("+partsScope+"))", false,
-		map[string]string{"revision_id": partsRevisions, "meter_id": "usage_meters", "reading_id": "usage_readings"}, nil),
+		map[string]string{"revision_id": partsRevisions, "meter_id": "usage_meters", "reading_id": usagereading.Table}, nil),
 	partsArchiveTable("garage_service_components", "group_id = ?", true,
 		map[string]string{"installation_id": partsInstallations, "line_id": partsServiceLinesTable, "part_id": entitiesTable}, nil),
 	partsArchiveTable(partsStock, "group_id = ?", true, map[string]string{

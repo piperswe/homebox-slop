@@ -33,8 +33,38 @@ func (h UsageHistory) Stale(today string) bool {
 // Forecast uses recent observed usage over calendar days, or the annual rate
 // supplied by the user. It always projects from the latest confirmed sample.
 func (h UsageHistory) Forecast(today, unit string, dimension Dimension, annualOverride string) (*UsageForecast, error) {
+	annual, basis, baseline, err := h.annualRate(annualOverride)
+	if err != nil || annual == nil {
+		return nil, err
+	}
+	latest := h.Samples[len(h.Samples)-1]
+	known, _ := new(big.Rat).SetString(latest.Known)
+	estimated := new(big.Rat).Mul(annual, big.NewRat(max(0, calendarDays(latest.Date, today)), forecastWindow))
+	estimated.Add(estimated, known)
+	rate, err := DisplayQuantity(annual.RatString(), unit, dimension)
+	if err != nil {
+		return nil, err
+	}
+	total, err := DisplayQuantity(estimated.RatString(), unit, dimension)
+	if err != nil {
+		return nil, err
+	}
+	return &UsageForecast{Basis: basis, AnnualUse: rate, EstimatedKnown: total, Unit: unit, BaselineDate: baseline, AsOf: today}, nil
+}
+
+// ExactAnnualRate uses the same observations as Forecast and retains the exact
+// normalized fraction for downstream projections.
+func (h UsageHistory) ExactAnnualRate(annualOverride string) (string, error) {
+	annual, _, _, err := h.annualRate(annualOverride)
+	if err != nil || annual == nil {
+		return "", err
+	}
+	return annual.RatString(), nil
+}
+
+func (h UsageHistory) annualRate(annualOverride string) (*big.Rat, string, string, error) {
 	if len(h.Samples) == 0 {
-		return nil, nil
+		return nil, "", "", nil
 	}
 	latest := h.Samples[len(h.Samples)-1]
 	known, _ := new(big.Rat).SetString(latest.Known)
@@ -42,7 +72,7 @@ func (h UsageHistory) Forecast(today, unit string, dimension Dimension, annualOv
 	basis, baseline := "annual_override", latest.Date
 	if annualOverride != "" {
 		if _, ok := annual.SetString(annualOverride); !ok {
-			return nil, ErrUsageInput
+			return nil, "", "", ErrUsageInput
 		}
 	} else {
 		basis = "confirmed_history"
@@ -60,18 +90,8 @@ func (h UsageHistory) Forecast(today, unit string, dimension Dimension, annualOv
 			break
 		}
 		if !found {
-			return nil, nil
+			return nil, "", "", nil
 		}
 	}
-	estimated := new(big.Rat).Mul(annual, big.NewRat(max(0, calendarDays(latest.Date, today)), forecastWindow))
-	estimated.Add(estimated, known)
-	rate, err := DisplayQuantity(annual.RatString(), unit, dimension)
-	if err != nil {
-		return nil, err
-	}
-	total, err := DisplayQuantity(estimated.RatString(), unit, dimension)
-	if err != nil {
-		return nil, err
-	}
-	return &UsageForecast{Basis: basis, AnnualUse: rate, EstimatedKnown: total, Unit: unit, BaselineDate: baseline, AsOf: today}, nil
+	return annual, basis, baseline, nil
 }

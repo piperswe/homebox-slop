@@ -28,6 +28,14 @@ func (_m *AuthTokens) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *CatalogComponentObservation) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *CatalogObservationLine) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *Entity) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -80,6 +88,14 @@ func (_m *GarageCorrection) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageDeadline) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageDelivery) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageInstallation) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -97,6 +113,10 @@ func (_m *GarageInstallationRevision) GetID() uuid.UUID {
 }
 
 func (_m *GarageProvider) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageReminderRun) GetID() uuid.UUID {
 	return _m.ID
 }
 
@@ -149,6 +169,50 @@ func (_m *PasskeyCredential) GetID() uuid.UUID {
 }
 
 func (_m *PasswordResetTokens) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleCatalogSource) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleCompletion) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleConditionReport) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleContext) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleDecision) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *SchedulePlan) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleRule) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleRuleLimit) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ScheduleRuleRevision) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceAppointment) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ServiceAppointmentTarget) GetID() uuid.UUID {
 	return _m.ID
 }
 

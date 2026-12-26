@@ -3,6 +3,7 @@
   import { Button } from "~/components/ui/button";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import {
@@ -20,6 +21,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
+  const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
   const identifiers = ref<VehicleIdentifiers>();
@@ -263,14 +265,16 @@
         {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
       </p>
 
+      <SchedulePanel v-if="detail.profile" ref="schedulePanel" :item-id="id" />
       <MeterPanel
         v-if="detail.profile"
         :key="`${id}:${detail.lifecycle}`"
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
+        @changed="item => item === id && schedulePanel?.refresh()"
       />
-      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" />
+      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
       <PartsPanel v-if="detail.profile" :key="`parts-${id}`" :item-id="id" :show-empty="detail.enabled" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>

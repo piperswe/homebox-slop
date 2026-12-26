@@ -10,6 +10,8 @@ import (
 )
 
 const (
+	serviceRoleID           = "roleId"
+	serviceDayOrder         = "order"
 	serviceCursor           = "cursor"
 	serviceRequestKey       = "requestKey"
 	serviceExpectedRevision = "expectedRevision"
@@ -165,14 +167,14 @@ func serviceVisitSchema() map[string]any {
 		"newPart": newPart, "installationId": propSafeID("Existing installation for removal"),
 		"adapterId":             propSafeID("Optional adapter item UUID for a fit"),
 		serviceExpectedRevision: propInt("Current installation revision for removal", intPtr(0), nil),
-		"order":                 propInt("Same-day installation order", intPtr(1), intPtr(1000000)), "time": propStr("Local event time HH:MM"),
+		serviceDayOrder:         propInt("Same-day installation order", intPtr(1), intPtr(1000000)), "time": propStr("Local event time HH:MM"),
 		"readings": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
 			"meterId": propSafeID("Meter UUID"), "readingId": propSafeID("Confirmed reading UUID"),
 		}, "meterId", "readingId"), keyMaxItems: 25},
-	}, "kind", "order")
+	}, "kind", serviceDayOrder)
 	line := schemaObj(map[string]any{
 		"operationKey": propStr("Operation catalog key"), "operationRevision": propInt("Operation revision", intPtr(1), nil),
-		"lineId": propSafeID("Existing line UUID to retain its identity"), "roleId": propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", "additionalProperties": answer},
+		"lineId": propSafeID("Existing line UUID to retain its identity"), serviceRoleID: propSafeID("Equipment role UUID"), "answers": map[string]any{"type": "object", "additionalProperties": answer},
 		"followUp": propBool("Request follow-up"), "notes": propStr("Line notes"),
 		"amountMinor": propInt("Signed amount in integer minor units", intPtr(-maxCost), intPtr(maxCost)), "partsMinor": amount,
 		"laborMinor": amount, "discountMinor": propInt("Discount in signed integer minor units", intPtr(-maxCost), intPtr(0)),
@@ -184,7 +186,7 @@ func serviceVisitSchema() map[string]any {
 	evidence := schemaObj(map[string]any{"attachmentId": propSafeID("Existing attachment UUID"),
 		"kind": propEnum("Evidence type", "receipt", "service_history")}, "attachmentId", "kind")
 	observation := schemaObj(map[string]any{"at": schemaObj(map[string]any{"date": propStr("YYYY-MM-DD"), "time": propStr("HH:MM"),
-		"order": propInt("Same-day order", intPtr(1), intPtr(1000000))}, "date", "order"),
+		serviceDayOrder: propInt("Same-day order", intPtr(1), intPtr(1000000))}, "date", serviceDayOrder),
 		"rawValue": propStr("Decimal observation"), "unit": propStr("Meter unit key")}, "at", "rawValue", "unit")
 	reading := schemaObj(map[string]any{
 		"readingId": propSafeID("Existing reading"), "meterId": propSafeID("Counter UUID"),

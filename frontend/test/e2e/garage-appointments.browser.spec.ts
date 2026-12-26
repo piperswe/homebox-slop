@@ -1,0 +1,250 @@
+import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+import { setSessionCookies } from "./session";
+import type {
+  CatalogAdoptionPreview,
+  CatalogMatchResult,
+  ServiceScheduleSnapshot,
+} from "../../lib/api/types/data-contracts";
+
+test.use({ serviceWorkers: "block" });
+
+test("adopts the offline catalog and completes a combined visit from Maintenance on a phone", async ({
+  baseURL,
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(12_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const origin = new URL(baseURL ?? "http://localhost:3000").origin;
+  await page.route("**/*", route => {
+    return new URL(route.request().url()).origin === origin ? route.continue() : route.abort();
+  });
+  const email = `appointment-${crypto.randomUUID()}@example.test`;
+  const password = "Appointment fixture password";
+  const registered = await request.post("/api/v1/users/register", {
+    data: { name: "Appointment Driver", email, password },
+  });
+  expect(registered.status(), await registered.text()).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  const enabled = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true, timeZone: "UTC" } },
+  });
+  expect(enabled.ok(), await enabled.text()).toBeTruthy();
+  const [car, motorcycle, bicycle] = await Promise.all([
+    adoptVehicle(request, headers, {
+      make: "BMW",
+      model: "M3",
+      profile: { kind: "automobile", modelYear: 2026, trim: "base", powertrain: "gasoline", drivetrain: "RWD" },
+      answers: { transmission: "manual" },
+      rules: 3,
+      odometer: true,
+    }),
+    adoptVehicle(request, headers, {
+      make: "Honda",
+      model: "Rebel 500",
+      profile: { kind: "motorcycle", modelYear: 2021 },
+      answers: { modelCode: "CMX500", engine: "471 cc" },
+      rules: 2,
+      odometer: true,
+    }),
+    adoptVehicle(request, headers, {
+      make: "Velotric",
+      model: "Fold 1",
+      profile: {
+        kind: "bicycle",
+        modelYear: 2024,
+        capabilities: {
+          identifierFormat: "frame",
+          wheelLayout: "inline",
+          propulsion: "electric_assist",
+          finalDrive: "chain",
+          suspension: "none",
+          battery: "none",
+          distanceUnit: "none",
+          ridingHours: true,
+          registration: false,
+        },
+      },
+      answers: {},
+      rules: 1,
+      odometer: false,
+    }),
+  ]);
+  expect(new Set([car.id, motorcycle.id, bicycle.id]).size).toBe(3);
+  const root = `/api/v1/entities/${car.id}`;
+  const oilSupply = await json<{ id: string }>(
+    await request.post("/api/v1/entities", { headers, data: { name: "Workshop oil", quantity: 4 } })
+  );
+  const supplyQuantity = async () =>
+    (await json<{ quantity: number }>(await request.get(`/api/v1/entities/${oilSupply.id}`, { headers }))).quantity;
+  for (const ownerPlan of [
+    { name: "Personal care", basis: "preventive", ruleName: "Condition inspection" },
+    { name: "Track care", basis: "track", ruleName: "Track inspection" },
+  ]) {
+    const plan = await json<{ id: string }>(
+      await request.post(`${root}/schedules`, {
+        headers,
+        data: {
+          name: ownerPlan.name,
+          basis: ownerPlan.basis,
+          enabled: true,
+          requestKey: `appointment-plan-${ownerPlan.basis}`,
+        },
+      })
+    );
+    const rule = await request.post(`${root}/schedules/${plan.id}/rules`, {
+      headers,
+      data: {
+        name: ownerPlan.ruleName,
+        target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+        operationRevision: 1,
+        mode: "rolling",
+        confirmed: true,
+        baseline: { earliest: "2025-01-01", latest: "2025-01-01" },
+        limits: [{ variant: "subsequent", months: 12 }],
+        requestKey: `appointment-${ownerPlan.basis}`,
+      },
+    });
+    expect(rule.ok(), await rule.text()).toBeTruthy();
+  }
+  const seeded = await json<ServiceScheduleSnapshot>(await request.get(`${root}/schedules`, { headers }));
+  expect(seeded.plans.map(plan => plan.basis).sort()).toEqual(["manufacturer", "preventive", "track"]);
+
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${car.id}/maintenance`);
+  const appointments = page.getByTestId("service-appointments");
+  await appointments.getByRole("button", { name: "Book service", exact: true }).click();
+  await appointments.getByLabel("Title", { exact: true }).fill("Workshop booking");
+  await appointments.getByRole("checkbox", { name: /Oil service/ }).check();
+  await appointments.getByRole("checkbox", { name: /Condition inspection/ }).check();
+  await appointments.getByRole("button", { name: /^Save/ }).click();
+  await expect(appointments.getByText("Workshop booking", { exact: true })).toBeVisible();
+
+  const list = await (await request.get(`${root}/appointments`, { headers })).json();
+  const [booked] = list.items;
+  expect(booked.targets).toHaveLength(2);
+  await page.getByRole("button", { name: "Complete", exact: true }).click();
+  const editor = page.getByRole("form", { name: "Complete service appointment" });
+  await expect(editor).toBeVisible();
+  const oil = editor.getByRole("group", { name: "Work performed" }).locator("div").filter({ hasText: "Oil service" });
+  await oil.getByRole("button", { name: "Add actual work", exact: true }).click();
+  await editor.getByText("Parts and supplies", { exact: true }).click();
+  await editor.getByRole("button", { name: "Use tracked supply", exact: true }).click();
+  await editor.getByLabel("Search inventory", { exact: true }).fill("Workshop oil");
+  await editor.getByLabel("Supply item", { exact: true }).selectOption(oilSupply.id);
+  await editor.getByLabel("Quantity used", { exact: true }).fill("1.25");
+  const preview = page.waitForResponse(response =>
+    response.url().endsWith(`/appointments/${booked.id}/complete/preview`)
+  );
+  await editor.getByRole("button", { name: "Preview effects", exact: true }).click();
+  expect((await preview).status()).toBe(200);
+  await expect(editor.getByRole("alert")).toHaveCount(0);
+  const stillPending = await (await request.get(`${root}/appointments/${booked.id}`, { headers })).json();
+  expect(stillPending.state).toBe("pending");
+  expect(await supplyQuantity()).toBe(4);
+
+  await editor.getByRole("button", { name: "Save service record", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  const closed = await (await request.get(`${root}/appointments/${booked.id}`, { headers })).json();
+  expect(closed.entryId).toBe(booked.entryId);
+  expect(closed.state).toBe("completed");
+  expect(await supplyQuantity()).toBe(2.75);
+  expect(closed.targets.find((target: { name: string }) => target.name === "Oil service").outcome).toBe("performed");
+  expect(closed.targets.find((target: { name: string }) => target.name === "Condition inspection").outcome).toBe(
+    "deferred"
+  );
+  const schedules = await (await request.get(`${root}/schedules`, { headers })).json();
+  expect(
+    schedules.statuses.find((status: { ruleName: string }) => status.ruleName === "Condition inspection").state
+  ).toMatch(/due|overdue/);
+});
+
+type VehicleFixture = {
+  make: string;
+  model: string;
+  profile: { kind: string; modelYear: number } & Record<string, unknown>;
+  answers: Record<string, string>;
+  rules: number;
+  odometer: boolean;
+};
+
+async function json<T>(response: APIResponse): Promise<T> {
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return response.json();
+}
+
+async function adoptVehicle(request: APIRequestContext, headers: Record<string, string>, vehicle: VehicleFixture) {
+  const item = await json<{ id: string }>(
+    await request.post("/api/v1/entities", {
+      headers,
+      data: {
+        name: `${vehicle.make} ${vehicle.model}`,
+        manufacturer: vehicle.make,
+        modelNumber: vehicle.model,
+        quantity: 1,
+      },
+    })
+  );
+  const root = `/api/v1/entities/${item.id}`;
+  const profile = await request.put(`${root}/vehicle`, {
+    headers,
+    data: { ...vehicle.profile, market: "US", requestKey: `release-profile-${vehicle.profile.kind}` },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  let meterId: string | undefined;
+  if (vehicle.odometer) {
+    const meter = await json<{ id: string }>(
+      await request.post(`${root}/meters`, {
+        headers,
+        data: {
+          name: "Odometer",
+          dimension: "distance",
+          mode: "counter",
+          displayUnit: "mi",
+          priorKnown: true,
+          primary: true,
+          requestKey: `release-meter-${vehicle.profile.kind}`,
+        },
+      })
+    );
+    meterId = meter.id;
+    const reading = await request.post(`${root}/meters/${meterId}/readings`, {
+      headers,
+      data: {
+        at: { date: "2025-12-25", order: 1 },
+        rawValue: "1300",
+        unit: "mi",
+        requestKey: `release-reading-${vehicle.profile.kind}`,
+      },
+    });
+    expect(reading.ok(), await reading.text()).toBeTruthy();
+  }
+  const match = { answers: vehicle.answers, duty: "normal" };
+  const found = await json<CatalogMatchResult>(await request.post(`${root}/catalog/matches`, { headers, data: match }));
+  expect(found.state).toBe("matched");
+  expect(found.matches).toHaveLength(vehicle.rules);
+  const data = {
+    ...match,
+    catalogHash: found.catalogHash,
+    newPlanName: "Factory maintenance",
+    requestKey: `release-adopt-${vehicle.profile.kind}`,
+    selections: found.matches.map(({ rule }) => ({
+      key: rule.key,
+      name: rule.operation === "engine_oil.replace" ? "Oil service" : "",
+      baseline: { earliest: "2025-01-01", latest: "2025-01-01" },
+      baselinePhase: rule.mode === "once" ? "initial" : "",
+      limits: meterId ? [{ variant: "subsequent", meterId, baselineLifetime: "0" }] : [],
+    })),
+  };
+  const preview = await json<CatalogAdoptionPreview>(await request.post(`${root}/catalog/preview`, { headers, data }));
+  const adopted = await request.post(`${root}/catalog/adopt`, {
+    headers,
+    data: { ...data, previewToken: preview.token },
+  });
+  expect(adopted.ok(), await adopted.text()).toBeTruthy();
+  return item;
+}

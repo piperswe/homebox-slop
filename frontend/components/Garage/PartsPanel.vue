@@ -442,6 +442,26 @@
             {{ t(row.voided ? "garage_parts.undone" : row.end ? "garage_parts.removed" : "garage_parts.mounted") }}
           </li>
         </ul>
+        <ul v-if="preview.scheduleImpact?.length" class="mt-2 space-y-2">
+          <li v-for="item in preview.scheduleImpact" :key="item.itemId">
+            <NuxtLink :to="baseRoute(`/item/${item.itemId}/maintenance`)" class="font-medium underline">{{
+              item.itemName
+            }}</NuxtLink>
+            <ul class="list-inside list-disc">
+              <li v-for="deadline in item.deadlines" :key="JSON.stringify(deadline.occurrence)">
+                {{ deadline.ruleName }} ·
+                {{
+                  deadline.after?.due ||
+                  t(deadline.after?.review ? "garage_parts.schedule_review" : "garage_parts.deadline_changed")
+                }}
+              </li>
+              <li v-for="booking in item.appointments" :key="booking.targetId">
+                {{ booking.name }} · {{ booking.targetName }} · {{ booking.date }}
+                <span v-if="booking.wasAvailable && !booking.available">· {{ t("garage_parts.booking_review") }}</span>
+              </li>
+            </ul>
+          </li>
+        </ul>
       </div>
       <div class="flex gap-2">
         <Button type="submit" :disabled="busy">{{ t(preview ? "garage_parts.save" : "garage_parts.preview") }}</Button>
