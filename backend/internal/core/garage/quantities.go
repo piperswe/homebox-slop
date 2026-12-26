@@ -40,6 +40,15 @@ func MeterUnits() []MeterUnit {
 	return append([]MeterUnit(nil), meterUnits...)
 }
 
+func NormalizedMeterUnit(dimension Dimension) string {
+	for _, definition := range meterUnits {
+		if definition.Dimension == dimension && definition.factor == "1" {
+			return definition.Key
+		}
+	}
+	return ""
+}
+
 func unitFactor(dimension Dimension, unit string) (*big.Rat, error) {
 	for _, definition := range meterUnits {
 		if definition.Key == unit && definition.Dimension == dimension {

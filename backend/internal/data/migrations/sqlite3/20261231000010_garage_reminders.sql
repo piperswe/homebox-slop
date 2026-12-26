@@ -85,6 +85,7 @@ CREATE TABLE garage_reminder_runs (
     updated_at datetime NOT NULL,
     group_id uuid NOT NULL UNIQUE REFERENCES groups(id) ON DELETE CASCADE,
     last_evaluated_at datetime,
+    next_calendar_at datetime,
     last_failure_at datetime,
     restore_review boolean NOT NULL DEFAULT false,
     desired_generation bigint NOT NULL DEFAULT 0 CHECK (desired_generation >= 0),

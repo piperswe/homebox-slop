@@ -153,6 +153,9 @@ func NewCorrection(ctx context.Context, tx *ent.Tx, gid, entityID, actorID uuid.
 	if !owned {
 		return nil, errors.New("correction parent must be a single item in this collection")
 	}
+	if err := requirePhysicalItem(ctx, tx.Client(), gid, entityID); err != nil {
+		return nil, err
+	}
 	b := tx.GarageCorrection.Create().SetEntityID(entityID).SetCreatedAt(now).SetUpdatedAt(now).
 		SetActorLabel(strings.TrimSpace(actorLabel)).SetReason(strings.TrimSpace(reason)).
 		SetOldValue(oldValue).SetNewValue(newValue)
@@ -191,27 +194,34 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 	if err != nil {
 		return 0, err
 	}
+	parts, err := countPartHistory(ctx, db, gid, entityIDs...)
+	if err != nil {
+		return 0, err
+	}
 	schedules, err := countScheduleInventory(ctx, db, gid, entityIDs...)
 	if err != nil {
 		return 0, err
 	}
 	ownership, err := countOwnershipHistory(ctx, db, gid, entityIDs)
 	return ownership + corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles +
-		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments, err
+		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments + parts, err
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.
 func validateGarageShape(ctx context.Context, db *ent.Client, gid, id uuid.UUID, quantity *float64, typeID uuid.UUID) error {
-	incompatible := quantity != nil && *quantity != 1
-	if typeID != uuid.Nil && !incompatible {
+	becomingLocation := false
+	if typeID != uuid.Nil {
 		var err error
-		incompatible, err = db.EntityType.Query().Where(entitytype.ID(typeID),
+		becomingLocation, err = db.EntityType.Query().Where(entitytype.ID(typeID),
 			entitytype.HasGroupWith(group.ID(gid)), entitytype.IsLocation(true)).Exist(ctx)
 		if err != nil {
 			return err
 		}
 	}
-	if !incompatible {
+	if err := validateSupplyShape(ctx, db, gid, id, becomingLocation, quantity); err != nil {
+		return err
+	}
+	if !becomingLocation && (quantity == nil || *quantity == 1) {
 		return nil
 	}
 	count, err := garageHistoryCount(ctx, db, gid, id)
@@ -239,7 +249,11 @@ func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target u
 	if count > 0 {
 		return ErrGarageMerge
 	}
-	return nil
+	stock, err := hasSupplyHistory(ctx, db, gid, source, target)
+	if stock {
+		return ErrGarageMerge
+	}
+	return err
 }
 
 // vehicleClassificationTags is shared by inventory suggestions and Value.

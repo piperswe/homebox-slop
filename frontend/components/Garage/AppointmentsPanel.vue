@@ -34,6 +34,7 @@
   const loading = ref(false);
   const busy = ref(false);
   const error = ref("");
+  const loadFailed = ref(false);
   const cancellationKeys = new Map<string, string>();
   let request: AbortController | undefined;
 
@@ -70,21 +71,23 @@
 
   async function load(cursor?: string) {
     request?.abort();
-    if (!current.value) return;
+    if (!current.value) return true;
+    const { groupId, itemId } = props;
     const controller = new AbortController();
     request = controller;
     loading.value = true;
     try {
       const result = await garageRequest(
-        api.garage.serviceAppointments(props.groupId, props.itemId, cursor, controller.signal),
+        api.garage.serviceAppointments(groupId, itemId, cursor, controller.signal),
         controller.signal
       );
-      if (!current.value || !result) return;
-      if (result.error) error.value = t("garage.appointments.load_error");
-      else {
+      if (!current.value || request !== controller || controller.signal.aborted || !result) return true;
+      loadFailed.value = !!result.error;
+      if (!result.error) {
         rows.value = cursor ? [...rows.value, ...result.data.items] : result.data.items;
         nextCursor.value = result.data.nextCursor ?? undefined;
       }
+      return !loadFailed.value;
     } finally {
       if (!controller.signal.aborted) loading.value = false;
     }
@@ -171,10 +174,17 @@
         request?.abort();
         rows.value = [];
         draft.value = undefined;
+        nextCursor.value = undefined;
+        loading.value = false;
+        loadFailed.value = false;
+        error.value = "";
       } else void load();
     },
     { immediate: true }
   );
+  onPageRefresh(async () => {
+    if (!(await load())) throw new Error(t("garage.appointments.load_error"));
+  });
   onScopeDispose(() => request?.abort());
 </script>
 
@@ -186,8 +196,8 @@
         {{ t("garage.appointments.book") }}
       </Button>
     </div>
-    <p v-if="error" role="alert" class="text-sm text-destructive">
-      {{ error }}
+    <p v-if="error || loadFailed" role="alert" class="text-sm text-destructive">
+      {{ error || t("garage.appointments.load_error") }}
     </p>
     <p v-if="loading" role="status" class="text-sm">
       {{ t("global.loading") }}

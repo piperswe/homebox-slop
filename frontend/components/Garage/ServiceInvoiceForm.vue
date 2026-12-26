@@ -361,6 +361,7 @@
           :key="row.item"
           v-model="row.lines"
           :item-id="row.item"
+          :day="row.day"
           :group-id="groupId"
           price-lines
           class="sm:col-span-2"

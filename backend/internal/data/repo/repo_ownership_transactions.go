@@ -61,7 +61,11 @@ func readSaleChecklist(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 	}
 	pending, err := db.MaintenanceEntry.Query().Where(maintenanceentry.EntityID(itemID),
 		scheduledMaintenance(types.DateFromString(today).Time())).Count(ctx)
-	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending, Sold: garage.HasInventoryDate(item.SoldDate)}, err
+	if err != nil {
+		return GarageSaleChecklist{}, err
+	}
+	parts, err := retainedOwnershipParts(ctx, db, gid, itemID)
+	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending, RetainedParts: len(parts), Sold: garage.HasInventoryDate(item.SoldDate)}, err
 }
 
 func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID,

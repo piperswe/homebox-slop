@@ -91,18 +91,19 @@ func (s *GarageService) SaveServiceVisit(ctx Context, itemID, id uuid.UUID, in r
 	if err != nil {
 		return repo.ServiceVisit{}, err
 	}
+	settings := repo.ServicePartSettings{Actor: installationActor(ctx), AutoIncrementAssetID: s.autoIncrementAssetID}
 	if preview {
 		if s.emergencyStop {
 			return repo.ServiceVisit{}, repo.ErrGarageEmergencyStop
 		}
-		return s.repos.Garage.PreviewServiceVisit(ctx, ctx.GID, itemID, id, in, exponent, now)
+		return s.repos.Garage.PreviewServiceVisit(ctx, ctx.GID, itemID, id, in, exponent, settings, now)
 	}
 	id, err = s.usageCommand(ctx, now, "service_visit_save", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
 		Update     repo.ServiceVisitInput
 		EditFields map[string]bool `json:",omitempty"`
 	}{itemID, id, in, in.EditFields}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.ApplyServiceVisit(ctx, tx, ctx.GID, itemID, id, in, exponent, now)
+		return s.repos.Garage.ApplyServiceVisit(ctx, tx, ctx.GID, itemID, id, in, exponent, settings, now)
 	})
 	if err != nil {
 		return repo.ServiceVisit{}, err
@@ -115,7 +116,7 @@ func (s *GarageService) DeleteServiceVisit(ctx Context, itemID, id uuid.UUID, in
 		ItemID, ID uuid.UUID
 		Revision   int
 	}{itemID, id, in.ExpectedRevision}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.DeleteServiceVisit(ctx, tx, ctx.GID, itemID, id, in.ExpectedRevision)
+		return s.repos.Garage.DeleteServiceVisit(ctx, tx, ctx.GID, itemID, id, in.ExpectedRevision, now)
 	})
 	return err
 }
@@ -173,7 +174,7 @@ func (s *GarageService) DeleteHistoricalService(ctx Context, itemID, id uuid.UUI
 		ItemID, ID uuid.UUID
 		Revision   int
 	}{itemID, id, in.ExpectedRevision}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.DeleteHistoricalService(ctx, tx, ctx.GID, itemID, id, in.ExpectedRevision)
+		return s.repos.Garage.DeleteHistoricalService(ctx, tx, ctx.GID, itemID, id, in.ExpectedRevision, now)
 	})
 	return err
 }
@@ -195,7 +196,8 @@ func (s *GarageService) SaveServiceInvoice(ctx Context, id uuid.UUID, in repo.Se
 		ID     uuid.UUID
 		Update repo.ServiceInvoiceInput
 	}{id, in}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.SaveServiceInvoice(ctx, tx, ctx.GID, id, in, exponent, now)
+		settings := repo.ServicePartSettings{Actor: installationActor(ctx), AutoIncrementAssetID: s.autoIncrementAssetID}
+		return s.repos.Garage.SaveServiceInvoice(ctx, tx, ctx.GID, id, in, exponent, settings, now)
 	})
 	if err != nil {
 		return repo.ServiceInvoiceView{}, err
@@ -217,7 +219,7 @@ func (s *GarageService) DeleteServiceInvoice(ctx Context, id uuid.UUID, in repo.
 		ID       uuid.UUID
 		Revision int
 	}{id, in.ExpectedRevision}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.DeleteServiceInvoice(ctx, tx, ctx.GID, id, in.ExpectedRevision)
+		return s.repos.Garage.DeleteServiceInvoice(ctx, tx, ctx.GID, id, in.ExpectedRevision, now)
 	})
 	return err
 }

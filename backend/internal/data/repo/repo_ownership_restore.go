@@ -14,7 +14,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 )
 
-func ValidateRestoredOwnership(ctx context.Context, tx *sql.Tx, dialect string, gid uuid.UUID) error {
+func ValidateRestoredOwnershipCosts(ctx context.Context, tx *sql.Tx, dialect string, gid uuid.UUID) error {
 	db := ent.NewClient(ent.Driver(entsql.NewDriver(strings.TrimSuffix(dialect, "3"), entsql.Conn{ExecQuerier: tx})))
 	g, err := db.Group.Get(ctx, gid)
 	if err != nil {

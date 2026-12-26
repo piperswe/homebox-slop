@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
@@ -69,7 +70,7 @@ var scheduleRestoreChecks = []serviceRestoreCheck{
 func ValidateRestoredSchedules(ctx context.Context, tx *sql.Tx, dbDialect string, gid uuid.UUID) error {
 	for _, check := range scheduleRestoreChecks {
 		query := check.sql
-		if dbDialect == "postgres" {
+		if dbDialect == dialect.Postgres {
 			query = strings.ReplaceAll(query, "?", "$1")
 		}
 		var bad int

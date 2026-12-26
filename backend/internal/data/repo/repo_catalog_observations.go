@@ -13,6 +13,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
@@ -34,19 +36,25 @@ type CatalogObservationUpdate struct {
 }
 
 type CatalogObservationView struct {
-	ID               uuid.UUID   `json:"id"`
-	RoleID           uuid.UUID   `json:"roleId"`
-	Revision         int         `json:"revision"`
-	ObservedOn       string      `json:"observedOn"`
-	Make             string      `json:"make"`
-	Model            string      `json:"model"`
-	Confidence       string      `json:"confidence"`
-	Evidence         string      `json:"evidence"`
-	AccountedLineID  *uuid.UUID  `json:"accountedLineId,omitempty" extensions:"x-nullable,x-omitempty"`
-	AccountedLineIDs []uuid.UUID `json:"accountedLineIds"`
-	ReconfirmLineIDs []uuid.UUID `json:"reconfirmLineIds"`
-	ReconfirmLineID  *uuid.UUID  `json:"reconfirmLineId,omitempty" extensions:"x-nullable,x-omitempty"`
-	Current          bool        `json:"current"`
+	ID               uuid.UUID                     `json:"id"`
+	RoleID           uuid.UUID                     `json:"roleId"`
+	Revision         int                           `json:"revision"`
+	ObservedOn       string                        `json:"observedOn"`
+	Make             string                        `json:"make"`
+	Model            string                        `json:"model"`
+	Confidence       string                        `json:"confidence"`
+	Evidence         string                        `json:"evidence"`
+	AccountedLineID  *uuid.UUID                    `json:"accountedLineId,omitempty" extensions:"x-nullable,x-omitempty"`
+	AccountedLineIDs []uuid.UUID                   `json:"accountedLineIds"`
+	ReconfirmLineIDs []uuid.UUID                   `json:"reconfirmLineIds"`
+	ReconfirmLineID  *uuid.UUID                    `json:"reconfirmLineId,omitempty" extensions:"x-nullable,x-omitempty"`
+	ConfirmableLines []CatalogReplacementCandidate `json:"confirmableLines"`
+	Current          bool                          `json:"current"`
+}
+
+type CatalogReplacementCandidate struct {
+	LineID     uuid.UUID `json:"lineId"`
+	LatestDate string    `json:"latestDate"`
 }
 
 type catalogReplacement struct {
@@ -58,6 +66,24 @@ type catalogStatusData struct {
 	profiles     map[uuid.UUID]*ent.VehicleProfile
 	observed     map[uuid.UUID]*ent.CatalogComponentObservation
 	replacements map[uuid.UUID][]catalogReplacement
+	fitments     map[catalogFitmentRole]catalogFitmentEvent
+}
+
+type catalogFitmentRole struct {
+	host, role          uuid.UUID
+	component, position string
+}
+
+type catalogFitmentEvent struct {
+	day        string
+	recordedAt time.Time
+}
+
+func observedFitmentRole(role *ent.EquipmentRole) catalogFitmentRole {
+	if role.Position != "" {
+		return catalogFitmentRole{host: role.EntityID, component: role.Component, position: role.Position}
+	}
+	return catalogFitmentRole{host: role.EntityID, role: role.ID}
 }
 
 func catalogVehicle(item *ent.Entity, profile *ent.VehicleProfile) catalog.Vehicle {
@@ -112,7 +138,26 @@ func loadCatalogStatus(ctx context.Context, db *ent.Client, gid uuid.UUID, ids [
 			data.replacements[itemID] = append(data.replacements[itemID], replacement)
 		}
 	}
-	return data, nil
+	data.fitments, err = loadCatalogFitments(ctx, db, gid, ids)
+	return data, err
+}
+
+func loadCatalogFitments(ctx context.Context, db *ent.Client, gid uuid.UUID, hosts []uuid.UUID) (map[catalogFitmentRole]catalogFitmentEvent, error) {
+	rows, err := db.GarageInstallationRevision.Query().Where(garageinstallationrevision.Current(true), garageinstallationrevision.Voided(false),
+		garageinstallationrevision.RoleIDNotNil(), garageinstallationrevision.HasInstallationWith(garageinstallation.GroupID(gid), garageinstallation.HostIDIn(hosts...))).WithRole().All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	events := make(map[catalogFitmentRole]catalogFitmentEvent)
+	for _, revision := range rows {
+		key := observedFitmentRole(revision.Edges.Role)
+		day := max(revision.StartDate, revision.EndDate)
+		previous := events[key]
+		if day > previous.day || (day == previous.day && revision.CreatedAt.After(previous.recordedAt)) {
+			events[key] = catalogFitmentEvent{day: day, recordedAt: revision.CreatedAt}
+		}
+	}
+	return events, nil
 }
 
 func catalogReplacementFromLine(line *ent.ServiceLine) (uuid.UUID, catalogReplacement, error) {
@@ -146,27 +191,40 @@ func (d catalogStatusData) observationView(row *ent.CatalogComponentObservation)
 	}
 	view.AccountedLineIDs = sortedCatalogLineIDs(accounted)
 	view.ReconfirmLineIDs = []uuid.UUID{}
+	view.ConfirmableLines = []CatalogReplacementCandidate{}
 	for _, replacement := range d.replacements[row.Edges.Role.EntityID] {
 		if !replacement.covers(row.Edges.Role) {
 			continue
 		}
-		id := replacement.completion.ID
-		if _, linked := accounted[id]; linked {
+		id, day := replacement.completion.ID, replacement.completion.At.Dates.Latest
+		_, linked := accounted[id]
+		if linked {
 			accounted[id] = replacement.supportsObservation(row.ObservedOn)
 		}
-		if day := replacement.completion.At.Dates.Latest; replacement.completion.Verified && (day == "" || day >= row.ObservedOn) {
+		if !replacement.completion.Verified {
+			continue
+		}
+		if day == "" || day >= row.ObservedOn {
 			view.Current = view.Current && accounted[id]
 			if day != "" {
 				view.ReconfirmLineIDs = append(view.ReconfirmLineIDs, id)
 			}
 		}
+		if day != "" && (linked || day >= row.ObservedOn) {
+			view.ConfirmableLines = append(view.ConfirmableLines, CatalogReplacementCandidate{LineID: id, LatestDate: day})
+		}
 	}
 	for _, valid := range accounted {
 		view.Current = view.Current && valid
 	}
+	if fitment := d.fitments[observedFitmentRole(row.Edges.Role)]; fitment.day > row.ObservedOn ||
+		(fitment.day == row.ObservedOn && fitment.recordedAt.After(row.CreatedAt)) {
+		view.Current = false
+	}
 	if view.Current {
 		view.ReconfirmLineIDs = view.ReconfirmLineIDs[:0]
 	}
+	slices.SortFunc(view.ConfirmableLines, func(a, b CatalogReplacementCandidate) int { return compareCatalogLineIDs(a.LineID, b.LineID) })
 	slices.SortFunc(view.ReconfirmLineIDs, compareCatalogLineIDs)
 	if len(view.ReconfirmLineIDs) > 0 {
 		view.ReconfirmLineID = &view.ReconfirmLineIDs[0]

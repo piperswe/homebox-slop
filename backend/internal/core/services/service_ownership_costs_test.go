@@ -62,11 +62,19 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 	require.NotNil(t, valuation.ID)
 	other, err := f.repos.Entities.Create(ctx, ctx.GID, repo.EntityCreate{Name: "Second item", Quantity: 1})
 	require.NoError(t, err)
+	supply := newGaragePartItem(t, f, ctx, "Previously purchased supply", 4)
+	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchasePrice(100).Exec(ctx))
+	originalPart := newGaragePartItem(t, f, ctx, "Retained factory component", 1)
+	_, err = g.SaveComponent(ctx, originalPart.ID, repo.ComponentInput{RequestKey: "retained-original", Kind: "part", Origin: "factory",
+		OriginalHostID: &item.ID, Confidence: "confirmed", Source: "Build plate"}, usageTestNow)
+	require.NoError(t, err)
+
 	invoice := repo.ServiceInvoiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: "cost-invoice"}, Currency: "usd", TotalMinor: 240_000,
 		Items: []repo.ServiceInvoiceItem{{ItemID: item.ID, Visit: ownershipVisit("Private buyer phone +1-555", "usd", 210_000)},
 			{ItemID: other.ID, Visit: ownershipVisit("Second allocation", "usd", 30_000)}}}
 	invoice.Items[0].Visit.Lines = []repo.ServiceLineInput{serviceLine("engine_oil.replace", nil), serviceLine("brake_caliper.repair", nil)}
 	invoice.Items[0].Visit.Lines[0].AmountMinor = new(int64(10_000))
+	invoice.Items[0].Visit.Lines[0].Stock = &[]repo.ServiceStockUse{{ItemID: supply.ID, Quantity: "1", ExistingPurchase: true}}
 	invoice.Items[0].Visit.Lines[1].AmountMinor = new(int64(200_000))
 	invoice.Items[0].Visit.Notes = "Private invoice notes"
 	saved, err := g.SaveServiceInvoice(ctx, uuid.Nil, invoice, usageTestNow)
@@ -80,7 +88,7 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 		}
 	}
 	stock := repo.GarageExpenseInput{Date: ownershipTestDay, Title: "=Stored stock purchase", Category: garage.CostConsumables,
-		Kind: garage.ExpenseCharge, AmountMinor: new(int64(10_000)), RequestKey: "stored-stock"}
+		Kind: garage.ExpenseCharge, AmountMinor: new(int64(10_000)), RequestKey: "stored-stock", PurchaseItemID: &supply.ID}
 	first, err := g.SaveGarageExpense(ctx, item.ID, uuid.Nil, stock, usageTestNow)
 	require.NoError(t, err)
 	retry, err := g.SaveGarageExpense(ctx, item.ID, uuid.Nil, stock, usageTestNow)
@@ -101,6 +109,7 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 	require.Equal(t, "4000.00", before.Lifecycle.Ownership[0].Amount)
 	checklist, err := g.GarageSaleChecklist(ctx, item.ID, usageTestNow)
 	require.NoError(t, err)
+	require.Equal(t, 1, checklist.RetainedParts)
 	out, err := g.SaveOwnershipTransaction(ctx, item.ID, repo.OwnershipTransactionInput{Date: "2025-08-31",
 		AmountMinor: new(int64(2_500_000)), ExpectedUpdatedAt: checklist.UpdatedAt, RequestKey: "sold", ReviewSale: true}, true, usageTestNow)
 	require.NoError(t, err)
@@ -136,6 +145,11 @@ func checkOwnershipBuyerAndCSV(t *testing.T, f garageFixture, ctx Context, item 
 	require.Empty(t, preview.Entries[0].Title)
 	require.Empty(t, preview.Entries[0].Notes)
 	require.Empty(t, preview.Vehicle.VIN)
+	withParts, err := g.GarageBuyerHistory(ctx, item.ID, garage.BuyerHistorySelection{RetainedParts: true}, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, withParts.Entries, 2)
+	require.Equal(t, "retained_part", withParts.Entries[0].Kind)
+	require.Empty(t, withParts.Entries[0].Title)
 	data, name, _, err := g.GarageBuyerExport(ctx, item.ID, GarageBuyerDownload{BuyerHistorySelection: selection, PreviewToken: preview.PreviewToken}, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, "service-history.html", name)

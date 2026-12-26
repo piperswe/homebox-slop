@@ -62,6 +62,14 @@ func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UU
 	if err != nil {
 		return out, nil, err
 	}
+	parts, err := buyerPartsEntries(ctx, db, gid, itemID, fields)
+	if err != nil {
+		return out, nil, err
+	}
+	if len(out.Entries)+len(parts) > buyerHistoryMaxRows {
+		return out, nil, fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
+	}
+	out.Entries = append(out.Entries, parts...)
 	if len(fields.AttachmentIDs) == 0 {
 		return out, nil, nil
 	}

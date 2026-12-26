@@ -38,7 +38,7 @@ func catalogTools(env *Env) []ToolDef {
 			catalogAdoptionSchema(false), (*services.GarageService).PreviewCatalog),
 		catalogTool(env, "vehicles_catalog_adopt", "Apply a reviewed catalog selection to a manufacturer plan. Requires the current preview token and request key.", true, false,
 			catalogAdoptionSchema(true), (*services.GarageService).AdoptCatalog),
-		catalogTool(env, "vehicles_catalog_observe", "Record a dated model observation on a scoped assembly role. Link the verified replacement when reconfirming the currently installed model.", true, true,
+		catalogTool(env, "vehicles_catalog_observe", "Record a dated model observation on a scoped assembly role. Use confirmableLines from a fresh catalog match to account for replacements dated on or before the observation.", true, true,
 			schemaObj(map[string]any{"observedOn": propStr("Local date"), "make": propStr("Assembly manufacturer"), "model": propStr("Model code on the currently fitted assembly"),
 				"confidence": propEnum("Observation confidence", "observed", "reported", "unknown"), "evidence": propStr("Owner evidence"), "accountedLineId": propSafeID("Confirmed replacement line"),
 				"accountedLineIds":      map[string]any{"type": schemaTypeArray, keyItems: propSafeID("Confirmed replacement line"), catalogMaxItems: 50},
@@ -83,7 +83,7 @@ func catalogAdoptionSchema(write bool) map[string]any {
 	limit := schemaObj(map[string]any{"variant": propEnum("Published interval phase", "initial", "subsequent", "severe_initial", "severe_subsequent"),
 		catalogMeterID: propSafeID("Compatible meter UUID"), "baselineReadingId": propSafeID("Verified starting reading UUID"), "baselineLifetime": propStr("Verified starting lifetime amount"), "override": calendar}, "variant")
 	selection := schemaObj(map[string]any{"key": propStr("Exact catalog rule key"), "ruleId": propSafeID("Existing adopted schedule rule UUID for updates"),
-		catalogExpectedRevision: propInt("Existing rule revision or zero", intPtr(0), nil), "roleId": propSafeID("Equipment task position UUID"), "observationRoleId": propSafeID("Current assembly position UUID"),
+		catalogExpectedRevision: propInt("Existing rule revision or zero", intPtr(0), nil), serviceRoleID: propSafeID("Equipment task position UUID"), "observationRoleId": propSafeID("Current assembly position UUID"),
 		"name": propStr("Local rule name"), "baseline": schemaObj(map[string]any{"earliest": propStr("Earliest local date"), "latest": propStr("Latest local date")}, "earliest", "latest"),
 		"baselinePhase": propEnum("Evidence for initial or subsequent service", "initial", "subsequent"), "decisionChoice": propEnum("Explicit handling of existing live decisions", "carry", "clear"),
 		"limits": map[string]any{"type": schemaTypeArray, keyItems: limit, catalogMaxItems: 4}}, "key", catalogExpectedRevision, "baseline", "limits")

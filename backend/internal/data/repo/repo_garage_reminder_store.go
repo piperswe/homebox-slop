@@ -53,7 +53,7 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	if !meterEligible(item) || garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
 		return dispatch, nil
 	}
-	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, false)
+	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, false, true)
 	if err != nil {
 		return dispatch, err
 	}

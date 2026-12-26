@@ -284,7 +284,7 @@ func verifyReleaseRestore(t *testing.T, f garageFixture, sc Context, appointment
 		require.NoError(t, err)
 		restore.GID = destination.ID
 		raw := data
-		if version == catalogArchiveVersion {
+		if version != ExportSchemaVersion {
 			raw = garageArchiveForVersion(t, data, version)
 		}
 		result := importReminderFixture(t, f, restore, raw)
@@ -441,7 +441,7 @@ func verifyCatalogReminderCorrection(t *testing.T, f garageFixture, g *GarageSer
 		return status
 	}
 	assertReview(sc, item.ID)
-	restored, restoredItem := restoreCatalogArchive(t, f, sc, item)
+	restored, restoredItem := restoreCatalogArchive(t, f, sc, item, ExportSchemaVersion)
 	restoreStatus := assertReview(restored, restoredItem.ID)
 	restoredBookings, err := g.ServiceAppointments(restored, restoredItem.ID, uuid.Nil, 10, usageTestNow)
 	require.NoError(t, err)
@@ -500,13 +500,12 @@ func verifyCatalogReminderCorrection(t *testing.T, f garageFixture, g *GarageSer
 func seedCatalogReminderObservation(t *testing.T, f garageFixture, sc Context, item uuid.UUID) (*GarageService, uuid.UUID, repo.CatalogObservationUpdate) {
 	t.Helper()
 	const caliper, fixtureMake, fixtureModel, caliperMake, caliperModel = "brake_caliper", "Fixture Cycles", "Road", "Fixture Brake", "CAL-1"
-	const front = "front"
 	_, err := f.client.Entity.UpdateOneID(item).SetManufacturer(fixtureMake).SetModelNumber(fixtureModel).Save(sc)
 	require.NoError(t, err)
 	operation := catalog.Rule{Key: "local.fixture-pad-reminder", Revision: 1, Operation: "brake_pad.replace", OperationRevision: 1,
 		Effect: "component_replaced", Mode: string(garage.ServiceRolling),
 		Applies: catalog.Scope{Kind: catalogBicycle, Make: fixtureMake, Model: fixtureModel, Market: "US", Years: []int{2024}, Duty: catalog.Normal,
-			Component: &catalog.Component{Make: caliperMake, Model: caliperModel, Assembly: caliper, Positions: []string{front}}},
+			Component: &catalog.Component{Make: caliperMake, Model: caliperModel, Assembly: caliper, Positions: []string{testGarageFront}}},
 		Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "1", Unit: "month"}}}},
 		Sources: []catalog.FactSource{{Publisher: "Fixture Cycle Shop", Document: "Fixture note", Edition: "1", URL: "https://example.test/local", Locator: "Item 1"}},
 	}
@@ -516,12 +515,12 @@ func seedCatalogReminderObservation(t *testing.T, f garageFixture, sc Context, i
 		VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
 	require.NoError(t, err)
 	assembly, err := g.SaveEquipmentRole(sc, item, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: "reconfirm-assembly"},
-		Component: caliper, Position: front, Name: "Front caliper"}, usageTestNow)
+		Component: caliper, Position: testGarageFront, Name: "Front caliper"}, usageTestNow)
 	require.NoError(t, err)
 	pad, err := g.SaveEquipmentRole(sc, item, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: "reconfirm-pad"},
-		Component: "brake_pad", Position: front, Name: "Front pads"}, usageTestNow)
+		Component: testGarageBrakePad, Position: testGarageFront, Name: "Front pads"}, usageTestNow)
 	require.NoError(t, err)
-	observation := repo.CatalogObservationUpdate{ObservedOn: reminderCatalogObservationDay, Make: caliperMake, Model: caliperModel, Confidence: "observed", RequestKey: "inspect-caliper"}
+	observation := repo.CatalogObservationUpdate{ObservedOn: reminderCatalogObservationDay, Make: caliperMake, Model: caliperModel, Confidence: testCatalogObserved, RequestKey: "inspect-caliper"}
 	_, err = g.SaveCatalogObservation(sc, item, assembly.ID, observation, usageTestNow)
 	require.NoError(t, err)
 	match := repo.CatalogMatchInput{Duty: catalog.Normal}

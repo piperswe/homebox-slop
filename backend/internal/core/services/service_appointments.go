@@ -65,17 +65,18 @@ func (s *GarageService) CompleteServiceAppointment(ctx Context, itemID, id uuid.
 	if err != nil {
 		return repo.ServiceVisit{}, err
 	}
+	settings := repo.ServicePartSettings{Actor: installationActor(ctx), AutoIncrementAssetID: s.autoIncrementAssetID}
 	if preview {
 		if s.emergencyStop {
 			return repo.ServiceVisit{}, repo.ErrGarageEmergencyStop
 		}
-		return s.repos.Garage.PreviewAppointmentCompletion(ctx, ctx.GID, itemID, id, in, exponent, now)
+		return s.repos.Garage.PreviewAppointmentCompletion(ctx, ctx.GID, itemID, id, in, exponent, settings, now)
 	}
 	visitID, err := s.usageCommand(ctx, now, "service_appointment_complete", in.RequestKey, struct {
 		ItemID, ID uuid.UUID
 		Update     repo.ServiceAppointmentCompletion
 	}{itemID, id, in}, func(tx *ent.Tx) (uuid.UUID, error) {
-		return s.repos.Garage.ApplyAppointmentCompletion(ctx, tx, ctx.GID, itemID, id, in, exponent, now)
+		return s.repos.Garage.ApplyAppointmentCompletion(ctx, tx, ctx.GID, itemID, id, in, exponent, settings, now)
 	})
 	if err != nil {
 		return repo.ServiceVisit{}, err

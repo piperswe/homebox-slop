@@ -23,6 +23,8 @@ const (
 	FieldGroupID = "group_id"
 	// FieldLastEvaluatedAt holds the string denoting the last_evaluated_at field in the database.
 	FieldLastEvaluatedAt = "last_evaluated_at"
+	// FieldNextCalendarAt holds the string denoting the next_calendar_at field in the database.
+	FieldNextCalendarAt = "next_calendar_at"
 	// FieldLastFailureAt holds the string denoting the last_failure_at field in the database.
 	FieldLastFailureAt = "last_failure_at"
 	// FieldRestoreReview holds the string denoting the restore_review field in the database.
@@ -51,6 +53,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldGroupID,
 	FieldLastEvaluatedAt,
+	FieldNextCalendarAt,
 	FieldLastFailureAt,
 	FieldRestoreReview,
 	FieldDesiredGeneration,
@@ -114,6 +117,11 @@ func ByGroupID(opts ...sql.OrderTermOption) OrderOption {
 // ByLastEvaluatedAt orders the results by the last_evaluated_at field.
 func ByLastEvaluatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastEvaluatedAt, opts...).ToFunc()
+}
+
+// ByNextCalendarAt orders the results by the next_calendar_at field.
+func ByNextCalendarAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNextCalendarAt, opts...).ToFunc()
 }
 
 // ByLastFailureAt orders the results by the last_failure_at field.

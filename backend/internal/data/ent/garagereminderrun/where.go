@@ -76,6 +76,11 @@ func LastEvaluatedAt(v time.Time) predicate.GarageReminderRun {
 	return predicate.GarageReminderRun(sql.FieldEQ(FieldLastEvaluatedAt, v))
 }
 
+// NextCalendarAt applies equality check predicate on the "next_calendar_at" field. It's identical to NextCalendarAtEQ.
+func NextCalendarAt(v time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldEQ(FieldNextCalendarAt, v))
+}
+
 // LastFailureAt applies equality check predicate on the "last_failure_at" field. It's identical to LastFailureAtEQ.
 func LastFailureAt(v time.Time) predicate.GarageReminderRun {
 	return predicate.GarageReminderRun(sql.FieldEQ(FieldLastFailureAt, v))
@@ -244,6 +249,56 @@ func LastEvaluatedAtIsNil() predicate.GarageReminderRun {
 // LastEvaluatedAtNotNil applies the NotNil predicate on the "last_evaluated_at" field.
 func LastEvaluatedAtNotNil() predicate.GarageReminderRun {
 	return predicate.GarageReminderRun(sql.FieldNotNull(FieldLastEvaluatedAt))
+}
+
+// NextCalendarAtEQ applies the EQ predicate on the "next_calendar_at" field.
+func NextCalendarAtEQ(v time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldEQ(FieldNextCalendarAt, v))
+}
+
+// NextCalendarAtNEQ applies the NEQ predicate on the "next_calendar_at" field.
+func NextCalendarAtNEQ(v time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldNEQ(FieldNextCalendarAt, v))
+}
+
+// NextCalendarAtIn applies the In predicate on the "next_calendar_at" field.
+func NextCalendarAtIn(vs ...time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldIn(FieldNextCalendarAt, vs...))
+}
+
+// NextCalendarAtNotIn applies the NotIn predicate on the "next_calendar_at" field.
+func NextCalendarAtNotIn(vs ...time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldNotIn(FieldNextCalendarAt, vs...))
+}
+
+// NextCalendarAtGT applies the GT predicate on the "next_calendar_at" field.
+func NextCalendarAtGT(v time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldGT(FieldNextCalendarAt, v))
+}
+
+// NextCalendarAtGTE applies the GTE predicate on the "next_calendar_at" field.
+func NextCalendarAtGTE(v time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldGTE(FieldNextCalendarAt, v))
+}
+
+// NextCalendarAtLT applies the LT predicate on the "next_calendar_at" field.
+func NextCalendarAtLT(v time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldLT(FieldNextCalendarAt, v))
+}
+
+// NextCalendarAtLTE applies the LTE predicate on the "next_calendar_at" field.
+func NextCalendarAtLTE(v time.Time) predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldLTE(FieldNextCalendarAt, v))
+}
+
+// NextCalendarAtIsNil applies the IsNil predicate on the "next_calendar_at" field.
+func NextCalendarAtIsNil() predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldIsNull(FieldNextCalendarAt))
+}
+
+// NextCalendarAtNotNil applies the NotNil predicate on the "next_calendar_at" field.
+func NextCalendarAtNotNil() predicate.GarageReminderRun {
+	return predicate.GarageReminderRun(sql.FieldNotNull(FieldNextCalendarAt))
 }
 
 // LastFailureAtEQ applies the EQ predicate on the "last_failure_at" field.

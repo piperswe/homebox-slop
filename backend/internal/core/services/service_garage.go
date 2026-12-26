@@ -14,10 +14,11 @@ import (
 // GarageService applies the instance-wide pause independently of collection
 // visibility. Future reminders and commands enter through this service.
 type GarageService struct {
-	repos         *repo.AllRepos
-	emergencyStop bool
-	currencies    *currencies.CurrencyRegistry
-	catalog       *catalog.Catalog
+	repos                *repo.AllRepos
+	emergencyStop        bool
+	currencies           *currencies.CurrencyRegistry
+	autoIncrementAssetID bool
+	catalog              *catalog.Catalog
 }
 
 func (s *GarageService) Command(ctx context.Context, gid uuid.UUID, now time.Time, command repo.GarageCommand, apply func(*ent.Tx) (string, error)) (string, bool, error) {

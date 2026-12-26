@@ -27,6 +27,8 @@ type GarageReminderRun struct {
 	GroupID uuid.UUID `json:"group_id,omitempty"`
 	// LastEvaluatedAt holds the value of the "last_evaluated_at" field.
 	LastEvaluatedAt *time.Time `json:"last_evaluated_at,omitempty"`
+	// NextCalendarAt holds the value of the "next_calendar_at" field.
+	NextCalendarAt *time.Time `json:"next_calendar_at,omitempty"`
 	// LastFailureAt holds the value of the "last_failure_at" field.
 	LastFailureAt *time.Time `json:"last_failure_at,omitempty"`
 	// RestoreReview holds the value of the "restore_review" field.
@@ -70,7 +72,7 @@ func (*GarageReminderRun) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case garagereminderrun.FieldDesiredGeneration, garagereminderrun.FieldEvaluatedGeneration:
 			values[i] = new(sql.NullInt64)
-		case garagereminderrun.FieldCreatedAt, garagereminderrun.FieldUpdatedAt, garagereminderrun.FieldLastEvaluatedAt, garagereminderrun.FieldLastFailureAt:
+		case garagereminderrun.FieldCreatedAt, garagereminderrun.FieldUpdatedAt, garagereminderrun.FieldLastEvaluatedAt, garagereminderrun.FieldNextCalendarAt, garagereminderrun.FieldLastFailureAt:
 			values[i] = new(sql.NullTime)
 		case garagereminderrun.FieldID, garagereminderrun.FieldGroupID:
 			values[i] = new(uuid.UUID)
@@ -119,6 +121,13 @@ func (_m *GarageReminderRun) assignValues(columns []string, values []any) error 
 			} else if value.Valid {
 				_m.LastEvaluatedAt = new(time.Time)
 				*_m.LastEvaluatedAt = value.Time
+			}
+		case garagereminderrun.FieldNextCalendarAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field next_calendar_at", values[i])
+			} else if value.Valid {
+				_m.NextCalendarAt = new(time.Time)
+				*_m.NextCalendarAt = value.Time
 			}
 		case garagereminderrun.FieldLastFailureAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -197,6 +206,11 @@ func (_m *GarageReminderRun) String() string {
 	builder.WriteString(", ")
 	if v := _m.LastEvaluatedAt; v != nil {
 		builder.WriteString("last_evaluated_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.NextCalendarAt; v != nil {
+		builder.WriteString("next_calendar_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
