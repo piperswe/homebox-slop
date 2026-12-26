@@ -10,6 +10,7 @@
     GarageDocumentView,
     GarageOwnershipSnapshot,
     ItemAttachment,
+    ServiceHistoryPage,
   } from "~~/lib/api/types/data-contracts";
 
   const props = defineProps<{ tenant: string; itemId: string; ownership: GarageOwnershipSnapshot }>();
@@ -17,6 +18,7 @@
   const api = useUserApi();
   const { t } = useI18n();
   const confirm = useConfirm();
+  const { tenant: activeTenant, session, readOnly } = useGarageContext();
   const categories = [
     "title",
     "purchase_agreement",
@@ -47,8 +49,14 @@
   const target = ref("");
   const preview = ref<string>();
   const eventTargets = shallowRef<{ label: string; target: GarageDocumentTarget }[]>([]);
+  const eventPage = shallowRef<Pick<ServiceHistoryPage, "nextVisit" | "nextHistorical">>();
+  const eventLoading = ref(false);
+  const eventFailed = ref(false);
+  const moreEvents = computed(() => !!(eventPage.value?.nextVisit || eventPage.value?.nextHistorical));
+  const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
   const itemSearch = useItemSearch(api, { immediate: false });
   let page: AbortController | undefined;
+  let eventRequest: AbortController | undefined;
   let current = true;
 
   const choices = computed(() => [
@@ -130,8 +138,9 @@
   }
 
   function begin(row?: GarageDocumentView) {
+    if (pending.value) return;
     error.value = "";
-    linker.value = undefined;
+    closeLinks();
     originalItem.value = null;
     documentId.value = row?.id;
     draft.value = {
@@ -165,7 +174,7 @@
         return;
       }
       draft.value = undefined;
-      linker.value = undefined;
+      closeLinks();
       emit("changed");
       await load();
     } catch {
@@ -192,32 +201,113 @@
     );
   }
 
-  async function openLinks(id: string) {
+  function targetKey(kind: string, id: string) {
+    return `${kind}:${id}`;
+  }
+
+  function closeLinks() {
+    eventRequest?.abort();
+    eventRequest = undefined;
+    linker.value = undefined;
+    target.value = "";
+    eventLoading.value = false;
+    eventFailed.value = false;
+  }
+
+  function openLinks(id: string) {
+    if (pending.value) return;
+    closeLinks();
+    error.value = "";
     draft.value = undefined;
     linker.value = id;
-    target.value = "";
     eventTargets.value = [];
+    eventPage.value = undefined;
+    void loadEventTargets();
+  }
+
+  async function loadEventTargets() {
+    const id = linker.value;
+    const group = props.tenant;
+    const item = props.itemId;
+    const user = session.value;
+    const prior = eventPage.value;
+    if (
+      !id ||
+      !user ||
+      group !== activeTenant.value ||
+      readOnly.value ||
+      !props.ownership.canWrite ||
+      eventRequest ||
+      (prior && !moreEvents.value)
+    )
+      return;
+
+    const ctl = new AbortController();
+    eventRequest = ctl;
+    const stillEditing = () =>
+      eventRequest === ctl &&
+      !ctl.signal.aborted &&
+      linker.value === id &&
+      props.tenant === group &&
+      activeTenant.value === group &&
+      props.itemId === item &&
+      session.value === user &&
+      !readOnly.value &&
+      props.ownership.canWrite;
+    // Each click reads one page from each stream that still has rows.
+    const params = prior
+      ? { cursor: prior.nextVisit || finishedCursor, historicalCursor: prior.nextHistorical || finishedCursor }
+      : {};
+    eventLoading.value = true;
+    eventFailed.value = false;
+
     try {
-      const history = await api.garage.serviceHistory(props.tenant, props.itemId);
-      if (!current || linker.value !== id || history.error || history.data.groupId !== props.tenant) return;
-      eventTargets.value = [
-        ...history.data.visits.map(row => ({
-          label: row.title,
-          target: { kind: "visit", id: row.id, expectedRevision: row.revision },
-        })),
-        ...history.data.historical.map(row => ({
-          label: row.title,
-          target: { kind: "historical_event", id: row.id, expectedRevision: row.revision },
-        })),
+      const result = await garageRequest(api.garage.serviceHistory(group, item, params, ctl.signal), ctl.signal);
+      if (!result || !stillEditing()) return;
+      if (result.error || result.data.groupId !== group || result.data.itemId !== item) {
+        eventFailed.value = true;
+        return;
+      }
+      const page = result.data;
+      const visits = !prior || !!prior.nextVisit;
+      const historical = !prior || !!prior.nextHistorical;
+      const append = [
+        ...(visits
+          ? page.visits.map(row => ({
+              label: row.title,
+              target: { kind: "visit", id: row.id, expectedRevision: row.revision },
+            }))
+          : []),
+        ...(historical
+          ? page.historical.map(row => ({
+              label: row.title,
+              target: { kind: "historical_event", id: row.id, expectedRevision: row.revision },
+            }))
+          : []),
       ];
+      const byKey = new Map(eventTargets.value.map(row => [targetKey(row.target.kind, row.target.id), row]));
+      for (const row of append) {
+        const key = targetKey(row.target.kind, row.target.id);
+        if (!byKey.has(key)) byKey.set(key, row);
+      }
+      eventTargets.value = [...byKey.values()];
+      eventPage.value = {
+        nextVisit: visits && page.nextVisit !== prior?.nextVisit ? page.nextVisit : null,
+        nextHistorical: historical && page.nextHistorical !== prior?.nextHistorical ? page.nextHistorical : null,
+      };
     } catch {
-      if (current && linker.value === id) error.value = t("garage.ownership.load_failed");
+      if (stillEditing()) eventFailed.value = true;
+    } finally {
+      if (eventRequest === ctl) {
+        eventRequest = undefined;
+        eventLoading.value = false;
+      }
     }
   }
 
   function saveLink(id: string) {
-    const choice = choices.value.find(row => row.target.id === target.value);
-    if (!choice) return;
+    const choice = choices.value.find(row => targetKey(row.target.kind, row.target.id) === target.value);
+    if (!choice || linker.value !== id) return;
     void change(() =>
       api.garage.linkDocument(props.tenant, props.itemId, id, {
         target: choice.target,
@@ -232,12 +322,22 @@
     );
   }
 
+  watch(
+    [activeTenant, session, readOnly, () => props.tenant, () => props.itemId, () => props.ownership.canWrite],
+    () => {
+      closeLinks();
+      eventTargets.value = [];
+      eventPage.value = undefined;
+    },
+    { flush: "sync" }
+  );
   watch(category, () => load());
   watchDebounced(search, () => load(), { debounce: 250 });
   onMounted(() => load());
   onBeforeUnmount(() => {
     current = false;
     page?.abort();
+    closeLinks();
   });
 </script>
 
@@ -334,7 +434,7 @@
       <ul v-if="row.links.length" class="space-y-1 text-sm">
         <li v-for="link in row.links" :key="link.id" class="flex flex-wrap items-center gap-2">
           {{ $t(`garage.ownership.link_kinds.${link.kind}`) }}
-          {{ choices.find(option => option.target.id === link.targetId)?.label }}
+          {{ choices.find(option => option.target.id === link.targetId && option.target.kind === link.kind)?.label }}
           <Button
             v-if="
               ownership.canWrite && ['coverage', 'renewal', 'provenance', 'component_observation'].includes(link.kind)
@@ -374,19 +474,40 @@
         </template>
       </div>
       <form v-if="linker === row.id" class="grid gap-2" @submit.prevent="saveLink(row.id)">
-        <p v-if="!choices.length" class="text-sm">{{ $t("garage.ownership.no_link_targets") }}</p>
-        <label v-else class="grid gap-1 text-sm">
+        <p v-if="!choices.length && !eventLoading && !eventFailed" class="text-sm">
+          {{ $t("garage.ownership.no_link_targets") }}
+        </p>
+        <label v-if="choices.length" class="grid gap-1 text-sm">
           {{ $t("garage.ownership.link_target") }}
           <select v-model="target" required class="rounded-md border bg-background p-2">
             <option value="" disabled>{{ $t("garage.ownership.link_target") }}</option>
-            <option v-for="option in choices" :key="option.target.id" :value="option.target.id">
+            <option
+              v-for="option in choices"
+              :key="targetKey(option.target.kind, option.target.id)"
+              :value="targetKey(option.target.kind, option.target.id)"
+            >
               {{ option.label }}
             </option>
           </select>
         </label>
+        <p v-if="eventLoading" role="status" class="text-sm">{{ $t("global.loading") }}</p>
+        <p v-if="eventFailed" role="alert" class="text-sm text-destructive">
+          {{ $t("garage.ownership.load_service_targets_failed") }}
+        </p>
+        <Button
+          v-if="moreEvents || eventFailed"
+          type="button"
+          variant="outline"
+          size="sm"
+          class="justify-self-start"
+          :disabled="eventLoading || pending"
+          @click="loadEventTargets"
+        >
+          {{ $t(eventFailed ? "components.overview.retry" : "garage.ownership.load_older_service_targets") }}
+        </Button>
         <div class="flex gap-2">
           <Button type="submit" :disabled="!target || pending">{{ $t("global.save") }}</Button>
-          <Button type="button" variant="outline" @click="linker = undefined">{{ $t("global.cancel") }}</Button>
+          <Button type="button" variant="outline" @click="closeLinks">{{ $t("global.cancel") }}</Button>
         </div>
       </form>
     </article>

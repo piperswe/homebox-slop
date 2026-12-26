@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -35,6 +36,149 @@ func TestOwnershipDatabaseParity(t *testing.T) {
 			checkForeignVisitAndInvoicePrecision(t, f, ctx, item)
 			checkConcurrentExpense(t, f, ctx, item)
 			checkExpenseNullableEdits(t, f, ctx, item)
+		})
+	}
+}
+
+func TestOwnershipValuationMirrorPrecision(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			setPrecision := func(exponent int) {
+				g.currencies = currencies.NewCurrencyService([]currencies.Currency{{Code: "USD", Decimals: exponent}})
+			}
+			setPrecision(3)
+			initial, err := g.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+			require.NoError(t, err)
+			_, err = g.SaveOwnershipTransaction(ctx, item.ID, repo.OwnershipTransactionInput{Date: ownershipTestDay,
+				AmountMinor: new(int64(20_000)), ExpectedUpdatedAt: *initial.ItemUpdatedAt, RequestKey: "precision-purchase"}, false, usageTestNow)
+			require.NoError(t, err)
+			saved, err := g.OwnershipValuationSave(ctx, item.ID, uuid.Nil, repo.OwnershipValuationInput{Date: "2025-04-01",
+				AmountMinor: 10_123, Source: "Dated appraisal", ServiceCommand: repo.ServiceCommand{RequestKey: "precision-appraisal"}}, usageTestNow)
+			require.NoError(t, err)
+			require.Equal(t, 3, saved.Price.Exponent)
+
+			check := func(scope Context, id uuid.UUID, exponent int, expectedMarket string) repo.OwnershipReport {
+				t.Helper()
+				report, err := g.OwnershipCosts(scope, id, repo.OwnershipFilter{}, usageTestNow)
+				require.NoError(t, err)
+				require.Equal(t, exponent, report.CurrencyExponent)
+				require.NotNil(t, report.Valuation)
+				portfolio, err := g.OwnershipCosts(scope, uuid.Nil, repo.OwnershipFilter{}, usageTestNow)
+				require.NoError(t, err)
+				require.NotNil(t, portfolio.Portfolio)
+				require.Equal(t, []garage.CurrencyTotal{{Currency: saved.Price.Currency, Amount: expectedMarket}}, portfolio.Portfolio.MarketValue)
+				require.Equal(t, report.Lifecycle.Ownership, portfolio.Portfolio.Estimated)
+				return report
+			}
+
+			setPrecision(2)
+			restoredCtx, restoredID := restoreOwnershipFixture(t, f, ctx, item)
+			for _, precision := range []struct {
+				exponent  int
+				ownership string
+			}{{2, "9.877"}, {4, "9.8770"}} {
+				setPrecision(precision.exponent)
+				for _, report := range []repo.OwnershipReport{
+					check(ctx, item.ID, precision.exponent, "10.123"), check(restoredCtx, restoredID, precision.exponent, "10.123"),
+				} {
+					require.Equal(t, saved.Price, report.Valuation.Price)
+					require.NotNil(t, report.Valuation.ID)
+					require.Len(t, report.Valuations, 1)
+					require.Equal(t, precision.ownership, report.Lifecycle.Ownership[0].Amount)
+				}
+			}
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetEstimatedMarketValue(11.25).
+				SetEstimatedMarketValueJustification("Independent inventory appraisal").Exec(ctx))
+			setPrecision(2)
+			report := check(ctx, item.ID, 2, "11.25")
+			require.Nil(t, report.Valuation.ID)
+			require.Equal(t, int64(1125), report.Valuation.Price.Minor)
+			require.Equal(t, "Independent inventory appraisal", report.Valuation.Source)
+			require.Len(t, report.Valuations, 2)
+			require.Equal(t, saved.Price, report.Valuations[1].Price)
+		})
+	}
+}
+
+func TestOwnershipBuyerInstallationDateBounds(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, item := garageOwnershipFixture(t, f)
+			part := newGaragePartItem(t, f, ctx, "Time-bounded component", 1)
+			g := f.svc.Garage
+			action, err := f.client.GarageInstallationAction.Create().SetGroupID(ctx.GID).SetKind("change").SetActorLabel("Test owner").Save(ctx)
+			require.NoError(t, err)
+
+			add := func(starts, ends []string) {
+				t.Helper()
+				builders := make([]*ent.GarageInstallationCreate, len(starts))
+				for i := range builders {
+					builders[i] = f.client.GarageInstallation.Create().SetGroupID(ctx.GID).SetHostID(item.ID).SetPartID(part.ID)
+				}
+				installations, err := f.client.GarageInstallation.CreateBulk(builders...).Save(ctx)
+				require.NoError(t, err)
+				revisions := make([]*ent.GarageInstallationRevisionCreate, len(installations))
+				for i, installed := range installations {
+					revision := f.client.GarageInstallationRevision.Create().SetInstallationID(installed.ID).SetActionID(action.ID).
+						SetStartDate(starts[i]).SetStartOrder(1).SetRevision(1)
+					if ends[i] != "" {
+						revision.SetEndDate(ends[i]).SetEndOrder(2)
+					}
+					revisions[i] = revision
+				}
+				require.NoError(t, f.client.GarageInstallationRevision.CreateBulk(revisions...).Exec(ctx))
+			}
+			epoch := time.Date(2015, 1, 1, 0, 0, 0, 0, time.UTC)
+			for start := 0; start < 1502; start += 40 {
+				var starts, ends []string
+				for i := start; i < min(start+40, 1502); i++ {
+					starts = append(starts, epoch.AddDate(0, 0, 2*i).Format(time.DateOnly))
+					ends = append(ends, epoch.AddDate(0, 0, 2*i+1).Format(time.DateOnly))
+				}
+				add(starts, ends)
+			}
+			const removeOnFrom, fitOnTo = "2025-02-10", "2025-02-20"
+			add([]string{"2025-01-03", fitOnTo, "2025-03-03"}, []string{removeOnFrom, "2025-03-02", ""})
+
+			selection := garage.BuyerHistorySelection{Build: true, CostPeriod: garage.CostPeriod{From: removeOnFrom, To: fitOnTo}}
+			report, err := g.GarageBuyerHistory(ctx, item.ID, selection, usageTestNow)
+			require.NoError(t, err)
+			require.Equal(t, []garage.BuyerHistoryEntry{
+				{Kind: "build", Date: removeOnFrom, DateTo: removeOnFrom, Operations: []string{"Component removed"}},
+				{Kind: "build", Date: fitOnTo, DateTo: fitOnTo, Operations: []string{"Component fitted"}},
+			}, report.Entries)
+			html, _, _, err := g.GarageBuyerExport(ctx, item.ID, GarageBuyerDownload{
+				BuyerHistorySelection: selection, PreviewToken: report.PreviewToken,
+			}, usageTestNow)
+			require.NoError(t, err)
+			require.Contains(t, string(html), removeOnFrom)
+			require.Contains(t, string(html), fitOnTo)
+			require.NotContains(t, string(html), "2025-03-02")
+
+			for _, bound := range []struct {
+				period      garage.CostPeriod
+				first, last string
+			}{
+				{garage.CostPeriod{From: "2025-03-02"}, "2025-03-02", "2025-03-03"},
+				{garage.CostPeriod{To: "2015-01-02"}, "2015-01-01", "2015-01-02"},
+			} {
+				report, err := g.GarageBuyerHistory(ctx, item.ID, garage.BuyerHistorySelection{Build: true, CostPeriod: bound.period}, usageTestNow)
+				require.NoError(t, err)
+				require.Len(t, report.Entries, 2)
+				require.Equal(t, bound.first, report.Entries[0].Date)
+				require.Equal(t, bound.last, report.Entries[1].Date)
+			}
+			overflow := garage.BuyerHistorySelection{Build: true}
+			_, err = g.GarageBuyerHistory(ctx, item.ID, overflow, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrOwnershipCost)
+			require.ErrorContains(t, err, "choose a shorter date range")
+			_, _, _, err = g.GarageBuyerExport(ctx, item.ID, GarageBuyerDownload{BuyerHistorySelection: overflow}, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrOwnershipCost)
+			require.ErrorContains(t, err, "choose a shorter date range")
 		})
 	}
 }
@@ -258,7 +402,7 @@ func checkOwnershipBuyerAndCSV(t *testing.T, f garageFixture, ctx Context, item 
 	}
 }
 
-func checkOwnershipRestore(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
+func restoreOwnershipFixture(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) (Context, uuid.UUID) {
 	t.Helper()
 	destination, err := f.repos.Groups.GroupCreate(ctx, "Restore ownership costs", ctx.UID)
 	require.NoError(t, err)
@@ -283,7 +427,13 @@ func checkOwnershipRestore(t *testing.T, f garageFixture, ctx Context, item repo
 	require.NoError(t, err)
 	require.NotEqual(t, item.ID, restored.ID)
 	ctx.GID = destination.ID
-	out, err := f.svc.Garage.OwnershipCosts(ctx, restored.ID, repo.OwnershipFilter{}, usageTestNow)
+	return ctx, restored.ID
+}
+
+func checkOwnershipRestore(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
+	t.Helper()
+	ctx, restoredID := restoreOwnershipFixture(t, f, ctx, item)
+	out, err := f.svc.Garage.OwnershipCosts(ctx, restoredID, repo.OwnershipFilter{}, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, "7000.00", out.Lifecycle.Ownership[0].Amount)
 	require.Len(t, out.Valuations, 1)

@@ -2,7 +2,7 @@
   import { useI18n } from "vue-i18n";
   import type { MountedUsageView } from "~/lib/api/types/data-contracts";
 
-  const props = defineProps<{ itemId: string; unit: string }>();
+  const props = defineProps<{ itemId: string; unit: string; refreshVersion: number }>();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
   const { t } = useI18n();
@@ -11,7 +11,7 @@
   const error = ref(false);
   const loading = ref(false);
   watch(
-    [open, tenant, session, readOnly, () => props.itemId, () => props.unit],
+    [open, tenant, session, readOnly, () => props.itemId, () => props.unit, () => props.refreshVersion],
     async ([shown, group, user, offline, item, unit], _, cleanup) => {
       usage.value = undefined;
       error.value = false;

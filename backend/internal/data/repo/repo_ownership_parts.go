@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 func retainedOwnershipParts(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID) ([]*ent.GarageComponent, error) {
@@ -44,13 +45,27 @@ func retainedOwnershipParts(ctx context.Context, db *ent.Client, gid, itemID uui
 func buyerPartsEntries(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, fields garage.BuyerHistorySelection) ([]garage.BuyerHistoryEntry, error) {
 	var entries []garage.BuyerHistoryEntry
 	if fields.Build {
+		start := []predicate.GarageInstallationRevision{garageinstallationrevision.StartDateNEQ("")}
+		end := []predicate.GarageInstallationRevision{garageinstallationrevision.EndDateNEQ("")}
+		if fields.From != "" {
+			start = append(start, garageinstallationrevision.StartDateGTE(fields.From))
+			end = append(end, garageinstallationrevision.EndDateGTE(fields.From))
+		}
+		if fields.To != "" {
+			start = append(start, garageinstallationrevision.StartDateLTE(fields.To))
+			end = append(end, garageinstallationrevision.EndDateLTE(fields.To))
+		}
 		rows, err := db.GarageInstallationRevision.Query().Where(garageinstallationrevision.Current(true), garageinstallationrevision.Voided(false),
 			garageinstallationrevision.HasInstallationWith(garageinstallation.GroupID(gid), garageinstallation.HostID(itemID)),
+			garageinstallationrevision.Or(garageinstallationrevision.And(start...), garageinstallationrevision.And(end...)),
 		).WithInstallation(func(q *ent.GarageInstallationQuery) { q.WithPart() }).
 			Order(ent.Asc(garageinstallationrevision.FieldStartDate, garageinstallationrevision.FieldStartOrder, garageinstallationrevision.FieldID)).
 			Limit(buyerHistoryMaxRows + 1).All(ctx)
 		if err != nil {
 			return nil, err
+		}
+		if len(rows) > buyerHistoryMaxRows {
+			return nil, errBuyerHistoryRowLimit
 		}
 		for _, row := range rows {
 			if fields.Includes(row.StartDate, row.StartDate) {

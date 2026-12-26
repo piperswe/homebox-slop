@@ -113,14 +113,19 @@ func (s ownershipScope) portfolioValuations(ctx context.Context, db *ent.Client)
 }
 
 func valuationWithInventory(item *ent.Entity, recent *OwnershipValuation, today, currency string, exponent int) *OwnershipValuation {
-	if item.EstimatedMarketValue != nil && garage.HasInventoryDate(item.EstimatedMarketValueDate) {
-		day := types.DateFromDBTime(item.EstimatedMarketValueDate).String()
-		legacy := garage.InventoryAmount(*item.EstimatedMarketValue, currency, exponent, true)
-		if legacy != nil && day <= today && (recent == nil || day > recent.Date || day == recent.Date && *legacy != recent.Price) {
-			return &OwnershipValuation{Date: day, Price: *legacy, Source: item.EstimatedMarketValueJustification}
-		}
+	if item.EstimatedMarketValue == nil || !garage.HasInventoryDate(item.EstimatedMarketValueDate) {
+		return recent
 	}
-	return recent
+	day := types.DateFromDBTime(item.EstimatedMarketValueDate).String()
+	if day > today || recent != nil && (day < recent.Date ||
+		inventoryValuationMatches(item, day, recent.Date, recent.Source, recent.Price.Minor, recent.Price.Exponent)) {
+		return recent
+	}
+	legacy := garage.InventoryAmount(*item.EstimatedMarketValue, currency, exponent, true)
+	if legacy == nil {
+		return recent
+	}
+	return &OwnershipValuation{Date: day, Price: *legacy, Source: item.EstimatedMarketValueJustification}
 }
 
 func recordPortfolioLifecycle(out *OwnershipPortfolio, totals *portfolioMoney, item *ent.Entity, ledger *garage.CostLedger,
