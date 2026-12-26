@@ -39,7 +39,7 @@ jobs:
         run: tar -xzf "$RUNNER_TEMP/mcp-apps.tar.gz" -C backend/internal/mcp/apps/dist
 
       - name: golangci-lint
-        run: golangci-lint run --timeout=6m
+        run: golangci-lint run --allow-parallel-runners --timeout=10m
         working-directory: backend
 
   go-tests:
