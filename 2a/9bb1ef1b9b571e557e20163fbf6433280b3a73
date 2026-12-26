@@ -1,0 +1,55 @@
+backend/internal/core/services/service_wheel_conditions_test.go
+  s_99f8ac37aa17c2::t_7078580d19c18d 164-181
+  s_99f8ac37aa17c2::t_486a40e04137d0 73-75,117-121,144-163,182-198
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_99f8ac37aa17c2::t_4e09d05d9b3020 196-210,230,248-251,253-257,283-312,316
+frontend/components/Garage/ServicePanel.vue
+  s_99f8ac37aa17c2::t_4e09d05d9b3020 101,104,158-163,342,361,386,389-392,445,459,473,521,540
+backend/internal/data/repo/repo_schedule_status.go
+  s_99f8ac37aa17c2::t_707e0bfa944903 271,273,276,279,298,308,313-316,334-335
+frontend/components/Garage/MeterPanel.vue
+  s_99f8ac37aa17c2::t_bbf09c85eda0ec 197-200
+frontend/components/Garage/PartsPanel.vue
+  s_99f8ac37aa17c2::t_8f741517bcfb11 112-117
+  s_99f8ac37aa17c2::t_4c025b7ea0b9d8 118
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_99f8ac37aa17c2::t_8f741517bcfb11 236-294
+frontend/components/Garage/WheelMeasurements.vue
+  s_99f8ac37aa17c2::t_3240e132a3f925 69
+backend/internal/data/repo/repo_wheel_condition_evidence.go
+  s_99f8ac37aa17c2::t_2ab19054a15ac3 48-50,292-297
+  s_99f8ac37aa17c2::t_707e0bfa944903 300-308
+  s_99f8ac37aa17c2::t_7987fe8e1ef644 5,12,29-34,55-56,71-76,79-80,82-86,88,99-126,137
+  s_99f8ac37aa17c2::t_402c2b229305db 298-299
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_99f8ac37aa17c2::t_bbf09c85eda0ec 170-182,199-204
+frontend/pages/garage/[id].vue
+  s_99f8ac37aa17c2::t_3240e132a3f925 142
+  s_99f8ac37aa17c2::t_4e09d05d9b3020 52,55-58,60-61,66
+frontend/components/Garage/SchedulePanel.vue
+  s_99f8ac37aa17c2::t_e9b9d4479cf927 307-311,670-672
+frontend/components/Garage/AppointmentsPanel.vue
+  s_99f8ac37aa17c2::t_4e09d05d9b3020 47,49-54,311,330
+frontend/locales/en.json
+  s_99f8ac37aa17c2::t_e9b9d4479cf927 1308-1309
+docs/superpowers/plans/garage-m7-handoff.md
+  s_99f8ac37aa17c2::t_bbf09c85eda0ec 30
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_99f8ac37aa17c2::t_707e0bfa944903 248-253,269-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a9bb1ef1b9b571e557e20163fbf6433280b3a73",
+  "prompts": {},
+  "sessions": {
+    "s_99f8ac37aa17c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ad-f64d-78d1-a725-062332c31a09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
