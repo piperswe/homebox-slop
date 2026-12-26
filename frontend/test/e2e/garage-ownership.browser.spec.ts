@@ -217,10 +217,12 @@ test("pages both service record types without discarding a selected link", async
 
   await setSessionCookies(page, session);
   await page.goto(`/item/${item.id}`);
-  const article = page.locator("#garage-ownership").getByRole("article").filter({ hasText: "Older service evidence" });
+  const panel = page.locator("#garage-ownership");
+  const article = panel.getByRole("article").filter({ hasText: "Older service evidence" });
   const linkEvidence = article.getByRole("button", { name: "Link evidence" });
-  const select = article.getByRole("combobox", { name: "Related record" });
-  const more = article.getByRole("button", { name: "Load older service records" });
+  const linkForm = panel.getByRole("form", { name: "Link evidence" });
+  const select = linkForm.getByRole("combobox", { name: "Related record" });
+  const more = linkForm.getByRole("button", { name: "Load older service records" });
   const visitValue = `visit:${visit.id}`;
   const historicalValue = `historical_event:${historical.id}`;
   const olderVisit = select.locator(`option[value="${visitValue}"]`);
@@ -231,8 +233,8 @@ test("pages both service record types without discarding a selected link", async
   await expect(olderHistorical).toHaveCount(0);
 
   await more.click();
-  await expect(article.getByRole("alert")).toContainText("Could not load service records.");
-  await article.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(linkForm.getByRole("alert")).toContainText("Could not load service records.");
+  await linkForm.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(olderVisit).toHaveCount(1);
   await expect(olderHistorical).toHaveCount(0);
   await select.selectOption(visitValue);
@@ -248,7 +250,7 @@ test("pages both service record types without discarding a selected link", async
         response.request().method() === "POST" &&
         new URL(response.url()).pathname === `${root}/garage-ownership/documents/${targetDocument.id}/links`
     );
-    await article.getByRole("button", { name: "Save", exact: true }).click();
+    await linkForm.getByRole("button", { name: "Save", exact: true }).click();
     const response = await saved;
     expect(response.ok(), await response.text()).toBeTruthy();
     expect(response.request().postDataJSON().target).toEqual({ kind, id, expectedRevision: revision });
@@ -271,4 +273,283 @@ test("pages both service record types without discarding a selected link", async
       expect.objectContaining({ kind: "historical_event", targetId: historical.id }),
     ])
   );
+});
+
+test("pages warranty meters and retains the linked meter, starting reading and dates", async ({ page, request }) => {
+  const email = `warranty-meters-${crypto.randomUUID()}@example.com`;
+  const password = "Ownership fixture password";
+  const registration = await request.post("/api/v1/users/register", {
+    data: { name: "Warranty meters fixture", email, password },
+  });
+  expect(registration.status()).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  const settings = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true, remindersPaused: true } },
+  });
+  expect(settings.ok(), await settings.text()).toBeTruthy();
+  const create = async (path: string, data: Record<string, unknown>) => {
+    const response = await request.post(path, { headers, data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const item = await create("/api/v1/entities", { name: "Metered warranty inventory", quantity: 1 });
+  const root = `/api/v1/entities/${item.id}`;
+  const meterPath = `${root}/meters`;
+  const meterSettings = { dimension: "duration", mode: "counter", displayUnit: "h" };
+  for (let index = 0; index < 34; index++) {
+    await create(meterPath, { ...meterSettings, name: `Engine hour meter ${index}`, requestKey: crypto.randomUUID() });
+  }
+  const firstPage = await (await request.get(meterPath, { headers })).json();
+  expect(firstPage.meters).toHaveLength(30);
+  const nextPage = await (await request.get(meterPath, { headers, params: { cursor: firstPage.nextCursor } })).json();
+  expect(nextPage.meters).toHaveLength(4);
+  const linked = nextPage.meters[0];
+  const startsOn = "2024-01-01";
+  const expiresOn = "2090-12-31";
+  const readingPath = `${meterPath}/${linked.id}/readings`;
+  const starting = await create(readingPath, {
+    at: { date: startsOn, order: 1 },
+    rawValue: "100",
+    unit: "h",
+    requestKey: crypto.randomUUID(),
+  });
+  for (let index = 1; index <= 30; index++) {
+    await create(readingPath, {
+      at: { date: new Date(Date.UTC(2024, 0, 1 + index)).toISOString().slice(0, 10), order: 1 },
+      rawValue: String(100 + index),
+      unit: "h",
+      requestKey: crypto.randomUUID(),
+    });
+  }
+  await create(`${root}/garage-ownership/warranties`, {
+    kind: "aftermarket",
+    name: "Metered warranty",
+    startsOn,
+    expiresOn,
+    usageSource: "meter",
+    usageMode: "relative",
+    usageLimit: "500",
+    usageUnit: "h",
+    meterId: linked.id,
+    baselineReadingId: starting.id,
+    requestKey: crypto.randomUUID(),
+  });
+  const continued = (url: URL) => url.pathname === meterPath && url.searchParams.has("cursor");
+  const requestedCursors: (string | null)[] = [];
+  let interruptNextPage = true;
+  await page.route(continued, async route => {
+    requestedCursors.push(new URL(route.request().url()).searchParams.get("cursor"));
+    if (!interruptNextPage) {
+      await route.continue();
+      return;
+    }
+    interruptNextPage = false;
+    await route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+  });
+
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${item.id}#garage-ownership`);
+  const panel = page.locator("#garage-ownership");
+  const article = panel.getByRole("article").filter({ hasText: "Metered warranty" });
+  await article.getByRole("button", { name: "Edit", exact: true }).click();
+  const meter = panel.getByRole("combobox", { name: "Meter", exact: true });
+  const baseline = panel.getByRole("combobox", { name: /^Starting reading/ });
+  const linkedOption = meter.locator(`option[value="${linked.id}"]`);
+  const startingOption = baseline.locator(`option[value="${starting.id}"]`);
+  const moreMeters = panel.getByRole("button", { name: "Load more meters" });
+  const moreReadings = panel.getByRole("button", { name: "Load more", exact: true });
+  await expect(moreMeters).toBeVisible();
+  await expect(moreReadings).toBeVisible();
+  expect(requestedCursors).toEqual([]);
+  await expect(meter).toHaveValue(linked.id);
+  await expect(linkedOption).toHaveText("Current linked meter");
+  await expect(baseline).toHaveValue(starting.id);
+  await expect(startingOption).toHaveText("Current starting reading");
+
+  await moreMeters.click();
+  await expect(panel.getByRole("alert")).toContainText("Could not load warranty meters.");
+  await expect(meter).toHaveValue(linked.id);
+  await panel.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(linkedOption).toHaveText(linked.name);
+  await expect(meter).toHaveValue(linked.id);
+  await expect(moreMeters).toHaveCount(0);
+  expect(requestedCursors).toEqual([firstPage.nextCursor, firstPage.nextCursor]);
+  await moreReadings.click();
+  await expect(startingOption).toHaveText(`${startsOn} · 100 h`);
+  await expect(baseline).toHaveValue(starting.id);
+  await expect(panel.getByLabel("Start date")).toHaveValue(startsOn);
+  await expect(panel.getByLabel("Last covered day")).toHaveValue(expiresOn);
+  await panel.getByLabel("Warranty provider", { exact: true }).fill("Fixture warranty provider");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(article.getByText("Fixture warranty provider")).toBeVisible();
+  const snapshot = await (await request.get(`${root}/garage-ownership`, { headers })).json();
+  expect(snapshot.warranties[0]).toMatchObject({
+    meterId: linked.id,
+    baselineReadingId: starting.id,
+    startsOn,
+    expiresOn,
+  });
+
+  // A page in flight for the edited term must not populate another draft.
+  const intercept = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const finished = Promise.withResolvers<void>();
+  await page.route(
+    continued,
+    async route => {
+      intercept.resolve();
+      await release.promise;
+      try {
+        await route.fulfill({ json: nextPage });
+      } catch {
+        // Closing the editor can abort the in-flight request.
+      } finally {
+        finished.resolve();
+      }
+    },
+    { times: 1 }
+  );
+  await article.getByRole("button", { name: "Edit", exact: true }).click();
+  await moreMeters.click();
+  await intercept.promise;
+  try {
+    await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+    await panel.getByRole("button", { name: "Add warranty" }).click();
+    await panel.getByLabel("Usage evidence").selectOption("meter");
+    await expect(moreMeters).toBeEnabled();
+  } finally {
+    release.resolve();
+  }
+  await finished.promise;
+  await expect(linkedOption).toHaveCount(0);
+  await expect(panel.getByLabel("Start date")).toHaveValue("");
+  await expect(baseline).toHaveCount(0);
+});
+
+test("refreshes document rows for external mutations and pull to refresh while preserving drafts", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const email = `document-refresh-${crypto.randomUUID()}@example.com`;
+  const password = "Ownership fixture password";
+  const registration = await request.post("/api/v1/users/register", {
+    data: { name: "Document refresh fixture", email, password },
+  });
+  expect(registration.status()).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  const settings = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true, remindersPaused: true } },
+  });
+  expect(settings.ok(), await settings.text()).toBeTruthy();
+  const response = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Document refresh vehicle", quantity: 1 },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const item = await response.json();
+  const root = `/api/v1/entities/${item.id}`;
+  const profile = await request.put(`${root}/vehicle`, {
+    headers,
+    data: { kind: "automobile", requestKey: crypto.randomUUID() },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  const coverage = await request.post(`${root}/garage-ownership/warranties`, {
+    headers,
+    data: { kind: "factory", name: "Fixture warranty", lifetime: true, requestKey: crypto.randomUUID() },
+  });
+  expect(coverage.ok(), await coverage.text()).toBeTruthy();
+  const warranty = await coverage.json();
+  const original = await request.post(`${root}/attachments`, {
+    headers,
+    multipart: {
+      name: "service-evidence.txt",
+      file: {
+        name: "service-evidence.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("An indexed original"),
+      },
+    },
+  });
+  expect(original.ok(), await original.text()).toBeTruthy();
+  const attachmentId = (await original.json()).attachments[0].id;
+  const documents = `${root}/garage-ownership/documents`;
+  const doc = await request.post(documents, {
+    headers,
+    data: { title: "Initial document", category: "invoice", attachmentId, requestKey: crypto.randomUUID() },
+  });
+  expect(doc.ok(), await doc.text()).toBeTruthy();
+  const { id } = await doc.json();
+  const rename = async (title: string, expectedRevision: number) => {
+    const result = await request.put(`${documents}/${id}`, {
+      headers,
+      data: { title, category: "invoice", attachmentId, expectedRevision, requestKey: crypto.randomUUID() },
+    });
+    expect(result.ok(), await result.text()).toBeTruthy();
+  };
+
+  let muteEntityMutation = false;
+  const muted = Promise.withResolvers<void>();
+  await page.routeWebSocket(
+    url => url.pathname === "/api/v1/ws/events",
+    connection => {
+      const server = connection.connectToServer();
+      server.onMessage(message => {
+        if (muteEntityMutation && typeof message === "string" && JSON.parse(message).event === "entity.mutation") {
+          muted.resolve();
+        } else {
+          connection.send(message);
+        }
+      });
+    }
+  );
+  await setSessionCookies(page, session);
+  const socketConnected = page.waitForEvent("console", {
+    predicate: message => message.text() === "connected to server",
+  });
+  await page.goto(`/garage/${item.id}`);
+  await socketConnected;
+  const panel = page.locator("#garage-ownership");
+  const article = panel.getByRole("article");
+  await article.getByRole("button", { name: "Edit", exact: true }).click();
+  await panel.getByLabel("Document title").fill("Unsaved local title");
+  await rename("Externally updated document", 1);
+  await expect(article.getByRole("heading")).toHaveText("Externally updated document");
+  await expect(panel.getByLabel("Document title")).toHaveValue("Unsaved local title");
+  await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  await article.getByRole("button", { name: "Link evidence" }).click();
+  const linkForm = panel.getByRole("form", { name: "Link evidence" });
+  const choice = linkForm.getByRole("combobox", { name: "Related record" });
+  const warrantyValue = `coverage:${warranty.id}`;
+  await choice.selectOption(warrantyValue);
+  muteEntityMutation = true;
+  await rename("Document updated before pull to refresh", 2);
+  await muted.promise;
+  await expect(article.getByRole("heading")).toHaveText("Externally updated document");
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 500],
+        ["touchend", 500],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+  await expect(article.getByRole("heading")).toHaveText("Document updated before pull to refresh");
+  await expect(choice).toHaveValue(warrantyValue);
+  await linkForm.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(article.getByRole("listitem")).toContainText("Fixture warranty");
 });

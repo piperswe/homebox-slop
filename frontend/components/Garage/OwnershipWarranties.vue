@@ -20,6 +20,8 @@
   const recordId = ref<string>();
   const sourceId = ref<string>();
   const meters = shallowRef<MeterList>();
+  const metersLoading = ref(false);
+  const metersFailed = ref(false);
   const readings = shallowRef<ReadingView[]>([]);
   const readingCursor = ref<string>();
   const kinds = ["factory", "powertrain", "tire", "extended", "aftermarket", "other"];
@@ -39,31 +41,60 @@
   const { pending, error, save } = useGarageOwnershipWrite(
     () => props.ownership.canWrite,
     () => {
-      draft.value = undefined;
+      closeEditor();
       emit("changed");
     }
   );
   let meterRead: AbortController | undefined;
   let baselineRead: AbortController | undefined;
-  onBeforeUnmount(() => {
+  onBeforeUnmount(closeEditor);
+  watch([() => props.tenant, () => props.itemId], closeEditor);
+
+  function closeEditor() {
     meterRead?.abort();
     baselineRead?.abort();
-  });
+    draft.value = undefined;
+    meters.value = undefined;
+    metersLoading.value = false;
+    metersFailed.value = false;
+    readings.value = [];
+    readingCursor.value = undefined;
+  }
 
   async function loadMeters() {
-    meterRead?.abort();
+    if (!draft.value || metersLoading.value) return;
+    const { tenant, itemId } = props;
+    const prior = meters.value;
+    const cursor = prior?.nextCursor;
+    if (prior && !cursor) return;
     const ctl = new AbortController();
     meterRead = ctl;
+    metersLoading.value = true;
+    metersFailed.value = false;
     try {
-      const res = await garageRequest(api.garage.meters(props.tenant, props.itemId, undefined, ctl.signal), ctl.signal);
-      if (res && !res.error && res.data.groupId === props.tenant) meters.value = res.data;
+      const res = await garageRequest(api.garage.meters(tenant, itemId, cursor, ctl.signal), ctl.signal);
+      if (!res || tenant !== props.tenant || itemId !== props.itemId) return;
+      if (res.error || res.data.groupId !== tenant || res.data.entityId !== itemId) {
+        metersFailed.value = true;
+        return;
+      }
+      const page = res.data;
+      const existing = new Set(prior?.meters.map(meter => meter.id));
+      meters.value = {
+        ...page,
+        meters: [...(prior?.meters ?? []), ...page.meters.filter(meter => !existing.has(meter.id))],
+        nextCursor: page.nextCursor === cursor ? null : page.nextCursor,
+      };
     } catch {
-      if (!ctl.signal.aborted) error.value = t("garage.ownership.load_failed");
+      if (!ctl.signal.aborted) metersFailed.value = true;
+    } finally {
+      if (!ctl.signal.aborted) metersLoading.value = false;
     }
   }
 
   async function loadReadings(append = false) {
     baselineRead?.abort();
+    const { tenant, itemId } = props;
     const meterId = draft.value?.meterId;
     if (!append) {
       readings.value = [];
@@ -74,10 +105,13 @@
     baselineRead = ctl;
     try {
       const res = await garageRequest(
-        api.garage.meterHistory(props.tenant, props.itemId, meterId, readingCursor.value, ctl.signal),
+        api.garage.meterHistory(tenant, itemId, meterId, readingCursor.value, ctl.signal),
         ctl.signal
       );
-      if (res && !res.error && res.data.groupId === props.tenant && draft.value?.meterId === meterId) {
+      if (!res || tenant !== props.tenant || itemId !== props.itemId) return;
+      if (res.error || res.data.groupId !== tenant || res.data.entityId !== itemId || res.data.meter.id !== meterId) {
+        error.value = t("garage.ownership.load_failed");
+      } else {
         readings.value = append ? [...readings.value, ...res.data.readings] : res.data.readings;
         readingCursor.value = res.data.nextCursor ?? undefined;
       }
@@ -87,6 +121,7 @@
   }
 
   function begin(row?: GarageCoverageView, renew = false) {
+    closeEditor();
     error.value = "";
     recordId.value = renew ? undefined : row?.id;
     sourceId.value = undefined;
@@ -116,7 +151,7 @@
       legacyToken: row?.legacyToken ?? "",
       requestKey: crypto.randomUUID(),
     };
-    if (!meters.value) void loadMeters();
+    if (!linkedRenewal.value) void loadMeters();
     void loadReadings();
   }
 
@@ -144,7 +179,7 @@
     draft.value.meterId = draft.value.baselineReadingId = null;
     draft.value.usageMode = draft.value.usageSource ? "relative" : "";
     draft.value.usageUnit = draft.value.usageSource === "mounted" ? "mi" : "";
-    readings.value = [];
+    void loadReadings();
   }
 
   function changeMeter() {
@@ -224,6 +259,12 @@
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
     <form v-if="draft" class="space-y-3 rounded-md border p-3" @submit.prevent="submit">
       <p v-if="sourceId" class="text-sm text-muted-foreground">{{ $t("garage.ownership.wheel_adoption_help") }}</p>
+      <div v-if="metersFailed" class="flex flex-wrap items-center gap-2">
+        <p role="alert" class="text-sm text-destructive">{{ $t("garage.ownership.meters_load_failed") }}</p>
+        <Button type="button" size="sm" variant="outline" :disabled="pending" @click="loadMeters">
+          {{ $t("components.overview.retry") }}
+        </Button>
+      </div>
       <fieldset :disabled="pending || !ownership.canWrite" class="grid gap-3 md:grid-cols-2">
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.ownership.warranty_name") }}<Input v-model="draft.name" maxlength="255" required
@@ -266,15 +307,30 @@
               </select>
             </label>
             <template v-if="draft.usageSource">
-              <label v-if="draft.usageSource === 'meter'" class="grid gap-1 text-sm">
-                {{ $t("garage.ownership.meter") }}
-                <select v-model="draft.meterId" class="rounded-md border bg-background p-2" @change="changeMeter">
-                  <option :value="null">{{ $t("garage.missing") }}</option>
-                  <option v-for="meter in meters?.meters ?? []" :key="meter.id" :value="meter.id">
-                    {{ meter.name }}
-                  </option>
-                </select>
-              </label>
+              <div v-if="draft.usageSource === 'meter'" class="space-y-2">
+                <label class="grid gap-1 text-sm">
+                  {{ $t("garage.ownership.meter") }}
+                  <select v-model="draft.meterId" class="rounded-md border bg-background p-2" @change="changeMeter">
+                    <option :value="null">{{ $t("garage.missing") }}</option>
+                    <option v-if="draft.meterId && !selectedMeter" :value="draft.meterId">
+                      {{ $t("garage.ownership.current_meter") }}
+                    </option>
+                    <option v-for="meter in meters?.meters ?? []" :key="meter.id" :value="meter.id">
+                      {{ meter.name }}
+                    </option>
+                  </select>
+                </label>
+                <Button
+                  v-if="meters?.nextCursor && !metersFailed"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  :disabled="metersLoading"
+                  @click="loadMeters"
+                >
+                  {{ $t("garage.ownership.more_meters") }}
+                </Button>
+              </div>
               <label v-if="draft.usageSource === 'meter'" class="grid gap-1 text-sm">
                 {{ $t("garage.ownership.usage_mode") }}
                 <select v-model="draft.usageMode" class="rounded-md border bg-background p-2" @change="loadReadings()">
@@ -289,6 +345,12 @@
               <label class="grid gap-1 text-sm">
                 {{ $t("garage.ownership.usage_unit") }}
                 <select v-model="draft.usageUnit" required class="rounded-md border bg-background p-2">
+                  <option
+                    v-if="draft.usageUnit && !units.some(unit => unit.key === draft?.usageUnit)"
+                    :value="draft.usageUnit"
+                  >
+                    {{ draft.usageUnit }}
+                  </option>
                   <option v-for="unit in units" :key="unit.key" :value="unit.key">{{ unit.key }}</option>
                 </select>
               </label>
@@ -299,6 +361,12 @@
                 {{ $t("garage.ownership.baseline") }}
                 <select v-model="draft.baselineReadingId" class="rounded-md border bg-background p-2">
                   <option :value="null">{{ $t("garage.ownership.unknown_baseline") }}</option>
+                  <option
+                    v-if="draft.baselineReadingId && !readings.some(reading => reading.id === draft?.baselineReadingId)"
+                    :value="draft.baselineReadingId"
+                  >
+                    {{ $t("garage.ownership.current_baseline") }}
+                  </option>
                   <option v-for="reading in readings" :key="reading.id" :value="reading.id">
                     {{ reading.at.date }} · {{ reading.rawValue }} {{ reading.unit }}
                   </option>
@@ -337,7 +405,7 @@
       </fieldset>
       <div class="flex gap-2">
         <Button type="submit" :disabled="pending || !ownership.canWrite">{{ $t("global.save") }}</Button>
-        <Button type="button" variant="outline" @click="draft = undefined">{{ $t("global.cancel") }}</Button>
+        <Button type="button" variant="outline" @click="closeEditor">{{ $t("global.cancel") }}</Button>
       </div>
     </form>
     <p v-if="!ownership.warranties.length" class="text-sm text-muted-foreground">

@@ -12,12 +12,14 @@
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const data = shallowRef<GarageOwnershipSnapshot>();
+  const documentsPanel = ref<InstanceType<typeof OwnershipDocuments>>();
   const failed = ref(false);
   const busy = ref(false);
   const route = useRoute();
   const sections = ["documents", "warranties", "renewals", "provenance"] as const;
   const section = ref<(typeof sections)[number]>(route.hash === "#garage-ownership" ? "warranties" : "documents");
   let controller: AbortController | undefined;
+  let current = true;
 
   const visible = computed(
     () =>
@@ -31,6 +33,7 @@
   );
 
   async function load(reset = false) {
+    if (!current) return;
     controller?.abort();
     if (reset) data.value = undefined;
     failed.value = false;
@@ -50,6 +53,7 @@
         failed.value = true;
       } else {
         data.value = res.data;
+        return await documentsPanel.value?.refresh();
       }
     } catch {
       if (!ctl.signal.aborted) failed.value = true;
@@ -58,6 +62,12 @@
     }
   }
 
+  const refreshAfterChange = useDebounceFn(() => load(), 350);
+  onServerEvent(ServerEvent.EntityMutation, refreshAfterChange);
+  onPageRefresh(async () => {
+    const refreshed = await load();
+    if (failed.value || refreshed === false) throw new Error("Could not refresh ownership records.");
+  });
   watch([tenant, session, readOnly, () => props.itemId], () => load(true), { immediate: true });
   watch(
     () => route.hash,
@@ -65,11 +75,10 @@
       if (hash === "#garage-ownership") section.value = "warranties";
     }
   );
-  onBeforeUnmount(() => controller?.abort());
-  onServerEvent(
-    ServerEvent.EntityMutation,
-    useDebounceFn(() => load(), 350)
-  );
+  onBeforeUnmount(() => {
+    current = false;
+    controller?.abort();
+  });
   defineExpose({ load });
 </script>
 
@@ -103,26 +112,27 @@
       <p v-if="!data.canWrite" class="text-sm text-muted-foreground">{{ $t("garage.ownership.read_only") }}</p>
       <OwnershipDocuments
         v-if="section === 'documents'"
+        ref="documentsPanel"
         :item-id="itemId"
         :tenant="tenant"
         :ownership="data"
-        @changed="load()"
+        @changed="refreshAfterChange"
       />
       <OwnershipWarranties
         v-else-if="section === 'warranties'"
         :item-id="itemId"
         :tenant="tenant"
         :ownership="data"
-        @changed="load()"
+        @changed="refreshAfterChange"
       />
       <OwnershipRenewals
         v-else-if="section === 'renewals'"
         :item-id="itemId"
         :tenant="tenant"
         :ownership="data"
-        @changed="load()"
+        @changed="refreshAfterChange"
       />
-      <OwnershipProvenance v-else :item-id="itemId" :tenant="tenant" :ownership="data" @changed="load()" />
+      <OwnershipProvenance v-else :item-id="itemId" :tenant="tenant" :ownership="data" @changed="refreshAfterChange" />
     </div>
   </section>
 </template>
