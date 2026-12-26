@@ -660,7 +660,6 @@ test.describe("scanner camera", () => {
         await expect(status).toHaveText("No barcode detected");
       });
     }
-
   });
 
   test.describe("bulk moves", () => {
