@@ -2,6 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
+  import CatalogPanel from "~/components/Garage/CatalogPanel.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
   import ScheduleRuleForm from "~/components/Garage/ScheduleRuleForm.vue";
   import ScheduleContextForm from "~/components/Garage/ScheduleContextForm.vue";
@@ -509,6 +510,16 @@
       <Button type="button" variant="outline" size="sm" @click="load">{{ t("garage.retry") }}</Button>
     </div>
     <p v-if="loading" role="status">{{ t("global.loading") }}</p>
+    <CatalogPanel
+      v-if="data?.enabled"
+      :item-id="itemId"
+      :data="data"
+      :meters="meters?.meters ?? []"
+      :roles="roles"
+      :operations="operations"
+      :can-write="canWrite"
+      @saved="load()"
+    />
     <details :open="statuses.length > 0">
       <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>
       <ScheduleStatusList
