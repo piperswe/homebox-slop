@@ -1,12 +1,13 @@
 <script setup lang="ts">
   import { Input } from "~/components/ui/input";
-  import { catalogLimitLabel, catalogOverride, normalizedCatalogLabel } from "~/lib/garage-catalog";
-  import type {
-    CatalogObservationView,
-    CatalogRule,
-    CatalogSelection,
-    MeterSummary,
-    ServiceRole,
+  import { catalogLimitLabel, catalogOverride, catalogUsageValue, normalizedCatalogLabel } from "~/lib/garage-catalog";
+  import {
+    GarageMeterMode,
+    type CatalogObservationView,
+    type CatalogRule,
+    type CatalogSelection,
+    type MeterSummary,
+    type ServiceRole,
   } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -40,14 +41,35 @@
     })
   );
 
+  function resolvedMeter(index: number) {
+    const compatible = props.meters.filter(meter => meter.dimension === props.rule.limits[index]?.dimension);
+    const selected = draft.value.limits[index]?.meterId;
+    if (selected) return compatible.find(meter => meter.id === selected);
+    if (compatible.length === 1) return compatible[0];
+    const primary = compatible.filter(meter => meter.primary);
+    return primary.length === 1 ? primary[0] : undefined;
+  }
+
+  const baselineUnits = computed(() =>
+    props.rule.limits.map((limit, index) => {
+      const meter = resolvedMeter(index);
+      if (meter?.mode === GarageMeterMode.Trips) return "";
+      return catalogUsageValue(limit, meter?.displayUnit ?? "")?.unit ?? "";
+    })
+  );
+
+  // A verified amount belongs to the unit shown when it was entered.
+  watch(baselineUnits, (units, previous) => {
+    for (const [index, choice] of draft.value.limits.entries()) {
+      if (units[index] !== previous[index] && choice.baselineLifetime) choice.baselineLifetime = "";
+    }
+  });
+
   function changeOverride(index: number, enabled: boolean) {
     const choice = draft.value.limits[index];
     const limit = props.rule.limits[index];
     if (!choice || !limit) return;
-    const meter =
-      props.meters.find(meter => meter.id === choice.meterId) ??
-      props.meters.find(meter => meter.dimension === limit.dimension && meter.primary);
-    choice.override = enabled ? catalogOverride(limit, meter?.displayUnit ?? "") : undefined;
+    choice.override = enabled ? catalogOverride(limit, resolvedMeter(index)?.displayUnit ?? "") : undefined;
   }
 </script>
 
@@ -112,10 +134,8 @@
           </option>
         </select>
       </label>
-      <label
-        v-if="(rule.mode === 'once' || hasFirstService) && rule.limits[index]?.usage?.length && !draft.ruleId"
-        class="grid gap-1"
-        >{{ $t("garage.catalog.baseline_amount") }}
+      <label v-if="!draft.ruleId && baselineUnits[index]" class="grid gap-1"
+        >{{ $t("garage.catalog.baseline_amount", { unit: baselineUnits[index] }) }}
         <Input v-model="choice.baselineLifetime" inputmode="decimal" />
       </label>
       <label class="flex items-center gap-2"
