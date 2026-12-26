@@ -57,6 +57,8 @@ const (
 	FieldRenewalTermID = "renewal_term_id"
 	// FieldCoverageTermID holds the string denoting the coverage_term_id field in the database.
 	FieldCoverageTermID = "coverage_term_id"
+	// FieldProjectID holds the string denoting the project_id field in the database.
+	FieldProjectID = "project_id"
 	// FieldRevision holds the string denoting the revision field in the database.
 	FieldRevision = "revision"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
@@ -73,6 +75,8 @@ const (
 	EdgeRenewalTerm = "renewal_term"
 	// EdgeCoverageTerm holds the string denoting the coverage_term edge name in mutations.
 	EdgeCoverageTerm = "coverage_term"
+	// EdgeProject holds the string denoting the project edge name in mutations.
+	EdgeProject = "project"
 	// Table holds the table name of the garageexpense in the database.
 	Table = "garage_expenses"
 	// GroupTable is the table that holds the group relation/edge.
@@ -124,6 +128,13 @@ const (
 	CoverageTermInverseTable = "garage_coverage_terms"
 	// CoverageTermColumn is the table column denoting the coverage_term relation/edge.
 	CoverageTermColumn = "coverage_term_id"
+	// ProjectTable is the table that holds the project relation/edge.
+	ProjectTable = "garage_expenses"
+	// ProjectInverseTable is the table name for the GarageRestorationProject entity.
+	// It exists in this package in order to avoid circular dependency with the "garagerestorationproject" package.
+	ProjectInverseTable = "garage_restoration_projects"
+	// ProjectColumn is the table column denoting the project relation/edge.
+	ProjectColumn = "project_id"
 )
 
 // Columns holds all SQL columns for garageexpense fields.
@@ -150,6 +161,7 @@ var Columns = []string{
 	FieldPurchaseItemID,
 	FieldRenewalTermID,
 	FieldCoverageTermID,
+	FieldProjectID,
 	FieldRevision,
 }
 
@@ -313,6 +325,11 @@ func ByCoverageTermID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCoverageTermID, opts...).ToFunc()
 }
 
+// ByProjectID orders the results by the project_id field.
+func ByProjectID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProjectID, opts...).ToFunc()
+}
+
 // ByRevision orders the results by the revision field.
 func ByRevision(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRevision, opts...).ToFunc()
@@ -366,6 +383,13 @@ func ByCoverageTermField(field string, opts ...sql.OrderTermOption) OrderOption 
 		sqlgraph.OrderByNeighborTerms(s, newCoverageTermStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByProjectField orders the results by project field.
+func ByProjectField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProjectStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newGroupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -413,5 +437,12 @@ func newCoverageTermStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CoverageTermInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, CoverageTermTable, CoverageTermColumn),
+	)
+}
+func newProjectStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProjectInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ProjectTable, ProjectColumn),
 	)
 }

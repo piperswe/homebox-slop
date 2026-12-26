@@ -17,6 +17,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 )
@@ -354,6 +355,26 @@ func (_u *GarageExpenseUpdate) ClearCoverageTermID() *GarageExpenseUpdate {
 	return _u
 }
 
+// SetProjectID sets the "project_id" field.
+func (_u *GarageExpenseUpdate) SetProjectID(v uuid.UUID) *GarageExpenseUpdate {
+	_u.mutation.SetProjectID(v)
+	return _u
+}
+
+// SetNillableProjectID sets the "project_id" field if the given value is not nil.
+func (_u *GarageExpenseUpdate) SetNillableProjectID(v *uuid.UUID) *GarageExpenseUpdate {
+	if v != nil {
+		_u.SetProjectID(*v)
+	}
+	return _u
+}
+
+// ClearProjectID clears the value of the "project_id" field.
+func (_u *GarageExpenseUpdate) ClearProjectID() *GarageExpenseUpdate {
+	_u.mutation.ClearProjectID()
+	return _u
+}
+
 // SetRevision sets the "revision" field.
 func (_u *GarageExpenseUpdate) SetRevision(v int) *GarageExpenseUpdate {
 	_u.mutation.ResetRevision()
@@ -400,6 +421,11 @@ func (_u *GarageExpenseUpdate) SetCoverageTerm(v *GarageCoverageTerm) *GarageExp
 	return _u.SetCoverageTermID(v.ID)
 }
 
+// SetProject sets the "project" edge to the GarageRestorationProject entity.
+func (_u *GarageExpenseUpdate) SetProject(v *GarageRestorationProject) *GarageExpenseUpdate {
+	return _u.SetProjectID(v.ID)
+}
+
 // Mutation returns the GarageExpenseMutation object of the builder.
 func (_u *GarageExpenseUpdate) Mutation() *GarageExpenseMutation {
 	return _u.mutation
@@ -432,6 +458,12 @@ func (_u *GarageExpenseUpdate) ClearRenewalTerm() *GarageExpenseUpdate {
 // ClearCoverageTerm clears the "coverage_term" edge to the GarageCoverageTerm entity.
 func (_u *GarageExpenseUpdate) ClearCoverageTerm() *GarageExpenseUpdate {
 	_u.mutation.ClearCoverageTerm()
+	return _u
+}
+
+// ClearProject clears the "project" edge to the GarageRestorationProject entity.
+func (_u *GarageExpenseUpdate) ClearProject() *GarageExpenseUpdate {
+	_u.mutation.ClearProject()
 	return _u
 }
 
@@ -738,6 +770,35 @@ func (_u *GarageExpenseUpdate) sqlSave(ctx context.Context) (_node int, err erro
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(garagecoverageterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProjectCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garageexpense.ProjectTable,
+			Columns: []string{garageexpense.ProjectColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerestorationproject.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProjectIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garageexpense.ProjectTable,
+			Columns: []string{garageexpense.ProjectColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerestorationproject.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1085,6 +1146,26 @@ func (_u *GarageExpenseUpdateOne) ClearCoverageTermID() *GarageExpenseUpdateOne 
 	return _u
 }
 
+// SetProjectID sets the "project_id" field.
+func (_u *GarageExpenseUpdateOne) SetProjectID(v uuid.UUID) *GarageExpenseUpdateOne {
+	_u.mutation.SetProjectID(v)
+	return _u
+}
+
+// SetNillableProjectID sets the "project_id" field if the given value is not nil.
+func (_u *GarageExpenseUpdateOne) SetNillableProjectID(v *uuid.UUID) *GarageExpenseUpdateOne {
+	if v != nil {
+		_u.SetProjectID(*v)
+	}
+	return _u
+}
+
+// ClearProjectID clears the value of the "project_id" field.
+func (_u *GarageExpenseUpdateOne) ClearProjectID() *GarageExpenseUpdateOne {
+	_u.mutation.ClearProjectID()
+	return _u
+}
+
 // SetRevision sets the "revision" field.
 func (_u *GarageExpenseUpdateOne) SetRevision(v int) *GarageExpenseUpdateOne {
 	_u.mutation.ResetRevision()
@@ -1131,6 +1212,11 @@ func (_u *GarageExpenseUpdateOne) SetCoverageTerm(v *GarageCoverageTerm) *Garage
 	return _u.SetCoverageTermID(v.ID)
 }
 
+// SetProject sets the "project" edge to the GarageRestorationProject entity.
+func (_u *GarageExpenseUpdateOne) SetProject(v *GarageRestorationProject) *GarageExpenseUpdateOne {
+	return _u.SetProjectID(v.ID)
+}
+
 // Mutation returns the GarageExpenseMutation object of the builder.
 func (_u *GarageExpenseUpdateOne) Mutation() *GarageExpenseMutation {
 	return _u.mutation
@@ -1163,6 +1249,12 @@ func (_u *GarageExpenseUpdateOne) ClearRenewalTerm() *GarageExpenseUpdateOne {
 // ClearCoverageTerm clears the "coverage_term" edge to the GarageCoverageTerm entity.
 func (_u *GarageExpenseUpdateOne) ClearCoverageTerm() *GarageExpenseUpdateOne {
 	_u.mutation.ClearCoverageTerm()
+	return _u
+}
+
+// ClearProject clears the "project" edge to the GarageRestorationProject entity.
+func (_u *GarageExpenseUpdateOne) ClearProject() *GarageExpenseUpdateOne {
+	_u.mutation.ClearProject()
 	return _u
 }
 
@@ -1499,6 +1591,35 @@ func (_u *GarageExpenseUpdateOne) sqlSave(ctx context.Context) (_node *GarageExp
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(garagecoverageterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProjectCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garageexpense.ProjectTable,
+			Columns: []string{garageexpense.ProjectColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerestorationproject.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProjectIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garageexpense.ProjectTable,
+			Columns: []string{garageexpense.ProjectColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerestorationproject.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

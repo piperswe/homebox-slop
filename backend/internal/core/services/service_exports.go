@@ -260,7 +260,7 @@ var exportTables = slices.Concat([]tableSpec{
 		omitColumns:  []string{"actor_id"},
 	},
 }, usageArchiveTables, serviceArchiveTables, wheelsArchiveTables, scheduleArchiveTables,
-	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, captureArchiveTables, costArchiveTables)
+	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1096,6 +1096,12 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if mf.SchemaVersion >= ownershipArchiveVersion {
 		if err := repo.ValidateRestoredOwnership(ctx, tx, s.dialect, gid); err != nil {
 			return fmt.Errorf("restore Garage ownership: %w", err)
+		}
+	}
+
+	if mf.SchemaVersion >= issueArchiveVersion {
+		if err := repo.ValidateRestoredIssues(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore Garage issues and projects: %w", err)
 		}
 	}
 

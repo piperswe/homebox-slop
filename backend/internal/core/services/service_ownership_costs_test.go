@@ -62,20 +62,25 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 	require.NotNil(t, valuation.ID)
 	other, err := f.repos.Entities.Create(ctx, ctx.GID, repo.EntityCreate{Name: "Second item", Quantity: 1})
 	require.NoError(t, err)
+	_, err = g.SaveVehicle(ctx, other.ID, repo.VehicleUpdate{Kind: "motorcycle", RequestKey: "second-cost-profile"}, usageTestNow)
+	require.NoError(t, err)
 	supply := newGaragePartItem(t, f, ctx, "Previously purchased supply", 4)
 	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchasePrice(100).Exec(ctx))
 	originalPart := newGaragePartItem(t, f, ctx, "Retained factory component", 1)
-	_, err = g.SaveComponent(ctx, originalPart.ID, repo.ComponentInput{RequestKey: "retained-original", Kind: "part", Origin: "factory",
+	originalComponent, err := g.SaveComponent(ctx, originalPart.ID, repo.ComponentInput{RequestKey: "retained-original", Kind: "part", Origin: "factory",
 		OriginalHostID: &item.ID, Confidence: "confirmed", Source: "Build plate"}, usageTestNow)
 	require.NoError(t, err)
 
 	invoice := repo.ServiceInvoiceInput{ServiceCommand: repo.ServiceCommand{RequestKey: "cost-invoice"}, Currency: "usd", TotalMinor: 240_000,
 		Items: []repo.ServiceInvoiceItem{{ItemID: item.ID, Visit: ownershipVisit("Private buyer phone +1-555", "usd", 210_000)},
 			{ItemID: other.ID, Visit: ownershipVisit("Second allocation", "usd", 30_000)}}}
-	invoice.Items[0].Visit.Lines = []repo.ServiceLineInput{serviceLine("engine_oil.replace", nil), serviceLine("brake_caliper.repair", nil)}
+	invoice.Items[0].Visit.Lines = []repo.ServiceLineInput{
+		serviceLine("engine_oil.replace", nil), serviceLine("brake_caliper.repair", nil), serviceLine("exterior_finish.clean", nil),
+	}
 	invoice.Items[0].Visit.Lines[0].AmountMinor = new(int64(10_000))
 	invoice.Items[0].Visit.Lines[0].Stock = &[]repo.ServiceStockUse{{ItemID: supply.ID, Quantity: "1", ExistingPurchase: true}}
-	invoice.Items[0].Visit.Lines[1].AmountMinor = new(int64(200_000))
+	invoice.Items[0].Visit.Lines[1].AmountMinor = new(int64(195_000))
+	invoice.Items[0].Visit.Lines[2].AmountMinor = new(int64(5_000))
 	invoice.Items[0].Visit.Notes = "Private invoice notes"
 	saved, err := g.SaveServiceInvoice(ctx, uuid.Nil, invoice, usageTestNow)
 	require.NoError(t, err)
@@ -87,8 +92,9 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 			visitID = visit.ID
 		}
 	}
+	projectID := ownershipProjectFixture(t, g, ctx, item.ID, visitID)
 	stock := repo.GarageExpenseInput{Date: ownershipTestDay, Title: "=Stored stock purchase", Category: garage.CostConsumables,
-		Kind: garage.ExpenseCharge, AmountMinor: new(int64(10_000)), RequestKey: "stored-stock", PurchaseItemID: &supply.ID}
+		Kind: garage.ExpenseCharge, AmountMinor: new(int64(10_000)), RequestKey: "stored-stock", PurchaseItemID: &supply.ID, ProjectID: &projectID}
 	first, err := g.SaveGarageExpense(ctx, item.ID, uuid.Nil, stock, usageTestNow)
 	require.NoError(t, err)
 	retry, err := g.SaveGarageExpense(ctx, item.ID, uuid.Nil, stock, usageTestNow)
@@ -114,19 +120,52 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "2000.00"}}, before.Totals.Amounts)
 	require.Equal(t, "estimated", before.Lifecycle.Basis)
 	require.Equal(t, "4000.00", before.Lifecycle.Ownership[0].Amount)
+	maintenance, err := g.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{Year: 2025, Category: garage.CostMaintenance}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "150.00"}}, maintenance.Totals.Amounts)
+	require.Len(t, before.Projects, 1)
+	require.Equal(t, int64(300_000), before.Projects[0].Budget.Minor)
+	require.Equal(t, "2000.00", before.Projects[0].Estimates[0].Amount)
+	require.Equal(t, "600.00", before.Projects[0].Commitments[0].Amount)
+	require.Equal(t, "600.00", before.Projected[0].Amount)
+	require.Equal(t, before.Totals.Amounts, before.Projects[0].Actual.Amounts)
+	checkOwnershipTravel(t, g, ctx, item.ID)
+	collection, err := f.repos.Groups.GroupByID(ctx, ctx.GID)
+	require.NoError(t, err)
+	_, err = f.repos.Groups.GroupUpdate(ctx, ctx.GID, repo.GroupUpdate{Name: collection.Name, Currency: collection.Currency,
+		Garage: &repo.GarageSettingsUpdate{RemindersPaused: new(false)}})
+	require.NoError(t, err)
+	reminderStore := f.repos.Garage.ReminderStore(false)
+	upcoming, _, err := reminderStore.Page(ctx, ctx.GID, uuid.Nil, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, upcoming, 1)
+	require.Equal(t, item.ID, upcoming[0].ID)
+	require.Len(t, upcoming[0].Notices, 1)
 	checklist, err := g.GarageSaleChecklist(ctx, item.ID, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, 1, checklist.RetainedParts)
-	out, err := g.SaveOwnershipTransaction(ctx, item.ID, repo.OwnershipTransactionInput{Date: "2025-08-31",
-		AmountMinor: new(int64(2_500_000)), ExpectedUpdatedAt: checklist.UpdatedAt, RequestKey: "sold", ReviewSale: true}, true, usageTestNow)
+	require.Equal(t, 1, checklist.OpenIssues)
+	sale := repo.OwnershipTransactionInput{Date: "2025-08-31", AmountMinor: new(int64(2_500_000)),
+		ExpectedUpdatedAt: checklist.UpdatedAt, RequestKey: "sold", ReviewSale: true}
+	_, err = g.SaveOwnershipTransaction(ctx, item.ID, sale, true, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrPartsSale)
+	sale.GarageSaleKeeps = []repo.RetainedComponent{{PartID: originalPart.ID, Revision: originalComponent.Revision}}
+	out, err := g.SaveOwnershipTransaction(ctx, item.ID, sale, true, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, "realized", out.Lifecycle.Basis)
+	require.Empty(t, out.Projected)
+	require.Empty(t, out.Projects[0].Projected)
+	upcoming, _, err = reminderStore.Page(ctx, ctx.GID, uuid.Nil, usageTestNow)
+	require.NoError(t, err)
+	require.Empty(t, upcoming)
 	require.Equal(t, "7000.00", out.Lifecycle.Ownership[0].Amount)
 	portfolio, err := g.OwnershipCosts(ctx, uuid.Nil, repo.OwnershipFilter{}, usageTestNow)
 	require.NoError(t, err)
-	require.Equal(t, 1, portfolio.Portfolio.Vehicles)
+	require.Equal(t, 2, portfolio.Portfolio.Vehicles)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "2300.00"}}, portfolio.Totals.Amounts)
 	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "7000.00"}}, portfolio.Portfolio.Realized)
 	require.Empty(t, portfolio.Portfolio.MarketValue)
+	require.Empty(t, portfolio.Projected)
 	outside, _ := usageFixture(t, f)
 	_, err = g.GarageExpense(outside, item.ID, first.ID)
 	require.True(t, ent.IsNotFound(err))
@@ -180,6 +219,12 @@ func checkOwnershipBuyerAndCSV(t *testing.T, f garageFixture, ctx Context, item 
 	require.Len(t, withParts.Entries, 2)
 	require.Equal(t, "retained_part", withParts.Entries[0].Kind)
 	require.Empty(t, withParts.Entries[0].Title)
+	build, err := g.GarageBuyerHistory(ctx, item.ID, garage.BuyerHistorySelection{Build: true}, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, build.Entries, 2)
+	for _, entry := range build.Entries {
+		require.Empty(t, entry.Title)
+	}
 	data, name, _, err := g.GarageBuyerExport(ctx, item.ID, GarageBuyerDownload{BuyerHistorySelection: selection, PreviewToken: preview.PreviewToken}, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, "service-history.html", name)
@@ -242,6 +287,9 @@ func checkOwnershipRestore(t *testing.T, f garageFixture, ctx Context, item repo
 	require.NoError(t, err)
 	require.Equal(t, "7000.00", out.Lifecycle.Ownership[0].Amount)
 	require.Len(t, out.Valuations, 1)
+	require.Len(t, out.Projects, 1)
+	require.Equal(t, "2000.00", out.Projects[0].Actual.Amounts[0].Amount)
+	require.Empty(t, out.Projected)
 }
 
 func checkForeignVisitAndInvoicePrecision(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
@@ -381,4 +429,70 @@ func checkExpenseNullableEdits(t *testing.T, f garageFixture, ctx Context, item 
 	update.RequestKey = "deny-stale-edit"
 	_, err = g.SaveGarageExpense(ctx, item.ID, created.ID, update, usageTestNow)
 	require.ErrorIs(t, err, repo.ErrServiceRevision)
+}
+
+func ownershipProjectFixture(t *testing.T, g *GarageService, ctx Context, itemID, visitID uuid.UUID) uuid.UUID {
+	t.Helper()
+	project, err := g.SaveRestorationProject(ctx, itemID, uuid.Nil, repo.RestorationProjectInput{
+		IssueRequest: repo.IssueRequest{RequestKey: "ownership-project"},
+		Name:         "Restoration of a classic", Status: "active", BudgetMinor: new(int64(300_000)),
+	}, usageTestNow)
+	require.NoError(t, err)
+	issue, err := g.SaveIssue(ctx, itemID, uuid.Nil, repo.IssueEdit{
+		IssueRequest: repo.IssueRequest{RequestKey: "ownership-project-issue"},
+		Title:        "Repeat vibration", Severity: "moderate", FirstDate: ownershipTestDay,
+	}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.LinkIssueVisit(ctx, itemID, issue.ID, repo.IssueVisitInput{
+		IssueRequest: repo.IssueRequest{RequestKey: "ownership-project-link"}, VisitID: visitID,
+	}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveIssueFollowup(ctx, itemID, issue.ID, uuid.Nil, repo.IssueFollowupInput{
+		IssueRequest: repo.IssueRequest{RequestKey: "ownership-project-followup"},
+		Title:        "Review remaining work", DueDate: "2026-12-25",
+	}, usageTestNow)
+	require.NoError(t, err)
+	tasks := []repo.RestorationTaskInput{
+		{IssueRequest: repo.IssueRequest{RequestKey: "ownership-project-completed"},
+			Name: "Recorded restoration work", Status: "completed", Phase: "work", Progress: 100,
+			VisitID: &visitID, IssueID: &issue.ID, EstimateMinor: new(int64(115_000))},
+		{IssueRequest: repo.IssueRequest{RequestKey: "ownership-project-active"},
+			Name: "Continue restoration", Status: "active", Phase: "work", Position: 1,
+			VisitID: &visitID, IssueID: &issue.ID, EstimateMinor: new(int64(85_000)), CommitmentMinor: new(int64(60_000))},
+	}
+	for _, task := range tasks {
+		_, err := g.SaveRestorationTask(ctx, itemID, project.ID, uuid.Nil, task, usageTestNow)
+		require.NoError(t, err)
+	}
+	return project.ID
+}
+
+func checkOwnershipTravel(t *testing.T, g *GarageService, ctx Context, itemID uuid.UUID) {
+	t.Helper()
+	meter, err := g.SaveMeter(ctx, itemID, uuid.Nil, repo.MeterUpdate{
+		RequestKey: "ownership-travel-meter",
+		MeterSettings: repo.MeterSettings{Name: "Trip history", Dimension: garage.Distance, Mode: garage.Counter,
+			DisplayUnit: "mi", Primary: true, PriorKnown: true},
+	}, usageTestNow)
+	require.NoError(t, err)
+	from, to := "2025-03-01", "2025-04-01"
+	for _, point := range []struct{ day, value string }{{from, "100"}, {to, "200"}} {
+		_, err := g.RecordReading(ctx, testCounterReading(itemID, meter.ID, point.day, point.value, "mi", "ownership-travel-"+point.day), usageTestNow)
+		require.NoError(t, err)
+	}
+	filter := repo.OwnershipFilter{From: from, To: to}
+	report, err := g.OwnershipCosts(ctx, itemID, filter, usageTestNow)
+	require.NoError(t, err)
+	require.NotNil(t, report.Measurement)
+	require.Equal(t, "mi", report.Measurement.Unit)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "20.000000"}}, report.Measurement.Rate)
+	group, err := g.OwnershipCosts(ctx, uuid.Nil, filter, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 1, group.Portfolio.RateVehicles)
+	require.Equal(t, report.Measurement.Rate, group.Portfolio.Rates[0].Rates)
+	filter.To = "2025-04-02"
+	report, err = g.OwnershipCosts(ctx, itemID, filter, usageTestNow)
+	require.NoError(t, err)
+	require.Nil(t, report.Measurement)
+	require.Contains(t, report.Warnings, "usage_gap")
 }

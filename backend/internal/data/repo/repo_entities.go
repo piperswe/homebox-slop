@@ -1869,6 +1869,7 @@ type EntityDeletionPreview struct {
 	OwnershipRecords int `json:"ownershipRecords"`
 	serviceInventoryCount
 	scheduleInventoryCount
+	issueInventoryCount
 	garageOwnershipInventoryCount
 	GarageDocumentOwners []GarageDocumentOwner `json:"garageDocumentOwners"`
 	GarageCorrections    int                   `json:"garageCorrections"`
@@ -1923,6 +1924,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 	if err != nil {
 		return result, err
 	}
+	result.issueInventoryCount, err = countIssueInventory(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
 	result.garageOwnershipInventoryCount, err = countOwnershipInventory(ctx, r.db, gid, id)
 	if err != nil {
 		return result, err
@@ -1966,6 +1971,9 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 
 func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, filters ...predicate.Entity) (int, error) {
 	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
+	if err := removeItemIssues(ctx, tx, filters); err != nil {
+		return 0, err
+	}
 	if err := removeGarageOwnership(ctx, tx, filters); err != nil {
 		return 0, err
 	}

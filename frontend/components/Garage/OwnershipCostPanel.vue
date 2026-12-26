@@ -4,6 +4,7 @@
   import { Input } from "~/components/ui/input";
   import BuyerHistoryPanel from "~/components/Garage/BuyerHistoryPanel.vue";
   import OwnershipAmounts from "~/components/Garage/OwnershipAmounts.vue";
+  import OwnershipProjects from "~/components/Garage/OwnershipProjects.vue";
   import OwnershipExpenseForm from "~/components/Garage/OwnershipExpenseForm.vue";
   import OwnershipTransactionForm from "~/components/Garage/OwnershipTransactionForm.vue";
   import { formattedServiceAmount } from "~/lib/garage-service";
@@ -245,6 +246,10 @@
                 <OwnershipAmounts :amounts="report.maintenanceYtd.amounts" />
               </dd>
             </div>
+            <div v-if="report.projects.length">
+              <dt class="text-sm text-muted-foreground">{{ t("ownership.projects.projected") }}</dt>
+              <dd class="font-semibold"><OwnershipAmounts :amounts="report.projected" /></dd>
+            </div>
             <div v-if="report.lifecycle">
               <dt class="text-sm text-muted-foreground">
                 {{ t(`ownership.${report.lifecycle.basis}_cost`) }}
@@ -366,6 +371,7 @@
               {{ t("ownership.warnings.stale_valuation") }}
             </li>
           </ul>
+          <OwnershipProjects :report="report" />
           <div class="flex flex-wrap gap-2">
             <Button variant="outline" @click="csv">{{ t("ownership.csv") }}</Button>
             <template v-if="itemId">

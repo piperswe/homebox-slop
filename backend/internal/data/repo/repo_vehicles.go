@@ -39,6 +39,7 @@ type VehicleSummary struct {
 	Manufacturer string           `json:"manufacturer"`
 	Model        string           `json:"model"`
 	Kind         string           `json:"kind,omitempty"      extensions:"x-nullable,x-omitempty"`
+	OpenIssues   int              `json:"openIssues"`
 	ModelYear    *int             `json:"modelYear,omitempty" extensions:"x-nullable,x-omitempty"`
 	Lifecycle    garage.Lifecycle `json:"lifecycle"`
 }
@@ -97,6 +98,7 @@ type VehicleDetail struct {
 	Enabled              bool                `json:"enabled"`
 	CanWrite             bool                `json:"canWrite"`
 	CanEnable            bool                `json:"canEnable"`
+	HasIssueHistory      bool                `json:"hasIssueHistory"`
 	Profile              *VehicleProfileData `json:"profile,omitempty"              extensions:"x-nullable,x-omitempty"`
 	ItemSerial           *string             `json:"itemSerial,omitempty"           extensions:"x-nullable,x-omitempty"`
 	PhotoID              *uuid.UUID          `json:"photoId,omitempty"              extensions:"x-nullable,x-omitempty"`
@@ -237,6 +239,11 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 		}
 		out.CanEnable = !stock
 	}
+	records, err := countIssueInventory(ctx, r.db, gid, id)
+	if err != nil {
+		return VehicleDetail{}, err
+	}
+	out.HasIssueHistory = records.total() > 0
 	if itemDetails.Location != nil {
 		out.Location = &VehicleLocation{ID: itemDetails.Location.ID, Name: itemDetails.Location.Name}
 	}
@@ -420,8 +427,6 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 	return id.String(), q.Exec(ctx)
 }
 
-// prepareGarageResume checks the old lifecycle before writing the new one.
-// Invalidation shares the inventory transaction and is rolled back on failure.
 func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, archived *bool, soldDate *time.Time, confirmed bool) error {
 	if archived == nil || *archived || (soldDate != nil && garage.HasInventoryDate(*soldDate)) {
 		return nil
@@ -434,7 +439,7 @@ func prepareGarageResume(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, arc
 		retired = entity.And(retired, entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(firstInventoryDate)))
 	}
 	item, err := tx.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), retired,
-		entity.Or(entity.HasVehicleProfile(), hasEnabledSchedulePlan)).WithVehicleProfile().Only(ctx)
+		entity.Or(entity.HasVehicleProfile(), hasEnabledSchedulePlan, hasOpenIssueFollowup)).WithVehicleProfile().Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil
 	}

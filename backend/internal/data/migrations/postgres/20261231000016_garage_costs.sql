@@ -32,6 +32,7 @@ CREATE TABLE garage_expenses (
     purchase_item_id uuid UNIQUE REFERENCES entities(id) ON DELETE SET NULL,
     renewal_term_id uuid REFERENCES garage_renewal_terms(id) ON DELETE SET NULL,
     coverage_term_id uuid REFERENCES garage_coverage_terms(id) ON DELETE SET NULL,
+    project_id uuid REFERENCES garage_restoration_projects(id) ON DELETE SET NULL,
     revision integer NOT NULL DEFAULT 1 CHECK (revision > 0),
     CHECK ((amount_minor IS NULL) = (collection_currency IS NULL)),
     CHECK (amount_minor IS NOT NULL OR currency_exponent = 0),
@@ -39,6 +40,7 @@ CREATE TABLE garage_expenses (
     CHECK ((conversion_source = '') = (converted_minor IS NULL)),
     CHECK (converted_minor IS NULL OR (collection_currency IS NOT NULL AND currency <> collection_currency)),
     CHECK (credit_visit_id IS NULL OR kind = 'credit'),
+    CHECK (renewal_term_id IS NULL OR category = 'registration'),
     CHECK (purchase_item_id IS NULL OR (kind = 'expense' AND purchase_item_id <> entity_id)),
     FOREIGN KEY (group_id, collection_currency) REFERENCES groups(id, currency) ON UPDATE RESTRICT ON DELETE CASCADE
 );
@@ -46,6 +48,9 @@ CREATE INDEX garageexpense_group_id_date_id ON garage_expenses(group_id, date, i
 CREATE INDEX garageexpense_entity_id_date_id ON garage_expenses(entity_id, date, id);
 CREATE INDEX garageexpense_attachment_id ON garage_expenses(attachment_id);
 CREATE INDEX garageexpense_credit_visit_id ON garage_expenses(credit_visit_id);
+CREATE INDEX garageexpense_renewal_term_id ON garage_expenses(renewal_term_id);
+CREATE INDEX garageexpense_coverage_term_id ON garage_expenses(coverage_term_id);
+CREATE INDEX garageexpense_project_id ON garage_expenses(project_id);
 
 CREATE TABLE garage_valuation_points (
     id uuid PRIMARY KEY NOT NULL,

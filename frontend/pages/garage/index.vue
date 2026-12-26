@@ -247,6 +247,7 @@
             <MdiGarage class="size-7 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div class="min-w-0">
               <p class="break-words font-semibold">{{ vehicle.name }}</p>
+              <p v-if="vehicle.openIssues" class="text-sm">{{ $t("garage.issues.open_count", vehicle.openIssues) }}</p>
               <p class="break-words text-sm text-muted-foreground">
                 {{
                   [vehicle.modelYear, vehicle.manufacturer, vehicle.model, vehicleKindName(kinds, vehicle.kind, t)]

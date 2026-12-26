@@ -35,6 +35,7 @@ func (GarageExpense) Fields() []ent.Field {
 		field.UUID("purchase_item_id", uuid.UUID{}).Optional().Nillable().Unique(),
 		field.UUID("renewal_term_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("coverage_term_id", uuid.UUID{}).Optional().Nillable(),
+		field.UUID("project_id", uuid.UUID{}).Optional().Nillable(),
 
 		field.Int("revision").Default(1),
 	}
@@ -56,6 +57,8 @@ func (GarageExpense) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("coverage_term", GarageCoverageTerm.Type).Field("coverage_term_id").Unique().
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("project", GarageRestorationProject.Type).Field("project_id").Unique().
+			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 	}
 }
 
@@ -65,5 +68,8 @@ func (GarageExpense) Indexes() []ent.Index {
 		index.Fields("entity_id", "date", "id"),
 		index.Fields("attachment_id"),
 		index.Fields("credit_visit_id"),
+		index.Fields("renewal_term_id"),
+		index.Fields("coverage_term_id"),
+		index.Fields("project_id"),
 	}
 }

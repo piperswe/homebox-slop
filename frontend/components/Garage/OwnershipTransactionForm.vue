@@ -14,6 +14,7 @@
   const emit = defineEmits<{ close: []; saved: [] }>();
   const { t } = useI18n();
   const api = useUserApi();
+  const confirmGarageSale = useConfirmGarageSale();
   const { tenant, session, readOnly } = useGarageContext();
   const owner = session.value;
   const gid = props.report.groupId;
@@ -80,19 +81,28 @@
           controller.signal
         );
       } else {
-        result = await api.garage.saveOwnershipTransaction(
-          gid,
-          id,
-          props.kind,
-          {
-            date: date.value,
-            amountMinor,
-            expectedUpdatedAt: checklist.value ? String(checklist.value.updatedAt) : version,
-            reviewSale: reviewSale.value,
-            requestKey,
-          },
-          controller.signal
-        );
+        const kind = props.kind;
+        const input = {
+          date: date.value,
+          amountMinor,
+          expectedUpdatedAt: checklist.value ? String(checklist.value.updatedAt) : version,
+          reviewSale: reviewSale.value,
+          requestKey,
+        };
+        const transaction = await api.garage.saveOwnershipTransaction(gid, id, kind, input, controller.signal);
+        result = transaction;
+        if (kind === "sale" && current() && !controller.signal.aborted) {
+          const parts = await confirmGarageSale(id, input.date, transaction);
+          if (parts && current() && !controller.signal.aborted) {
+            result = await api.garage.saveOwnershipTransaction(
+              gid,
+              id,
+              kind,
+              { ...input, ...parts },
+              controller.signal
+            );
+          }
+        }
       }
       if (!current() || controller.signal.aborted) return;
       if (result.error) error.value = result.status === 409 ? t("ownership.reload") : t("ownership.save_error");

@@ -32,7 +32,7 @@ func ValidateRestoredOwnershipCosts(ctx context.Context, tx *sql.Tx, dialect str
 		in := GarageExpenseInput{Date: row.Date, Category: garage.CostCategory(row.Category), Kind: row.Kind, Title: row.Title,
 			Notes: row.Notes, AmountMinor: row.AmountMinor, Currency: row.Currency, ConvertedMinor: row.ConvertedMinor,
 			ConversionSource: row.ConversionSource, CurrencyExponent: row.CurrencyExponent, CollectionExponent: row.ConvertedExponent,
-			AttachmentID: row.AttachmentID, CreditVisitID: row.CreditVisitID, RenewalTermID: row.RenewalTermID, CoverageTermID: row.CoverageTermID, PurchaseItemID: row.PurchaseItemID}
+			AttachmentID: row.AttachmentID, CreditVisitID: row.CreditVisitID, RenewalTermID: row.RenewalTermID, CoverageTermID: row.CoverageTermID, ProjectID: row.ProjectID, PurchaseItemID: row.PurchaseItemID}
 		if err := validateGarageExpense(in, g.Currency, serviceRestoredLastDay); err != nil {
 			return err
 		}

@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 )
@@ -265,6 +266,20 @@ func (_c *GarageExpenseCreate) SetNillableCoverageTermID(v *uuid.UUID) *GarageEx
 	return _c
 }
 
+// SetProjectID sets the "project_id" field.
+func (_c *GarageExpenseCreate) SetProjectID(v uuid.UUID) *GarageExpenseCreate {
+	_c.mutation.SetProjectID(v)
+	return _c
+}
+
+// SetNillableProjectID sets the "project_id" field if the given value is not nil.
+func (_c *GarageExpenseCreate) SetNillableProjectID(v *uuid.UUID) *GarageExpenseCreate {
+	if v != nil {
+		_c.SetProjectID(*v)
+	}
+	return _c
+}
+
 // SetRevision sets the "revision" field.
 func (_c *GarageExpenseCreate) SetRevision(v int) *GarageExpenseCreate {
 	_c.mutation.SetRevision(v)
@@ -326,6 +341,11 @@ func (_c *GarageExpenseCreate) SetRenewalTerm(v *GarageRenewalTerm) *GarageExpen
 // SetCoverageTerm sets the "coverage_term" edge to the GarageCoverageTerm entity.
 func (_c *GarageExpenseCreate) SetCoverageTerm(v *GarageCoverageTerm) *GarageExpenseCreate {
 	return _c.SetCoverageTermID(v.ID)
+}
+
+// SetProject sets the "project" edge to the GarageRestorationProject entity.
+func (_c *GarageExpenseCreate) SetProject(v *GarageRestorationProject) *GarageExpenseCreate {
+	return _c.SetProjectID(v.ID)
 }
 
 // Mutation returns the GarageExpenseMutation object of the builder.
@@ -699,6 +719,23 @@ func (_c *GarageExpenseCreate) createSpec() (*GarageExpense, *sqlgraph.CreateSpe
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.CoverageTermID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProjectIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garageexpense.ProjectTable,
+			Columns: []string{garageexpense.ProjectColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerestorationproject.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ProjectID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

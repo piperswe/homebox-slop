@@ -31,6 +31,7 @@ type GarageExpenseInput struct {
 	CreditVisitID    *uuid.UUID          `json:"creditVisitId,omitempty"    extensions:"x-nullable,x-omitempty"`
 	RenewalTermID    *uuid.UUID          `json:"renewalTermId,omitempty"    extensions:"x-nullable,x-omitempty"`
 	CoverageTermID   *uuid.UUID          `json:"coverageTermId,omitempty"   extensions:"x-nullable,x-omitempty"`
+	ProjectID        *uuid.UUID          `json:"projectId,omitempty"        extensions:"x-nullable,x-omitempty"`
 	PurchaseItemID   *uuid.UUID          `json:"purchaseItemId,omitempty"   extensions:"x-nullable,x-omitempty"`
 	ExpectedRevision int                 `json:"expectedRevision"`
 	RequestKey       string              `json:"requestKey"`
@@ -158,6 +159,11 @@ func validateGarageExpenseReferences(ctx context.Context, db *ent.Client, gid, i
 	if err := validateExpenseTerms(ctx, db, gid, in); err != nil {
 		return err
 	}
+	if in.ProjectID != nil {
+		if _, err := restorationProject(ctx, db, gid, itemID, *in.ProjectID); err != nil {
+			return err
+		}
+	}
 	if in.AttachmentID != nil {
 		_, err := db.Attachment.Query().Where(attachment.ID(*in.AttachmentID),
 			attachment.HasEntityWith(entity.ID(itemID), entity.HasGroupWith(group.ID(gid)))).OnlyID(ctx)
@@ -175,7 +181,7 @@ func writeGarageExpense(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UU
 			SetNillableCollectionCurrency(collectionCurrency).SetNillableConvertedMinor(in.ConvertedMinor).
 			SetConvertedExponent(in.CollectionExponent).SetConversionSource(in.ConversionSource).
 			SetNillableAttachmentID(in.AttachmentID).SetNillableCreditVisitID(in.CreditVisitID).SetNillableRenewalTermID(in.RenewalTermID).
-			SetNillableCoverageTermID(in.CoverageTermID).
+			SetNillableCoverageTermID(in.CoverageTermID).SetNillableProjectID(in.ProjectID).
 			SetNillablePurchaseItemID(in.PurchaseItemID).Exec(ctx)
 	}
 	update := tx.GarageExpense.UpdateOneID(id).SetDate(in.Date).SetCategory(string(in.Category)).SetKind(in.Kind).
@@ -220,6 +226,11 @@ func writeGarageExpense(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UU
 		update.SetCoverageTermID(*in.CoverageTermID)
 	} else {
 		update.ClearCoverageTermID()
+	}
+	if in.ProjectID == nil {
+		update.ClearProjectID()
+	} else {
+		update.SetProjectID(*in.ProjectID)
 	}
 	return id, update.Exec(ctx)
 }

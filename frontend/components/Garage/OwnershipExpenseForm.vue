@@ -41,6 +41,8 @@
   const stockItem = ref(props.expense?.purchaseItemId ?? "");
   const renewalTerm = ref(props.expense?.renewalTermId ?? "");
   const coverageTerm = ref(props.expense?.coverageTermId ?? "");
+  const projectId = ref(props.expense?.projectId ?? "");
+  const projects = computed(() => props.report.projects);
   const renewals = ref<{ id: string; jurisdiction: string; expiresOn: string }[]>([]);
   const warranties = ref<{ id: string; name: string }[]>([]);
   const error = ref("");
@@ -50,6 +52,11 @@
   const visits = ref<{ id: string; title: string }[]>([]);
   const stockSearch = ref("");
   const results = ref<{ id: string; name: string }[]>([]);
+  const termOwnerSearch = ref("");
+  const termOwners = ref<{ id: string; name: string }[]>([]);
+  const currentTermOwner = ref({ id: itemId, name: "" });
+  const termOwnerError = ref(false);
+  let termOwnerRequest: AbortController | undefined;
   const request = new AbortController();
   const key = crypto.randomUUID();
   const categories = Object.values(GarageCostCategory).filter(value => value !== GarageCostCategory.CostLegacy);
@@ -72,12 +79,40 @@
     if (!registry.error) currencyChoices.value = registry.data;
     if (!item.error) attachments.value = item.data.attachments ?? [];
     if (!history.error) visits.value = history.data.visits;
-    if (!ownership.error) {
+    if (!ownership.error && currentTermOwner.value.id === itemId) {
       renewals.value = ownership.data.terms;
       warranties.value = ownership.data.warranties;
     }
   });
-  onBeforeUnmount(() => request.abort());
+  onBeforeUnmount(() => {
+    request.abort();
+    termOwnerRequest?.abort();
+  });
+
+  async function findTermOwners() {
+    const query = termOwnerSearch.value;
+    const result = await api.items.getAll({ q: query, pageSize: 25, live: 1 }, groupId);
+    if (!current() || request.signal.aborted || termOwnerSearch.value !== query) return;
+    termOwnerError.value = result.error;
+    termOwners.value = result.error
+      ? []
+      : result.data.items.filter(item => item.id !== itemId).map(item => ({ id: item.id, name: item.name }));
+  }
+
+  async function chooseTermOwner(owner: { id: string; name: string }) {
+    termOwnerRequest?.abort();
+    const select = new AbortController();
+    termOwnerRequest = select;
+    const result = await api.garage.ownership(groupId, owner.id, select.signal);
+    if (!current() || select.signal.aborted) return;
+    termOwnerError.value = result.error;
+    if (!result.error) {
+      currentTermOwner.value = owner;
+      termOwners.value = [];
+      renewals.value = result.data.terms;
+      warranties.value = result.data.warranties;
+    }
+  }
 
   async function findStock() {
     const result = await api.items.getAll({ q: stockSearch.value, pageSize: 30, live: 1 }, groupId);
@@ -113,6 +148,7 @@
           purchaseItemId: kind.value === "expense" ? stockItem.value || null : null,
           renewalTermId: category.value === GarageCostCategory.CostRegistration ? renewalTerm.value || null : null,
           coverageTermId: coverageTerm.value || null,
+          projectId: projectId.value || null,
           expectedRevision: props.expense?.revision ?? 0,
           requestKey: key,
         },
@@ -262,6 +298,41 @@
               {{ t("ownership.current_link") }}
             </option>
             <option v-for="term in warranties" :key="term.id" :value="term.id">{{ term.name }}</option>
+          </select>
+        </label>
+        <details class="space-y-2">
+          <summary class="cursor-pointer text-sm">{{ t("ownership.term_owners.title") }}</summary>
+          <p v-if="currentTermOwner.name" class="text-sm">
+            {{ currentTermOwner.name }}
+            <Button type="button" variant="ghost" size="sm" @click="chooseTermOwner({ id: itemId, name: '' })">
+              {{ t("ownership.term_owners.reset") }}
+            </Button>
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <Input v-model="termOwnerSearch" :aria-label="t('ownership.term_owners.search')" class="max-w-64" />
+            <Button type="button" variant="outline" @click="findTermOwners">
+              {{ t("ownership.term_owners.search") }}
+            </Button>
+          </div>
+          <p v-if="termOwnerError" role="alert" class="text-sm text-destructive">
+            {{ t("ownership.term_owners.error") }}
+          </p>
+          <ul v-if="termOwners.length">
+            <li v-for="result in termOwners" :key="result.id">
+              <Button type="button" variant="ghost" size="sm" @click="chooseTermOwner(result)">{{
+                result.name
+              }}</Button>
+            </li>
+          </ul>
+        </details>
+        <label v-if="projects.length || projectId" class="grid gap-1 text-sm">
+          {{ t("ownership.projects.related_project") }}
+          <select v-model="projectId" class="min-h-10 rounded border bg-background px-2">
+            <option value="">{{ t("ownership.none") }}</option>
+            <option v-if="projectId && !projects.some(project => project.id === projectId)" :value="projectId">
+              {{ t("ownership.current_link") }}
+            </option>
+            <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
           </select>
         </label>
         <label v-if="kind === 'credit'" class="grid gap-1 text-sm"

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -22,11 +23,13 @@ type OwnershipValuationInput struct {
 }
 
 type OwnershipTransactionInput struct {
-	Date              string    `json:"date"`
-	AmountMinor       *int64    `json:"amountMinor,omitempty" extensions:"x-nullable,x-omitempty"`
-	ExpectedUpdatedAt time.Time `json:"expectedUpdatedAt"`
-	RequestKey        string    `json:"requestKey"`
-	ReviewSale        bool      `json:"reviewSale"`
+	Date               string                 `json:"date"`
+	AmountMinor        *int64                 `json:"amountMinor,omitempty"        extensions:"x-nullable,x-omitempty"`
+	ExpectedUpdatedAt  time.Time              `json:"expectedUpdatedAt"`
+	RequestKey         string                 `json:"requestKey"`
+	ReviewSale         bool                   `json:"reviewSale"`
+	GarageSaleIncludes []RetainedInstallation `json:"garageSaleIncludes,omitempty" extensions:"x-nullable,x-omitempty"`
+	GarageSaleKeeps    []RetainedComponent    `json:"garageSaleKeeps,omitempty"    extensions:"x-nullable,x-omitempty"`
 }
 
 type GarageSaleChecklist struct {
@@ -64,8 +67,12 @@ func readSaleChecklist(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 	if err != nil {
 		return GarageSaleChecklist{}, err
 	}
+	issues, err := issuesForItem(db, gid, itemID).Where(garageissue.StateNEQ(string(garage.IssueResolved))).Count(ctx)
+	if err != nil {
+		return GarageSaleChecklist{}, err
+	}
 	parts, err := retainedOwnershipParts(ctx, db, gid, itemID)
-	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending, RetainedParts: len(parts), Sold: garage.HasInventoryDate(item.SoldDate)}, err
+	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending, OpenIssues: issues, RetainedParts: len(parts), Sold: garage.HasInventoryDate(item.SoldDate)}, err
 }
 
 func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID,
@@ -105,6 +112,9 @@ func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *en
 	if sale {
 		if !in.ReviewSale || garage.HasInventoryDate(item.PurchaseDate) && day.Before(item.PurchaseDate) {
 			return uuid.Nil, fmt.Errorf("%w: review the sale checklist and choose a date on or after acquisition", garage.ErrOwnershipCost)
+		}
+		if err := checkPartsSale(ctx, db, gid, itemID, day, in.GarageSaleIncludes, in.GarageSaleKeeps); err != nil {
+			return uuid.Nil, err
 		}
 		update.SetSoldDate(day).SetSoldPrice(price).SetGarageSalePriceKnown(in.AmountMinor != nil)
 	} else {

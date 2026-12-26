@@ -12,6 +12,7 @@ var costArchiveTables = []tableSpec{
 		name: garageexpense.Table, firstVersion: costArchiveVersion, scope: garageExportGroupScope, pkCol: "id",
 		groupCols: []string{garageexpense.FieldGroupID}, currencyFK: garageexpense.FieldCollectionCurrency, fkCols: map[string]string{
 			garageexpense.FieldEntityID: entitiesTable, garageexpense.FieldAttachmentID: attachmentsTable, garageexpense.FieldCreditVisitID: serviceVisitTable, garageexpense.FieldPurchaseItemID: entitiesTable,
+			garageexpense.FieldProjectID:      projectArchiveTable,
 			garageexpense.FieldCoverageTermID: coverageTermTable,
 			garageexpense.FieldRenewalTermID:  renewalTermTable,
 		},

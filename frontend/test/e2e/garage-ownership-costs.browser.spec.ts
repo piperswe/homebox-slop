@@ -127,6 +127,24 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
     },
   });
   expect(expense.ok()).toBeTruthy();
+  const partResponse = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Retained original carburetor", quantity: 1 },
+  });
+  expect(partResponse.ok()).toBeTruthy();
+  const part = await partResponse.json();
+  const retained = await request.put(`/api/v1/entities/${part.id}/components`, {
+    headers,
+    data: {
+      kind: "part",
+      origin: "factory",
+      confidence: "confirmed",
+      source: "Factory tag",
+      originalHostId: item.id,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(retained.ok()).toBeTruthy();
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}`);
   await page.getByRole("button", { name: "Show costs" }).click();
@@ -140,10 +158,66 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   await form.getByLabel("Amount (USD)", { exact: true }).fill("25000");
   await form.getByLabel("I reviewed the outstanding work and retained parts.").check();
   await form.getByRole("button", { name: "Save", exact: true }).click();
+  const partsReview = page.getByRole("alertdialog");
+  await expect(partsReview.getByText(/Retained original carburetor/)).toBeVisible();
+  await partsReview.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByText("Vehicle sold", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Show costs" }).click();
   await expect(page.getByText("$7,000.00", { exact: true })).toBeVisible();
   await page.goto("/garage");
   await page.getByRole("button", { name: "Former vehicles" }).click();
   await expect(page.getByRole("link", { name: "Ownership test motorcycle" })).toBeVisible();
+});
+
+test("attributes an expense while preserving separate project budget, estimate and commitment", async ({
+  page,
+  request,
+}) => {
+  const { item, path, headers, session } = await ownershipFixture(request);
+  const project = await request.post(`${path}/restoration-projects`, {
+    headers,
+    data: {
+      name: "Fuel system restoration",
+      status: "active",
+      budgetMinor: 100_000,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(project.ok()).toBeTruthy();
+  const { id: projectId } = await project.json();
+  const task = await request.post(`${path}/restoration-projects/${projectId}/tasks`, {
+    headers,
+    data: {
+      name: "Overhaul carburetors",
+      phase: "work",
+      status: "active",
+      estimateMinor: 25_000,
+      commitmentMinor: 15_000,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(task.ok()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  const costs = page.getByRole("region", { name: "Ownership costs" });
+  await costs.getByRole("button", { name: "Show costs" }).click();
+  const projectRow = costs.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: "Fuel system restoration" }),
+  });
+  await expect(projectRow.getByText("$1,000.00", { exact: true })).toBeVisible();
+  await expect(projectRow.getByText("$250.00", { exact: true })).toBeVisible();
+  await expect(projectRow.getByText("$150.00", { exact: true })).toHaveCount(2);
+
+  await costs.getByRole("button", { name: "Record expense or credit" }).click();
+  const editor = costs.locator("form").filter({
+    has: page.getByRole("heading", { name: "Record expense or credit" }),
+  });
+  await editor.getByLabel("Description", { exact: true }).fill("Replacement gasket");
+  await editor.getByLabel("Date", { exact: true }).fill("2025-02-14");
+  await editor.getByLabel("Amount", { exact: true }).fill("25.00");
+  await editor.getByText("Evidence and links", { exact: true }).click();
+  await editor.getByRole("combobox", { name: "Related restoration project", exact: true }).selectOption(projectId);
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(projectRow.getByText("$25.00", { exact: true })).toBeVisible();
 });

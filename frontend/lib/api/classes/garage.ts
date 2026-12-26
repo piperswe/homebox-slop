@@ -100,6 +100,24 @@ import type {
   GarageProvenanceUpdate,
   GarageRenewalUpdate,
   GarageLegacyEnrollment,
+  CustomerIssueEvidence,
+  IssueChecklistInput,
+  IssueDetail,
+  IssueEdit,
+  IssueFollowupInput,
+  IssueInspectionInput,
+  IssueInspectionsPage,
+  IssueObservationInput,
+  IssuePage,
+  IssueTransitionInput,
+  IssueVisitInput,
+  IssueWriteResult,
+  IssueRequest,
+  WorkDocumentInput,
+  RestorationProjectInput,
+  RestorationProjectsPage,
+  RestorationProjectView,
+  RestorationTaskInput,
 } from "../types/data-contracts";
 
 type OwnershipUpdates = {
@@ -110,7 +128,236 @@ type OwnershipUpdates = {
   warranties: GarageCoverageUpdate;
 };
 
+function issueQuery(params: Record<string, QueryValue>) {
+  return Object.fromEntries(Object.entries(params).filter(([, value]) => value != null));
+}
+
 export class GarageAPI extends BaseAPI {
+  linkWorkDocument(
+    tenant: string,
+    itemId: string,
+    owner: "issues" | "restoration-projects",
+    ownerId: string,
+    body: WorkDocumentInput,
+    signal?: AbortSignal
+  ) {
+    return this.http.post<WorkDocumentInput, IssueWriteResult>({
+      url: route(`/entities/${itemId}/${owner}/${ownerId}/documents`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  unlinkWorkDocument(
+    tenant: string,
+    itemId: string,
+    owner: "issues" | "restoration-projects",
+    ownerId: string,
+    linkId: string,
+    body: IssueRequest,
+    signal?: AbortSignal
+  ) {
+    return this.http.post<IssueRequest, IssueWriteResult>({
+      url: route(`/entities/${itemId}/${owner}/${ownerId}/documents/${linkId}/unlink`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  issues(tenant: string, itemId: string, params: Record<string, QueryValue> = {}, signal?: AbortSignal) {
+    return this.http.get<IssuePage>({
+      url: route(`/entities/${itemId}/issues`, issueQuery(params)),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  issueDetail(
+    tenant: string,
+    itemId: string,
+    recordId: string,
+    params: Record<string, QueryValue> = {},
+    signal?: AbortSignal
+  ) {
+    return this.http.get<IssueDetail>({
+      url: route(`/entities/${itemId}/issues/${recordId}`, issueQuery(params)),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  customerIssue(
+    tenant: string,
+    itemId: string,
+    recordId: string,
+    params: Record<string, QueryValue> = {},
+    signal?: AbortSignal
+  ) {
+    return this.http.get<CustomerIssueEvidence>({
+      url: route(`/entities/${itemId}/issues/${recordId}/customer-history`, issueQuery(params)),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  issueInspections(tenant: string, itemId: string, params: Record<string, QueryValue> = {}, signal?: AbortSignal) {
+    return this.http.get<IssueInspectionsPage>({
+      url: route(`/entities/${itemId}/inspections`, issueQuery(params)),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  restorationProjects(tenant: string, itemId: string, params: Record<string, QueryValue> = {}, signal?: AbortSignal) {
+    return this.http.get<RestorationProjectsPage>({
+      url: route(`/entities/${itemId}/restoration-projects`, issueQuery(params)),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  restorationProject(
+    tenant: string,
+    itemId: string,
+    recordId: string,
+    params: Record<string, QueryValue> = {},
+    signal?: AbortSignal
+  ) {
+    return this.http.get<RestorationProjectView>({
+      url: route(`/entities/${itemId}/restoration-projects/${recordId}`, issueQuery(params)),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveIssue(tenant: string, itemId: string, recordId: string | undefined, body: IssueEdit, signal?: AbortSignal) {
+    const path = `/entities/${itemId}/issues`;
+    const headers = { "X-Tenant": tenant };
+
+    if (recordId) {
+      return this.http.put<IssueEdit, IssueWriteResult>({ url: route(`${path}/${recordId}`), headers, body, signal });
+    }
+    return this.http.post<IssueEdit, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
+  transitionIssue(tenant: string, itemId: string, recordId: string, body: IssueTransitionInput, signal?: AbortSignal) {
+    const path = `/entities/${itemId}/issues/${recordId}/transitions`;
+    const headers = { "X-Tenant": tenant };
+    return this.http.post<IssueTransitionInput, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
+  recordIssueObservation(
+    tenant: string,
+    itemId: string,
+    recordId: string,
+    body: IssueObservationInput,
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/issues/${recordId}/observations`;
+    const headers = { "X-Tenant": tenant };
+    return this.http.post<IssueObservationInput, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
+  linkIssueVisit(tenant: string, itemId: string, recordId: string, body: IssueVisitInput, signal?: AbortSignal) {
+    const path = `/entities/${itemId}/issues/${recordId}/visits`;
+    const headers = { "X-Tenant": tenant };
+    return this.http.post<IssueVisitInput, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
+  saveIssueFollowup(
+    tenant: string,
+    itemId: string,
+    parentId: string,
+    recordId: string | undefined,
+    body: IssueFollowupInput,
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/issues/${parentId}/followups`;
+    const headers = { "X-Tenant": tenant };
+
+    if (recordId) {
+      return this.http.put<IssueFollowupInput, IssueWriteResult>({
+        url: route(`${path}/${recordId}`),
+        headers,
+        body,
+        signal,
+      });
+    }
+    return this.http.post<IssueFollowupInput, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
+  saveIssueChecklist(
+    tenant: string,
+    itemId: string,
+    recordId: string | undefined,
+    body: IssueChecklistInput,
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/inspection-checklists`;
+    const headers = { "X-Tenant": tenant };
+
+    if (recordId) {
+      return this.http.put<IssueChecklistInput, IssueWriteResult>({
+        url: route(`${path}/${recordId}`),
+        headers,
+        body,
+        signal,
+      });
+    }
+    return this.http.post<IssueChecklistInput, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
+  recordIssueInspection(tenant: string, itemId: string, body: IssueInspectionInput, signal?: AbortSignal) {
+    const path = `/entities/${itemId}/inspections`;
+    const headers = { "X-Tenant": tenant };
+    return this.http.post<IssueInspectionInput, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
+  saveRestorationProject(
+    tenant: string,
+    itemId: string,
+    recordId: string | undefined,
+    body: RestorationProjectInput,
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/restoration-projects`;
+    const headers = { "X-Tenant": tenant };
+
+    if (recordId) {
+      return this.http.put<RestorationProjectInput, IssueWriteResult>({
+        url: route(`${path}/${recordId}`),
+        headers,
+        body,
+        signal,
+      });
+    }
+    return this.http.post<RestorationProjectInput, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
+  saveRestorationTask(
+    tenant: string,
+    itemId: string,
+    parentId: string,
+    recordId: string | undefined,
+    body: RestorationTaskInput,
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/restoration-projects/${parentId}/tasks`;
+    const headers = { "X-Tenant": tenant };
+
+    if (recordId) {
+      return this.http.put<RestorationTaskInput, IssueWriteResult>({
+        url: route(`${path}/${recordId}`),
+        headers,
+        body,
+        signal,
+      });
+    }
+    return this.http.post<RestorationTaskInput, IssueWriteResult>({ url: route(path), headers, body, signal });
+  }
+
   ownership(tenant: string, itemId: string, signal?: AbortSignal) {
     return this.http.get<GarageOwnershipSnapshot>({
       url: route(`/entities/${itemId}/garage-ownership`),

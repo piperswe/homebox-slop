@@ -133,6 +133,8 @@ type CostPortion struct {
 type CostEvent struct {
 	CostEventKey
 	ItemID        uuid.UUID     `json:"itemId"`
+	VisitID       *uuid.UUID    `json:"visitId,omitempty"   extensions:"x-nullable,x-omitempty"`
+	ProjectID     *uuid.UUID    `json:"projectId,omitempty" extensions:"x-nullable,x-omitempty"`
 	Date          string        `json:"date,omitempty"`
 	DateTo        string        `json:"dateTo,omitempty"`
 	Title         string        `json:"title"`

@@ -3655,6 +3655,198 @@
                 }
             }
         },
+        "/v1/entities/{id}/inspection-checklists": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create issue checklist",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.IssueChecklistInput"
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/inspection-checklists/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update issue checklist",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.IssueChecklistInput"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/inspections": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List custom inspection checklists and performed inspections",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Checklist cursor",
+                        "name": "checklistCursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Inspection cursor",
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.IssueInspectionsPage"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record issue inspection",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.IssueInspectionInput"
+                            }
+                        }
+                    },
+                    "description": "Command input",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/installations": {
             "get": {
                 "security": [
@@ -3762,6 +3954,673 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/repo.MountedUsageView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List item issues and open follow-ups",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Issue cursor",
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Only unresolved issues",
+                        "name": "open",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.IssuePage"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create issue",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.IssueEdit"
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{parentId}/documents": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Link an indexed document and issue record",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Parent record ID",
+                        "name": "parentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.WorkDocumentInput"
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{parentId}/documents/{recordId}/unlink": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Unlink an indexed document and issue record",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Parent record ID",
+                        "name": "parentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Document link ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.IssueRequest"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{parentId}/followups": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create issue followup",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Parent ID",
+                        "name": "parentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.IssueFollowupInput"
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{parentId}/followups/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update issue followup",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Parent ID",
+                        "name": "parentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.IssueFollowupInput"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read private issue timeline and follow-ups",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Issue ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Timeline record cursor",
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Timeline date cursor",
+                        "name": "beforeDate",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Follow-up cursor",
+                        "name": "followupCursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.IssueDetail"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update issue",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.IssueEdit"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{recordId}/customer-history": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read shareable issue dates and recorded states",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Issue ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Timeline record cursor",
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Timeline date cursor",
+                        "name": "beforeDate",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.CustomerIssueEvidence"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{recordId}/observations": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record issue observation",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.IssueObservationInput"
+                            }
+                        }
+                    },
+                    "description": "Command input",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{recordId}/transitions": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Transition issue",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.IssueTransitionInput"
+                            }
+                        }
+                    },
+                    "description": "Command input",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/issues/{recordId}/visits": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Link issue visit",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/repo.IssueVisitInput"
+                            }
+                        }
+                    },
+                    "description": "Command input",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
                                 }
                             }
                         }
@@ -5108,6 +5967,396 @@
                                     "items": {
                                         "$ref": "#/components/schemas/repo.EntityPath"
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/restoration-projects": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List item restoration projects",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Project cursor",
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.RestorationProjectsPage"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create restoration project",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.RestorationProjectInput"
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/restoration-projects/{parentId}/documents": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Link an indexed document and restoration record",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Parent record ID",
+                        "name": "parentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.WorkDocumentInput"
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/restoration-projects/{parentId}/documents/{recordId}/unlink": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Unlink an indexed document and restoration record",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Parent record ID",
+                        "name": "parentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Document link ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.IssueRequest"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/restoration-projects/{parentId}/tasks": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Create restoration task",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Parent ID",
+                        "name": "parentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.RestorationTaskInput"
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/restoration-projects/{parentId}/tasks/{recordId}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update restoration task",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Parent ID",
+                        "name": "parentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.RestorationTaskInput"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/restoration-projects/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read restoration project tasks, planned spending, and evidence",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Project ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.RestorationProjectView"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Update restoration project",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Record ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/repo.RestorationProjectInput"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.IssueWriteResult"
                                 }
                             }
                         }
@@ -11358,6 +12607,17 @@
                 "description": "Command input",
                 "required": true
             },
+            "repo.IssueChecklistInput": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/repo.IssueChecklistInput"
+                        }
+                    }
+                },
+                "description": "Command input",
+                "required": true
+            },
             "repo.GarageProvenanceUpdate": {
                 "content": {
                     "application/json": {
@@ -11413,6 +12673,28 @@
                 "description": "Command input",
                 "required": true
             },
+            "repo.RestorationTaskInput": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/repo.RestorationTaskInput"
+                        }
+                    }
+                },
+                "description": "Command input",
+                "required": true
+            },
+            "repo.IssueFollowupInput": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/repo.IssueFollowupInput"
+                        }
+                    }
+                },
+                "description": "Command input",
+                "required": true
+            },
             "repo.ScheduleRuleUpdate": {
                 "content": {
                     "application/json": {
@@ -11424,11 +12706,44 @@
                 "description": "Command input",
                 "required": true
             },
+            "repo.IssueEdit": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/repo.IssueEdit"
+                        }
+                    }
+                },
+                "description": "Command input",
+                "required": true
+            },
             "repo.ScheduleContextUpdate": {
                 "content": {
                     "application/json": {
                         "schema": {
                             "$ref": "#/components/schemas/repo.ScheduleContextUpdate"
+                        }
+                    }
+                },
+                "description": "Command input",
+                "required": true
+            },
+            "repo.RestorationProjectInput": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/repo.RestorationProjectInput"
+                        }
+                    }
+                },
+                "description": "Command input",
+                "required": true
+            },
+            "repo.WorkDocumentInput": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/repo.WorkDocumentInput"
                         }
                     }
                 },
@@ -11484,6 +12799,17 @@
                     "application/json": {
                         "schema": {
                             "$ref": "#/components/schemas/repo.HistoricalServiceInput"
+                        }
+                    }
+                },
+                "description": "Command input",
+                "required": true
+            },
+            "repo.IssueRequest": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/repo.IssueRequest"
                         }
                     }
                 },
@@ -14318,6 +15644,11 @@
                             "$ref": "#/components/schemas/garage.CostPortion"
                         }
                     },
+                    "projectId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "source": {
                         "$ref": "#/components/schemas/garage.CostSource"
                     },
@@ -14326,6 +15657,11 @@
                     },
                     "title": {
                         "type": "string"
+                    },
+                    "visitId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     }
                 }
             },
@@ -14447,6 +15783,31 @@
                     "Volume"
                 ]
             },
+            "garage.InspectionAnswer": {
+                "type": "object",
+                "properties": {
+                    "outcome": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            },
+            "garage.InspectionCheck": {
+                "type": "object",
+                "properties": {
+                    "method": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    }
+                }
+            },
             "garage.InstallationActionKind": {
                 "type": "string",
                 "enum": [
@@ -14460,6 +15821,23 @@
                     "RemovePart",
                     "TransferPart",
                     "CorrectFit"
+                ]
+            },
+            "garage.IssueState": {
+                "type": "string",
+                "enum": [
+                    "open",
+                    "investigating",
+                    "monitoring",
+                    "resolved",
+                    "reopened"
+                ],
+                "x-enum-varnames": [
+                    "IssueOpen",
+                    "IssueInvestigating",
+                    "IssueMonitoring",
+                    "IssueResolved",
+                    "IssueReopened"
                 ]
             },
             "garage.Lifecycle": {
@@ -16331,6 +17709,52 @@
                     }
                 }
             },
+            "repo.CustomerIssueEvent": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/garage.IssueState"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.CustomerIssueEvidence": {
+                "type": "object",
+                "properties": {
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.CustomerIssueEvent"
+                        }
+                    },
+                    "firstDate": {
+                        "type": "string"
+                    },
+                    "next": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.IssueTimelineCursor"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/garage.IssueState"
+                    }
+                }
+            },
             "repo.DuplicateOptions": {
                 "type": "object",
                 "properties": {
@@ -16447,10 +17871,22 @@
                     "historicalServices": {
                         "type": "integer"
                     },
+                    "inspectionChecklists": {
+                        "type": "integer"
+                    },
+                    "inspections": {
+                        "type": "integer"
+                    },
+                    "issues": {
+                        "type": "integer"
+                    },
                     "maintenanceEntries": {
                         "type": "integer"
                     },
                     "ownershipRecords": {
+                        "type": "integer"
+                    },
+                    "restorationProjects": {
                         "type": "integer"
                     },
                     "scheduleConditions": {
@@ -17916,6 +19352,11 @@
                     "notes": {
                         "type": "string"
                     },
+                    "projectId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "purchaseItemId": {
                         "type": "string",
                         "x-omitempty": true,
@@ -19160,6 +20601,573 @@
                     }
                 }
             },
+            "repo.IssueChecklistInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "checks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.InspectionCheck"
+                        }
+                    },
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueChecklistView": {
+                "type": "object",
+                "properties": {
+                    "checks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.InspectionCheck"
+                        }
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "repo.IssueDetail": {
+                "type": "object",
+                "properties": {
+                    "documents": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.WorkDocumentView"
+                        }
+                    },
+                    "firstDate": {
+                        "type": "string"
+                    },
+                    "followups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.IssueFollowupView"
+                        }
+                    },
+                    "groupId": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "inspectionCheck": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "inspectionId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "nextFollowup": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "nextFollowupId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "nextTimeline": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.IssueTimelineCursor"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "severity": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/garage.IssueState"
+                    },
+                    "symptoms": {
+                        "type": "string"
+                    },
+                    "timeline": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.IssueTimelineEvent"
+                        }
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueEdit": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "firstDate": {
+                        "type": "string"
+                    },
+                    "inspectionCheck": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "inspectionId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "severity": {
+                        "type": "string"
+                    },
+                    "symptoms": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueFollowupInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "closed": {
+                        "type": "boolean"
+                    },
+                    "dueDate": {
+                        "type": "string"
+                    },
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueFollowupView": {
+                "type": "object",
+                "properties": {
+                    "closedDate": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "dueDate": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueInspectionInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "answers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.InspectionAnswer"
+                        }
+                    },
+                    "checklistId": {
+                        "type": "string"
+                    },
+                    "checklistRevision": {
+                        "type": "integer"
+                    },
+                    "date": {
+                        "type": "string"
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.EvidenceLink"
+                        }
+                    },
+                    "privateNotes": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "visitId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.IssueInspectionResult": {
+                "type": "object",
+                "properties": {
+                    "issueId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "method": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "outcome": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueInspectionView": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.EvidenceLink"
+                        }
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "privateNotes": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.IssueInspectionResult"
+                        }
+                    },
+                    "visitId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.IssueInspectionsPage": {
+                "type": "object",
+                "properties": {
+                    "checklists": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.IssueChecklistView"
+                        }
+                    },
+                    "groupId": {
+                        "type": "string"
+                    },
+                    "inspections": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.IssueInspectionView"
+                        }
+                    },
+                    "nextChecklist": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "nextReport": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.IssueObservationInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "date": {
+                        "type": "string"
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.EvidenceLink"
+                        }
+                    },
+                    "finding": {
+                        "type": "string"
+                    },
+                    "privateNotes": {
+                        "type": "string"
+                    },
+                    "readingId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "symptoms": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssuePage": {
+                "type": "object",
+                "properties": {
+                    "groupId": {
+                        "type": "string"
+                    },
+                    "issues": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.IssueSummary"
+                        }
+                    },
+                    "nextCursor": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "openCount": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "repo.IssueRequest": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "requestKey": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueSummary": {
+                "type": "object",
+                "properties": {
+                    "firstDate": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "nextFollowup": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "severity": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/garage.IssueState"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueTimelineCursor": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.IssueTimelineEvent": {
+                "type": "object",
+                "properties": {
+                    "codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "date": {
+                        "type": "string"
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.EvidenceLink"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "finding": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "privateNotes": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "readingId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "readingUnit": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "readingValue": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "source": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "state": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/garage.IssueState"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "symptoms": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "title": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "visitId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.IssueTransitionInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "notes": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/garage.IssueState"
+                    }
+                }
+            },
+            "repo.IssueVisitInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "notes": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "visitId": {
+                        "type": "string"
+                    }
+                }
+            },
             "repo.ItemAttachment": {
                 "type": "object",
                 "properties": {
@@ -19996,6 +22004,56 @@
                     }
                 }
             },
+            "repo.OwnershipProjectReport": {
+                "type": "object",
+                "properties": {
+                    "actual": {
+                        "$ref": "#/components/schemas/garage.CostTotals"
+                    },
+                    "budget": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/garage.CostAmount"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "commitments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.CurrencyTotal"
+                        }
+                    },
+                    "estimates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.CurrencyTotal"
+                        }
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "itemId": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "projected": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.CurrencyTotal"
+                        }
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "unpriced": {
+                        "type": "integer"
+                    }
+                }
+            },
             "repo.OwnershipReport": {
                 "type": "object",
                 "properties": {
@@ -20077,6 +22135,24 @@
                         "x-omitempty": true,
                         "nullable": true
                     },
+                    "projectAllocationGaps": {
+                        "type": "integer"
+                    },
+                    "projected": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/garage.CurrencyTotal"
+                        }
+                    },
+                    "projectionGaps": {
+                        "type": "integer"
+                    },
+                    "projects": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.OwnershipProjectReport"
+                        }
+                    },
                     "purchase": {
                         "allOf": [
                             {
@@ -20146,6 +22222,22 @@
                     },
                     "expectedUpdatedAt": {
                         "type": "string"
+                    },
+                    "garageSaleIncludes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.RetainedInstallation"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "garageSaleKeeps": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.RetainedComponent"
+                        },
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "requestKey": {
                         "type": "string"
@@ -20453,6 +22545,287 @@
                     },
                     "requestKey": {
                         "type": "string"
+                    }
+                }
+            },
+            "repo.RestorationProjectInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "budgetMinor": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "privateNotes": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.RestorationProjectSummary": {
+                "type": "object",
+                "properties": {
+                    "budgetCurrency": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "budgetMinor": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.RestorationProjectView": {
+                "type": "object",
+                "properties": {
+                    "budgetCurrency": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "budgetMinor": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "documents": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.WorkDocumentView"
+                        }
+                    },
+                    "groupId": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "privateNotes": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "tasks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.RestorationTaskView"
+                        }
+                    }
+                }
+            },
+            "repo.RestorationProjectsPage": {
+                "type": "object",
+                "properties": {
+                    "groupId": {
+                        "type": "string"
+                    },
+                    "nextCursor": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "projects": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.RestorationProjectSummary"
+                        }
+                    }
+                }
+            },
+            "repo.RestorationTaskInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "commitmentMinor": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "estimateMinor": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.EvidenceLink"
+                        }
+                    },
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "issueId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "locationId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "partId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "partWanted": {
+                        "type": "string"
+                    },
+                    "phase": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "integer"
+                    },
+                    "privateNotes": {
+                        "type": "string"
+                    },
+                    "progress": {
+                        "type": "integer"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "reversal": {
+                        "type": "string"
+                    },
+                    "sourcing": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "storageLabel": {
+                        "type": "string"
+                    },
+                    "visitId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "repo.RestorationTaskView": {
+                "type": "object",
+                "properties": {
+                    "commitmentMinor": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "estimateMinor": {
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.EvidenceLink"
+                        }
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "issueId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "locationId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "partId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "partWanted": {
+                        "type": "string"
+                    },
+                    "phase": {
+                        "type": "string"
+                    },
+                    "planningCurrency": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "position": {
+                        "type": "integer"
+                    },
+                    "privateNotes": {
+                        "type": "string"
+                    },
+                    "progress": {
+                        "type": "integer"
+                    },
+                    "reversal": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "sourcing": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "storageLabel": {
+                        "type": "string"
+                    },
+                    "visitId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     }
                 }
             },
@@ -22814,6 +25187,9 @@
                     "groupId": {
                         "type": "string"
                     },
+                    "hasIssueHistory": {
+                        "type": "boolean"
+                    },
                     "itemSerial": {
                         "type": "string",
                         "x-omitempty": true,
@@ -22849,6 +25225,9 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "openIssues": {
+                        "type": "integer"
                     },
                     "pendingMaintenance": {
                         "type": "integer"
@@ -23020,6 +25399,9 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "openIssues": {
+                        "type": "integer"
                     }
                 }
             },
@@ -23715,6 +26097,43 @@
                     }
                 }
             },
+            "repo.WorkDocumentInput": {
+                "type": "object",
+                "required": [
+                    "requestKey"
+                ],
+                "properties": {
+                    "documentId": {
+                        "type": "string"
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    }
+                }
+            },
+            "repo.WorkDocumentView": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "documentId": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "originalItemId": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                }
+            },
             "search.IndexCounts": {
                 "type": "object",
                 "properties": {
@@ -24139,6 +26558,11 @@
                     "notes": {
                         "type": "string"
                     },
+                    "projectId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "purchaseItemId": {
                         "type": "string",
                         "x-omitempty": true,
@@ -24158,6 +26582,14 @@
                 }
             },
             "services.GarageOwnershipWrite": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    }
+                }
+            },
+            "services.IssueWriteResult": {
                 "type": "object",
                 "properties": {
                     "id": {

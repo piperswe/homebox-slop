@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 )
@@ -66,6 +67,8 @@ type GarageExpense struct {
 	RenewalTermID *uuid.UUID `json:"renewal_term_id,omitempty"`
 	// CoverageTermID holds the value of the "coverage_term_id" field.
 	CoverageTermID *uuid.UUID `json:"coverage_term_id,omitempty"`
+	// ProjectID holds the value of the "project_id" field.
+	ProjectID *uuid.UUID `json:"project_id,omitempty"`
 	// Revision holds the value of the "revision" field.
 	Revision int `json:"revision,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -90,9 +93,11 @@ type GarageExpenseEdges struct {
 	RenewalTerm *GarageRenewalTerm `json:"renewal_term,omitempty"`
 	// CoverageTerm holds the value of the coverage_term edge.
 	CoverageTerm *GarageCoverageTerm `json:"coverage_term,omitempty"`
+	// Project holds the value of the project edge.
+	Project *GarageRestorationProject `json:"project,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [7]bool
+	loadedTypes [8]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -172,12 +177,23 @@ func (e GarageExpenseEdges) CoverageTermOrErr() (*GarageCoverageTerm, error) {
 	return nil, &NotLoadedError{edge: "coverage_term"}
 }
 
+// ProjectOrErr returns the Project value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e GarageExpenseEdges) ProjectOrErr() (*GarageRestorationProject, error) {
+	if e.Project != nil {
+		return e.Project, nil
+	} else if e.loadedTypes[7] {
+		return nil, &NotFoundError{label: garagerestorationproject.Label}
+	}
+	return nil, &NotLoadedError{edge: "project"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*GarageExpense) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case garageexpense.FieldAttachmentID, garageexpense.FieldCreditVisitID, garageexpense.FieldPurchaseItemID, garageexpense.FieldRenewalTermID, garageexpense.FieldCoverageTermID:
+		case garageexpense.FieldAttachmentID, garageexpense.FieldCreditVisitID, garageexpense.FieldPurchaseItemID, garageexpense.FieldRenewalTermID, garageexpense.FieldCoverageTermID, garageexpense.FieldProjectID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case garageexpense.FieldAmountMinor, garageexpense.FieldCurrencyExponent, garageexpense.FieldConvertedMinor, garageexpense.FieldConvertedExponent, garageexpense.FieldRevision:
 			values[i] = new(sql.NullInt64)
@@ -342,6 +358,13 @@ func (_m *GarageExpense) assignValues(columns []string, values []any) error {
 				_m.CoverageTermID = new(uuid.UUID)
 				*_m.CoverageTermID = *value.S.(*uuid.UUID)
 			}
+		case garageexpense.FieldProjectID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field project_id", values[i])
+			} else if value.Valid {
+				_m.ProjectID = new(uuid.UUID)
+				*_m.ProjectID = *value.S.(*uuid.UUID)
+			}
 		case garageexpense.FieldRevision:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field revision", values[i])
@@ -394,6 +417,11 @@ func (_m *GarageExpense) QueryRenewalTerm() *GarageRenewalTermQuery {
 // QueryCoverageTerm queries the "coverage_term" edge of the GarageExpense entity.
 func (_m *GarageExpense) QueryCoverageTerm() *GarageCoverageTermQuery {
 	return NewGarageExpenseClient(_m.config).QueryCoverageTerm(_m)
+}
+
+// QueryProject queries the "project" edge of the GarageExpense entity.
+func (_m *GarageExpense) QueryProject() *GarageRestorationProjectQuery {
+	return NewGarageExpenseClient(_m.config).QueryProject(_m)
 }
 
 // Update returns a builder for updating this GarageExpense.
@@ -495,6 +523,11 @@ func (_m *GarageExpense) String() string {
 	builder.WriteString(", ")
 	if v := _m.CoverageTermID; v != nil {
 		builder.WriteString("coverage_term_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ProjectID; v != nil {
+		builder.WriteString("project_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

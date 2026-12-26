@@ -161,6 +161,11 @@ func CoverageTermID(v uuid.UUID) predicate.GarageExpense {
 	return predicate.GarageExpense(sql.FieldEQ(FieldCoverageTermID, v))
 }
 
+// ProjectID applies equality check predicate on the "project_id" field. It's identical to ProjectIDEQ.
+func ProjectID(v uuid.UUID) predicate.GarageExpense {
+	return predicate.GarageExpense(sql.FieldEQ(FieldProjectID, v))
+}
+
 // Revision applies equality check predicate on the "revision" field. It's identical to RevisionEQ.
 func Revision(v int) predicate.GarageExpense {
 	return predicate.GarageExpense(sql.FieldEQ(FieldRevision, v))
@@ -1146,6 +1151,36 @@ func CoverageTermIDNotNil() predicate.GarageExpense {
 	return predicate.GarageExpense(sql.FieldNotNull(FieldCoverageTermID))
 }
 
+// ProjectIDEQ applies the EQ predicate on the "project_id" field.
+func ProjectIDEQ(v uuid.UUID) predicate.GarageExpense {
+	return predicate.GarageExpense(sql.FieldEQ(FieldProjectID, v))
+}
+
+// ProjectIDNEQ applies the NEQ predicate on the "project_id" field.
+func ProjectIDNEQ(v uuid.UUID) predicate.GarageExpense {
+	return predicate.GarageExpense(sql.FieldNEQ(FieldProjectID, v))
+}
+
+// ProjectIDIn applies the In predicate on the "project_id" field.
+func ProjectIDIn(vs ...uuid.UUID) predicate.GarageExpense {
+	return predicate.GarageExpense(sql.FieldIn(FieldProjectID, vs...))
+}
+
+// ProjectIDNotIn applies the NotIn predicate on the "project_id" field.
+func ProjectIDNotIn(vs ...uuid.UUID) predicate.GarageExpense {
+	return predicate.GarageExpense(sql.FieldNotIn(FieldProjectID, vs...))
+}
+
+// ProjectIDIsNil applies the IsNil predicate on the "project_id" field.
+func ProjectIDIsNil() predicate.GarageExpense {
+	return predicate.GarageExpense(sql.FieldIsNull(FieldProjectID))
+}
+
+// ProjectIDNotNil applies the NotNil predicate on the "project_id" field.
+func ProjectIDNotNil() predicate.GarageExpense {
+	return predicate.GarageExpense(sql.FieldNotNull(FieldProjectID))
+}
+
 // RevisionEQ applies the EQ predicate on the "revision" field.
 func RevisionEQ(v int) predicate.GarageExpense {
 	return predicate.GarageExpense(sql.FieldEQ(FieldRevision, v))
@@ -1339,6 +1374,29 @@ func HasCoverageTerm() predicate.GarageExpense {
 func HasCoverageTermWith(preds ...predicate.GarageCoverageTerm) predicate.GarageExpense {
 	return predicate.GarageExpense(func(s *sql.Selector) {
 		step := newCoverageTermStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasProject applies the HasEdge predicate on the "project" edge.
+func HasProject() predicate.GarageExpense {
+	return predicate.GarageExpense(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ProjectTable, ProjectColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProjectWith applies the HasEdge predicate on the "project" edge with a given conditions (other predicates).
+func HasProjectWith(preds ...predicate.GarageRestorationProject) predicate.GarageExpense {
+	return predicate.GarageExpense(func(s *sql.Selector) {
+		step := newProjectStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

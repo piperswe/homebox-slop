@@ -68,11 +68,19 @@ func (r *GarageRepository) BuyerHistory(ctx context.Context, gid, itemID uuid.UU
 	if err != nil {
 		return out, nil, err
 	}
-	if len(out.Entries)+len(parts)+len(provenance) > buyerHistoryMaxRows {
+	var projects []garage.BuyerHistoryEntry
+	if fields.Build {
+		projects, err = buyerRestorationEntries(ctx, db, itemID, today)
+		if err != nil {
+			return out, nil, err
+		}
+	}
+	if len(out.Entries)+len(parts)+len(provenance)+len(projects) > buyerHistoryMaxRows {
 		return out, nil, fmt.Errorf("%w: choose a shorter date range for the buyer history", garage.ErrOwnershipCost)
 	}
 	out.Entries = append(out.Entries, parts...)
 	out.Entries = append(out.Entries, provenance...)
+	out.Entries = append(out.Entries, projects...)
 	files, err := buyerHistoryOriginals(ctx, db, gid, itemID, fields.AttachmentIDs)
 	return out, files, err
 }

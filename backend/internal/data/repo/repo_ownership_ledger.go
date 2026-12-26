@@ -72,7 +72,7 @@ func (s ownershipScope) expenses(ctx context.Context, db *ent.Client, ledger *ga
 	}
 	for _, row := range rows {
 		category := garage.CostCategory(row.Category)
-		event := garage.CostEvent{CostEventKey: garage.CostEventKey{Source: garage.CostExpenseSource, ID: row.ID}, ItemID: row.EntityID,
+		event := garage.CostEvent{CostEventKey: garage.CostEventKey{Source: garage.CostExpenseSource, ID: row.ID}, ItemID: row.EntityID, ProjectID: row.ProjectID, VisitID: row.CreditVisitID,
 			Date: row.Date, DateTo: row.Date, Title: row.Title, Credit: row.Kind == garage.ExpenseCredit,
 			Portions: []garage.CostPortion{{Category: category, Amount: costAmount(row.AmountMinor, row.Currency, row.CurrencyExponent)}}}
 		if row.ConvertedMinor != nil {
@@ -132,6 +132,7 @@ func (s ownershipScope) visitsCosts(ctx context.Context, db *ent.Client, ledger 
 			cost.TotalMinor = &allocation.AmountMinor
 		}
 		event := serviceCostEvent(cost, row.CurrencyExponent, key, row.EntityID, day, day, row.Edges.Entry.Name, lines[row.ID])
+		event.VisitID = &row.ID
 		event.LegacyOmitted = cost.CountsAsSpend() && row.TransactionCurrency != nil && cost.Converted == nil
 		ledger.Record(event)
 	}

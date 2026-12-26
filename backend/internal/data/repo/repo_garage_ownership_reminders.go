@@ -21,6 +21,7 @@ func reminderCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uu
 		entity.QuantityEQ(1), entity.HasEntityTypeWith(entitytype.IsLocation(false)),
 		entity.Or(
 			hasEnabledSchedulePlan,
+			hasOpenIssueFollowup,
 			entity.HasGarageRenewalTermsWith(garagerenewalterm.Remind(true)),
 			entity.HasGarageCoverageTermsWith(garagecoverageterm.Or(garagecoverageterm.Remind(true), garagecoverageterm.LegacyLinked(true))),
 		))

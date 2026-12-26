@@ -59,31 +59,35 @@ type OwnershipMeasurement struct {
 }
 
 type OwnershipReport struct {
-	GroupID          uuid.UUID                      `json:"groupId"`
-	ItemID           *uuid.UUID                     `json:"itemId,omitempty"        extensions:"x-nullable,x-omitempty"`
-	Today            string                         `json:"today"`
-	Currency         string                         `json:"currency"`
-	CurrencyExponent int                            `json:"currencyExponent"`
-	CanWrite         bool                           `json:"canWrite"`
-	Exclusions       []string                       `json:"exclusions"`
-	Period           garage.CostPeriod              `json:"period"`
-	Totals           garage.CostTotals              `json:"totals"`
-	MaintenanceYTD   garage.CostTotals              `json:"maintenanceYtd"`
-	Annual           []AnnualOwnershipCost          `json:"annual"`
-	Events           []garage.CostEvent             `json:"events"`
-	NextOffset       *int                           `json:"nextOffset,omitempty"    extensions:"x-nullable,x-omitempty"`
-	PurchaseDate     string                         `json:"purchaseDate,omitempty"`
-	Purchase         *garage.CostAmount             `json:"purchase,omitempty"      extensions:"x-nullable,x-omitempty"`
-	SaleDate         string                         `json:"saleDate,omitempty"`
-	Sale             *garage.CostAmount             `json:"sale,omitempty"          extensions:"x-nullable,x-omitempty"`
-	Valuation        *OwnershipValuation            `json:"valuation,omitempty"     extensions:"x-nullable,x-omitempty"`
-	Valuations       []OwnershipValuation           `json:"valuations"`
-	ValuationStale   bool                           `json:"valuationStale"`
-	Measurement      *OwnershipMeasurement          `json:"measurement,omitempty"   extensions:"x-nullable,x-omitempty"`
-	Lifecycle        *garage.OwnershipLifecycleCost `json:"lifecycle,omitempty"     extensions:"x-nullable,x-omitempty"`
-	ItemUpdatedAt    *time.Time                     `json:"itemUpdatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
-	Portfolio        *OwnershipPortfolio            `json:"portfolio,omitempty"     extensions:"x-nullable,x-omitempty"`
-	Warnings         []string                       `json:"warnings"`
+	GroupID               uuid.UUID                      `json:"groupId"`
+	ItemID                *uuid.UUID                     `json:"itemId,omitempty"        extensions:"x-nullable,x-omitempty"`
+	Today                 string                         `json:"today"`
+	Currency              string                         `json:"currency"`
+	CurrencyExponent      int                            `json:"currencyExponent"`
+	CanWrite              bool                           `json:"canWrite"`
+	Exclusions            []string                       `json:"exclusions"`
+	Period                garage.CostPeriod              `json:"period"`
+	Totals                garage.CostTotals              `json:"totals"`
+	MaintenanceYTD        garage.CostTotals              `json:"maintenanceYtd"`
+	Annual                []AnnualOwnershipCost          `json:"annual"`
+	Events                []garage.CostEvent             `json:"events"`
+	NextOffset            *int                           `json:"nextOffset,omitempty"    extensions:"x-nullable,x-omitempty"`
+	PurchaseDate          string                         `json:"purchaseDate,omitempty"`
+	Purchase              *garage.CostAmount             `json:"purchase,omitempty"      extensions:"x-nullable,x-omitempty"`
+	SaleDate              string                         `json:"saleDate,omitempty"`
+	Sale                  *garage.CostAmount             `json:"sale,omitempty"          extensions:"x-nullable,x-omitempty"`
+	Valuation             *OwnershipValuation            `json:"valuation,omitempty"     extensions:"x-nullable,x-omitempty"`
+	Valuations            []OwnershipValuation           `json:"valuations"`
+	ValuationStale        bool                           `json:"valuationStale"`
+	Measurement           *OwnershipMeasurement          `json:"measurement,omitempty"   extensions:"x-nullable,x-omitempty"`
+	Lifecycle             *garage.OwnershipLifecycleCost `json:"lifecycle,omitempty"     extensions:"x-nullable,x-omitempty"`
+	ItemUpdatedAt         *time.Time                     `json:"itemUpdatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
+	Portfolio             *OwnershipPortfolio            `json:"portfolio,omitempty"     extensions:"x-nullable,x-omitempty"`
+	Projects              []OwnershipProjectReport       `json:"projects"`
+	Projected             []garage.CurrencyTotal         `json:"projected"`
+	ProjectionGaps        int                            `json:"projectionGaps"`
+	ProjectAllocationGaps int                            `json:"projectAllocationGaps"`
+	Warnings              []string                       `json:"warnings"`
 }
 
 func (r *GarageRepository) OwnershipReport(ctx context.Context, gid, itemID uuid.UUID, f OwnershipFilter,
@@ -107,6 +111,9 @@ func (r *GarageRepository) OwnershipReport(ctx context.Context, gid, itemID uuid
 		return OwnershipReport{}, err
 	}
 	out := newOwnershipReport(scope, ledger, period, f, exponent, paused)
+	if err := scope.reportProjects(ctx, db, &out, &ledger, f.Category, decimals); err != nil {
+		return OwnershipReport{}, err
+	}
 	if scope.item != nil {
 		out.ItemID = &itemID
 		if err := scope.itemCosts(ctx, db, &out, &ledger, f.MeterID); err != nil {
@@ -147,7 +154,7 @@ func newOwnershipReport(scope ownershipScope, ledger garage.CostLedger, period g
 	out := OwnershipReport{GroupID: scope.group.ID, Currency: scope.group.Currency, CurrencyExponent: exponent, Today: scope.today,
 		Exclusions: garage.OwnershipExclusions(), Period: period, CanWrite: scope.group.GarageEnabled && !paused,
 		Totals: ledger.Total(period, f.Category), MaintenanceYTD: ledger.Total(ytd, garage.CostMaintenance),
-		Annual: annualOwnershipCosts(&ledger, period, f.Category), Events: []garage.CostEvent{}, Valuations: []OwnershipValuation{}, Warnings: []string{}}
+		Annual: annualOwnershipCosts(&ledger, period, f.Category), Events: []garage.CostEvent{}, Projects: []OwnershipProjectReport{}, Valuations: []OwnershipValuation{}, Warnings: []string{}}
 	if f.Offset < len(events) {
 		end := min(f.Offset+100, len(events))
 		out.Events = events[f.Offset:end]

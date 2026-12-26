@@ -67,17 +67,22 @@ Component usage adds confirmed readings within the periods the part was fitted, 
 
 ## Track ownership costs and prepare a sale
 
-Open **Ownership costs** on a vehicle for its itemized costs, annual history and estimated or realized ownership cost. The Garage list opens the collection report for profiled vehicles. Apply a calendar year, local date range or category and download the same scope as CSV. Parts and labor on a visit explain the visit or shared invoice allocation. Use **Record expense or credit** for a separate economic event such as fuel, charging, registration, a stock purchase or a warranty reimbursement. Link the receipt and related record when available. A saved credit lowers net spend. Leave an unknown price blank and enter zero only for a confirmed free event.
+Open **Ownership costs** on a vehicle for its itemized costs, annual history and estimated or realized ownership cost. The Garage list opens the collection report for profiled vehicles. Apply a calendar year, local date range or category and download the same scope as CSV. Parts and labor on a visit explain the visit or shared invoice allocation. Use **Record expense or credit** for a separate economic event such as fuel, charging, registration, a stock purchase or a warranty reimbursement. Link receipts, registration or warranty terms, and restoration projects when available. A saved credit lowers net spend. Leave an unknown price blank and enter zero only for a confirmed free event.
 
 The collection currency is the default. Select another currency to keep the original amount. Enter a converted amount only when you have documentation for it. Without that conversion, the report keeps a separate currency total and legacy Maintenance totals exclude the foreign visit. Garage accepts currencies with zero to eight decimal places. A priced record retains its saved precision for edits in that currency. Financing, separate tax accounting, tolls, parking and insurance are excluded from these reports. Amounts already included in a purchase or an invoice stay in that record.
 
 Record the purchase and any dated market estimates. Garage calculates estimated ownership cost as purchase plus net expenses less the most recent dated estimate. A dated sale uses the proceeds instead to calculate realized cost. Depreciation is also shown separately. Estimates over one year old are flagged. A missing amount or an uncertain date can leave the total partial. Operating cost per unit needs a positive, continuous counter delta and confirmed readings at both date boundaries. A counter gap leaves the rate unavailable.
 
+Restoration reports show budgets, task estimates, commitments and actual payments separately. Link a visit or expense to a project to attribute its actual cost. An active unfinished task contributes its known commitment or estimate to projected spend. Once the vehicle is retired, its projects retain their actuals and leave active projections.
+
 Use **Record sale** to review open work and retained parts and enter the sale date and known proceeds. A dated sale moves the vehicle to **Former vehicles** and stops its reminders. Its private cost records and service history remain available.
 
-Open **Buyer service history** to select dates and fields, then review the redaction preview. Built-in operations and service dates are included by default. Full identifiers, provider names, record titles, private notes and attachments require selection. Selected originals are included as-is. Open each file for review before including it. The private download is a printable HTML file, or a ZIP with the HTML and selected originals. Open the HTML in a browser and use its print dialog to save a PDF. No public sharing link is created.
+If parts are still fitted or registered to this vehicle, confirm which parts transfer with the vehicle and which stay with you. The sale requires current part revisions. Record a removal or transfer before saving the sale if a fitted part will stay with you.
+
+Open **Buyer service history** to select dates and fields, then review the redaction preview. Built-in operations and service dates are included by default. Full identifiers, provider names, record titles, private notes and attachments require selection. Selected originals are included as-is. Open each file for review before including it. The private download is a printable HTML file, or a ZIP with the HTML and selected originals. Open the HTML in a browser and use its print dialog to save a PDF.
 
 REST clients can use `/api/v1/garage/ownership-costs` or `/api/v1/entities/{id}/ownership-costs` with the same filters. Add `/csv` for itemized data. For buyer history, POST the selection to `/api/v1/entities/{id}/buyer-history/preview` and submit the same selection and preview token to `/download` under the same buyer history resource. MCP provides `vehicles_ownership_costs` and `vehicles_export_service_history` under the selected collection's inventory read scope.
+
 ## Track documents and ownership
 
 Open **Ownership records** on the Garage vehicle or on a single inventory item. **Documents** indexes attachment originals already stored in HomeBox. Choose a category such as title, build sheet, registration, invoice, or service literature. A document can be indexed on a different item in the same collection, such as a car with a photo stored on a removed part. Opening an original uses its attachment permissions. Remove the index entries on surviving items before replacing or deleting their originals.
@@ -98,7 +103,7 @@ The **Warranties** overview lists Garage terms and unenrolled item warranties. T
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 14 archives include ownership expenses and credits, conversion evidence, and vehicle valuations. Version 13 adds confirmed capture provenance and attachment links. Capture drafts, provider credentials and local retry receipts are excluded. Version 11 adds documents, provenance, dated renewals, plate history and warranties. Version 10 adds physical wheel records and measurements. Version 9 adds installations, component provenance, physical service targets and stock movements. Version 8 adds appointments, version 7 adds catalog observations and adopted sources, and version 6 adds service plans and their history. Homebox can restore versions 1–14. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 14 archives include ownership expenses and credits, conversion evidence, and vehicle valuations. Version 13 adds confirmed capture provenance and attachment links. Capture drafts, provider credentials and local retry receipts are excluded. Version 12 adds issues, inspections and restoration projects. Version 11 adds documents, provenance, dated renewals, plate history and warranties. Version 10 adds physical wheel records and measurements. Version 9 adds installations, component provenance, physical service targets and stock movements. Version 8 adds appointments, version 7 adds catalog observations and adopted sources, and version 6 adds service plans and their history. Homebox can restore versions 1–14. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.
@@ -143,6 +148,26 @@ Use `GET /api/v1/garage/catalog/identities` to browse sourced identities. The it
 The matching MCP tools are `vehicles_catalog_identities`, `vehicles_catalog_match`, `vehicles_catalog_preview`, `vehicles_catalog_adopt` and `vehicles_catalog_observe`. Reads and preview use the selected collection’s inventory read scope. Apply and observations require inventory write scope.
 
 Operators can set `HBOX_GARAGE_CATALOG_PATH` to a local JSON file with catalog schema 1 and namespace `local`. Rule keys use the `local.` prefix. Use the bundled JSON as a schema reference, provide original citations, and omit the Homebox review fields on local sources. Bump a rule’s revision when changing its factual scope or values. Homebox validates the file at startup and labels its guidance as local. It rejects malformed, overlapping, unbounded or unsupported rules. The base server continues to use its bundled catalog when the path is unset.
+
+## Track issues and inspections
+
+Open **Issues and restoration** on the Garage item. Add an issue with the symptoms, severity and first known occurrence. Attach observations as the problem recurs. An observation can include a technician’s finding, diagnostic codes, an existing meter reading and evidence files. Use the issue timeline to review the sequence of findings and attempts.
+
+Use **Link repair visit** to associate work already recorded in Maintenance. If one visit addressed two problems, link the same visit to both issues. The invoice and its existing allocations provide the cost. After verifying the repair, explicitly change the issue to **Resolved** and record the reason. If the problem recurs, reopen it. Previous attempts remain in the timeline even if the original service visit is later removed.
+
+Under **Inspections**, create a checklist and supply a unit for each measured check. A check can include its measurement method. Record each outcome as pass, fail or not checked. The performed inspection retains the checklist and measurements used that day. Review a failed check and confirm a new issue when it warrants tracking. A statutory inspection renewal remains in the ownership records.
+
+Open an issue to schedule a follow-up in the collection’s time zone. Rescheduling keeps the same reminder occurrence. Closing a follow-up or resolving its issue removes the prompt and retains delivery history. The enabled collection and normal Garage reminder settings govern delivery.
+
+Use **Customer history preview** to review shareable dates and states. Technician notes, linked files and fault codes stay in the private timeline. Full collection archives preserve private notes for recovery.
+
+## Plan restoration work
+
+Open **Restoration** and create a project. Projects may have an independent budget and need no linked fault. Order tasks through teardown, storage, sourcing, work, reassembly and verification. Record progress and blocked tasks as work changes. Use the task’s storage location and label for retained originals, and record wanted parts and sourcing separately. Link original and replacement evidence as before and after files and record how a change can be reversed.
+
+A project or task can link existing issues and visits. Budget, estimate and commitment values are plans. Actual costs come from the recorded service visit or invoice allocation. Storing, reusing and refitting an original does not create another expense.
+
+The Garage issue, inspection and restoration REST resources are rooted at `/api/v1/entities/{id}`. Use `vehicles_open_issues` for unresolved issues and follow-up dates, and `vehicles_issue_evidence` for the customer-safe timeline in MCP. Writes require inventory write access, a retry key and the current revision when editing. Collection archive version 12 preserves the M9 history, evidence and project references and remaps them in a new collection. Backup files contain private data. Restored reminders remain paused until reviewed.
 
 ## Review document and odometer capture
 

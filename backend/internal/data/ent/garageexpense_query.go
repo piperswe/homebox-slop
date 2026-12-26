@@ -17,6 +17,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
@@ -36,6 +37,7 @@ type GarageExpenseQuery struct {
 	withPurchaseItem *EntityQuery
 	withRenewalTerm  *GarageRenewalTermQuery
 	withCoverageTerm *GarageCoverageTermQuery
+	withProject      *GarageRestorationProjectQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -219,6 +221,28 @@ func (_q *GarageExpenseQuery) QueryCoverageTerm() *GarageCoverageTermQuery {
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, selector),
 			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, garageexpense.CoverageTermTable, garageexpense.CoverageTermColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryProject chains the current query on the "project" edge.
+func (_q *GarageExpenseQuery) QueryProject() *GarageRestorationProjectQuery {
+	query := (&GarageRestorationProjectClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, selector),
+			sqlgraph.To(garagerestorationproject.Table, garagerestorationproject.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageexpense.ProjectTable, garageexpense.ProjectColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -425,6 +449,7 @@ func (_q *GarageExpenseQuery) Clone() *GarageExpenseQuery {
 		withPurchaseItem: _q.withPurchaseItem.Clone(),
 		withRenewalTerm:  _q.withRenewalTerm.Clone(),
 		withCoverageTerm: _q.withCoverageTerm.Clone(),
+		withProject:      _q.withProject.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -508,6 +533,17 @@ func (_q *GarageExpenseQuery) WithCoverageTerm(opts ...func(*GarageCoverageTermQ
 	return _q
 }
 
+// WithProject tells the query-builder to eager-load the nodes that are connected to
+// the "project" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *GarageExpenseQuery) WithProject(opts ...func(*GarageRestorationProjectQuery)) *GarageExpenseQuery {
+	query := (&GarageRestorationProjectClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withProject = query
+	return _q
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -586,7 +622,7 @@ func (_q *GarageExpenseQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	var (
 		nodes       = []*GarageExpense{}
 		_spec       = _q.querySpec()
-		loadedTypes = [7]bool{
+		loadedTypes = [8]bool{
 			_q.withGroup != nil,
 			_q.withEntity != nil,
 			_q.withAttachment != nil,
@@ -594,6 +630,7 @@ func (_q *GarageExpenseQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 			_q.withPurchaseItem != nil,
 			_q.withRenewalTerm != nil,
 			_q.withCoverageTerm != nil,
+			_q.withProject != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -653,6 +690,12 @@ func (_q *GarageExpenseQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	if query := _q.withCoverageTerm; query != nil {
 		if err := _q.loadCoverageTerm(ctx, query, nodes, nil,
 			func(n *GarageExpense, e *GarageCoverageTerm) { n.Edges.CoverageTerm = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withProject; query != nil {
+		if err := _q.loadProject(ctx, query, nodes, nil,
+			func(n *GarageExpense, e *GarageRestorationProject) { n.Edges.Project = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -877,6 +920,38 @@ func (_q *GarageExpenseQuery) loadCoverageTerm(ctx context.Context, query *Garag
 	}
 	return nil
 }
+func (_q *GarageExpenseQuery) loadProject(ctx context.Context, query *GarageRestorationProjectQuery, nodes []*GarageExpense, init func(*GarageExpense), assign func(*GarageExpense, *GarageRestorationProject)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*GarageExpense)
+	for i := range nodes {
+		if nodes[i].ProjectID == nil {
+			continue
+		}
+		fk := *nodes[i].ProjectID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(garagerestorationproject.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "project_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *GarageExpenseQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -923,6 +998,9 @@ func (_q *GarageExpenseQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withCoverageTerm != nil {
 			_spec.Node.AddColumnOnce(garageexpense.FieldCoverageTermID)
+		}
+		if _q.withProject != nil {
+			_spec.Node.AddColumnOnce(garageexpense.FieldProjectID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
