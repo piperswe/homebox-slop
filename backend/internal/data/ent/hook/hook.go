@@ -237,6 +237,18 @@ func (f MaintenanceEntryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.V
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MaintenanceEntryMutation", m)
 }
 
+// The MeterSegmentFunc type is an adapter to allow the use of ordinary
+// function as MeterSegment mutator.
+type MeterSegmentFunc func(context.Context, *ent.MeterSegmentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f MeterSegmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.MeterSegmentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MeterSegmentMutation", m)
+}
+
 // The NotifierFunc type is an adapter to allow the use of ordinary
 // function as Notifier mutator.
 type NotifierFunc func(context.Context, *ent.NotifierMutation) (ent.Value, error)
@@ -307,6 +319,42 @@ func (f TemplateFieldFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TemplateFieldMutation", m)
+}
+
+// The UsageCorrectionLinkFunc type is an adapter to allow the use of ordinary
+// function as UsageCorrectionLink mutator.
+type UsageCorrectionLinkFunc func(context.Context, *ent.UsageCorrectionLinkMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f UsageCorrectionLinkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.UsageCorrectionLinkMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UsageCorrectionLinkMutation", m)
+}
+
+// The UsageMeterFunc type is an adapter to allow the use of ordinary
+// function as UsageMeter mutator.
+type UsageMeterFunc func(context.Context, *ent.UsageMeterMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f UsageMeterFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.UsageMeterMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UsageMeterMutation", m)
+}
+
+// The UsageReadingFunc type is an adapter to allow the use of ordinary
+// function as UsageReading mutator.
+type UsageReadingFunc func(context.Context, *ent.UsageReadingMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f UsageReadingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.UsageReadingMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UsageReadingMutation", m)
 }
 
 // The UserFunc type is an adapter to allow the use of ordinary

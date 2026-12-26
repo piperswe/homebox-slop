@@ -1,9 +1,13 @@
 import { test, type Page } from "@playwright/test";
 
-export async function setSessionCookies(page: Page, session: { token: string; attachmentToken: string }) {
+export async function setSessionCookies(
+  page: Page,
+  session: { token: string; attachmentToken: string },
+  baseURL = test.info().project.use.baseURL ?? "http://localhost:3000"
+) {
   // WebKit rejects Domain=localhost cookies from HTTP responses. Install the
   // API login's session directly before loading an authenticated page.
-  const origin = new URL(test.info().project.use.baseURL ?? "http://localhost:3000").origin;
+  const origin = new URL(baseURL).origin;
   const cookie = (name: string, value: string, httpOnly: boolean) => ({
     name,
     value,

@@ -59,10 +59,27 @@ export enum LabelmakerBarcodeFormat {
   BarcodeUPCA = "upca",
 }
 
+export enum GarageTransitionKind {
+  Replacement = "replacement",
+  Rollover = "rollover",
+}
+
+export enum GarageMeterMode {
+  Counter = "counter",
+  Trips = "trips",
+}
+
 export enum GarageLifecycle {
   Active = "active",
   Former = "former",
   Archived = "archived",
+}
+
+export enum GarageDimension {
+  Distance = "distance",
+  Duration = "duration",
+  Cycles = "cycles",
+  Volume = "volume",
 }
 
 export enum ExportStatus {
@@ -1007,6 +1024,46 @@ export interface EntValueSnapshotEdges {
   group: EntGroup;
 }
 
+export interface GarageCounterTransition {
+  capacity?: string | null;
+  kind: GarageTransitionKind;
+  newStart?: string | null;
+  priorFinal?: string | null;
+  /**
+   * The quantities above use Unit. It remains fixed if the opening reading
+   * is later corrected to use a different unit.
+   */
+  unit: string;
+}
+
+export interface GarageMeterUnit {
+  dimension: GarageDimension;
+  key: string;
+}
+
+export interface GarageUsageForecast {
+  annualUse: string;
+  asOf: string;
+  baselineDate: string;
+  basis: string;
+  estimatedKnown: string;
+  unit: string;
+}
+
+export interface GarageUsageObservation {
+  at: GarageUsagePoint;
+  rawValue: string;
+  transition?: GarageCounterTransition | null;
+  tripStart?: GarageUsagePoint | null;
+  unit: string;
+}
+
+export interface GarageUsagePoint {
+  date: Date | string;
+  order: number;
+  time?: string | null;
+}
+
 export interface GarageVehicleCapabilities {
   battery: string;
   distanceUnit: string;
@@ -1224,6 +1281,8 @@ export interface EntityDeletionPreview {
   attachments: number;
   garageCorrections: number;
   maintenanceEntries: number;
+  usageMeters: number;
+  usageReadings: number;
   vehicleProfiles: number;
 }
 
@@ -1825,6 +1884,42 @@ export interface MaintenanceEntryWithDetails {
   scheduledDate: Date | string;
 }
 
+export interface MeterList {
+  canWrite: boolean;
+  eligible: boolean;
+  entityId: string;
+  groupId: string;
+  meters: MeterSummary[];
+  nextCursor?: string | null;
+  timeZone: string;
+  today: string;
+  units: GarageMeterUnit[];
+}
+
+export interface MeterSummary {
+  annualUse?: string | null;
+  dimension: GarageDimension;
+  displayUnit: string;
+  id: string;
+  mode: GarageMeterMode;
+  name: string;
+  primary: boolean;
+  priorKnown: boolean;
+  revision: number;
+}
+
+export interface MeterUpdate {
+  annualUse?: string | null;
+  dimension: GarageDimension;
+  displayUnit: string;
+  expectedRevision: number;
+  mode: GarageMeterMode;
+  name: string;
+  primary: boolean;
+  priorKnown: boolean;
+  requestKey: string;
+}
+
 export interface NotifierCreate {
   isActive: boolean;
   /**
@@ -1878,6 +1973,48 @@ export interface PasskeyOut {
 export interface PublicContact {
   details: string;
   message: string;
+}
+
+export interface ReadingCorrection {
+  actor: string;
+  after: GarageUsageObservation;
+  at: string;
+  before: GarageUsageObservation;
+  historical: boolean;
+  id: string;
+  reason: string;
+}
+
+export interface ReadingCorrectionPage {
+  corrections: ReadingCorrection[];
+  nextCursor?: string | null;
+}
+
+export interface ReadingUpdate {
+  at: GarageUsagePoint;
+  expectedRevision: number;
+  rawValue: string;
+  reason?: string | null;
+  requestKey: string;
+  sourceKey?: string | null;
+  transition?: GarageCounterTransition | null;
+  tripStart?: GarageUsagePoint | null;
+  unit: string;
+}
+
+export interface ReadingView {
+  at: GarageUsagePoint;
+  display: string;
+  id: string;
+  known: string;
+  lifetime: boolean;
+  rawValue: string;
+  revision: number;
+  segmentId: string;
+  source: string;
+  transition?: GarageCounterTransition | null;
+  tripStart?: GarageUsagePoint | null;
+  unit: string;
 }
 
 export interface TagCreate {
@@ -1978,6 +2115,17 @@ export interface TreeItem {
   id: string;
   name: string;
   type: string;
+}
+
+export interface UsagePage {
+  entityId: string;
+  forecast?: GarageUsageForecast | null;
+  groupId: string;
+  latest?: ReadingView | null;
+  meter: MeterSummary;
+  nextCursor?: string | null;
+  readings: ReadingView[];
+  stale: boolean;
 }
 
 export interface UserOut {

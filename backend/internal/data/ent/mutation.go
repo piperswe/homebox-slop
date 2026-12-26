@@ -31,6 +31,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
@@ -38,6 +39,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagecorrectionlink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
@@ -73,12 +77,16 @@ const (
 	TypeGroupInvitationToken = "GroupInvitationToken"
 	TypeLabelTemplate        = "LabelTemplate"
 	TypeMaintenanceEntry     = "MaintenanceEntry"
+	TypeMeterSegment         = "MeterSegment"
 	TypeNotifier             = "Notifier"
 	TypePasskeyChallenge     = "PasskeyChallenge"
 	TypePasskeyCredential    = "PasskeyCredential"
 	TypePasswordResetTokens  = "PasswordResetTokens"
 	TypeTag                  = "Tag"
 	TypeTemplateField        = "TemplateField"
+	TypeUsageCorrectionLink  = "UsageCorrectionLink"
+	TypeUsageMeter           = "UsageMeter"
+	TypeUsageReading         = "UsageReading"
 	TypeUser                 = "User"
 	TypeUserGroup            = "UserGroup"
 	TypeValueSnapshot        = "ValueSnapshot"
@@ -19077,6 +19085,770 @@ func (m *MaintenanceEntryMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown MaintenanceEntry edge %s", name)
 }
 
+// MeterSegmentMutation represents an operation that mutates the MeterSegment nodes in the graph.
+type MeterSegmentMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	kind          *metersegment.Kind
+	unit          *string
+	capacity      *string
+	prior_final   *string
+	new_start     *string
+	clearedFields map[string]struct{}
+	meter         *uuid.UUID
+	clearedmeter  bool
+	done          bool
+	oldValue      func(context.Context) (*MeterSegment, error)
+	predicates    []predicate.MeterSegment
+}
+
+var _ ent.Mutation = (*MeterSegmentMutation)(nil)
+
+// metersegmentOption allows management of the mutation configuration using functional options.
+type metersegmentOption func(*MeterSegmentMutation)
+
+// newMeterSegmentMutation creates new mutation for the MeterSegment entity.
+func newMeterSegmentMutation(c config, op Op, opts ...metersegmentOption) *MeterSegmentMutation {
+	m := &MeterSegmentMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeMeterSegment,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withMeterSegmentID sets the ID field of the mutation.
+func withMeterSegmentID(id uuid.UUID) metersegmentOption {
+	return func(m *MeterSegmentMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *MeterSegment
+		)
+		m.oldValue = func(ctx context.Context) (*MeterSegment, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().MeterSegment.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withMeterSegment sets the old MeterSegment of the mutation.
+func withMeterSegment(node *MeterSegment) metersegmentOption {
+	return func(m *MeterSegmentMutation) {
+		m.oldValue = func(context.Context) (*MeterSegment, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m MeterSegmentMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m MeterSegmentMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of MeterSegment entities.
+func (m *MeterSegmentMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *MeterSegmentMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *MeterSegmentMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().MeterSegment.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *MeterSegmentMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *MeterSegmentMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the MeterSegment entity.
+// If the MeterSegment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MeterSegmentMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *MeterSegmentMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *MeterSegmentMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *MeterSegmentMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the MeterSegment entity.
+// If the MeterSegment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MeterSegmentMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *MeterSegmentMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetMeterID sets the "meter_id" field.
+func (m *MeterSegmentMutation) SetMeterID(u uuid.UUID) {
+	m.meter = &u
+}
+
+// MeterID returns the value of the "meter_id" field in the mutation.
+func (m *MeterSegmentMutation) MeterID() (r uuid.UUID, exists bool) {
+	v := m.meter
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMeterID returns the old "meter_id" field's value of the MeterSegment entity.
+// If the MeterSegment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MeterSegmentMutation) OldMeterID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMeterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMeterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMeterID: %w", err)
+	}
+	return oldValue.MeterID, nil
+}
+
+// ResetMeterID resets all changes to the "meter_id" field.
+func (m *MeterSegmentMutation) ResetMeterID() {
+	m.meter = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *MeterSegmentMutation) SetKind(value metersegment.Kind) {
+	m.kind = &value
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *MeterSegmentMutation) Kind() (r metersegment.Kind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the MeterSegment entity.
+// If the MeterSegment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MeterSegmentMutation) OldKind(ctx context.Context) (v metersegment.Kind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *MeterSegmentMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetUnit sets the "unit" field.
+func (m *MeterSegmentMutation) SetUnit(s string) {
+	m.unit = &s
+}
+
+// Unit returns the value of the "unit" field in the mutation.
+func (m *MeterSegmentMutation) Unit() (r string, exists bool) {
+	v := m.unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnit returns the old "unit" field's value of the MeterSegment entity.
+// If the MeterSegment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MeterSegmentMutation) OldUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnit: %w", err)
+	}
+	return oldValue.Unit, nil
+}
+
+// ResetUnit resets all changes to the "unit" field.
+func (m *MeterSegmentMutation) ResetUnit() {
+	m.unit = nil
+}
+
+// SetCapacity sets the "capacity" field.
+func (m *MeterSegmentMutation) SetCapacity(s string) {
+	m.capacity = &s
+}
+
+// Capacity returns the value of the "capacity" field in the mutation.
+func (m *MeterSegmentMutation) Capacity() (r string, exists bool) {
+	v := m.capacity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCapacity returns the old "capacity" field's value of the MeterSegment entity.
+// If the MeterSegment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MeterSegmentMutation) OldCapacity(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCapacity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCapacity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCapacity: %w", err)
+	}
+	return oldValue.Capacity, nil
+}
+
+// ResetCapacity resets all changes to the "capacity" field.
+func (m *MeterSegmentMutation) ResetCapacity() {
+	m.capacity = nil
+}
+
+// SetPriorFinal sets the "prior_final" field.
+func (m *MeterSegmentMutation) SetPriorFinal(s string) {
+	m.prior_final = &s
+}
+
+// PriorFinal returns the value of the "prior_final" field in the mutation.
+func (m *MeterSegmentMutation) PriorFinal() (r string, exists bool) {
+	v := m.prior_final
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPriorFinal returns the old "prior_final" field's value of the MeterSegment entity.
+// If the MeterSegment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MeterSegmentMutation) OldPriorFinal(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPriorFinal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPriorFinal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPriorFinal: %w", err)
+	}
+	return oldValue.PriorFinal, nil
+}
+
+// ResetPriorFinal resets all changes to the "prior_final" field.
+func (m *MeterSegmentMutation) ResetPriorFinal() {
+	m.prior_final = nil
+}
+
+// SetNewStart sets the "new_start" field.
+func (m *MeterSegmentMutation) SetNewStart(s string) {
+	m.new_start = &s
+}
+
+// NewStart returns the value of the "new_start" field in the mutation.
+func (m *MeterSegmentMutation) NewStart() (r string, exists bool) {
+	v := m.new_start
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNewStart returns the old "new_start" field's value of the MeterSegment entity.
+// If the MeterSegment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MeterSegmentMutation) OldNewStart(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNewStart is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNewStart requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNewStart: %w", err)
+	}
+	return oldValue.NewStart, nil
+}
+
+// ResetNewStart resets all changes to the "new_start" field.
+func (m *MeterSegmentMutation) ResetNewStart() {
+	m.new_start = nil
+}
+
+// ClearMeter clears the "meter" edge to the UsageMeter entity.
+func (m *MeterSegmentMutation) ClearMeter() {
+	m.clearedmeter = true
+	m.clearedFields[metersegment.FieldMeterID] = struct{}{}
+}
+
+// MeterCleared reports if the "meter" edge to the UsageMeter entity was cleared.
+func (m *MeterSegmentMutation) MeterCleared() bool {
+	return m.clearedmeter
+}
+
+// MeterIDs returns the "meter" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// MeterID instead. It exists only for internal usage by the builders.
+func (m *MeterSegmentMutation) MeterIDs() (ids []uuid.UUID) {
+	if id := m.meter; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetMeter resets all changes to the "meter" edge.
+func (m *MeterSegmentMutation) ResetMeter() {
+	m.meter = nil
+	m.clearedmeter = false
+}
+
+// Where appends a list predicates to the MeterSegmentMutation builder.
+func (m *MeterSegmentMutation) Where(ps ...predicate.MeterSegment) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the MeterSegmentMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *MeterSegmentMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.MeterSegment, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *MeterSegmentMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *MeterSegmentMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (MeterSegment).
+func (m *MeterSegmentMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *MeterSegmentMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.created_at != nil {
+		fields = append(fields, metersegment.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, metersegment.FieldUpdatedAt)
+	}
+	if m.meter != nil {
+		fields = append(fields, metersegment.FieldMeterID)
+	}
+	if m.kind != nil {
+		fields = append(fields, metersegment.FieldKind)
+	}
+	if m.unit != nil {
+		fields = append(fields, metersegment.FieldUnit)
+	}
+	if m.capacity != nil {
+		fields = append(fields, metersegment.FieldCapacity)
+	}
+	if m.prior_final != nil {
+		fields = append(fields, metersegment.FieldPriorFinal)
+	}
+	if m.new_start != nil {
+		fields = append(fields, metersegment.FieldNewStart)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *MeterSegmentMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case metersegment.FieldCreatedAt:
+		return m.CreatedAt()
+	case metersegment.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case metersegment.FieldMeterID:
+		return m.MeterID()
+	case metersegment.FieldKind:
+		return m.Kind()
+	case metersegment.FieldUnit:
+		return m.Unit()
+	case metersegment.FieldCapacity:
+		return m.Capacity()
+	case metersegment.FieldPriorFinal:
+		return m.PriorFinal()
+	case metersegment.FieldNewStart:
+		return m.NewStart()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *MeterSegmentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case metersegment.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case metersegment.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case metersegment.FieldMeterID:
+		return m.OldMeterID(ctx)
+	case metersegment.FieldKind:
+		return m.OldKind(ctx)
+	case metersegment.FieldUnit:
+		return m.OldUnit(ctx)
+	case metersegment.FieldCapacity:
+		return m.OldCapacity(ctx)
+	case metersegment.FieldPriorFinal:
+		return m.OldPriorFinal(ctx)
+	case metersegment.FieldNewStart:
+		return m.OldNewStart(ctx)
+	}
+	return nil, fmt.Errorf("unknown MeterSegment field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MeterSegmentMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case metersegment.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case metersegment.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case metersegment.FieldMeterID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMeterID(v)
+		return nil
+	case metersegment.FieldKind:
+		v, ok := value.(metersegment.Kind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case metersegment.FieldUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnit(v)
+		return nil
+	case metersegment.FieldCapacity:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCapacity(v)
+		return nil
+	case metersegment.FieldPriorFinal:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPriorFinal(v)
+		return nil
+	case metersegment.FieldNewStart:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNewStart(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MeterSegment field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *MeterSegmentMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *MeterSegmentMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MeterSegmentMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown MeterSegment numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *MeterSegmentMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *MeterSegmentMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *MeterSegmentMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown MeterSegment nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *MeterSegmentMutation) ResetField(name string) error {
+	switch name {
+	case metersegment.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case metersegment.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case metersegment.FieldMeterID:
+		m.ResetMeterID()
+		return nil
+	case metersegment.FieldKind:
+		m.ResetKind()
+		return nil
+	case metersegment.FieldUnit:
+		m.ResetUnit()
+		return nil
+	case metersegment.FieldCapacity:
+		m.ResetCapacity()
+		return nil
+	case metersegment.FieldPriorFinal:
+		m.ResetPriorFinal()
+		return nil
+	case metersegment.FieldNewStart:
+		m.ResetNewStart()
+		return nil
+	}
+	return fmt.Errorf("unknown MeterSegment field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *MeterSegmentMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.meter != nil {
+		edges = append(edges, metersegment.EdgeMeter)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *MeterSegmentMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case metersegment.EdgeMeter:
+		if id := m.meter; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *MeterSegmentMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *MeterSegmentMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *MeterSegmentMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedmeter {
+		edges = append(edges, metersegment.EdgeMeter)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *MeterSegmentMutation) EdgeCleared(name string) bool {
+	switch name {
+	case metersegment.EdgeMeter:
+		return m.clearedmeter
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *MeterSegmentMutation) ClearEdge(name string) error {
+	switch name {
+	case metersegment.EdgeMeter:
+		m.ClearMeter()
+		return nil
+	}
+	return fmt.Errorf("unknown MeterSegment unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *MeterSegmentMutation) ResetEdge(name string) error {
+	switch name {
+	case metersegment.EdgeMeter:
+		m.ResetMeter()
+		return nil
+	}
+	return fmt.Errorf("unknown MeterSegment edge %s", name)
+}
+
 // NotifierMutation represents an operation that mutates the Notifier nodes in the graph.
 type NotifierMutation struct {
 	config
@@ -24615,6 +25387,3257 @@ func (m *TemplateFieldMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown TemplateField edge %s", name)
+}
+
+// UsageCorrectionLinkMutation represents an operation that mutates the UsageCorrectionLink nodes in the graph.
+type UsageCorrectionLinkMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	clearedFields     map[string]struct{}
+	reading           *uuid.UUID
+	clearedreading    bool
+	correction        *uuid.UUID
+	clearedcorrection bool
+	done              bool
+	oldValue          func(context.Context) (*UsageCorrectionLink, error)
+	predicates        []predicate.UsageCorrectionLink
+}
+
+var _ ent.Mutation = (*UsageCorrectionLinkMutation)(nil)
+
+// usagecorrectionlinkOption allows management of the mutation configuration using functional options.
+type usagecorrectionlinkOption func(*UsageCorrectionLinkMutation)
+
+// newUsageCorrectionLinkMutation creates new mutation for the UsageCorrectionLink entity.
+func newUsageCorrectionLinkMutation(c config, op Op, opts ...usagecorrectionlinkOption) *UsageCorrectionLinkMutation {
+	m := &UsageCorrectionLinkMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeUsageCorrectionLink,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withUsageCorrectionLinkID sets the ID field of the mutation.
+func withUsageCorrectionLinkID(id uuid.UUID) usagecorrectionlinkOption {
+	return func(m *UsageCorrectionLinkMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *UsageCorrectionLink
+		)
+		m.oldValue = func(ctx context.Context) (*UsageCorrectionLink, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().UsageCorrectionLink.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withUsageCorrectionLink sets the old UsageCorrectionLink of the mutation.
+func withUsageCorrectionLink(node *UsageCorrectionLink) usagecorrectionlinkOption {
+	return func(m *UsageCorrectionLinkMutation) {
+		m.oldValue = func(context.Context) (*UsageCorrectionLink, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m UsageCorrectionLinkMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m UsageCorrectionLinkMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of UsageCorrectionLink entities.
+func (m *UsageCorrectionLinkMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *UsageCorrectionLinkMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *UsageCorrectionLinkMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().UsageCorrectionLink.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *UsageCorrectionLinkMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *UsageCorrectionLinkMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the UsageCorrectionLink entity.
+// If the UsageCorrectionLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageCorrectionLinkMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *UsageCorrectionLinkMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *UsageCorrectionLinkMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *UsageCorrectionLinkMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the UsageCorrectionLink entity.
+// If the UsageCorrectionLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageCorrectionLinkMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *UsageCorrectionLinkMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetReadingID sets the "reading_id" field.
+func (m *UsageCorrectionLinkMutation) SetReadingID(u uuid.UUID) {
+	m.reading = &u
+}
+
+// ReadingID returns the value of the "reading_id" field in the mutation.
+func (m *UsageCorrectionLinkMutation) ReadingID() (r uuid.UUID, exists bool) {
+	v := m.reading
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReadingID returns the old "reading_id" field's value of the UsageCorrectionLink entity.
+// If the UsageCorrectionLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageCorrectionLinkMutation) OldReadingID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReadingID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReadingID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReadingID: %w", err)
+	}
+	return oldValue.ReadingID, nil
+}
+
+// ResetReadingID resets all changes to the "reading_id" field.
+func (m *UsageCorrectionLinkMutation) ResetReadingID() {
+	m.reading = nil
+}
+
+// SetCorrectionID sets the "correction_id" field.
+func (m *UsageCorrectionLinkMutation) SetCorrectionID(u uuid.UUID) {
+	m.correction = &u
+}
+
+// CorrectionID returns the value of the "correction_id" field in the mutation.
+func (m *UsageCorrectionLinkMutation) CorrectionID() (r uuid.UUID, exists bool) {
+	v := m.correction
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCorrectionID returns the old "correction_id" field's value of the UsageCorrectionLink entity.
+// If the UsageCorrectionLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageCorrectionLinkMutation) OldCorrectionID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCorrectionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCorrectionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCorrectionID: %w", err)
+	}
+	return oldValue.CorrectionID, nil
+}
+
+// ResetCorrectionID resets all changes to the "correction_id" field.
+func (m *UsageCorrectionLinkMutation) ResetCorrectionID() {
+	m.correction = nil
+}
+
+// ClearReading clears the "reading" edge to the UsageReading entity.
+func (m *UsageCorrectionLinkMutation) ClearReading() {
+	m.clearedreading = true
+	m.clearedFields[usagecorrectionlink.FieldReadingID] = struct{}{}
+}
+
+// ReadingCleared reports if the "reading" edge to the UsageReading entity was cleared.
+func (m *UsageCorrectionLinkMutation) ReadingCleared() bool {
+	return m.clearedreading
+}
+
+// ReadingIDs returns the "reading" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReadingID instead. It exists only for internal usage by the builders.
+func (m *UsageCorrectionLinkMutation) ReadingIDs() (ids []uuid.UUID) {
+	if id := m.reading; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReading resets all changes to the "reading" edge.
+func (m *UsageCorrectionLinkMutation) ResetReading() {
+	m.reading = nil
+	m.clearedreading = false
+}
+
+// ClearCorrection clears the "correction" edge to the GarageCorrection entity.
+func (m *UsageCorrectionLinkMutation) ClearCorrection() {
+	m.clearedcorrection = true
+	m.clearedFields[usagecorrectionlink.FieldCorrectionID] = struct{}{}
+}
+
+// CorrectionCleared reports if the "correction" edge to the GarageCorrection entity was cleared.
+func (m *UsageCorrectionLinkMutation) CorrectionCleared() bool {
+	return m.clearedcorrection
+}
+
+// CorrectionIDs returns the "correction" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CorrectionID instead. It exists only for internal usage by the builders.
+func (m *UsageCorrectionLinkMutation) CorrectionIDs() (ids []uuid.UUID) {
+	if id := m.correction; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCorrection resets all changes to the "correction" edge.
+func (m *UsageCorrectionLinkMutation) ResetCorrection() {
+	m.correction = nil
+	m.clearedcorrection = false
+}
+
+// Where appends a list predicates to the UsageCorrectionLinkMutation builder.
+func (m *UsageCorrectionLinkMutation) Where(ps ...predicate.UsageCorrectionLink) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the UsageCorrectionLinkMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *UsageCorrectionLinkMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.UsageCorrectionLink, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *UsageCorrectionLinkMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *UsageCorrectionLinkMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (UsageCorrectionLink).
+func (m *UsageCorrectionLinkMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *UsageCorrectionLinkMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.created_at != nil {
+		fields = append(fields, usagecorrectionlink.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, usagecorrectionlink.FieldUpdatedAt)
+	}
+	if m.reading != nil {
+		fields = append(fields, usagecorrectionlink.FieldReadingID)
+	}
+	if m.correction != nil {
+		fields = append(fields, usagecorrectionlink.FieldCorrectionID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *UsageCorrectionLinkMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case usagecorrectionlink.FieldCreatedAt:
+		return m.CreatedAt()
+	case usagecorrectionlink.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case usagecorrectionlink.FieldReadingID:
+		return m.ReadingID()
+	case usagecorrectionlink.FieldCorrectionID:
+		return m.CorrectionID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *UsageCorrectionLinkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case usagecorrectionlink.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case usagecorrectionlink.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case usagecorrectionlink.FieldReadingID:
+		return m.OldReadingID(ctx)
+	case usagecorrectionlink.FieldCorrectionID:
+		return m.OldCorrectionID(ctx)
+	}
+	return nil, fmt.Errorf("unknown UsageCorrectionLink field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UsageCorrectionLinkMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case usagecorrectionlink.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case usagecorrectionlink.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case usagecorrectionlink.FieldReadingID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReadingID(v)
+		return nil
+	case usagecorrectionlink.FieldCorrectionID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCorrectionID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UsageCorrectionLink field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *UsageCorrectionLinkMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *UsageCorrectionLinkMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UsageCorrectionLinkMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown UsageCorrectionLink numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *UsageCorrectionLinkMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *UsageCorrectionLinkMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *UsageCorrectionLinkMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown UsageCorrectionLink nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *UsageCorrectionLinkMutation) ResetField(name string) error {
+	switch name {
+	case usagecorrectionlink.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case usagecorrectionlink.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case usagecorrectionlink.FieldReadingID:
+		m.ResetReadingID()
+		return nil
+	case usagecorrectionlink.FieldCorrectionID:
+		m.ResetCorrectionID()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageCorrectionLink field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *UsageCorrectionLinkMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.reading != nil {
+		edges = append(edges, usagecorrectionlink.EdgeReading)
+	}
+	if m.correction != nil {
+		edges = append(edges, usagecorrectionlink.EdgeCorrection)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *UsageCorrectionLinkMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case usagecorrectionlink.EdgeReading:
+		if id := m.reading; id != nil {
+			return []ent.Value{*id}
+		}
+	case usagecorrectionlink.EdgeCorrection:
+		if id := m.correction; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *UsageCorrectionLinkMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *UsageCorrectionLinkMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *UsageCorrectionLinkMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedreading {
+		edges = append(edges, usagecorrectionlink.EdgeReading)
+	}
+	if m.clearedcorrection {
+		edges = append(edges, usagecorrectionlink.EdgeCorrection)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *UsageCorrectionLinkMutation) EdgeCleared(name string) bool {
+	switch name {
+	case usagecorrectionlink.EdgeReading:
+		return m.clearedreading
+	case usagecorrectionlink.EdgeCorrection:
+		return m.clearedcorrection
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *UsageCorrectionLinkMutation) ClearEdge(name string) error {
+	switch name {
+	case usagecorrectionlink.EdgeReading:
+		m.ClearReading()
+		return nil
+	case usagecorrectionlink.EdgeCorrection:
+		m.ClearCorrection()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageCorrectionLink unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *UsageCorrectionLinkMutation) ResetEdge(name string) error {
+	switch name {
+	case usagecorrectionlink.EdgeReading:
+		m.ResetReading()
+		return nil
+	case usagecorrectionlink.EdgeCorrection:
+		m.ResetCorrection()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageCorrectionLink edge %s", name)
+}
+
+// UsageMeterMutation represents an operation that mutates the UsageMeter nodes in the graph.
+type UsageMeterMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
+	name            *string
+	dimension       *usagemeter.Dimension
+	mode            *usagemeter.Mode
+	display_unit    *string
+	is_primary      *bool
+	prior_known     *bool
+	annual_override *string
+	revision        *int
+	addrevision     *int
+	clearedFields   map[string]struct{}
+	entity          *uuid.UUID
+	clearedentity   bool
+	segments        map[uuid.UUID]struct{}
+	removedsegments map[uuid.UUID]struct{}
+	clearedsegments bool
+	readings        map[uuid.UUID]struct{}
+	removedreadings map[uuid.UUID]struct{}
+	clearedreadings bool
+	done            bool
+	oldValue        func(context.Context) (*UsageMeter, error)
+	predicates      []predicate.UsageMeter
+}
+
+var _ ent.Mutation = (*UsageMeterMutation)(nil)
+
+// usagemeterOption allows management of the mutation configuration using functional options.
+type usagemeterOption func(*UsageMeterMutation)
+
+// newUsageMeterMutation creates new mutation for the UsageMeter entity.
+func newUsageMeterMutation(c config, op Op, opts ...usagemeterOption) *UsageMeterMutation {
+	m := &UsageMeterMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeUsageMeter,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withUsageMeterID sets the ID field of the mutation.
+func withUsageMeterID(id uuid.UUID) usagemeterOption {
+	return func(m *UsageMeterMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *UsageMeter
+		)
+		m.oldValue = func(ctx context.Context) (*UsageMeter, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().UsageMeter.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withUsageMeter sets the old UsageMeter of the mutation.
+func withUsageMeter(node *UsageMeter) usagemeterOption {
+	return func(m *UsageMeterMutation) {
+		m.oldValue = func(context.Context) (*UsageMeter, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m UsageMeterMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m UsageMeterMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of UsageMeter entities.
+func (m *UsageMeterMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *UsageMeterMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *UsageMeterMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().UsageMeter.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *UsageMeterMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *UsageMeterMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *UsageMeterMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *UsageMeterMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *UsageMeterMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *UsageMeterMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *UsageMeterMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *UsageMeterMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *UsageMeterMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetName sets the "name" field.
+func (m *UsageMeterMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *UsageMeterMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *UsageMeterMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDimension sets the "dimension" field.
+func (m *UsageMeterMutation) SetDimension(u usagemeter.Dimension) {
+	m.dimension = &u
+}
+
+// Dimension returns the value of the "dimension" field in the mutation.
+func (m *UsageMeterMutation) Dimension() (r usagemeter.Dimension, exists bool) {
+	v := m.dimension
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDimension returns the old "dimension" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldDimension(ctx context.Context) (v usagemeter.Dimension, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDimension is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDimension requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDimension: %w", err)
+	}
+	return oldValue.Dimension, nil
+}
+
+// ResetDimension resets all changes to the "dimension" field.
+func (m *UsageMeterMutation) ResetDimension() {
+	m.dimension = nil
+}
+
+// SetMode sets the "mode" field.
+func (m *UsageMeterMutation) SetMode(u usagemeter.Mode) {
+	m.mode = &u
+}
+
+// Mode returns the value of the "mode" field in the mutation.
+func (m *UsageMeterMutation) Mode() (r usagemeter.Mode, exists bool) {
+	v := m.mode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMode returns the old "mode" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldMode(ctx context.Context) (v usagemeter.Mode, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMode: %w", err)
+	}
+	return oldValue.Mode, nil
+}
+
+// ResetMode resets all changes to the "mode" field.
+func (m *UsageMeterMutation) ResetMode() {
+	m.mode = nil
+}
+
+// SetDisplayUnit sets the "display_unit" field.
+func (m *UsageMeterMutation) SetDisplayUnit(s string) {
+	m.display_unit = &s
+}
+
+// DisplayUnit returns the value of the "display_unit" field in the mutation.
+func (m *UsageMeterMutation) DisplayUnit() (r string, exists bool) {
+	v := m.display_unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisplayUnit returns the old "display_unit" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldDisplayUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisplayUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisplayUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisplayUnit: %w", err)
+	}
+	return oldValue.DisplayUnit, nil
+}
+
+// ResetDisplayUnit resets all changes to the "display_unit" field.
+func (m *UsageMeterMutation) ResetDisplayUnit() {
+	m.display_unit = nil
+}
+
+// SetIsPrimary sets the "is_primary" field.
+func (m *UsageMeterMutation) SetIsPrimary(b bool) {
+	m.is_primary = &b
+}
+
+// IsPrimary returns the value of the "is_primary" field in the mutation.
+func (m *UsageMeterMutation) IsPrimary() (r bool, exists bool) {
+	v := m.is_primary
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsPrimary returns the old "is_primary" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldIsPrimary(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsPrimary is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsPrimary requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsPrimary: %w", err)
+	}
+	return oldValue.IsPrimary, nil
+}
+
+// ResetIsPrimary resets all changes to the "is_primary" field.
+func (m *UsageMeterMutation) ResetIsPrimary() {
+	m.is_primary = nil
+}
+
+// SetPriorKnown sets the "prior_known" field.
+func (m *UsageMeterMutation) SetPriorKnown(b bool) {
+	m.prior_known = &b
+}
+
+// PriorKnown returns the value of the "prior_known" field in the mutation.
+func (m *UsageMeterMutation) PriorKnown() (r bool, exists bool) {
+	v := m.prior_known
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPriorKnown returns the old "prior_known" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldPriorKnown(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPriorKnown is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPriorKnown requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPriorKnown: %w", err)
+	}
+	return oldValue.PriorKnown, nil
+}
+
+// ResetPriorKnown resets all changes to the "prior_known" field.
+func (m *UsageMeterMutation) ResetPriorKnown() {
+	m.prior_known = nil
+}
+
+// SetAnnualOverride sets the "annual_override" field.
+func (m *UsageMeterMutation) SetAnnualOverride(s string) {
+	m.annual_override = &s
+}
+
+// AnnualOverride returns the value of the "annual_override" field in the mutation.
+func (m *UsageMeterMutation) AnnualOverride() (r string, exists bool) {
+	v := m.annual_override
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnnualOverride returns the old "annual_override" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldAnnualOverride(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnnualOverride is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnnualOverride requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnnualOverride: %w", err)
+	}
+	return oldValue.AnnualOverride, nil
+}
+
+// ClearAnnualOverride clears the value of the "annual_override" field.
+func (m *UsageMeterMutation) ClearAnnualOverride() {
+	m.annual_override = nil
+	m.clearedFields[usagemeter.FieldAnnualOverride] = struct{}{}
+}
+
+// AnnualOverrideCleared returns if the "annual_override" field was cleared in this mutation.
+func (m *UsageMeterMutation) AnnualOverrideCleared() bool {
+	_, ok := m.clearedFields[usagemeter.FieldAnnualOverride]
+	return ok
+}
+
+// ResetAnnualOverride resets all changes to the "annual_override" field.
+func (m *UsageMeterMutation) ResetAnnualOverride() {
+	m.annual_override = nil
+	delete(m.clearedFields, usagemeter.FieldAnnualOverride)
+}
+
+// SetRevision sets the "revision" field.
+func (m *UsageMeterMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *UsageMeterMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the UsageMeter entity.
+// If the UsageMeter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageMeterMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *UsageMeterMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *UsageMeterMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *UsageMeterMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *UsageMeterMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[usagemeter.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *UsageMeterMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *UsageMeterMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *UsageMeterMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// AddSegmentIDs adds the "segments" edge to the MeterSegment entity by ids.
+func (m *UsageMeterMutation) AddSegmentIDs(ids ...uuid.UUID) {
+	if m.segments == nil {
+		m.segments = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.segments[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSegments clears the "segments" edge to the MeterSegment entity.
+func (m *UsageMeterMutation) ClearSegments() {
+	m.clearedsegments = true
+}
+
+// SegmentsCleared reports if the "segments" edge to the MeterSegment entity was cleared.
+func (m *UsageMeterMutation) SegmentsCleared() bool {
+	return m.clearedsegments
+}
+
+// RemoveSegmentIDs removes the "segments" edge to the MeterSegment entity by IDs.
+func (m *UsageMeterMutation) RemoveSegmentIDs(ids ...uuid.UUID) {
+	if m.removedsegments == nil {
+		m.removedsegments = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.segments, ids[i])
+		m.removedsegments[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSegments returns the removed IDs of the "segments" edge to the MeterSegment entity.
+func (m *UsageMeterMutation) RemovedSegmentsIDs() (ids []uuid.UUID) {
+	for id := range m.removedsegments {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SegmentsIDs returns the "segments" edge IDs in the mutation.
+func (m *UsageMeterMutation) SegmentsIDs() (ids []uuid.UUID) {
+	for id := range m.segments {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSegments resets all changes to the "segments" edge.
+func (m *UsageMeterMutation) ResetSegments() {
+	m.segments = nil
+	m.clearedsegments = false
+	m.removedsegments = nil
+}
+
+// AddReadingIDs adds the "readings" edge to the UsageReading entity by ids.
+func (m *UsageMeterMutation) AddReadingIDs(ids ...uuid.UUID) {
+	if m.readings == nil {
+		m.readings = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.readings[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReadings clears the "readings" edge to the UsageReading entity.
+func (m *UsageMeterMutation) ClearReadings() {
+	m.clearedreadings = true
+}
+
+// ReadingsCleared reports if the "readings" edge to the UsageReading entity was cleared.
+func (m *UsageMeterMutation) ReadingsCleared() bool {
+	return m.clearedreadings
+}
+
+// RemoveReadingIDs removes the "readings" edge to the UsageReading entity by IDs.
+func (m *UsageMeterMutation) RemoveReadingIDs(ids ...uuid.UUID) {
+	if m.removedreadings == nil {
+		m.removedreadings = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.readings, ids[i])
+		m.removedreadings[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReadings returns the removed IDs of the "readings" edge to the UsageReading entity.
+func (m *UsageMeterMutation) RemovedReadingsIDs() (ids []uuid.UUID) {
+	for id := range m.removedreadings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReadingsIDs returns the "readings" edge IDs in the mutation.
+func (m *UsageMeterMutation) ReadingsIDs() (ids []uuid.UUID) {
+	for id := range m.readings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReadings resets all changes to the "readings" edge.
+func (m *UsageMeterMutation) ResetReadings() {
+	m.readings = nil
+	m.clearedreadings = false
+	m.removedreadings = nil
+}
+
+// Where appends a list predicates to the UsageMeterMutation builder.
+func (m *UsageMeterMutation) Where(ps ...predicate.UsageMeter) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the UsageMeterMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *UsageMeterMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.UsageMeter, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *UsageMeterMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *UsageMeterMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (UsageMeter).
+func (m *UsageMeterMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *UsageMeterMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, usagemeter.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, usagemeter.FieldUpdatedAt)
+	}
+	if m.entity != nil {
+		fields = append(fields, usagemeter.FieldEntityID)
+	}
+	if m.name != nil {
+		fields = append(fields, usagemeter.FieldName)
+	}
+	if m.dimension != nil {
+		fields = append(fields, usagemeter.FieldDimension)
+	}
+	if m.mode != nil {
+		fields = append(fields, usagemeter.FieldMode)
+	}
+	if m.display_unit != nil {
+		fields = append(fields, usagemeter.FieldDisplayUnit)
+	}
+	if m.is_primary != nil {
+		fields = append(fields, usagemeter.FieldIsPrimary)
+	}
+	if m.prior_known != nil {
+		fields = append(fields, usagemeter.FieldPriorKnown)
+	}
+	if m.annual_override != nil {
+		fields = append(fields, usagemeter.FieldAnnualOverride)
+	}
+	if m.revision != nil {
+		fields = append(fields, usagemeter.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *UsageMeterMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case usagemeter.FieldCreatedAt:
+		return m.CreatedAt()
+	case usagemeter.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case usagemeter.FieldEntityID:
+		return m.EntityID()
+	case usagemeter.FieldName:
+		return m.Name()
+	case usagemeter.FieldDimension:
+		return m.Dimension()
+	case usagemeter.FieldMode:
+		return m.Mode()
+	case usagemeter.FieldDisplayUnit:
+		return m.DisplayUnit()
+	case usagemeter.FieldIsPrimary:
+		return m.IsPrimary()
+	case usagemeter.FieldPriorKnown:
+		return m.PriorKnown()
+	case usagemeter.FieldAnnualOverride:
+		return m.AnnualOverride()
+	case usagemeter.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *UsageMeterMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case usagemeter.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case usagemeter.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case usagemeter.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case usagemeter.FieldName:
+		return m.OldName(ctx)
+	case usagemeter.FieldDimension:
+		return m.OldDimension(ctx)
+	case usagemeter.FieldMode:
+		return m.OldMode(ctx)
+	case usagemeter.FieldDisplayUnit:
+		return m.OldDisplayUnit(ctx)
+	case usagemeter.FieldIsPrimary:
+		return m.OldIsPrimary(ctx)
+	case usagemeter.FieldPriorKnown:
+		return m.OldPriorKnown(ctx)
+	case usagemeter.FieldAnnualOverride:
+		return m.OldAnnualOverride(ctx)
+	case usagemeter.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown UsageMeter field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UsageMeterMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case usagemeter.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case usagemeter.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case usagemeter.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case usagemeter.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case usagemeter.FieldDimension:
+		v, ok := value.(usagemeter.Dimension)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDimension(v)
+		return nil
+	case usagemeter.FieldMode:
+		v, ok := value.(usagemeter.Mode)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMode(v)
+		return nil
+	case usagemeter.FieldDisplayUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisplayUnit(v)
+		return nil
+	case usagemeter.FieldIsPrimary:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsPrimary(v)
+		return nil
+	case usagemeter.FieldPriorKnown:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPriorKnown(v)
+		return nil
+	case usagemeter.FieldAnnualOverride:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnnualOverride(v)
+		return nil
+	case usagemeter.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UsageMeter field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *UsageMeterMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, usagemeter.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *UsageMeterMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case usagemeter.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UsageMeterMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case usagemeter.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UsageMeter numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *UsageMeterMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(usagemeter.FieldAnnualOverride) {
+		fields = append(fields, usagemeter.FieldAnnualOverride)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *UsageMeterMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *UsageMeterMutation) ClearField(name string) error {
+	switch name {
+	case usagemeter.FieldAnnualOverride:
+		m.ClearAnnualOverride()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageMeter nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *UsageMeterMutation) ResetField(name string) error {
+	switch name {
+	case usagemeter.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case usagemeter.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case usagemeter.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case usagemeter.FieldName:
+		m.ResetName()
+		return nil
+	case usagemeter.FieldDimension:
+		m.ResetDimension()
+		return nil
+	case usagemeter.FieldMode:
+		m.ResetMode()
+		return nil
+	case usagemeter.FieldDisplayUnit:
+		m.ResetDisplayUnit()
+		return nil
+	case usagemeter.FieldIsPrimary:
+		m.ResetIsPrimary()
+		return nil
+	case usagemeter.FieldPriorKnown:
+		m.ResetPriorKnown()
+		return nil
+	case usagemeter.FieldAnnualOverride:
+		m.ResetAnnualOverride()
+		return nil
+	case usagemeter.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageMeter field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *UsageMeterMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.entity != nil {
+		edges = append(edges, usagemeter.EdgeEntity)
+	}
+	if m.segments != nil {
+		edges = append(edges, usagemeter.EdgeSegments)
+	}
+	if m.readings != nil {
+		edges = append(edges, usagemeter.EdgeReadings)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *UsageMeterMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case usagemeter.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	case usagemeter.EdgeSegments:
+		ids := make([]ent.Value, 0, len(m.segments))
+		for id := range m.segments {
+			ids = append(ids, id)
+		}
+		return ids
+	case usagemeter.EdgeReadings:
+		ids := make([]ent.Value, 0, len(m.readings))
+		for id := range m.readings {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *UsageMeterMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.removedsegments != nil {
+		edges = append(edges, usagemeter.EdgeSegments)
+	}
+	if m.removedreadings != nil {
+		edges = append(edges, usagemeter.EdgeReadings)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *UsageMeterMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case usagemeter.EdgeSegments:
+		ids := make([]ent.Value, 0, len(m.removedsegments))
+		for id := range m.removedsegments {
+			ids = append(ids, id)
+		}
+		return ids
+	case usagemeter.EdgeReadings:
+		ids := make([]ent.Value, 0, len(m.removedreadings))
+		for id := range m.removedreadings {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *UsageMeterMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedentity {
+		edges = append(edges, usagemeter.EdgeEntity)
+	}
+	if m.clearedsegments {
+		edges = append(edges, usagemeter.EdgeSegments)
+	}
+	if m.clearedreadings {
+		edges = append(edges, usagemeter.EdgeReadings)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *UsageMeterMutation) EdgeCleared(name string) bool {
+	switch name {
+	case usagemeter.EdgeEntity:
+		return m.clearedentity
+	case usagemeter.EdgeSegments:
+		return m.clearedsegments
+	case usagemeter.EdgeReadings:
+		return m.clearedreadings
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *UsageMeterMutation) ClearEdge(name string) error {
+	switch name {
+	case usagemeter.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageMeter unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *UsageMeterMutation) ResetEdge(name string) error {
+	switch name {
+	case usagemeter.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	case usagemeter.EdgeSegments:
+		m.ResetSegments()
+		return nil
+	case usagemeter.EdgeReadings:
+		m.ResetReadings()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageMeter edge %s", name)
+}
+
+// UsageReadingMutation represents an operation that mutates the UsageReading nodes in the graph.
+type UsageReadingMutation struct {
+	config
+	op                      Op
+	typ                     string
+	id                      *uuid.UUID
+	created_at              *time.Time
+	updated_at              *time.Time
+	opens_segment           *bool
+	observed_date           *string
+	observed_time           *string
+	day_order               *int
+	addday_order            *int
+	trip_start_date         *string
+	trip_start_time         *string
+	trip_start_order        *int
+	addtrip_start_order     *int
+	raw_value               *string
+	raw_unit                *string
+	normalized_value        *string
+	source                  *string
+	source_key              *string
+	revision                *int
+	addrevision             *int
+	clearedFields           map[string]struct{}
+	meter                   *uuid.UUID
+	clearedmeter            bool
+	segment                 *uuid.UUID
+	clearedsegment          bool
+	correction_links        map[uuid.UUID]struct{}
+	removedcorrection_links map[uuid.UUID]struct{}
+	clearedcorrection_links bool
+	done                    bool
+	oldValue                func(context.Context) (*UsageReading, error)
+	predicates              []predicate.UsageReading
+}
+
+var _ ent.Mutation = (*UsageReadingMutation)(nil)
+
+// usagereadingOption allows management of the mutation configuration using functional options.
+type usagereadingOption func(*UsageReadingMutation)
+
+// newUsageReadingMutation creates new mutation for the UsageReading entity.
+func newUsageReadingMutation(c config, op Op, opts ...usagereadingOption) *UsageReadingMutation {
+	m := &UsageReadingMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeUsageReading,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withUsageReadingID sets the ID field of the mutation.
+func withUsageReadingID(id uuid.UUID) usagereadingOption {
+	return func(m *UsageReadingMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *UsageReading
+		)
+		m.oldValue = func(ctx context.Context) (*UsageReading, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().UsageReading.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withUsageReading sets the old UsageReading of the mutation.
+func withUsageReading(node *UsageReading) usagereadingOption {
+	return func(m *UsageReadingMutation) {
+		m.oldValue = func(context.Context) (*UsageReading, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m UsageReadingMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m UsageReadingMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of UsageReading entities.
+func (m *UsageReadingMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *UsageReadingMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *UsageReadingMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().UsageReading.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *UsageReadingMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *UsageReadingMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *UsageReadingMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *UsageReadingMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *UsageReadingMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *UsageReadingMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetMeterID sets the "meter_id" field.
+func (m *UsageReadingMutation) SetMeterID(u uuid.UUID) {
+	m.meter = &u
+}
+
+// MeterID returns the value of the "meter_id" field in the mutation.
+func (m *UsageReadingMutation) MeterID() (r uuid.UUID, exists bool) {
+	v := m.meter
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMeterID returns the old "meter_id" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldMeterID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMeterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMeterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMeterID: %w", err)
+	}
+	return oldValue.MeterID, nil
+}
+
+// ResetMeterID resets all changes to the "meter_id" field.
+func (m *UsageReadingMutation) ResetMeterID() {
+	m.meter = nil
+}
+
+// SetSegmentID sets the "segment_id" field.
+func (m *UsageReadingMutation) SetSegmentID(u uuid.UUID) {
+	m.segment = &u
+}
+
+// SegmentID returns the value of the "segment_id" field in the mutation.
+func (m *UsageReadingMutation) SegmentID() (r uuid.UUID, exists bool) {
+	v := m.segment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSegmentID returns the old "segment_id" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldSegmentID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSegmentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSegmentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSegmentID: %w", err)
+	}
+	return oldValue.SegmentID, nil
+}
+
+// ResetSegmentID resets all changes to the "segment_id" field.
+func (m *UsageReadingMutation) ResetSegmentID() {
+	m.segment = nil
+}
+
+// SetOpensSegment sets the "opens_segment" field.
+func (m *UsageReadingMutation) SetOpensSegment(b bool) {
+	m.opens_segment = &b
+}
+
+// OpensSegment returns the value of the "opens_segment" field in the mutation.
+func (m *UsageReadingMutation) OpensSegment() (r bool, exists bool) {
+	v := m.opens_segment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOpensSegment returns the old "opens_segment" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldOpensSegment(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOpensSegment is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOpensSegment requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOpensSegment: %w", err)
+	}
+	return oldValue.OpensSegment, nil
+}
+
+// ResetOpensSegment resets all changes to the "opens_segment" field.
+func (m *UsageReadingMutation) ResetOpensSegment() {
+	m.opens_segment = nil
+}
+
+// SetObservedDate sets the "observed_date" field.
+func (m *UsageReadingMutation) SetObservedDate(s string) {
+	m.observed_date = &s
+}
+
+// ObservedDate returns the value of the "observed_date" field in the mutation.
+func (m *UsageReadingMutation) ObservedDate() (r string, exists bool) {
+	v := m.observed_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedDate returns the old "observed_date" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldObservedDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedDate: %w", err)
+	}
+	return oldValue.ObservedDate, nil
+}
+
+// ResetObservedDate resets all changes to the "observed_date" field.
+func (m *UsageReadingMutation) ResetObservedDate() {
+	m.observed_date = nil
+}
+
+// SetObservedTime sets the "observed_time" field.
+func (m *UsageReadingMutation) SetObservedTime(s string) {
+	m.observed_time = &s
+}
+
+// ObservedTime returns the value of the "observed_time" field in the mutation.
+func (m *UsageReadingMutation) ObservedTime() (r string, exists bool) {
+	v := m.observed_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedTime returns the old "observed_time" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldObservedTime(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedTime: %w", err)
+	}
+	return oldValue.ObservedTime, nil
+}
+
+// ResetObservedTime resets all changes to the "observed_time" field.
+func (m *UsageReadingMutation) ResetObservedTime() {
+	m.observed_time = nil
+}
+
+// SetDayOrder sets the "day_order" field.
+func (m *UsageReadingMutation) SetDayOrder(i int) {
+	m.day_order = &i
+	m.addday_order = nil
+}
+
+// DayOrder returns the value of the "day_order" field in the mutation.
+func (m *UsageReadingMutation) DayOrder() (r int, exists bool) {
+	v := m.day_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDayOrder returns the old "day_order" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldDayOrder(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDayOrder is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDayOrder requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDayOrder: %w", err)
+	}
+	return oldValue.DayOrder, nil
+}
+
+// AddDayOrder adds i to the "day_order" field.
+func (m *UsageReadingMutation) AddDayOrder(i int) {
+	if m.addday_order != nil {
+		*m.addday_order += i
+	} else {
+		m.addday_order = &i
+	}
+}
+
+// AddedDayOrder returns the value that was added to the "day_order" field in this mutation.
+func (m *UsageReadingMutation) AddedDayOrder() (r int, exists bool) {
+	v := m.addday_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDayOrder resets all changes to the "day_order" field.
+func (m *UsageReadingMutation) ResetDayOrder() {
+	m.day_order = nil
+	m.addday_order = nil
+}
+
+// SetTripStartDate sets the "trip_start_date" field.
+func (m *UsageReadingMutation) SetTripStartDate(s string) {
+	m.trip_start_date = &s
+}
+
+// TripStartDate returns the value of the "trip_start_date" field in the mutation.
+func (m *UsageReadingMutation) TripStartDate() (r string, exists bool) {
+	v := m.trip_start_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTripStartDate returns the old "trip_start_date" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldTripStartDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTripStartDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTripStartDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTripStartDate: %w", err)
+	}
+	return oldValue.TripStartDate, nil
+}
+
+// ResetTripStartDate resets all changes to the "trip_start_date" field.
+func (m *UsageReadingMutation) ResetTripStartDate() {
+	m.trip_start_date = nil
+}
+
+// SetTripStartTime sets the "trip_start_time" field.
+func (m *UsageReadingMutation) SetTripStartTime(s string) {
+	m.trip_start_time = &s
+}
+
+// TripStartTime returns the value of the "trip_start_time" field in the mutation.
+func (m *UsageReadingMutation) TripStartTime() (r string, exists bool) {
+	v := m.trip_start_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTripStartTime returns the old "trip_start_time" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldTripStartTime(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTripStartTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTripStartTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTripStartTime: %w", err)
+	}
+	return oldValue.TripStartTime, nil
+}
+
+// ResetTripStartTime resets all changes to the "trip_start_time" field.
+func (m *UsageReadingMutation) ResetTripStartTime() {
+	m.trip_start_time = nil
+}
+
+// SetTripStartOrder sets the "trip_start_order" field.
+func (m *UsageReadingMutation) SetTripStartOrder(i int) {
+	m.trip_start_order = &i
+	m.addtrip_start_order = nil
+}
+
+// TripStartOrder returns the value of the "trip_start_order" field in the mutation.
+func (m *UsageReadingMutation) TripStartOrder() (r int, exists bool) {
+	v := m.trip_start_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTripStartOrder returns the old "trip_start_order" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldTripStartOrder(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTripStartOrder is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTripStartOrder requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTripStartOrder: %w", err)
+	}
+	return oldValue.TripStartOrder, nil
+}
+
+// AddTripStartOrder adds i to the "trip_start_order" field.
+func (m *UsageReadingMutation) AddTripStartOrder(i int) {
+	if m.addtrip_start_order != nil {
+		*m.addtrip_start_order += i
+	} else {
+		m.addtrip_start_order = &i
+	}
+}
+
+// AddedTripStartOrder returns the value that was added to the "trip_start_order" field in this mutation.
+func (m *UsageReadingMutation) AddedTripStartOrder() (r int, exists bool) {
+	v := m.addtrip_start_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTripStartOrder resets all changes to the "trip_start_order" field.
+func (m *UsageReadingMutation) ResetTripStartOrder() {
+	m.trip_start_order = nil
+	m.addtrip_start_order = nil
+}
+
+// SetRawValue sets the "raw_value" field.
+func (m *UsageReadingMutation) SetRawValue(s string) {
+	m.raw_value = &s
+}
+
+// RawValue returns the value of the "raw_value" field in the mutation.
+func (m *UsageReadingMutation) RawValue() (r string, exists bool) {
+	v := m.raw_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRawValue returns the old "raw_value" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldRawValue(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRawValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRawValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRawValue: %w", err)
+	}
+	return oldValue.RawValue, nil
+}
+
+// ResetRawValue resets all changes to the "raw_value" field.
+func (m *UsageReadingMutation) ResetRawValue() {
+	m.raw_value = nil
+}
+
+// SetRawUnit sets the "raw_unit" field.
+func (m *UsageReadingMutation) SetRawUnit(s string) {
+	m.raw_unit = &s
+}
+
+// RawUnit returns the value of the "raw_unit" field in the mutation.
+func (m *UsageReadingMutation) RawUnit() (r string, exists bool) {
+	v := m.raw_unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRawUnit returns the old "raw_unit" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldRawUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRawUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRawUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRawUnit: %w", err)
+	}
+	return oldValue.RawUnit, nil
+}
+
+// ResetRawUnit resets all changes to the "raw_unit" field.
+func (m *UsageReadingMutation) ResetRawUnit() {
+	m.raw_unit = nil
+}
+
+// SetNormalizedValue sets the "normalized_value" field.
+func (m *UsageReadingMutation) SetNormalizedValue(s string) {
+	m.normalized_value = &s
+}
+
+// NormalizedValue returns the value of the "normalized_value" field in the mutation.
+func (m *UsageReadingMutation) NormalizedValue() (r string, exists bool) {
+	v := m.normalized_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNormalizedValue returns the old "normalized_value" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldNormalizedValue(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNormalizedValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNormalizedValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNormalizedValue: %w", err)
+	}
+	return oldValue.NormalizedValue, nil
+}
+
+// ResetNormalizedValue resets all changes to the "normalized_value" field.
+func (m *UsageReadingMutation) ResetNormalizedValue() {
+	m.normalized_value = nil
+}
+
+// SetSource sets the "source" field.
+func (m *UsageReadingMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *UsageReadingMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *UsageReadingMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetSourceKey sets the "source_key" field.
+func (m *UsageReadingMutation) SetSourceKey(s string) {
+	m.source_key = &s
+}
+
+// SourceKey returns the value of the "source_key" field in the mutation.
+func (m *UsageReadingMutation) SourceKey() (r string, exists bool) {
+	v := m.source_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceKey returns the old "source_key" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldSourceKey(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceKey: %w", err)
+	}
+	return oldValue.SourceKey, nil
+}
+
+// ClearSourceKey clears the value of the "source_key" field.
+func (m *UsageReadingMutation) ClearSourceKey() {
+	m.source_key = nil
+	m.clearedFields[usagereading.FieldSourceKey] = struct{}{}
+}
+
+// SourceKeyCleared returns if the "source_key" field was cleared in this mutation.
+func (m *UsageReadingMutation) SourceKeyCleared() bool {
+	_, ok := m.clearedFields[usagereading.FieldSourceKey]
+	return ok
+}
+
+// ResetSourceKey resets all changes to the "source_key" field.
+func (m *UsageReadingMutation) ResetSourceKey() {
+	m.source_key = nil
+	delete(m.clearedFields, usagereading.FieldSourceKey)
+}
+
+// SetRevision sets the "revision" field.
+func (m *UsageReadingMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *UsageReadingMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the UsageReading entity.
+// If the UsageReading object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageReadingMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *UsageReadingMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *UsageReadingMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *UsageReadingMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// ClearMeter clears the "meter" edge to the UsageMeter entity.
+func (m *UsageReadingMutation) ClearMeter() {
+	m.clearedmeter = true
+	m.clearedFields[usagereading.FieldMeterID] = struct{}{}
+}
+
+// MeterCleared reports if the "meter" edge to the UsageMeter entity was cleared.
+func (m *UsageReadingMutation) MeterCleared() bool {
+	return m.clearedmeter
+}
+
+// MeterIDs returns the "meter" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// MeterID instead. It exists only for internal usage by the builders.
+func (m *UsageReadingMutation) MeterIDs() (ids []uuid.UUID) {
+	if id := m.meter; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetMeter resets all changes to the "meter" edge.
+func (m *UsageReadingMutation) ResetMeter() {
+	m.meter = nil
+	m.clearedmeter = false
+}
+
+// ClearSegment clears the "segment" edge to the MeterSegment entity.
+func (m *UsageReadingMutation) ClearSegment() {
+	m.clearedsegment = true
+	m.clearedFields[usagereading.FieldSegmentID] = struct{}{}
+}
+
+// SegmentCleared reports if the "segment" edge to the MeterSegment entity was cleared.
+func (m *UsageReadingMutation) SegmentCleared() bool {
+	return m.clearedsegment
+}
+
+// SegmentIDs returns the "segment" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SegmentID instead. It exists only for internal usage by the builders.
+func (m *UsageReadingMutation) SegmentIDs() (ids []uuid.UUID) {
+	if id := m.segment; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSegment resets all changes to the "segment" edge.
+func (m *UsageReadingMutation) ResetSegment() {
+	m.segment = nil
+	m.clearedsegment = false
+}
+
+// AddCorrectionLinkIDs adds the "correction_links" edge to the UsageCorrectionLink entity by ids.
+func (m *UsageReadingMutation) AddCorrectionLinkIDs(ids ...uuid.UUID) {
+	if m.correction_links == nil {
+		m.correction_links = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.correction_links[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCorrectionLinks clears the "correction_links" edge to the UsageCorrectionLink entity.
+func (m *UsageReadingMutation) ClearCorrectionLinks() {
+	m.clearedcorrection_links = true
+}
+
+// CorrectionLinksCleared reports if the "correction_links" edge to the UsageCorrectionLink entity was cleared.
+func (m *UsageReadingMutation) CorrectionLinksCleared() bool {
+	return m.clearedcorrection_links
+}
+
+// RemoveCorrectionLinkIDs removes the "correction_links" edge to the UsageCorrectionLink entity by IDs.
+func (m *UsageReadingMutation) RemoveCorrectionLinkIDs(ids ...uuid.UUID) {
+	if m.removedcorrection_links == nil {
+		m.removedcorrection_links = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.correction_links, ids[i])
+		m.removedcorrection_links[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCorrectionLinks returns the removed IDs of the "correction_links" edge to the UsageCorrectionLink entity.
+func (m *UsageReadingMutation) RemovedCorrectionLinksIDs() (ids []uuid.UUID) {
+	for id := range m.removedcorrection_links {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CorrectionLinksIDs returns the "correction_links" edge IDs in the mutation.
+func (m *UsageReadingMutation) CorrectionLinksIDs() (ids []uuid.UUID) {
+	for id := range m.correction_links {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCorrectionLinks resets all changes to the "correction_links" edge.
+func (m *UsageReadingMutation) ResetCorrectionLinks() {
+	m.correction_links = nil
+	m.clearedcorrection_links = false
+	m.removedcorrection_links = nil
+}
+
+// Where appends a list predicates to the UsageReadingMutation builder.
+func (m *UsageReadingMutation) Where(ps ...predicate.UsageReading) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the UsageReadingMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *UsageReadingMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.UsageReading, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *UsageReadingMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *UsageReadingMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (UsageReading).
+func (m *UsageReadingMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *UsageReadingMutation) Fields() []string {
+	fields := make([]string, 0, 17)
+	if m.created_at != nil {
+		fields = append(fields, usagereading.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, usagereading.FieldUpdatedAt)
+	}
+	if m.meter != nil {
+		fields = append(fields, usagereading.FieldMeterID)
+	}
+	if m.segment != nil {
+		fields = append(fields, usagereading.FieldSegmentID)
+	}
+	if m.opens_segment != nil {
+		fields = append(fields, usagereading.FieldOpensSegment)
+	}
+	if m.observed_date != nil {
+		fields = append(fields, usagereading.FieldObservedDate)
+	}
+	if m.observed_time != nil {
+		fields = append(fields, usagereading.FieldObservedTime)
+	}
+	if m.day_order != nil {
+		fields = append(fields, usagereading.FieldDayOrder)
+	}
+	if m.trip_start_date != nil {
+		fields = append(fields, usagereading.FieldTripStartDate)
+	}
+	if m.trip_start_time != nil {
+		fields = append(fields, usagereading.FieldTripStartTime)
+	}
+	if m.trip_start_order != nil {
+		fields = append(fields, usagereading.FieldTripStartOrder)
+	}
+	if m.raw_value != nil {
+		fields = append(fields, usagereading.FieldRawValue)
+	}
+	if m.raw_unit != nil {
+		fields = append(fields, usagereading.FieldRawUnit)
+	}
+	if m.normalized_value != nil {
+		fields = append(fields, usagereading.FieldNormalizedValue)
+	}
+	if m.source != nil {
+		fields = append(fields, usagereading.FieldSource)
+	}
+	if m.source_key != nil {
+		fields = append(fields, usagereading.FieldSourceKey)
+	}
+	if m.revision != nil {
+		fields = append(fields, usagereading.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *UsageReadingMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case usagereading.FieldCreatedAt:
+		return m.CreatedAt()
+	case usagereading.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case usagereading.FieldMeterID:
+		return m.MeterID()
+	case usagereading.FieldSegmentID:
+		return m.SegmentID()
+	case usagereading.FieldOpensSegment:
+		return m.OpensSegment()
+	case usagereading.FieldObservedDate:
+		return m.ObservedDate()
+	case usagereading.FieldObservedTime:
+		return m.ObservedTime()
+	case usagereading.FieldDayOrder:
+		return m.DayOrder()
+	case usagereading.FieldTripStartDate:
+		return m.TripStartDate()
+	case usagereading.FieldTripStartTime:
+		return m.TripStartTime()
+	case usagereading.FieldTripStartOrder:
+		return m.TripStartOrder()
+	case usagereading.FieldRawValue:
+		return m.RawValue()
+	case usagereading.FieldRawUnit:
+		return m.RawUnit()
+	case usagereading.FieldNormalizedValue:
+		return m.NormalizedValue()
+	case usagereading.FieldSource:
+		return m.Source()
+	case usagereading.FieldSourceKey:
+		return m.SourceKey()
+	case usagereading.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *UsageReadingMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case usagereading.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case usagereading.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case usagereading.FieldMeterID:
+		return m.OldMeterID(ctx)
+	case usagereading.FieldSegmentID:
+		return m.OldSegmentID(ctx)
+	case usagereading.FieldOpensSegment:
+		return m.OldOpensSegment(ctx)
+	case usagereading.FieldObservedDate:
+		return m.OldObservedDate(ctx)
+	case usagereading.FieldObservedTime:
+		return m.OldObservedTime(ctx)
+	case usagereading.FieldDayOrder:
+		return m.OldDayOrder(ctx)
+	case usagereading.FieldTripStartDate:
+		return m.OldTripStartDate(ctx)
+	case usagereading.FieldTripStartTime:
+		return m.OldTripStartTime(ctx)
+	case usagereading.FieldTripStartOrder:
+		return m.OldTripStartOrder(ctx)
+	case usagereading.FieldRawValue:
+		return m.OldRawValue(ctx)
+	case usagereading.FieldRawUnit:
+		return m.OldRawUnit(ctx)
+	case usagereading.FieldNormalizedValue:
+		return m.OldNormalizedValue(ctx)
+	case usagereading.FieldSource:
+		return m.OldSource(ctx)
+	case usagereading.FieldSourceKey:
+		return m.OldSourceKey(ctx)
+	case usagereading.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown UsageReading field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UsageReadingMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case usagereading.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case usagereading.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case usagereading.FieldMeterID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMeterID(v)
+		return nil
+	case usagereading.FieldSegmentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSegmentID(v)
+		return nil
+	case usagereading.FieldOpensSegment:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOpensSegment(v)
+		return nil
+	case usagereading.FieldObservedDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedDate(v)
+		return nil
+	case usagereading.FieldObservedTime:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedTime(v)
+		return nil
+	case usagereading.FieldDayOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDayOrder(v)
+		return nil
+	case usagereading.FieldTripStartDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTripStartDate(v)
+		return nil
+	case usagereading.FieldTripStartTime:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTripStartTime(v)
+		return nil
+	case usagereading.FieldTripStartOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTripStartOrder(v)
+		return nil
+	case usagereading.FieldRawValue:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRawValue(v)
+		return nil
+	case usagereading.FieldRawUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRawUnit(v)
+		return nil
+	case usagereading.FieldNormalizedValue:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNormalizedValue(v)
+		return nil
+	case usagereading.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case usagereading.FieldSourceKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceKey(v)
+		return nil
+	case usagereading.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UsageReading field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *UsageReadingMutation) AddedFields() []string {
+	var fields []string
+	if m.addday_order != nil {
+		fields = append(fields, usagereading.FieldDayOrder)
+	}
+	if m.addtrip_start_order != nil {
+		fields = append(fields, usagereading.FieldTripStartOrder)
+	}
+	if m.addrevision != nil {
+		fields = append(fields, usagereading.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *UsageReadingMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case usagereading.FieldDayOrder:
+		return m.AddedDayOrder()
+	case usagereading.FieldTripStartOrder:
+		return m.AddedTripStartOrder()
+	case usagereading.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UsageReadingMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case usagereading.FieldDayOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDayOrder(v)
+		return nil
+	case usagereading.FieldTripStartOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTripStartOrder(v)
+		return nil
+	case usagereading.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UsageReading numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *UsageReadingMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(usagereading.FieldSourceKey) {
+		fields = append(fields, usagereading.FieldSourceKey)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *UsageReadingMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *UsageReadingMutation) ClearField(name string) error {
+	switch name {
+	case usagereading.FieldSourceKey:
+		m.ClearSourceKey()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageReading nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *UsageReadingMutation) ResetField(name string) error {
+	switch name {
+	case usagereading.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case usagereading.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case usagereading.FieldMeterID:
+		m.ResetMeterID()
+		return nil
+	case usagereading.FieldSegmentID:
+		m.ResetSegmentID()
+		return nil
+	case usagereading.FieldOpensSegment:
+		m.ResetOpensSegment()
+		return nil
+	case usagereading.FieldObservedDate:
+		m.ResetObservedDate()
+		return nil
+	case usagereading.FieldObservedTime:
+		m.ResetObservedTime()
+		return nil
+	case usagereading.FieldDayOrder:
+		m.ResetDayOrder()
+		return nil
+	case usagereading.FieldTripStartDate:
+		m.ResetTripStartDate()
+		return nil
+	case usagereading.FieldTripStartTime:
+		m.ResetTripStartTime()
+		return nil
+	case usagereading.FieldTripStartOrder:
+		m.ResetTripStartOrder()
+		return nil
+	case usagereading.FieldRawValue:
+		m.ResetRawValue()
+		return nil
+	case usagereading.FieldRawUnit:
+		m.ResetRawUnit()
+		return nil
+	case usagereading.FieldNormalizedValue:
+		m.ResetNormalizedValue()
+		return nil
+	case usagereading.FieldSource:
+		m.ResetSource()
+		return nil
+	case usagereading.FieldSourceKey:
+		m.ResetSourceKey()
+		return nil
+	case usagereading.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageReading field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *UsageReadingMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.meter != nil {
+		edges = append(edges, usagereading.EdgeMeter)
+	}
+	if m.segment != nil {
+		edges = append(edges, usagereading.EdgeSegment)
+	}
+	if m.correction_links != nil {
+		edges = append(edges, usagereading.EdgeCorrectionLinks)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *UsageReadingMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case usagereading.EdgeMeter:
+		if id := m.meter; id != nil {
+			return []ent.Value{*id}
+		}
+	case usagereading.EdgeSegment:
+		if id := m.segment; id != nil {
+			return []ent.Value{*id}
+		}
+	case usagereading.EdgeCorrectionLinks:
+		ids := make([]ent.Value, 0, len(m.correction_links))
+		for id := range m.correction_links {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *UsageReadingMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.removedcorrection_links != nil {
+		edges = append(edges, usagereading.EdgeCorrectionLinks)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *UsageReadingMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case usagereading.EdgeCorrectionLinks:
+		ids := make([]ent.Value, 0, len(m.removedcorrection_links))
+		for id := range m.removedcorrection_links {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *UsageReadingMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedmeter {
+		edges = append(edges, usagereading.EdgeMeter)
+	}
+	if m.clearedsegment {
+		edges = append(edges, usagereading.EdgeSegment)
+	}
+	if m.clearedcorrection_links {
+		edges = append(edges, usagereading.EdgeCorrectionLinks)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *UsageReadingMutation) EdgeCleared(name string) bool {
+	switch name {
+	case usagereading.EdgeMeter:
+		return m.clearedmeter
+	case usagereading.EdgeSegment:
+		return m.clearedsegment
+	case usagereading.EdgeCorrectionLinks:
+		return m.clearedcorrection_links
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *UsageReadingMutation) ClearEdge(name string) error {
+	switch name {
+	case usagereading.EdgeMeter:
+		m.ClearMeter()
+		return nil
+	case usagereading.EdgeSegment:
+		m.ClearSegment()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageReading unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *UsageReadingMutation) ResetEdge(name string) error {
+	switch name {
+	case usagereading.EdgeMeter:
+		m.ResetMeter()
+		return nil
+	case usagereading.EdgeSegment:
+		m.ResetSegment()
+		return nil
+	case usagereading.EdgeCorrectionLinks:
+		m.ResetCorrectionLinks()
+		return nil
+	}
+	return fmt.Errorf("unknown UsageReading edge %s", name)
 }
 
 // UserMutation represents an operation that mutates the User nodes in the graph.

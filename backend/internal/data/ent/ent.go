@@ -31,12 +31,16 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagecorrectionlink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
@@ -120,12 +124,16 @@ func checkColumn(t, c string) error {
 			groupinvitationtoken.Table: groupinvitationtoken.ValidColumn,
 			labeltemplate.Table:        labeltemplate.ValidColumn,
 			maintenanceentry.Table:     maintenanceentry.ValidColumn,
+			metersegment.Table:         metersegment.ValidColumn,
 			notifier.Table:             notifier.ValidColumn,
 			passkeychallenge.Table:     passkeychallenge.ValidColumn,
 			passkeycredential.Table:    passkeycredential.ValidColumn,
 			passwordresettokens.Table:  passwordresettokens.ValidColumn,
 			tag.Table:                  tag.ValidColumn,
 			templatefield.Table:        templatefield.ValidColumn,
+			usagecorrectionlink.Table:  usagecorrectionlink.ValidColumn,
+			usagemeter.Table:           usagemeter.ValidColumn,
+			usagereading.Table:         usagereading.ValidColumn,
 			user.Table:                 user.ValidColumn,
 			usergroup.Table:            usergroup.ValidColumn,
 			valuesnapshot.Table:        valuesnapshot.ValidColumn,

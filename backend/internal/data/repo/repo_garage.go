@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
@@ -168,7 +169,11 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 	}
 	profiles, err := db.VehicleProfile.Query().Where(vehicleprofile.EntityIDIn(entityIDs...),
 		vehicleprofile.HasEntityWith(scope)).Count(ctx)
-	return corrections + profiles, err
+	if err != nil {
+		return 0, err
+	}
+	meters, err := db.UsageMeter.Query().Where(usagemeter.EntityIDIn(entityIDs...), usagemeter.HasEntityWith(scope)).Count(ctx)
+	return corrections + profiles + meters, err
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.

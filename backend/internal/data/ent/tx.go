@@ -50,6 +50,8 @@ type Tx struct {
 	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
 	MaintenanceEntry *MaintenanceEntryClient
+	// MeterSegment is the client for interacting with the MeterSegment builders.
+	MeterSegment *MeterSegmentClient
 	// Notifier is the client for interacting with the Notifier builders.
 	Notifier *NotifierClient
 	// PasskeyChallenge is the client for interacting with the PasskeyChallenge builders.
@@ -62,6 +64,12 @@ type Tx struct {
 	Tag *TagClient
 	// TemplateField is the client for interacting with the TemplateField builders.
 	TemplateField *TemplateFieldClient
+	// UsageCorrectionLink is the client for interacting with the UsageCorrectionLink builders.
+	UsageCorrectionLink *UsageCorrectionLinkClient
+	// UsageMeter is the client for interacting with the UsageMeter builders.
+	UsageMeter *UsageMeterClient
+	// UsageReading is the client for interacting with the UsageReading builders.
+	UsageReading *UsageReadingClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
 	// UserGroup is the client for interacting with the UserGroup builders.
@@ -220,12 +228,16 @@ func (tx *Tx) init() {
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.LabelTemplate = NewLabelTemplateClient(tx.config)
 	tx.MaintenanceEntry = NewMaintenanceEntryClient(tx.config)
+	tx.MeterSegment = NewMeterSegmentClient(tx.config)
 	tx.Notifier = NewNotifierClient(tx.config)
 	tx.PasskeyChallenge = NewPasskeyChallengeClient(tx.config)
 	tx.PasskeyCredential = NewPasskeyCredentialClient(tx.config)
 	tx.PasswordResetTokens = NewPasswordResetTokensClient(tx.config)
 	tx.Tag = NewTagClient(tx.config)
 	tx.TemplateField = NewTemplateFieldClient(tx.config)
+	tx.UsageCorrectionLink = NewUsageCorrectionLinkClient(tx.config)
+	tx.UsageMeter = NewUsageMeterClient(tx.config)
+	tx.UsageReading = NewUsageReadingClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserGroup = NewUserGroupClient(tx.config)
 	tx.ValueSnapshot = NewValueSnapshotClient(tx.config)

@@ -80,6 +80,10 @@ func (_m *MaintenanceEntry) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *MeterSegment) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *Notifier) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -101,6 +105,18 @@ func (_m *Tag) GetID() uuid.UUID {
 }
 
 func (_m *TemplateField) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *UsageCorrectionLink) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *UsageMeter) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *UsageReading) GetID() uuid.UUID {
 	return _m.ID
 }
 

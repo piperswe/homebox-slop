@@ -45,6 +45,15 @@ type garageFixture struct {
 
 func newGarageFixture(t *testing.T, dialect, pgDSN string, upgrade bool) garageFixture {
 	t.Helper()
+	var priorVersion int64
+	if upgrade {
+		priorVersion = 20261230000001
+	}
+	return newGarageFixtureFrom(t, dialect, pgDSN, priorVersion, nil)
+}
+
+func newGarageFixtureFrom(t *testing.T, dialect, pgDSN string, priorVersion int64, seed func(garageFixture, uuid.UUID)) garageFixture {
+	t.Helper()
 	ctx := context.Background()
 	root := t.TempDir()
 	driver, dsn := config.DriverSqlite3, "file:"+filepath.Join(root, "test.db")+"?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite"
@@ -80,25 +89,29 @@ func newGarageFixture(t *testing.T, dialect, pgDSN string, upgrade bool) garageF
 	goose.SetBaseFS(fs)
 	require.NoError(t, goose.SetDialect(dialect))
 	priorID := uuid.New()
-	if upgrade {
-		require.NoError(t, goose.UpTo(db, dialect, 20261230000001))
+	if priorVersion != 0 {
+		require.NoError(t, goose.UpTo(db, dialect, priorVersion))
 		q := rebindPlaceholders("INSERT INTO groups (id, name, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", dialect)
 		_, err := db.ExecContext(ctx, q, priorID, "Preexisting household", "cad", time.Now(), time.Now())
 		require.NoError(t, err)
 	}
-	require.NoError(t, goose.Up(db, dialect))
 	drv := entsql.OpenDB(strings.TrimSuffix(dialect, "3"), db)
 	client := ent.NewClient(ent.Driver(drv))
 	storage := config.Storage{ConnString: "file://" + root}
 	repos := repo.New(client, nil, storage, "mem://{{ .Topic }}", config.Thumbnail{}, nil)
 	svc := New(repos, WithExportPlumbing(nil, client, storage, "mem://{{ .Topic }}", dialect))
-	if upgrade {
+	fixture := garageFixture{client: client, repos: repos, svc: svc}
+	if seed != nil {
+		seed(fixture, priorID)
+	}
+	require.NoError(t, goose.Up(db, dialect))
+	if priorVersion != 0 {
 		original, err := repos.Groups.GroupByID(ctx, priorID)
 		require.NoError(t, err)
 		assert.Equal(t, "CAD", original.Currency)
 		assert.Equal(t, repo.GarageSettings{TimeZone: "UTC", RemindersPaused: true}, original.Garage)
 	}
-	return garageFixture{client: client, repos: repos, svc: svc}
+	return fixture
 }
 
 func TestGarageArchiveDatabaseParity(t *testing.T) {
@@ -454,17 +467,48 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	assert.Zero(t, copies)
 
+	m1, err := f.repos.Groups.GroupCreate(ctx, "Restore v3", owner.ID)
+	require.NoError(t, err)
+	v3 := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
+		for _, spec := range usageArchiveTables {
+			if name == spec.name+".json" {
+				return nil
+			}
+		}
+		if name != manifestFile {
+			return data
+		}
+		var mf Manifest
+		require.NoError(t, json.Unmarshal(data, &mf))
+		mf.SchemaVersion = 3
+		for _, spec := range usageArchiveTables {
+			delete(mf.Counts, spec.name)
+		}
+		revised, err := json.Marshal(mf)
+		require.NoError(t, err)
+		return revised
+	})
+	m1Job := run(m1.ID, v3, "EUR")
+	require.Equal(t, "completed", m1Job.Status, m1Job.Error)
+	m1Context := Context{Context: ctx, GID: m1.ID, UID: owner.ID}
+	m1Page, err := f.svc.Garage.Vehicles(m1Context, repo.VehicleQuery{}, false, false)
+	require.NoError(t, err)
+	require.Len(t, m1Page.Vehicles, 2)
+
 	m0, err := f.repos.Groups.GroupCreate(ctx, "Restore v2", owner.ID)
 	require.NoError(t, err)
 	v2 := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
 		switch name {
-		case "vehicle_profiles.json":
+		case "vehicle_profiles.json", "usage_meters.json", "meter_segments.json", "usage_readings.json", "usage_correction_links.json":
 			return nil
 		case manifestFile:
 			var mf Manifest
 			require.NoError(t, json.Unmarshal(data, &mf))
 			mf.SchemaVersion = 2
 			delete(mf.Counts, "vehicle_profiles")
+			for _, spec := range usageArchiveTables {
+				delete(mf.Counts, spec.name)
+			}
 			data, err = json.Marshal(mf)
 			require.NoError(t, err)
 		}
@@ -481,7 +525,7 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	v1 := rewriteGarageArchive(t, raw, func(name string, data []byte) []byte {
 		switch name {
-		case "garage_corrections.json", "vehicle_profiles.json":
+		case "garage_corrections.json", "vehicle_profiles.json", "usage_meters.json", "meter_segments.json", "usage_readings.json", "usage_correction_links.json":
 			return nil
 		case "maintenance_entries.json":
 			var rows []map[string]any

@@ -1456,6 +1456,40 @@ definitions:
     - StatusRunning
     - StatusCompleted
     - StatusFailed
+  garage.CounterTransition:
+    properties:
+      capacity:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        $ref: '#/definitions/garage.TransitionKind'
+      newStart:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      priorFinal:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      unit:
+        description: |-
+          The quantities above use Unit. It remains fixed if the opening reading
+          is later corrected to use a different unit.
+        type: string
+    type: object
+  garage.Dimension:
+    enum:
+    - distance
+    - duration
+    - cycles
+    - volume
+    type: string
+    x-enum-varnames:
+    - Distance
+    - Duration
+    - Cycles
+    - Volume
   garage.Lifecycle:
     enum:
     - active
@@ -1466,6 +1500,74 @@ definitions:
     - Active
     - Former
     - Archived
+  garage.MeterMode:
+    enum:
+    - counter
+    - trips
+    type: string
+    x-enum-varnames:
+    - Counter
+    - Trips
+  garage.MeterUnit:
+    properties:
+      dimension:
+        $ref: '#/definitions/garage.Dimension'
+      key:
+        type: string
+    type: object
+  garage.TransitionKind:
+    enum:
+    - replacement
+    - rollover
+    type: string
+    x-enum-varnames:
+    - Replacement
+    - Rollover
+  garage.UsageForecast:
+    properties:
+      annualUse:
+        type: string
+      asOf:
+        type: string
+      baselineDate:
+        type: string
+      basis:
+        type: string
+      estimatedKnown:
+        type: string
+      unit:
+        type: string
+    type: object
+  garage.UsageObservation:
+    properties:
+      at:
+        $ref: '#/definitions/garage.UsagePoint'
+      rawValue:
+        type: string
+      transition:
+        allOf:
+        - $ref: '#/definitions/garage.CounterTransition'
+        x-nullable: true
+        x-omitempty: true
+      tripStart:
+        allOf:
+        - $ref: '#/definitions/garage.UsagePoint'
+        x-nullable: true
+        x-omitempty: true
+      unit:
+        type: string
+    type: object
+  garage.UsagePoint:
+    properties:
+      date:
+        type: string
+      order:
+        type: integer
+      time:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
   garage.VehicleCapabilities:
     properties:
       battery:
@@ -1852,6 +1954,10 @@ definitions:
       garageCorrections:
         type: integer
       maintenanceEntries:
+        type: integer
+      usageMeters:
+        type: integer
+      usageReadings:
         type: integer
       vehicleProfiles:
         type: integer
@@ -2949,6 +3055,79 @@ definitions:
     - MaintenanceFilterStatusScheduled
     - MaintenanceFilterStatusCompleted
     - MaintenanceFilterStatusBoth
+  repo.MeterList:
+    properties:
+      canWrite:
+        type: boolean
+      eligible:
+        type: boolean
+      entityId:
+        type: string
+      groupId:
+        type: string
+      meters:
+        items:
+          $ref: '#/definitions/repo.MeterSummary'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      timeZone:
+        type: string
+      today:
+        type: string
+      units:
+        items:
+          $ref: '#/definitions/garage.MeterUnit'
+        type: array
+    type: object
+  repo.MeterSummary:
+    properties:
+      annualUse:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dimension:
+        $ref: '#/definitions/garage.Dimension'
+      displayUnit:
+        type: string
+      id:
+        type: string
+      mode:
+        $ref: '#/definitions/garage.MeterMode'
+      name:
+        type: string
+      primary:
+        type: boolean
+      priorKnown:
+        type: boolean
+      revision:
+        type: integer
+    type: object
+  repo.MeterUpdate:
+    properties:
+      annualUse:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      dimension:
+        $ref: '#/definitions/garage.Dimension'
+      displayUnit:
+        type: string
+      expectedRevision:
+        type: integer
+      mode:
+        $ref: '#/definitions/garage.MeterMode'
+      name:
+        type: string
+      primary:
+        type: boolean
+      priorKnown:
+        type: boolean
+      requestKey:
+        type: string
+    type: object
   repo.NotifierCreate:
     properties:
       isActive:
@@ -3036,6 +3215,98 @@ definitions:
       details:
         type: string
       message:
+        type: string
+    type: object
+  repo.ReadingCorrection:
+    properties:
+      actor:
+        type: string
+      after:
+        $ref: '#/definitions/garage.UsageObservation'
+      at:
+        type: string
+      before:
+        $ref: '#/definitions/garage.UsageObservation'
+      historical:
+        type: boolean
+      id:
+        type: string
+      reason:
+        type: string
+    type: object
+  repo.ReadingCorrectionPage:
+    properties:
+      corrections:
+        items:
+          $ref: '#/definitions/repo.ReadingCorrection'
+        type: array
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  repo.ReadingUpdate:
+    properties:
+      at:
+        $ref: '#/definitions/garage.UsagePoint'
+      expectedRevision:
+        type: integer
+      rawValue:
+        type: string
+      reason:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      requestKey:
+        type: string
+      sourceKey:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      transition:
+        allOf:
+        - $ref: '#/definitions/garage.CounterTransition'
+        x-nullable: true
+        x-omitempty: true
+      tripStart:
+        allOf:
+        - $ref: '#/definitions/garage.UsagePoint'
+        x-nullable: true
+        x-omitempty: true
+      unit:
+        type: string
+    type: object
+  repo.ReadingView:
+    properties:
+      at:
+        $ref: '#/definitions/garage.UsagePoint'
+      display:
+        type: string
+      id:
+        type: string
+      known:
+        type: string
+      lifetime:
+        type: boolean
+      rawValue:
+        type: string
+      revision:
+        type: integer
+      segmentId:
+        type: string
+      source:
+        type: string
+      transition:
+        allOf:
+        - $ref: '#/definitions/garage.CounterTransition'
+        x-nullable: true
+        x-omitempty: true
+      tripStart:
+        allOf:
+        - $ref: '#/definitions/garage.UsagePoint'
+        x-nullable: true
+        x-omitempty: true
+      unit:
         type: string
     type: object
   repo.TagCreate:
@@ -3208,6 +3479,35 @@ definitions:
         type: string
       type:
         type: string
+    type: object
+  repo.UsagePage:
+    properties:
+      entityId:
+        type: string
+      forecast:
+        allOf:
+        - $ref: '#/definitions/garage.UsageForecast'
+        x-nullable: true
+        x-omitempty: true
+      groupId:
+        type: string
+      latest:
+        allOf:
+        - $ref: '#/definitions/repo.ReadingView'
+        x-nullable: true
+        x-omitempty: true
+      meter:
+        $ref: '#/definitions/repo.MeterSummary'
+      nextCursor:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      readings:
+        items:
+          $ref: '#/definitions/repo.ReadingView'
+        type: array
+      stale:
+        type: boolean
     type: object
   repo.UserOut:
     properties:
@@ -4708,6 +5008,307 @@ paths:
       summary: Create Maintenance Entry
       tags:
       - Item Maintenance
+  /v1/entities/{id}/meters:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cursor from the preceding page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.MeterList'
+      security:
+      - Bearer: []
+      summary: List usage meters for an item
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Meter and request key
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.MeterUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.MeterSummary'
+      security:
+      - Bearer: []
+      summary: Create a counter or trip meter
+      tags:
+      - Garage
+  /v1/entities/{id}/meters/{meterId}:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Meter ID
+        in: path
+        name: meterId
+        required: true
+        type: string
+      - description: Cursor from the preceding page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.UsagePage'
+      security:
+      - Bearer: []
+      summary: Get confirmed readings and estimated usage for one meter
+      tags:
+      - Garage
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Meter ID
+        in: path
+        name: meterId
+        required: true
+        type: string
+      - description: Meter, revision and request key
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.MeterUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.MeterSummary'
+      security:
+      - Bearer: []
+      summary: Update a meter's display settings or annual use assumption
+      tags:
+      - Garage
+  /v1/entities/{id}/meters/{meterId}/readings:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Meter ID
+        in: path
+        name: meterId
+        required: true
+        type: string
+      - description: Observation and request key
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ReadingUpdate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.ReadingView'
+      security:
+      - Bearer: []
+      summary: Record a confirmed counter observation or trip
+      tags:
+      - Garage
+  /v1/entities/{id}/meters/{meterId}/readings/{readingId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Meter ID
+        in: path
+        name: meterId
+        required: true
+        type: string
+      - description: Reading ID
+        in: path
+        name: readingId
+        required: true
+        type: string
+      - description: Corrected observation, revision, reason and request key
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ReadingUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ReadingView'
+      security:
+      - Bearer: []
+      summary: Correct a confirmed reading and retain the prior value in the audit
+        trail
+      tags:
+      - Garage
+  /v1/entities/{id}/meters/{meterId}/readings/{readingId}/corrections:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Meter ID
+        in: path
+        name: meterId
+        required: true
+        type: string
+      - description: Reading ID
+        in: path
+        name: readingId
+        required: true
+        type: string
+      - description: Cursor from the preceding page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size, 1 to 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ReadingCorrectionPage'
+      security:
+      - Bearer: []
+      summary: List the corrections to a confirmed reading
+      tags:
+      - Garage
+  /v1/entities/{id}/meters/{meterId}/readings/{readingId}/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Meter ID
+        in: path
+        name: meterId
+        required: true
+        type: string
+      - description: Reading ID
+        in: path
+        name: readingId
+        required: true
+        type: string
+      - description: Proposed correction, revision and reason
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ReadingUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ReadingView'
+      security:
+      - Bearer: []
+      summary: Preview a correction without changing recorded history
+      tags:
+      - Garage
+  /v1/entities/{id}/meters/{meterId}/readings/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Meter ID
+        in: path
+        name: meterId
+        required: true
+        type: string
+      - description: Proposed observation
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ReadingUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ReadingView'
+      security:
+      - Bearer: []
+      summary: Preview a counter observation or trip before recording it
+      tags:
+      - Garage
   /v1/entities/{id}/path:
     get:
       parameters:

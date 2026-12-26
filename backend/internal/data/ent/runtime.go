@@ -24,6 +24,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
@@ -31,6 +32,9 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schema"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagecorrectionlink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
@@ -1012,6 +1016,49 @@ func init() {
 	maintenanceentryDescID := maintenanceentryMixinFields0[0].Descriptor()
 	// maintenanceentry.DefaultID holds the default value on creation for the id field.
 	maintenanceentry.DefaultID = maintenanceentryDescID.Default.(func() uuid.UUID)
+	metersegmentMixin := schema.MeterSegment{}.Mixin()
+	metersegmentMixinFields0 := metersegmentMixin[0].Fields()
+	_ = metersegmentMixinFields0
+	metersegmentFields := schema.MeterSegment{}.Fields()
+	_ = metersegmentFields
+	// metersegmentDescCreatedAt is the schema descriptor for created_at field.
+	metersegmentDescCreatedAt := metersegmentMixinFields0[1].Descriptor()
+	// metersegment.DefaultCreatedAt holds the default value on creation for the created_at field.
+	metersegment.DefaultCreatedAt = metersegmentDescCreatedAt.Default.(func() time.Time)
+	// metersegmentDescUpdatedAt is the schema descriptor for updated_at field.
+	metersegmentDescUpdatedAt := metersegmentMixinFields0[2].Descriptor()
+	// metersegment.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	metersegment.DefaultUpdatedAt = metersegmentDescUpdatedAt.Default.(func() time.Time)
+	// metersegment.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	metersegment.UpdateDefaultUpdatedAt = metersegmentDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// metersegmentDescUnit is the schema descriptor for unit field.
+	metersegmentDescUnit := metersegmentFields[2].Descriptor()
+	// metersegment.DefaultUnit holds the default value on creation for the unit field.
+	metersegment.DefaultUnit = metersegmentDescUnit.Default.(string)
+	// metersegment.UnitValidator is a validator for the "unit" field. It is called by the builders before save.
+	metersegment.UnitValidator = metersegmentDescUnit.Validators[0].(func(string) error)
+	// metersegmentDescCapacity is the schema descriptor for capacity field.
+	metersegmentDescCapacity := metersegmentFields[3].Descriptor()
+	// metersegment.DefaultCapacity holds the default value on creation for the capacity field.
+	metersegment.DefaultCapacity = metersegmentDescCapacity.Default.(string)
+	// metersegment.CapacityValidator is a validator for the "capacity" field. It is called by the builders before save.
+	metersegment.CapacityValidator = metersegmentDescCapacity.Validators[0].(func(string) error)
+	// metersegmentDescPriorFinal is the schema descriptor for prior_final field.
+	metersegmentDescPriorFinal := metersegmentFields[4].Descriptor()
+	// metersegment.DefaultPriorFinal holds the default value on creation for the prior_final field.
+	metersegment.DefaultPriorFinal = metersegmentDescPriorFinal.Default.(string)
+	// metersegment.PriorFinalValidator is a validator for the "prior_final" field. It is called by the builders before save.
+	metersegment.PriorFinalValidator = metersegmentDescPriorFinal.Validators[0].(func(string) error)
+	// metersegmentDescNewStart is the schema descriptor for new_start field.
+	metersegmentDescNewStart := metersegmentFields[5].Descriptor()
+	// metersegment.DefaultNewStart holds the default value on creation for the new_start field.
+	metersegment.DefaultNewStart = metersegmentDescNewStart.Default.(string)
+	// metersegment.NewStartValidator is a validator for the "new_start" field. It is called by the builders before save.
+	metersegment.NewStartValidator = metersegmentDescNewStart.Validators[0].(func(string) error)
+	// metersegmentDescID is the schema descriptor for id field.
+	metersegmentDescID := metersegmentMixinFields0[0].Descriptor()
+	// metersegment.DefaultID holds the default value on creation for the id field.
+	metersegment.DefaultID = metersegmentDescID.Default.(func() uuid.UUID)
 	notifierMixin := schema.Notifier{}.Mixin()
 	notifierMixinFields0 := notifierMixin[0].Fields()
 	_ = notifierMixinFields0
@@ -1296,6 +1343,249 @@ func init() {
 	templatefieldDescID := templatefieldMixinFields0[0].Descriptor()
 	// templatefield.DefaultID holds the default value on creation for the id field.
 	templatefield.DefaultID = templatefieldDescID.Default.(func() uuid.UUID)
+	usagecorrectionlinkMixin := schema.UsageCorrectionLink{}.Mixin()
+	usagecorrectionlinkMixinFields0 := usagecorrectionlinkMixin[0].Fields()
+	_ = usagecorrectionlinkMixinFields0
+	usagecorrectionlinkFields := schema.UsageCorrectionLink{}.Fields()
+	_ = usagecorrectionlinkFields
+	// usagecorrectionlinkDescCreatedAt is the schema descriptor for created_at field.
+	usagecorrectionlinkDescCreatedAt := usagecorrectionlinkMixinFields0[1].Descriptor()
+	// usagecorrectionlink.DefaultCreatedAt holds the default value on creation for the created_at field.
+	usagecorrectionlink.DefaultCreatedAt = usagecorrectionlinkDescCreatedAt.Default.(func() time.Time)
+	// usagecorrectionlinkDescUpdatedAt is the schema descriptor for updated_at field.
+	usagecorrectionlinkDescUpdatedAt := usagecorrectionlinkMixinFields0[2].Descriptor()
+	// usagecorrectionlink.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	usagecorrectionlink.DefaultUpdatedAt = usagecorrectionlinkDescUpdatedAt.Default.(func() time.Time)
+	// usagecorrectionlink.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	usagecorrectionlink.UpdateDefaultUpdatedAt = usagecorrectionlinkDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// usagecorrectionlinkDescID is the schema descriptor for id field.
+	usagecorrectionlinkDescID := usagecorrectionlinkMixinFields0[0].Descriptor()
+	// usagecorrectionlink.DefaultID holds the default value on creation for the id field.
+	usagecorrectionlink.DefaultID = usagecorrectionlinkDescID.Default.(func() uuid.UUID)
+	usagemeterMixin := schema.UsageMeter{}.Mixin()
+	usagemeterMixinFields0 := usagemeterMixin[0].Fields()
+	_ = usagemeterMixinFields0
+	usagemeterFields := schema.UsageMeter{}.Fields()
+	_ = usagemeterFields
+	// usagemeterDescCreatedAt is the schema descriptor for created_at field.
+	usagemeterDescCreatedAt := usagemeterMixinFields0[1].Descriptor()
+	// usagemeter.DefaultCreatedAt holds the default value on creation for the created_at field.
+	usagemeter.DefaultCreatedAt = usagemeterDescCreatedAt.Default.(func() time.Time)
+	// usagemeterDescUpdatedAt is the schema descriptor for updated_at field.
+	usagemeterDescUpdatedAt := usagemeterMixinFields0[2].Descriptor()
+	// usagemeter.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	usagemeter.DefaultUpdatedAt = usagemeterDescUpdatedAt.Default.(func() time.Time)
+	// usagemeter.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	usagemeter.UpdateDefaultUpdatedAt = usagemeterDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// usagemeterDescName is the schema descriptor for name field.
+	usagemeterDescName := usagemeterFields[1].Descriptor()
+	// usagemeter.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	usagemeter.NameValidator = func() func(string) error {
+		validators := usagemeterDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// usagemeterDescDisplayUnit is the schema descriptor for display_unit field.
+	usagemeterDescDisplayUnit := usagemeterFields[4].Descriptor()
+	// usagemeter.DisplayUnitValidator is a validator for the "display_unit" field. It is called by the builders before save.
+	usagemeter.DisplayUnitValidator = func() func(string) error {
+		validators := usagemeterDescDisplayUnit.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(display_unit string) error {
+			for _, fn := range fns {
+				if err := fn(display_unit); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// usagemeterDescIsPrimary is the schema descriptor for is_primary field.
+	usagemeterDescIsPrimary := usagemeterFields[5].Descriptor()
+	// usagemeter.DefaultIsPrimary holds the default value on creation for the is_primary field.
+	usagemeter.DefaultIsPrimary = usagemeterDescIsPrimary.Default.(bool)
+	// usagemeterDescPriorKnown is the schema descriptor for prior_known field.
+	usagemeterDescPriorKnown := usagemeterFields[6].Descriptor()
+	// usagemeter.DefaultPriorKnown holds the default value on creation for the prior_known field.
+	usagemeter.DefaultPriorKnown = usagemeterDescPriorKnown.Default.(bool)
+	// usagemeterDescAnnualOverride is the schema descriptor for annual_override field.
+	usagemeterDescAnnualOverride := usagemeterFields[7].Descriptor()
+	// usagemeter.AnnualOverrideValidator is a validator for the "annual_override" field. It is called by the builders before save.
+	usagemeter.AnnualOverrideValidator = usagemeterDescAnnualOverride.Validators[0].(func(string) error)
+	// usagemeterDescRevision is the schema descriptor for revision field.
+	usagemeterDescRevision := usagemeterFields[8].Descriptor()
+	// usagemeter.DefaultRevision holds the default value on creation for the revision field.
+	usagemeter.DefaultRevision = usagemeterDescRevision.Default.(int)
+	// usagemeter.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	usagemeter.RevisionValidator = usagemeterDescRevision.Validators[0].(func(int) error)
+	// usagemeterDescID is the schema descriptor for id field.
+	usagemeterDescID := usagemeterMixinFields0[0].Descriptor()
+	// usagemeter.DefaultID holds the default value on creation for the id field.
+	usagemeter.DefaultID = usagemeterDescID.Default.(func() uuid.UUID)
+	usagereadingMixin := schema.UsageReading{}.Mixin()
+	usagereadingMixinFields0 := usagereadingMixin[0].Fields()
+	_ = usagereadingMixinFields0
+	usagereadingFields := schema.UsageReading{}.Fields()
+	_ = usagereadingFields
+	// usagereadingDescCreatedAt is the schema descriptor for created_at field.
+	usagereadingDescCreatedAt := usagereadingMixinFields0[1].Descriptor()
+	// usagereading.DefaultCreatedAt holds the default value on creation for the created_at field.
+	usagereading.DefaultCreatedAt = usagereadingDescCreatedAt.Default.(func() time.Time)
+	// usagereadingDescUpdatedAt is the schema descriptor for updated_at field.
+	usagereadingDescUpdatedAt := usagereadingMixinFields0[2].Descriptor()
+	// usagereading.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	usagereading.DefaultUpdatedAt = usagereadingDescUpdatedAt.Default.(func() time.Time)
+	// usagereading.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	usagereading.UpdateDefaultUpdatedAt = usagereadingDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// usagereadingDescOpensSegment is the schema descriptor for opens_segment field.
+	usagereadingDescOpensSegment := usagereadingFields[2].Descriptor()
+	// usagereading.DefaultOpensSegment holds the default value on creation for the opens_segment field.
+	usagereading.DefaultOpensSegment = usagereadingDescOpensSegment.Default.(bool)
+	// usagereadingDescObservedDate is the schema descriptor for observed_date field.
+	usagereadingDescObservedDate := usagereadingFields[3].Descriptor()
+	// usagereading.ObservedDateValidator is a validator for the "observed_date" field. It is called by the builders before save.
+	usagereading.ObservedDateValidator = func() func(string) error {
+		validators := usagereadingDescObservedDate.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(observed_date string) error {
+			for _, fn := range fns {
+				if err := fn(observed_date); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// usagereadingDescObservedTime is the schema descriptor for observed_time field.
+	usagereadingDescObservedTime := usagereadingFields[4].Descriptor()
+	// usagereading.DefaultObservedTime holds the default value on creation for the observed_time field.
+	usagereading.DefaultObservedTime = usagereadingDescObservedTime.Default.(string)
+	// usagereading.ObservedTimeValidator is a validator for the "observed_time" field. It is called by the builders before save.
+	usagereading.ObservedTimeValidator = usagereadingDescObservedTime.Validators[0].(func(string) error)
+	// usagereadingDescDayOrder is the schema descriptor for day_order field.
+	usagereadingDescDayOrder := usagereadingFields[5].Descriptor()
+	// usagereading.DayOrderValidator is a validator for the "day_order" field. It is called by the builders before save.
+	usagereading.DayOrderValidator = usagereadingDescDayOrder.Validators[0].(func(int) error)
+	// usagereadingDescTripStartDate is the schema descriptor for trip_start_date field.
+	usagereadingDescTripStartDate := usagereadingFields[6].Descriptor()
+	// usagereading.DefaultTripStartDate holds the default value on creation for the trip_start_date field.
+	usagereading.DefaultTripStartDate = usagereadingDescTripStartDate.Default.(string)
+	// usagereading.TripStartDateValidator is a validator for the "trip_start_date" field. It is called by the builders before save.
+	usagereading.TripStartDateValidator = usagereadingDescTripStartDate.Validators[0].(func(string) error)
+	// usagereadingDescTripStartTime is the schema descriptor for trip_start_time field.
+	usagereadingDescTripStartTime := usagereadingFields[7].Descriptor()
+	// usagereading.DefaultTripStartTime holds the default value on creation for the trip_start_time field.
+	usagereading.DefaultTripStartTime = usagereadingDescTripStartTime.Default.(string)
+	// usagereading.TripStartTimeValidator is a validator for the "trip_start_time" field. It is called by the builders before save.
+	usagereading.TripStartTimeValidator = usagereadingDescTripStartTime.Validators[0].(func(string) error)
+	// usagereadingDescTripStartOrder is the schema descriptor for trip_start_order field.
+	usagereadingDescTripStartOrder := usagereadingFields[8].Descriptor()
+	// usagereading.DefaultTripStartOrder holds the default value on creation for the trip_start_order field.
+	usagereading.DefaultTripStartOrder = usagereadingDescTripStartOrder.Default.(int)
+	// usagereading.TripStartOrderValidator is a validator for the "trip_start_order" field. It is called by the builders before save.
+	usagereading.TripStartOrderValidator = usagereadingDescTripStartOrder.Validators[0].(func(int) error)
+	// usagereadingDescRawValue is the schema descriptor for raw_value field.
+	usagereadingDescRawValue := usagereadingFields[9].Descriptor()
+	// usagereading.RawValueValidator is a validator for the "raw_value" field. It is called by the builders before save.
+	usagereading.RawValueValidator = func() func(string) error {
+		validators := usagereadingDescRawValue.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(raw_value string) error {
+			for _, fn := range fns {
+				if err := fn(raw_value); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// usagereadingDescRawUnit is the schema descriptor for raw_unit field.
+	usagereadingDescRawUnit := usagereadingFields[10].Descriptor()
+	// usagereading.RawUnitValidator is a validator for the "raw_unit" field. It is called by the builders before save.
+	usagereading.RawUnitValidator = func() func(string) error {
+		validators := usagereadingDescRawUnit.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(raw_unit string) error {
+			for _, fn := range fns {
+				if err := fn(raw_unit); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// usagereadingDescNormalizedValue is the schema descriptor for normalized_value field.
+	usagereadingDescNormalizedValue := usagereadingFields[11].Descriptor()
+	// usagereading.NormalizedValueValidator is a validator for the "normalized_value" field. It is called by the builders before save.
+	usagereading.NormalizedValueValidator = func() func(string) error {
+		validators := usagereadingDescNormalizedValue.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(normalized_value string) error {
+			for _, fn := range fns {
+				if err := fn(normalized_value); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// usagereadingDescSource is the schema descriptor for source field.
+	usagereadingDescSource := usagereadingFields[12].Descriptor()
+	// usagereading.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	usagereading.SourceValidator = func() func(string) error {
+		validators := usagereadingDescSource.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(source string) error {
+			for _, fn := range fns {
+				if err := fn(source); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// usagereadingDescSourceKey is the schema descriptor for source_key field.
+	usagereadingDescSourceKey := usagereadingFields[13].Descriptor()
+	// usagereading.SourceKeyValidator is a validator for the "source_key" field. It is called by the builders before save.
+	usagereading.SourceKeyValidator = usagereadingDescSourceKey.Validators[0].(func(string) error)
+	// usagereadingDescRevision is the schema descriptor for revision field.
+	usagereadingDescRevision := usagereadingFields[14].Descriptor()
+	// usagereading.DefaultRevision holds the default value on creation for the revision field.
+	usagereading.DefaultRevision = usagereadingDescRevision.Default.(int)
+	// usagereading.RevisionValidator is a validator for the "revision" field. It is called by the builders before save.
+	usagereading.RevisionValidator = usagereadingDescRevision.Validators[0].(func(int) error)
+	// usagereadingDescID is the schema descriptor for id field.
+	usagereadingDescID := usagereadingMixinFields0[0].Descriptor()
+	// usagereading.DefaultID holds the default value on creation for the id field.
+	usagereading.DefaultID = usagereadingDescID.Default.(func() uuid.UUID)
 	userMixin := schema.User{}.Mixin()
 	userMixinFields0 := userMixin[0].Fields()
 	_ = userMixinFields0

@@ -1864,6 +1864,8 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 type EntityDeletionPreview struct {
 	GarageCorrections  int `json:"garageCorrections"`
 	VehicleProfiles    int `json:"vehicleProfiles"`
+	UsageMeters        int `json:"usageMeters"`
+	UsageReadings      int `json:"usageReadings"`
 	MaintenanceEntries int `json:"maintenanceEntries"`
 	Attachments        int `json:"attachments"`
 }
@@ -1881,6 +1883,14 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 	}
 	result.GarageCorrections, err = r.db.GarageCorrection.Query().Where(garagecorrection.EntityID(id),
 		garagecorrection.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Count(ctx)
+	if err != nil {
+		return result, err
+	}
+	result.UsageMeters, err = usageMetersForItem(r.db, gid, id).Count(ctx)
+	if err != nil {
+		return result, err
+	}
+	result.UsageReadings, err = meterReadingCount(ctx, r.db, id)
 	if err != nil {
 		return result, err
 	}

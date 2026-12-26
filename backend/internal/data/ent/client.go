@@ -35,12 +35,16 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/templatefield"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagecorrectionlink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
@@ -90,6 +94,8 @@ type Client struct {
 	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
 	MaintenanceEntry *MaintenanceEntryClient
+	// MeterSegment is the client for interacting with the MeterSegment builders.
+	MeterSegment *MeterSegmentClient
 	// Notifier is the client for interacting with the Notifier builders.
 	Notifier *NotifierClient
 	// PasskeyChallenge is the client for interacting with the PasskeyChallenge builders.
@@ -102,6 +108,12 @@ type Client struct {
 	Tag *TagClient
 	// TemplateField is the client for interacting with the TemplateField builders.
 	TemplateField *TemplateFieldClient
+	// UsageCorrectionLink is the client for interacting with the UsageCorrectionLink builders.
+	UsageCorrectionLink *UsageCorrectionLinkClient
+	// UsageMeter is the client for interacting with the UsageMeter builders.
+	UsageMeter *UsageMeterClient
+	// UsageReading is the client for interacting with the UsageReading builders.
+	UsageReading *UsageReadingClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
 	// UserGroup is the client for interacting with the UserGroup builders.
@@ -140,12 +152,16 @@ func (c *Client) init() {
 	c.GroupInvitationToken = NewGroupInvitationTokenClient(c.config)
 	c.LabelTemplate = NewLabelTemplateClient(c.config)
 	c.MaintenanceEntry = NewMaintenanceEntryClient(c.config)
+	c.MeterSegment = NewMeterSegmentClient(c.config)
 	c.Notifier = NewNotifierClient(c.config)
 	c.PasskeyChallenge = NewPasskeyChallengeClient(c.config)
 	c.PasskeyCredential = NewPasskeyCredentialClient(c.config)
 	c.PasswordResetTokens = NewPasswordResetTokensClient(c.config)
 	c.Tag = NewTagClient(c.config)
 	c.TemplateField = NewTemplateFieldClient(c.config)
+	c.UsageCorrectionLink = NewUsageCorrectionLinkClient(c.config)
+	c.UsageMeter = NewUsageMeterClient(c.config)
+	c.UsageReading = NewUsageReadingClient(c.config)
 	c.User = NewUserClient(c.config)
 	c.UserGroup = NewUserGroupClient(c.config)
 	c.ValueSnapshot = NewValueSnapshotClient(c.config)
@@ -261,12 +277,16 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GroupInvitationToken: NewGroupInvitationTokenClient(cfg),
 		LabelTemplate:        NewLabelTemplateClient(cfg),
 		MaintenanceEntry:     NewMaintenanceEntryClient(cfg),
+		MeterSegment:         NewMeterSegmentClient(cfg),
 		Notifier:             NewNotifierClient(cfg),
 		PasskeyChallenge:     NewPasskeyChallengeClient(cfg),
 		PasskeyCredential:    NewPasskeyCredentialClient(cfg),
 		PasswordResetTokens:  NewPasswordResetTokensClient(cfg),
 		Tag:                  NewTagClient(cfg),
 		TemplateField:        NewTemplateFieldClient(cfg),
+		UsageCorrectionLink:  NewUsageCorrectionLinkClient(cfg),
+		UsageMeter:           NewUsageMeterClient(cfg),
+		UsageReading:         NewUsageReadingClient(cfg),
 		User:                 NewUserClient(cfg),
 		UserGroup:            NewUserGroupClient(cfg),
 		ValueSnapshot:        NewValueSnapshotClient(cfg),
@@ -309,12 +329,16 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GroupInvitationToken: NewGroupInvitationTokenClient(cfg),
 		LabelTemplate:        NewLabelTemplateClient(cfg),
 		MaintenanceEntry:     NewMaintenanceEntryClient(cfg),
+		MeterSegment:         NewMeterSegmentClient(cfg),
 		Notifier:             NewNotifierClient(cfg),
 		PasskeyChallenge:     NewPasskeyChallengeClient(cfg),
 		PasskeyCredential:    NewPasskeyCredentialClient(cfg),
 		PasswordResetTokens:  NewPasswordResetTokensClient(cfg),
 		Tag:                  NewTagClient(cfg),
 		TemplateField:        NewTemplateFieldClient(cfg),
+		UsageCorrectionLink:  NewUsageCorrectionLinkClient(cfg),
+		UsageMeter:           NewUsageMeterClient(cfg),
+		UsageReading:         NewUsageReadingClient(cfg),
 		User:                 NewUserClient(cfg),
 		UserGroup:            NewUserGroupClient(cfg),
 		ValueSnapshot:        NewValueSnapshotClient(cfg),
@@ -352,8 +376,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField, c.EntityTemplate,
 		c.EntityType, c.Export, c.FederatedCredential, c.FederatedToken,
 		c.GarageCommandReceipt, c.GarageCorrection, c.Group, c.GroupInvitationToken,
-		c.LabelTemplate, c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge,
-		c.PasskeyCredential, c.PasswordResetTokens, c.Tag, c.TemplateField, c.User,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens, c.Tag,
+		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
 		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
@@ -368,8 +393,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField, c.EntityTemplate,
 		c.EntityType, c.Export, c.FederatedCredential, c.FederatedToken,
 		c.GarageCommandReceipt, c.GarageCorrection, c.Group, c.GroupInvitationToken,
-		c.LabelTemplate, c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge,
-		c.PasskeyCredential, c.PasswordResetTokens, c.Tag, c.TemplateField, c.User,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens, c.Tag,
+		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
 		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
@@ -417,6 +443,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.LabelTemplate.mutate(ctx, m)
 	case *MaintenanceEntryMutation:
 		return c.MaintenanceEntry.mutate(ctx, m)
+	case *MeterSegmentMutation:
+		return c.MeterSegment.mutate(ctx, m)
 	case *NotifierMutation:
 		return c.Notifier.mutate(ctx, m)
 	case *PasskeyChallengeMutation:
@@ -429,6 +457,12 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Tag.mutate(ctx, m)
 	case *TemplateFieldMutation:
 		return c.TemplateField.mutate(ctx, m)
+	case *UsageCorrectionLinkMutation:
+		return c.UsageCorrectionLink.mutate(ctx, m)
+	case *UsageMeterMutation:
+		return c.UsageMeter.mutate(ctx, m)
+	case *UsageReadingMutation:
+		return c.UsageReading.mutate(ctx, m)
 	case *UserMutation:
 		return c.User.mutate(ctx, m)
 	case *UserGroupMutation:
@@ -3721,6 +3755,155 @@ func (c *MaintenanceEntryClient) mutate(ctx context.Context, m *MaintenanceEntry
 	}
 }
 
+// MeterSegmentClient is a client for the MeterSegment schema.
+type MeterSegmentClient struct {
+	config
+}
+
+// NewMeterSegmentClient returns a client for the MeterSegment from the given config.
+func NewMeterSegmentClient(c config) *MeterSegmentClient {
+	return &MeterSegmentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `metersegment.Hooks(f(g(h())))`.
+func (c *MeterSegmentClient) Use(hooks ...Hook) {
+	c.hooks.MeterSegment = append(c.hooks.MeterSegment, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `metersegment.Intercept(f(g(h())))`.
+func (c *MeterSegmentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MeterSegment = append(c.inters.MeterSegment, interceptors...)
+}
+
+// Create returns a builder for creating a MeterSegment entity.
+func (c *MeterSegmentClient) Create() *MeterSegmentCreate {
+	mutation := newMeterSegmentMutation(c.config, OpCreate)
+	return &MeterSegmentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of MeterSegment entities.
+func (c *MeterSegmentClient) CreateBulk(builders ...*MeterSegmentCreate) *MeterSegmentCreateBulk {
+	return &MeterSegmentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MeterSegmentClient) MapCreateBulk(slice any, setFunc func(*MeterSegmentCreate, int)) *MeterSegmentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MeterSegmentCreateBulk{err: fmt.Errorf("calling to MeterSegmentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MeterSegmentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MeterSegmentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for MeterSegment.
+func (c *MeterSegmentClient) Update() *MeterSegmentUpdate {
+	mutation := newMeterSegmentMutation(c.config, OpUpdate)
+	return &MeterSegmentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MeterSegmentClient) UpdateOne(_m *MeterSegment) *MeterSegmentUpdateOne {
+	mutation := newMeterSegmentMutation(c.config, OpUpdateOne, withMeterSegment(_m))
+	return &MeterSegmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MeterSegmentClient) UpdateOneID(id uuid.UUID) *MeterSegmentUpdateOne {
+	mutation := newMeterSegmentMutation(c.config, OpUpdateOne, withMeterSegmentID(id))
+	return &MeterSegmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for MeterSegment.
+func (c *MeterSegmentClient) Delete() *MeterSegmentDelete {
+	mutation := newMeterSegmentMutation(c.config, OpDelete)
+	return &MeterSegmentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MeterSegmentClient) DeleteOne(_m *MeterSegment) *MeterSegmentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MeterSegmentClient) DeleteOneID(id uuid.UUID) *MeterSegmentDeleteOne {
+	builder := c.Delete().Where(metersegment.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MeterSegmentDeleteOne{builder}
+}
+
+// Query returns a query builder for MeterSegment.
+func (c *MeterSegmentClient) Query() *MeterSegmentQuery {
+	return &MeterSegmentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMeterSegment},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a MeterSegment entity by its id.
+func (c *MeterSegmentClient) Get(ctx context.Context, id uuid.UUID) (*MeterSegment, error) {
+	return c.Query().Where(metersegment.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MeterSegmentClient) GetX(ctx context.Context, id uuid.UUID) *MeterSegment {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryMeter queries the meter edge of a MeterSegment.
+func (c *MeterSegmentClient) QueryMeter(_m *MeterSegment) *UsageMeterQuery {
+	query := (&UsageMeterClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(metersegment.Table, metersegment.FieldID, id),
+			sqlgraph.To(usagemeter.Table, usagemeter.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, metersegment.MeterTable, metersegment.MeterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *MeterSegmentClient) Hooks() []Hook {
+	return c.hooks.MeterSegment
+}
+
+// Interceptors returns the client interceptors.
+func (c *MeterSegmentClient) Interceptors() []Interceptor {
+	return c.inters.MeterSegment
+}
+
+func (c *MeterSegmentClient) mutate(ctx context.Context, m *MeterSegmentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MeterSegmentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MeterSegmentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MeterSegmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MeterSegmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown MeterSegment mutation op: %q", m.Op())
+	}
+}
+
 // NotifierClient is a client for the Notifier schema.
 type NotifierClient struct {
 	config
@@ -4679,6 +4862,533 @@ func (c *TemplateFieldClient) mutate(ctx context.Context, m *TemplateFieldMutati
 	}
 }
 
+// UsageCorrectionLinkClient is a client for the UsageCorrectionLink schema.
+type UsageCorrectionLinkClient struct {
+	config
+}
+
+// NewUsageCorrectionLinkClient returns a client for the UsageCorrectionLink from the given config.
+func NewUsageCorrectionLinkClient(c config) *UsageCorrectionLinkClient {
+	return &UsageCorrectionLinkClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `usagecorrectionlink.Hooks(f(g(h())))`.
+func (c *UsageCorrectionLinkClient) Use(hooks ...Hook) {
+	c.hooks.UsageCorrectionLink = append(c.hooks.UsageCorrectionLink, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `usagecorrectionlink.Intercept(f(g(h())))`.
+func (c *UsageCorrectionLinkClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UsageCorrectionLink = append(c.inters.UsageCorrectionLink, interceptors...)
+}
+
+// Create returns a builder for creating a UsageCorrectionLink entity.
+func (c *UsageCorrectionLinkClient) Create() *UsageCorrectionLinkCreate {
+	mutation := newUsageCorrectionLinkMutation(c.config, OpCreate)
+	return &UsageCorrectionLinkCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UsageCorrectionLink entities.
+func (c *UsageCorrectionLinkClient) CreateBulk(builders ...*UsageCorrectionLinkCreate) *UsageCorrectionLinkCreateBulk {
+	return &UsageCorrectionLinkCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UsageCorrectionLinkClient) MapCreateBulk(slice any, setFunc func(*UsageCorrectionLinkCreate, int)) *UsageCorrectionLinkCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UsageCorrectionLinkCreateBulk{err: fmt.Errorf("calling to UsageCorrectionLinkClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UsageCorrectionLinkCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UsageCorrectionLinkCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UsageCorrectionLink.
+func (c *UsageCorrectionLinkClient) Update() *UsageCorrectionLinkUpdate {
+	mutation := newUsageCorrectionLinkMutation(c.config, OpUpdate)
+	return &UsageCorrectionLinkUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UsageCorrectionLinkClient) UpdateOne(_m *UsageCorrectionLink) *UsageCorrectionLinkUpdateOne {
+	mutation := newUsageCorrectionLinkMutation(c.config, OpUpdateOne, withUsageCorrectionLink(_m))
+	return &UsageCorrectionLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UsageCorrectionLinkClient) UpdateOneID(id uuid.UUID) *UsageCorrectionLinkUpdateOne {
+	mutation := newUsageCorrectionLinkMutation(c.config, OpUpdateOne, withUsageCorrectionLinkID(id))
+	return &UsageCorrectionLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UsageCorrectionLink.
+func (c *UsageCorrectionLinkClient) Delete() *UsageCorrectionLinkDelete {
+	mutation := newUsageCorrectionLinkMutation(c.config, OpDelete)
+	return &UsageCorrectionLinkDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UsageCorrectionLinkClient) DeleteOne(_m *UsageCorrectionLink) *UsageCorrectionLinkDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UsageCorrectionLinkClient) DeleteOneID(id uuid.UUID) *UsageCorrectionLinkDeleteOne {
+	builder := c.Delete().Where(usagecorrectionlink.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UsageCorrectionLinkDeleteOne{builder}
+}
+
+// Query returns a query builder for UsageCorrectionLink.
+func (c *UsageCorrectionLinkClient) Query() *UsageCorrectionLinkQuery {
+	return &UsageCorrectionLinkQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUsageCorrectionLink},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UsageCorrectionLink entity by its id.
+func (c *UsageCorrectionLinkClient) Get(ctx context.Context, id uuid.UUID) (*UsageCorrectionLink, error) {
+	return c.Query().Where(usagecorrectionlink.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UsageCorrectionLinkClient) GetX(ctx context.Context, id uuid.UUID) *UsageCorrectionLink {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryReading queries the reading edge of a UsageCorrectionLink.
+func (c *UsageCorrectionLinkClient) QueryReading(_m *UsageCorrectionLink) *UsageReadingQuery {
+	query := (&UsageReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usagecorrectionlink.Table, usagecorrectionlink.FieldID, id),
+			sqlgraph.To(usagereading.Table, usagereading.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, usagecorrectionlink.ReadingTable, usagecorrectionlink.ReadingColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCorrection queries the correction edge of a UsageCorrectionLink.
+func (c *UsageCorrectionLinkClient) QueryCorrection(_m *UsageCorrectionLink) *GarageCorrectionQuery {
+	query := (&GarageCorrectionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usagecorrectionlink.Table, usagecorrectionlink.FieldID, id),
+			sqlgraph.To(garagecorrection.Table, garagecorrection.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, usagecorrectionlink.CorrectionTable, usagecorrectionlink.CorrectionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *UsageCorrectionLinkClient) Hooks() []Hook {
+	return c.hooks.UsageCorrectionLink
+}
+
+// Interceptors returns the client interceptors.
+func (c *UsageCorrectionLinkClient) Interceptors() []Interceptor {
+	return c.inters.UsageCorrectionLink
+}
+
+func (c *UsageCorrectionLinkClient) mutate(ctx context.Context, m *UsageCorrectionLinkMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UsageCorrectionLinkCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UsageCorrectionLinkUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UsageCorrectionLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UsageCorrectionLinkDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown UsageCorrectionLink mutation op: %q", m.Op())
+	}
+}
+
+// UsageMeterClient is a client for the UsageMeter schema.
+type UsageMeterClient struct {
+	config
+}
+
+// NewUsageMeterClient returns a client for the UsageMeter from the given config.
+func NewUsageMeterClient(c config) *UsageMeterClient {
+	return &UsageMeterClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `usagemeter.Hooks(f(g(h())))`.
+func (c *UsageMeterClient) Use(hooks ...Hook) {
+	c.hooks.UsageMeter = append(c.hooks.UsageMeter, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `usagemeter.Intercept(f(g(h())))`.
+func (c *UsageMeterClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UsageMeter = append(c.inters.UsageMeter, interceptors...)
+}
+
+// Create returns a builder for creating a UsageMeter entity.
+func (c *UsageMeterClient) Create() *UsageMeterCreate {
+	mutation := newUsageMeterMutation(c.config, OpCreate)
+	return &UsageMeterCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UsageMeter entities.
+func (c *UsageMeterClient) CreateBulk(builders ...*UsageMeterCreate) *UsageMeterCreateBulk {
+	return &UsageMeterCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UsageMeterClient) MapCreateBulk(slice any, setFunc func(*UsageMeterCreate, int)) *UsageMeterCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UsageMeterCreateBulk{err: fmt.Errorf("calling to UsageMeterClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UsageMeterCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UsageMeterCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UsageMeter.
+func (c *UsageMeterClient) Update() *UsageMeterUpdate {
+	mutation := newUsageMeterMutation(c.config, OpUpdate)
+	return &UsageMeterUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UsageMeterClient) UpdateOne(_m *UsageMeter) *UsageMeterUpdateOne {
+	mutation := newUsageMeterMutation(c.config, OpUpdateOne, withUsageMeter(_m))
+	return &UsageMeterUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UsageMeterClient) UpdateOneID(id uuid.UUID) *UsageMeterUpdateOne {
+	mutation := newUsageMeterMutation(c.config, OpUpdateOne, withUsageMeterID(id))
+	return &UsageMeterUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UsageMeter.
+func (c *UsageMeterClient) Delete() *UsageMeterDelete {
+	mutation := newUsageMeterMutation(c.config, OpDelete)
+	return &UsageMeterDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UsageMeterClient) DeleteOne(_m *UsageMeter) *UsageMeterDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UsageMeterClient) DeleteOneID(id uuid.UUID) *UsageMeterDeleteOne {
+	builder := c.Delete().Where(usagemeter.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UsageMeterDeleteOne{builder}
+}
+
+// Query returns a query builder for UsageMeter.
+func (c *UsageMeterClient) Query() *UsageMeterQuery {
+	return &UsageMeterQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUsageMeter},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UsageMeter entity by its id.
+func (c *UsageMeterClient) Get(ctx context.Context, id uuid.UUID) (*UsageMeter, error) {
+	return c.Query().Where(usagemeter.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UsageMeterClient) GetX(ctx context.Context, id uuid.UUID) *UsageMeter {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a UsageMeter.
+func (c *UsageMeterClient) QueryEntity(_m *UsageMeter) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usagemeter.Table, usagemeter.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, usagemeter.EntityTable, usagemeter.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySegments queries the segments edge of a UsageMeter.
+func (c *UsageMeterClient) QuerySegments(_m *UsageMeter) *MeterSegmentQuery {
+	query := (&MeterSegmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usagemeter.Table, usagemeter.FieldID, id),
+			sqlgraph.To(metersegment.Table, metersegment.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, usagemeter.SegmentsTable, usagemeter.SegmentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReadings queries the readings edge of a UsageMeter.
+func (c *UsageMeterClient) QueryReadings(_m *UsageMeter) *UsageReadingQuery {
+	query := (&UsageReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usagemeter.Table, usagemeter.FieldID, id),
+			sqlgraph.To(usagereading.Table, usagereading.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, usagemeter.ReadingsTable, usagemeter.ReadingsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *UsageMeterClient) Hooks() []Hook {
+	return c.hooks.UsageMeter
+}
+
+// Interceptors returns the client interceptors.
+func (c *UsageMeterClient) Interceptors() []Interceptor {
+	return c.inters.UsageMeter
+}
+
+func (c *UsageMeterClient) mutate(ctx context.Context, m *UsageMeterMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UsageMeterCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UsageMeterUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UsageMeterUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UsageMeterDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown UsageMeter mutation op: %q", m.Op())
+	}
+}
+
+// UsageReadingClient is a client for the UsageReading schema.
+type UsageReadingClient struct {
+	config
+}
+
+// NewUsageReadingClient returns a client for the UsageReading from the given config.
+func NewUsageReadingClient(c config) *UsageReadingClient {
+	return &UsageReadingClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `usagereading.Hooks(f(g(h())))`.
+func (c *UsageReadingClient) Use(hooks ...Hook) {
+	c.hooks.UsageReading = append(c.hooks.UsageReading, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `usagereading.Intercept(f(g(h())))`.
+func (c *UsageReadingClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UsageReading = append(c.inters.UsageReading, interceptors...)
+}
+
+// Create returns a builder for creating a UsageReading entity.
+func (c *UsageReadingClient) Create() *UsageReadingCreate {
+	mutation := newUsageReadingMutation(c.config, OpCreate)
+	return &UsageReadingCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UsageReading entities.
+func (c *UsageReadingClient) CreateBulk(builders ...*UsageReadingCreate) *UsageReadingCreateBulk {
+	return &UsageReadingCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UsageReadingClient) MapCreateBulk(slice any, setFunc func(*UsageReadingCreate, int)) *UsageReadingCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UsageReadingCreateBulk{err: fmt.Errorf("calling to UsageReadingClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UsageReadingCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UsageReadingCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UsageReading.
+func (c *UsageReadingClient) Update() *UsageReadingUpdate {
+	mutation := newUsageReadingMutation(c.config, OpUpdate)
+	return &UsageReadingUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UsageReadingClient) UpdateOne(_m *UsageReading) *UsageReadingUpdateOne {
+	mutation := newUsageReadingMutation(c.config, OpUpdateOne, withUsageReading(_m))
+	return &UsageReadingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UsageReadingClient) UpdateOneID(id uuid.UUID) *UsageReadingUpdateOne {
+	mutation := newUsageReadingMutation(c.config, OpUpdateOne, withUsageReadingID(id))
+	return &UsageReadingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UsageReading.
+func (c *UsageReadingClient) Delete() *UsageReadingDelete {
+	mutation := newUsageReadingMutation(c.config, OpDelete)
+	return &UsageReadingDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UsageReadingClient) DeleteOne(_m *UsageReading) *UsageReadingDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UsageReadingClient) DeleteOneID(id uuid.UUID) *UsageReadingDeleteOne {
+	builder := c.Delete().Where(usagereading.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UsageReadingDeleteOne{builder}
+}
+
+// Query returns a query builder for UsageReading.
+func (c *UsageReadingClient) Query() *UsageReadingQuery {
+	return &UsageReadingQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUsageReading},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UsageReading entity by its id.
+func (c *UsageReadingClient) Get(ctx context.Context, id uuid.UUID) (*UsageReading, error) {
+	return c.Query().Where(usagereading.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UsageReadingClient) GetX(ctx context.Context, id uuid.UUID) *UsageReading {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryMeter queries the meter edge of a UsageReading.
+func (c *UsageReadingClient) QueryMeter(_m *UsageReading) *UsageMeterQuery {
+	query := (&UsageMeterClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usagereading.Table, usagereading.FieldID, id),
+			sqlgraph.To(usagemeter.Table, usagemeter.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, usagereading.MeterTable, usagereading.MeterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySegment queries the segment edge of a UsageReading.
+func (c *UsageReadingClient) QuerySegment(_m *UsageReading) *MeterSegmentQuery {
+	query := (&MeterSegmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usagereading.Table, usagereading.FieldID, id),
+			sqlgraph.To(metersegment.Table, metersegment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, usagereading.SegmentTable, usagereading.SegmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCorrectionLinks queries the correction_links edge of a UsageReading.
+func (c *UsageReadingClient) QueryCorrectionLinks(_m *UsageReading) *UsageCorrectionLinkQuery {
+	query := (&UsageCorrectionLinkClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usagereading.Table, usagereading.FieldID, id),
+			sqlgraph.To(usagecorrectionlink.Table, usagecorrectionlink.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, usagereading.CorrectionLinksTable, usagereading.CorrectionLinksColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *UsageReadingClient) Hooks() []Hook {
+	return c.hooks.UsageReading
+}
+
+// Interceptors returns the client interceptors.
+func (c *UsageReadingClient) Interceptors() []Interceptor {
+	return c.inters.UsageReading
+}
+
+func (c *UsageReadingClient) mutate(ctx context.Context, m *UsageReadingMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UsageReadingCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UsageReadingUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UsageReadingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UsageReadingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown UsageReading mutation op: %q", m.Op())
+	}
+}
+
 // UserClient is a client for the User schema.
 type UserClient struct {
 	config
@@ -5392,16 +6102,18 @@ type (
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
 		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, Export,
 		FederatedCredential, FederatedToken, GarageCommandReceipt, GarageCorrection,
-		Group, GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
-		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag, TemplateField,
-		User, UserGroup, ValueSnapshot, VehicleProfile []ent.Hook
+		Group, GroupInvitationToken, LabelTemplate, MaintenanceEntry, MeterSegment,
+		Notifier, PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag,
+		TemplateField, UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup,
+		ValueSnapshot, VehicleProfile []ent.Hook
 	}
 	inters struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
 		AuthTokens, Entity, EntityField, EntityTemplate, EntityType, Export,
 		FederatedCredential, FederatedToken, GarageCommandReceipt, GarageCorrection,
-		Group, GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
-		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag, TemplateField,
-		User, UserGroup, ValueSnapshot, VehicleProfile []ent.Interceptor
+		Group, GroupInvitationToken, LabelTemplate, MaintenanceEntry, MeterSegment,
+		Notifier, PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag,
+		TemplateField, UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup,
+		ValueSnapshot, VehicleProfile []ent.Interceptor
 	}
 )
