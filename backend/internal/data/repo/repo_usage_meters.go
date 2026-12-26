@@ -245,8 +245,11 @@ func (r *GarageRepository) SaveUsageMeter(ctx context.Context, tx *ent.Tx, gid, 
 	}
 	builder := tx.UsageMeter.UpdateOneID(meterID).SetName(update.Name).SetDisplayUnit(update.DisplayUnit).
 		SetIsPrimary(update.Primary).SetPriorKnown(update.PriorKnown).AddRevision(1).SetUpdatedAt(now)
-	if update.AnnualUse != nil {
-		builder.ClearAnnualOverride().SetNillableAnnualOverride(annual)
+	switch {
+	case annual != nil:
+		builder.SetAnnualOverride(*annual)
+	case update.AnnualUse != nil:
+		builder.ClearAnnualOverride()
 	}
 	return meterID, builder.Exec(ctx)
 }

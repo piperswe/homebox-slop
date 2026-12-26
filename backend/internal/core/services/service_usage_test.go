@@ -410,3 +410,50 @@ func assertUsageLifecycle(t *testing.T, f garageFixture, sc Context, itemID uuid
 	require.Nil(t, page.Forecast)
 	require.False(t, page.Stale)
 }
+
+func TestUsageAnnualOverrideEditsDatabaseParity(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := usageFixture(t, f)
+			service := f.svc.Garage
+			update := repo.MeterUpdate{
+				MeterSettings: repo.MeterSettings{Name: "Engine hours", Dimension: garage.Duration, Mode: garage.Counter, DisplayUnit: "h"},
+				RequestKey:    "annual override fixture",
+			}
+			meter, err := service.SaveMeter(sc, item.ID, uuid.Nil, update, usageTestNow)
+			require.NoError(t, err)
+			_, err = service.RecordReading(sc, testCounterReading(item.ID, meter.ID, "2026-08-05", "100", "h", "engine hours"), usageTestNow)
+			require.NoError(t, err)
+			for _, tc := range []struct {
+				name, unit string
+				update     *string
+				want       *string
+			}{
+				{"set annual override", "h", new("60"), new("60")},
+				{"convert without editing", "min", nil, new("3600")},
+				{"change annual override", "min", new("90"), new("90")},
+				{"clear annual override", "min", new(""), nil},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					update.RequestKey, update.ExpectedRevision = tc.name, meter.Revision
+					update.DisplayUnit, update.AnnualUse = tc.unit, tc.update
+					saved, err := service.SaveMeter(sc, item.ID, meter.ID, update, usageTestNow)
+					require.NoError(t, err)
+					meter = saved
+					require.Equal(t, tc.want, saved.AnnualUse)
+					history, err := service.MeterHistory(sc, item.ID, meter.ID, uuid.Nil, 30, usageTestNow)
+					require.NoError(t, err)
+					require.Equal(t, tc.want, history.Meter.AnnualUse)
+					if tc.want == nil {
+						require.Nil(t, history.Forecast)
+					} else {
+						require.NotNil(t, history.Forecast)
+						require.Equal(t, "annual_override", history.Forecast.Basis)
+						require.Equal(t, *tc.want, history.Forecast.AnnualUse)
+					}
+				})
+			}
+		})
+	}
+}

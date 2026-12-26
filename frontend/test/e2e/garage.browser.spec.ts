@@ -261,3 +261,47 @@ test("records a classic rollover and corrects it from the item on a narrow phone
   await page.reload();
   await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toBeVisible();
 });
+
+test("bulk deletion warns and confirms for an ordinary item with meter history", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { session, headers } = await setupGarage(request);
+  const metered = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Fixture generator with meter", quantity: 1 },
+  });
+  const ordinary = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Fixture generator without meter", quantity: 1 },
+  });
+  expect(metered.ok()).toBeTruthy();
+  expect(ordinary.ok()).toBeTruthy();
+  const { id: meteredId } = await metered.json();
+  const { id: ordinaryId } = await ordinary.json();
+  const meter = await request.post(`/api/v1/entities/${meteredId}/meters`, {
+    headers,
+    data: {
+      name: "Engine hours",
+      mode: "counter",
+      dimension: "duration",
+      displayUnit: "h",
+      requestKey: "meter for delete test",
+    },
+  });
+  expect(meter.ok()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto("/search?q=Fixture+generator");
+  const cards = page.getByRole("checkbox", { name: "Select Card" });
+  await expect(cards).toHaveCount(2);
+  await cards.nth(0).click();
+  await cards.nth(1).click();
+  const bar = page.getByRole("region", { name: "Selected items" });
+  await expect(bar).toContainText("2 selected");
+  await bar.getByRole("button", { name: "Delete" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Items with Garage history in this selection: 1.");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  for (const id of [meteredId, ordinaryId]) {
+    await expect.poll(async () => (await request.get(`/api/v1/entities/${id}`, { headers })).status()).toBe(404);
+  }
+});

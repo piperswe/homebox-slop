@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { hasGarageDeletionHistory } from "~/lib/garage";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
@@ -686,7 +687,7 @@
       toast.error(t("items.toast.failed_delete_item"));
       return;
     }
-    const garageHistory = preview.data.garageCorrections + preview.data.vehicleProfiles + preview.data.usageMeters > 0;
+    const garageHistory = hasGarageDeletionHistory(preview.data);
     const message = garageHistory ? t("garage.delete.preview", { ...preview.data }) : t("items.delete_item_confirm");
     const confirmed = await confirm.open(message);
 

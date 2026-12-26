@@ -1,4 +1,4 @@
-import type { GarageVehicleKind, VehicleActivity } from "./api/types/data-contracts";
+import type { EntityDeletionPreview, GarageVehicleKind, VehicleActivity } from "./api/types/data-contracts";
 
 export function vehicleKindName(
   kinds: GarageVehicleKind[],
@@ -16,4 +16,8 @@ export function formatVehicleDate(event: VehicleActivity, locale: string, timeZo
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: dateOnly ? "UTC" : timeZone }).format(
     new Date(event.at)
   );
+}
+
+export function hasGarageDeletionHistory(preview: EntityDeletionPreview | null | undefined): boolean {
+  return Boolean(preview?.garageCorrections || preview?.vehicleProfiles || preview?.usageMeters);
 }
