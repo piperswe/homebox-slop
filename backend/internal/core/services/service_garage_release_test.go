@@ -284,7 +284,7 @@ func verifyReleaseRestore(t *testing.T, f garageFixture, sc Context, appointment
 		require.NoError(t, err)
 		restore.GID = destination.ID
 		raw := data
-		if version == catalogArchiveVersion {
+		if version != ExportSchemaVersion {
 			raw = garageArchiveForVersion(t, data, version)
 		}
 		result := importReminderFixture(t, f, restore, raw)
