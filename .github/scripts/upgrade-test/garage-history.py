@@ -15,6 +15,7 @@ import subprocess
 import tarfile
 import tempfile
 import time
+from urllib.parse import urlencode
 from uuid import uuid4
 from zipfile import ZipFile
 
@@ -170,23 +171,34 @@ def login(port, role):
     return session["token"]
 
 
-def seed(port):
+def register_fixture_users(port):
     for role, email in USERS.items():
         api(port, "POST", "/users/register", expected=(204,), payload={
             "name": f"M13 fixture {role}", "email": email, "password": FIXTURE_PASSWORD,
         })
+
+
+def upload(port, path, token, name, data, mime, fields, expected):
+    boundary = uuid4().hex
+    form = b"".join(
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n".encode()
+        for key, value in fields.items()
+    )
+    form += (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+        f"Content-Type: {mime}\r\n\r\n"
+    ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    return api(port, "POST", path, token=token, body=form,
+               content_type=f"multipart/form-data; boundary={boundary}", expected=(expected,))
+
+
+def seed(port):
+    register_fixture_users(port)
     token = login(port, "owner")
     item = api(port, "POST", "/entities", token=token, payload=ITEM, expected=(200, 201))
     path = f"/entities/{item['id']}"
     work = api(port, "POST", f"{path}/maintenance", token=token, payload=WORK, expected=(200, 201))
-    boundary = uuid4().hex
-    form = (
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\n{FILE_NAME}\r\n"
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{FILE_NAME}\"\r\n"
-        f"Content-Type: text/plain\r\n\r\n"
-    ).encode() + FILE_CONTENT + f"\r\n--{boundary}--\r\n".encode()
-    updated = api(port, "POST", f"{path}/attachments", token=token, body=form,
-                  content_type=f"multipart/form-data; boundary={boundary}", expected=(201,))
+    updated = upload(port, f"{path}/attachments", token, FILE_NAME, FILE_CONTENT, "text/plain", {"name": FILE_NAME}, 201)
     require_equal(len(updated["attachments"]), 1, "attachment count")
     return {"item": item["id"], "work": work["id"], "attachment": updated["attachments"][0]["id"]}
 
@@ -214,18 +226,21 @@ def verify(port, ids):
     return users
 
 
+def wait_for_job(port, path, token):
+    def completed():
+        result = api(port, "GET", path, token=token)
+        if result["status"] == "failed":
+            raise RuntimeError(f"Collection job failed: {result['error']}")
+        return result["status"] == "completed"
+
+    wait_for(completed)
+
+
 def export_collection(port, ids, out, version):
     token = login(port, "owner")
     job = api(port, "POST", "/group/exports", token=token, expected=(202,))
     path = f"/group/exports/{job['id']}"
-
-    def completed():
-        result = api(port, "GET", path, token=token)
-        if result["status"] == "failed":
-            raise RuntimeError(f"Historical collection export failed: {result['error']}")
-        return result["status"] == "completed"
-
-    wait_for(completed)
+    wait_for_job(port, path, token)
     data = api(port, "GET", f"{path}/download", token=token)
     out.write_bytes(data)
     with ZipFile(out) as archive:
@@ -276,6 +291,40 @@ def verify_checkpoint(binary, fixture, manifest, expected_migration):
             require_equal(migration(root, container), expected_migration, "restored migration version")
 
 
+def verify_archive(binary, fixture, manifest, expected_migration):
+    archive = (fixture / "collection.zip").read_bytes()
+    require_equal(sha256(archive).hexdigest(), manifest["collectionArchive"]["sha256"], "archive checksum")
+    with tempfile.TemporaryDirectory(prefix="m13-import-") as scratch:
+        root = Path(scratch)
+        with database(root, manifest["engine"]) as (settings, container):
+            with application(binary, root, settings) as port:
+                register_fixture_users(port)
+                token = login(port, "owner")
+                fields = {}
+                if manifest["collectionArchive"]["schema"] == 1:
+                    group = api(port, "GET", "/groups", token=token)
+                    fields["confirmedCurrency"] = group["currency"]
+                job = upload(port, "/group/import", token, "collection.zip", archive, "application/zip", fields, 202)
+                wait_for_job(port, f"/group/exports/{job['id']}", token)
+                items = api(port, "GET", "/entities?" + urlencode({"q": ITEM["name"]}), token=token)["items"]
+                matches = [item for item in items if item["name"] == ITEM["name"]]
+                require_equal(len(matches), 1, "imported item count")
+                item_id = matches[0]["id"]
+                path = f"/entities/{item_id}"
+                item = api(port, "GET", path, token=token)
+                entries = api(port, "GET", f"{path}/maintenance", token=token)
+                require_equal(len(entries), 1, "imported maintenance count")
+                require_equal(len(item["attachments"]), 1, "imported attachment count")
+                ids = {"item": item_id, "work": entries[0]["id"], "attachment": item["attachments"][0]["id"]}
+                for key, value in ids.items():
+                    if value == manifest["ids"][key]:
+                        raise RuntimeError(f"Archive retained the source ID for {key}")
+                ids["users"] = verify(port, ids)
+            with application(binary, root, settings) as port:
+                verify(port, ids)
+            require_equal(migration(root, container), expected_migration, "import destination migration version")
+
+
 def prepare(args):
     out = Path(args.output).resolve()
     out.mkdir(mode=0o700)
@@ -317,14 +366,17 @@ def main():
     check.add_argument("fixture", type=Path)
     check.add_argument("binary", type=Path)
     check.add_argument("--migration", required=True, type=int)
+    check.add_argument("--archive", action="store_true", help="import the logical ZIP into a fresh collection")
     args = parser.parse_args()
     if args.command == "prepare":
         prepare(args)
     else:
         fixture = args.fixture.resolve()
         manifest = json.loads((fixture / "manifest.json").read_text())
-        verify_checkpoint(args.binary.resolve(), fixture, manifest, args.migration)
-        print(f"{manifest['engine']} checkpoint from {manifest['revision']} verified at {args.migration}")
+        verify_input = verify_archive if args.archive else verify_checkpoint
+        verify_input(args.binary.resolve(), fixture, manifest, args.migration)
+        kind = f"v{manifest['collectionArchive']['schema']} archive" if args.archive else "checkpoint"
+        print(f"{manifest['engine']} {kind} from {manifest['revision']} verified at {args.migration}")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,18 @@ The M5 recovery fixture exercises three vehicle kinds, a generator with prior-ow
 
 The candidate should demonstrate 30 US mpg after the 4-gallon partial and 6-gallon fill over 300 miles, with both energy expenses counted once. For the sale, check $30,000 purchase plus $2,000 in net expenses minus $25,000 sale equals $7,000. Compare reports after restarting and restoring. Track totals and unknowns by currency. Verify that the default buyer history omits identifiers, contact details, private notes, locations, and unselected attachments. Check capture review before confirmation, including duplicates and out-of-order CSV, using only local stubs.
 
+## Provisional rehearsal
+
+The early rehearsal used provisional M14 `4a10150e1708c04e13f65bdc5622a40bbe519900` with the M13 changes applied locally. On SQLite and PostgreSQL 17, all six historical checkpoints upgraded through Goose `20261231000017`. All six historical collection ZIPs also imported into separate empty collections, remapped their item, maintenance, and attachment IDs, and retained the verified values and original attachment bytes after restarting the app.
+
+`TestGarageReleaseMultiyear` checks the v15 round trip on both engines. The same disposable collection contains three catalog vehicle kinds, concurrent schedules, DIY generator work, a bicycle with an unknown model year, independent wheel, tire and tube histories, a transferred fork, and a classic car sold after a warranty reimbursement. It verifies a 45-mile rollover and 30 US mpg after correcting the linked counter, reviewed out-of-order CSV input, $2,000 net expenses and $7,000 realized ownership cost. The default buyer HTML matches byte for byte after reopening the source and after remapped restore and reopen. The sold vehicle is absent from the active Value and Coverage records and present in Former vehicles. `TestGarageReleaseRecovery` also covers original blob recovery and reminder resume without replay using a stub destination.
+
+At 4 vehicles, 32 visits and 80 readings, the provisional summary and reminder projection used 4, 18 and 22 SQL statements respectively for Garage, Maintenance and reminder pages with either one or four vehicles. The daily worker averaged 150 statements across three runs with a stub destination. Appointments, renewals and coverage input rows are loaded once per reminder page. Warranty distance calculations still load meter history when a qualifying term needs it.
+
+The browser checks passed on Chromium, Firefox and WebKit for catalog applicability reconfirmation, meter choices on later pages, and a schedule delete interrupted by a collection switch.
+
+Repeat these checks on published ancestry with final M11 capture limits, refreshed M8 and M9, and the M4 pending expansion cap and launcher. Complete the classic engine swap and storage scenarios, the 30 + 12 hour fork usage and project reconstruction, the largest supported archive, the 100-vehicle performance run, and the independent operator rehearsal on that candidate.
+
 ## Historical build inputs
 
 The [fixture runner](../../../.github/scripts/upgrade-test/garage-history.py) builds each pinned historical revision from a Git archive. It needs Go, Python 3.12 or newer, and Docker with `postgres:17-alpine` already available locally. All processes bind to loopback, and PostgreSQL uses freshly created disposable containers. Each source gets matching synthetic records through the historical REST API. The fixture records two users in separate collections, one inventory item, one completed maintenance entry, and one attachment. It verifies the original bytes and collection isolation and checks that the source-created logical ZIP contains the maintenance record and attachment.
@@ -34,7 +46,7 @@ Each checkpoint and engine gets its own directory with a SQLite backup or a Post
 
 The design and pre-M0 parent builds produced v1 archives on SQLite and PostgreSQL 17. The M0 build produced v2 archives on both engines. All six archives passed CRC and attachment checks, and all six database-and-blob checkpoints reopened with their originating builds. A direct upgrade from the pre-M0 parent to M0 also passed on both engines, reaching migration `20261231000004`. These historical rehearsals leave the integrated candidate's upgrade and import checks pending.
 
-For a direct database upgrade, supply the integrated candidate binary and its expected Goose version. The verifier copies the checkpoint before starting the candidate. Run a separate logical import using `collection.zip` to verify legacy archive handling. V1 archives require destination-currency confirmation.
+For a direct database upgrade, supply the integrated candidate binary and its expected Goose version. The verifier copies the checkpoint before starting the candidate. Add `--archive` to import `collection.zip` into an empty collection and restart before checking the result. The fixture runner confirms the disposable destination currency for v1 archives.
 
 ```sh
 mise exec -- python .github/scripts/upgrade-test/garage-history.py verify \
@@ -48,7 +60,7 @@ Use a disposable PostgreSQL server listening on loopback with a role that can cr
 ```sh
 cd backend
 go test -count=1 -v ./internal/core/services \
-  -run 'Test(GarageReleaseRecovery|GarageExportChecksRestoreRowBudgets|GarageFirstReleaseCatalogReminderLoop)$'
+  -run 'Test(GarageReleaseMultiyear|GarageReleaseRecovery|GarageExportChecksRestoreRowBudgets|GarageFirstReleaseCatalogReminderLoop)$'
 HOMEBOX_GARAGE_PERF=smoke go test -count=1 -v ./internal/core/services \
   -run '^TestGarageReleasePerformance$'
 ```
