@@ -247,6 +247,91 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await expect(choices.locator("option").filter({ hasText: "Replacement inspection" })).toHaveCount(0);
 });
 
+for (const view of ["Garage detail", "item Maintenance"] as const) {
+  test(`refreshes usage thresholds, forecasts and meter choices from ${view}`, async ({ page, request }) => {
+    const { session, headers, root, itemId } = await scheduleVehicle(request);
+    const meter = await postServiceFixture(request, root + "/meters", headers, {
+      name: "Schedule odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "mi",
+      primary: true,
+      priorKnown: true,
+      annualUse: "3650",
+    });
+    await postServiceFixture(request, root + "/visits", headers, {
+      title: "Oil change with baseline",
+      date: "2025-12-01",
+      reading: {
+        meterId: meter.id,
+        observation: { at: { date: "2025-12-01", order: 1 }, rawValue: "8000", unit: "mi" },
+      },
+      lines: [{ operationKey: "engine_oil.replace", operationRevision: 1 }],
+    });
+    const plan = await postServiceFixture(request, root + "/schedules", headers, {
+      name: "Usage intervals",
+      basis: "manufacturer",
+      enabled: true,
+    });
+    await postServiceFixture(request, root + `/schedules/${plan.id}/rules`, headers, {
+      name: "Oil change every 5,000 mi",
+      mode: "rolling",
+      confirmed: true,
+      operationRevision: 1,
+      target: { operation: "engine_oil.replace", effect: "fluid_exchanged" },
+      limits: [{ variant: "subsequent", meterId: meter.id, amount: "5000", unit: "mi" }],
+    });
+
+    await setSessionCookies(page, session);
+    await page.goto(view === "Garage detail" ? `/garage/${itemId}` : `/item/${itemId}/maintenance`);
+    const panel = page.getByTestId("service-schedules");
+    const usage = page.getByRole("region", { name: "Usage", exact: true });
+    await expect(panel.getByText("Upcoming", { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "Add rule" }).click();
+    const draft = panel.getByLabel("Name", { exact: true });
+    await draft.fill("Unsaved interval draft");
+    const choices = panel.getByRole("group", { name: "Recurring interval" }).getByLabel("Usage meter");
+    await choices.selectOption(meter.id);
+
+    await usage.getByRole("button", { name: "Record reading" }).click();
+    await usage.getByLabel("Observation date").fill("2025-12-20");
+    await usage.getByLabel("Value shown on the counter").fill("13500");
+    await usage.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(panel.getByText("Overdue", { exact: true })).toBeVisible();
+    await expect(panel.getByText("-500 mi", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Projected threshold date", { exact: true })).toHaveCount(0);
+
+    await usage
+      .getByRole("listitem")
+      .filter({ hasText: "13,500 mi" })
+      .getByRole("button", { name: "Correct reading" })
+      .click();
+    await usage.getByLabel("Value shown on the counter").fill("12500");
+    await usage.getByLabel("Reason for correction").fill("Checked the original reading");
+    await usage.getByRole("button", { name: "Review change" }).click();
+    await expect(panel.getByText("Overdue", { exact: true })).toBeVisible();
+    await usage.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(panel.getByText("Upcoming", { exact: true })).toBeVisible();
+    await expect(panel.getByText("500 mi", { exact: true })).toBeVisible();
+    await expect(panel.getByText("2026-02-08", { exact: true })).toBeVisible();
+
+    await usage.getByRole("button", { name: "Edit meter", exact: true }).click();
+    await usage.getByLabel("Meter name").fill("Renamed schedule odometer");
+    await usage.getByLabel("Expected annual use", { exact: false }).fill("7300");
+    await usage.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(choices.locator("option").filter({ hasText: "Renamed schedule odometer" })).toHaveCount(1);
+    await expect(choices).toHaveValue(meter.id);
+    await expect(panel.getByText("2026-01-14", { exact: true })).toBeVisible();
+
+    await usage.getByRole("button", { name: "Add meter" }).click();
+    await usage.getByLabel("Meter name").fill("Additional service meter");
+    await usage.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(choices.locator("option").filter({ hasText: "Additional service meter" })).toHaveCount(1);
+    await expect(choices).toHaveValue(meter.id);
+    await expect(draft).toHaveValue("Unsaved interval draft");
+  });
+}
+
 async function scheduleVehicle(request: APIRequestContext) {
   const email = `checklist-${crypto.randomUUID()}@example.com`;
   const password = "Schedule checklist fixture";

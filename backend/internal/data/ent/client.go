@@ -23,6 +23,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -94,6 +95,8 @@ type Client struct {
 	AuthTokens *AuthTokensClient
 	// CatalogComponentObservation is the client for interacting with the CatalogComponentObservation builders.
 	CatalogComponentObservation *CatalogComponentObservationClient
+	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
+	CatalogObservationLine *CatalogObservationLineClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -212,6 +215,7 @@ func (c *Client) init() {
 	c.AuthRoles = NewAuthRolesClient(c.config)
 	c.AuthTokens = NewAuthTokensClient(c.config)
 	c.CatalogComponentObservation = NewCatalogComponentObservationClient(c.config)
+	c.CatalogObservationLine = NewCatalogObservationLineClient(c.config)
 	c.Entity = NewEntityClient(c.config)
 	c.EntityField = NewEntityFieldClient(c.config)
 	c.EntityTemplate = NewEntityTemplateClient(c.config)
@@ -361,6 +365,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AuthRoles:                   NewAuthRolesClient(cfg),
 		AuthTokens:                  NewAuthTokensClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
+		CatalogObservationLine:      NewCatalogObservationLineClient(cfg),
 		Entity:                      NewEntityClient(cfg),
 		EntityField:                 NewEntityFieldClient(cfg),
 		EntityTemplate:              NewEntityTemplateClient(cfg),
@@ -437,6 +442,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AuthRoles:                   NewAuthRolesClient(cfg),
 		AuthTokens:                  NewAuthTokensClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
+		CatalogObservationLine:      NewCatalogObservationLineClient(cfg),
 		Entity:                      NewEntityClient(cfg),
 		EntityField:                 NewEntityFieldClient(cfg),
 		EntityTemplate:              NewEntityTemplateClient(cfg),
@@ -517,13 +523,14 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation, c.Entity,
-		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
-		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCorrection, c.GarageDeadline, c.GarageDelivery, c.GarageProvider,
-		c.GarageReminderRun, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment,
-		c.Notifier, c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation,
+		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
+		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
+		c.FederatedToken, c.GarageCommandReceipt, c.GarageCorrection, c.GarageDeadline,
+		c.GarageDelivery, c.GarageProvider, c.GarageReminderRun, c.Group,
+		c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
 		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
 		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
 		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
@@ -541,13 +548,14 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation, c.Entity,
-		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
-		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCorrection, c.GarageDeadline, c.GarageDelivery, c.GarageProvider,
-		c.GarageReminderRun, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment,
-		c.Notifier, c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation,
+		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
+		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
+		c.FederatedToken, c.GarageCommandReceipt, c.GarageCorrection, c.GarageDeadline,
+		c.GarageDelivery, c.GarageProvider, c.GarageReminderRun, c.Group,
+		c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
 		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
 		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
 		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
@@ -577,6 +585,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AuthTokens.mutate(ctx, m)
 	case *CatalogComponentObservationMutation:
 		return c.CatalogComponentObservation.mutate(ctx, m)
+	case *CatalogObservationLineMutation:
+		return c.CatalogObservationLine.mutate(ctx, m)
 	case *EntityMutation:
 		return c.Entity.mutate(ctx, m)
 	case *EntityFieldMutation:
@@ -1716,6 +1726,22 @@ func (c *CatalogComponentObservationClient) QueryAccountedLine(_m *CatalogCompon
 	return query
 }
 
+// QueryAccountedLines queries the accounted_lines edge of a CatalogComponentObservation.
+func (c *CatalogComponentObservationClient) QueryAccountedLines(_m *CatalogComponentObservation) *CatalogObservationLineQuery {
+	query := (&CatalogObservationLineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID, id),
+			sqlgraph.To(catalogobservationline.Table, catalogobservationline.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, catalogcomponentobservation.AccountedLinesTable, catalogcomponentobservation.AccountedLinesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CatalogComponentObservationClient) Hooks() []Hook {
 	return c.hooks.CatalogComponentObservation
@@ -1738,6 +1764,171 @@ func (c *CatalogComponentObservationClient) mutate(ctx context.Context, m *Catal
 		return (&CatalogComponentObservationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CatalogComponentObservation mutation op: %q", m.Op())
+	}
+}
+
+// CatalogObservationLineClient is a client for the CatalogObservationLine schema.
+type CatalogObservationLineClient struct {
+	config
+}
+
+// NewCatalogObservationLineClient returns a client for the CatalogObservationLine from the given config.
+func NewCatalogObservationLineClient(c config) *CatalogObservationLineClient {
+	return &CatalogObservationLineClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `catalogobservationline.Hooks(f(g(h())))`.
+func (c *CatalogObservationLineClient) Use(hooks ...Hook) {
+	c.hooks.CatalogObservationLine = append(c.hooks.CatalogObservationLine, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `catalogobservationline.Intercept(f(g(h())))`.
+func (c *CatalogObservationLineClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CatalogObservationLine = append(c.inters.CatalogObservationLine, interceptors...)
+}
+
+// Create returns a builder for creating a CatalogObservationLine entity.
+func (c *CatalogObservationLineClient) Create() *CatalogObservationLineCreate {
+	mutation := newCatalogObservationLineMutation(c.config, OpCreate)
+	return &CatalogObservationLineCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CatalogObservationLine entities.
+func (c *CatalogObservationLineClient) CreateBulk(builders ...*CatalogObservationLineCreate) *CatalogObservationLineCreateBulk {
+	return &CatalogObservationLineCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CatalogObservationLineClient) MapCreateBulk(slice any, setFunc func(*CatalogObservationLineCreate, int)) *CatalogObservationLineCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CatalogObservationLineCreateBulk{err: fmt.Errorf("calling to CatalogObservationLineClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CatalogObservationLineCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CatalogObservationLineCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CatalogObservationLine.
+func (c *CatalogObservationLineClient) Update() *CatalogObservationLineUpdate {
+	mutation := newCatalogObservationLineMutation(c.config, OpUpdate)
+	return &CatalogObservationLineUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CatalogObservationLineClient) UpdateOne(_m *CatalogObservationLine) *CatalogObservationLineUpdateOne {
+	mutation := newCatalogObservationLineMutation(c.config, OpUpdateOne, withCatalogObservationLine(_m))
+	return &CatalogObservationLineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CatalogObservationLineClient) UpdateOneID(id uuid.UUID) *CatalogObservationLineUpdateOne {
+	mutation := newCatalogObservationLineMutation(c.config, OpUpdateOne, withCatalogObservationLineID(id))
+	return &CatalogObservationLineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CatalogObservationLine.
+func (c *CatalogObservationLineClient) Delete() *CatalogObservationLineDelete {
+	mutation := newCatalogObservationLineMutation(c.config, OpDelete)
+	return &CatalogObservationLineDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CatalogObservationLineClient) DeleteOne(_m *CatalogObservationLine) *CatalogObservationLineDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CatalogObservationLineClient) DeleteOneID(id uuid.UUID) *CatalogObservationLineDeleteOne {
+	builder := c.Delete().Where(catalogobservationline.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CatalogObservationLineDeleteOne{builder}
+}
+
+// Query returns a query builder for CatalogObservationLine.
+func (c *CatalogObservationLineClient) Query() *CatalogObservationLineQuery {
+	return &CatalogObservationLineQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCatalogObservationLine},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CatalogObservationLine entity by its id.
+func (c *CatalogObservationLineClient) Get(ctx context.Context, id uuid.UUID) (*CatalogObservationLine, error) {
+	return c.Query().Where(catalogobservationline.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CatalogObservationLineClient) GetX(ctx context.Context, id uuid.UUID) *CatalogObservationLine {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryObservation queries the observation edge of a CatalogObservationLine.
+func (c *CatalogObservationLineClient) QueryObservation(_m *CatalogObservationLine) *CatalogComponentObservationQuery {
+	query := (&CatalogComponentObservationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(catalogobservationline.Table, catalogobservationline.FieldID, id),
+			sqlgraph.To(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, catalogobservationline.ObservationTable, catalogobservationline.ObservationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLine queries the line edge of a CatalogObservationLine.
+func (c *CatalogObservationLineClient) QueryLine(_m *CatalogObservationLine) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(catalogobservationline.Table, catalogobservationline.FieldID, id),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, catalogobservationline.LineTable, catalogobservationline.LineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CatalogObservationLineClient) Hooks() []Hook {
+	return c.hooks.CatalogObservationLine
+}
+
+// Interceptors returns the client interceptors.
+func (c *CatalogObservationLineClient) Interceptors() []Interceptor {
+	return c.inters.CatalogObservationLine
+}
+
+func (c *CatalogObservationLineClient) mutate(ctx context.Context, m *CatalogObservationLineMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CatalogObservationLineCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CatalogObservationLineUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CatalogObservationLineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CatalogObservationLineDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CatalogObservationLine mutation op: %q", m.Op())
 	}
 }
 
@@ -10650,12 +10841,12 @@ func (c *VehicleProfileClient) mutate(ctx context.Context, m *VehicleProfileMuta
 type (
 	hooks struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, CatalogComponentObservation, Entity, EntityField, EntityTemplate,
-		EntityType, EquipmentRole, Export, FederatedCredential, FederatedToken,
-		GarageCommandReceipt, GarageCorrection, GarageDeadline, GarageDelivery,
-		GarageProvider, GarageReminderRun, Group, GroupInvitationToken,
-		HistoricalEvent, InvoiceAllocation, LabelTemplate, MaintenanceEntry,
-		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		AuthTokens, CatalogComponentObservation, CatalogObservationLine, Entity,
+		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
+		FederatedCredential, FederatedToken, GarageCommandReceipt, GarageCorrection,
+		GarageDeadline, GarageDelivery, GarageProvider, GarageReminderRun, Group,
+		GroupInvitationToken, HistoricalEvent, InvoiceAllocation, LabelTemplate,
+		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
 		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
@@ -10666,12 +10857,12 @@ type (
 	}
 	inters struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, CatalogComponentObservation, Entity, EntityField, EntityTemplate,
-		EntityType, EquipmentRole, Export, FederatedCredential, FederatedToken,
-		GarageCommandReceipt, GarageCorrection, GarageDeadline, GarageDelivery,
-		GarageProvider, GarageReminderRun, Group, GroupInvitationToken,
-		HistoricalEvent, InvoiceAllocation, LabelTemplate, MaintenanceEntry,
-		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		AuthTokens, CatalogComponentObservation, CatalogObservationLine, Entity,
+		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
+		FederatedCredential, FederatedToken, GarageCommandReceipt, GarageCorrection,
+		GarageDeadline, GarageDelivery, GarageProvider, GarageReminderRun, Group,
+		GroupInvitationToken, HistoricalEvent, InvoiceAllocation, LabelTemplate,
+		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
 		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,

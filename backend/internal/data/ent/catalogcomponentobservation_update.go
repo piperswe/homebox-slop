@@ -11,7 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -34,9 +36,45 @@ func (_u *CatalogComponentObservationUpdate) SetUpdatedAt(v time.Time) *CatalogC
 	return _u
 }
 
+// AddAccountedLineIDs adds the "accounted_lines" edge to the CatalogObservationLine entity by IDs.
+func (_u *CatalogComponentObservationUpdate) AddAccountedLineIDs(ids ...uuid.UUID) *CatalogComponentObservationUpdate {
+	_u.mutation.AddAccountedLineIDs(ids...)
+	return _u
+}
+
+// AddAccountedLines adds the "accounted_lines" edges to the CatalogObservationLine entity.
+func (_u *CatalogComponentObservationUpdate) AddAccountedLines(v ...*CatalogObservationLine) *CatalogComponentObservationUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAccountedLineIDs(ids...)
+}
+
 // Mutation returns the CatalogComponentObservationMutation object of the builder.
 func (_u *CatalogComponentObservationUpdate) Mutation() *CatalogComponentObservationMutation {
 	return _u.mutation
+}
+
+// ClearAccountedLines clears all "accounted_lines" edges to the CatalogObservationLine entity.
+func (_u *CatalogComponentObservationUpdate) ClearAccountedLines() *CatalogComponentObservationUpdate {
+	_u.mutation.ClearAccountedLines()
+	return _u
+}
+
+// RemoveAccountedLineIDs removes the "accounted_lines" edge to CatalogObservationLine entities by IDs.
+func (_u *CatalogComponentObservationUpdate) RemoveAccountedLineIDs(ids ...uuid.UUID) *CatalogComponentObservationUpdate {
+	_u.mutation.RemoveAccountedLineIDs(ids...)
+	return _u
+}
+
+// RemoveAccountedLines removes "accounted_lines" edges to CatalogObservationLine entities.
+func (_u *CatalogComponentObservationUpdate) RemoveAccountedLines(v ...*CatalogObservationLine) *CatalogComponentObservationUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAccountedLineIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -98,6 +136,51 @@ func (_u *CatalogComponentObservationUpdate) sqlSave(ctx context.Context) (_node
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(catalogcomponentobservation.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if _u.mutation.AccountedLinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   catalogcomponentobservation.AccountedLinesTable,
+			Columns: []string{catalogcomponentobservation.AccountedLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(catalogobservationline.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAccountedLinesIDs(); len(nodes) > 0 && !_u.mutation.AccountedLinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   catalogcomponentobservation.AccountedLinesTable,
+			Columns: []string{catalogcomponentobservation.AccountedLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(catalogobservationline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AccountedLinesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   catalogcomponentobservation.AccountedLinesTable,
+			Columns: []string{catalogcomponentobservation.AccountedLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(catalogobservationline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{catalogcomponentobservation.Label}
@@ -124,9 +207,45 @@ func (_u *CatalogComponentObservationUpdateOne) SetUpdatedAt(v time.Time) *Catal
 	return _u
 }
 
+// AddAccountedLineIDs adds the "accounted_lines" edge to the CatalogObservationLine entity by IDs.
+func (_u *CatalogComponentObservationUpdateOne) AddAccountedLineIDs(ids ...uuid.UUID) *CatalogComponentObservationUpdateOne {
+	_u.mutation.AddAccountedLineIDs(ids...)
+	return _u
+}
+
+// AddAccountedLines adds the "accounted_lines" edges to the CatalogObservationLine entity.
+func (_u *CatalogComponentObservationUpdateOne) AddAccountedLines(v ...*CatalogObservationLine) *CatalogComponentObservationUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAccountedLineIDs(ids...)
+}
+
 // Mutation returns the CatalogComponentObservationMutation object of the builder.
 func (_u *CatalogComponentObservationUpdateOne) Mutation() *CatalogComponentObservationMutation {
 	return _u.mutation
+}
+
+// ClearAccountedLines clears all "accounted_lines" edges to the CatalogObservationLine entity.
+func (_u *CatalogComponentObservationUpdateOne) ClearAccountedLines() *CatalogComponentObservationUpdateOne {
+	_u.mutation.ClearAccountedLines()
+	return _u
+}
+
+// RemoveAccountedLineIDs removes the "accounted_lines" edge to CatalogObservationLine entities by IDs.
+func (_u *CatalogComponentObservationUpdateOne) RemoveAccountedLineIDs(ids ...uuid.UUID) *CatalogComponentObservationUpdateOne {
+	_u.mutation.RemoveAccountedLineIDs(ids...)
+	return _u
+}
+
+// RemoveAccountedLines removes "accounted_lines" edges to CatalogObservationLine entities.
+func (_u *CatalogComponentObservationUpdateOne) RemoveAccountedLines(v ...*CatalogObservationLine) *CatalogComponentObservationUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAccountedLineIDs(ids...)
 }
 
 // Where appends a list predicates to the CatalogComponentObservationUpdate builder.
@@ -217,6 +336,51 @@ func (_u *CatalogComponentObservationUpdateOne) sqlSave(ctx context.Context) (_n
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(catalogcomponentobservation.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.AccountedLinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   catalogcomponentobservation.AccountedLinesTable,
+			Columns: []string{catalogcomponentobservation.AccountedLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(catalogobservationline.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAccountedLinesIDs(); len(nodes) > 0 && !_u.mutation.AccountedLinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   catalogcomponentobservation.AccountedLinesTable,
+			Columns: []string{catalogcomponentobservation.AccountedLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(catalogobservationline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AccountedLinesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   catalogcomponentobservation.AccountedLinesTable,
+			Columns: []string{catalogcomponentobservation.AccountedLinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(catalogobservationline.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &CatalogComponentObservation{config: _u.config}
 	_spec.Assign = _node.assignValues

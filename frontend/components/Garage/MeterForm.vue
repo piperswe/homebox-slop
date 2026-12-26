@@ -52,6 +52,7 @@
   async function save() {
     const group = tenant.value;
     const user = session.value;
+    const item = props.data.entityId;
     if (!user || !group || group !== props.data.groupId || readOnly.value || saving.value) return;
     const settings: Omit<MeterUpdate, "requestKey"> = {
       name: name.value.trim(),
@@ -70,7 +71,7 @@
     try {
       const request = api.garage.saveMeter(
         group,
-        props.data.entityId,
+        item,
         props.meter?.id,
         {
           ...settings,
@@ -79,7 +80,14 @@
         controller.signal
       );
       const result = await request;
-      if (group !== tenant.value || user !== session.value || readOnly.value || controller.signal.aborted) return;
+      if (
+        group !== tenant.value ||
+        user !== session.value ||
+        item !== props.data.entityId ||
+        readOnly.value ||
+        controller.signal.aborted
+      )
+        return;
       if (!result.error) {
         emit("saved", result.data);
         return;

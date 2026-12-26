@@ -29,6 +29,9 @@ func catalogLiveDecisions(statuses []garage.ServicePlanProgress, decisions map[g
 func (r *GarageRepository) reconcileCatalogDecisions(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, action catalogAction, previous map[garage.ServiceOccurrenceKey]garage.ServiceOccurrenceDecision, statuses []garage.ServicePlanProgress, now time.Time, apply bool) error {
 	decisions := catalogLiveDecisions(action.status, previous)
 	choice := action.input.DecisionChoice
+	if len(decisions) == 0 && choice == "carry" {
+		return fmt.Errorf("%w: no live decision is available to carry", catalog.ErrInput)
+	}
 	if len(decisions) == 0 || choice == "clear" {
 		return nil
 	}

@@ -271,6 +271,7 @@
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
+        @changed="item => item === id && schedulePanel?.refresh()"
       />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">

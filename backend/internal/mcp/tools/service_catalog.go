@@ -41,6 +41,7 @@ func catalogTools(env *Env) []ToolDef {
 		catalogTool(env, "vehicles_catalog_observe", "Record a dated model observation on a scoped assembly role. Link the verified replacement when reconfirming the currently installed model.", true, true,
 			schemaObj(map[string]any{"observedOn": propStr("Local date"), "make": propStr("Assembly manufacturer"), "model": propStr("Model code on the currently fitted assembly"),
 				"confidence": propEnum("Observation confidence", "observed", "reported", "unknown"), "evidence": propStr("Owner evidence"), "accountedLineId": propSafeID("Confirmed replacement line"),
+				"accountedLineIds":      map[string]any{"type": schemaTypeArray, keyItems: propSafeID("Confirmed replacement line"), catalogMaxItems: 50},
 				catalogExpectedRevision: propInt("Current observation revision, or zero", intPtr(0), nil), "requestKey": propStr("Idempotency key")}, "observedOn", "make", "model", "confidence", catalogExpectedRevision, "requestKey"),
 			(*services.GarageService).SaveCatalogObservation),
 	}

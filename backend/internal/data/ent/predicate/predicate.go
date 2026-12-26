@@ -27,6 +27,9 @@ type AuthTokens func(*sql.Selector)
 // CatalogComponentObservation is the predicate function for catalogcomponentobservation builders.
 type CatalogComponentObservation func(*sql.Selector)
 
+// CatalogObservationLine is the predicate function for catalogobservationline builders.
+type CatalogObservationLine func(*sql.Selector)
+
 // Entity is the predicate function for entity builders.
 type Entity func(*sql.Selector)
 

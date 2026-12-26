@@ -28,6 +28,13 @@ var garageReleaseVehicles = []struct {
 	{catalogBicycle, "Velotric", "Fold 1", 2024, nil},
 }
 
+const (
+	reminderCaliperReplacement    = "brake_caliper.replace"
+	reminderCatalogObservationDay = "2026-12-16"
+	reminderCatalogReplacementDay = "2026-12-17"
+	reminderCatalogCorrectionDay  = "2026-12-24"
+)
+
 func TestGarageFirstReleaseCatalogReminderLoop(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
@@ -357,12 +364,8 @@ func TestGarageCatalogReconfirmationKeepsReminderOccurrence(t *testing.T) {
 			}
 			booking, err := g.SaveServiceAppointment(sc, item.ID, uuid.Nil, bookInput, usageTestNow)
 			require.NoError(t, err)
-			visit, err := g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{
-				ServiceCommand: repo.ServiceCommand{RequestKey: "caliper-replacement"}, Title: "Replace caliper",
-				Date: appointmentDay, ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
-				Lines: []repo.ServiceLineInput{{OperationKey: "brake_caliper.replace", OperationRevision: 1, RoleID: &role}},
-			}, false, usageTestNow)
-			require.NoError(t, err)
+			first := replaceReminderCaliper(t, g, sc, item.ID, nil, "whole-assembly-replacement")
+			second := replaceReminderCaliper(t, g, sc, item.ID, &role, "scoped-caliper-replacement")
 			require.Empty(t, check(true))
 			deliver(original)
 			paused, err := g.ServiceAppointment(sc, item.ID, booking.ID, usageTestNow)
@@ -376,9 +379,17 @@ func TestGarageCatalogReconfirmationKeepsReminderOccurrence(t *testing.T) {
 			stale, err := store.Claim(sc, reminders.Scope{GroupID: sc.GID, ItemID: item.ID, DestinationID: fresh.ID}, original[0].Selector, usageTestNow)
 			require.NoError(t, err)
 			require.Equal(t, uuid.Nil, stale.Token)
-			observation.ExpectedRevision = 1
-			observation.RequestKey = "confirm-replacement"
-			observation.AccountedLineID = &visit.Lines[0].ID
+			observation.ExpectedRevision, observation.RequestKey, observation.ObservedOn = 1, "confirm-one-line", reminderCatalogReplacementDay
+			observation.AccountedLineIDs = []uuid.UUID{first.Lines[0].ID}
+			_, err = g.SaveCatalogObservation(sc, item.ID, role, observation, usageTestNow)
+			require.NoError(t, err)
+			require.Empty(t, check(true))
+			deliver(original)
+			stale, err = store.Claim(sc, reminders.Scope{GroupID: sc.GID, ItemID: item.ID, DestinationID: fresh.ID}, original[0].Selector, usageTestNow)
+			require.NoError(t, err)
+			require.Equal(t, uuid.Nil, stale.Token)
+			observation.ExpectedRevision, observation.RequestKey = 2, "confirm-both-lines"
+			observation.AccountedLineIDs = append(observation.AccountedLineIDs, second.Lines[0].ID)
 			_, err = g.SaveCatalogObservation(sc, item.ID, role, observation, usageTestNow)
 			require.NoError(t, err)
 			recovered := check(false)
@@ -387,8 +398,103 @@ func TestGarageCatalogReconfirmationKeepsReminderOccurrence(t *testing.T) {
 			available, err := g.ServiceAppointment(sc, item.ID, booking.ID, usageTestNow)
 			require.NoError(t, err)
 			require.True(t, available.Targets[0].Available)
+			verifyCatalogReminderCorrection(t, f, g, sc, item, role, first, observation, original[0])
 		})
 	}
+}
+
+func replaceReminderCaliper(t *testing.T, g *GarageService, sc Context, item uuid.UUID, role *uuid.UUID, key string) repo.ServiceVisit {
+	t.Helper()
+	visit, err := g.SaveServiceVisit(sc, item, uuid.Nil, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: key}, Title: "Replace caliper",
+		Date: reminderCatalogReplacementDay, ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
+		Lines: []repo.ServiceLineInput{{OperationKey: reminderCaliperReplacement, OperationRevision: 1, RoleID: role}},
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	return visit
+}
+
+func verifyCatalogReminderCorrection(t *testing.T, f garageFixture, g *GarageService, sc Context, item repo.EntityOut, role uuid.UUID, first repo.ServiceVisit, observation repo.CatalogObservationUpdate, original reminders.Notice) {
+	t.Helper()
+	decision := garage.ServiceOccurrenceDecision{
+		Occurrence: original.Sources[0].Occurrence, Kind: garage.ServiceSnooze,
+		Reason: "Review at next inspection", UntilDate: "2027-01-05",
+	}
+	_, err := g.ApplyScheduleDecision(sc, item.ID, repo.ScheduleDecisionUpdate{RequestKey: "snooze-before-correction", ServiceOccurrenceDecision: decision}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveServiceVisit(sc, item.ID, first.ID, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "correct-confirmed-caliper-date", ExpectedRevision: first.Revision},
+		EditFields:     map[string]bool{"date": true},
+		Date:           reminderCatalogCorrectionDay,
+	}, false, usageTestNow)
+	require.NoError(t, err)
+
+	assertReview := func(sc Context, item uuid.UUID) garage.ServicePlanProgress {
+		t.Helper()
+		snapshot, err := g.ServiceSchedules(sc, item, usageTestNow)
+		require.NoError(t, err)
+		require.Len(t, snapshot.Statuses, 1)
+		status := snapshot.Statuses[0]
+		require.True(t, status.ApplicabilityReview)
+		require.Nil(t, status.Calendar)
+		require.Empty(t, reminders.Notices(snapshot.Today, snapshot.Statuses, nil))
+		return status
+	}
+	assertReview(sc, item.ID)
+	restored, restoredItem := restoreCatalogArchive(t, f, sc, item)
+	restoreStatus := assertReview(restored, restoredItem.ID)
+	restoredBookings, err := g.ServiceAppointments(restored, restoredItem.ID, uuid.Nil, 10, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, restoredBookings.Items, 1)
+	require.False(t, restoredBookings.Items[0].Targets[0].Available)
+	restoredState, err := g.ReminderStatus(restored)
+	require.NoError(t, err)
+	require.True(t, restoredState.Paused && restoredState.RestoreReview)
+	store, restoredScope := setupReleaseReminder(t, f, restored, restoredItem.ID)
+	require.NotEqual(t, uuid.Nil, restoreStatus.Occurrence.RevisionID)
+	for _, selector := range []reminders.Selector{
+		{Work: reminders.ScheduleWork(restoreStatus)},
+		{BookingID: restoredBookings.Items[0].ID},
+	} {
+		claim, err := store.Claim(restored, restoredScope, selector, usageTestNow.AddDate(0, 0, 14))
+		require.NoError(t, err)
+		require.Equal(t, uuid.Nil, claim.Token)
+	}
+
+	observation.ExpectedRevision, observation.RequestKey, observation.ObservedOn = 3, "confirm-corrected-evidence", reminderCatalogCorrectionDay
+	observation.AccountedLineIDs = []uuid.UUID{first.Lines[0].ID}
+	_, err = g.SaveCatalogObservation(sc, item.ID, role, observation, usageTestNow)
+	require.NoError(t, err)
+	snapshot, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, snapshot.Statuses, 1)
+	require.False(t, snapshot.Statuses[0].ApplicabilityReview)
+	require.Equal(t, decision.Occurrence, snapshot.Statuses[0].Occurrence)
+	require.NotNil(t, snapshot.Statuses[0].Decision)
+	require.Equal(t, decision.UntilDate, snapshot.Statuses[0].Decision.UntilDate)
+	require.Equal(t, decision.Reason, snapshot.Statuses[0].Decision.Reason)
+	require.Empty(t, reminders.Notices(snapshot.Today, snapshot.Statuses, nil))
+
+	decision.Kind, decision.UntilDate, decision.Reason = garage.ServiceSkip, "", "Defer to the next occurrence"
+	_, err = g.ApplyScheduleDecision(sc, item.ID, repo.ScheduleDecisionUpdate{RequestKey: "skip-after-reconfirmation", ServiceOccurrenceDecision: decision}, usageTestNow)
+	require.NoError(t, err)
+	skipped, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Len(t, skipped.Statuses, 1)
+	require.NotEqual(t, decision.Occurrence, skipped.Statuses[0].Occurrence)
+	_, err = g.SaveServiceVisit(sc, item.ID, first.ID, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "correct-after-skip", ExpectedRevision: first.Revision + 1},
+		EditFields:     map[string]bool{"date": true},
+		Date:           appointmentDay,
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	assertReview(sc, item.ID)
+	observation.ExpectedRevision, observation.RequestKey, observation.ObservedOn = 4, "confirm-after-skip", appointmentDay
+	_, err = g.SaveCatalogObservation(sc, item.ID, role, observation, usageTestNow)
+	require.NoError(t, err)
+	afterSkip, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, skipped.Statuses, afterSkip.Statuses)
 }
 
 func seedCatalogReminderObservation(t *testing.T, f garageFixture, sc Context, item uuid.UUID) (*GarageService, uuid.UUID, repo.CatalogObservationUpdate) {
@@ -415,7 +521,7 @@ func seedCatalogReminderObservation(t *testing.T, f garageFixture, sc Context, i
 	pad, err := g.SaveEquipmentRole(sc, item, uuid.Nil, repo.EquipmentRoleUpdate{ServiceCommand: repo.ServiceCommand{RequestKey: "reconfirm-pad"},
 		Component: "brake_pad", Position: front, Name: "Front pads"}, usageTestNow)
 	require.NoError(t, err)
-	observation := repo.CatalogObservationUpdate{ObservedOn: appointmentDay, Make: caliperMake, Model: caliperModel, Confidence: "observed", RequestKey: "inspect-caliper"}
+	observation := repo.CatalogObservationUpdate{ObservedOn: reminderCatalogObservationDay, Make: caliperMake, Model: caliperModel, Confidence: "observed", RequestKey: "inspect-caliper"}
 	_, err = g.SaveCatalogObservation(sc, item, assembly.ID, observation, usageTestNow)
 	require.NoError(t, err)
 	match := repo.CatalogMatchInput{Duty: catalog.Normal}

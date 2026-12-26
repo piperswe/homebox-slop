@@ -223,6 +223,46 @@ var (
 			},
 		},
 	}
+	// CatalogObservationLinesColumns holds the columns for the "catalog_observation_lines" table.
+	CatalogObservationLinesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "observation_id", Type: field.TypeUUID},
+		{Name: "line_id", Type: field.TypeUUID},
+	}
+	// CatalogObservationLinesTable holds the schema information for the "catalog_observation_lines" table.
+	CatalogObservationLinesTable = &schema.Table{
+		Name:       "catalog_observation_lines",
+		Columns:    CatalogObservationLinesColumns,
+		PrimaryKey: []*schema.Column{CatalogObservationLinesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "catalog_observation_lines_catalog_component_observations_observation",
+				Columns:    []*schema.Column{CatalogObservationLinesColumns[3]},
+				RefColumns: []*schema.Column{CatalogComponentObservationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "catalog_observation_lines_service_lines_line",
+				Columns:    []*schema.Column{CatalogObservationLinesColumns[4]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "catalogobservationline_observation_id_line_id",
+				Unique:  true,
+				Columns: []*schema.Column{CatalogObservationLinesColumns[3], CatalogObservationLinesColumns[4]},
+			},
+			{
+				Name:    "catalogobservationline_line_id",
+				Unique:  false,
+				Columns: []*schema.Column{CatalogObservationLinesColumns[4]},
+			},
+		},
+	}
 	// EntitiesColumns holds the columns for the "entities" table.
 	EntitiesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2526,6 +2566,7 @@ var (
 		AuthRolesTable,
 		AuthTokensTable,
 		CatalogComponentObservationsTable,
+		CatalogObservationLinesTable,
 		EntitiesTable,
 		EntityFieldsTable,
 		EntityTemplatesTable,
@@ -2588,6 +2629,8 @@ func init() {
 	AuthTokensTable.ForeignKeys[0].RefTable = UsersTable
 	CatalogComponentObservationsTable.ForeignKeys[0].RefTable = EquipmentRolesTable
 	CatalogComponentObservationsTable.ForeignKeys[1].RefTable = ServiceLinesTable
+	CatalogObservationLinesTable.ForeignKeys[0].RefTable = CatalogComponentObservationsTable
+	CatalogObservationLinesTable.ForeignKeys[1].RefTable = ServiceLinesTable
 	EntitiesTable.ForeignKeys[0].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[2].RefTable = EntityTypesTable
