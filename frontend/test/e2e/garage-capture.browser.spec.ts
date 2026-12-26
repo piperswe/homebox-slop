@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { setSessionCookies } from "./session";
+import type {
+  CaptureConfirmation,
+  ServiceAppointmentPage,
+  ServiceAppointmentView,
+  ServiceScheduleSnapshot,
+} from "../../lib/api/types/data-contracts";
 
 test.use({ serviceWorkers: "block" });
 
@@ -224,4 +230,138 @@ test("shows the destination and requires consent before requesting an odometer d
   await expect(page.getByText(/8295.*uncertain/)).toBeVisible();
   expect(requests).toBe(1);
   await expect(page.getByRole("button", { name: "Confirm selected records" })).toBeDisabled();
+});
+
+test("finds and completes an older pending booking from invoice review", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const email = `capture-booking-${crypto.randomUUID()}@example.test`;
+  const password = "Capture booking fixture password";
+  expect(
+    (
+      await request.post("/api/v1/users/register", { data: { name: "Capture Booking Driver", email, password } })
+    ).status()
+  ).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  const save = async <T>(method: "post" | "put", url: string, data: object): Promise<T> => {
+    const response = await request[method](url, { headers, data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  await save("put", "/api/v1/groups", {
+    name: group.name,
+    currency: group.currency,
+    garage: { enabled: true, timeZone: "UTC" },
+  });
+  const item = await save<{ id: string }>("post", "/api/v1/entities", { name: "Booked capture vehicle", quantity: 1 });
+  const root = `/api/v1/entities/${item.id}`;
+  await save("put", `${root}/vehicle`, {
+    kind: "automobile",
+    expectedRevision: 0,
+    requestKey: "capture-booking-profile",
+  });
+  const plan = await save<{ id: string }>("post", `${root}/schedules`, {
+    name: "Inspection schedule",
+    basis: "preventive",
+    enabled: true,
+    requestKey: "capture-booking-plan",
+  });
+  for (const name of ["Older inspection", "Later inspection"]) {
+    await save("post", `${root}/schedules/${plan.id}/rules`, {
+      name,
+      target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+      operationRevision: 1,
+      mode: "rolling",
+      confirmed: true,
+      baseline: { earliest: "2025-01-01", latest: "2025-01-01" },
+      limits: [{ variant: "subsequent", months: 12 }],
+      requestKey: `capture-rule-${name}`,
+    });
+  }
+  const schedule: ServiceScheduleSnapshot = await (await request.get(`${root}/schedules`, { headers })).json();
+  const book = (name: string, ruleName: string) =>
+    save<ServiceAppointmentView>("post", `${root}/appointments`, {
+      name,
+      requestKey: `capture-appointment-${name}`,
+      scheduledDate: "2025-08-01",
+      targets: [schedule.statuses.find(status => status.ruleName === ruleName)?.occurrence],
+    });
+  const pending = await book("Older pending booking", "Older inspection");
+  for (let i = 0; i < 31; i++) {
+    const canceled = await book(`Newer canceled booking ${i}`, "Later inspection");
+    const response = await request.post(`${root}/appointments/${canceled.id}/cancel`, {
+      headers,
+      data: { requestKey: `capture-cancel-${i}`, expectedRevision: canceled.revision },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+  const firstPage: ServiceAppointmentPage = await (await request.get(`${root}/appointments`, { headers })).json();
+  expect(firstPage.items).toHaveLength(30);
+  expect(firstPage.items.every(appointment => appointment.state === "cancelled")).toBeTruthy();
+  expect(firstPage.nextCursor).toBeTruthy();
+
+  // Use a synthetic extraction draft and real booking and service repositories.
+  const draft = {
+    id: crypto.randomUUID(),
+    attachmentId: crypto.randomUUID(),
+    task: "invoice",
+    provider: "openrouter",
+    model: "fixture/invoice",
+    fields: [{ kind: "date", value: "2025-08-01", page: 1, uncertain: false }],
+    pages: [1],
+    headers: [],
+    csvRows: [],
+    warnings: [],
+    expiresAt: "2099-01-01T00:00:00Z",
+  };
+  await page.route(`**${root}/capture`, route => route.fulfill({ json: [draft] }));
+  await page.route(`**${root}/capture/${draft.id}`, route => route.fulfill({ json: draft }));
+  await page.route(`**${root}/capture/${draft.id}/confirm`, async route => {
+    const input = route.request().postDataJSON() as CaptureConfirmation;
+    expect(input.reviewed).toBeTruthy();
+    expect(input.decisions).toHaveLength(1);
+    const appointment = input.decisions[0]?.appointment;
+    if (!appointment) throw new Error("Expected a reviewed appointment completion");
+    const { id, ...completion } = appointment;
+    expect(id).toBe(pending.id);
+    expect(completion.expectedRevision).toBe(pending.revision);
+    expect(completion.performed.map(work => work.targetId)).toEqual(pending.targets.map(target => target.id));
+    const visit = await save<{ id: string }>("post", `${root}/appointments/${id}/complete`, completion);
+    await route.fulfill({ json: { confirmationId: visit.id, count: 1 } });
+  });
+  let laterPages = 0;
+  await page.route(
+    url => url.pathname === `${root}/appointments` && url.searchParams.has("cursor"),
+    route => {
+      laterPages += 1;
+      if (laterPages === 1) return route.fulfill({ status: 503, json: { error: "Booking page unavailable" } });
+      return route.continue();
+    }
+  );
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}`);
+  const toggle = page.getByRole("button", { name: "Capture documents and mileage" });
+  const panel = page.locator("section").filter({ has: toggle });
+  await toggle.click();
+  await expect(panel.getByRole("alert")).toHaveText("Booking page unavailable");
+  await toggle.click();
+  await toggle.click();
+  await panel.getByRole("button", { name: /Invoice or service evidence/ }).click();
+  const review = panel.locator("form").filter({ has: page.getByRole("heading", { name: "Review draft" }) });
+  await review.getByRole("combobox", { name: "Record to add" }).selectOption("appointment");
+  const bookings = review.getByRole("combobox", { name: "Booked appointment" });
+  await expect(bookings.getByRole("option")).toHaveCount(2);
+  await bookings.selectOption(pending.id);
+  await review.getByRole("checkbox", { name: "Older inspection" }).check();
+  await review.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
+  await review.getByRole("button", { name: "Confirm selected records" }).click();
+  await expect(panel.getByRole("status").filter({ hasText: "Saved 1 reviewed record(s)." })).toBeVisible();
+  const closed: ServiceAppointmentView = await (
+    await request.get(`${root}/appointments/${pending.id}`, { headers })
+  ).json();
+  expect(closed.state).toBe("completed");
+  expect(closed.visitId).toBeTruthy();
+  expect(closed.targets.map(target => target.outcome)).toEqual(["performed"]);
 });

@@ -117,6 +117,19 @@
     }
   }
 
+  async function pendingAppointments(groupId: string, itemId: string, signal: AbortSignal) {
+    const pending: ServiceAppointmentView[] = [];
+    let cursor: string | undefined;
+    do {
+      const result = await api.garage.serviceAppointments(groupId, itemId, cursor, signal);
+      signal.throwIfAborted();
+      if (result.error) throw new Error(fail(result.data));
+      pending.push(...result.data.items.filter(booking => booking.state === "pending"));
+      cursor = result.data.nextCursor ?? undefined;
+    } while (cursor);
+    return pending;
+  }
+
   async function toggle() {
     if (opened.value) {
       reset();
@@ -131,10 +144,10 @@
         api.garage.serviceProviders(gid, signal),
         api.garage.serviceOperations(gid, props.itemId, signal),
         api.garage.serviceHistory(gid, props.itemId, { limit: 1 }, signal),
-        api.garage.serviceAppointments(gid, props.itemId, undefined, signal),
+        pendingAppointments(gid, props.itemId, signal),
       ]);
       if (signal.aborted) return;
-      for (const result of [available, existing, item, shops, ops, history, bookings]) {
+      for (const result of [available, existing, item, shops, ops, history]) {
         if (result.error) throw new Error(fail(result.data));
       }
       options.value = available.data;
@@ -143,7 +156,7 @@
       providers.value = shops.data;
       operations.value = ops.data;
       exponent.value = history.data.currencyExponent;
-      appointments.value = bookings.data.items.filter(booking => booking.state === "pending");
+      appointments.value = bookings;
       task.value = available.data.invoice.length ? "invoice" : available.data.odometer.length ? "odometer" : "csv";
     });
   }
