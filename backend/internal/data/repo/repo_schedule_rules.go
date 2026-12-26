@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"reflect"
-	"slices"
 	"strings"
 	"time"
 
@@ -20,11 +19,12 @@ import (
 )
 
 const (
-	scheduleConditionMode = "condition"
-	scheduleInitial       = "initial"
-	scheduleSubsequent    = "subsequent"
-	scheduleSevereInitial = "severe_initial"
-	scheduleSevereRepeat  = "severe_subsequent"
+	scheduleConditionMode    = "condition"
+	scheduleInitial          = "initial"
+	scheduleSubsequent       = "subsequent"
+	scheduleSevereInitial    = "severe_initial"
+	scheduleSevereRepeat     = "severe_subsequent"
+	MaxScheduleLimitVariants = 4
 )
 
 type ScheduleLimitSettings struct {
@@ -76,6 +76,26 @@ type ScheduleRuleUpdate struct {
 	RequestKey       string `json:"requestKey"`
 }
 
+// ValidateLimitVariants checks the bounded interval list without database access.
+func (def ScheduleRuleDefinition) ValidateLimitVariants() error {
+	if len(def.Limits) > MaxScheduleLimitVariants {
+		return fmt.Errorf("%w: use at most %d interval variants", garage.ErrServiceInterval, MaxScheduleLimitVariants)
+	}
+	seen := make(map[string]bool, len(def.Limits))
+	for _, limit := range def.Limits {
+		switch limit.Variant {
+		case scheduleInitial, scheduleSubsequent, scheduleSevereInitial, scheduleSevereRepeat:
+		default:
+			return garage.ErrServiceInterval
+		}
+		if seen[limit.Variant] {
+			return fmt.Errorf("%w: interval variants must be unique", garage.ErrServiceInterval)
+		}
+		seen[limit.Variant] = true
+	}
+	return nil
+}
+
 type ScheduleRuleView struct {
 	ScheduleRuleDefinition
 	ID             uuid.UUID `json:"id"`
@@ -124,6 +144,9 @@ func (r *GarageRepository) ScheduleRuleRevisions(ctx context.Context, gid, itemI
 }
 
 func (r *GarageRepository) PreviewScheduleRule(ctx context.Context, gid, itemID, planID, id uuid.UUID, in ScheduleRuleUpdate, now time.Time) (ServiceScheduleSnapshot, error) {
+	if err := in.ValidateLimitVariants(); err != nil {
+		return ServiceScheduleSnapshot{}, err
+	}
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ServiceScheduleSnapshot{}, err
@@ -159,6 +182,9 @@ func scheduleRuleInPlan(ctx context.Context, db *ent.Client, planID, ruleID uuid
 }
 
 func (r *GarageRepository) SaveScheduleRule(ctx context.Context, tx *ent.Tx, gid, itemID, planID, ruleID uuid.UUID, in ScheduleRuleUpdate, now time.Time) (uuid.UUID, error) {
+	if err := in.ValidateLimitVariants(); err != nil {
+		return uuid.Nil, err
+	}
 	if _, err := checkedScheduleItem(ctx, tx.Client(), gid, itemID); err != nil {
 		return uuid.Nil, err
 	}
@@ -317,16 +343,13 @@ func validateScheduleDefinition(id uuid.UUID, def ScheduleRuleDefinition, today 
 			return garage.ErrServiceInterval
 		}
 	}
-	seenVariants := make(map[string]bool, len(def.Limits))
+	if err := def.ValidateLimitVariants(); err != nil {
+		return err
+	}
 	for _, limit := range def.Limits {
-		if limit.SourceMonths < 0 || limit.SourceMonths > 1200 || limit.SourceDays < 0 || limit.SourceDays > 36600 ||
-			!slices.Contains([]string{scheduleInitial, scheduleSubsequent, scheduleSevereInitial, scheduleSevereRepeat}, limit.Variant) {
+		if limit.SourceMonths < 0 || limit.SourceMonths > 1200 || limit.SourceDays < 0 || limit.SourceDays > 36600 {
 			return garage.ErrServiceInterval
 		}
-		if seenVariants[limit.Variant] {
-			return fmt.Errorf("%w: interval variants must be unique", garage.ErrServiceInterval)
-		}
-		seenVariants[limit.Variant] = true
 	}
 	switch def.Mode {
 	case string(garage.ServiceRolling), string(garage.ServiceOnce), string(garage.ServiceFixed):
