@@ -5,7 +5,7 @@
       class="max-sm:my-0 max-sm:min-h-dvh max-sm:max-w-full max-sm:content-start max-sm:p-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom,0px))] max-sm:pt-[calc(1rem+env(safe-area-inset-top,0px))] max-sm:[&>button.absolute]:top-[calc(0.75rem+env(safe-area-inset-top,0px))]"
     >
       <DialogHeader>
-        <DialogTitle>{{ t("scanner.title") }}</DialogTitle>
+        <DialogTitle>{{ t(bulkActive ? "scanner.bulk_move.title" : "scanner.title") }}</DialogTitle>
       </DialogHeader>
       <div>
         <!-- Foreground text reads well on the light red box in every theme except
@@ -18,8 +18,53 @@
           <MdiAlertCircleOutline class="shrink-0 text-destructive" aria-hidden="true" />
           <span class="text-sm font-medium">{{ errorMessage }}</span>
         </div>
+        <div v-if="bulkActive" class="mb-4 space-y-3">
+          <template v-if="bulkMoving && bulkDestination">
+            <p class="font-medium">
+              {{
+                t("scanner.bulk_move.destination", {
+                  name: bulkDestination.name,
+                })
+              }}
+            </p>
+            <p class="text-sm">{{ t("scanner.bulk_move.scan_items") }}</p>
+            <p role="status">
+              {{ t("scanner.bulk_move.count", { count: bulkMoved }) }}
+            </p>
+          </template>
+          <template v-else>
+            <p>{{ t("scanner.bulk_move.pick_destination") }}</p>
+            <LocationSelector :model-value="bulkSelection" @update:model-value="bulk.selectDestination" />
+            <p v-if="bulkDestination" class="font-medium">
+              {{
+                t("scanner.bulk_move.destination", {
+                  name: bulkDestination.name,
+                })
+              }}
+            </p>
+          </template>
+          <p v-if="bulkStatus" role="status" class="text-sm">
+            {{ bulkStatus }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <Button v-if="bulkMoving" variant="outline" :disabled="bulkBusy" @click="bulk.changeDestination">
+              {{ t("scanner.bulk_move.change") }}
+            </Button>
+            <template v-else>
+              <Button :disabled="!bulkDestination || bulkBusy" @click="bulk.startMoving">
+                {{ t("scanner.bulk_move.start") }}
+              </Button>
+              <Button v-if="bulkDestination || bulkSelection" variant="outline" @click="bulk.changeDestination">
+                {{ t("scanner.bulk_move.rescan") }}
+              </Button>
+            </template>
+            <Button variant="outline" @click="closeDialog(DialogID.Scanner)">
+              {{ t("scanner.bulk_move.done") }}
+            </Button>
+          </div>
+        </div>
         <div
-          v-if="detectedBarcode"
+          v-if="!bulkActive && detectedBarcode"
           class="mb-5 flex flex-col items-center gap-2 rounded-md border border-accent-foreground bg-accent p-4 text-accent-foreground"
           role="alert"
         >
@@ -77,16 +122,19 @@
               </SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" class="h-auto shrink-0" @click="openArMode">
+          <Button v-if="!bulkActive" variant="outline" class="h-auto shrink-0" @click="openArMode">
             <MdiCameraOutline class="mr-2" />
             {{ t("scanner_ar.ar_mode") }}
           </Button>
         </div>
-        <Button variant="outline" class="mt-3 w-full" @click="openBoxLabels">
+        <Button v-if="!bulkActive && !purpose && !draft && bulkAvailable" class="mt-3 w-full" @click="openBulkMove">
+          {{ t("scanner.bulk_move.title") }}
+        </Button>
+        <Button v-if="!bulkActive" variant="outline" class="mt-3 w-full" @click="openBoxLabels">
           <MdiQrcodeEdit class="mr-2" />
           {{ t("box_code.labels.title") }}
         </Button>
-        <Button variant="outline" class="mt-3 w-full" @click="openBoxFinder">
+        <Button v-if="!bulkActive" variant="outline" class="mt-3 w-full" @click="openBoxFinder">
           <MdiCrosshairsGps class="mr-2" />
           {{ t("box_finder.title") }}
         </Button>
@@ -102,6 +150,7 @@
   import { Dialog, DialogHeader, DialogScrollContent, DialogTitle } from "@/components/ui/dialog";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { Button } from "@/components/ui/button";
+  import LocationSelector from "@/components/Location/Selector.vue";
   import MdiBarcode from "~icons/mdi/barcode";
   import MdiAlertCircleOutline from "~icons/mdi/alert-circle-outline";
   import MdiCameraOutline from "~icons/mdi/camera-outline";
@@ -127,7 +176,7 @@
   const selectedSource = ref<string | null>(null);
   const loading = ref(false);
   const video = ref<HTMLVideoElement>();
-  const scan = createScanSession();
+  const scan = createScanSession(undefined, { observeEmptyFrames: true });
   const errorMessage = ref<string | null>(null);
   const detectedBarcode = ref<string>("");
   const detectedBarcodeType = ref<string>("");
@@ -141,6 +190,23 @@
   const api = useUserApi();
   const { rules, mode } = useBoxSettings();
   const guard = createScanGuard();
+  const bulk = useBulkMoveScanner();
+  const {
+    active: bulkActive,
+    available: bulkAvailable,
+    busy: bulkBusy,
+    destination: bulkDestination,
+    moving: bulkMoving,
+    moved: bulkMoved,
+    selection: bulkSelection,
+    status: bulkStatus,
+  } = bulk;
+
+  function openBulkMove() {
+    dropLookup();
+    errorMessage.value = null;
+    bulk.begin();
+  }
 
   const resetTorch = () => {
     torchAvailable.value = false;
@@ -347,6 +413,7 @@
   };
 
   const stopScanner = () => {
+    bulk.stop();
     dropLookup();
     scan.stop();
     resetTorch();
@@ -354,14 +421,18 @@
     selectedSource.value = null;
   };
 
-  watch(open, async isOpen => {
-    if (isOpen) {
-      detectedBarcode.value = "";
-      await startScanner();
-    } else {
-      stopScanner();
-    }
-  });
+  watch(
+    open,
+    async isOpen => {
+      if (isOpen) {
+        detectedBarcode.value = "";
+        await startScanner();
+      } else {
+        stopScanner();
+      }
+    },
+    { flush: "sync" }
+  );
 
   watch(selectedSource, async newSource => {
     if (!open.value || !newSource) return;
@@ -381,6 +452,10 @@
         constraints,
         video.value!,
         barcodes => {
+          if (!open.value) return;
+          const wasBulkActive = bulkActive.value;
+          bulk.observe(barcodes);
+          if (wasBulkActive || !barcodes.length) return;
           guard.observe(barcodes.map(b => b.rawValue));
           if (loading.value || !open.value) return;
           // When picking a product barcode, prefer retail formats so an
