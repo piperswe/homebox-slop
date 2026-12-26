@@ -86,6 +86,11 @@ func ConditionReportID(v uuid.UUID) predicate.ScheduleDecision {
 	return predicate.ScheduleDecision(sql.FieldEQ(FieldConditionReportID, v))
 }
 
+// WheelMeasurementID applies equality check predicate on the "wheel_measurement_id" field. It's identical to WheelMeasurementIDEQ.
+func WheelMeasurementID(v uuid.UUID) predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(sql.FieldEQ(FieldWheelMeasurementID, v))
+}
+
 // UntilMeterID applies equality check predicate on the "until_meter_id" field. It's identical to UntilMeterIDEQ.
 func UntilMeterID(v uuid.UUID) predicate.ScheduleDecision {
 	return predicate.ScheduleDecision(sql.FieldEQ(FieldUntilMeterID, v))
@@ -324,6 +329,36 @@ func ConditionReportIDIsNil() predicate.ScheduleDecision {
 // ConditionReportIDNotNil applies the NotNil predicate on the "condition_report_id" field.
 func ConditionReportIDNotNil() predicate.ScheduleDecision {
 	return predicate.ScheduleDecision(sql.FieldNotNull(FieldConditionReportID))
+}
+
+// WheelMeasurementIDEQ applies the EQ predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDEQ(v uuid.UUID) predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(sql.FieldEQ(FieldWheelMeasurementID, v))
+}
+
+// WheelMeasurementIDNEQ applies the NEQ predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDNEQ(v uuid.UUID) predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(sql.FieldNEQ(FieldWheelMeasurementID, v))
+}
+
+// WheelMeasurementIDIn applies the In predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDIn(vs ...uuid.UUID) predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(sql.FieldIn(FieldWheelMeasurementID, vs...))
+}
+
+// WheelMeasurementIDNotIn applies the NotIn predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDNotIn(vs ...uuid.UUID) predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(sql.FieldNotIn(FieldWheelMeasurementID, vs...))
+}
+
+// WheelMeasurementIDIsNil applies the IsNil predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDIsNil() predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(sql.FieldIsNull(FieldWheelMeasurementID))
+}
+
+// WheelMeasurementIDNotNil applies the NotNil predicate on the "wheel_measurement_id" field.
+func WheelMeasurementIDNotNil() predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(sql.FieldNotNull(FieldWheelMeasurementID))
 }
 
 // UntilMeterIDEQ applies the EQ predicate on the "until_meter_id" field.
@@ -895,6 +930,29 @@ func HasConditionReport() predicate.ScheduleDecision {
 func HasConditionReportWith(preds ...predicate.ScheduleConditionReport) predicate.ScheduleDecision {
 	return predicate.ScheduleDecision(func(s *sql.Selector) {
 		step := newConditionReportStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasWheelMeasurement applies the HasEdge predicate on the "wheel_measurement" edge.
+func HasWheelMeasurement() predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, WheelMeasurementTable, WheelMeasurementColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasWheelMeasurementWith applies the HasEdge predicate on the "wheel_measurement" edge with a given conditions (other predicates).
+func HasWheelMeasurementWith(preds ...predicate.GarageWheelMeasurement) predicate.ScheduleDecision {
+	return predicate.ScheduleDecision(func(s *sql.Selector) {
+		step := newWheelMeasurementStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

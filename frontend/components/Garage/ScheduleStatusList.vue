@@ -105,7 +105,9 @@
             · {{ serviceDateRange(status.condition.at.dates) }}
           </dd>
           <dt v-if="status.conditionThreshold">{{ t("garage.schedules.threshold") }}</dt>
-          <dd v-if="status.conditionThreshold">{{ status.conditionThreshold }} {{ status.condition.unit }}</dd>
+          <dd v-if="status.conditionThreshold">
+            {{ status.conditionThreshold }} {{ status.conditionUnit ?? status.condition.unit }}
+          </dd>
         </template>
       </dl>
       <p v-if="status.reasons?.length" class="text-sm text-muted-foreground">

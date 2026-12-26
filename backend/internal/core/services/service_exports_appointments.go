@@ -22,7 +22,7 @@ var appointmentArchiveTables = []tableSpec{
 		fkCols: map[string]string{
 			"appointment_id": serviceAppointmentTable, serviceappointmenttarget.FieldScheduleRevisionID: scheduleRevisionTable,
 			"baseline_line_id": serviceline.Table, "context_id": scheduleContextTable,
-			"condition_report_id": scheduleReportTable, "performed_line_id": serviceline.Table,
+			"condition_report_id": scheduleReportTable, "wheel_measurement_id": wheelMeasurementTable, "performed_line_id": serviceline.Table,
 		},
 	},
 }

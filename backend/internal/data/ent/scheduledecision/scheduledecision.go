@@ -27,6 +27,8 @@ const (
 	FieldContextID = "context_id"
 	// FieldConditionReportID holds the string denoting the condition_report_id field in the database.
 	FieldConditionReportID = "condition_report_id"
+	// FieldWheelMeasurementID holds the string denoting the wheel_measurement_id field in the database.
+	FieldWheelMeasurementID = "wheel_measurement_id"
 	// FieldUntilMeterID holds the string denoting the until_meter_id field in the database.
 	FieldUntilMeterID = "until_meter_id"
 	// FieldStartingBaseline holds the string denoting the starting_baseline field in the database.
@@ -55,6 +57,8 @@ const (
 	EdgeContext = "context"
 	// EdgeConditionReport holds the string denoting the condition_report edge name in mutations.
 	EdgeConditionReport = "condition_report"
+	// EdgeWheelMeasurement holds the string denoting the wheel_measurement edge name in mutations.
+	EdgeWheelMeasurement = "wheel_measurement"
 	// EdgeUntilMeter holds the string denoting the until_meter edge name in mutations.
 	EdgeUntilMeter = "until_meter"
 	// Table holds the table name of the scheduledecision in the database.
@@ -87,6 +91,13 @@ const (
 	ConditionReportInverseTable = "schedule_condition_reports"
 	// ConditionReportColumn is the table column denoting the condition_report relation/edge.
 	ConditionReportColumn = "condition_report_id"
+	// WheelMeasurementTable is the table that holds the wheel_measurement relation/edge.
+	WheelMeasurementTable = "schedule_decisions"
+	// WheelMeasurementInverseTable is the table name for the GarageWheelMeasurement entity.
+	// It exists in this package in order to avoid circular dependency with the "garagewheelmeasurement" package.
+	WheelMeasurementInverseTable = "garage_wheel_measurements"
+	// WheelMeasurementColumn is the table column denoting the wheel_measurement relation/edge.
+	WheelMeasurementColumn = "wheel_measurement_id"
 	// UntilMeterTable is the table that holds the until_meter relation/edge.
 	UntilMeterTable = "schedule_decisions"
 	// UntilMeterInverseTable is the table name for the UsageMeter entity.
@@ -105,6 +116,7 @@ var Columns = []string{
 	FieldBaselineLineID,
 	FieldContextID,
 	FieldConditionReportID,
+	FieldWheelMeasurementID,
 	FieldUntilMeterID,
 	FieldStartingBaseline,
 	FieldSlot,
@@ -206,6 +218,11 @@ func ByConditionReportID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldConditionReportID, opts...).ToFunc()
 }
 
+// ByWheelMeasurementID orders the results by the wheel_measurement_id field.
+func ByWheelMeasurementID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWheelMeasurementID, opts...).ToFunc()
+}
+
 // ByUntilMeterID orders the results by the until_meter_id field.
 func ByUntilMeterID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUntilMeterID, opts...).ToFunc()
@@ -284,6 +301,13 @@ func ByConditionReportField(field string, opts ...sql.OrderTermOption) OrderOpti
 	}
 }
 
+// ByWheelMeasurementField orders the results by wheel_measurement field.
+func ByWheelMeasurementField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWheelMeasurementStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByUntilMeterField orders the results by until_meter field.
 func ByUntilMeterField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -316,6 +340,13 @@ func newConditionReportStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ConditionReportInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, ConditionReportTable, ConditionReportColumn),
+	)
+}
+func newWheelMeasurementStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WheelMeasurementInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, WheelMeasurementTable, WheelMeasurementColumn),
 	)
 }
 func newUntilMeterStep() *sqlgraph.Step {

@@ -1,0 +1,438 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import FitmentReadings from "~/components/Garage/FitmentReadings.vue";
+  import InstallationScheduleImpactList from "~/components/Garage/InstallationScheduleImpactList.vue";
+  import WheelSpecForm from "~/components/Garage/WheelSpecForm.vue";
+  import {
+    GarageInstallationActionKind as Change,
+    type EntitySummary,
+    type GarageWheelLayout,
+    type InstallationReadingInput,
+    type MeterSummary,
+    type WheelFitmentChange,
+    type WheelFitmentInput,
+    type WheelFitmentView,
+    type WheelItemView,
+    type WheelPositionView,
+  } from "~/lib/api/types/data-contracts";
+
+  const props = defineProps<{
+    tenant: string;
+    hostId: string;
+    layout: string;
+    today: string;
+    layouts: GarageWheelLayout[];
+    positions: WheelPositionView[];
+    selected: string;
+    initial?: WheelFitmentChange[];
+    rotate?: boolean;
+    physicalHost?: WheelItemView | null;
+    externalSource?: boolean;
+    movingKind?: string;
+  }>();
+  const emit = defineEmits<{ saved: []; cancel: [] }>();
+  const { t } = useI18n();
+  const api = useUserApi();
+  const { tenant: activeTenant, session, readOnly } = useGarageContext();
+  const picked = ref<EntitySummary>();
+  const profile = ref<WheelItemView | null>();
+  const register = ref(false);
+  const query = ref("");
+  const candidates = ref<EntitySummary[]>([]);
+  const position = ref(props.selected || props.positions[0]?.position || "");
+  const at = ref({ date: props.today, time: "", order: 1 });
+  const reason = ref("");
+  const confirmed = ref(false);
+  const error = ref("");
+  const loading = ref(false);
+  const busy = ref(false);
+  const preview = ref<WheelFitmentView>();
+  const readings = ref<InstallationReadingInput[]>([]);
+  const destinationReadings = ref<InstallationReadingInput[]>([]);
+  const distanceMeter = ref<MeterSummary>();
+  const odometer = ref("");
+  const odometerUnit = ref("mi");
+  const sameDay = ref(false);
+  const visitOptions = ref<{ id: string; title: string }[]>([]);
+  const lineId = ref<string>();
+  const observe = ref(false);
+  const requestKey = ref(crypto.randomUUID());
+  const transfer = computed(() => props.initial?.find(change => change.kind === Change.TransferPart && !change.hostId));
+  const conditional = computed(() => !props.initial || !!transfer.value);
+  const destination = computed(() => (transfer.value ? picked.value?.id : props.hostId));
+  const destinationPositions = ref<string[]>([]);
+  const room = computed(() => props.positions.find(row => row.position === position.value));
+
+  function stillCurrent(user: string) {
+    return activeTenant.value === props.tenant && session.value === user && !readOnly.value;
+  }
+
+  watch(query, async (text, _, cleanup) => {
+    candidates.value = [];
+    const user = session.value;
+    if (!text.trim() || !user || !stillCurrent(user)) return;
+    let active = true;
+    cleanup(() => {
+      active = false;
+    });
+    const result = await api.items.getAll({ q: text, pageSize: 25, isLocation: false, live: 1 }, props.tenant);
+    if (active && stillCurrent(user) && !result.error)
+      candidates.value = result.data.items.filter(
+        row => row.quantity === 1 && !row.archived && row.id !== props.hostId
+      );
+  });
+
+  async function select(item: EntitySummary) {
+    const user = session.value;
+    if (!user || !stillCurrent(user)) return;
+    picked.value = item;
+    register.value = false;
+    profile.value = undefined;
+    error.value = "";
+    loading.value = true;
+    if (transfer.value) {
+      const [result, target] = await Promise.all([
+        api.garage.tireSets(props.tenant, item.id),
+        api.garage.wheelItem(props.tenant, item.id),
+      ]);
+      if (!stillCurrent(user) || picked.value?.id !== item.id) return;
+      destinationPositions.value = result.error ? [] : result.data.positions.map(row => row.position);
+      if (!target.error && target.data && ["wheel", "tire"].includes(target.data.kind))
+        destinationPositions.value = ["mounted"];
+      if (props.movingKind === "tire_set") destinationPositions.value = [];
+      position.value = destinationPositions.value[0] ?? "";
+      destinationReadings.value = [];
+      loading.value = false;
+      if (result.error) error.value = t("garage_wheels.load_error");
+      return;
+    }
+    const result = await api.garage.wheelItem(props.tenant, item.id);
+    if (!stillCurrent(user) || picked.value?.id !== item.id) return;
+    loading.value = false;
+    if (result.error) error.value = t("garage_wheels.load_error");
+    else profile.value = result.data;
+  }
+
+  watch(
+    [activeTenant, session, readOnly],
+    async ([group, user, offline], _, cleanup) => {
+      distanceMeter.value = undefined;
+      if (!group || !user || offline || props.physicalHost) return;
+      const controller = new AbortController();
+      cleanup(() => controller.abort());
+      const result = await garageRequest(
+        api.garage.meters(group, props.hostId, undefined, controller.signal),
+        controller.signal
+      );
+      if (!result || result.error || controller.signal.aborted || !stillCurrent(user)) return;
+      const meters = result.data.meters.filter(value => value.dimension === "distance" && value.mode === "counter");
+      distanceMeter.value = meters.find(value => value.primary) ?? (meters.length === 1 ? meters[0] : undefined);
+      if (distanceMeter.value) odometerUnit.value = distanceMeter.value.displayUnit;
+    },
+    { immediate: true, flush: "sync" }
+  );
+
+  watch(
+    [() => at.value.date, activeTenant, session, readOnly],
+    async ([day, group, user, offline], _, cleanup) => {
+      visitOptions.value = [];
+      lineId.value = undefined;
+      if (!group || !user || offline || !day || props.physicalHost) return;
+      const controller = new AbortController();
+      cleanup(() => controller.abort());
+      const result = await garageRequest(
+        api.garage.serviceHistory(group, props.hostId, { limit: 100 }, controller.signal),
+        controller.signal
+      );
+      if (!result || result.error || controller.signal.aborted || !stillCurrent(user)) return;
+      visitOptions.value = result.data.visits.flatMap(visit =>
+        String(visit.date).slice(0, 10) === day
+          ? visit.lines
+              .filter(line =>
+                ["tire_set.changeover", "tire.rotate", "tire.replace", "inner_tube.replace"].includes(line.operationKey)
+              )
+              .map(line => ({ id: line.id, title: `${visit.title} · ${line.definition.label}` }))
+          : []
+      );
+    },
+    { immediate: true, flush: "sync" }
+  );
+
+  const fittingPosition = computed(() => {
+    if (props.physicalHost && props.physicalHost.kind !== "tire_set") return "mounted";
+    if (!profile.value || profile.value.kind === "tire_set") return "";
+    if (
+      profile.value.kind === "inner_tube" ||
+      (profile.value.kind === "tire" && room.value?.mounted.some(item => item.kind === "wheel"))
+    )
+      return "mounted";
+    return position.value;
+  });
+
+  const fittingHost = computed(() => {
+    if (
+      profile.value?.kind === "tire_set" ||
+      props.physicalHost?.kind === "wheel" ||
+      props.physicalHost?.kind === "tire"
+    )
+      return props.hostId;
+    const wheel = room.value?.mounted.find(item => item.kind === "wheel");
+    const tire = room.value?.mounted.find(item => item.kind === "tire");
+    if (profile.value?.kind === "inner_tube") return tire?.partId ?? wheel?.partId;
+    if (profile.value?.kind === "tire" && wheel) return wheel.partId;
+    return room.value?.setId ?? props.hostId;
+  });
+
+  function payload(): WheelFitmentInput | undefined {
+    let changes: WheelFitmentChange[];
+    if (props.initial) {
+      if (transfer.value && !picked.value) return;
+      changes = props.initial.map(change =>
+        change === transfer.value ? { ...change, hostId: destination.value, position: position.value } : { ...change }
+      );
+    } else {
+      if (!profile.value || !fittingHost.value) return;
+      changes = [
+        {
+          kind: Change.FitPart,
+          partId: profile.value.itemId,
+          hostId: fittingHost.value,
+          position: fittingPosition.value,
+          observed: observe.value,
+          expectedRevision: 0,
+          at: { ...at.value },
+        },
+      ];
+    }
+    for (const change of changes) {
+      change.at = { ...at.value };
+      if (change.kind !== Change.RemovePart && !transfer.value) change.fitLineId = lineId.value;
+      if (change.kind !== Change.FitPart && !(props.externalSource && change.kind === Change.TransferPart))
+        change.removalLineId = lineId.value;
+      if (props.physicalHost) continue;
+      if (change.kind !== Change.RemovePart && !transfer.value) {
+        change.fitOdometerHost = odometer.value ? props.hostId : undefined;
+        change.fitReadings = odometer.value ? [] : [...readings.value];
+      }
+      if (change.kind !== Change.FitPart && !(props.externalSource && change.kind === Change.TransferPart)) {
+        change.removalOdometerHost = odometer.value ? props.hostId : undefined;
+        change.removalReadings = change.removalOdometerHost ? [] : [...readings.value];
+      }
+      if (change.kind === Change.TransferPart && transfer.value) change.fitReadings = [...destinationReadings.value];
+    }
+    const counter = distanceMeter.value;
+    const odometers =
+      odometer.value && counter
+        ? [
+            {
+              hostId: props.hostId,
+              meterId: counter.id,
+              confirmSameDay: sameDay.value,
+              observation: { at: { ...at.value }, rawValue: odometer.value, unit: odometerUnit.value },
+            },
+          ]
+        : [];
+    return {
+      changes,
+      odometers,
+      requestKey: requestKey.value,
+      reason: reason.value,
+      confirmWarnings: confirmed.value,
+      rotate: !!props.rotate,
+    };
+  }
+
+  watch(
+    [
+      picked,
+      profile,
+      position,
+      at,
+      reason,
+      readings,
+      destinationReadings,
+      odometer,
+      odometerUnit,
+      sameDay,
+      lineId,
+      observe,
+    ],
+    () => {
+      preview.value = undefined;
+      confirmed.value = false;
+      requestKey.value = crypto.randomUUID();
+    },
+    { deep: true, flush: "sync" }
+  );
+
+  async function submit(isPreview: boolean) {
+    const user = session.value;
+    if (!user || !stillCurrent(user) || busy.value) return;
+    const input = payload();
+    if (!input) {
+      error.value = t("garage_wheels.choose_component");
+      return;
+    }
+    error.value = "";
+    busy.value = true;
+    const result = await api.garage.changeWheelFitment(props.tenant, input, isPreview);
+    if (!stillCurrent(user)) return;
+    busy.value = false;
+    if (result.error) error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
+    else if (isPreview) preview.value = result.data;
+    else emit("saved");
+  }
+</script>
+
+<template>
+  <div class="space-y-3 rounded border p-3">
+    <div v-if="conditional" class="space-y-2">
+      <label class="grid gap-1 text-sm"
+        >{{ t(transfer ? "garage_wheels.find_destination" : "garage_wheels.find_component") }}
+        <input v-model="query" type="search" class="rounded border bg-background p-2" />
+      </label>
+      <div v-if="candidates.length" class="flex flex-wrap gap-2">
+        <Button
+          v-for="item in candidates"
+          :key="item.id"
+          type="button"
+          :variant="picked?.id === item.id ? 'default' : 'outline'"
+          @click="select(item)"
+          >{{ item.name }}</Button
+        >
+      </div>
+      <p v-if="loading" role="status">{{ t("global.loading") }}</p>
+      <p v-if="picked && transfer" class="text-sm">{{ picked.name }}</p>
+      <Button v-if="picked && profile === null && !register" variant="outline" @click="register = true">{{
+        t("garage_wheels.register")
+      }}</Button>
+      <WheelSpecForm
+        v-if="picked && register"
+        :key="picked.id"
+        :tenant="tenant"
+        :item-id="picked.id"
+        :layouts="layouts"
+        :default-layout="layout"
+        @saved="
+          profile = $event;
+          register = false;
+        "
+        @cancel="register = false"
+      />
+    </div>
+    <form v-if="!register" class="space-y-3" @submit.prevent="submit(!preview)">
+      <fieldset :disabled="busy" class="grid gap-3 sm:grid-cols-2">
+        <legend class="mb-2 font-medium">{{ t(rotate ? "garage_wheels.rotate" : "garage_wheels.fitment") }}</legend>
+        <label
+          v-if="
+            (transfer && destinationPositions.length > 0) ||
+            (!initial && profile?.kind !== 'tire_set' && positions.length > 0)
+          "
+          class="grid gap-1 text-sm"
+        >
+          {{ t("garage_wheels.position_label") }}
+          <select v-model="position" class="rounded border bg-background p-2">
+            <option
+              v-for="option in transfer ? destinationPositions : positions.map(value => value.position)"
+              :key="option"
+              :value="option"
+            >
+              {{ t(`garage_wheels.position.${option}`) }}
+            </option>
+          </select>
+        </label>
+        <label class="grid gap-1 text-sm"
+          >{{ t("garage_wheels.date")
+          }}<input v-model="at.date" type="date" required :max="today" class="min-w-0 rounded border bg-background p-2"
+        /></label>
+        <label class="grid gap-1 text-sm"
+          >{{ t("garage_wheels.time") }}<input v-model="at.time" type="time" class="rounded border bg-background p-2"
+        /></label>
+        <label class="grid gap-1 text-sm"
+          >{{ t("garage_parts.event_order")
+          }}<input
+            v-model.number="at.order"
+            type="number"
+            min="1"
+            max="1000000"
+            required
+            class="rounded border bg-background p-2"
+        /></label>
+        <label v-if="!initial" class="flex min-h-11 items-center gap-2 text-sm"
+          ><input v-model="observe" type="checkbox" />{{ t("garage_wheels.observed") }}</label
+        >
+        <template v-if="distanceMeter">
+          <label class="grid gap-1 text-sm"
+            >{{ t("garage_wheels.odometer")
+            }}<input v-model.trim="odometer" inputmode="decimal" class="rounded border bg-background p-2"
+          /></label>
+          <label v-if="odometer" class="grid gap-1 text-sm"
+            >{{ t("garage_wheels.unit")
+            }}<select v-model="odometerUnit" class="rounded border bg-background p-2">
+              <option>mi</option>
+              <option>km</option>
+            </select></label
+          >
+          <label v-if="odometer" class="flex min-h-11 items-center gap-2 text-sm"
+            ><input v-model="sameDay" type="checkbox" />{{ t("garage_wheels.same_day") }}</label
+          >
+        </template>
+        <FitmentReadings
+          v-if="!physicalHost && !odometer"
+          v-model="readings"
+          :tenant="tenant"
+          :host-id="hostId"
+          :day="at.date"
+          :time="at.time"
+          :label="t('garage_wheels.link_readings')"
+        />
+        <FitmentReadings
+          v-if="transfer && destination"
+          v-model="destinationReadings"
+          :tenant="tenant"
+          :host-id="destination"
+          :day="at.date"
+          :time="at.time"
+          :label="t('garage_wheels.destination_readings')"
+        />
+        <label v-if="visitOptions.length" class="grid gap-1 text-sm"
+          >{{ t("garage_wheels.visit") }}
+          <select v-model="lineId" class="rounded border bg-background p-2">
+            <option :value="undefined">{{ t("garage_wheels.no_visit") }}</option>
+            <option v-for="option in visitOptions" :key="option.id" :value="option.id">{{ option.title }}</option>
+          </select>
+        </label>
+        <label class="grid gap-1 text-sm sm:col-span-2"
+          >{{ t("garage_wheels.reason")
+          }}<input v-model.trim="reason" maxlength="800" class="rounded border bg-background p-2"
+        /></label>
+      </fieldset>
+      <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>
+      <div v-if="preview" class="space-y-2 rounded border p-2 text-sm" aria-live="polite">
+        <h4 class="font-medium">{{ t("garage_wheels.review_fitment") }}</h4>
+        <ul class="list-disc ps-5">
+          <li v-for="(change, index) in preview.changes" :key="index">
+            {{ change.partName }} · {{ change.hostName }}<span v-if="change.roleName"> · {{ change.roleName }}</span> ·
+            {{ t(change.end ? "garage_wheels.dismount" : "garage_wheels.mount") }}
+          </li>
+        </ul>
+        <InstallationScheduleImpactList :impact="preview.scheduleImpact" />
+        <ul v-if="preview.warnings.length" class="space-y-1">
+          <li v-for="warning in preview.warnings" :key="warning">{{ t(`garage_wheels.warnings.${warning}`) }}</li>
+        </ul>
+        <label v-if="preview.warnings.length" class="flex min-h-11 items-center gap-2"
+          ><input v-model="confirmed" type="checkbox" />{{ t("garage_wheels.confirm_warnings") }}</label
+        >
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <Button type="submit" :disabled="busy || loading || (!!preview?.warnings.length && !confirmed)">{{
+          t(preview ? "global.save" : "garage_wheels.preview")
+        }}</Button>
+        <Button type="button" variant="outline" :disabled="busy" @click="emit('cancel')">{{
+          t("global.cancel")
+        }}</Button>
+      </div>
+    </form>
+  </div>
+</template>

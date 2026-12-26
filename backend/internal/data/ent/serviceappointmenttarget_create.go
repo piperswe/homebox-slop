@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
@@ -104,6 +105,20 @@ func (_c *ServiceAppointmentTargetCreate) SetConditionReportID(v uuid.UUID) *Ser
 func (_c *ServiceAppointmentTargetCreate) SetNillableConditionReportID(v *uuid.UUID) *ServiceAppointmentTargetCreate {
 	if v != nil {
 		_c.SetConditionReportID(*v)
+	}
+	return _c
+}
+
+// SetWheelMeasurementID sets the "wheel_measurement_id" field.
+func (_c *ServiceAppointmentTargetCreate) SetWheelMeasurementID(v uuid.UUID) *ServiceAppointmentTargetCreate {
+	_c.mutation.SetWheelMeasurementID(v)
+	return _c
+}
+
+// SetNillableWheelMeasurementID sets the "wheel_measurement_id" field if the given value is not nil.
+func (_c *ServiceAppointmentTargetCreate) SetNillableWheelMeasurementID(v *uuid.UUID) *ServiceAppointmentTargetCreate {
+	if v != nil {
+		_c.SetWheelMeasurementID(*v)
 	}
 	return _c
 }
@@ -227,6 +242,11 @@ func (_c *ServiceAppointmentTargetCreate) SetContext(v *ScheduleContext) *Servic
 // SetConditionReport sets the "condition_report" edge to the ScheduleConditionReport entity.
 func (_c *ServiceAppointmentTargetCreate) SetConditionReport(v *ScheduleConditionReport) *ServiceAppointmentTargetCreate {
 	return _c.SetConditionReportID(v.ID)
+}
+
+// SetWheelMeasurement sets the "wheel_measurement" edge to the GarageWheelMeasurement entity.
+func (_c *ServiceAppointmentTargetCreate) SetWheelMeasurement(v *GarageWheelMeasurement) *ServiceAppointmentTargetCreate {
+	return _c.SetWheelMeasurementID(v.ID)
 }
 
 // SetPerformedLine sets the "performed_line" edge to the ServiceLine entity.
@@ -517,6 +537,23 @@ func (_c *ServiceAppointmentTargetCreate) createSpec() (*ServiceAppointmentTarge
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ConditionReportID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WheelMeasurementIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   serviceappointmenttarget.WheelMeasurementTable,
+			Columns: []string{serviceappointmenttarget.WheelMeasurementColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagewheelmeasurement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.WheelMeasurementID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.PerformedLineIDs(); len(nodes) > 0 {

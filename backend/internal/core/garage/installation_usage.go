@@ -12,10 +12,11 @@ import (
 
 type MountedUsage struct {
 	// Known is empty if no confirmed delta exists. Zero is a measured value.
-	Known         string
-	Gaps          MountedUsageGap
-	GapPeriods    []MountedUsageGapPeriod
-	StoredPeriods []MountedUsageStoragePeriod
+	Known           string
+	MeasuredThrough string // Collection-local date of the last observation contributing to Known.
+	Gaps            MountedUsageGap
+	GapPeriods      []MountedUsageGapPeriod
+	StoredPeriods   []MountedUsageStoragePeriod
 }
 
 type MountedUsageGap uint8
@@ -45,6 +46,9 @@ type MountedUsageStoragePeriod struct {
 type MountedUsageOptions struct {
 	Dimension    Dimension
 	PassiveHosts map[uuid.UUID]bool
+	// From clips the exact fitment windows before selecting measured intervals.
+	// Its order belongs to the installation timeline, not to any host meter.
+	From *UsagePoint
 }
 
 type usageBoundary struct {
@@ -149,7 +153,16 @@ func CalculateMountedUsageWithOptions(partID uuid.UUID, timeline []Installation,
 		if installed.Observed {
 			calculation.result.addGap(MountUnknownStart, nil, installed.Start)
 		}
-		byHost[installed.HostID] = append(byHost[installed.HostID], installationWindow(installed, through))
+		window := installationWindow(installed, through)
+		if options.From != nil {
+			if compareMountCutoff(window.end.at, *options.From) <= 0 {
+				continue
+			}
+			if compareMountCutoff(window.start.at, *options.From) < 0 {
+				window.start = usageBoundary{at: *options.From}
+			}
+		}
+		byHost[installed.HostID] = append(byHost[installed.HostID], window)
 	}
 	for host, windows := range byHost {
 		for _, window := range joinUsageWindows(windows) {
@@ -169,11 +182,30 @@ func CalculateMountedUsageWithOptions(partID uuid.UUID, timeline []Installation,
 	for _, window := range joinUsageWindows(calculation.stored) {
 		calculation.result.StoredPeriods = append(calculation.result.StoredPeriods, MountedUsageStoragePeriod{Start: window.start.at, End: window.end.at})
 	}
+	if options.From != nil {
+		calculation.result.clipMountedGaps(*options.From)
+	}
 	slices.SortFunc(calculation.result.GapPeriods, compareMountedUsageGaps)
 	calculation.result.GapPeriods = slices.CompactFunc(calculation.result.GapPeriods, func(a, b MountedUsageGapPeriod) bool {
 		return compareMountedUsageGaps(a, b) == 0
 	})
 	return calculation.result
+}
+
+func (result *MountedUsage) clipMountedGaps(from UsagePoint) {
+	periods := result.GapPeriods[:0]
+	result.Gaps = 0
+	for _, gap := range result.GapPeriods {
+		if compareMountCutoff(gap.End, from) <= 0 {
+			continue
+		}
+		if gap.Start == nil || compareMountCutoff(*gap.Start, from) < 0 {
+			gap.Start = &from
+		}
+		periods = append(periods, gap)
+		result.Gaps |= gap.Gap
+	}
+	result.GapPeriods = periods
 }
 
 func matchingMountMeters(meters map[uuid.UUID]MountMeter, dimension Dimension) map[uuid.UUID]MountMeter {
@@ -405,7 +437,10 @@ func (m MountMeter) addWindow(total *big.Rat, mounted usageWindow, result *Mount
 			result.addGap(MountCounterDiscontinuity, &measured.start.at, measured.end.at)
 		}
 		total.Add(total, measured.value)
-		known = known || measured.continuous || measured.value.Sign() > 0
+		if measured.continuous || measured.value.Sign() > 0 {
+			known = true
+			result.MeasuredThrough = max(result.MeasuredThrough, measured.end.at.Date)
+		}
 		coveredThrough = measured.end.at
 		reachedEnd = end == 0
 	}

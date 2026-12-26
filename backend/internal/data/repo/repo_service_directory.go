@@ -250,6 +250,9 @@ func operationSuggested(def garage.OperationDefinition, profile *ent.VehicleProf
 	if profile == nil {
 		return true
 	}
+	if def.Key == rotateTiresOperation && (profile.Kind != "automobile" || profile.WheelLayout != "four") {
+		return false
+	}
 	electric := profile.Propulsion == "electric" || profile.Propulsion == "electric_assist" || profile.Propulsion == "hybrid"
 	switch def.Component {
 	case "drive_chain":

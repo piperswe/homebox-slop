@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/google/uuid"
@@ -10,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 )
@@ -20,6 +22,7 @@ type MountedUsageView struct {
 	Unit            string                             `json:"unit"`
 	Known           string                             `json:"known,omitempty"           extensions:"x-nullable,x-omitempty"`
 	KnownNormalized string                             `json:"knownNormalized,omitempty" extensions:"x-nullable,x-omitempty"` // Exact rational amount in NormalizedUnit.
+	MeasuredThrough string                             `json:"measuredThrough,omitempty" extensions:"x-nullable,x-omitempty"` // Date of the last confirmed observation used.
 	NormalizedUnit  string                             `json:"normalizedUnit"`
 	Prior           *ComponentPriorUsage               `json:"prior,omitempty"           extensions:"x-nullable,x-omitempty"`
 	Gaps            []string                           `json:"gaps"`
@@ -63,11 +66,23 @@ func (r *GarageRepository) ComponentUsageWithOptions(ctx context.Context, gid, p
 	}
 	local := now.In(zone)
 	out.Through = garage.UsagePoint{Date: local.Format(time.DateOnly), Time: local.Format("15:04"), Order: 1_000_000}
+	if options.From != nil {
+		if err := options.From.Validate(out.Through.Date); err != nil {
+			return out, err
+		}
+		if options.From.Date == out.Through.Date && options.From.Time > out.Through.Time {
+			return out, fmt.Errorf("%w: the start of the usage window follows its cutoff", garage.ErrUsageInput)
+		}
+	}
 	states, err := readInstallationTimeline(ctx, tx.Client(), gid)
 	if err != nil {
 		return out, err
 	}
 	timeline, hosts := connectedInstallationHosts(part, states)
+	priorMeasure, options, err := wheelMountedUsageOptions(ctx, tx.Client(), gid, part, hosts, dimension, measure, options)
+	if err != nil {
+		return out, err
+	}
 	meters, err := selectMountMeters(ctx, tx.Client(), gid, hosts, dimension, measure)
 	if err != nil {
 		return out, err
@@ -75,6 +90,7 @@ func (r *GarageRepository) ComponentUsageWithOptions(ctx context.Context, gid, p
 	options.Dimension = dimension
 	usage := garage.CalculateMountedUsageWithOptions(part, timeline, meters, out.Through, options)
 	out.Gaps = describeMountedUsageGaps(usage.Gaps)
+	out.MeasuredThrough = usage.MeasuredThrough
 	out.StoredPeriods = append(out.StoredPeriods, usage.StoredPeriods...)
 	for _, period := range usage.GapPeriods {
 		codes := describeMountedUsageGaps(period.Gap)
@@ -95,13 +111,34 @@ func (r *GarageRepository) ComponentUsageWithOptions(ctx context.Context, gid, p
 	}
 	if component != nil {
 		for _, prior := range component.Edges.PriorUsage {
-			if garage.Dimension(prior.Dimension) == dimension && prior.Measure == measure {
+			if garage.Dimension(prior.Dimension) == dimension && prior.Measure == priorMeasure {
 				out.Prior = &ComponentPriorUsage{Measure: prior.Measure, Dimension: dimension, Value: prior.RawValue, Unit: prior.RawUnit, Complete: prior.Complete}
 				break
 			}
 		}
 	}
 	return out, nil
+}
+
+func wheelMountedUsageOptions(ctx context.Context, db *ent.Client, gid, part uuid.UUID, hosts []uuid.UUID, dimension garage.Dimension, measure string, options garage.MountedUsageOptions) (string, garage.MountedUsageOptions, error) {
+	if dimension != garage.Distance {
+		return measure, options, nil
+	}
+	ids := append([]uuid.UUID{part}, hosts...)
+	rows, err := wheelItems(db, gid).Where(garagewheelitem.ItemIDIn(ids...)).All(ctx)
+	if err != nil || len(rows) == 0 {
+		return measure, options, err
+	}
+	passive := make(map[uuid.UUID]bool, len(options.PassiveHosts)+len(rows))
+	maps.Copy(passive, options.PassiveHosts)
+	for _, wheel := range rows {
+		if wheel.ItemID == part && measure == "" {
+			measure = wheelDistanceMeasure
+		}
+		passive[wheel.ItemID] = true
+	}
+	options.PassiveHosts = passive
+	return measure, options, nil
 }
 
 func connectedInstallationHosts(part uuid.UUID, states map[uuid.UUID]installationState) ([]garage.Installation, []uuid.UUID) {

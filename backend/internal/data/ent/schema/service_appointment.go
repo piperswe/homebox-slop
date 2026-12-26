@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -48,6 +49,7 @@ func (ServiceAppointmentTarget) Fields() []ent.Field {
 		field.UUID("baseline_line_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("context_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("condition_report_id", uuid.UUID{}).Optional().Nillable().Immutable(),
+		field.UUID("wheel_measurement_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.Enum("baseline_kind").Values("none", "starting", "line").Default("none").Immutable(),
 		field.Int("slot").Positive().Immutable(),
 		field.String("phase").MaxLen(24).Default("").Immutable(),
@@ -70,15 +72,23 @@ func (ServiceAppointmentTarget) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("condition_report", ScheduleConditionReport.Type).Field("condition_report_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("wheel_measurement", GarageWheelMeasurement.Type).Field("wheel_measurement_id").Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("performed_line", ServiceLine.Type).Field("performed_line_id").Unique().
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 	}
 }
 
 func (ServiceAppointmentTarget) Indexes() []ent.Index {
-	return []ent.Index{
+	return []ent.Index{index.Fields("wheel_measurement_id"),
 		index.Fields("appointment_id", "target_order").Unique(),
 		index.Fields("schedule_revision_id", "outcome"),
 		index.Fields("performed_line_id"),
 	}
+}
+
+func (ServiceAppointmentTarget) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Checks(map[string]string{
+		"wheel_condition_source": "wheel_measurement_id IS NULL OR (phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
+	})}
 }

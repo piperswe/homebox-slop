@@ -115,15 +115,13 @@ func (p indexTestProvider) EmbedDocuments(ctx context.Context, docs []string) ([
 }
 
 func TestEmbeddingEngineParallelIndexKeepsSuccessfulBatches(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
 	db := openMigratedTestDSN(t, "file:"+filepath.Join(t.TempDir(), "index.db")+"?_pragma=busy_timeout=999&_pragma=journal_mode=WAL&_fk=1")
 	group, kind := newTestFixture(t, db)
 	alphaID := uuid.MustParse("00000000-0000-4000-8000-000000000001")
 	betaID := uuid.MustParse("00000000-0000-4000-8000-000000000002")
 	failedID := uuid.MustParse("00000000-0000-4000-8000-000000000003")
 	for id, name := range map[uuid.UUID]string{alphaID: "Alpha fixture", betaID: "Beta fixture", failedID: "Failed fixture"} {
-		_, err := db.Entity.Create().SetID(id).SetName(name).SetGroup(group).SetEntityType(kind).Save(ctx)
+		_, err := db.Entity.Create().SetID(id).SetName(name).SetGroup(group).SetEntityType(kind).Save(t.Context())
 		require.NoError(t, err)
 	}
 	allowAlpha := make(chan struct{})
@@ -152,6 +150,9 @@ func TestEmbeddingEngineParallelIndexKeepsSuccessfulBatches(t *testing.T) {
 	}
 	engine := newEmbeddingEngineWithProvider(provider, config.EmbeddingConf{IndexConcurrency: 2}, db, nil, false)
 	t.Cleanup(func() { _ = engine.Close() })
+	// Give the indexing workers the full deadline after the database and fixtures are ready.
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
 	result := make(chan error, 1)
 	go func() { result <- engine.ReindexGroup(ctx, group.ID) }()
 	defer func() { close(allowAlpha) }()
@@ -173,7 +174,7 @@ func TestEmbeddingEngineParallelIndexKeepsSuccessfulBatches(t *testing.T) {
 	}
 	allowAlpha <- struct{}{}
 	require.ErrorIs(t, <-result, batchErr)
-	cache, err := engine.loadGroupCache(ctx, group.ID)
+	cache, err := engine.loadGroupCache(t.Context(), group.ID)
 	require.NoError(t, err)
 	require.False(t, cache.ready)
 	require.Equal(t, []float32{1, 0}, cache.byID[alphaID])

@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
@@ -98,6 +99,20 @@ func (_c *ScheduleDecisionCreate) SetConditionReportID(v uuid.UUID) *ScheduleDec
 func (_c *ScheduleDecisionCreate) SetNillableConditionReportID(v *uuid.UUID) *ScheduleDecisionCreate {
 	if v != nil {
 		_c.SetConditionReportID(*v)
+	}
+	return _c
+}
+
+// SetWheelMeasurementID sets the "wheel_measurement_id" field.
+func (_c *ScheduleDecisionCreate) SetWheelMeasurementID(v uuid.UUID) *ScheduleDecisionCreate {
+	_c.mutation.SetWheelMeasurementID(v)
+	return _c
+}
+
+// SetNillableWheelMeasurementID sets the "wheel_measurement_id" field if the given value is not nil.
+func (_c *ScheduleDecisionCreate) SetNillableWheelMeasurementID(v *uuid.UUID) *ScheduleDecisionCreate {
+	if v != nil {
+		_c.SetWheelMeasurementID(*v)
 	}
 	return _c
 }
@@ -258,6 +273,11 @@ func (_c *ScheduleDecisionCreate) SetContext(v *ScheduleContext) *ScheduleDecisi
 // SetConditionReport sets the "condition_report" edge to the ScheduleConditionReport entity.
 func (_c *ScheduleDecisionCreate) SetConditionReport(v *ScheduleConditionReport) *ScheduleDecisionCreate {
 	return _c.SetConditionReportID(v.ID)
+}
+
+// SetWheelMeasurement sets the "wheel_measurement" edge to the GarageWheelMeasurement entity.
+func (_c *ScheduleDecisionCreate) SetWheelMeasurement(v *GarageWheelMeasurement) *ScheduleDecisionCreate {
+	return _c.SetWheelMeasurementID(v.ID)
 }
 
 // SetUntilMeter sets the "until_meter" edge to the UsageMeter entity.
@@ -568,6 +588,23 @@ func (_c *ScheduleDecisionCreate) createSpec() (*ScheduleDecision, *sqlgraph.Cre
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ConditionReportID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WheelMeasurementIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   scheduledecision.WheelMeasurementTable,
+			Columns: []string{scheduledecision.WheelMeasurementColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagewheelmeasurement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.WheelMeasurementID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.UntilMeterIDs(); len(nodes) > 0 {

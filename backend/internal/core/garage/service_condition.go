@@ -2,6 +2,7 @@ package garage
 
 import (
 	"fmt"
+	"math/big"
 	"strings"
 
 	"github.com/google/uuid"
@@ -26,17 +27,21 @@ type ServiceConditionRule struct {
 }
 
 type ServiceConditionObservation struct {
-	ID           uuid.UUID     `json:"id"`
-	Target       ServiceTarget `json:"target"`
-	Signal       string        `json:"signal"`
-	At           ServicePoint  `json:"at"`
-	Value        string        `json:"value,omitempty"`
-	Unit         string        `json:"unit,omitempty"`
-	Method       string        `json:"method,omitempty"`
-	Source       string        `json:"source,omitempty"`
-	IndicatedDue bool          `json:"indicatedDue"`
-	AfterService bool          `json:"afterService"`
-	Verified     bool          `json:"verified"`
+	ID                 uuid.UUID     `json:"id"`
+	Target             ServiceTarget `json:"target"`
+	Signal             string        `json:"signal"`
+	At                 ServicePoint  `json:"at"`
+	Value              string        `json:"value,omitempty"`
+	Unit               string        `json:"unit,omitempty"`
+	Method             string        `json:"method,omitempty"`
+	Source             string        `json:"source,omitempty"`
+	IndicatedDue       bool          `json:"indicatedDue"`
+	AfterService       bool          `json:"afterService"`
+	Verified           bool          `json:"verified"`
+	WheelMeasurementID *uuid.UUID    `json:"wheelMeasurementId,omitempty" extensions:"x-nullable,x-omitempty"`
+	WheelVisitID       *uuid.UUID    `json:"wheelVisitId,omitempty"       extensions:"x-nullable,x-omitempty"`
+	ComparisonValue    string        `json:"-"`
+	ComparisonUnit     string        `json:"-"`
 }
 
 type ServiceConditionProgress struct {
@@ -176,10 +181,17 @@ func conditionState(rule ServiceConditionRule, observation ServiceConditionObser
 		}
 		return ScheduleUpcoming, ""
 	}
-	if observation.Unit != rule.Unit || !entryDecimal.MatchString(observation.Value) {
+	unit := observation.Unit
+	var value *big.Rat
+	if observation.WheelMeasurementID != nil {
+		unit = observation.ComparisonUnit
+		value, _ = new(big.Rat).SetString(observation.ComparisonValue)
+	} else if entryDecimal.MatchString(observation.Value) {
+		value, _ = exactIntervalQuantity(observation.Value)
+	}
+	if unit != rule.Unit || value == nil {
 		return ScheduleReview, "incompatible_condition_measurement"
 	}
-	value, _ := exactIntervalQuantity(observation.Value)
 	threshold, _ := exactIntervalQuantity(rule.Threshold)
 	order := value.Cmp(threshold)
 	if rule.Comparison == ServiceConditionMinimum {

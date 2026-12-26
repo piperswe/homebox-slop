@@ -200,7 +200,7 @@ test("syncs a preference changed offline without undoing its sibling changed els
   }
 });
 
-test("Garage fitment and component reads are purged on worker upgrade and bypass offline caches", async ({
+test("Garage private reads are purged on worker upgrade and bypass offline caches", async ({
   page,
   request,
   baseURL,
@@ -229,6 +229,10 @@ test("Garage fitment and component reads are purged on worker upgrade and bypass
     `${inventoryPath}/components`,
     `${inventoryPath}/components/work`,
     `${inventoryPath}/components/compatibility`,
+    `${inventoryPath}/appointments`,
+    `${inventoryPath}/tire-sets`,
+    `${inventoryPath}/wheel-item`,
+    `${inventoryPath}/wheel-measurements`,
   ];
   const ordinary = `${inventoryPath}?legacy-inventory-fixture`;
   const proxy = outage(baseURL!);
@@ -332,7 +336,17 @@ test("Garage profiles, readings and appointments bypass cached responses even af
   const detailPath = `/api/v1/entities/${item.id}/vehicle?identifiers=true`;
   const appointmentsPath = `/api/v1/entities/${item.id}/appointments`;
   const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
-  const privatePaths = [detailPath, historyPath, appointmentsPath, oldAppointmentDetail];
+  const privatePaths = [
+    detailPath,
+    historyPath,
+    appointmentsPath,
+    oldAppointmentDetail,
+    ...["installations", "components", "tire-sets", "wheel-item", "wheel-measurements"].map(
+      route => `/api/v1/entities/${item.id}/${route}`
+    ),
+  ];
+  const cached = () =>
+    page.evaluate(async paths => (await Promise.all(paths.map(path => caches.match(path)))).map(Boolean), privatePaths);
   try {
     await page.goto(host + "/api/v1/status");
     await page.evaluate(async paths => {
@@ -341,21 +355,14 @@ test("Garage profiles, readings and appointments bypass cached responses even af
     }, privatePaths);
     await setSessionCookies(page, first, host);
     await throughWorker(page, host + `/garage/${item.id}`);
-    expect(
-      await page.evaluate(
-        async paths => Promise.all(paths.map(async path => !!(await caches.match(path)))),
-        privatePaths
-      )
-    ).toEqual([false, false, false, false]);
+    expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await expect(page.getByRole("heading", { name: "Private offline vehicle" })).toBeVisible();
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
-    expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
-    expect(await page.evaluate(async path => !!(await caches.match(path)), historyPath)).toBe(false);
     expect(await page.evaluate(async path => (await fetch(path)).ok, appointmentsPath)).toBe(true);
-    expect(await page.evaluate(async path => !!(await caches.match(path)), appointmentsPath)).toBe(false);
+    expect(await cached()).toEqual(privatePaths.map(() => false));
 
     await setSessionCookies(page, second, host);
     await page.reload();
@@ -380,7 +387,7 @@ test("Garage profiles, readings and appointments bypass cached responses even af
         ),
       privatePaths
     );
-    expect(offlinePrivateReads).toEqual([false, false, false, false]);
+    expect(offlinePrivateReads).toEqual(privatePaths.map(() => false));
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
   } finally {
     await proxy.stop();

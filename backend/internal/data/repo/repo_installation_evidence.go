@@ -30,6 +30,12 @@ func validateInstallationChanges(ctx context.Context, db *ent.Client, gid uuid.U
 	if err := validateInstallationPositions(ctx, db, states, today); err != nil {
 		return err
 	}
+	if err := validateWheelInstallations(ctx, db, gid, states); err != nil {
+		return err
+	}
+	if err := validateWheelMeasurementFitments(ctx, db, gid, states); err != nil {
+		return err
+	}
 	if err := checkComponentInstallations(ctx, db, gid, states); err != nil {
 		return err
 	}
@@ -134,15 +140,19 @@ func validateInstallationEvidence(ctx context.Context, db *ent.Client, gid uuid.
 	if err != nil {
 		return err
 	}
+	timeline, err := loadWheelTimeline(ctx, db, gid, states)
+	if err != nil {
+		return err
+	}
 	for _, state := range states {
 		if state.Voided {
 			continue
 		}
-		if err := checkMountBoundary(state.HostID, state.RoleID, state.Start, true, state.StartReadings, state.FitLineID, gid, byPart, readings, lines); err != nil {
+		if err := checkMountBoundary(state, state.Start, true, state.StartReadings, state.FitLineID, gid, byPart, readings, lines, timeline); err != nil {
 			return err
 		}
 		if state.End != nil {
-			if err := checkMountBoundary(state.HostID, state.RoleID, *state.End, false, state.EndReadings, state.RemovalLineID, gid, byPart, readings, lines); err != nil {
+			if err := checkMountBoundary(state, *state.End, false, state.EndReadings, state.RemovalLineID, gid, byPart, readings, lines, timeline); err != nil {
 				return err
 			}
 		} else if state.RemovalLineID != nil {
@@ -170,18 +180,18 @@ func loadInstallationEvidenceLines(ctx context.Context, db *ent.Client, ids []uu
 		return lines, nil
 	}
 	rows, err := db.ServiceLine.Query().Where(serviceline.IDIn(ids...)).
-		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).WithHistoricalEvent().All(ctx)
+		WithVisit(func(q *ent.ServiceVisitQuery) { q.WithEntry() }).WithHistoricalEvent().WithRole().All(ctx)
 	for _, row := range rows {
 		lines[row.ID] = row
 	}
 	return lines, err
 }
 
-func checkMountBoundary(host uuid.UUID, role *uuid.UUID, at garage.UsagePoint, opening bool, links map[uuid.UUID]uuid.UUID, lineID *uuid.UUID,
-	gid uuid.UUID, byPart map[uuid.UUID][]garage.Installation, readings map[uuid.UUID]*ent.UsageReading, lines map[uuid.UUID]*ent.ServiceLine) error {
+func checkMountBoundary(state installationState, at garage.UsagePoint, opening bool, links map[uuid.UUID]uuid.UUID, lineID *uuid.UUID,
+	gid uuid.UUID, byPart map[uuid.UUID][]garage.Installation, readings map[uuid.UUID]*ent.UsageReading, lines map[uuid.UUID]*ent.ServiceLine, timeline wheelTimeline) error {
 	for meterID, readingID := range links {
 		reading := readings[readingID]
-		if reading == nil || reading.MeterID != meterID || !installationAncestorAt(host, reading.Edges.Meter.EntityID, at, opening, byPart) {
+		if reading == nil || reading.MeterID != meterID || !installationAncestorAt(state.HostID, reading.Edges.Meter.EntityID, at, opening, byPart) {
 			return &ent.NotFoundError{}
 		}
 		if reading.ObservedDate != at.Date || (at.Time != "" && reading.ObservedTime != "" && reading.ObservedTime != at.Time) {
@@ -192,14 +202,16 @@ func checkMountBoundary(host uuid.UUID, role *uuid.UUID, at garage.UsagePoint, o
 		return nil
 	}
 	line := lines[*lineID]
-	if line == nil || !sameRole(line.RoleID, role) {
+	if line == nil {
 		return &ent.NotFoundError{}
 	}
-	if visit := line.Edges.Visit; visit != nil && visit.GroupID == gid && visit.EntityID == host {
+	if visit := line.Edges.Visit; visit != nil && visit.GroupID == gid &&
+		(visit.EntityID == state.HostID && sameRole(line.RoleID, state.RoleID) || timeline.supportsWheelBoundary(visit.EntityID, state.PartID, at, opening, line)) {
 		if types.DateFromDBTime(visit.Edges.Entry.Date).String() == at.Date {
 			return nil
 		}
-	} else if history := line.Edges.HistoricalEvent; history != nil && history.GroupID == gid && history.EntityID == host {
+	} else if history := line.Edges.HistoricalEvent; history != nil && history.GroupID == gid &&
+		(history.EntityID == state.HostID && sameRole(line.RoleID, state.RoleID) || timeline.supportsWheelBoundary(history.EntityID, state.PartID, at, opening, line)) {
 		if history.DateFrom == "" || (history.DateFrom <= at.Date && history.DateTo >= at.Date) {
 			return nil
 		}

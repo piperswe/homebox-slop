@@ -178,9 +178,11 @@ func planInstallationBatch(ctx context.Context, tx *ent.Tx, gid uuid.UUID, in In
 			}
 		}
 	}
+	addInstallationImpactAncestors(batch.affected, states, today)
 	if err := validateInstallationChanges(ctx, tx.Client(), gid, states, batch.changes, today); err != nil {
 		return installationBatch{}, err
 	}
+	addInstallationImpactAncestors(batch.affected, states, today)
 	return batch, nil
 }
 

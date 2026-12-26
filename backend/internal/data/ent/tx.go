@@ -74,6 +74,10 @@ type Tx struct {
 	GarageServiceComponent *GarageServiceComponentClient
 	// GarageStockMovement is the client for interacting with the GarageStockMovement builders.
 	GarageStockMovement *GarageStockMovementClient
+	// GarageWheelItem is the client for interacting with the GarageWheelItem builders.
+	GarageWheelItem *GarageWheelItemClient
+	// GarageWheelMeasurement is the client for interacting with the GarageWheelMeasurement builders.
+	GarageWheelMeasurement *GarageWheelMeasurementClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -308,6 +312,8 @@ func (tx *Tx) init() {
 	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)
 	tx.GarageServiceComponent = NewGarageServiceComponentClient(tx.config)
 	tx.GarageStockMovement = NewGarageStockMovementClient(tx.config)
+	tx.GarageWheelItem = NewGarageWheelItemClient(tx.config)
+	tx.GarageWheelMeasurement = NewGarageWheelMeasurementClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)

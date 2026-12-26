@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 )
 
@@ -160,7 +161,15 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 		return out, err
 	}
 	out.item, out.collection, out.today = item, collection, today
-	out.before, err = loadScheduleData(ctx, db, gid, []uuid.UUID{itemID}, today)
+	selectedRules := make(map[uuid.UUID]bool)
+	for _, selection := range in.Selections {
+		if selection.RuleID != nil {
+			selectedRules[*selection.RuleID] = true
+		}
+	}
+	out.before, err = loadScheduleDataForWheelRules(ctx, db, gid, []uuid.UUID{itemID}, today, func(revision *ent.ScheduleRuleRevision) bool {
+		return selectedRules[revision.RuleID]
+	})
 	if err != nil {
 		return out, err
 	}
@@ -179,7 +188,7 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if err != nil {
 		return out, err
 	}
-	evidence, err := loadCatalogPreviewEvidence(ctx, db, gid, itemID, out.actions, out.before.conditions[itemID], today)
+	evidence, err := loadCatalogPreviewEvidence(ctx, db, gid, itemID, out.actions, &out.before, today)
 	if err != nil {
 		return out, err
 	}
@@ -213,7 +222,7 @@ type catalogPreviewEvidence struct {
 	Conditions  []garage.ServiceConditionObservation
 }
 
-func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, actions []catalogAction, conditions []*ent.ScheduleConditionReport, today string) (catalogPreviewEvidence, error) {
+func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, actions []catalogAction, data *scheduleData, today string) (catalogPreviewEvidence, error) {
 	out := catalogPreviewEvidence{Completions: map[uuid.UUID]garage.ServiceCompletion{}}
 	meterIDs := map[uuid.UUID]bool{}
 	targets := map[garage.ServiceTarget]bool{}
@@ -239,8 +248,44 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 		_, completion := scheduleServiceEvidence(line)
 		out.Completions[completion.ID] = completion
 	}
-	for _, condition := range conditions {
+	for _, condition := range data.conditions[itemID] {
 		out.Conditions = append(out.Conditions, scheduleConditionEvidence(condition, scheduleConditionView(condition)))
+	}
+	// A condition rule proposed for the first time may already have wheel
+	// evidence. Include it in consent under the same cap used by projection.
+	type wheelAction struct {
+		role *ent.EquipmentRole
+		rule garage.ServiceConditionRule
+	}
+	var wheelActions []wheelAction
+	wheelTargets := make(map[wheelConditionTarget]bool)
+	for _, action := range actions {
+		def := action.draft.ScheduleRuleDefinition
+		if !usesWheelConditions(def.Mode, def.ConditionSignal, def.ConditionUnit) {
+			continue
+		}
+		var role *ent.EquipmentRole
+		if def.Target.RoleID != uuid.Nil {
+			role, err = serviceRoles(db, itemID).Where(equipmentrole.ID(def.Target.RoleID)).Only(ctx)
+			if err != nil {
+				return out, err
+			}
+			if !wheelConditionRole(role) {
+				continue
+			}
+		}
+		addWheelConditionTarget(wheelTargets, role, def.Mode, def.ConditionSignal, def.ConditionUnit)
+		wheelActions = append(wheelActions, wheelAction{role: role, rule: def.condition(uuid.Nil, uuid.Nil)})
+	}
+	if err := data.loadScheduleWheelEvidence(ctx, db, gid, itemID, today, wheelTargets); err != nil {
+		return out, err
+	}
+	for _, action := range wheelActions {
+		observations, err := data.wheels[itemID].projectCondition(itemID, action.role, action.rule)
+		if err != nil {
+			return out, err
+		}
+		out.Conditions = append(out.Conditions, observations...)
 	}
 	return out, nil
 }
@@ -383,7 +428,9 @@ func (r *GarageRepository) applyCatalog(ctx context.Context, tx *ent.Tx, gid, it
 		ids = append(ids, id)
 	}
 	load := func() (ServiceScheduleSnapshot, error) {
-		data, err := loadScheduleData(ctx, tx.Client(), gid, []uuid.UUID{itemID}, prepared.today)
+		data, err := loadScheduleDataForWheelRules(ctx, tx.Client(), gid, []uuid.UUID{itemID}, prepared.today, func(revision *ent.ScheduleRuleRevision) bool {
+			return slices.Contains(ids, revision.RuleID)
+		})
 		if err != nil {
 			return ServiceScheduleSnapshot{}, err
 		}

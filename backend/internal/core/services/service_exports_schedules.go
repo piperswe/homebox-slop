@@ -39,7 +39,7 @@ var scheduleArchiveTables = []tableSpec{
 	}),
 	scheduleArchiveTable("schedule_decisions", "schedule_revision_id IN ("+scheduleRevisionScope+")", map[string]string{
 		"schedule_revision_id": scheduleRevisionTable, "baseline_line_id": "service_lines", "context_id": scheduleContextTable,
-		"condition_report_id": scheduleReportTable, "until_meter_id": scheduleMeterTable,
+		"condition_report_id": scheduleReportTable, "wheel_measurement_id": wheelMeasurementTable, "until_meter_id": scheduleMeterTable,
 	}),
 	scheduleArchiveTable("schedule_completions", "schedule_revision_id IN ("+scheduleRevisionScope+")", map[string]string{
 		"schedule_revision_id": scheduleRevisionTable, "context_id": scheduleContextTable, "line_id": "service_lines",

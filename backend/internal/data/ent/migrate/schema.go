@@ -851,6 +851,7 @@ var (
 		{Name: "baseline_line_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "context_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "condition_report_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "wheel_measurement_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// GarageDeadlinesTable holds the schema information for the "garage_deadlines" table.
 	GarageDeadlinesTable = &schema.Table{
@@ -894,8 +895,19 @@ var (
 				RefColumns: []*schema.Column{ScheduleConditionReportsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
+			{
+				Symbol:     "garage_deadlines_garage_wheel_measurements_wheel_measurement",
+				Columns:    []*schema.Column{GarageDeadlinesColumns[15]},
+				RefColumns: []*schema.Column{GarageWheelMeasurementsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
 		},
 		Indexes: []*schema.Index{
+			{
+				Name:    "garagedeadline_wheel_measurement_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageDeadlinesColumns[15]},
+			},
 			{
 				Name:    "garagedeadline_entity_id_occurrence_key",
 				Unique:  true,
@@ -1370,6 +1382,120 @@ var (
 				Name:    "garagestockmovement_group_id_item_id_id",
 				Unique:  false,
 				Columns: []*schema.Column{GarageStockMovementsColumns[5], GarageStockMovementsColumns[6], GarageStockMovementsColumns[0]},
+			},
+		},
+	}
+	// GarageWheelItemsColumns holds the columns for the "garage_wheel_items" table.
+	GarageWheelItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 16},
+		{Name: "layout", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "coverage", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "size", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "rear_size", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "construction", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "load_rating", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "speed_rating", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "manufacture_code", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "manufactured_on", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "direction", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "break_in_distance", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "break_in_unit", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "warranty_distance", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "warranty_unit", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "warranty_months", Type: field.TypeInt, Default: 0},
+		{Name: "warranty_notes", Type: field.TypeString, Size: 1000, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "item_id", Type: field.TypeUUID},
+	}
+	// GarageWheelItemsTable holds the schema information for the "garage_wheel_items" table.
+	GarageWheelItemsTable = &schema.Table{
+		Name:       "garage_wheel_items",
+		Columns:    GarageWheelItemsColumns,
+		PrimaryKey: []*schema.Column{GarageWheelItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_wheel_items_entities_item",
+				Columns:    []*schema.Column{GarageWheelItemsColumns[21]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+	}
+	// GarageWheelMeasurementsColumns holds the columns for the "garage_wheel_measurements" table.
+	GarageWheelMeasurementsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 16},
+		{Name: "observed_date", Type: field.TypeString, Size: 10},
+		{Name: "observed_time", Type: field.TypeString, Size: 5, Default: ""},
+		{Name: "observed_order", Type: field.TypeInt},
+		{Name: "raw_value", Type: field.TypeString, Size: 20},
+		{Name: "raw_unit", Type: field.TypeString, Size: 16},
+		{Name: "basis", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "location", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "item_id", Type: field.TypeUUID},
+		{Name: "tire_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "role_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "line_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// GarageWheelMeasurementsTable holds the schema information for the "garage_wheel_measurements" table.
+	GarageWheelMeasurementsTable = &schema.Table{
+		Name:       "garage_wheel_measurements",
+		Columns:    GarageWheelMeasurementsColumns,
+		PrimaryKey: []*schema.Column{GarageWheelMeasurementsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "garage_wheel_measurements_groups_group",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[12]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "garage_wheel_measurements_entities_item",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[13]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "garage_wheel_measurements_entities_tire",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[14]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "garage_wheel_measurements_equipment_roles_role",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[15]},
+				RefColumns: []*schema.Column{EquipmentRolesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "garage_wheel_measurements_service_lines_line",
+				Columns:    []*schema.Column{GarageWheelMeasurementsColumns[16]},
+				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "garagewheelmeasurement_group_id_item_id_observed_date_observed_order_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageWheelMeasurementsColumns[12], GarageWheelMeasurementsColumns[13], GarageWheelMeasurementsColumns[4], GarageWheelMeasurementsColumns[6], GarageWheelMeasurementsColumns[0]},
+			},
+			{
+				Name:    "garagewheelmeasurement_group_id_tire_id_observed_date_observed_order_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageWheelMeasurementsColumns[12], GarageWheelMeasurementsColumns[14], GarageWheelMeasurementsColumns[4], GarageWheelMeasurementsColumns[6], GarageWheelMeasurementsColumns[0]},
+			},
+			{
+				Name:    "garagewheelmeasurement_line_id",
+				Unique:  false,
+				Columns: []*schema.Column{GarageWheelMeasurementsColumns[16]},
 			},
 		},
 	}
@@ -2038,6 +2164,7 @@ var (
 		{Name: "baseline_line_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "context_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "condition_report_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "wheel_measurement_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "until_meter_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// ScheduleDecisionsTable holds the schema information for the "schedule_decisions" table.
@@ -2071,13 +2198,24 @@ var (
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "schedule_decisions_usage_meters_until_meter",
+				Symbol:     "schedule_decisions_garage_wheel_measurements_wheel_measurement",
 				Columns:    []*schema.Column{ScheduleDecisionsColumns[16]},
+				RefColumns: []*schema.Column{GarageWheelMeasurementsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "schedule_decisions_usage_meters_until_meter",
+				Columns:    []*schema.Column{ScheduleDecisionsColumns[17]},
 				RefColumns: []*schema.Column{UsageMetersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 		},
 		Indexes: []*schema.Index{
+			{
+				Name:    "scheduledecision_wheel_measurement_id",
+				Unique:  false,
+				Columns: []*schema.Column{ScheduleDecisionsColumns[16]},
+			},
 			{
 				Name:    "scheduledecision_schedule_revision_id_created_at_id",
 				Unique:  false,
@@ -2327,6 +2465,7 @@ var (
 		{Name: "baseline_line_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "context_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "condition_report_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "wheel_measurement_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "performed_line_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// ServiceAppointmentTargetsTable holds the schema information for the "service_appointment_targets" table.
@@ -2366,13 +2505,24 @@ var (
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "service_appointment_targets_service_lines_performed_line",
+				Symbol:     "service_appointment_targets_garage_wheel_measurements_wheel_measurement",
 				Columns:    []*schema.Column{ServiceAppointmentTargetsColumns[14]},
+				RefColumns: []*schema.Column{GarageWheelMeasurementsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "service_appointment_targets_service_lines_performed_line",
+				Columns:    []*schema.Column{ServiceAppointmentTargetsColumns[15]},
 				RefColumns: []*schema.Column{ServiceLinesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
+			{
+				Name:    "serviceappointmenttarget_wheel_measurement_id",
+				Unique:  false,
+				Columns: []*schema.Column{ServiceAppointmentTargetsColumns[14]},
+			},
 			{
 				Name:    "serviceappointmenttarget_appointment_id_target_order",
 				Unique:  true,
@@ -2386,7 +2536,7 @@ var (
 			{
 				Name:    "serviceappointmenttarget_performed_line_id",
 				Unique:  false,
-				Columns: []*schema.Column{ServiceAppointmentTargetsColumns[14]},
+				Columns: []*schema.Column{ServiceAppointmentTargetsColumns[15]},
 			},
 		},
 	}
@@ -3081,6 +3231,8 @@ var (
 		GarageReminderRunsTable,
 		GarageServiceComponentsTable,
 		GarageStockMovementsTable,
+		GarageWheelItemsTable,
+		GarageWheelMeasurementsTable,
 		GroupsTable,
 		GroupInvitationTokensTable,
 		HistoricalEventsTable,
@@ -3161,9 +3313,11 @@ func init() {
 	GarageDeadlinesTable.ForeignKeys[3].RefTable = ServiceLinesTable
 	GarageDeadlinesTable.ForeignKeys[4].RefTable = ScheduleContextsTable
 	GarageDeadlinesTable.ForeignKeys[5].RefTable = ScheduleConditionReportsTable
+	GarageDeadlinesTable.ForeignKeys[6].RefTable = GarageWheelMeasurementsTable
 	GarageDeadlinesTable.Annotation = &entsql.Annotation{}
 	GarageDeadlinesTable.Annotation.Checks = map[string]string{
-		"garage_deadline_source": "((appointment_id IS NULL) <> (schedule_revision_id IS NULL))",
+		"garage_deadline_source":          "((appointment_id IS NULL) <> (schedule_revision_id IS NULL))",
+		"garage_deadline_wheel_condition": "wheel_measurement_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
 	}
 	GarageDeliveriesTable.ForeignKeys[0].RefTable = GarageDeadlinesTable
 	GarageDeliveriesTable.ForeignKeys[1].RefTable = NotifiersTable
@@ -3192,6 +3346,12 @@ func init() {
 	GarageStockMovementsTable.ForeignKeys[2].RefTable = ServiceLinesTable
 	GarageStockMovementsTable.ForeignKeys[3].RefTable = EntitiesTable
 	GarageStockMovementsTable.ForeignKeys[4].RefTable = GarageStockMovementsTable
+	GarageWheelItemsTable.ForeignKeys[0].RefTable = EntitiesTable
+	GarageWheelMeasurementsTable.ForeignKeys[0].RefTable = GroupsTable
+	GarageWheelMeasurementsTable.ForeignKeys[1].RefTable = EntitiesTable
+	GarageWheelMeasurementsTable.ForeignKeys[2].RefTable = EntitiesTable
+	GarageWheelMeasurementsTable.ForeignKeys[3].RefTable = EquipmentRolesTable
+	GarageWheelMeasurementsTable.ForeignKeys[4].RefTable = ServiceLinesTable
 	GroupInvitationTokensTable.ForeignKeys[0].RefTable = GroupsTable
 	HistoricalEventsTable.ForeignKeys[0].RefTable = GroupsTable
 	HistoricalEventsTable.ForeignKeys[1].RefTable = EntitiesTable
@@ -3222,7 +3382,12 @@ func init() {
 	ScheduleDecisionsTable.ForeignKeys[1].RefTable = ServiceLinesTable
 	ScheduleDecisionsTable.ForeignKeys[2].RefTable = ScheduleContextsTable
 	ScheduleDecisionsTable.ForeignKeys[3].RefTable = ScheduleConditionReportsTable
-	ScheduleDecisionsTable.ForeignKeys[4].RefTable = UsageMetersTable
+	ScheduleDecisionsTable.ForeignKeys[4].RefTable = GarageWheelMeasurementsTable
+	ScheduleDecisionsTable.ForeignKeys[5].RefTable = UsageMetersTable
+	ScheduleDecisionsTable.Annotation = &entsql.Annotation{}
+	ScheduleDecisionsTable.Annotation.Checks = map[string]string{
+		"wheel_condition_source": "wheel_measurement_id IS NULL OR (phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
+	}
 	SchedulePlansTable.ForeignKeys[0].RefTable = EntitiesTable
 	ScheduleRulesTable.ForeignKeys[0].RefTable = SchedulePlansTable
 	ScheduleRuleLimitsTable.ForeignKeys[0].RefTable = ScheduleRuleRevisionsTable
@@ -3238,7 +3403,12 @@ func init() {
 	ServiceAppointmentTargetsTable.ForeignKeys[2].RefTable = ServiceLinesTable
 	ServiceAppointmentTargetsTable.ForeignKeys[3].RefTable = ScheduleContextsTable
 	ServiceAppointmentTargetsTable.ForeignKeys[4].RefTable = ScheduleConditionReportsTable
-	ServiceAppointmentTargetsTable.ForeignKeys[5].RefTable = ServiceLinesTable
+	ServiceAppointmentTargetsTable.ForeignKeys[5].RefTable = GarageWheelMeasurementsTable
+	ServiceAppointmentTargetsTable.ForeignKeys[6].RefTable = ServiceLinesTable
+	ServiceAppointmentTargetsTable.Annotation = &entsql.Annotation{}
+	ServiceAppointmentTargetsTable.Annotation.Checks = map[string]string{
+		"wheel_condition_source": "wheel_measurement_id IS NULL OR (phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
+	}
 	ServiceEvidencesTable.ForeignKeys[0].RefTable = ServiceVisitsTable
 	ServiceEvidencesTable.ForeignKeys[1].RefTable = HistoricalEventsTable
 	ServiceEvidencesTable.ForeignKeys[2].RefTable = ServiceInvoicesTable

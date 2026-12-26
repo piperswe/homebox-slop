@@ -128,6 +128,14 @@ func (_m *GarageStockMovement) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageWheelItem) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageWheelMeasurement) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *Group) GetID() uuid.UUID {
 	return _m.ID
 }
