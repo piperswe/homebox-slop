@@ -1,0 +1,57 @@
+frontend/components/Garage/ReadingForm.vue
+  s_4803cc331e68ee::t_5ec14808f0f0da 111-113
+  s_4803cc331e68ee::t_90d364af727971 5,23-24
+frontend/pages/garage/[id].vue
+  s_4803cc331e68ee::t_90d364af727971 266
+frontend/test/e2e/garage.browser.spec.ts
+  s_4803cc331e68ee::t_5ec14808f0f0da 189-205
+backend/internal/data/repo/repo_usage_meters.go
+  s_4803cc331e68ee::t_90d364af727971 57,69,153
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_4803cc331e68ee::t_90d364af727971 32
+frontend/components/Garage/MeterPanel.vue
+  s_4803cc331e68ee::t_5ec14808f0f0da 237-240,275-279,330-336
+  s_4803cc331e68ee::t_90d364af727971 6-12,274,280,311
+frontend/locales/en.json
+  s_4803cc331e68ee::t_90d364af727971 1243
+backend/internal/core/services/service_usage_test.go
+  s_4803cc331e68ee::t_5ec14808f0f0da 19,331-413
+frontend/pages/item/[id]/index.vue
+  s_4803cc331e68ee::t_90d364af727971 1087
+backend/internal/data/repo/repo_usage_readings.go
+  s_4803cc331e68ee::t_90d364af727971 126-129,150-161
+backend/app/api/static/docs/docs.go
+  s_4803cc331e68ee::t_54a222d20426b6 9514-9516,10157-10159
+backend/app/api/static/docs/openapi-3.json
+  s_4803cc331e68ee::t_c205453fc35cad 9954-9956,10597-10599
+backend/app/api/static/docs/openapi-3.yaml
+  s_4803cc331e68ee::t_fc5ba0c870ca74 6472-6473,6905-6906
+backend/app/api/static/docs/swagger.json
+  s_4803cc331e68ee::t_50eaf1d30149eb 9511-9513,10154-10156
+backend/app/api/static/docs/swagger.yaml
+  s_4803cc331e68ee::t_307ff56ac29dd8 3068-3069,3501-3502
+docs/public/api/openapi-3.0.json
+  s_4803cc331e68ee::t_47f6143c391c4f 9954-9956,10597-10599
+docs/public/api/openapi-3.0.yaml
+  s_4803cc331e68ee::t_9e52694500ac34 6472-6473,6905-6906
+docs/public/api/swagger-2.0.json
+  s_4803cc331e68ee::t_b73d97a3daf674 9511-9513,10154-10156
+docs/public/api/swagger-2.0.yaml
+  s_4803cc331e68ee::t_0aa86b1a4ec7d9 3068-3069,3501-3502
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6aadc5ef84f527146f153246b95b339f25fc032a",
+  "prompts": {},
+  "sessions": {
+    "s_4803cc331e68ee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b107-25dc-7013-a62c-3f0cfc7bb45f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
