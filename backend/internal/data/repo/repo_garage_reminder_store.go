@@ -58,14 +58,24 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	if err != nil {
 		return dispatch, err
 	}
-	notices, err := itemReminderNotices(ctx, tx.Client(), scope.GroupID, item, snapshot)
+	ids := []uuid.UUID{scope.ItemID}
+	appointments, err := pendingReminderAppointments(ctx, tx.Client(), scope.GroupID, ids)
 	if err != nil {
 		return dispatch, err
 	}
-	issueNotices, err := issueFollowupNotices(ctx, tx.Client(), scope.GroupID, []uuid.UUID{scope.ItemID}, snapshot.Today)
+	ownership, err := loadOwnershipReminderTerms(ctx, tx.Client(), scope.GroupID, ids)
 	if err != nil {
 		return dispatch, err
 	}
+	ownershipNotices, err := ownership.notices(ctx, tx.Client(), scope.GroupID, item, snapshot.Today)
+	if err != nil {
+		return dispatch, err
+	}
+	issueNotices, err := issueFollowupNotices(ctx, tx.Client(), scope.GroupID, ids, snapshot.Today)
+	if err != nil {
+		return dispatch, err
+	}
+	notices := append(itemReminderNotices(snapshot, appointments), ownershipNotices...)
 	notices = append(notices, issueNotices[scope.ItemID]...)
 	index := slices.IndexFunc(notices, func(notice reminders.Notice) bool { return notice.Selector == selector })
 	if index < 0 {
@@ -94,12 +104,13 @@ func currentReminderDestination(ctx context.Context, db *ent.Client, scope remin
 	return destination, nil
 }
 
-func itemReminderNotices(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent.Entity, snapshot ServiceScheduleSnapshot) ([]reminders.Notice, error) {
-	rows, err := appointmentsForItem(db, gid, snapshot.ItemID).Where(serviceappointment.StateEQ(serviceappointment.StatePending)).
+func pendingReminderAppointments(ctx context.Context, db *ent.Client, gid uuid.UUID, itemIDs []uuid.UUID) ([]*ent.ServiceAppointment, error) {
+	return db.ServiceAppointment.Query().Where(serviceappointment.EntityIDIn(itemIDs...),
+		serviceappointment.HasEntityWith(entity.HasGroupWith(group.ID(gid))), serviceappointment.StateEQ(serviceappointment.StatePending)).
 		Order(ent.Asc(serviceappointment.FieldCreatedAt, serviceappointment.FieldID)).WithEntry().WithTargets().All(ctx)
-	if err != nil {
-		return nil, err
-	}
+}
+
+func itemReminderNotices(snapshot ServiceScheduleSnapshot, rows []*ent.ServiceAppointment) []reminders.Notice {
 	statuses := appointmentStatuses(snapshot.Statuses)
 	bookings := make([]reminders.Booking, 0, len(rows))
 	for _, appointment := range rows {
@@ -124,11 +135,7 @@ func itemReminderNotices(ctx context.Context, db *ent.Client, gid uuid.UUID, ite
 		}
 		bookings = append(bookings, booking)
 	}
-	ownership, err := garageOwnershipNotices(ctx, db, gid, item, snapshot.Today)
-	if err != nil {
-		return nil, err
-	}
-	return append(reminders.Notices(snapshot.Today, snapshot.Statuses, bookings), ownership...), nil
+	return reminders.Notices(snapshot.Today, snapshot.Statuses, bookings)
 }
 
 func claimReminder(ctx context.Context, tx *ent.Tx, scope reminders.Scope, notice reminders.Notice, now time.Time) (reminders.Notice, uuid.UUID, error) {
@@ -253,14 +260,24 @@ func (s GarageReminderStore) Resolve(ctx context.Context, scope reminders.Scope,
 	if err != nil {
 		return err
 	}
+	var retries int64
 	for _, row := range rows {
 		if next, ok := reminders.Finish(deliveryFromRow(row), dispatch.Token, result, now); ok {
 			if err := updateDelivery(ctx, tx, row.ID, next); err != nil {
 				return err
 			}
+			if row.Attempts > 1 {
+				retries++
+			}
 		}
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if retries != 0 {
+		garage.CountDeliveryRetries(ctx, retries)
+	}
+	return nil
 }
 
 func deliveryFromRow(row *ent.GarageDelivery) reminders.Delivery {

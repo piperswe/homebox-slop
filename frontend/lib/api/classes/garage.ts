@@ -1136,12 +1136,14 @@ export class GarageAPI extends BaseAPI {
     itemId: string,
     resource: "plan" | "events" | "conditions",
     id: string,
-    input: Pick<SchedulePlanUpdate, "requestKey" | "expectedRevision">
+    input: Pick<SchedulePlanUpdate, "requestKey" | "expectedRevision">,
+    signal?: AbortSignal
   ) {
     const path = `/entities/${itemId}/schedules` + (resource === "plan" ? "" : `/${resource}`);
     return this.http.delete<ScheduleWriteResult>({
       url: route(`${path}/${id}`, { ...input }),
       headers: { "X-Tenant": tenant },
+      signal,
     });
   }
 
