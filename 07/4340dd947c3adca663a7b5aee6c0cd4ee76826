@@ -1,0 +1,51 @@
+frontend/components/Garage/ConnectorPanel.vue
+  s_d7c0dc5520e3d1::t_2474c563550ffc 13,233
+backend/internal/data/repo/repo_garage_connector_ingest.go
+  s_d7c0dc5520e3d1::t_2474c563550ffc 157-161
+frontend/components/Garage/IssueWorkspace.vue
+  s_d7c0dc5520e3d1::t_2474c563550ffc 12,18-19,39
+backend/internal/core/services/service_garage_connectors_test.go
+  s_d7c0dc5520e3d1::t_0aa9beef32ae58 18,56-71,76-83,88,167-174
+  s_0fcf0a7e29690d::t_17990d56ae8ef6 175
+frontend/components/Garage/IssuePanel.vue
+  s_d7c0dc5520e3d1::t_2474c563550ffc 52,83,97,115-119
+  s_f3f04e0c3929f7::t_a7fe50e1949666 120
+frontend/pages/garage/[id].vue
+  s_d7c0dc5520e3d1::t_2474c563550ffc 25,272,298
+frontend/test/e2e/garage.browser.spec.ts
+  s_d7c0dc5520e3d1::t_0aa9beef32ae58 259-265,283,285
+  s_d7c0dc5520e3d1::t_02f071e1119ba0 215-216,224-233,246,253-255,271-272,278,280,284
+  s_d7c0dc5520e3d1::t_ee9ca8d1522ce6 273-277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "074340dd947c3adca663a7b5aee6c0cd4ee76826",
+  "prompts": {},
+  "sessions": {
+    "s_0fcf0a7e29690d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c4-5726-7d81-ad52-5559a9b6fa30",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d7c0dc5520e3d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c6-df2f-7bf2-a107-d5455c158d18",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f3f04e0c3929f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b150-6d81-7b30-b2ac-31e25fd88866",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
