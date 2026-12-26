@@ -6492,6 +6492,32 @@ definitions:
       vin:
         type: string
     type: object
+  repo.VehicleListEntry:
+    properties:
+      entityId:
+        type: string
+      item:
+        allOf:
+        - $ref: '#/definitions/repo.EntitySummary'
+        x-nullable: true
+        x-omitempty: true
+      kind:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      lifecycle:
+        $ref: '#/definitions/garage.Lifecycle'
+      manufacturer:
+        type: string
+      model:
+        type: string
+      modelYear:
+        type: integer
+        x-nullable: true
+        x-omitempty: true
+      name:
+        type: string
+    type: object
   repo.VehicleLocation:
     properties:
       id:
@@ -6513,7 +6539,7 @@ definitions:
         x-omitempty: true
       vehicles:
         items:
-          $ref: '#/definitions/repo.VehicleSummary'
+          $ref: '#/definitions/repo.VehicleListEntry'
         type: array
     type: object
   repo.VehicleProfileData:
@@ -6558,27 +6584,6 @@ definitions:
         items:
           type: string
         type: array
-    type: object
-  repo.VehicleSummary:
-    properties:
-      entityId:
-        type: string
-      kind:
-        type: string
-        x-nullable: true
-        x-omitempty: true
-      lifecycle:
-        $ref: '#/definitions/garage.Lifecycle'
-      manufacturer:
-        type: string
-      model:
-        type: string
-      modelYear:
-        type: integer
-        x-nullable: true
-        x-omitempty: true
-      name:
-        type: string
     type: object
   repo.VehicleUpdate:
     properties:
@@ -10024,6 +10029,10 @@ paths:
       - description: Restrict candidates to inherited vehicle tags
         in: query
         name: suggested
+        type: boolean
+      - description: Include the inventory item summary for each result
+        in: query
+        name: includeItem
         type: boolean
       produces:
       - application/json

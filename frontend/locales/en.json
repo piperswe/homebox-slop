@@ -1713,6 +1713,7 @@
         "suggested": "Suggested items",
         "title": "Garage",
         "vehicle_profile": "Garage vehicle profile",
+        "vehicles": "Vehicles",
         "warnings": {
             "duplicate_vin": "Another vehicle in this collection has this VIN. Check both profiles before saving.",
             "nonstandard_vin": "This VIN uses a nonstandard format. You can keep it as recorded.",
