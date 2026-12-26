@@ -1,4 +1,4 @@
-import { ref, type Ref, watch, onUnmounted } from "vue";
+import { ref, shallowRef, type Ref, watch, onUnmounted } from "vue";
 import { useDocumentVisibility } from "@vueuse/core";
 import type { EntityOut, EntitySummary, TagOut } from "~~/lib/api/types/data-contracts";
 import { parseHomeboxTarget, type ScanTarget } from "~~/lib/scan/classify";
@@ -8,6 +8,7 @@ import {
   type BarcodeDecoder,
   type DetectedBarcode,
 } from "~~/lib/scan/decoder";
+import type { ScanFrame } from "~~/lib/scan/result";
 import { setTorch, torchSupported } from "~~/lib/camera/torch";
 import { acquireStream } from "~~/lib/camera/stream";
 
@@ -206,6 +207,7 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
   const isScanning = ref(false);
   const error = ref<string | null>(null);
   const detections = ref<DetectedEntity[]>([]);
+  const scanFrame = shallowRef<ScanFrame | null>(null);
   const torchAvailable = ref(false);
   const torchOn = ref(false);
 
@@ -218,6 +220,7 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
   let lastDetectTime = 0;
   /** Incremented on each new session; stale loops bail out after awaits */
   let sessionId = 0;
+  let detectionEpoch = 0;
 
   const entityCache = new Map<string, CachedEntity>();
   const pendingRequests = new Map<string, Promise<EntityData | null>>();
@@ -232,7 +235,7 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
 
     if (vis === "hidden" && scanning) {
       wasScanning = true;
-      pauseDetection();
+      stopDetection();
     } else if (vis === "visible" && wasScanning) {
       wasScanning = false;
       resumeDetection();
@@ -555,31 +558,26 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
     isScanning.value = true;
     detectInFlight = false;
     lastDetectTime = 0;
-    renderLoop(session);
+    renderLoop(session, ++detectionEpoch);
   }
 
   function stopDetection() {
+    detectionEpoch++;
     scanning = false;
     isScanning.value = false;
-  }
-
-  function pauseDetection() {
-    scanning = false;
-    isScanning.value = false;
+    scanFrame.value = null;
   }
 
   function resumeDetection() {
     if (!stream || !decoder) return;
-    scanning = true;
-    isScanning.value = true;
-    renderLoop(sessionId);
+    startDetection(sessionId);
   }
 
   let frameCount = 0;
   let lastLogTime = 0;
 
-  function renderLoop(session: number) {
-    if (!scanning || !videoRef.value || sessionId !== session) return;
+  function renderLoop(session: number, epoch: number) {
+    if (!scanning || !videoRef.value || sessionId !== session || detectionEpoch !== epoch) return;
 
     const video = videoRef.value;
     const now = Date.now();
@@ -599,11 +597,16 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
       detectInFlight = true;
       lastDetectTime = now;
       decoder.decode(video).then(
-        barcodes => {
+        frame => {
+          if (detectionEpoch !== epoch) return;
           detectInFlight = false;
-          if (sessionId === session && scanning) handleDetectionResult(barcodes);
+          if (sessionId === session && scanning && frame) {
+            scanFrame.value = frame;
+            handleDetectionResult(frame.barcodes);
+          }
         },
         err => {
+          if (detectionEpoch !== epoch) return;
           detectInFlight = false;
           if (sessionId !== session) return;
           if (err instanceof BarcodeDecoderFatalError) {
@@ -630,7 +633,7 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
     }
 
     if (scanning && sessionId === session) {
-      requestAnimationFrame(() => renderLoop(session));
+      requestAnimationFrame(() => renderLoop(session, epoch));
     }
   }
 
@@ -659,6 +662,7 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
     isScanning,
     error,
     detections,
+    scanFrame,
     torchAvailable,
     torchOn,
     toggleTorch,

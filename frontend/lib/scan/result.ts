@@ -1,10 +1,64 @@
 import type { ReaderOptions, ReadResult } from "zxing-wasm/reader";
 
-export interface DetectedBarcode {
-  rawValue: string;
-  format: string;
+export interface BarcodeGeometry {
   boundingBox: { x: number; y: number; width: number; height: number };
   cornerPoints: Array<{ x: number; y: number }>;
+}
+
+export interface DetectedBarcode extends BarcodeGeometry {
+  rawValue: string;
+  format: string;
+}
+
+export interface ScanFrame {
+  width: number;
+  height: number;
+  barcodes: DetectedBarcode[];
+  unreadable: BarcodeGeometry[];
+}
+
+function readGeometry({ topLeft, topRight, bottomRight, bottomLeft }: ReadResult["position"]): BarcodeGeometry {
+  const cornerPoints = [topLeft, topRight, bottomRight, bottomLeft].map(({ x, y }) => ({ x, y }));
+  const xs = cornerPoints.map(p => p.x);
+  const ys = cornerPoints.map(p => p.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { cornerPoints, boundingBox: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y } };
+}
+
+export function hasBarcodeArea({ cornerPoints }: BarcodeGeometry): boolean {
+  if (cornerPoints.length !== 4 || cornerPoints.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) {
+    return false;
+  }
+  const doubleArea = cornerPoints.reduce((sum, point, i) => {
+    const next = cornerPoints[(i + 1) % cornerPoints.length]!;
+    return sum + point.x * next.y - point.y * next.x;
+  }, 0);
+  return Math.abs(doubleArea) > 0;
+}
+
+/** ZXing can return duplicates and phantom rMQR strips around damaged square QR symbols. */
+export function mapUnreadableResults(results: ReadResult[]): BarcodeGeometry[] {
+  const candidates = results
+    .filter(result => !result.isValid && result.format !== "RMQRCode")
+    .map(result => readGeometry(result.position))
+    .filter(hasBarcodeArea)
+    .sort((a, b) => boxArea(b.boundingBox) - boxArea(a.boundingBox));
+  const boxes: BarcodeGeometry[] = [];
+  for (const candidate of candidates) {
+    const box = candidate.boundingBox;
+    const overlaps = boxes.some(({ boundingBox: other }) => {
+      const width = Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x);
+      const height = Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y);
+      return Math.max(0, width) * Math.max(0, height) >= 0.7 * boxArea(box);
+    });
+    if (!overlaps) boxes.push(candidate);
+  }
+  return boxes;
+}
+
+function boxArea({ width, height }: BarcodeGeometry["boundingBox"]): number {
+  return width * height;
 }
 
 /**
@@ -38,30 +92,7 @@ export function mapReadResults(results: ReadResult[]): DetectedBarcode[] {
       format = "UPCA";
       rawValue = rawValue.slice(1);
     }
-    const { topLeft, topRight, bottomRight, bottomLeft } = r.position;
-    const cornerPoints = [
-      { x: topLeft.x, y: topLeft.y },
-      { x: topRight.x, y: topRight.y },
-      { x: bottomRight.x, y: bottomRight.y },
-      { x: bottomLeft.x, y: bottomLeft.y },
-    ];
-    const xs = cornerPoints.map(p => p.x);
-    const ys = cornerPoints.map(p => p.y);
-    const minX = Math.min(...xs);
-    const minY = Math.min(...ys);
-    const maxX = Math.max(...xs);
-    const maxY = Math.max(...ys);
-    barcodes.push({
-      rawValue,
-      format,
-      boundingBox: {
-        x: minX,
-        y: minY,
-        width: Math.max(0, maxX - minX),
-        height: Math.max(0, maxY - minY),
-      },
-      cornerPoints,
-    });
+    barcodes.push({ rawValue, format, ...readGeometry(r.position) });
   }
   return barcodes;
 }

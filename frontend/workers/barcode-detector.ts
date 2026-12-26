@@ -1,18 +1,12 @@
 import { prepareZXingModule, readBarcodes, type ReaderOptions } from "zxing-wasm/reader";
 import wasmUrl from "zxing-wasm/reader/zxing_reader.wasm?url";
 import { createDeskewReader } from "../lib/scan/deskew";
-import { DEFAULT_READER_OPTIONS, mapReadResults, type DetectedBarcode } from "../lib/scan/result";
+import { DEFAULT_READER_OPTIONS, mapReadResults, mapUnreadableResults, type ScanFrame } from "../lib/scan/result";
 
-interface DetectBitmapRequest {
+interface DetectRequest {
   type: "detect";
   id: number;
-  frame: ImageBitmap;
-}
-
-interface DetectImageDataRequest {
-  type: "detect";
-  id: number;
-  imageData: ImageData;
+  diagnoseMiss: boolean;
 }
 
 interface ConfigureRequest {
@@ -29,20 +23,15 @@ interface ConfiguredMessage {
   type: "configured";
 }
 
-interface DetectResult {
-  type: "result";
-  id: number;
-  barcodes: DetectedBarcode[];
-  /** Set when detection threw, which is not the same as finding nothing. */
-  error?: string;
-}
+type DetectResult = { type: "result"; id: number } & ({ frame: ScanFrame } | { error: string });
 
 interface ErrorMessage {
   type: "error";
   message: string;
 }
 
-export type WorkerMessage = DetectBitmapRequest | DetectImageDataRequest | ConfigureRequest;
+export type DetectMessage = DetectRequest & ({ bitmap: ImageBitmap } | { imageData: ImageData });
+export type WorkerMessage = DetectMessage | ConfigureRequest;
 export type WorkerResponse = ReadyMessage | ConfiguredMessage | DetectResult | ErrorMessage;
 
 let ready = false;
@@ -103,23 +92,34 @@ self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
   }
 
   if (msg.type === "detect") {
-    const bitmap = "frame" in msg ? msg.frame : null;
+    const bitmap = "bitmap" in msg ? msg.bitmap : null;
     try {
       if (!ready) {
         self.postMessage({
           type: "result",
           id: msg.id,
-          barcodes: [],
           error: "barcode worker not ready",
         } satisfies DetectResult);
         return;
       }
 
-      const imageData = bitmap ? bitmapToImageData(bitmap) : (msg as DetectImageDataRequest).imageData;
+      const imageData = "bitmap" in msg ? bitmapToImageData(msg.bitmap) : msg.imageData;
       const barcodes = await decodeFrame(imageData);
-      self.postMessage({ type: "result", id: msg.id, barcodes } satisfies DetectResult);
+      const frame: ScanFrame = { width: imageData.width, height: imageData.height, barcodes, unreadable: [] };
+      // Error candidates can crowd valid symbols out of a ZXing result. Keep the normal
+      // read and deskew authoritative, then look for visual feedback on alternate misses.
+      if (!barcodes.length && msg.diagnoseMiss) {
+        try {
+          frame.unreadable = mapUnreadableResults(
+            await readBarcodes(imageData, { ...readerOptions, returnErrors: true })
+          );
+        } catch (error) {
+          console.debug("[scanner] unreadable-code diagnostics skipped", error);
+        }
+      }
+      self.postMessage({ type: "result", id: msg.id, frame } satisfies DetectResult);
     } catch (e) {
-      self.postMessage({ type: "result", id: msg.id, barcodes: [], error: String(e) } satisfies DetectResult);
+      self.postMessage({ type: "result", id: msg.id, error: String(e) } satisfies DetectResult);
     } finally {
       bitmap?.close();
     }

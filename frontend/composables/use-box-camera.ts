@@ -1,7 +1,8 @@
-import { onBeforeUnmount, ref, watch, type Ref } from "vue";
+import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
 import { useDocumentVisibility } from "@vueuse/core";
 import { setTorch as applyTorch, torchSupported } from "~~/lib/camera/torch";
 import { acquireBarcodeDecoder, BarcodeDecoderFatalError, type BarcodeDecoder } from "~~/lib/scan/decoder";
+import type { ScanFrame } from "~~/lib/scan/result";
 
 /** Minimum time between frames sent to the shared WASM worker. */
 const SCAN_INTERVAL = 100;
@@ -19,6 +20,7 @@ export function useBoxCamera(
   const isStarting = ref(false);
   const isScanning = ref(false);
   const hasTorch = ref(false);
+  const scanFrame = shallowRef<ScanFrame | null>(null);
   const canSwitch = ref(false);
 
   let stream: MediaStream | null = null;
@@ -34,6 +36,7 @@ export function useBoxCamera(
     timer = undefined;
     isStarting.value = false;
     isScanning.value = false;
+    scanFrame.value = null;
     hasTorch.value = false;
     decoder?.dispose();
     decoder = null;
@@ -54,9 +57,12 @@ export function useBoxCamera(
       if (mine !== session || !decoder || !video) return;
       try {
         if (video.readyState >= 2) {
-          const barcodes = await decoder.decode(video);
+          const frame = await decoder.decode(video);
           if (mine !== session) return;
-          if (barcodes.length > 0) onCodes(barcodes.map(b => b.rawValue));
+          if (frame) {
+            scanFrame.value = frame;
+            if (frame.barcodes.length > 0) onCodes(frame.barcodes.map(b => b.rawValue));
+          }
         }
       } catch (e) {
         if (mine !== session) return;
@@ -156,5 +162,5 @@ export function useBoxCamera(
 
   onBeforeUnmount(stop);
 
-  return { error, isStarting, isScanning, hasTorch, canSwitch, start, stop, switchCamera, setTorch };
+  return { error, isStarting, isScanning, scanFrame, hasTorch, canSwitch, start, stop, switchCamera, setTorch };
 }

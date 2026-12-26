@@ -6,6 +6,7 @@
     @click="feedback.unlockAudio()"
   >
     <video ref="videoEl" class="size-full object-cover" autoplay muted playsinline poster="data:image/gif,AAAA" />
+    <ScannerScanFeedback :video="videoEl" :frame="camera.scanFrame.value" full-screen />
 
     <BoxFinderFlashOverlay :kind="feedback.flash.value" />
 
@@ -116,6 +117,7 @@
   import BoxFinderMatchPanel from "@/components/BoxFinder/MatchPanel.vue";
   import BoxFinderSettingsPanel from "@/components/BoxFinder/SettingsPanel.vue";
   import BoxFinderTargetPicker from "@/components/BoxFinder/TargetPicker.vue";
+  import ScannerScanFeedback from "@/components/Scanner/ScanFeedback.vue";
   import { useBoxCamera } from "@/composables/use-box-camera";
   import { useBoxFeedback } from "@/composables/use-box-feedback";
   import { useBoxSettings } from "@/composables/use-box-settings";
