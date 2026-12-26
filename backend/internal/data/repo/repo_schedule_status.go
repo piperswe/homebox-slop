@@ -182,6 +182,14 @@ func hasEnabledSchedulePlan(sel *entsql.Selector) {
 }
 
 func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) (scheduleData, error) {
+	return loadScheduleDataForWheelRules(ctx, db, gid, ids, today, nil)
+}
+
+// Explicit decisions and catalog revisions need the selected rule's occurrence
+// even when a paused plan omits it from the normal wheel evidence budget.
+type scheduleWheelSelection func(*ent.ScheduleRuleRevision) bool
+
+func loadScheduleDataForWheelRules(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string, selected scheduleWheelSelection) (scheduleData, error) {
 	d := scheduleData{
 		limited: make(map[uuid.UUID]bool),
 		plans:   make(map[uuid.UUID][]*ent.SchedulePlan), revisions: make(map[uuid.UUID]*ent.ScheduleRuleRevision),
@@ -210,7 +218,7 @@ func loadScheduleData(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []
 		err = d.loadScheduleRecovery(ctx, db, gid, ids[0])
 		return d, err
 	}
-	err = d.loadReadableSchedules(ctx, db, gid, readable, today)
+	err = d.loadReadableSchedules(ctx, db, gid, readable, today, selected)
 	return d, err
 }
 
@@ -234,7 +242,7 @@ func (d *scheduleData) loadScheduleRecovery(ctx context.Context, db *ent.Client,
 	return nil
 }
 
-func (d *scheduleData) loadReadableSchedules(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string) error {
+func (d *scheduleData) loadReadableSchedules(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, today string, selected scheduleWheelSelection) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -276,7 +284,7 @@ func (d *scheduleData) loadReadableSchedules(ctx context.Context, db *ent.Client
 				activeRules[rule.ID] = active && !rule.Retired
 			}
 		}
-		if err := d.loadRuleEvidence(ctx, db, gid, itemID, ruleIDs, activeRules, today); errors.Is(err, ErrScheduleProjectionLimit) {
+		if err := d.loadRuleEvidence(ctx, db, gid, itemID, ruleIDs, activeRules, today, selected); errors.Is(err, ErrScheduleProjectionLimit) {
 			d.limited[itemID] = true
 		} else if err != nil {
 			return err
@@ -295,7 +303,7 @@ func latestScheduleRevisions(ctx context.Context, db *ent.Client, ruleIDs []uuid
 	}).WithLimits(func(q *ent.ScheduleRuleLimitQuery) { q.WithMeter() }).WithRole().WithCatalogSources(withCatalogSource).All(ctx)
 }
 
-func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, activeRules map[uuid.UUID]bool, today string) error {
+func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, ruleIDs []uuid.UUID, activeRules map[uuid.UUID]bool, today string, selected scheduleWheelSelection) error {
 	if len(ruleIDs) == 0 {
 		return nil
 	}
@@ -310,8 +318,8 @@ func (d *scheduleData) loadRuleEvidence(ctx context.Context, db *ent.Client, gid
 	for _, revision := range revisions {
 		d.revisions[revision.RuleID] = revision
 		revisionIDs = append(revisionIDs, revision.ID)
-		if activeRules[revision.RuleID] && revision.Confirmed && revision.EffectiveFrom <= today &&
-			(revision.RoleID == nil || wheelConditionRole(revision.Edges.Role)) {
+		active := activeRules[revision.RuleID] && revision.Confirmed && revision.EffectiveFrom <= today
+		if (active || (selected != nil && selected(revision))) && (revision.RoleID == nil || wheelConditionRole(revision.Edges.Role)) {
 			addWheelConditionTarget(wheelTargets, revision.Edges.Role, revision.Mode, revision.ConditionSignal, revision.ConditionUnit)
 		}
 		switch revision.Mode {

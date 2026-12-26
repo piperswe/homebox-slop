@@ -86,6 +86,14 @@ for (const width of [390, 1280]) {
     await expect(panel.getByText("NEW FIXTURE")).toBeVisible();
     await expect(panel.getByText("OLD FIXTURE")).toBeVisible();
     await expect(panel.getByText("Superseded", { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "Record a term" }).click();
+    await panel.getByLabel("Record a plate change with this term").check();
+    await panel.getByLabel("Plate", { exact: true }).fill("DO NOT RECORD");
+    await panel.getByLabel("Record type").selectOption("inspection");
+    await panel.getByLabel("Jurisdiction").fill("Inspection fixture");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(panel.getByRole("heading", { name: /Inspection fixture/ })).toBeVisible();
+    await expect(panel.getByText("DO NOT RECORD")).toHaveCount(0);
     await panel.getByRole("button", { name: "Documents", exact: true }).click();
     await expect(panel.getByText("First registration evidence")).toBeVisible();
 
@@ -94,13 +102,26 @@ for (const width of [390, 1280]) {
     await panel.getByRole("button", { name: "Add warranty" }).click();
     await panel.getByLabel("Warranty name").fill("Powertrain promise");
     await panel.getByLabel("Warranty type").selectOption("powertrain");
+    await panel.getByLabel("Start date").fill("2020-01-01");
     await panel.getByLabel("Last covered day").fill("2090-12-31");
+    await panel.getByLabel("Duration in months").fill("");
+    await panel.getByLabel("Additional days").fill("");
     await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
     await expect(panel.getByText("Powertrain promise")).toBeVisible();
     await expect(panel.getByText("Frame lifetime")).toBeVisible();
+    const initialWarranty = panel.getByRole("article").filter({ hasText: "Powertrain promise" });
+    await initialWarranty.getByRole("button", { name: "Renew", exact: true }).click();
+    await panel.getByLabel("Warranty name").fill("Renewed powertrain coverage");
+    await panel.getByLabel("Start date").fill("2025-01-01");
+    await panel.getByLabel("Last covered day").fill("2091-12-31");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    const successor = panel.getByRole("article").filter({ hasText: "Renewed powertrain coverage" });
+    await expect(successor.getByRole("button", { name: "Renew", exact: true })).toBeVisible();
+    await expect(initialWarranty.getByText(/Superseded/)).toBeVisible();
     await page.goto("/warranties");
     await page.getByRole("button", { name: /Active/ }).click();
-    await expect(page.getByText("Powertrain promise")).toBeVisible();
+    await expect(page.getByText("Renewed powertrain coverage")).toBeVisible();
+    await expect(page.getByText("Powertrain promise")).toHaveCount(0);
     await page.getByRole("button", { name: /Lifetime/ }).click();
     await expect(page.getByText("Frame lifetime")).toBeVisible();
 

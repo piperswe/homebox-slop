@@ -1444,7 +1444,7 @@ func HasPrevious() predicate.GarageCoverageTerm {
 	return predicate.GarageCoverageTerm(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, PreviousTable, PreviousColumn),
+			sqlgraph.Edge(sqlgraph.O2O, true, PreviousTable, PreviousColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
@@ -1454,6 +1454,29 @@ func HasPrevious() predicate.GarageCoverageTerm {
 func HasPreviousWith(preds ...predicate.GarageCoverageTerm) predicate.GarageCoverageTerm {
 	return predicate.GarageCoverageTerm(func(s *sql.Selector) {
 		step := newPreviousStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasNext applies the HasEdge predicate on the "next" edge.
+func HasNext() predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, NextTable, NextColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasNextWith applies the HasEdge predicate on the "next" edge with a given conditions (other predicates).
+func HasNextWith(preds ...predicate.GarageCoverageTerm) predicate.GarageCoverageTerm {
+	return predicate.GarageCoverageTerm(func(s *sql.Selector) {
+		step := newNextStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

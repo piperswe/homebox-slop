@@ -28,6 +28,7 @@
   import { matchesListing, pruneSelection, type ItemTableMeta } from "~/lib/item-selection";
   import { toast } from "~/components/ui/sonner";
   import { useI18n } from "vue-i18n";
+  import type { ItemBrowseView } from "../browse";
   import type { Pagination } from "../pagination";
   import { PAGE_SIZES } from "~/lib/list-settings";
   import Switch from "~/components/ui/switch/Switch.vue";
@@ -40,6 +41,7 @@
     locationFlatTree?: FlatTreeItem[];
     externalPagination?: Pagination;
     loading?: boolean;
+    browse?: ItemBrowseView;
   }>();
 
   const emit = defineEmits<{
@@ -98,7 +100,7 @@
   );
 
   const table = useVueTable<EntitySummary>({
-    manualPagination: !!props.externalPagination,
+    manualPagination: !!props.externalPagination || !!props.browse,
     // Selection follows the item, not its position, when the list changes underneath it.
     getRowId: row => row.id,
     meta: {
@@ -291,7 +293,7 @@
             </div>
           </div>
 
-          <div class="flex flex-col gap-2">
+          <div v-if="!browse" class="flex flex-col gap-2">
             <Label> {{ $t("components.item.view.table.rows_per_page") }} </Label>
             <Select :model-value="pagination.pageSize" @update:model-value="val => table.setPageSize(Number(val))">
               <SelectTrigger :aria-label="$t('components.item.view.table.rows_per_page')">
@@ -303,7 +305,7 @@
             </Select>
           </div>
 
-          <div class="flex flex-col gap-2">
+          <div v-if="!browse" class="flex flex-col gap-2">
             <Label class="text-sm"> {{ $t("components.item.view.table.quick_actions") }} </Label>
             <Switch v-model="preferences.quickActions.enabled" />
           </div>
@@ -314,6 +316,7 @@
       <div v-if="!props.disableControls && !props.loading" class="border-b p-3">
         <DataTableControls
           position="top"
+          :settings-only="!!browse"
           :table="table"
           :pagination="pagination"
           :data-length="data.length"
@@ -321,9 +324,9 @@
         />
       </div>
       <div>
-        <TableView :table="table" :columns="columns" :loading="props.loading" />
+        <TableView :table="table" :columns="columns" :loading="props.loading" :item-href="browse?.href" />
       </div>
-      <div v-if="!props.disableControls && !props.loading" class="border-t p-3">
+      <div v-if="!browse && !props.disableControls && !props.loading" class="border-t p-3">
         <DataTableControls
           position="bottom"
           :table="table"
@@ -334,7 +337,7 @@
       </div>
     </BaseCard>
     <div v-else>
-      <div v-if="!props.disableControls && !props.loading" class="pb-2">
+      <div v-if="!browse && !props.disableControls && !props.loading" class="pb-2">
         <DataTableControls
           position="top"
           :table="table"
@@ -344,12 +347,13 @@
         />
       </div>
       <CardView
+        :browse="browse"
         :table="table"
         :location-flat-tree="locationFlatTree"
         :loading="props.loading"
         @refresh="$emit('refresh')"
       />
-      <div v-if="!props.disableControls && !props.loading" class="pt-2">
+      <div v-if="!browse && !props.disableControls && !props.loading" class="pt-2">
         <DataTableControls
           position="bottom"
           :table="table"
@@ -360,7 +364,7 @@
       </div>
     </div>
     <BulkActionBar
-      v-if="!props.disableControls"
+      v-if="!browse && !props.disableControls"
       :table="table"
       :hidden="props.loading"
       :total="externalPagination ? externalPagination.totalSize : data.length"

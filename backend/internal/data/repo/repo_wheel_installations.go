@@ -23,7 +23,7 @@ func loadWheelTimeline(ctx context.Context, db *ent.Client, gid uuid.UUID, state
 	timeline := wheelTimeline{specs: make(map[uuid.UUID]garage.WheelSpec), roles: make(map[uuid.UUID]*ent.EquipmentRole),
 		byPart: make(map[uuid.UUID][]installationState)}
 	items, err := wheelItems(db, gid).All(ctx)
-	if err != nil || len(items) == 0 {
+	if err != nil {
 		return timeline, err
 	}
 	for _, item := range items {
