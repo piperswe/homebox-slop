@@ -17,6 +17,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuetransition"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageworkdocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
@@ -78,6 +79,7 @@ type IssueDetail struct {
 	NextTimeline    *IssueTimelineCursor `json:"nextTimeline,omitempty"    extensions:"x-nullable,x-omitempty"`
 	Followups       []IssueFollowupView  `json:"followups"`
 	NextFollowupID  *uuid.UUID           `json:"nextFollowupId,omitempty"  extensions:"x-nullable,x-omitempty"`
+	Documents       []WorkDocumentView   `json:"documents"`
 }
 
 // CustomerIssueEvidence is an allowlist of facts for a shareable timeline.
@@ -217,7 +219,8 @@ func (r *GarageRepository) IssueHistory(ctx context.Context, gid, itemID, issueI
 		out.Followups = append(out.Followups, IssueFollowupView{ID: followup.ID, Title: followup.Title,
 			DueDate: followup.DueDate, ClosedDate: followup.ClosedDate, Revision: followup.Revision})
 	}
-	return out, nil
+	out.Documents, err = workDocuments(ctx, tx.Client(), gid, itemID, garageworkdocument.IssueID(issueID))
+	return out, err
 }
 
 func (r *GarageRepository) CustomerIssueHistory(ctx context.Context, gid, itemID, issueID uuid.UUID, before *IssueTimelineCursor, limit int) (CustomerIssueEvidence, error) {

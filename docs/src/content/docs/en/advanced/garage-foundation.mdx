@@ -57,11 +57,37 @@ Open **Service plans and events** in Garage or an item's Maintenance tab. Manufa
 
 Use track occurrences for preparation, session checks, and follow-up. Link qualifying recorded service to the corresponding checklist task. Seasonal storage can suppress riding prompts while calendar intervals continue. Upcoming service also appears in global Maintenance alongside the separate lists of recorded work and appointments.
 
+## Track parts and supplies
+
+Open **Components** on a vehicle or an inventory item to record a fit, removal, or transfer. Choose the physical item and an equipment role when the position matters. Use **Edit storage location** to record where you put a removed original or spare. An item keeps its inventory location when its installation changes. Register the original host and the source of the original-equipment claim on the component. You can also register a key or accessory you keep for another item.
+
+Enter the event date and same-day installation order. Choose **Already fitted on this date** for the first observation of a used component. Transfer closes the old installation and opens the new one together. Preview the change to see affected deadlines and bookings on both hosts and the part. A fit or removal can put catalog guidance for that position under review until you confirm the current equipment. Existing bookings and their service history stay with the item they were recorded against. **Undo fitment change** previews the reversal and retains the mistaken entry in the history. Before recording a sale, confirm which installed parts go with the item. Record removals or transfers for any parts you keep.
+
+In a detailed service visit, booked appointment completion or shared invoice, open **Parts and supplies** on an operation. Fit an existing item, create and fit a part during the same save, or select a component already installed at that role. Disposable supplies can be described on the service line without creating inventory entries. For tracked supplies, select the inventory item and enter the amount consumed. Select **Already purchased** to reference the existing purchase and record separately billed parts and labor in the visit breakdown. A service correction or deletion reverses the original supply movement once. The visit preview runs the same checks without changing stock.
+
+Component usage adds confirmed readings within the periods the part was fitted, including when an assembly was mounted to another host. Enter the meter name if several meters track the same measure. Prior usage and gaps appear separately. Each compatibility record describes one part and destination position. Record owner observations and published references separately and describe the conditions for any conditional fit.
+
+## Track documents and ownership
+
+Open **Ownership records** on the Garage vehicle or on a single inventory item. **Documents** indexes attachment originals already stored in HomeBox. Choose a category such as title, build sheet, registration, invoice, or service literature. A document can be indexed on a different item in the same collection, such as a car with a photo stored on a removed part. Opening an original uses its attachment permissions. Remove the index entries on surviving items before replacing or deleting their originals.
+
+Link documents to statutory terms, warranties, component observations, provenance claims, or existing service evidence. Visits, historical events, and invoices use the same evidence links as Service history. Record previous-owner testimony and matching-number claims with their source, confidence, and date precision. Originality is a recorded classification and can remain unknown.
+
+**Registration and inspections** retains registration, inspection, and emissions terms by effective date. A renewal adds a term and preserves the predecessor and its evidence. Record plate changes independently or with a registration renewal. A future effective date leaves the earlier term or plate visible until the change takes effect.
+
+**Warranties** supports several overlapping terms on a vehicle or part. Use an explicit last covered date or a duration from a recorded start. Duration applies calendar months first, clamping short months, then days. The last day counts as covered. For usage, choose an absolute counter limit or a relative limit with a starting observation. The contract can cover the exact limit. A confirmed exhausted limit ends the term even when other evidence is incomplete. Missing starts, stale readings and gaps remain visible.
+
+For a tracked tire or wheel set, choose **Mounted tire distance** to count confirmed use since the term began. Time in storage adds no distance. Prior use and gaps remain visible separately. For earlier terms saved with the wheel specifications, use **Review earlier tire warranty** to record a structured term while retaining the original facts. Leave the term start blank if you do not know it.
+
+**Link existing item warranty** enrolls the original item fields with Garage reminders. The item editor continues to own the expiration date, lifetime flag, details and notification preference. A correction keeps the same reminder occurrence. Use **Renew** when a new term begins so HomeBox retains the previous values and assigns a new occurrence. If the former reminder's 30-day trigger has already arrived, the enrollment preview explains that the current reminder is treated as used. Disabling Garage or pausing reminders suspends delivery for linked terms.
+
+The **Warranties** overview lists Garage terms and unenrolled item warranties. The read-only MCP lookup `vehicles_coverage_lookup` returns status, dates and measured usage boundaries for one scoped item. The private ownership view is where collection members can see plates, provider contacts, notes and linked documents.
+
 ## Restore an archive
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 6 archives include service plans, immutable rule revisions, events, condition reports, decisions, and checklist links. Version 5 adds structured service history and invoices, version 4 adds usage history, and version 3 adds vehicle profiles. Homebox can restore versions 1–6. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 11 adds the document index, ownership evidence, dated renewals, plate history and warranties. Version 10 adds physical wheel records and their measurements. Version 9 adds installations, component provenance, physical service targets and stock movements. Version 8 adds appointments, version 7 adds catalog observations and adopted sources, and version 6 adds service plans and their history. Homebox can restore versions 1–11. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.

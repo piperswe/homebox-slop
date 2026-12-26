@@ -172,11 +172,26 @@ CREATE TABLE garage_issue_evidences (
 );
 CREATE INDEX garage_issue_evidences_attachment ON garage_issue_evidences(attachment_id);
 
+CREATE TABLE garage_work_documents (
+    id uuid PRIMARY KEY NOT NULL,
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL,
+    issue_id uuid REFERENCES garage_issues(id) ON DELETE CASCADE,
+    project_id uuid REFERENCES garage_restoration_projects(id) ON DELETE CASCADE,
+    document_id uuid NOT NULL REFERENCES garage_documents(id) ON DELETE RESTRICT,
+    CONSTRAINT garage_work_document_owner CHECK ((CASE WHEN issue_id IS NOT NULL THEN 1 ELSE 0 END) + (CASE WHEN project_id IS NOT NULL THEN 1 ELSE 0 END) = 1),
+    UNIQUE (issue_id, document_id),
+    UNIQUE (project_id, document_id)
+);
+CREATE INDEX garageworkdocument_document_id ON garage_work_documents(document_id);
+
 ALTER TABLE garage_deadlines ADD COLUMN issue_followup_id uuid REFERENCES garage_issue_followups(id) ON DELETE CASCADE;
 ALTER TABLE garage_deadlines DROP CONSTRAINT garage_deadline_source;
-ALTER TABLE garage_deadlines ADD CONSTRAINT garage_deadline_source CHECK ((CASE WHEN appointment_id IS NOT NULL THEN 1 ELSE 0 END) +
-        (CASE WHEN schedule_revision_id IS NOT NULL THEN 1 ELSE 0 END) +
-        (CASE WHEN issue_followup_id IS NOT NULL THEN 1 ELSE 0 END) = 1);
+ALTER TABLE garage_deadlines ADD CONSTRAINT garage_deadline_source CHECK ((CASE WHEN appointment_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN schedule_revision_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN renewal_term_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN coverage_term_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN issue_followup_id IS NOT NULL THEN 1 ELSE 0 END) = 1);
 CREATE INDEX garagedeadline_issue_followup_id ON garage_deadlines(issue_followup_id);
 
 -- +goose Down
@@ -184,7 +199,12 @@ DELETE FROM garage_deadlines WHERE issue_followup_id IS NOT NULL;
 DROP INDEX garagedeadline_issue_followup_id;
 ALTER TABLE garage_deadlines DROP CONSTRAINT garage_deadline_source;
 ALTER TABLE garage_deadlines DROP COLUMN issue_followup_id;
-ALTER TABLE garage_deadlines ADD CONSTRAINT garage_deadline_source CHECK ((appointment_id IS NULL) <> (schedule_revision_id IS NULL));
+ALTER TABLE garage_deadlines ADD CONSTRAINT garage_deadline_source CHECK ((CASE WHEN appointment_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN schedule_revision_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN renewal_term_id IS NOT NULL THEN 1 ELSE 0 END)
+        + (CASE WHEN coverage_term_id IS NOT NULL THEN 1 ELSE 0 END) = 1);
+
+DROP TABLE garage_work_documents;
 DROP TABLE garage_issue_evidences;
 DROP TABLE garage_restoration_tasks;
 DROP TABLE garage_restoration_projects;

@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -105,10 +106,15 @@ func (d scheduleData) evaluateRule(input garage.ServiceIntervalInputs, plan *ent
 		status, err := garage.EvaluateServiceInterval(def.interval(rule.ID, row.ID, plan.SevereDuty, row.FixedFirstSlot), input)
 		return []garage.ServicePlanProgress{{PlanID: plan.ID, ServiceIntervalProgress: status}}, err
 	case scheduleConditionMode:
-		status, err := garage.EvaluateServiceCondition(def.condition(rule.ID, row.ID), input, observations)
+		condition := def.condition(rule.ID, row.ID)
+		wheels, err := d.wheels.projectCondition(plan.EntityID, row.Edges.Role, condition)
+		if err != nil {
+			return nil, err
+		}
+		status, err := garage.EvaluateServiceCondition(condition, input, slices.Concat(observations, wheels))
 		return []garage.ServicePlanProgress{{
 			PlanID: plan.ID, ServiceIntervalProgress: status.ServiceIntervalProgress, Condition: status.Observation,
-			ConditionAge: status.Age, ConditionThreshold: status.Threshold,
+			ConditionAge: status.Age, ConditionThreshold: status.Threshold, ConditionUnit: status.Unit,
 		}}, err
 	default:
 		return d.evaluateScheduleTasks(input, plan, rule, row, def, storage, now)

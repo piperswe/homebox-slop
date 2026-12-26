@@ -70,6 +70,7 @@ type ServicePlanProgress struct {
 	Condition          *ServiceConditionObservation `json:"condition,omitempty"`
 	ConditionAge       *ServiceDayRange             `json:"conditionAgeDays,omitempty"`
 	ConditionThreshold string                       `json:"conditionThreshold,omitempty"`
+	ConditionUnit      string                       `json:"conditionUnit,omitempty"`
 }
 
 type ServiceUpcomingGroup struct {

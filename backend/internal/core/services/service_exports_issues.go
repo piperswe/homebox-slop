@@ -1,7 +1,10 @@
 package services
 
 import (
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageworkdocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 )
@@ -46,9 +49,13 @@ var issueArchiveTables = []tableSpec{
 	archivedIssueRecord("garage_issue_followups", "issue_id IN ("+issueScope+")", map[string]string{garageissuevisit.FieldIssueID: issueArchiveTable}),
 	archivedIssueRecord(projectArchiveTable, issueEntityScope, map[string]string{maintenanceentry.FieldEntityID: entitiesTable}),
 	archivedIssueRecord(taskArchiveTable, "project_id IN ("+projectScope+")", map[string]string{
-		"project_id": projectArchiveTable, garageissuevisit.FieldIssueID: issueArchiveTable, garageissuevisit.FieldVisitID: serviceVisitTable, "part_id": entitiesTable, "location_id": entitiesTable,
+		"project_id": projectArchiveTable, garageissuevisit.FieldIssueID: issueArchiveTable, garageissuevisit.FieldVisitID: serviceVisitTable, garagerestorationtask.FieldPartID: entitiesTable, garagerestorationtask.FieldLocationID: entitiesTable,
 	}),
 	archivedIssueRecord("garage_issue_evidences",
 		"observation_id IN ("+observationScope+") OR inspection_id IN ("+inspectionScope+") OR task_id IN ("+taskScope+")",
 		map[string]string{"observation_id": observationArchiveTable, "inspection_id": inspectionArchiveTable, "task_id": taskArchiveTable, "attachment_id": attachmentsTable}),
+	archivedIssueRecord(garageworkdocument.Table,
+		"issue_id IN ("+issueScope+") OR project_id IN ("+projectScope+")",
+		map[string]string{garageworkdocument.FieldIssueID: issueArchiveTable,
+			garageworkdocument.FieldProjectID: projectArchiveTable, garageworkdocument.FieldDocumentID: garagedocument.Table}),
 }

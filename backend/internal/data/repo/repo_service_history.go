@@ -24,6 +24,9 @@ type historicalWrite struct {
 }
 
 func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, in HistoricalServiceInput, exponent int, now time.Time) (uuid.UUID, error) {
+	if err := validateHistoricalParts(in); err != nil {
+		return uuid.Nil, err
+	}
 	item, err := serviceItem(ctx, tx.Client(), gid, itemID)
 	if err != nil {
 		return uuid.Nil, err
@@ -73,10 +76,41 @@ func (r *GarageRepository) SaveHistoricalService(ctx context.Context, tx *ent.Tx
 		return uuid.Nil, err
 	}
 	p := serviceParent{history: &id}
+	stock := new(stockEdit)
+	if err := stock.capture(ctx, tx, gid, p); err != nil {
+		return uuid.Nil, err
+	}
+	if in.DateFrom != "" {
+		if err := checkInstallationLineBounds(ctx, tx.Client(), in.DateFrom, in.DateTo, p.lines()); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	if err := writeServiceLines(ctx, tx, gid, itemID, p, in.Lines, in.TotalMinor); err != nil {
 		return uuid.Nil, err
 	}
+	if err := stock.add(ctx, tx, p, in.Lines, in.DateFrom, old != nil && old.DateFrom != in.DateFrom); err != nil {
+		return uuid.Nil, err
+	}
+	if err := stock.apply(ctx, tx, gid, now); err != nil {
+		return uuid.Nil, err
+	}
+	var effects serviceVisitEffects
+	if err := effects.addParts(ctx, tx, gid, itemID, p, in.DateFrom, in.DateTo, in.Lines, now); err != nil {
+		return uuid.Nil, err
+	}
+	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.DateFrom, in.DateTo, p.lines()); err != nil {
+		return uuid.Nil, err
+	}
 	return id, writeServiceEvidence(ctx, tx, gid, p, in.Evidence)
+}
+
+func validateHistoricalParts(in HistoricalServiceInput) error {
+	for _, line := range in.Lines {
+		if len(line.PartActions) != 0 {
+			return fmt.Errorf("%w: enter confirmed fitments with an exact service visit or as separate installation history", garage.ErrInstallationInput)
+		}
+	}
+	return nil
 }
 
 func existingHistorical(ctx context.Context, db *ent.Client, gid, itemID, id uuid.UUID, revision int) (*ent.HistoricalEvent, error) {
@@ -169,6 +203,10 @@ func (r *GarageRepository) ReconcileHistoricalService(ctx context.Context, tx *e
 	if err != nil {
 		return uuid.Nil, err
 	}
+	parent := serviceParent{history: &id}
+	if err := checkReconciledStockDay(ctx, tx, gid, parent, in.Date); err != nil {
+		return uuid.Nil, err
+	}
 	w.in.ProviderID, w.providerName = h.ProviderID, h.ProviderName
 	entryID, err := w.writeEntry(ctx, tx, now)
 	if err != nil {
@@ -178,7 +216,12 @@ func (r *GarageRepository) ReconcileHistoricalService(ctx context.Context, tx *e
 	if err := w.create(ctx, tx, visitID, entryID); err != nil {
 		return uuid.Nil, err
 	}
-	parent := serviceParent{history: &id}
+	if err := checkInstallationLineBounds(ctx, tx.Client(), in.Date, in.Date, parent.lines()); err != nil {
+		return uuid.Nil, err
+	}
+	if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, in.Date, in.Date, parent.lines()); err != nil {
+		return uuid.Nil, err
+	}
 	if _, err := tx.ServiceLine.Update().Where(parent.lines()).ClearHistoricalEventID().SetVisitID(visitID).Save(ctx); err != nil {
 		return uuid.Nil, err
 	}
@@ -210,8 +253,11 @@ func (r *GarageRepository) UndoServiceReconciliation(ctx context.Context, tx *en
 	return id, tx.MaintenanceEntry.DeleteOneID(v.EntryID).Exec(ctx)
 }
 
-func (r *GarageRepository) DeleteHistoricalService(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, revision int) (uuid.UUID, error) {
+func (r *GarageRepository) DeleteHistoricalService(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUID, revision int, now time.Time) (uuid.UUID, error) {
 	if _, err := existingHistorical(ctx, tx.Client(), gid, itemID, id, revision); err != nil {
+		return uuid.Nil, err
+	}
+	if err := deleteServiceLineEffects(ctx, tx, gid, now, serviceParent{history: &id}); err != nil {
 		return uuid.Nil, err
 	}
 	return id, tx.HistoricalEvent.DeleteOneID(id).Exec(ctx)

@@ -5,8 +5,11 @@
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import ConnectorPanel from "~/components/Garage/ConnectorPanel.vue";
+  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
+  import PartsPanel from "~/components/Garage/PartsPanel.vue";
+  import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
@@ -284,6 +287,7 @@
         "
       />
       <SchedulePanel v-if="detail.profile" ref="schedulePanel" :item-id="id" />
+      <OwnershipPanel v-if="detail.profile" :item-id="id" show-offline />
       <MeterPanel
         v-if="detail.profile"
         :key="`${id}:${detail.lifecycle}`"
@@ -300,6 +304,22 @@
         @observation-confirmed="issueWorkspace?.refreshObservation($event)"
       />
       <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
+      <WheelsPanel
+        v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
+        :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
+        :item-id="id"
+        :vehicle-kind="detail.profile.kind"
+        :distance-unit="detail.profile.capabilities.distanceUnit"
+        :layouts="definitions?.options.wheelLayouts"
+        @changed="schedulePanel?.refresh()"
+      />
+      <PartsPanel
+        v-if="detail.profile"
+        :key="`parts-${id}`"
+        :item-id="id"
+        :show-empty="detail.enabled"
+        @changed="item => item === id && schedulePanel?.refresh()"
+      />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
         <ol class="divide-y">

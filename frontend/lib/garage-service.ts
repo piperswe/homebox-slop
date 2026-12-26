@@ -1,8 +1,11 @@
 import type {
   GarageOperationDefinition,
   GarageServiceAnswer,
+  ServiceComponentTarget,
+  ServicePartAction,
   ServiceLineInput,
   ServiceLineView,
+  ServiceStockUse,
 } from "~/lib/api/types/data-contracts";
 
 export function minorUnits(value: string, exponent: number): number | null {
@@ -55,6 +58,9 @@ export type ServiceLineDraft = {
   parts: string;
   labor: string;
   discount: string;
+  stock?: ServiceStockUse[];
+  partActions?: ServicePartAction[];
+  physicalTarget?: ServiceComponentTarget;
 };
 
 export const serviceLinePriceFields = ["amount", "parts", "labor", "discount"] as const;
@@ -90,6 +96,8 @@ export function serviceLineDrafts(lines: ServiceLineView[] | undefined, exponent
     parts: decimalAmount(line.partsMinor, exponent),
     labor: decimalAmount(line.laborMinor, exponent),
     discount: decimalAmount(line.discountMinor, exponent),
+    stock: line.stock?.map(use => ({ ...use })),
+    physicalTarget: line.physicalTarget ? { ...line.physicalTarget } : undefined,
   }));
 }
 
@@ -112,6 +120,9 @@ export function serviceLinePayloads(
       partsMinor: minorUnits(line.parts, exponent),
       laborMinor: minorUnits(line.labor, exponent),
       discountMinor: minorUnits(line.discount, exponent),
+      stock: line.stock,
+      partActions: line.partActions,
+      physicalTarget: line.physicalTarget,
     };
   });
 }

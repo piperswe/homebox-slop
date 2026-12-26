@@ -76,6 +76,12 @@ var restoredIssueChecks = []serviceRestoreCheck{
 		JOIN attachments f ON f.id = a.attachment_id LEFT JOIN entities owner ON owner.id = f.entity_attachments
 		WHERE e.group_entities = ? AND (f.type = 'thumbnail' OR owner.id IS NULL OR owner.group_entities <> e.group_entities OR
 		(a.kind <> 'evidence' AND t.id IS NULL))`},
+	{"issue or restoration document ownership", `SELECT count(*) FROM garage_work_documents l
+		LEFT JOIN garage_issues i ON i.id = l.issue_id LEFT JOIN garage_restoration_projects p ON p.id = l.project_id
+		JOIN entities e ON e.id = COALESCE(i.entity_id, p.entity_id)
+		JOIN garage_documents d ON d.id = l.document_id JOIN attachments a ON a.id = d.attachment_id
+		LEFT JOIN entities owner ON owner.id = a.entity_attachments
+		WHERE e.group_entities = ? AND (d.entity_id <> e.id OR owner.id IS NULL OR owner.group_entities <> e.group_entities OR a.type = 'thumbnail')`},
 }
 
 func ValidateRestoredIssues(ctx context.Context, tx *sql.Tx, dbDialect string, gid uuid.UUID) error {

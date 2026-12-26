@@ -213,6 +213,42 @@ func (f GarageCommandReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageCommandReceiptMutation", m)
 }
 
+// The GarageCompatibilityEvidenceFunc type is an adapter to allow the use of ordinary
+// function as GarageCompatibilityEvidence mutator.
+type GarageCompatibilityEvidenceFunc func(context.Context, *ent.GarageCompatibilityEvidenceMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageCompatibilityEvidenceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageCompatibilityEvidenceMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageCompatibilityEvidenceMutation", m)
+}
+
+// The GarageComponentFunc type is an adapter to allow the use of ordinary
+// function as GarageComponent mutator.
+type GarageComponentFunc func(context.Context, *ent.GarageComponentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageComponentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageComponentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageComponentMutation", m)
+}
+
+// The GarageComponentPriorUsageFunc type is an adapter to allow the use of ordinary
+// function as GarageComponentPriorUsage mutator.
+type GarageComponentPriorUsageFunc func(context.Context, *ent.GarageComponentPriorUsageMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageComponentPriorUsageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageComponentPriorUsageMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageComponentPriorUsageMutation", m)
+}
+
 // The GarageConnectorDraftFunc type is an adapter to allow the use of ordinary
 // function as GarageConnectorDraft mutator.
 type GarageConnectorDraftFunc func(context.Context, *ent.GarageConnectorDraftMutation) (ent.Value, error)
@@ -249,6 +285,18 @@ func (f GarageCorrectionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.V
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageCorrectionMutation", m)
 }
 
+// The GarageCoverageTermFunc type is an adapter to allow the use of ordinary
+// function as GarageCoverageTerm mutator.
+type GarageCoverageTermFunc func(context.Context, *ent.GarageCoverageTermMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageCoverageTermFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageCoverageTermMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageCoverageTermMutation", m)
+}
+
 // The GarageDeadlineFunc type is an adapter to allow the use of ordinary
 // function as GarageDeadline mutator.
 type GarageDeadlineFunc func(context.Context, *ent.GarageDeadlineMutation) (ent.Value, error)
@@ -273,6 +321,30 @@ func (f GarageDeliveryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageDeliveryMutation", m)
 }
 
+// The GarageDocumentFunc type is an adapter to allow the use of ordinary
+// function as GarageDocument mutator.
+type GarageDocumentFunc func(context.Context, *ent.GarageDocumentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageDocumentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageDocumentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageDocumentMutation", m)
+}
+
+// The GarageDocumentEvidenceFunc type is an adapter to allow the use of ordinary
+// function as GarageDocumentEvidence mutator.
+type GarageDocumentEvidenceFunc func(context.Context, *ent.GarageDocumentEvidenceMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageDocumentEvidenceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageDocumentEvidenceMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageDocumentEvidenceMutation", m)
+}
+
 // The GarageInspectionFunc type is an adapter to allow the use of ordinary
 // function as GarageInspection mutator.
 type GarageInspectionFunc func(context.Context, *ent.GarageInspectionMutation) (ent.Value, error)
@@ -295,6 +367,54 @@ func (f GarageInspectionChecklistFunc) Mutate(ctx context.Context, m ent.Mutatio
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageInspectionChecklistMutation", m)
+}
+
+// The GarageInstallationFunc type is an adapter to allow the use of ordinary
+// function as GarageInstallation mutator.
+type GarageInstallationFunc func(context.Context, *ent.GarageInstallationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageInstallationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageInstallationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageInstallationMutation", m)
+}
+
+// The GarageInstallationActionFunc type is an adapter to allow the use of ordinary
+// function as GarageInstallationAction mutator.
+type GarageInstallationActionFunc func(context.Context, *ent.GarageInstallationActionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageInstallationActionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageInstallationActionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageInstallationActionMutation", m)
+}
+
+// The GarageInstallationReadingFunc type is an adapter to allow the use of ordinary
+// function as GarageInstallationReading mutator.
+type GarageInstallationReadingFunc func(context.Context, *ent.GarageInstallationReadingMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageInstallationReadingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageInstallationReadingMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageInstallationReadingMutation", m)
+}
+
+// The GarageInstallationRevisionFunc type is an adapter to allow the use of ordinary
+// function as GarageInstallationRevision mutator.
+type GarageInstallationRevisionFunc func(context.Context, *ent.GarageInstallationRevisionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageInstallationRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageInstallationRevisionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageInstallationRevisionMutation", m)
 }
 
 // The GarageIssueFunc type is an adapter to allow the use of ordinary
@@ -369,6 +489,30 @@ func (f GarageObservationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageObservationMutation", m)
 }
 
+// The GaragePlatePeriodFunc type is an adapter to allow the use of ordinary
+// function as GaragePlatePeriod mutator.
+type GaragePlatePeriodFunc func(context.Context, *ent.GaragePlatePeriodMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GaragePlatePeriodFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GaragePlatePeriodMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GaragePlatePeriodMutation", m)
+}
+
+// The GarageProvenanceFunc type is an adapter to allow the use of ordinary
+// function as GarageProvenance mutator.
+type GarageProvenanceFunc func(context.Context, *ent.GarageProvenanceMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageProvenanceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageProvenanceMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageProvenanceMutation", m)
+}
+
 // The GarageProviderFunc type is an adapter to allow the use of ordinary
 // function as GarageProvider mutator.
 type GarageProviderFunc func(context.Context, *ent.GarageProviderMutation) (ent.Value, error)
@@ -393,6 +537,18 @@ func (f GarageReminderRunFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageReminderRunMutation", m)
 }
 
+// The GarageRenewalTermFunc type is an adapter to allow the use of ordinary
+// function as GarageRenewalTerm mutator.
+type GarageRenewalTermFunc func(context.Context, *ent.GarageRenewalTermMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageRenewalTermFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageRenewalTermMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageRenewalTermMutation", m)
+}
+
 // The GarageRestorationProjectFunc type is an adapter to allow the use of ordinary
 // function as GarageRestorationProject mutator.
 type GarageRestorationProjectFunc func(context.Context, *ent.GarageRestorationProjectMutation) (ent.Value, error)
@@ -415,6 +571,66 @@ func (f GarageRestorationTaskFunc) Mutate(ctx context.Context, m ent.Mutation) (
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageRestorationTaskMutation", m)
+}
+
+// The GarageServiceComponentFunc type is an adapter to allow the use of ordinary
+// function as GarageServiceComponent mutator.
+type GarageServiceComponentFunc func(context.Context, *ent.GarageServiceComponentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageServiceComponentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageServiceComponentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageServiceComponentMutation", m)
+}
+
+// The GarageStockMovementFunc type is an adapter to allow the use of ordinary
+// function as GarageStockMovement mutator.
+type GarageStockMovementFunc func(context.Context, *ent.GarageStockMovementMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageStockMovementFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageStockMovementMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageStockMovementMutation", m)
+}
+
+// The GarageWheelItemFunc type is an adapter to allow the use of ordinary
+// function as GarageWheelItem mutator.
+type GarageWheelItemFunc func(context.Context, *ent.GarageWheelItemMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageWheelItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageWheelItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageWheelItemMutation", m)
+}
+
+// The GarageWheelMeasurementFunc type is an adapter to allow the use of ordinary
+// function as GarageWheelMeasurement mutator.
+type GarageWheelMeasurementFunc func(context.Context, *ent.GarageWheelMeasurementMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageWheelMeasurementFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageWheelMeasurementMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageWheelMeasurementMutation", m)
+}
+
+// The GarageWorkDocumentFunc type is an adapter to allow the use of ordinary
+// function as GarageWorkDocument mutator.
+type GarageWorkDocumentFunc func(context.Context, *ent.GarageWorkDocumentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageWorkDocumentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageWorkDocumentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageWorkDocumentMutation", m)
 }
 
 // The GroupFunc type is an adapter to allow the use of ordinary

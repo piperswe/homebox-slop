@@ -3,6 +3,7 @@
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import IssueEvidencePicker from "~/components/Garage/IssueEvidencePicker.vue";
+  import WorkDocumentLinks from "~/components/Garage/WorkDocumentLinks.vue";
   import type {
     EntitySummary,
     IssueSummary,
@@ -242,6 +243,16 @@
           $t("garage.issues.add_task")
         }}</Button>
       </div>
+      <WorkDocumentLinks
+        :key="current.id"
+        :group-id="group"
+        :item-id="item"
+        :owner-id="current.id"
+        :can-write="canWrite"
+        :links="current.documents"
+        owner="restoration-projects"
+        @changed="select(current.id)"
+      />
       <p v-if="!current.tasks.length" class="text-sm text-muted-foreground">{{ $t("garage.issues.no_tasks") }}</p>
       <ol class="space-y-3">
         <li v-for="entry in current.tasks" :key="entry.id" class="space-y-2 rounded-md border p-3">

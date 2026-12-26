@@ -1,0 +1,397 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "@/components/ui/button";
+  import { Input } from "@/components/ui/input";
+  import ItemSelector from "~/components/Item/Selector.vue";
+  import DateTime from "~/components/global/DateTime.vue";
+  import type {
+    GarageDocumentTarget,
+    GarageDocumentUpdate,
+    GarageDocumentView,
+    GarageOwnershipSnapshot,
+    ItemAttachment,
+  } from "~~/lib/api/types/data-contracts";
+
+  const props = defineProps<{ tenant: string; itemId: string; ownership: GarageOwnershipSnapshot }>();
+  const emit = defineEmits<{ changed: [] }>();
+  const api = useUserApi();
+  const { t } = useI18n();
+  const confirm = useConfirm();
+  const categories = [
+    "title",
+    "purchase_agreement",
+    "build_sheet",
+    "window_sticker",
+    "registration",
+    "inspection",
+    "emissions",
+    "service_contract",
+    "recall",
+    "invoice",
+    "manual",
+    "photo",
+    "other",
+  ];
+  const rows = shallowRef<GarageDocumentView[]>([]);
+  const cursor = ref<string>();
+  const category = ref("");
+  const search = ref("");
+  const loading = ref(false);
+  const error = ref("");
+  const pending = ref(false);
+  const draft = ref<GarageDocumentUpdate>();
+  const documentId = ref<string>();
+  const originalItem = ref<{ id: string; name: string } | null>(null);
+  const attachments = shallowRef<ItemAttachment[]>([]);
+  const linker = ref<string>();
+  const target = ref("");
+  const preview = ref<string>();
+  const eventTargets = shallowRef<{ label: string; target: GarageDocumentTarget }[]>([]);
+  const itemSearch = useItemSearch(api, { immediate: false });
+  let page: AbortController | undefined;
+  let current = true;
+
+  const choices = computed(() => [
+    ...props.ownership.warranties.map(row => ({
+      label: row.name,
+      target: { kind: "coverage", id: row.id, expectedRevision: row.revision },
+    })),
+    ...props.ownership.terms.map(row => ({
+      label: `${t(`garage.ownership.categories.${row.kind}`)} · ${row.effectiveOn}`,
+      target: { kind: "renewal", id: row.id, expectedRevision: row.revision },
+    })),
+    ...props.ownership.provenance.map(row => ({
+      label: row.subject,
+      target: { kind: "provenance", id: row.id, expectedRevision: row.revision },
+    })),
+    ...(props.ownership.modelEvidenceTargets ?? []).map(row => ({
+      label: `${row.make} ${row.model} · ${row.observedOn}`,
+      target: { kind: "component_observation", id: row.id, expectedRevision: row.revision },
+    })),
+    ...eventTargets.value,
+  ]);
+
+  function previewURL(row: GarageDocumentView, thumbnail = false) {
+    return api.garage.serviceEvidenceURL(
+      props.tenant,
+      row.originalItemId,
+      thumbnail && row.thumbnailId ? row.thumbnailId : row.attachmentId
+    );
+  }
+
+  async function load(append = false) {
+    page?.abort();
+    const ctl = new AbortController();
+    page = ctl;
+    loading.value = true;
+    error.value = "";
+    try {
+      const res = await garageRequest(
+        api.garage.documents(
+          props.tenant,
+          props.itemId,
+          {
+            ...(category.value ? { category: category.value } : {}),
+            ...(search.value ? { search: search.value } : {}),
+            ...(append && cursor.value ? { cursor: cursor.value } : {}),
+          },
+          ctl.signal
+        ),
+        ctl.signal
+      );
+      if (!res) return;
+      if (res.error || res.data.groupId !== props.tenant || res.data.itemId !== props.itemId) {
+        error.value = t("garage.ownership.load_failed");
+        return;
+      }
+      rows.value = append ? [...rows.value, ...res.data.documents] : res.data.documents;
+      cursor.value = res.data.nextCursor ?? undefined;
+    } catch {
+      if (!ctl.signal.aborted) error.value = t("garage.ownership.load_failed");
+    } finally {
+      if (!ctl.signal.aborted) loading.value = false;
+    }
+  }
+
+  async function loadAttachments(id: string) {
+    attachments.value = [];
+    const editing = draft.value;
+    try {
+      const res = await api.items.getLive(id, props.tenant);
+      if (!current || draft.value !== editing || (originalItem.value?.id ?? props.itemId) !== id) return;
+      if (res.error) {
+        error.value = t("garage.ownership.load_failed");
+      } else {
+        attachments.value = (res.data.attachments ?? []).filter(row => row.type !== "thumbnail");
+      }
+    } catch {
+      if (current && draft.value === editing) error.value = t("garage.ownership.load_failed");
+    }
+  }
+
+  function begin(row?: GarageDocumentView) {
+    error.value = "";
+    linker.value = undefined;
+    originalItem.value = null;
+    documentId.value = row?.id;
+    draft.value = {
+      attachmentId: row?.attachmentId ?? "",
+      title: row?.title ?? "",
+      category: row?.category ?? "other",
+      documentOn: row?.documentOn ?? "",
+      notes: row?.notes ?? "",
+      expectedRevision: row?.revision ?? 0,
+      requestKey: crypto.randomUUID(),
+    };
+    if (!row) void loadAttachments(props.itemId);
+  }
+
+  watch(originalItem, item => {
+    if (draft.value && !documentId.value) {
+      draft.value.attachmentId = "";
+      void loadAttachments(item?.id ?? props.itemId);
+    }
+  });
+
+  async function change(run: () => Promise<{ error: boolean }>) {
+    if (!props.ownership.canWrite || pending.value) return;
+    error.value = "";
+    pending.value = true;
+    try {
+      const res = await run();
+      if (!current) return;
+      if (res.error) {
+        error.value = t("garage.ownership.write_failed");
+        return;
+      }
+      draft.value = undefined;
+      linker.value = undefined;
+      emit("changed");
+      await load();
+    } catch {
+      if (current) error.value = t("garage.ownership.write_failed");
+    } finally {
+      pending.value = false;
+    }
+  }
+
+  function save() {
+    if (!draft.value) return;
+    const input = { ...draft.value };
+    void change(() => api.garage.saveOwnership(props.tenant, props.itemId, "documents", documentId.value, input));
+  }
+
+  async function remove(row: GarageDocumentView) {
+    const answer = await confirm.open({ message: t("garage.ownership.confirm_remove_document") });
+    if (answer.isCanceled || !current) return;
+    void change(() =>
+      api.garage.removeDocument(props.tenant, props.itemId, row.id, {
+        expectedRevision: row.revision,
+        requestKey: crypto.randomUUID(),
+      })
+    );
+  }
+
+  async function openLinks(id: string) {
+    draft.value = undefined;
+    linker.value = id;
+    target.value = "";
+    eventTargets.value = [];
+    try {
+      const history = await api.garage.serviceHistory(props.tenant, props.itemId);
+      if (!current || linker.value !== id || history.error || history.data.groupId !== props.tenant) return;
+      eventTargets.value = [
+        ...history.data.visits.map(row => ({
+          label: row.title,
+          target: { kind: "visit", id: row.id, expectedRevision: row.revision },
+        })),
+        ...history.data.historical.map(row => ({
+          label: row.title,
+          target: { kind: "historical_event", id: row.id, expectedRevision: row.revision },
+        })),
+      ];
+    } catch {
+      if (current && linker.value === id) error.value = t("garage.ownership.load_failed");
+    }
+  }
+
+  function saveLink(id: string) {
+    const choice = choices.value.find(row => row.target.id === target.value);
+    if (!choice) return;
+    void change(() =>
+      api.garage.linkDocument(props.tenant, props.itemId, id, {
+        target: choice.target,
+        requestKey: crypto.randomUUID(),
+      })
+    );
+  }
+
+  function unlink(id: string, linkId: string) {
+    void change(() =>
+      api.garage.unlinkDocument(props.tenant, props.itemId, id, { linkId, requestKey: crypto.randomUUID() })
+    );
+  }
+
+  watch(category, () => load());
+  watchDebounced(search, () => load(), { debounce: 250 });
+  onMounted(() => load());
+  onBeforeUnmount(() => {
+    current = false;
+    page?.abort();
+  });
+</script>
+
+<template>
+  <div class="space-y-3">
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="grid gap-1 text-sm">
+        {{ $t("garage.ownership.category") }}
+        <select v-model="category" class="rounded-md border bg-background p-2">
+          <option value="">{{ $t("garage.ownership.all_categories") }}</option>
+          <option v-for="value in categories" :key="value" :value="value">
+            {{ $t(`garage.ownership.categories.${value}`) }}
+          </option>
+        </select>
+      </label>
+      <label class="grid gap-1 text-sm">
+        {{ $t("garage.ownership.search_document") }}
+        <Input v-model="search" type="search" maxlength="255" />
+      </label>
+      <Button v-if="ownership.canWrite" type="button" @click="begin()">{{
+        $t("garage.ownership.add_document")
+      }}</Button>
+    </div>
+    <p v-if="error" role="alert" class="text-sm text-destructive">
+      {{ error }}
+      <Button type="button" variant="ghost" size="sm" @click="load()">{{ $t("components.overview.retry") }}</Button>
+    </p>
+    <p v-if="loading" role="status">{{ $t("global.loading") }}</p>
+    <form v-if="draft" class="grid gap-3 rounded-md border p-3" @submit.prevent="save">
+      <fieldset class="grid gap-3 md:grid-cols-2" :disabled="pending || !ownership.canWrite">
+        <template v-if="!documentId">
+          <ItemSelector
+            v-model="originalItem"
+            v-model:search="itemSearch.query.value"
+            :label="$t('garage.ownership.attachment_owner')"
+            :items="itemSearch.results.value"
+            item-text="name"
+            :is-loading="itemSearch.isLoading.value"
+            :trigger-search="itemSearch.triggerSearch"
+          />
+          <label class="grid gap-1 text-sm">
+            {{ $t("garage.ownership.attachment") }}
+            <select
+              v-model="draft.attachmentId"
+              required
+              class="min-w-0 rounded-md border bg-background p-2"
+              @change="draft.title ||= attachments.find(row => row.id === draft?.attachmentId)?.title ?? ''"
+            >
+              <option value="" disabled>{{ $t("garage.ownership.attachment") }}</option>
+              <option v-for="row in attachments" :key="row.id" :value="row.id">{{ row.title }}</option>
+            </select>
+          </label>
+        </template>
+        <label class="grid gap-1 text-sm"
+          >{{ $t("garage.ownership.document_title") }}<Input v-model="draft.title" maxlength="255" required
+        /></label>
+        <label class="grid gap-1 text-sm">
+          {{ $t("garage.ownership.category") }}
+          <select v-model="draft.category" class="rounded-md border bg-background p-2">
+            <option v-for="value in categories" :key="value" :value="value">
+              {{ $t(`garage.ownership.categories.${value}`) }}
+            </option>
+          </select>
+        </label>
+        <label class="grid gap-1 text-sm"
+          >{{ $t("garage.ownership.document_date") }}<Input v-model="draft.documentOn" type="date"
+        /></label>
+        <label class="grid gap-1 text-sm md:col-span-2">
+          {{ $t("garage.ownership.notes") }}
+          <textarea v-model="draft.notes" maxlength="2500" class="rounded-md border bg-background p-2" />
+        </label>
+      </fieldset>
+      <div class="flex gap-2">
+        <Button type="submit" :disabled="pending || !ownership.canWrite">{{ $t("global.save") }}</Button>
+        <Button type="button" variant="outline" @click="draft = undefined">{{ $t("global.cancel") }}</Button>
+      </div>
+    </form>
+    <p v-if="!rows.length && !loading && !error" class="text-sm text-muted-foreground">
+      {{ $t("garage.ownership.no_documents") }}
+    </p>
+    <article v-for="row in rows" :key="row.id" class="space-y-2 rounded-md border p-3">
+      <h3 class="break-words font-medium">{{ row.title }}</h3>
+      <p class="text-sm text-muted-foreground">
+        {{ $t(`garage.ownership.categories.${row.category}`) }}
+        <DateTime v-if="row.documentOn" :date="row.documentOn" format="human" datetime-type="date" />
+      </p>
+      <p v-if="row.notes" class="whitespace-pre-wrap break-words text-sm">{{ row.notes }}</p>
+      <img
+        v-if="preview === row.id && (row.thumbnailId || row.mimeType.startsWith('image/'))"
+        :src="previewURL(row, true)"
+        :alt="row.title"
+        class="max-h-72 rounded-md object-contain"
+      />
+      <ul v-if="row.links.length" class="space-y-1 text-sm">
+        <li v-for="link in row.links" :key="link.id" class="flex flex-wrap items-center gap-2">
+          {{ $t(`garage.ownership.link_kinds.${link.kind}`) }}
+          {{ choices.find(option => option.target.id === link.targetId)?.label }}
+          <Button
+            v-if="
+              ownership.canWrite && ['coverage', 'renewal', 'provenance', 'component_observation'].includes(link.kind)
+            "
+            type="button"
+            variant="ghost"
+            size="sm"
+            :disabled="pending"
+            @click="unlink(row.id, link.id)"
+          >
+            {{ $t("garage.ownership.unlink_document") }}
+          </Button>
+        </li>
+      </ul>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-if="!row.external && (row.thumbnailId || row.mimeType.startsWith('image/'))"
+          type="button"
+          size="sm"
+          variant="outline"
+          @click="preview = preview === row.id ? undefined : row.id"
+          >{{ $t("garage.ownership.preview") }}</Button
+        >
+        <Button as-child variant="outline" size="sm">
+          <a :href="previewURL(row)" target="_blank" rel="noopener noreferrer">{{
+            $t("garage.ownership.open_original")
+          }}</a>
+        </Button>
+        <template v-if="ownership.canWrite">
+          <Button type="button" variant="outline" size="sm" @click="begin(row)">{{ $t("global.edit") }}</Button>
+          <Button type="button" variant="outline" size="sm" @click="openLinks(row.id)">{{
+            $t("garage.ownership.link_document")
+          }}</Button>
+          <Button type="button" variant="ghost" size="sm" :disabled="pending" @click="remove(row)">{{
+            $t("garage.ownership.remove_document")
+          }}</Button>
+        </template>
+      </div>
+      <form v-if="linker === row.id" class="grid gap-2" @submit.prevent="saveLink(row.id)">
+        <p v-if="!choices.length" class="text-sm">{{ $t("garage.ownership.no_link_targets") }}</p>
+        <label v-else class="grid gap-1 text-sm">
+          {{ $t("garage.ownership.link_target") }}
+          <select v-model="target" required class="rounded-md border bg-background p-2">
+            <option value="" disabled>{{ $t("garage.ownership.link_target") }}</option>
+            <option v-for="option in choices" :key="option.target.id" :value="option.target.id">
+              {{ option.label }}
+            </option>
+          </select>
+        </label>
+        <div class="flex gap-2">
+          <Button type="submit" :disabled="!target || pending">{{ $t("global.save") }}</Button>
+          <Button type="button" variant="outline" @click="linker = undefined">{{ $t("global.cancel") }}</Button>
+        </div>
+      </form>
+    </article>
+    <Button v-if="cursor" type="button" variant="outline" :disabled="loading" @click="load(true)">{{
+      $t("garage.ownership.more")
+    }}</Button>
+  </div>
+</template>

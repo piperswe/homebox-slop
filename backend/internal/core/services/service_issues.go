@@ -147,3 +147,19 @@ func (s *GarageService) SaveRestorationTask(ctx Context, itemID, parentID, id uu
 	})
 	return IssueWriteResult{ID: result}, err
 }
+
+func (s *GarageService) LinkWorkDocument(ctx Context, itemID, ownerID uuid.UUID, owner repo.WorkDocumentOwner, in repo.WorkDocumentInput, now time.Time) (IssueWriteResult, error) {
+	payload := issueResourceWrite[repo.WorkDocumentInput]{ItemID: itemID, ParentID: ownerID, Input: in}
+	id, err := s.usageCommand(ctx, now, "m9_document_link_"+string(owner), in.RequestKey, payload, func(tx *ent.Tx) (uuid.UUID, error) {
+		return s.repos.Garage.LinkWorkDocument(ctx, tx, ctx.GID, itemID, ownerID, in.DocumentID, owner, now)
+	})
+	return IssueWriteResult{ID: id}, err
+}
+
+func (s *GarageService) UnlinkWorkDocument(ctx Context, itemID, ownerID, linkID uuid.UUID, owner repo.WorkDocumentOwner, in repo.IssueRequest, now time.Time) (IssueWriteResult, error) {
+	payload := issueResourceWrite[repo.IssueRequest]{ItemID: itemID, ParentID: ownerID, RecordID: linkID, Input: in}
+	id, err := s.usageCommand(ctx, now, "m9_document_unlink_"+string(owner), in.RequestKey, payload, func(tx *ent.Tx) (uuid.UUID, error) {
+		return s.repos.Garage.UnlinkWorkDocument(ctx, tx, ctx.GID, itemID, ownerID, linkID, owner)
+	})
+	return IssueWriteResult{ID: id}, err
+}

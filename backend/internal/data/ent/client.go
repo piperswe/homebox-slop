@@ -33,23 +33,41 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecomponentpriorusage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectordraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageconnectorgrant"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationaction"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationreading"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissueevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuefollowup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuetransition"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageobservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageplateperiod"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovenance"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageprovider"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagereminderrun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationproject"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageworkdocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
@@ -127,20 +145,40 @@ type Client struct {
 	FederatedToken *FederatedTokenClient
 	// GarageCommandReceipt is the client for interacting with the GarageCommandReceipt builders.
 	GarageCommandReceipt *GarageCommandReceiptClient
+	// GarageCompatibilityEvidence is the client for interacting with the GarageCompatibilityEvidence builders.
+	GarageCompatibilityEvidence *GarageCompatibilityEvidenceClient
+	// GarageComponent is the client for interacting with the GarageComponent builders.
+	GarageComponent *GarageComponentClient
+	// GarageComponentPriorUsage is the client for interacting with the GarageComponentPriorUsage builders.
+	GarageComponentPriorUsage *GarageComponentPriorUsageClient
 	// GarageConnectorDraft is the client for interacting with the GarageConnectorDraft builders.
 	GarageConnectorDraft *GarageConnectorDraftClient
 	// GarageConnectorGrant is the client for interacting with the GarageConnectorGrant builders.
 	GarageConnectorGrant *GarageConnectorGrantClient
 	// GarageCorrection is the client for interacting with the GarageCorrection builders.
 	GarageCorrection *GarageCorrectionClient
+	// GarageCoverageTerm is the client for interacting with the GarageCoverageTerm builders.
+	GarageCoverageTerm *GarageCoverageTermClient
 	// GarageDeadline is the client for interacting with the GarageDeadline builders.
 	GarageDeadline *GarageDeadlineClient
 	// GarageDelivery is the client for interacting with the GarageDelivery builders.
 	GarageDelivery *GarageDeliveryClient
+	// GarageDocument is the client for interacting with the GarageDocument builders.
+	GarageDocument *GarageDocumentClient
+	// GarageDocumentEvidence is the client for interacting with the GarageDocumentEvidence builders.
+	GarageDocumentEvidence *GarageDocumentEvidenceClient
 	// GarageInspection is the client for interacting with the GarageInspection builders.
 	GarageInspection *GarageInspectionClient
 	// GarageInspectionChecklist is the client for interacting with the GarageInspectionChecklist builders.
 	GarageInspectionChecklist *GarageInspectionChecklistClient
+	// GarageInstallation is the client for interacting with the GarageInstallation builders.
+	GarageInstallation *GarageInstallationClient
+	// GarageInstallationAction is the client for interacting with the GarageInstallationAction builders.
+	GarageInstallationAction *GarageInstallationActionClient
+	// GarageInstallationReading is the client for interacting with the GarageInstallationReading builders.
+	GarageInstallationReading *GarageInstallationReadingClient
+	// GarageInstallationRevision is the client for interacting with the GarageInstallationRevision builders.
+	GarageInstallationRevision *GarageInstallationRevisionClient
 	// GarageIssue is the client for interacting with the GarageIssue builders.
 	GarageIssue *GarageIssueClient
 	// GarageIssueEvidence is the client for interacting with the GarageIssueEvidence builders.
@@ -153,14 +191,30 @@ type Client struct {
 	GarageIssueVisit *GarageIssueVisitClient
 	// GarageObservation is the client for interacting with the GarageObservation builders.
 	GarageObservation *GarageObservationClient
+	// GaragePlatePeriod is the client for interacting with the GaragePlatePeriod builders.
+	GaragePlatePeriod *GaragePlatePeriodClient
+	// GarageProvenance is the client for interacting with the GarageProvenance builders.
+	GarageProvenance *GarageProvenanceClient
 	// GarageProvider is the client for interacting with the GarageProvider builders.
 	GarageProvider *GarageProviderClient
 	// GarageReminderRun is the client for interacting with the GarageReminderRun builders.
 	GarageReminderRun *GarageReminderRunClient
+	// GarageRenewalTerm is the client for interacting with the GarageRenewalTerm builders.
+	GarageRenewalTerm *GarageRenewalTermClient
 	// GarageRestorationProject is the client for interacting with the GarageRestorationProject builders.
 	GarageRestorationProject *GarageRestorationProjectClient
 	// GarageRestorationTask is the client for interacting with the GarageRestorationTask builders.
 	GarageRestorationTask *GarageRestorationTaskClient
+	// GarageServiceComponent is the client for interacting with the GarageServiceComponent builders.
+	GarageServiceComponent *GarageServiceComponentClient
+	// GarageStockMovement is the client for interacting with the GarageStockMovement builders.
+	GarageStockMovement *GarageStockMovementClient
+	// GarageWheelItem is the client for interacting with the GarageWheelItem builders.
+	GarageWheelItem *GarageWheelItemClient
+	// GarageWheelMeasurement is the client for interacting with the GarageWheelMeasurement builders.
+	GarageWheelMeasurement *GarageWheelMeasurementClient
+	// GarageWorkDocument is the client for interacting with the GarageWorkDocument builders.
+	GarageWorkDocument *GarageWorkDocumentClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -261,23 +315,41 @@ func (c *Client) init() {
 	c.FederatedCredential = NewFederatedCredentialClient(c.config)
 	c.FederatedToken = NewFederatedTokenClient(c.config)
 	c.GarageCommandReceipt = NewGarageCommandReceiptClient(c.config)
+	c.GarageCompatibilityEvidence = NewGarageCompatibilityEvidenceClient(c.config)
+	c.GarageComponent = NewGarageComponentClient(c.config)
+	c.GarageComponentPriorUsage = NewGarageComponentPriorUsageClient(c.config)
 	c.GarageConnectorDraft = NewGarageConnectorDraftClient(c.config)
 	c.GarageConnectorGrant = NewGarageConnectorGrantClient(c.config)
 	c.GarageCorrection = NewGarageCorrectionClient(c.config)
+	c.GarageCoverageTerm = NewGarageCoverageTermClient(c.config)
 	c.GarageDeadline = NewGarageDeadlineClient(c.config)
 	c.GarageDelivery = NewGarageDeliveryClient(c.config)
+	c.GarageDocument = NewGarageDocumentClient(c.config)
+	c.GarageDocumentEvidence = NewGarageDocumentEvidenceClient(c.config)
 	c.GarageInspection = NewGarageInspectionClient(c.config)
 	c.GarageInspectionChecklist = NewGarageInspectionChecklistClient(c.config)
+	c.GarageInstallation = NewGarageInstallationClient(c.config)
+	c.GarageInstallationAction = NewGarageInstallationActionClient(c.config)
+	c.GarageInstallationReading = NewGarageInstallationReadingClient(c.config)
+	c.GarageInstallationRevision = NewGarageInstallationRevisionClient(c.config)
 	c.GarageIssue = NewGarageIssueClient(c.config)
 	c.GarageIssueEvidence = NewGarageIssueEvidenceClient(c.config)
 	c.GarageIssueFollowup = NewGarageIssueFollowupClient(c.config)
 	c.GarageIssueTransition = NewGarageIssueTransitionClient(c.config)
 	c.GarageIssueVisit = NewGarageIssueVisitClient(c.config)
 	c.GarageObservation = NewGarageObservationClient(c.config)
+	c.GaragePlatePeriod = NewGaragePlatePeriodClient(c.config)
+	c.GarageProvenance = NewGarageProvenanceClient(c.config)
 	c.GarageProvider = NewGarageProviderClient(c.config)
 	c.GarageReminderRun = NewGarageReminderRunClient(c.config)
+	c.GarageRenewalTerm = NewGarageRenewalTermClient(c.config)
 	c.GarageRestorationProject = NewGarageRestorationProjectClient(c.config)
 	c.GarageRestorationTask = NewGarageRestorationTaskClient(c.config)
+	c.GarageServiceComponent = NewGarageServiceComponentClient(c.config)
+	c.GarageStockMovement = NewGarageStockMovementClient(c.config)
+	c.GarageWheelItem = NewGarageWheelItemClient(c.config)
+	c.GarageWheelMeasurement = NewGarageWheelMeasurementClient(c.config)
+	c.GarageWorkDocument = NewGarageWorkDocumentClient(c.config)
 	c.Group = NewGroupClient(c.config)
 	c.GroupInvitationToken = NewGroupInvitationTokenClient(c.config)
 	c.HistoricalEvent = NewHistoricalEventClient(c.config)
@@ -423,23 +495,41 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		FederatedCredential:         NewFederatedCredentialClient(cfg),
 		FederatedToken:              NewFederatedTokenClient(cfg),
 		GarageCommandReceipt:        NewGarageCommandReceiptClient(cfg),
+		GarageCompatibilityEvidence: NewGarageCompatibilityEvidenceClient(cfg),
+		GarageComponent:             NewGarageComponentClient(cfg),
+		GarageComponentPriorUsage:   NewGarageComponentPriorUsageClient(cfg),
 		GarageConnectorDraft:        NewGarageConnectorDraftClient(cfg),
 		GarageConnectorGrant:        NewGarageConnectorGrantClient(cfg),
 		GarageCorrection:            NewGarageCorrectionClient(cfg),
+		GarageCoverageTerm:          NewGarageCoverageTermClient(cfg),
 		GarageDeadline:              NewGarageDeadlineClient(cfg),
 		GarageDelivery:              NewGarageDeliveryClient(cfg),
+		GarageDocument:              NewGarageDocumentClient(cfg),
+		GarageDocumentEvidence:      NewGarageDocumentEvidenceClient(cfg),
 		GarageInspection:            NewGarageInspectionClient(cfg),
 		GarageInspectionChecklist:   NewGarageInspectionChecklistClient(cfg),
+		GarageInstallation:          NewGarageInstallationClient(cfg),
+		GarageInstallationAction:    NewGarageInstallationActionClient(cfg),
+		GarageInstallationReading:   NewGarageInstallationReadingClient(cfg),
+		GarageInstallationRevision:  NewGarageInstallationRevisionClient(cfg),
 		GarageIssue:                 NewGarageIssueClient(cfg),
 		GarageIssueEvidence:         NewGarageIssueEvidenceClient(cfg),
 		GarageIssueFollowup:         NewGarageIssueFollowupClient(cfg),
 		GarageIssueTransition:       NewGarageIssueTransitionClient(cfg),
 		GarageIssueVisit:            NewGarageIssueVisitClient(cfg),
 		GarageObservation:           NewGarageObservationClient(cfg),
+		GaragePlatePeriod:           NewGaragePlatePeriodClient(cfg),
+		GarageProvenance:            NewGarageProvenanceClient(cfg),
 		GarageProvider:              NewGarageProviderClient(cfg),
 		GarageReminderRun:           NewGarageReminderRunClient(cfg),
+		GarageRenewalTerm:           NewGarageRenewalTermClient(cfg),
 		GarageRestorationProject:    NewGarageRestorationProjectClient(cfg),
 		GarageRestorationTask:       NewGarageRestorationTaskClient(cfg),
+		GarageServiceComponent:      NewGarageServiceComponentClient(cfg),
+		GarageStockMovement:         NewGarageStockMovementClient(cfg),
+		GarageWheelItem:             NewGarageWheelItemClient(cfg),
+		GarageWheelMeasurement:      NewGarageWheelMeasurementClient(cfg),
+		GarageWorkDocument:          NewGarageWorkDocumentClient(cfg),
 		Group:                       NewGroupClient(cfg),
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
@@ -512,23 +602,41 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		FederatedCredential:         NewFederatedCredentialClient(cfg),
 		FederatedToken:              NewFederatedTokenClient(cfg),
 		GarageCommandReceipt:        NewGarageCommandReceiptClient(cfg),
+		GarageCompatibilityEvidence: NewGarageCompatibilityEvidenceClient(cfg),
+		GarageComponent:             NewGarageComponentClient(cfg),
+		GarageComponentPriorUsage:   NewGarageComponentPriorUsageClient(cfg),
 		GarageConnectorDraft:        NewGarageConnectorDraftClient(cfg),
 		GarageConnectorGrant:        NewGarageConnectorGrantClient(cfg),
 		GarageCorrection:            NewGarageCorrectionClient(cfg),
+		GarageCoverageTerm:          NewGarageCoverageTermClient(cfg),
 		GarageDeadline:              NewGarageDeadlineClient(cfg),
 		GarageDelivery:              NewGarageDeliveryClient(cfg),
+		GarageDocument:              NewGarageDocumentClient(cfg),
+		GarageDocumentEvidence:      NewGarageDocumentEvidenceClient(cfg),
 		GarageInspection:            NewGarageInspectionClient(cfg),
 		GarageInspectionChecklist:   NewGarageInspectionChecklistClient(cfg),
+		GarageInstallation:          NewGarageInstallationClient(cfg),
+		GarageInstallationAction:    NewGarageInstallationActionClient(cfg),
+		GarageInstallationReading:   NewGarageInstallationReadingClient(cfg),
+		GarageInstallationRevision:  NewGarageInstallationRevisionClient(cfg),
 		GarageIssue:                 NewGarageIssueClient(cfg),
 		GarageIssueEvidence:         NewGarageIssueEvidenceClient(cfg),
 		GarageIssueFollowup:         NewGarageIssueFollowupClient(cfg),
 		GarageIssueTransition:       NewGarageIssueTransitionClient(cfg),
 		GarageIssueVisit:            NewGarageIssueVisitClient(cfg),
 		GarageObservation:           NewGarageObservationClient(cfg),
+		GaragePlatePeriod:           NewGaragePlatePeriodClient(cfg),
+		GarageProvenance:            NewGarageProvenanceClient(cfg),
 		GarageProvider:              NewGarageProviderClient(cfg),
 		GarageReminderRun:           NewGarageReminderRunClient(cfg),
+		GarageRenewalTerm:           NewGarageRenewalTermClient(cfg),
 		GarageRestorationProject:    NewGarageRestorationProjectClient(cfg),
 		GarageRestorationTask:       NewGarageRestorationTaskClient(cfg),
+		GarageServiceComponent:      NewGarageServiceComponentClient(cfg),
+		GarageStockMovement:         NewGarageStockMovementClient(cfg),
+		GarageWheelItem:             NewGarageWheelItemClient(cfg),
+		GarageWheelMeasurement:      NewGarageWheelMeasurementClient(cfg),
+		GarageWorkDocument:          NewGarageWorkDocumentClient(cfg),
 		Group:                       NewGroupClient(cfg),
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
@@ -598,12 +706,18 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation,
 		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
 		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.GarageCommandReceipt, c.GarageConnectorDraft,
-		c.GarageConnectorGrant, c.GarageCorrection, c.GarageDeadline, c.GarageDelivery,
-		c.GarageInspection, c.GarageInspectionChecklist, c.GarageIssue,
-		c.GarageIssueEvidence, c.GarageIssueFollowup, c.GarageIssueTransition,
-		c.GarageIssueVisit, c.GarageObservation, c.GarageProvider, c.GarageReminderRun,
-		c.GarageRestorationProject, c.GarageRestorationTask, c.Group,
+		c.FederatedToken, c.GarageCommandReceipt, c.GarageCompatibilityEvidence,
+		c.GarageComponent, c.GarageComponentPriorUsage, c.GarageConnectorDraft,
+		c.GarageConnectorGrant, c.GarageCorrection, c.GarageCoverageTerm,
+		c.GarageDeadline, c.GarageDelivery, c.GarageDocument, c.GarageDocumentEvidence,
+		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
+		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
+		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
+		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
+		c.GarageReminderRun, c.GarageRenewalTerm, c.GarageRestorationProject,
+		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
+		c.GarageWheelItem, c.GarageWheelMeasurement, c.GarageWorkDocument, c.Group,
 		c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
 		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
 		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
@@ -627,12 +741,18 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation,
 		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
 		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.GarageCommandReceipt, c.GarageConnectorDraft,
-		c.GarageConnectorGrant, c.GarageCorrection, c.GarageDeadline, c.GarageDelivery,
-		c.GarageInspection, c.GarageInspectionChecklist, c.GarageIssue,
-		c.GarageIssueEvidence, c.GarageIssueFollowup, c.GarageIssueTransition,
-		c.GarageIssueVisit, c.GarageObservation, c.GarageProvider, c.GarageReminderRun,
-		c.GarageRestorationProject, c.GarageRestorationTask, c.Group,
+		c.FederatedToken, c.GarageCommandReceipt, c.GarageCompatibilityEvidence,
+		c.GarageComponent, c.GarageComponentPriorUsage, c.GarageConnectorDraft,
+		c.GarageConnectorGrant, c.GarageCorrection, c.GarageCoverageTerm,
+		c.GarageDeadline, c.GarageDelivery, c.GarageDocument, c.GarageDocumentEvidence,
+		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
+		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
+		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
+		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
+		c.GarageReminderRun, c.GarageRenewalTerm, c.GarageRestorationProject,
+		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
+		c.GarageWheelItem, c.GarageWheelMeasurement, c.GarageWorkDocument, c.Group,
 		c.GroupInvitationToken, c.HistoricalEvent, c.InvoiceAllocation,
 		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
 		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
@@ -685,20 +805,40 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.FederatedToken.mutate(ctx, m)
 	case *GarageCommandReceiptMutation:
 		return c.GarageCommandReceipt.mutate(ctx, m)
+	case *GarageCompatibilityEvidenceMutation:
+		return c.GarageCompatibilityEvidence.mutate(ctx, m)
+	case *GarageComponentMutation:
+		return c.GarageComponent.mutate(ctx, m)
+	case *GarageComponentPriorUsageMutation:
+		return c.GarageComponentPriorUsage.mutate(ctx, m)
 	case *GarageConnectorDraftMutation:
 		return c.GarageConnectorDraft.mutate(ctx, m)
 	case *GarageConnectorGrantMutation:
 		return c.GarageConnectorGrant.mutate(ctx, m)
 	case *GarageCorrectionMutation:
 		return c.GarageCorrection.mutate(ctx, m)
+	case *GarageCoverageTermMutation:
+		return c.GarageCoverageTerm.mutate(ctx, m)
 	case *GarageDeadlineMutation:
 		return c.GarageDeadline.mutate(ctx, m)
 	case *GarageDeliveryMutation:
 		return c.GarageDelivery.mutate(ctx, m)
+	case *GarageDocumentMutation:
+		return c.GarageDocument.mutate(ctx, m)
+	case *GarageDocumentEvidenceMutation:
+		return c.GarageDocumentEvidence.mutate(ctx, m)
 	case *GarageInspectionMutation:
 		return c.GarageInspection.mutate(ctx, m)
 	case *GarageInspectionChecklistMutation:
 		return c.GarageInspectionChecklist.mutate(ctx, m)
+	case *GarageInstallationMutation:
+		return c.GarageInstallation.mutate(ctx, m)
+	case *GarageInstallationActionMutation:
+		return c.GarageInstallationAction.mutate(ctx, m)
+	case *GarageInstallationReadingMutation:
+		return c.GarageInstallationReading.mutate(ctx, m)
+	case *GarageInstallationRevisionMutation:
+		return c.GarageInstallationRevision.mutate(ctx, m)
 	case *GarageIssueMutation:
 		return c.GarageIssue.mutate(ctx, m)
 	case *GarageIssueEvidenceMutation:
@@ -711,14 +851,30 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GarageIssueVisit.mutate(ctx, m)
 	case *GarageObservationMutation:
 		return c.GarageObservation.mutate(ctx, m)
+	case *GaragePlatePeriodMutation:
+		return c.GaragePlatePeriod.mutate(ctx, m)
+	case *GarageProvenanceMutation:
+		return c.GarageProvenance.mutate(ctx, m)
 	case *GarageProviderMutation:
 		return c.GarageProvider.mutate(ctx, m)
 	case *GarageReminderRunMutation:
 		return c.GarageReminderRun.mutate(ctx, m)
+	case *GarageRenewalTermMutation:
+		return c.GarageRenewalTerm.mutate(ctx, m)
 	case *GarageRestorationProjectMutation:
 		return c.GarageRestorationProject.mutate(ctx, m)
 	case *GarageRestorationTaskMutation:
 		return c.GarageRestorationTask.mutate(ctx, m)
+	case *GarageServiceComponentMutation:
+		return c.GarageServiceComponent.mutate(ctx, m)
+	case *GarageStockMovementMutation:
+		return c.GarageStockMovement.mutate(ctx, m)
+	case *GarageWheelItemMutation:
+		return c.GarageWheelItem.mutate(ctx, m)
+	case *GarageWheelMeasurementMutation:
+		return c.GarageWheelMeasurement.mutate(ctx, m)
+	case *GarageWorkDocumentMutation:
+		return c.GarageWorkDocument.mutate(ctx, m)
 	case *GroupMutation:
 		return c.Group.mutate(ctx, m)
 	case *GroupInvitationTokenMutation:
@@ -2272,6 +2428,38 @@ func (c *EntityClient) QueryVehicleProfile(_m *Entity) *VehicleProfileQuery {
 	return query
 }
 
+// QueryGarageCoverageTerms queries the garage_coverage_terms edge of a Entity.
+func (c *EntityClient) QueryGarageCoverageTerms(_m *Entity) *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entity.Table, entity.FieldID, id),
+			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, entity.GarageCoverageTermsTable, entity.GarageCoverageTermsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryGarageRenewalTerms queries the garage_renewal_terms edge of a Entity.
+func (c *EntityClient) QueryGarageRenewalTerms(_m *Entity) *GarageRenewalTermQuery {
+	query := (&GarageRenewalTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entity.Table, entity.FieldID, id),
+			sqlgraph.To(garagerenewalterm.Table, garagerenewalterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, entity.GarageRenewalTermsTable, entity.GarageRenewalTermsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryFields queries the fields edge of a Entity.
 func (c *EntityClient) QueryFields(_m *Entity) *EntityFieldQuery {
 	query := (&EntityFieldClient{config: c.config}).Query()
@@ -3617,6 +3805,549 @@ func (c *GarageCommandReceiptClient) mutate(ctx context.Context, m *GarageComman
 	}
 }
 
+// GarageCompatibilityEvidenceClient is a client for the GarageCompatibilityEvidence schema.
+type GarageCompatibilityEvidenceClient struct {
+	config
+}
+
+// NewGarageCompatibilityEvidenceClient returns a client for the GarageCompatibilityEvidence from the given config.
+func NewGarageCompatibilityEvidenceClient(c config) *GarageCompatibilityEvidenceClient {
+	return &GarageCompatibilityEvidenceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagecompatibilityevidence.Hooks(f(g(h())))`.
+func (c *GarageCompatibilityEvidenceClient) Use(hooks ...Hook) {
+	c.hooks.GarageCompatibilityEvidence = append(c.hooks.GarageCompatibilityEvidence, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagecompatibilityevidence.Intercept(f(g(h())))`.
+func (c *GarageCompatibilityEvidenceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageCompatibilityEvidence = append(c.inters.GarageCompatibilityEvidence, interceptors...)
+}
+
+// Create returns a builder for creating a GarageCompatibilityEvidence entity.
+func (c *GarageCompatibilityEvidenceClient) Create() *GarageCompatibilityEvidenceCreate {
+	mutation := newGarageCompatibilityEvidenceMutation(c.config, OpCreate)
+	return &GarageCompatibilityEvidenceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageCompatibilityEvidence entities.
+func (c *GarageCompatibilityEvidenceClient) CreateBulk(builders ...*GarageCompatibilityEvidenceCreate) *GarageCompatibilityEvidenceCreateBulk {
+	return &GarageCompatibilityEvidenceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageCompatibilityEvidenceClient) MapCreateBulk(slice any, setFunc func(*GarageCompatibilityEvidenceCreate, int)) *GarageCompatibilityEvidenceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageCompatibilityEvidenceCreateBulk{err: fmt.Errorf("calling to GarageCompatibilityEvidenceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageCompatibilityEvidenceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageCompatibilityEvidenceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageCompatibilityEvidence.
+func (c *GarageCompatibilityEvidenceClient) Update() *GarageCompatibilityEvidenceUpdate {
+	mutation := newGarageCompatibilityEvidenceMutation(c.config, OpUpdate)
+	return &GarageCompatibilityEvidenceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageCompatibilityEvidenceClient) UpdateOne(_m *GarageCompatibilityEvidence) *GarageCompatibilityEvidenceUpdateOne {
+	mutation := newGarageCompatibilityEvidenceMutation(c.config, OpUpdateOne, withGarageCompatibilityEvidence(_m))
+	return &GarageCompatibilityEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageCompatibilityEvidenceClient) UpdateOneID(id uuid.UUID) *GarageCompatibilityEvidenceUpdateOne {
+	mutation := newGarageCompatibilityEvidenceMutation(c.config, OpUpdateOne, withGarageCompatibilityEvidenceID(id))
+	return &GarageCompatibilityEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageCompatibilityEvidence.
+func (c *GarageCompatibilityEvidenceClient) Delete() *GarageCompatibilityEvidenceDelete {
+	mutation := newGarageCompatibilityEvidenceMutation(c.config, OpDelete)
+	return &GarageCompatibilityEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageCompatibilityEvidenceClient) DeleteOne(_m *GarageCompatibilityEvidence) *GarageCompatibilityEvidenceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageCompatibilityEvidenceClient) DeleteOneID(id uuid.UUID) *GarageCompatibilityEvidenceDeleteOne {
+	builder := c.Delete().Where(garagecompatibilityevidence.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageCompatibilityEvidenceDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageCompatibilityEvidence.
+func (c *GarageCompatibilityEvidenceClient) Query() *GarageCompatibilityEvidenceQuery {
+	return &GarageCompatibilityEvidenceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageCompatibilityEvidence},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageCompatibilityEvidence entity by its id.
+func (c *GarageCompatibilityEvidenceClient) Get(ctx context.Context, id uuid.UUID) (*GarageCompatibilityEvidence, error) {
+	return c.Query().Where(garagecompatibilityevidence.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageCompatibilityEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *GarageCompatibilityEvidence {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageCompatibilityEvidence.
+func (c *GarageCompatibilityEvidenceClient) QueryGroup(_m *GarageCompatibilityEvidence) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecompatibilityevidence.Table, garagecompatibilityevidence.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecompatibilityevidence.GroupTable, garagecompatibilityevidence.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPart queries the part edge of a GarageCompatibilityEvidence.
+func (c *GarageCompatibilityEvidenceClient) QueryPart(_m *GarageCompatibilityEvidence) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecompatibilityevidence.Table, garagecompatibilityevidence.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecompatibilityevidence.PartTable, garagecompatibilityevidence.PartColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRole queries the role edge of a GarageCompatibilityEvidence.
+func (c *GarageCompatibilityEvidenceClient) QueryRole(_m *GarageCompatibilityEvidence) *EquipmentRoleQuery {
+	query := (&EquipmentRoleClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecompatibilityevidence.Table, garagecompatibilityevidence.FieldID, id),
+			sqlgraph.To(equipmentrole.Table, equipmentrole.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecompatibilityevidence.RoleTable, garagecompatibilityevidence.RoleColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAdapter queries the adapter edge of a GarageCompatibilityEvidence.
+func (c *GarageCompatibilityEvidenceClient) QueryAdapter(_m *GarageCompatibilityEvidence) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecompatibilityevidence.Table, garagecompatibilityevidence.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecompatibilityevidence.AdapterTable, garagecompatibilityevidence.AdapterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageCompatibilityEvidenceClient) Hooks() []Hook {
+	return c.hooks.GarageCompatibilityEvidence
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageCompatibilityEvidenceClient) Interceptors() []Interceptor {
+	return c.inters.GarageCompatibilityEvidence
+}
+
+func (c *GarageCompatibilityEvidenceClient) mutate(ctx context.Context, m *GarageCompatibilityEvidenceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageCompatibilityEvidenceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageCompatibilityEvidenceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageCompatibilityEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageCompatibilityEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageCompatibilityEvidence mutation op: %q", m.Op())
+	}
+}
+
+// GarageComponentClient is a client for the GarageComponent schema.
+type GarageComponentClient struct {
+	config
+}
+
+// NewGarageComponentClient returns a client for the GarageComponent from the given config.
+func NewGarageComponentClient(c config) *GarageComponentClient {
+	return &GarageComponentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagecomponent.Hooks(f(g(h())))`.
+func (c *GarageComponentClient) Use(hooks ...Hook) {
+	c.hooks.GarageComponent = append(c.hooks.GarageComponent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagecomponent.Intercept(f(g(h())))`.
+func (c *GarageComponentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageComponent = append(c.inters.GarageComponent, interceptors...)
+}
+
+// Create returns a builder for creating a GarageComponent entity.
+func (c *GarageComponentClient) Create() *GarageComponentCreate {
+	mutation := newGarageComponentMutation(c.config, OpCreate)
+	return &GarageComponentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageComponent entities.
+func (c *GarageComponentClient) CreateBulk(builders ...*GarageComponentCreate) *GarageComponentCreateBulk {
+	return &GarageComponentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageComponentClient) MapCreateBulk(slice any, setFunc func(*GarageComponentCreate, int)) *GarageComponentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageComponentCreateBulk{err: fmt.Errorf("calling to GarageComponentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageComponentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageComponentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageComponent.
+func (c *GarageComponentClient) Update() *GarageComponentUpdate {
+	mutation := newGarageComponentMutation(c.config, OpUpdate)
+	return &GarageComponentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageComponentClient) UpdateOne(_m *GarageComponent) *GarageComponentUpdateOne {
+	mutation := newGarageComponentMutation(c.config, OpUpdateOne, withGarageComponent(_m))
+	return &GarageComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageComponentClient) UpdateOneID(id uuid.UUID) *GarageComponentUpdateOne {
+	mutation := newGarageComponentMutation(c.config, OpUpdateOne, withGarageComponentID(id))
+	return &GarageComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageComponent.
+func (c *GarageComponentClient) Delete() *GarageComponentDelete {
+	mutation := newGarageComponentMutation(c.config, OpDelete)
+	return &GarageComponentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageComponentClient) DeleteOne(_m *GarageComponent) *GarageComponentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageComponentClient) DeleteOneID(id uuid.UUID) *GarageComponentDeleteOne {
+	builder := c.Delete().Where(garagecomponent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageComponentDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageComponent.
+func (c *GarageComponentClient) Query() *GarageComponentQuery {
+	return &GarageComponentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageComponent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageComponent entity by its id.
+func (c *GarageComponentClient) Get(ctx context.Context, id uuid.UUID) (*GarageComponent, error) {
+	return c.Query().Where(garagecomponent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageComponentClient) GetX(ctx context.Context, id uuid.UUID) *GarageComponent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPart queries the part edge of a GarageComponent.
+func (c *GarageComponentClient) QueryPart(_m *GarageComponent) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecomponent.Table, garagecomponent.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecomponent.PartTable, garagecomponent.PartColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOriginalHost queries the original_host edge of a GarageComponent.
+func (c *GarageComponentClient) QueryOriginalHost(_m *GarageComponent) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecomponent.Table, garagecomponent.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecomponent.OriginalHostTable, garagecomponent.OriginalHostColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDesignatedHost queries the designated_host edge of a GarageComponent.
+func (c *GarageComponentClient) QueryDesignatedHost(_m *GarageComponent) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecomponent.Table, garagecomponent.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecomponent.DesignatedHostTable, garagecomponent.DesignatedHostColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPriorUsage queries the prior_usage edge of a GarageComponent.
+func (c *GarageComponentClient) QueryPriorUsage(_m *GarageComponent) *GarageComponentPriorUsageQuery {
+	query := (&GarageComponentPriorUsageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecomponent.Table, garagecomponent.FieldID, id),
+			sqlgraph.To(garagecomponentpriorusage.Table, garagecomponentpriorusage.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, garagecomponent.PriorUsageTable, garagecomponent.PriorUsageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageComponentClient) Hooks() []Hook {
+	return c.hooks.GarageComponent
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageComponentClient) Interceptors() []Interceptor {
+	return c.inters.GarageComponent
+}
+
+func (c *GarageComponentClient) mutate(ctx context.Context, m *GarageComponentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageComponentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageComponentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageComponentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageComponent mutation op: %q", m.Op())
+	}
+}
+
+// GarageComponentPriorUsageClient is a client for the GarageComponentPriorUsage schema.
+type GarageComponentPriorUsageClient struct {
+	config
+}
+
+// NewGarageComponentPriorUsageClient returns a client for the GarageComponentPriorUsage from the given config.
+func NewGarageComponentPriorUsageClient(c config) *GarageComponentPriorUsageClient {
+	return &GarageComponentPriorUsageClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagecomponentpriorusage.Hooks(f(g(h())))`.
+func (c *GarageComponentPriorUsageClient) Use(hooks ...Hook) {
+	c.hooks.GarageComponentPriorUsage = append(c.hooks.GarageComponentPriorUsage, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagecomponentpriorusage.Intercept(f(g(h())))`.
+func (c *GarageComponentPriorUsageClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageComponentPriorUsage = append(c.inters.GarageComponentPriorUsage, interceptors...)
+}
+
+// Create returns a builder for creating a GarageComponentPriorUsage entity.
+func (c *GarageComponentPriorUsageClient) Create() *GarageComponentPriorUsageCreate {
+	mutation := newGarageComponentPriorUsageMutation(c.config, OpCreate)
+	return &GarageComponentPriorUsageCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageComponentPriorUsage entities.
+func (c *GarageComponentPriorUsageClient) CreateBulk(builders ...*GarageComponentPriorUsageCreate) *GarageComponentPriorUsageCreateBulk {
+	return &GarageComponentPriorUsageCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageComponentPriorUsageClient) MapCreateBulk(slice any, setFunc func(*GarageComponentPriorUsageCreate, int)) *GarageComponentPriorUsageCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageComponentPriorUsageCreateBulk{err: fmt.Errorf("calling to GarageComponentPriorUsageClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageComponentPriorUsageCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageComponentPriorUsageCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageComponentPriorUsage.
+func (c *GarageComponentPriorUsageClient) Update() *GarageComponentPriorUsageUpdate {
+	mutation := newGarageComponentPriorUsageMutation(c.config, OpUpdate)
+	return &GarageComponentPriorUsageUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageComponentPriorUsageClient) UpdateOne(_m *GarageComponentPriorUsage) *GarageComponentPriorUsageUpdateOne {
+	mutation := newGarageComponentPriorUsageMutation(c.config, OpUpdateOne, withGarageComponentPriorUsage(_m))
+	return &GarageComponentPriorUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageComponentPriorUsageClient) UpdateOneID(id uuid.UUID) *GarageComponentPriorUsageUpdateOne {
+	mutation := newGarageComponentPriorUsageMutation(c.config, OpUpdateOne, withGarageComponentPriorUsageID(id))
+	return &GarageComponentPriorUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageComponentPriorUsage.
+func (c *GarageComponentPriorUsageClient) Delete() *GarageComponentPriorUsageDelete {
+	mutation := newGarageComponentPriorUsageMutation(c.config, OpDelete)
+	return &GarageComponentPriorUsageDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageComponentPriorUsageClient) DeleteOne(_m *GarageComponentPriorUsage) *GarageComponentPriorUsageDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageComponentPriorUsageClient) DeleteOneID(id uuid.UUID) *GarageComponentPriorUsageDeleteOne {
+	builder := c.Delete().Where(garagecomponentpriorusage.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageComponentPriorUsageDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageComponentPriorUsage.
+func (c *GarageComponentPriorUsageClient) Query() *GarageComponentPriorUsageQuery {
+	return &GarageComponentPriorUsageQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageComponentPriorUsage},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageComponentPriorUsage entity by its id.
+func (c *GarageComponentPriorUsageClient) Get(ctx context.Context, id uuid.UUID) (*GarageComponentPriorUsage, error) {
+	return c.Query().Where(garagecomponentpriorusage.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageComponentPriorUsageClient) GetX(ctx context.Context, id uuid.UUID) *GarageComponentPriorUsage {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryComponent queries the component edge of a GarageComponentPriorUsage.
+func (c *GarageComponentPriorUsageClient) QueryComponent(_m *GarageComponentPriorUsage) *GarageComponentQuery {
+	query := (&GarageComponentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecomponentpriorusage.Table, garagecomponentpriorusage.FieldID, id),
+			sqlgraph.To(garagecomponent.Table, garagecomponent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, garagecomponentpriorusage.ComponentTable, garagecomponentpriorusage.ComponentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageComponentPriorUsageClient) Hooks() []Hook {
+	return c.hooks.GarageComponentPriorUsage
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageComponentPriorUsageClient) Interceptors() []Interceptor {
+	return c.inters.GarageComponentPriorUsage
+}
+
+func (c *GarageComponentPriorUsageClient) mutate(ctx context.Context, m *GarageComponentPriorUsageMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageComponentPriorUsageCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageComponentPriorUsageUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageComponentPriorUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageComponentPriorUsageDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageComponentPriorUsage mutation op: %q", m.Op())
+	}
+}
+
 // GarageConnectorDraftClient is a client for the GarageConnectorDraft schema.
 type GarageConnectorDraftClient struct {
 	config
@@ -4128,6 +4859,219 @@ func (c *GarageCorrectionClient) mutate(ctx context.Context, m *GarageCorrection
 	}
 }
 
+// GarageCoverageTermClient is a client for the GarageCoverageTerm schema.
+type GarageCoverageTermClient struct {
+	config
+}
+
+// NewGarageCoverageTermClient returns a client for the GarageCoverageTerm from the given config.
+func NewGarageCoverageTermClient(c config) *GarageCoverageTermClient {
+	return &GarageCoverageTermClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagecoverageterm.Hooks(f(g(h())))`.
+func (c *GarageCoverageTermClient) Use(hooks ...Hook) {
+	c.hooks.GarageCoverageTerm = append(c.hooks.GarageCoverageTerm, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagecoverageterm.Intercept(f(g(h())))`.
+func (c *GarageCoverageTermClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageCoverageTerm = append(c.inters.GarageCoverageTerm, interceptors...)
+}
+
+// Create returns a builder for creating a GarageCoverageTerm entity.
+func (c *GarageCoverageTermClient) Create() *GarageCoverageTermCreate {
+	mutation := newGarageCoverageTermMutation(c.config, OpCreate)
+	return &GarageCoverageTermCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageCoverageTerm entities.
+func (c *GarageCoverageTermClient) CreateBulk(builders ...*GarageCoverageTermCreate) *GarageCoverageTermCreateBulk {
+	return &GarageCoverageTermCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageCoverageTermClient) MapCreateBulk(slice any, setFunc func(*GarageCoverageTermCreate, int)) *GarageCoverageTermCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageCoverageTermCreateBulk{err: fmt.Errorf("calling to GarageCoverageTermClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageCoverageTermCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageCoverageTermCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageCoverageTerm.
+func (c *GarageCoverageTermClient) Update() *GarageCoverageTermUpdate {
+	mutation := newGarageCoverageTermMutation(c.config, OpUpdate)
+	return &GarageCoverageTermUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageCoverageTermClient) UpdateOne(_m *GarageCoverageTerm) *GarageCoverageTermUpdateOne {
+	mutation := newGarageCoverageTermMutation(c.config, OpUpdateOne, withGarageCoverageTerm(_m))
+	return &GarageCoverageTermUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageCoverageTermClient) UpdateOneID(id uuid.UUID) *GarageCoverageTermUpdateOne {
+	mutation := newGarageCoverageTermMutation(c.config, OpUpdateOne, withGarageCoverageTermID(id))
+	return &GarageCoverageTermUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageCoverageTerm.
+func (c *GarageCoverageTermClient) Delete() *GarageCoverageTermDelete {
+	mutation := newGarageCoverageTermMutation(c.config, OpDelete)
+	return &GarageCoverageTermDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageCoverageTermClient) DeleteOne(_m *GarageCoverageTerm) *GarageCoverageTermDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageCoverageTermClient) DeleteOneID(id uuid.UUID) *GarageCoverageTermDeleteOne {
+	builder := c.Delete().Where(garagecoverageterm.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageCoverageTermDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageCoverageTerm.
+func (c *GarageCoverageTermClient) Query() *GarageCoverageTermQuery {
+	return &GarageCoverageTermQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageCoverageTerm},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageCoverageTerm entity by its id.
+func (c *GarageCoverageTermClient) Get(ctx context.Context, id uuid.UUID) (*GarageCoverageTerm, error) {
+	return c.Query().Where(garagecoverageterm.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageCoverageTermClient) GetX(ctx context.Context, id uuid.UUID) *GarageCoverageTerm {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a GarageCoverageTerm.
+func (c *GarageCoverageTermClient) QueryEntity(_m *GarageCoverageTerm) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecoverageterm.EntityTable, garagecoverageterm.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPrevious queries the previous edge of a GarageCoverageTerm.
+func (c *GarageCoverageTermClient) QueryPrevious(_m *GarageCoverageTerm) *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
+			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, garagecoverageterm.PreviousTable, garagecoverageterm.PreviousColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMeter queries the meter edge of a GarageCoverageTerm.
+func (c *GarageCoverageTermClient) QueryMeter(_m *GarageCoverageTerm) *UsageMeterQuery {
+	query := (&UsageMeterClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
+			sqlgraph.To(usagemeter.Table, usagemeter.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecoverageterm.MeterTable, garagecoverageterm.MeterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBaselineReading queries the baseline_reading edge of a GarageCoverageTerm.
+func (c *GarageCoverageTermClient) QueryBaselineReading(_m *GarageCoverageTerm) *UsageReadingQuery {
+	query := (&UsageReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
+			sqlgraph.To(usagereading.Table, usagereading.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecoverageterm.BaselineReadingTable, garagecoverageterm.BaselineReadingColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryWheelSource queries the wheel_source edge of a GarageCoverageTerm.
+func (c *GarageCoverageTermClient) QueryWheelSource(_m *GarageCoverageTerm) *GarageWheelItemQuery {
+	query := (&GarageWheelItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
+			sqlgraph.To(garagewheelitem.Table, garagewheelitem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecoverageterm.WheelSourceTable, garagecoverageterm.WheelSourceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageCoverageTermClient) Hooks() []Hook {
+	return c.hooks.GarageCoverageTerm
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageCoverageTermClient) Interceptors() []Interceptor {
+	return c.inters.GarageCoverageTerm
+}
+
+func (c *GarageCoverageTermClient) mutate(ctx context.Context, m *GarageCoverageTermMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageCoverageTermCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageCoverageTermUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageCoverageTermUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageCoverageTermDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageCoverageTerm mutation op: %q", m.Op())
+	}
+}
+
 // GarageDeadlineClient is a client for the GarageDeadline schema.
 type GarageDeadlineClient struct {
 	config
@@ -4300,6 +5244,38 @@ func (c *GarageDeadlineClient) QueryScheduleRevision(_m *GarageDeadline) *Schedu
 	return query
 }
 
+// QueryRenewalTerm queries the renewal_term edge of a GarageDeadline.
+func (c *GarageDeadlineClient) QueryRenewalTerm(_m *GarageDeadline) *GarageRenewalTermQuery {
+	query := (&GarageRenewalTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
+			sqlgraph.To(garagerenewalterm.Table, garagerenewalterm.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.RenewalTermTable, garagedeadline.RenewalTermColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCoverageTerm queries the coverage_term edge of a GarageDeadline.
+func (c *GarageDeadlineClient) QueryCoverageTerm(_m *GarageDeadline) *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
+			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.CoverageTermTable, garagedeadline.CoverageTermColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryBaselineLine queries the baseline_line edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryBaselineLine(_m *GarageDeadline) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
@@ -4341,6 +5317,22 @@ func (c *GarageDeadlineClient) QueryConditionReport(_m *GarageDeadline) *Schedul
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
 			sqlgraph.To(scheduleconditionreport.Table, scheduleconditionreport.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.ConditionReportTable, garagedeadline.ConditionReportColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryWheelMeasurement queries the wheel_measurement edge of a GarageDeadline.
+func (c *GarageDeadlineClient) QueryWheelMeasurement(_m *GarageDeadline) *GarageWheelMeasurementQuery {
+	query := (&GarageWheelMeasurementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
+			sqlgraph.To(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedeadline.WheelMeasurementTable, garagedeadline.WheelMeasurementColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4535,6 +5527,400 @@ func (c *GarageDeliveryClient) mutate(ctx context.Context, m *GarageDeliveryMuta
 		return (&GarageDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown GarageDelivery mutation op: %q", m.Op())
+	}
+}
+
+// GarageDocumentClient is a client for the GarageDocument schema.
+type GarageDocumentClient struct {
+	config
+}
+
+// NewGarageDocumentClient returns a client for the GarageDocument from the given config.
+func NewGarageDocumentClient(c config) *GarageDocumentClient {
+	return &GarageDocumentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagedocument.Hooks(f(g(h())))`.
+func (c *GarageDocumentClient) Use(hooks ...Hook) {
+	c.hooks.GarageDocument = append(c.hooks.GarageDocument, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagedocument.Intercept(f(g(h())))`.
+func (c *GarageDocumentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageDocument = append(c.inters.GarageDocument, interceptors...)
+}
+
+// Create returns a builder for creating a GarageDocument entity.
+func (c *GarageDocumentClient) Create() *GarageDocumentCreate {
+	mutation := newGarageDocumentMutation(c.config, OpCreate)
+	return &GarageDocumentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageDocument entities.
+func (c *GarageDocumentClient) CreateBulk(builders ...*GarageDocumentCreate) *GarageDocumentCreateBulk {
+	return &GarageDocumentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageDocumentClient) MapCreateBulk(slice any, setFunc func(*GarageDocumentCreate, int)) *GarageDocumentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageDocumentCreateBulk{err: fmt.Errorf("calling to GarageDocumentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageDocumentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageDocumentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageDocument.
+func (c *GarageDocumentClient) Update() *GarageDocumentUpdate {
+	mutation := newGarageDocumentMutation(c.config, OpUpdate)
+	return &GarageDocumentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageDocumentClient) UpdateOne(_m *GarageDocument) *GarageDocumentUpdateOne {
+	mutation := newGarageDocumentMutation(c.config, OpUpdateOne, withGarageDocument(_m))
+	return &GarageDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageDocumentClient) UpdateOneID(id uuid.UUID) *GarageDocumentUpdateOne {
+	mutation := newGarageDocumentMutation(c.config, OpUpdateOne, withGarageDocumentID(id))
+	return &GarageDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageDocument.
+func (c *GarageDocumentClient) Delete() *GarageDocumentDelete {
+	mutation := newGarageDocumentMutation(c.config, OpDelete)
+	return &GarageDocumentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageDocumentClient) DeleteOne(_m *GarageDocument) *GarageDocumentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageDocumentClient) DeleteOneID(id uuid.UUID) *GarageDocumentDeleteOne {
+	builder := c.Delete().Where(garagedocument.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageDocumentDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageDocument.
+func (c *GarageDocumentClient) Query() *GarageDocumentQuery {
+	return &GarageDocumentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageDocument},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageDocument entity by its id.
+func (c *GarageDocumentClient) Get(ctx context.Context, id uuid.UUID) (*GarageDocument, error) {
+	return c.Query().Where(garagedocument.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageDocumentClient) GetX(ctx context.Context, id uuid.UUID) *GarageDocument {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a GarageDocument.
+func (c *GarageDocumentClient) QueryEntity(_m *GarageDocument) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedocument.Table, garagedocument.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedocument.EntityTable, garagedocument.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttachment queries the attachment edge of a GarageDocument.
+func (c *GarageDocumentClient) QueryAttachment(_m *GarageDocument) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedocument.Table, garagedocument.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedocument.AttachmentTable, garagedocument.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEvidence queries the evidence edge of a GarageDocument.
+func (c *GarageDocumentClient) QueryEvidence(_m *GarageDocument) *GarageDocumentEvidenceQuery {
+	query := (&GarageDocumentEvidenceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedocument.Table, garagedocument.FieldID, id),
+			sqlgraph.To(garagedocumentevidence.Table, garagedocumentevidence.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, garagedocument.EvidenceTable, garagedocument.EvidenceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageDocumentClient) Hooks() []Hook {
+	return c.hooks.GarageDocument
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageDocumentClient) Interceptors() []Interceptor {
+	return c.inters.GarageDocument
+}
+
+func (c *GarageDocumentClient) mutate(ctx context.Context, m *GarageDocumentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageDocumentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageDocumentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageDocumentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageDocument mutation op: %q", m.Op())
+	}
+}
+
+// GarageDocumentEvidenceClient is a client for the GarageDocumentEvidence schema.
+type GarageDocumentEvidenceClient struct {
+	config
+}
+
+// NewGarageDocumentEvidenceClient returns a client for the GarageDocumentEvidence from the given config.
+func NewGarageDocumentEvidenceClient(c config) *GarageDocumentEvidenceClient {
+	return &GarageDocumentEvidenceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagedocumentevidence.Hooks(f(g(h())))`.
+func (c *GarageDocumentEvidenceClient) Use(hooks ...Hook) {
+	c.hooks.GarageDocumentEvidence = append(c.hooks.GarageDocumentEvidence, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagedocumentevidence.Intercept(f(g(h())))`.
+func (c *GarageDocumentEvidenceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageDocumentEvidence = append(c.inters.GarageDocumentEvidence, interceptors...)
+}
+
+// Create returns a builder for creating a GarageDocumentEvidence entity.
+func (c *GarageDocumentEvidenceClient) Create() *GarageDocumentEvidenceCreate {
+	mutation := newGarageDocumentEvidenceMutation(c.config, OpCreate)
+	return &GarageDocumentEvidenceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageDocumentEvidence entities.
+func (c *GarageDocumentEvidenceClient) CreateBulk(builders ...*GarageDocumentEvidenceCreate) *GarageDocumentEvidenceCreateBulk {
+	return &GarageDocumentEvidenceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageDocumentEvidenceClient) MapCreateBulk(slice any, setFunc func(*GarageDocumentEvidenceCreate, int)) *GarageDocumentEvidenceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageDocumentEvidenceCreateBulk{err: fmt.Errorf("calling to GarageDocumentEvidenceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageDocumentEvidenceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageDocumentEvidenceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageDocumentEvidence.
+func (c *GarageDocumentEvidenceClient) Update() *GarageDocumentEvidenceUpdate {
+	mutation := newGarageDocumentEvidenceMutation(c.config, OpUpdate)
+	return &GarageDocumentEvidenceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageDocumentEvidenceClient) UpdateOne(_m *GarageDocumentEvidence) *GarageDocumentEvidenceUpdateOne {
+	mutation := newGarageDocumentEvidenceMutation(c.config, OpUpdateOne, withGarageDocumentEvidence(_m))
+	return &GarageDocumentEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageDocumentEvidenceClient) UpdateOneID(id uuid.UUID) *GarageDocumentEvidenceUpdateOne {
+	mutation := newGarageDocumentEvidenceMutation(c.config, OpUpdateOne, withGarageDocumentEvidenceID(id))
+	return &GarageDocumentEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageDocumentEvidence.
+func (c *GarageDocumentEvidenceClient) Delete() *GarageDocumentEvidenceDelete {
+	mutation := newGarageDocumentEvidenceMutation(c.config, OpDelete)
+	return &GarageDocumentEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageDocumentEvidenceClient) DeleteOne(_m *GarageDocumentEvidence) *GarageDocumentEvidenceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageDocumentEvidenceClient) DeleteOneID(id uuid.UUID) *GarageDocumentEvidenceDeleteOne {
+	builder := c.Delete().Where(garagedocumentevidence.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageDocumentEvidenceDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageDocumentEvidence.
+func (c *GarageDocumentEvidenceClient) Query() *GarageDocumentEvidenceQuery {
+	return &GarageDocumentEvidenceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageDocumentEvidence},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageDocumentEvidence entity by its id.
+func (c *GarageDocumentEvidenceClient) Get(ctx context.Context, id uuid.UUID) (*GarageDocumentEvidence, error) {
+	return c.Query().Where(garagedocumentevidence.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageDocumentEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *GarageDocumentEvidence {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryDocument queries the document edge of a GarageDocumentEvidence.
+func (c *GarageDocumentEvidenceClient) QueryDocument(_m *GarageDocumentEvidence) *GarageDocumentQuery {
+	query := (&GarageDocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
+			sqlgraph.To(garagedocument.Table, garagedocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedocumentevidence.DocumentTable, garagedocumentevidence.DocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProvenance queries the provenance edge of a GarageDocumentEvidence.
+func (c *GarageDocumentEvidenceClient) QueryProvenance(_m *GarageDocumentEvidence) *GarageProvenanceQuery {
+	query := (&GarageProvenanceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
+			sqlgraph.To(garageprovenance.Table, garageprovenance.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedocumentevidence.ProvenanceTable, garagedocumentevidence.ProvenanceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRenewal queries the renewal edge of a GarageDocumentEvidence.
+func (c *GarageDocumentEvidenceClient) QueryRenewal(_m *GarageDocumentEvidence) *GarageRenewalTermQuery {
+	query := (&GarageRenewalTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
+			sqlgraph.To(garagerenewalterm.Table, garagerenewalterm.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedocumentevidence.RenewalTable, garagedocumentevidence.RenewalColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCoverage queries the coverage edge of a GarageDocumentEvidence.
+func (c *GarageDocumentEvidenceClient) QueryCoverage(_m *GarageDocumentEvidence) *GarageCoverageTermQuery {
+	query := (&GarageCoverageTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
+			sqlgraph.To(garagecoverageterm.Table, garagecoverageterm.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedocumentevidence.CoverageTable, garagedocumentevidence.CoverageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryObservation queries the observation edge of a GarageDocumentEvidence.
+func (c *GarageDocumentEvidenceClient) QueryObservation(_m *GarageDocumentEvidence) *CatalogComponentObservationQuery {
+	query := (&CatalogComponentObservationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
+			sqlgraph.To(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagedocumentevidence.ObservationTable, garagedocumentevidence.ObservationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageDocumentEvidenceClient) Hooks() []Hook {
+	return c.hooks.GarageDocumentEvidence
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageDocumentEvidenceClient) Interceptors() []Interceptor {
+	return c.inters.GarageDocumentEvidence
+}
+
+func (c *GarageDocumentEvidenceClient) mutate(ctx context.Context, m *GarageDocumentEvidenceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageDocumentEvidenceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageDocumentEvidenceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageDocumentEvidenceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageDocumentEvidenceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageDocumentEvidence mutation op: %q", m.Op())
 	}
 }
 
@@ -4865,6 +6251,826 @@ func (c *GarageInspectionChecklistClient) mutate(ctx context.Context, m *GarageI
 		return (&GarageInspectionChecklistDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown GarageInspectionChecklist mutation op: %q", m.Op())
+	}
+}
+
+// GarageInstallationClient is a client for the GarageInstallation schema.
+type GarageInstallationClient struct {
+	config
+}
+
+// NewGarageInstallationClient returns a client for the GarageInstallation from the given config.
+func NewGarageInstallationClient(c config) *GarageInstallationClient {
+	return &GarageInstallationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageinstallation.Hooks(f(g(h())))`.
+func (c *GarageInstallationClient) Use(hooks ...Hook) {
+	c.hooks.GarageInstallation = append(c.hooks.GarageInstallation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageinstallation.Intercept(f(g(h())))`.
+func (c *GarageInstallationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageInstallation = append(c.inters.GarageInstallation, interceptors...)
+}
+
+// Create returns a builder for creating a GarageInstallation entity.
+func (c *GarageInstallationClient) Create() *GarageInstallationCreate {
+	mutation := newGarageInstallationMutation(c.config, OpCreate)
+	return &GarageInstallationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageInstallation entities.
+func (c *GarageInstallationClient) CreateBulk(builders ...*GarageInstallationCreate) *GarageInstallationCreateBulk {
+	return &GarageInstallationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageInstallationClient) MapCreateBulk(slice any, setFunc func(*GarageInstallationCreate, int)) *GarageInstallationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageInstallationCreateBulk{err: fmt.Errorf("calling to GarageInstallationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageInstallationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageInstallationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageInstallation.
+func (c *GarageInstallationClient) Update() *GarageInstallationUpdate {
+	mutation := newGarageInstallationMutation(c.config, OpUpdate)
+	return &GarageInstallationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageInstallationClient) UpdateOne(_m *GarageInstallation) *GarageInstallationUpdateOne {
+	mutation := newGarageInstallationMutation(c.config, OpUpdateOne, withGarageInstallation(_m))
+	return &GarageInstallationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageInstallationClient) UpdateOneID(id uuid.UUID) *GarageInstallationUpdateOne {
+	mutation := newGarageInstallationMutation(c.config, OpUpdateOne, withGarageInstallationID(id))
+	return &GarageInstallationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageInstallation.
+func (c *GarageInstallationClient) Delete() *GarageInstallationDelete {
+	mutation := newGarageInstallationMutation(c.config, OpDelete)
+	return &GarageInstallationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageInstallationClient) DeleteOne(_m *GarageInstallation) *GarageInstallationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageInstallationClient) DeleteOneID(id uuid.UUID) *GarageInstallationDeleteOne {
+	builder := c.Delete().Where(garageinstallation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageInstallationDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageInstallation.
+func (c *GarageInstallationClient) Query() *GarageInstallationQuery {
+	return &GarageInstallationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageInstallation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageInstallation entity by its id.
+func (c *GarageInstallationClient) Get(ctx context.Context, id uuid.UUID) (*GarageInstallation, error) {
+	return c.Query().Where(garageinstallation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageInstallationClient) GetX(ctx context.Context, id uuid.UUID) *GarageInstallation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageInstallation.
+func (c *GarageInstallationClient) QueryGroup(_m *GarageInstallation) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallation.Table, garageinstallation.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallation.GroupTable, garageinstallation.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPart queries the part edge of a GarageInstallation.
+func (c *GarageInstallationClient) QueryPart(_m *GarageInstallation) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallation.Table, garageinstallation.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallation.PartTable, garageinstallation.PartColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHost queries the host edge of a GarageInstallation.
+func (c *GarageInstallationClient) QueryHost(_m *GarageInstallation) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallation.Table, garageinstallation.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallation.HostTable, garageinstallation.HostColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRevisions queries the revisions edge of a GarageInstallation.
+func (c *GarageInstallationClient) QueryRevisions(_m *GarageInstallation) *GarageInstallationRevisionQuery {
+	query := (&GarageInstallationRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallation.Table, garageinstallation.FieldID, id),
+			sqlgraph.To(garageinstallationrevision.Table, garageinstallationrevision.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, garageinstallation.RevisionsTable, garageinstallation.RevisionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageInstallationClient) Hooks() []Hook {
+	return c.hooks.GarageInstallation
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageInstallationClient) Interceptors() []Interceptor {
+	return c.inters.GarageInstallation
+}
+
+func (c *GarageInstallationClient) mutate(ctx context.Context, m *GarageInstallationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageInstallationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageInstallationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageInstallationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageInstallationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageInstallation mutation op: %q", m.Op())
+	}
+}
+
+// GarageInstallationActionClient is a client for the GarageInstallationAction schema.
+type GarageInstallationActionClient struct {
+	config
+}
+
+// NewGarageInstallationActionClient returns a client for the GarageInstallationAction from the given config.
+func NewGarageInstallationActionClient(c config) *GarageInstallationActionClient {
+	return &GarageInstallationActionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageinstallationaction.Hooks(f(g(h())))`.
+func (c *GarageInstallationActionClient) Use(hooks ...Hook) {
+	c.hooks.GarageInstallationAction = append(c.hooks.GarageInstallationAction, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageinstallationaction.Intercept(f(g(h())))`.
+func (c *GarageInstallationActionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageInstallationAction = append(c.inters.GarageInstallationAction, interceptors...)
+}
+
+// Create returns a builder for creating a GarageInstallationAction entity.
+func (c *GarageInstallationActionClient) Create() *GarageInstallationActionCreate {
+	mutation := newGarageInstallationActionMutation(c.config, OpCreate)
+	return &GarageInstallationActionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageInstallationAction entities.
+func (c *GarageInstallationActionClient) CreateBulk(builders ...*GarageInstallationActionCreate) *GarageInstallationActionCreateBulk {
+	return &GarageInstallationActionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageInstallationActionClient) MapCreateBulk(slice any, setFunc func(*GarageInstallationActionCreate, int)) *GarageInstallationActionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageInstallationActionCreateBulk{err: fmt.Errorf("calling to GarageInstallationActionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageInstallationActionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageInstallationActionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageInstallationAction.
+func (c *GarageInstallationActionClient) Update() *GarageInstallationActionUpdate {
+	mutation := newGarageInstallationActionMutation(c.config, OpUpdate)
+	return &GarageInstallationActionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageInstallationActionClient) UpdateOne(_m *GarageInstallationAction) *GarageInstallationActionUpdateOne {
+	mutation := newGarageInstallationActionMutation(c.config, OpUpdateOne, withGarageInstallationAction(_m))
+	return &GarageInstallationActionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageInstallationActionClient) UpdateOneID(id uuid.UUID) *GarageInstallationActionUpdateOne {
+	mutation := newGarageInstallationActionMutation(c.config, OpUpdateOne, withGarageInstallationActionID(id))
+	return &GarageInstallationActionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageInstallationAction.
+func (c *GarageInstallationActionClient) Delete() *GarageInstallationActionDelete {
+	mutation := newGarageInstallationActionMutation(c.config, OpDelete)
+	return &GarageInstallationActionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageInstallationActionClient) DeleteOne(_m *GarageInstallationAction) *GarageInstallationActionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageInstallationActionClient) DeleteOneID(id uuid.UUID) *GarageInstallationActionDeleteOne {
+	builder := c.Delete().Where(garageinstallationaction.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageInstallationActionDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageInstallationAction.
+func (c *GarageInstallationActionClient) Query() *GarageInstallationActionQuery {
+	return &GarageInstallationActionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageInstallationAction},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageInstallationAction entity by its id.
+func (c *GarageInstallationActionClient) Get(ctx context.Context, id uuid.UUID) (*GarageInstallationAction, error) {
+	return c.Query().Where(garageinstallationaction.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageInstallationActionClient) GetX(ctx context.Context, id uuid.UUID) *GarageInstallationAction {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageInstallationAction.
+func (c *GarageInstallationActionClient) QueryGroup(_m *GarageInstallationAction) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationaction.Table, garageinstallationaction.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallationaction.GroupTable, garageinstallationaction.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUndoOf queries the undo_of edge of a GarageInstallationAction.
+func (c *GarageInstallationActionClient) QueryUndoOf(_m *GarageInstallationAction) *GarageInstallationActionQuery {
+	query := (&GarageInstallationActionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationaction.Table, garageinstallationaction.FieldID, id),
+			sqlgraph.To(garageinstallationaction.Table, garageinstallationaction.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, garageinstallationaction.UndoOfTable, garageinstallationaction.UndoOfColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUndoneBy queries the undone_by edge of a GarageInstallationAction.
+func (c *GarageInstallationActionClient) QueryUndoneBy(_m *GarageInstallationAction) *GarageInstallationActionQuery {
+	query := (&GarageInstallationActionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationaction.Table, garageinstallationaction.FieldID, id),
+			sqlgraph.To(garageinstallationaction.Table, garageinstallationaction.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, garageinstallationaction.UndoneByTable, garageinstallationaction.UndoneByColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRevisions queries the revisions edge of a GarageInstallationAction.
+func (c *GarageInstallationActionClient) QueryRevisions(_m *GarageInstallationAction) *GarageInstallationRevisionQuery {
+	query := (&GarageInstallationRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationaction.Table, garageinstallationaction.FieldID, id),
+			sqlgraph.To(garageinstallationrevision.Table, garageinstallationrevision.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, garageinstallationaction.RevisionsTable, garageinstallationaction.RevisionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageInstallationActionClient) Hooks() []Hook {
+	return c.hooks.GarageInstallationAction
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageInstallationActionClient) Interceptors() []Interceptor {
+	return c.inters.GarageInstallationAction
+}
+
+func (c *GarageInstallationActionClient) mutate(ctx context.Context, m *GarageInstallationActionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageInstallationActionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageInstallationActionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageInstallationActionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageInstallationActionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageInstallationAction mutation op: %q", m.Op())
+	}
+}
+
+// GarageInstallationReadingClient is a client for the GarageInstallationReading schema.
+type GarageInstallationReadingClient struct {
+	config
+}
+
+// NewGarageInstallationReadingClient returns a client for the GarageInstallationReading from the given config.
+func NewGarageInstallationReadingClient(c config) *GarageInstallationReadingClient {
+	return &GarageInstallationReadingClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageinstallationreading.Hooks(f(g(h())))`.
+func (c *GarageInstallationReadingClient) Use(hooks ...Hook) {
+	c.hooks.GarageInstallationReading = append(c.hooks.GarageInstallationReading, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageinstallationreading.Intercept(f(g(h())))`.
+func (c *GarageInstallationReadingClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageInstallationReading = append(c.inters.GarageInstallationReading, interceptors...)
+}
+
+// Create returns a builder for creating a GarageInstallationReading entity.
+func (c *GarageInstallationReadingClient) Create() *GarageInstallationReadingCreate {
+	mutation := newGarageInstallationReadingMutation(c.config, OpCreate)
+	return &GarageInstallationReadingCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageInstallationReading entities.
+func (c *GarageInstallationReadingClient) CreateBulk(builders ...*GarageInstallationReadingCreate) *GarageInstallationReadingCreateBulk {
+	return &GarageInstallationReadingCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageInstallationReadingClient) MapCreateBulk(slice any, setFunc func(*GarageInstallationReadingCreate, int)) *GarageInstallationReadingCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageInstallationReadingCreateBulk{err: fmt.Errorf("calling to GarageInstallationReadingClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageInstallationReadingCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageInstallationReadingCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageInstallationReading.
+func (c *GarageInstallationReadingClient) Update() *GarageInstallationReadingUpdate {
+	mutation := newGarageInstallationReadingMutation(c.config, OpUpdate)
+	return &GarageInstallationReadingUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageInstallationReadingClient) UpdateOne(_m *GarageInstallationReading) *GarageInstallationReadingUpdateOne {
+	mutation := newGarageInstallationReadingMutation(c.config, OpUpdateOne, withGarageInstallationReading(_m))
+	return &GarageInstallationReadingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageInstallationReadingClient) UpdateOneID(id uuid.UUID) *GarageInstallationReadingUpdateOne {
+	mutation := newGarageInstallationReadingMutation(c.config, OpUpdateOne, withGarageInstallationReadingID(id))
+	return &GarageInstallationReadingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageInstallationReading.
+func (c *GarageInstallationReadingClient) Delete() *GarageInstallationReadingDelete {
+	mutation := newGarageInstallationReadingMutation(c.config, OpDelete)
+	return &GarageInstallationReadingDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageInstallationReadingClient) DeleteOne(_m *GarageInstallationReading) *GarageInstallationReadingDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageInstallationReadingClient) DeleteOneID(id uuid.UUID) *GarageInstallationReadingDeleteOne {
+	builder := c.Delete().Where(garageinstallationreading.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageInstallationReadingDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageInstallationReading.
+func (c *GarageInstallationReadingClient) Query() *GarageInstallationReadingQuery {
+	return &GarageInstallationReadingQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageInstallationReading},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageInstallationReading entity by its id.
+func (c *GarageInstallationReadingClient) Get(ctx context.Context, id uuid.UUID) (*GarageInstallationReading, error) {
+	return c.Query().Where(garageinstallationreading.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageInstallationReadingClient) GetX(ctx context.Context, id uuid.UUID) *GarageInstallationReading {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRevision queries the revision edge of a GarageInstallationReading.
+func (c *GarageInstallationReadingClient) QueryRevision(_m *GarageInstallationReading) *GarageInstallationRevisionQuery {
+	query := (&GarageInstallationRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationreading.Table, garageinstallationreading.FieldID, id),
+			sqlgraph.To(garageinstallationrevision.Table, garageinstallationrevision.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, garageinstallationreading.RevisionTable, garageinstallationreading.RevisionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMeter queries the meter edge of a GarageInstallationReading.
+func (c *GarageInstallationReadingClient) QueryMeter(_m *GarageInstallationReading) *UsageMeterQuery {
+	query := (&UsageMeterClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationreading.Table, garageinstallationreading.FieldID, id),
+			sqlgraph.To(usagemeter.Table, usagemeter.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallationreading.MeterTable, garageinstallationreading.MeterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReading queries the reading edge of a GarageInstallationReading.
+func (c *GarageInstallationReadingClient) QueryReading(_m *GarageInstallationReading) *UsageReadingQuery {
+	query := (&UsageReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationreading.Table, garageinstallationreading.FieldID, id),
+			sqlgraph.To(usagereading.Table, usagereading.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallationreading.ReadingTable, garageinstallationreading.ReadingColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageInstallationReadingClient) Hooks() []Hook {
+	return c.hooks.GarageInstallationReading
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageInstallationReadingClient) Interceptors() []Interceptor {
+	return c.inters.GarageInstallationReading
+}
+
+func (c *GarageInstallationReadingClient) mutate(ctx context.Context, m *GarageInstallationReadingMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageInstallationReadingCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageInstallationReadingUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageInstallationReadingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageInstallationReadingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageInstallationReading mutation op: %q", m.Op())
+	}
+}
+
+// GarageInstallationRevisionClient is a client for the GarageInstallationRevision schema.
+type GarageInstallationRevisionClient struct {
+	config
+}
+
+// NewGarageInstallationRevisionClient returns a client for the GarageInstallationRevision from the given config.
+func NewGarageInstallationRevisionClient(c config) *GarageInstallationRevisionClient {
+	return &GarageInstallationRevisionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageinstallationrevision.Hooks(f(g(h())))`.
+func (c *GarageInstallationRevisionClient) Use(hooks ...Hook) {
+	c.hooks.GarageInstallationRevision = append(c.hooks.GarageInstallationRevision, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageinstallationrevision.Intercept(f(g(h())))`.
+func (c *GarageInstallationRevisionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageInstallationRevision = append(c.inters.GarageInstallationRevision, interceptors...)
+}
+
+// Create returns a builder for creating a GarageInstallationRevision entity.
+func (c *GarageInstallationRevisionClient) Create() *GarageInstallationRevisionCreate {
+	mutation := newGarageInstallationRevisionMutation(c.config, OpCreate)
+	return &GarageInstallationRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageInstallationRevision entities.
+func (c *GarageInstallationRevisionClient) CreateBulk(builders ...*GarageInstallationRevisionCreate) *GarageInstallationRevisionCreateBulk {
+	return &GarageInstallationRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageInstallationRevisionClient) MapCreateBulk(slice any, setFunc func(*GarageInstallationRevisionCreate, int)) *GarageInstallationRevisionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageInstallationRevisionCreateBulk{err: fmt.Errorf("calling to GarageInstallationRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageInstallationRevisionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageInstallationRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) Update() *GarageInstallationRevisionUpdate {
+	mutation := newGarageInstallationRevisionMutation(c.config, OpUpdate)
+	return &GarageInstallationRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageInstallationRevisionClient) UpdateOne(_m *GarageInstallationRevision) *GarageInstallationRevisionUpdateOne {
+	mutation := newGarageInstallationRevisionMutation(c.config, OpUpdateOne, withGarageInstallationRevision(_m))
+	return &GarageInstallationRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageInstallationRevisionClient) UpdateOneID(id uuid.UUID) *GarageInstallationRevisionUpdateOne {
+	mutation := newGarageInstallationRevisionMutation(c.config, OpUpdateOne, withGarageInstallationRevisionID(id))
+	return &GarageInstallationRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) Delete() *GarageInstallationRevisionDelete {
+	mutation := newGarageInstallationRevisionMutation(c.config, OpDelete)
+	return &GarageInstallationRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageInstallationRevisionClient) DeleteOne(_m *GarageInstallationRevision) *GarageInstallationRevisionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageInstallationRevisionClient) DeleteOneID(id uuid.UUID) *GarageInstallationRevisionDeleteOne {
+	builder := c.Delete().Where(garageinstallationrevision.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageInstallationRevisionDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) Query() *GarageInstallationRevisionQuery {
+	return &GarageInstallationRevisionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageInstallationRevision},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageInstallationRevision entity by its id.
+func (c *GarageInstallationRevisionClient) Get(ctx context.Context, id uuid.UUID) (*GarageInstallationRevision, error) {
+	return c.Query().Where(garageinstallationrevision.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageInstallationRevisionClient) GetX(ctx context.Context, id uuid.UUID) *GarageInstallationRevision {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryInstallation queries the installation edge of a GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) QueryInstallation(_m *GarageInstallationRevision) *GarageInstallationQuery {
+	query := (&GarageInstallationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
+			sqlgraph.To(garageinstallation.Table, garageinstallation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, garageinstallationrevision.InstallationTable, garageinstallationrevision.InstallationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAction queries the action edge of a GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) QueryAction(_m *GarageInstallationRevision) *GarageInstallationActionQuery {
+	query := (&GarageInstallationActionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
+			sqlgraph.To(garageinstallationaction.Table, garageinstallationaction.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, garageinstallationrevision.ActionTable, garageinstallationrevision.ActionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRole queries the role edge of a GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) QueryRole(_m *GarageInstallationRevision) *EquipmentRoleQuery {
+	query := (&EquipmentRoleClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
+			sqlgraph.To(equipmentrole.Table, equipmentrole.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallationrevision.RoleTable, garageinstallationrevision.RoleColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryStartLine queries the start_line edge of a GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) QueryStartLine(_m *GarageInstallationRevision) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallationrevision.StartLineTable, garageinstallationrevision.StartLineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEndLine queries the end_line edge of a GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) QueryEndLine(_m *GarageInstallationRevision) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallationrevision.EndLineTable, garageinstallationrevision.EndLineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAdapter queries the adapter edge of a GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) QueryAdapter(_m *GarageInstallationRevision) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageinstallationrevision.AdapterTable, garageinstallationrevision.AdapterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReadings queries the readings edge of a GarageInstallationRevision.
+func (c *GarageInstallationRevisionClient) QueryReadings(_m *GarageInstallationRevision) *GarageInstallationReadingQuery {
+	query := (&GarageInstallationReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
+			sqlgraph.To(garageinstallationreading.Table, garageinstallationreading.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, garageinstallationrevision.ReadingsTable, garageinstallationrevision.ReadingsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageInstallationRevisionClient) Hooks() []Hook {
+	return c.hooks.GarageInstallationRevision
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageInstallationRevisionClient) Interceptors() []Interceptor {
+	return c.inters.GarageInstallationRevision
+}
+
+func (c *GarageInstallationRevisionClient) mutate(ctx context.Context, m *GarageInstallationRevisionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageInstallationRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageInstallationRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageInstallationRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageInstallationRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageInstallationRevision mutation op: %q", m.Op())
 	}
 }
 
@@ -5858,6 +8064,320 @@ func (c *GarageObservationClient) mutate(ctx context.Context, m *GarageObservati
 	}
 }
 
+// GaragePlatePeriodClient is a client for the GaragePlatePeriod schema.
+type GaragePlatePeriodClient struct {
+	config
+}
+
+// NewGaragePlatePeriodClient returns a client for the GaragePlatePeriod from the given config.
+func NewGaragePlatePeriodClient(c config) *GaragePlatePeriodClient {
+	return &GaragePlatePeriodClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageplateperiod.Hooks(f(g(h())))`.
+func (c *GaragePlatePeriodClient) Use(hooks ...Hook) {
+	c.hooks.GaragePlatePeriod = append(c.hooks.GaragePlatePeriod, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageplateperiod.Intercept(f(g(h())))`.
+func (c *GaragePlatePeriodClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GaragePlatePeriod = append(c.inters.GaragePlatePeriod, interceptors...)
+}
+
+// Create returns a builder for creating a GaragePlatePeriod entity.
+func (c *GaragePlatePeriodClient) Create() *GaragePlatePeriodCreate {
+	mutation := newGaragePlatePeriodMutation(c.config, OpCreate)
+	return &GaragePlatePeriodCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GaragePlatePeriod entities.
+func (c *GaragePlatePeriodClient) CreateBulk(builders ...*GaragePlatePeriodCreate) *GaragePlatePeriodCreateBulk {
+	return &GaragePlatePeriodCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GaragePlatePeriodClient) MapCreateBulk(slice any, setFunc func(*GaragePlatePeriodCreate, int)) *GaragePlatePeriodCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GaragePlatePeriodCreateBulk{err: fmt.Errorf("calling to GaragePlatePeriodClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GaragePlatePeriodCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GaragePlatePeriodCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GaragePlatePeriod.
+func (c *GaragePlatePeriodClient) Update() *GaragePlatePeriodUpdate {
+	mutation := newGaragePlatePeriodMutation(c.config, OpUpdate)
+	return &GaragePlatePeriodUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GaragePlatePeriodClient) UpdateOne(_m *GaragePlatePeriod) *GaragePlatePeriodUpdateOne {
+	mutation := newGaragePlatePeriodMutation(c.config, OpUpdateOne, withGaragePlatePeriod(_m))
+	return &GaragePlatePeriodUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GaragePlatePeriodClient) UpdateOneID(id uuid.UUID) *GaragePlatePeriodUpdateOne {
+	mutation := newGaragePlatePeriodMutation(c.config, OpUpdateOne, withGaragePlatePeriodID(id))
+	return &GaragePlatePeriodUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GaragePlatePeriod.
+func (c *GaragePlatePeriodClient) Delete() *GaragePlatePeriodDelete {
+	mutation := newGaragePlatePeriodMutation(c.config, OpDelete)
+	return &GaragePlatePeriodDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GaragePlatePeriodClient) DeleteOne(_m *GaragePlatePeriod) *GaragePlatePeriodDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GaragePlatePeriodClient) DeleteOneID(id uuid.UUID) *GaragePlatePeriodDeleteOne {
+	builder := c.Delete().Where(garageplateperiod.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GaragePlatePeriodDeleteOne{builder}
+}
+
+// Query returns a query builder for GaragePlatePeriod.
+func (c *GaragePlatePeriodClient) Query() *GaragePlatePeriodQuery {
+	return &GaragePlatePeriodQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGaragePlatePeriod},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GaragePlatePeriod entity by its id.
+func (c *GaragePlatePeriodClient) Get(ctx context.Context, id uuid.UUID) (*GaragePlatePeriod, error) {
+	return c.Query().Where(garageplateperiod.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GaragePlatePeriodClient) GetX(ctx context.Context, id uuid.UUID) *GaragePlatePeriod {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a GaragePlatePeriod.
+func (c *GaragePlatePeriodClient) QueryEntity(_m *GaragePlatePeriod) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageplateperiod.Table, garageplateperiod.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageplateperiod.EntityTable, garageplateperiod.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GaragePlatePeriodClient) Hooks() []Hook {
+	return c.hooks.GaragePlatePeriod
+}
+
+// Interceptors returns the client interceptors.
+func (c *GaragePlatePeriodClient) Interceptors() []Interceptor {
+	return c.inters.GaragePlatePeriod
+}
+
+func (c *GaragePlatePeriodClient) mutate(ctx context.Context, m *GaragePlatePeriodMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GaragePlatePeriodCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GaragePlatePeriodUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GaragePlatePeriodUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GaragePlatePeriodDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GaragePlatePeriod mutation op: %q", m.Op())
+	}
+}
+
+// GarageProvenanceClient is a client for the GarageProvenance schema.
+type GarageProvenanceClient struct {
+	config
+}
+
+// NewGarageProvenanceClient returns a client for the GarageProvenance from the given config.
+func NewGarageProvenanceClient(c config) *GarageProvenanceClient {
+	return &GarageProvenanceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageprovenance.Hooks(f(g(h())))`.
+func (c *GarageProvenanceClient) Use(hooks ...Hook) {
+	c.hooks.GarageProvenance = append(c.hooks.GarageProvenance, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageprovenance.Intercept(f(g(h())))`.
+func (c *GarageProvenanceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageProvenance = append(c.inters.GarageProvenance, interceptors...)
+}
+
+// Create returns a builder for creating a GarageProvenance entity.
+func (c *GarageProvenanceClient) Create() *GarageProvenanceCreate {
+	mutation := newGarageProvenanceMutation(c.config, OpCreate)
+	return &GarageProvenanceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageProvenance entities.
+func (c *GarageProvenanceClient) CreateBulk(builders ...*GarageProvenanceCreate) *GarageProvenanceCreateBulk {
+	return &GarageProvenanceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageProvenanceClient) MapCreateBulk(slice any, setFunc func(*GarageProvenanceCreate, int)) *GarageProvenanceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageProvenanceCreateBulk{err: fmt.Errorf("calling to GarageProvenanceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageProvenanceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageProvenanceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageProvenance.
+func (c *GarageProvenanceClient) Update() *GarageProvenanceUpdate {
+	mutation := newGarageProvenanceMutation(c.config, OpUpdate)
+	return &GarageProvenanceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageProvenanceClient) UpdateOne(_m *GarageProvenance) *GarageProvenanceUpdateOne {
+	mutation := newGarageProvenanceMutation(c.config, OpUpdateOne, withGarageProvenance(_m))
+	return &GarageProvenanceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageProvenanceClient) UpdateOneID(id uuid.UUID) *GarageProvenanceUpdateOne {
+	mutation := newGarageProvenanceMutation(c.config, OpUpdateOne, withGarageProvenanceID(id))
+	return &GarageProvenanceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageProvenance.
+func (c *GarageProvenanceClient) Delete() *GarageProvenanceDelete {
+	mutation := newGarageProvenanceMutation(c.config, OpDelete)
+	return &GarageProvenanceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageProvenanceClient) DeleteOne(_m *GarageProvenance) *GarageProvenanceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageProvenanceClient) DeleteOneID(id uuid.UUID) *GarageProvenanceDeleteOne {
+	builder := c.Delete().Where(garageprovenance.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageProvenanceDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageProvenance.
+func (c *GarageProvenanceClient) Query() *GarageProvenanceQuery {
+	return &GarageProvenanceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageProvenance},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageProvenance entity by its id.
+func (c *GarageProvenanceClient) Get(ctx context.Context, id uuid.UUID) (*GarageProvenance, error) {
+	return c.Query().Where(garageprovenance.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageProvenanceClient) GetX(ctx context.Context, id uuid.UUID) *GarageProvenance {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a GarageProvenance.
+func (c *GarageProvenanceClient) QueryEntity(_m *GarageProvenance) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageprovenance.Table, garageprovenance.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageprovenance.EntityTable, garageprovenance.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPart queries the part edge of a GarageProvenance.
+func (c *GarageProvenanceClient) QueryPart(_m *GarageProvenance) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageprovenance.Table, garageprovenance.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageprovenance.PartTable, garageprovenance.PartColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageProvenanceClient) Hooks() []Hook {
+	return c.hooks.GarageProvenance
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageProvenanceClient) Interceptors() []Interceptor {
+	return c.inters.GarageProvenance
+}
+
+func (c *GarageProvenanceClient) mutate(ctx context.Context, m *GarageProvenanceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageProvenanceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageProvenanceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageProvenanceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageProvenanceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageProvenance mutation op: %q", m.Op())
+	}
+}
+
 // GarageProviderClient is a client for the GarageProvider schema.
 type GarageProviderClient struct {
 	config
@@ -6153,6 +8673,171 @@ func (c *GarageReminderRunClient) mutate(ctx context.Context, m *GarageReminderR
 		return (&GarageReminderRunDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown GarageReminderRun mutation op: %q", m.Op())
+	}
+}
+
+// GarageRenewalTermClient is a client for the GarageRenewalTerm schema.
+type GarageRenewalTermClient struct {
+	config
+}
+
+// NewGarageRenewalTermClient returns a client for the GarageRenewalTerm from the given config.
+func NewGarageRenewalTermClient(c config) *GarageRenewalTermClient {
+	return &GarageRenewalTermClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagerenewalterm.Hooks(f(g(h())))`.
+func (c *GarageRenewalTermClient) Use(hooks ...Hook) {
+	c.hooks.GarageRenewalTerm = append(c.hooks.GarageRenewalTerm, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagerenewalterm.Intercept(f(g(h())))`.
+func (c *GarageRenewalTermClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageRenewalTerm = append(c.inters.GarageRenewalTerm, interceptors...)
+}
+
+// Create returns a builder for creating a GarageRenewalTerm entity.
+func (c *GarageRenewalTermClient) Create() *GarageRenewalTermCreate {
+	mutation := newGarageRenewalTermMutation(c.config, OpCreate)
+	return &GarageRenewalTermCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageRenewalTerm entities.
+func (c *GarageRenewalTermClient) CreateBulk(builders ...*GarageRenewalTermCreate) *GarageRenewalTermCreateBulk {
+	return &GarageRenewalTermCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageRenewalTermClient) MapCreateBulk(slice any, setFunc func(*GarageRenewalTermCreate, int)) *GarageRenewalTermCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageRenewalTermCreateBulk{err: fmt.Errorf("calling to GarageRenewalTermClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageRenewalTermCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageRenewalTermCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageRenewalTerm.
+func (c *GarageRenewalTermClient) Update() *GarageRenewalTermUpdate {
+	mutation := newGarageRenewalTermMutation(c.config, OpUpdate)
+	return &GarageRenewalTermUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageRenewalTermClient) UpdateOne(_m *GarageRenewalTerm) *GarageRenewalTermUpdateOne {
+	mutation := newGarageRenewalTermMutation(c.config, OpUpdateOne, withGarageRenewalTerm(_m))
+	return &GarageRenewalTermUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageRenewalTermClient) UpdateOneID(id uuid.UUID) *GarageRenewalTermUpdateOne {
+	mutation := newGarageRenewalTermMutation(c.config, OpUpdateOne, withGarageRenewalTermID(id))
+	return &GarageRenewalTermUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageRenewalTerm.
+func (c *GarageRenewalTermClient) Delete() *GarageRenewalTermDelete {
+	mutation := newGarageRenewalTermMutation(c.config, OpDelete)
+	return &GarageRenewalTermDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageRenewalTermClient) DeleteOne(_m *GarageRenewalTerm) *GarageRenewalTermDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageRenewalTermClient) DeleteOneID(id uuid.UUID) *GarageRenewalTermDeleteOne {
+	builder := c.Delete().Where(garagerenewalterm.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageRenewalTermDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageRenewalTerm.
+func (c *GarageRenewalTermClient) Query() *GarageRenewalTermQuery {
+	return &GarageRenewalTermQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageRenewalTerm},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageRenewalTerm entity by its id.
+func (c *GarageRenewalTermClient) Get(ctx context.Context, id uuid.UUID) (*GarageRenewalTerm, error) {
+	return c.Query().Where(garagerenewalterm.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageRenewalTermClient) GetX(ctx context.Context, id uuid.UUID) *GarageRenewalTerm {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a GarageRenewalTerm.
+func (c *GarageRenewalTermClient) QueryEntity(_m *GarageRenewalTerm) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagerenewalterm.Table, garagerenewalterm.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagerenewalterm.EntityTable, garagerenewalterm.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPrevious queries the previous edge of a GarageRenewalTerm.
+func (c *GarageRenewalTermClient) QueryPrevious(_m *GarageRenewalTerm) *GarageRenewalTermQuery {
+	query := (&GarageRenewalTermClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagerenewalterm.Table, garagerenewalterm.FieldID, id),
+			sqlgraph.To(garagerenewalterm.Table, garagerenewalterm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, garagerenewalterm.PreviousTable, garagerenewalterm.PreviousColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageRenewalTermClient) Hooks() []Hook {
+	return c.hooks.GarageRenewalTerm
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageRenewalTermClient) Interceptors() []Interceptor {
+	return c.inters.GarageRenewalTerm
+}
+
+func (c *GarageRenewalTermClient) mutate(ctx context.Context, m *GarageRenewalTermMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageRenewalTermCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageRenewalTermUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageRenewalTermUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageRenewalTermDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageRenewalTerm mutation op: %q", m.Op())
 	}
 }
 
@@ -6515,6 +9200,975 @@ func (c *GarageRestorationTaskClient) mutate(ctx context.Context, m *GarageResto
 		return (&GarageRestorationTaskDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown GarageRestorationTask mutation op: %q", m.Op())
+	}
+}
+
+// GarageServiceComponentClient is a client for the GarageServiceComponent schema.
+type GarageServiceComponentClient struct {
+	config
+}
+
+// NewGarageServiceComponentClient returns a client for the GarageServiceComponent from the given config.
+func NewGarageServiceComponentClient(c config) *GarageServiceComponentClient {
+	return &GarageServiceComponentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageservicecomponent.Hooks(f(g(h())))`.
+func (c *GarageServiceComponentClient) Use(hooks ...Hook) {
+	c.hooks.GarageServiceComponent = append(c.hooks.GarageServiceComponent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageservicecomponent.Intercept(f(g(h())))`.
+func (c *GarageServiceComponentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageServiceComponent = append(c.inters.GarageServiceComponent, interceptors...)
+}
+
+// Create returns a builder for creating a GarageServiceComponent entity.
+func (c *GarageServiceComponentClient) Create() *GarageServiceComponentCreate {
+	mutation := newGarageServiceComponentMutation(c.config, OpCreate)
+	return &GarageServiceComponentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageServiceComponent entities.
+func (c *GarageServiceComponentClient) CreateBulk(builders ...*GarageServiceComponentCreate) *GarageServiceComponentCreateBulk {
+	return &GarageServiceComponentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageServiceComponentClient) MapCreateBulk(slice any, setFunc func(*GarageServiceComponentCreate, int)) *GarageServiceComponentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageServiceComponentCreateBulk{err: fmt.Errorf("calling to GarageServiceComponentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageServiceComponentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageServiceComponentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageServiceComponent.
+func (c *GarageServiceComponentClient) Update() *GarageServiceComponentUpdate {
+	mutation := newGarageServiceComponentMutation(c.config, OpUpdate)
+	return &GarageServiceComponentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageServiceComponentClient) UpdateOne(_m *GarageServiceComponent) *GarageServiceComponentUpdateOne {
+	mutation := newGarageServiceComponentMutation(c.config, OpUpdateOne, withGarageServiceComponent(_m))
+	return &GarageServiceComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageServiceComponentClient) UpdateOneID(id uuid.UUID) *GarageServiceComponentUpdateOne {
+	mutation := newGarageServiceComponentMutation(c.config, OpUpdateOne, withGarageServiceComponentID(id))
+	return &GarageServiceComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageServiceComponent.
+func (c *GarageServiceComponentClient) Delete() *GarageServiceComponentDelete {
+	mutation := newGarageServiceComponentMutation(c.config, OpDelete)
+	return &GarageServiceComponentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageServiceComponentClient) DeleteOne(_m *GarageServiceComponent) *GarageServiceComponentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageServiceComponentClient) DeleteOneID(id uuid.UUID) *GarageServiceComponentDeleteOne {
+	builder := c.Delete().Where(garageservicecomponent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageServiceComponentDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageServiceComponent.
+func (c *GarageServiceComponentClient) Query() *GarageServiceComponentQuery {
+	return &GarageServiceComponentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageServiceComponent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageServiceComponent entity by its id.
+func (c *GarageServiceComponentClient) Get(ctx context.Context, id uuid.UUID) (*GarageServiceComponent, error) {
+	return c.Query().Where(garageservicecomponent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageServiceComponentClient) GetX(ctx context.Context, id uuid.UUID) *GarageServiceComponent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageServiceComponent.
+func (c *GarageServiceComponentClient) QueryGroup(_m *GarageServiceComponent) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageservicecomponent.Table, garageservicecomponent.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageservicecomponent.GroupTable, garageservicecomponent.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLine queries the line edge of a GarageServiceComponent.
+func (c *GarageServiceComponentClient) QueryLine(_m *GarageServiceComponent) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageservicecomponent.Table, garageservicecomponent.FieldID, id),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageservicecomponent.LineTable, garageservicecomponent.LineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPart queries the part edge of a GarageServiceComponent.
+func (c *GarageServiceComponentClient) QueryPart(_m *GarageServiceComponent) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageservicecomponent.Table, garageservicecomponent.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageservicecomponent.PartTable, garageservicecomponent.PartColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInstallation queries the installation edge of a GarageServiceComponent.
+func (c *GarageServiceComponentClient) QueryInstallation(_m *GarageServiceComponent) *GarageInstallationQuery {
+	query := (&GarageInstallationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageservicecomponent.Table, garageservicecomponent.FieldID, id),
+			sqlgraph.To(garageinstallation.Table, garageinstallation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageservicecomponent.InstallationTable, garageservicecomponent.InstallationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageServiceComponentClient) Hooks() []Hook {
+	return c.hooks.GarageServiceComponent
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageServiceComponentClient) Interceptors() []Interceptor {
+	return c.inters.GarageServiceComponent
+}
+
+func (c *GarageServiceComponentClient) mutate(ctx context.Context, m *GarageServiceComponentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageServiceComponentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageServiceComponentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageServiceComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageServiceComponentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageServiceComponent mutation op: %q", m.Op())
+	}
+}
+
+// GarageStockMovementClient is a client for the GarageStockMovement schema.
+type GarageStockMovementClient struct {
+	config
+}
+
+// NewGarageStockMovementClient returns a client for the GarageStockMovement from the given config.
+func NewGarageStockMovementClient(c config) *GarageStockMovementClient {
+	return &GarageStockMovementClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagestockmovement.Hooks(f(g(h())))`.
+func (c *GarageStockMovementClient) Use(hooks ...Hook) {
+	c.hooks.GarageStockMovement = append(c.hooks.GarageStockMovement, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagestockmovement.Intercept(f(g(h())))`.
+func (c *GarageStockMovementClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageStockMovement = append(c.inters.GarageStockMovement, interceptors...)
+}
+
+// Create returns a builder for creating a GarageStockMovement entity.
+func (c *GarageStockMovementClient) Create() *GarageStockMovementCreate {
+	mutation := newGarageStockMovementMutation(c.config, OpCreate)
+	return &GarageStockMovementCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageStockMovement entities.
+func (c *GarageStockMovementClient) CreateBulk(builders ...*GarageStockMovementCreate) *GarageStockMovementCreateBulk {
+	return &GarageStockMovementCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageStockMovementClient) MapCreateBulk(slice any, setFunc func(*GarageStockMovementCreate, int)) *GarageStockMovementCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageStockMovementCreateBulk{err: fmt.Errorf("calling to GarageStockMovementClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageStockMovementCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageStockMovementCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageStockMovement.
+func (c *GarageStockMovementClient) Update() *GarageStockMovementUpdate {
+	mutation := newGarageStockMovementMutation(c.config, OpUpdate)
+	return &GarageStockMovementUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageStockMovementClient) UpdateOne(_m *GarageStockMovement) *GarageStockMovementUpdateOne {
+	mutation := newGarageStockMovementMutation(c.config, OpUpdateOne, withGarageStockMovement(_m))
+	return &GarageStockMovementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageStockMovementClient) UpdateOneID(id uuid.UUID) *GarageStockMovementUpdateOne {
+	mutation := newGarageStockMovementMutation(c.config, OpUpdateOne, withGarageStockMovementID(id))
+	return &GarageStockMovementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageStockMovement.
+func (c *GarageStockMovementClient) Delete() *GarageStockMovementDelete {
+	mutation := newGarageStockMovementMutation(c.config, OpDelete)
+	return &GarageStockMovementDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageStockMovementClient) DeleteOne(_m *GarageStockMovement) *GarageStockMovementDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageStockMovementClient) DeleteOneID(id uuid.UUID) *GarageStockMovementDeleteOne {
+	builder := c.Delete().Where(garagestockmovement.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageStockMovementDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageStockMovement.
+func (c *GarageStockMovementClient) Query() *GarageStockMovementQuery {
+	return &GarageStockMovementQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageStockMovement},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageStockMovement entity by its id.
+func (c *GarageStockMovementClient) Get(ctx context.Context, id uuid.UUID) (*GarageStockMovement, error) {
+	return c.Query().Where(garagestockmovement.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageStockMovementClient) GetX(ctx context.Context, id uuid.UUID) *GarageStockMovement {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageStockMovement.
+func (c *GarageStockMovementClient) QueryGroup(_m *GarageStockMovement) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagestockmovement.GroupTable, garagestockmovement.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryItem queries the item edge of a GarageStockMovement.
+func (c *GarageStockMovementClient) QueryItem(_m *GarageStockMovement) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagestockmovement.ItemTable, garagestockmovement.ItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLine queries the line edge of a GarageStockMovement.
+func (c *GarageStockMovementClient) QueryLine(_m *GarageStockMovement) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagestockmovement.LineTable, garagestockmovement.LineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPurchaseItem queries the purchase_item edge of a GarageStockMovement.
+func (c *GarageStockMovementClient) QueryPurchaseItem(_m *GarageStockMovement) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagestockmovement.PurchaseItemTable, garagestockmovement.PurchaseItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReversalOf queries the reversal_of edge of a GarageStockMovement.
+func (c *GarageStockMovementClient) QueryReversalOf(_m *GarageStockMovement) *GarageStockMovementQuery {
+	query := (&GarageStockMovementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
+			sqlgraph.To(garagestockmovement.Table, garagestockmovement.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, garagestockmovement.ReversalOfTable, garagestockmovement.ReversalOfColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReversedBy queries the reversed_by edge of a GarageStockMovement.
+func (c *GarageStockMovementClient) QueryReversedBy(_m *GarageStockMovement) *GarageStockMovementQuery {
+	query := (&GarageStockMovementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
+			sqlgraph.To(garagestockmovement.Table, garagestockmovement.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, garagestockmovement.ReversedByTable, garagestockmovement.ReversedByColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageStockMovementClient) Hooks() []Hook {
+	return c.hooks.GarageStockMovement
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageStockMovementClient) Interceptors() []Interceptor {
+	return c.inters.GarageStockMovement
+}
+
+func (c *GarageStockMovementClient) mutate(ctx context.Context, m *GarageStockMovementMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageStockMovementCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageStockMovementUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageStockMovementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageStockMovementDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageStockMovement mutation op: %q", m.Op())
+	}
+}
+
+// GarageWheelItemClient is a client for the GarageWheelItem schema.
+type GarageWheelItemClient struct {
+	config
+}
+
+// NewGarageWheelItemClient returns a client for the GarageWheelItem from the given config.
+func NewGarageWheelItemClient(c config) *GarageWheelItemClient {
+	return &GarageWheelItemClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagewheelitem.Hooks(f(g(h())))`.
+func (c *GarageWheelItemClient) Use(hooks ...Hook) {
+	c.hooks.GarageWheelItem = append(c.hooks.GarageWheelItem, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagewheelitem.Intercept(f(g(h())))`.
+func (c *GarageWheelItemClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageWheelItem = append(c.inters.GarageWheelItem, interceptors...)
+}
+
+// Create returns a builder for creating a GarageWheelItem entity.
+func (c *GarageWheelItemClient) Create() *GarageWheelItemCreate {
+	mutation := newGarageWheelItemMutation(c.config, OpCreate)
+	return &GarageWheelItemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageWheelItem entities.
+func (c *GarageWheelItemClient) CreateBulk(builders ...*GarageWheelItemCreate) *GarageWheelItemCreateBulk {
+	return &GarageWheelItemCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageWheelItemClient) MapCreateBulk(slice any, setFunc func(*GarageWheelItemCreate, int)) *GarageWheelItemCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageWheelItemCreateBulk{err: fmt.Errorf("calling to GarageWheelItemClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageWheelItemCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageWheelItemCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageWheelItem.
+func (c *GarageWheelItemClient) Update() *GarageWheelItemUpdate {
+	mutation := newGarageWheelItemMutation(c.config, OpUpdate)
+	return &GarageWheelItemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageWheelItemClient) UpdateOne(_m *GarageWheelItem) *GarageWheelItemUpdateOne {
+	mutation := newGarageWheelItemMutation(c.config, OpUpdateOne, withGarageWheelItem(_m))
+	return &GarageWheelItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageWheelItemClient) UpdateOneID(id uuid.UUID) *GarageWheelItemUpdateOne {
+	mutation := newGarageWheelItemMutation(c.config, OpUpdateOne, withGarageWheelItemID(id))
+	return &GarageWheelItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageWheelItem.
+func (c *GarageWheelItemClient) Delete() *GarageWheelItemDelete {
+	mutation := newGarageWheelItemMutation(c.config, OpDelete)
+	return &GarageWheelItemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageWheelItemClient) DeleteOne(_m *GarageWheelItem) *GarageWheelItemDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageWheelItemClient) DeleteOneID(id uuid.UUID) *GarageWheelItemDeleteOne {
+	builder := c.Delete().Where(garagewheelitem.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageWheelItemDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageWheelItem.
+func (c *GarageWheelItemClient) Query() *GarageWheelItemQuery {
+	return &GarageWheelItemQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageWheelItem},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageWheelItem entity by its id.
+func (c *GarageWheelItemClient) Get(ctx context.Context, id uuid.UUID) (*GarageWheelItem, error) {
+	return c.Query().Where(garagewheelitem.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageWheelItemClient) GetX(ctx context.Context, id uuid.UUID) *GarageWheelItem {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryItem queries the item edge of a GarageWheelItem.
+func (c *GarageWheelItemClient) QueryItem(_m *GarageWheelItem) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagewheelitem.Table, garagewheelitem.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagewheelitem.ItemTable, garagewheelitem.ItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageWheelItemClient) Hooks() []Hook {
+	return c.hooks.GarageWheelItem
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageWheelItemClient) Interceptors() []Interceptor {
+	return c.inters.GarageWheelItem
+}
+
+func (c *GarageWheelItemClient) mutate(ctx context.Context, m *GarageWheelItemMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageWheelItemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageWheelItemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageWheelItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageWheelItemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageWheelItem mutation op: %q", m.Op())
+	}
+}
+
+// GarageWheelMeasurementClient is a client for the GarageWheelMeasurement schema.
+type GarageWheelMeasurementClient struct {
+	config
+}
+
+// NewGarageWheelMeasurementClient returns a client for the GarageWheelMeasurement from the given config.
+func NewGarageWheelMeasurementClient(c config) *GarageWheelMeasurementClient {
+	return &GarageWheelMeasurementClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagewheelmeasurement.Hooks(f(g(h())))`.
+func (c *GarageWheelMeasurementClient) Use(hooks ...Hook) {
+	c.hooks.GarageWheelMeasurement = append(c.hooks.GarageWheelMeasurement, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagewheelmeasurement.Intercept(f(g(h())))`.
+func (c *GarageWheelMeasurementClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageWheelMeasurement = append(c.inters.GarageWheelMeasurement, interceptors...)
+}
+
+// Create returns a builder for creating a GarageWheelMeasurement entity.
+func (c *GarageWheelMeasurementClient) Create() *GarageWheelMeasurementCreate {
+	mutation := newGarageWheelMeasurementMutation(c.config, OpCreate)
+	return &GarageWheelMeasurementCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageWheelMeasurement entities.
+func (c *GarageWheelMeasurementClient) CreateBulk(builders ...*GarageWheelMeasurementCreate) *GarageWheelMeasurementCreateBulk {
+	return &GarageWheelMeasurementCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageWheelMeasurementClient) MapCreateBulk(slice any, setFunc func(*GarageWheelMeasurementCreate, int)) *GarageWheelMeasurementCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageWheelMeasurementCreateBulk{err: fmt.Errorf("calling to GarageWheelMeasurementClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageWheelMeasurementCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageWheelMeasurementCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageWheelMeasurement.
+func (c *GarageWheelMeasurementClient) Update() *GarageWheelMeasurementUpdate {
+	mutation := newGarageWheelMeasurementMutation(c.config, OpUpdate)
+	return &GarageWheelMeasurementUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageWheelMeasurementClient) UpdateOne(_m *GarageWheelMeasurement) *GarageWheelMeasurementUpdateOne {
+	mutation := newGarageWheelMeasurementMutation(c.config, OpUpdateOne, withGarageWheelMeasurement(_m))
+	return &GarageWheelMeasurementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageWheelMeasurementClient) UpdateOneID(id uuid.UUID) *GarageWheelMeasurementUpdateOne {
+	mutation := newGarageWheelMeasurementMutation(c.config, OpUpdateOne, withGarageWheelMeasurementID(id))
+	return &GarageWheelMeasurementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageWheelMeasurement.
+func (c *GarageWheelMeasurementClient) Delete() *GarageWheelMeasurementDelete {
+	mutation := newGarageWheelMeasurementMutation(c.config, OpDelete)
+	return &GarageWheelMeasurementDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageWheelMeasurementClient) DeleteOne(_m *GarageWheelMeasurement) *GarageWheelMeasurementDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageWheelMeasurementClient) DeleteOneID(id uuid.UUID) *GarageWheelMeasurementDeleteOne {
+	builder := c.Delete().Where(garagewheelmeasurement.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageWheelMeasurementDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageWheelMeasurement.
+func (c *GarageWheelMeasurementClient) Query() *GarageWheelMeasurementQuery {
+	return &GarageWheelMeasurementQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageWheelMeasurement},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageWheelMeasurement entity by its id.
+func (c *GarageWheelMeasurementClient) Get(ctx context.Context, id uuid.UUID) (*GarageWheelMeasurement, error) {
+	return c.Query().Where(garagewheelmeasurement.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageWheelMeasurementClient) GetX(ctx context.Context, id uuid.UUID) *GarageWheelMeasurement {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageWheelMeasurement.
+func (c *GarageWheelMeasurementClient) QueryGroup(_m *GarageWheelMeasurement) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagewheelmeasurement.GroupTable, garagewheelmeasurement.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryItem queries the item edge of a GarageWheelMeasurement.
+func (c *GarageWheelMeasurementClient) QueryItem(_m *GarageWheelMeasurement) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagewheelmeasurement.ItemTable, garagewheelmeasurement.ItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTire queries the tire edge of a GarageWheelMeasurement.
+func (c *GarageWheelMeasurementClient) QueryTire(_m *GarageWheelMeasurement) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagewheelmeasurement.TireTable, garagewheelmeasurement.TireColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRole queries the role edge of a GarageWheelMeasurement.
+func (c *GarageWheelMeasurementClient) QueryRole(_m *GarageWheelMeasurement) *EquipmentRoleQuery {
+	query := (&EquipmentRoleClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
+			sqlgraph.To(equipmentrole.Table, equipmentrole.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagewheelmeasurement.RoleTable, garagewheelmeasurement.RoleColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLine queries the line edge of a GarageWheelMeasurement.
+func (c *GarageWheelMeasurementClient) QueryLine(_m *GarageWheelMeasurement) *ServiceLineQuery {
+	query := (&ServiceLineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
+			sqlgraph.To(serviceline.Table, serviceline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagewheelmeasurement.LineTable, garagewheelmeasurement.LineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageWheelMeasurementClient) Hooks() []Hook {
+	return c.hooks.GarageWheelMeasurement
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageWheelMeasurementClient) Interceptors() []Interceptor {
+	return c.inters.GarageWheelMeasurement
+}
+
+func (c *GarageWheelMeasurementClient) mutate(ctx context.Context, m *GarageWheelMeasurementMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageWheelMeasurementCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageWheelMeasurementUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageWheelMeasurementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageWheelMeasurementDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageWheelMeasurement mutation op: %q", m.Op())
+	}
+}
+
+// GarageWorkDocumentClient is a client for the GarageWorkDocument schema.
+type GarageWorkDocumentClient struct {
+	config
+}
+
+// NewGarageWorkDocumentClient returns a client for the GarageWorkDocument from the given config.
+func NewGarageWorkDocumentClient(c config) *GarageWorkDocumentClient {
+	return &GarageWorkDocumentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garageworkdocument.Hooks(f(g(h())))`.
+func (c *GarageWorkDocumentClient) Use(hooks ...Hook) {
+	c.hooks.GarageWorkDocument = append(c.hooks.GarageWorkDocument, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garageworkdocument.Intercept(f(g(h())))`.
+func (c *GarageWorkDocumentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageWorkDocument = append(c.inters.GarageWorkDocument, interceptors...)
+}
+
+// Create returns a builder for creating a GarageWorkDocument entity.
+func (c *GarageWorkDocumentClient) Create() *GarageWorkDocumentCreate {
+	mutation := newGarageWorkDocumentMutation(c.config, OpCreate)
+	return &GarageWorkDocumentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageWorkDocument entities.
+func (c *GarageWorkDocumentClient) CreateBulk(builders ...*GarageWorkDocumentCreate) *GarageWorkDocumentCreateBulk {
+	return &GarageWorkDocumentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageWorkDocumentClient) MapCreateBulk(slice any, setFunc func(*GarageWorkDocumentCreate, int)) *GarageWorkDocumentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageWorkDocumentCreateBulk{err: fmt.Errorf("calling to GarageWorkDocumentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageWorkDocumentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageWorkDocumentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageWorkDocument.
+func (c *GarageWorkDocumentClient) Update() *GarageWorkDocumentUpdate {
+	mutation := newGarageWorkDocumentMutation(c.config, OpUpdate)
+	return &GarageWorkDocumentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageWorkDocumentClient) UpdateOne(_m *GarageWorkDocument) *GarageWorkDocumentUpdateOne {
+	mutation := newGarageWorkDocumentMutation(c.config, OpUpdateOne, withGarageWorkDocument(_m))
+	return &GarageWorkDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageWorkDocumentClient) UpdateOneID(id uuid.UUID) *GarageWorkDocumentUpdateOne {
+	mutation := newGarageWorkDocumentMutation(c.config, OpUpdateOne, withGarageWorkDocumentID(id))
+	return &GarageWorkDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageWorkDocument.
+func (c *GarageWorkDocumentClient) Delete() *GarageWorkDocumentDelete {
+	mutation := newGarageWorkDocumentMutation(c.config, OpDelete)
+	return &GarageWorkDocumentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageWorkDocumentClient) DeleteOne(_m *GarageWorkDocument) *GarageWorkDocumentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageWorkDocumentClient) DeleteOneID(id uuid.UUID) *GarageWorkDocumentDeleteOne {
+	builder := c.Delete().Where(garageworkdocument.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageWorkDocumentDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageWorkDocument.
+func (c *GarageWorkDocumentClient) Query() *GarageWorkDocumentQuery {
+	return &GarageWorkDocumentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageWorkDocument},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageWorkDocument entity by its id.
+func (c *GarageWorkDocumentClient) Get(ctx context.Context, id uuid.UUID) (*GarageWorkDocument, error) {
+	return c.Query().Where(garageworkdocument.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageWorkDocumentClient) GetX(ctx context.Context, id uuid.UUID) *GarageWorkDocument {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryIssue queries the issue edge of a GarageWorkDocument.
+func (c *GarageWorkDocumentClient) QueryIssue(_m *GarageWorkDocument) *GarageIssueQuery {
+	query := (&GarageIssueClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageworkdocument.Table, garageworkdocument.FieldID, id),
+			sqlgraph.To(garageissue.Table, garageissue.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageworkdocument.IssueTable, garageworkdocument.IssueColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProject queries the project edge of a GarageWorkDocument.
+func (c *GarageWorkDocumentClient) QueryProject(_m *GarageWorkDocument) *GarageRestorationProjectQuery {
+	query := (&GarageRestorationProjectClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageworkdocument.Table, garageworkdocument.FieldID, id),
+			sqlgraph.To(garagerestorationproject.Table, garagerestorationproject.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageworkdocument.ProjectTable, garageworkdocument.ProjectColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDocument queries the document edge of a GarageWorkDocument.
+func (c *GarageWorkDocumentClient) QueryDocument(_m *GarageWorkDocument) *GarageDocumentQuery {
+	query := (&GarageDocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garageworkdocument.Table, garageworkdocument.FieldID, id),
+			sqlgraph.To(garagedocument.Table, garagedocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garageworkdocument.DocumentTable, garageworkdocument.DocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageWorkDocumentClient) Hooks() []Hook {
+	return c.hooks.GarageWorkDocument
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageWorkDocumentClient) Interceptors() []Interceptor {
+	return c.inters.GarageWorkDocument
+}
+
+func (c *GarageWorkDocumentClient) mutate(ctx context.Context, m *GarageWorkDocumentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageWorkDocumentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageWorkDocumentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageWorkDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageWorkDocumentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageWorkDocument mutation op: %q", m.Op())
 	}
 }
 
@@ -9309,6 +12963,22 @@ func (c *ScheduleDecisionClient) QueryConditionReport(_m *ScheduleDecision) *Sch
 	return query
 }
 
+// QueryWheelMeasurement queries the wheel_measurement edge of a ScheduleDecision.
+func (c *ScheduleDecisionClient) QueryWheelMeasurement(_m *ScheduleDecision) *GarageWheelMeasurementQuery {
+	query := (&GarageWheelMeasurementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(scheduledecision.Table, scheduledecision.FieldID, id),
+			sqlgraph.To(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, scheduledecision.WheelMeasurementTable, scheduledecision.WheelMeasurementColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryUntilMeter queries the until_meter edge of a ScheduleDecision.
 func (c *ScheduleDecisionClient) QueryUntilMeter(_m *ScheduleDecision) *UsageMeterQuery {
 	query := (&UsageMeterClient{config: c.config}).Query()
@@ -10436,6 +14106,22 @@ func (c *ServiceAppointmentTargetClient) QueryConditionReport(_m *ServiceAppoint
 			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
 			sqlgraph.To(scheduleconditionreport.Table, scheduleconditionreport.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, serviceappointmenttarget.ConditionReportTable, serviceappointmenttarget.ConditionReportColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryWheelMeasurement queries the wheel_measurement edge of a ServiceAppointmentTarget.
+func (c *ServiceAppointmentTargetClient) QueryWheelMeasurement(_m *ServiceAppointmentTarget) *GarageWheelMeasurementQuery {
+	query := (&GarageWheelMeasurementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
+			sqlgraph.To(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, serviceappointmenttarget.WheelMeasurementTable, serviceappointmenttarget.WheelMeasurementColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -12992,13 +16678,19 @@ type (
 		AuthTokens, CatalogComponentObservation, CatalogObservationLine, Entity,
 		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
 		FederatedCredential, FederatedToken, GarageCommandReceipt,
-		GarageConnectorDraft, GarageConnectorGrant, GarageCorrection, GarageDeadline,
-		GarageDelivery, GarageInspection, GarageInspectionChecklist, GarageIssue,
-		GarageIssueEvidence, GarageIssueFollowup, GarageIssueTransition,
-		GarageIssueVisit, GarageObservation, GarageProvider, GarageReminderRun,
-		GarageRestorationProject, GarageRestorationTask, Group, GroupInvitationToken,
-		HistoricalEvent, InvoiceAllocation, LabelTemplate, MaintenanceEntry,
-		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		GarageCompatibilityEvidence, GarageComponent, GarageComponentPriorUsage,
+		GarageConnectorDraft, GarageConnectorGrant, GarageCorrection,
+		GarageCoverageTerm, GarageDeadline, GarageDelivery, GarageDocument,
+		GarageDocumentEvidence, GarageInspection, GarageInspectionChecklist,
+		GarageInstallation, GarageInstallationAction, GarageInstallationReading,
+		GarageInstallationRevision, GarageIssue, GarageIssueEvidence,
+		GarageIssueFollowup, GarageIssueTransition, GarageIssueVisit,
+		GarageObservation, GaragePlatePeriod, GarageProvenance, GarageProvider,
+		GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
+		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
+		GarageWheelItem, GarageWheelMeasurement, GarageWorkDocument, Group,
+		GroupInvitationToken, HistoricalEvent, InvoiceAllocation, LabelTemplate,
+		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
 		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
@@ -13012,13 +16704,19 @@ type (
 		AuthTokens, CatalogComponentObservation, CatalogObservationLine, Entity,
 		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
 		FederatedCredential, FederatedToken, GarageCommandReceipt,
-		GarageConnectorDraft, GarageConnectorGrant, GarageCorrection, GarageDeadline,
-		GarageDelivery, GarageInspection, GarageInspectionChecklist, GarageIssue,
-		GarageIssueEvidence, GarageIssueFollowup, GarageIssueTransition,
-		GarageIssueVisit, GarageObservation, GarageProvider, GarageReminderRun,
-		GarageRestorationProject, GarageRestorationTask, Group, GroupInvitationToken,
-		HistoricalEvent, InvoiceAllocation, LabelTemplate, MaintenanceEntry,
-		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		GarageCompatibilityEvidence, GarageComponent, GarageComponentPriorUsage,
+		GarageConnectorDraft, GarageConnectorGrant, GarageCorrection,
+		GarageCoverageTerm, GarageDeadline, GarageDelivery, GarageDocument,
+		GarageDocumentEvidence, GarageInspection, GarageInspectionChecklist,
+		GarageInstallation, GarageInstallationAction, GarageInstallationReading,
+		GarageInstallationRevision, GarageIssue, GarageIssueEvidence,
+		GarageIssueFollowup, GarageIssueTransition, GarageIssueVisit,
+		GarageObservation, GaragePlatePeriod, GarageProvenance, GarageProvider,
+		GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
+		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
+		GarageWheelItem, GarageWheelMeasurement, GarageWorkDocument, Group,
+		GroupInvitationToken, HistoricalEvent, InvoiceAllocation, LabelTemplate,
+		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
 		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,

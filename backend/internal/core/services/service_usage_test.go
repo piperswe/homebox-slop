@@ -86,18 +86,17 @@ func usageMigrationFixture(t *testing.T, dialect, dsn string, upgrade bool) gara
 		var item repo.EntityOut
 		priorContext, item = usageFixture(t, f)
 		itemID = item.ID
-		// Populate the prior schema without requesting the current vehicle view.
-		definitions := garage.Definitions()
-		kind, exists := definitions.Kind("motorcycle")
-		require.True(t, exists)
-		tx, err := f.client.Tx(priorContext)
+		// Seed a profile using the schema available to M1 before running later migrations.
+		kind, _ := garage.Definitions().Kind("motorcycle")
+		capabilities := kind.Defaults
+		err := f.client.VehicleProfile.Create().SetEntityID(itemID).SetKind(kind.Key).
+			SetDefinitionVersion(kind.Version).SetRevision(1).SetVin("1M8GDM9AXKP042788").
+			SetIdentifierFormat(capabilities.IdentifierFormat).SetWheelLayout(capabilities.WheelLayout).
+			SetPropulsion(capabilities.Propulsion).SetFinalDrive(capabilities.FinalDrive).
+			SetSuspension(capabilities.Suspension).SetBattery(capabilities.Battery).
+			SetRegistration(capabilities.Registration).SetDistanceUnit(capabilities.DistanceUnit).
+			SetRidingHours(capabilities.RidingHours).Exec(priorContext)
 		require.NoError(t, err)
-		defer func() { _ = tx.Rollback() }()
-		_, err = f.repos.Garage.SaveVehicle(priorContext, tx, priorContext.GID, itemID, repo.VehicleUpdate{
-			Kind: kind.Key, VIN: "1M8GDM9AXKP042788", Capabilities: &kind.Defaults,
-		}, definitions, usageTestNow)
-		require.NoError(t, err)
-		require.NoError(t, tx.Commit())
 	})
 	profile, err := fixture.svc.Garage.Vehicle(priorContext, itemID, true, true)
 	require.NoError(t, err)

@@ -32,6 +32,9 @@ func serviceVisitView(ctx context.Context, db *ent.Client, gid, itemID, id uuid.
 	if err != nil {
 		return out, err
 	}
+	if err := populateServiceStock(ctx, db, gid, out.Lines); err != nil {
+		return out, err
+	}
 	if out.TotalMinor != nil {
 		unallocated := *out.TotalMinor
 		for _, line := range out.Lines {
@@ -87,6 +90,9 @@ func (r *GarageRepository) HistoricalService(ctx context.Context, gid, itemID, i
 	p := serviceParent{history: &id}
 	out.Lines, err = readServiceLines(ctx, r.db, p)
 	if err != nil {
+		return out, err
+	}
+	if err := populateServiceStock(ctx, r.db, gid, out.Lines); err != nil {
 		return out, err
 	}
 	out.Evidence, err = readServiceEvidence(ctx, r.db, p)

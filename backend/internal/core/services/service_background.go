@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -18,7 +19,7 @@ import (
 )
 
 // number of days before warranty expiry to send notification
-const warrantyNotifyLeadDays = 30
+const warrantyNotifyLeadDays = garage.WarrantyReminderLeadDays
 
 type Latest struct {
 	Version string `json:"version"`

@@ -10,6 +10,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
@@ -35,6 +36,8 @@ type ScheduleDecision struct {
 	ContextID *uuid.UUID `json:"context_id,omitempty"`
 	// ConditionReportID holds the value of the "condition_report_id" field.
 	ConditionReportID *uuid.UUID `json:"condition_report_id,omitempty"`
+	// WheelMeasurementID holds the value of the "wheel_measurement_id" field.
+	WheelMeasurementID *uuid.UUID `json:"wheel_measurement_id,omitempty"`
 	// UntilMeterID holds the value of the "until_meter_id" field.
 	UntilMeterID *uuid.UUID `json:"until_meter_id,omitempty"`
 	// StartingBaseline holds the value of the "starting_baseline" field.
@@ -71,11 +74,13 @@ type ScheduleDecisionEdges struct {
 	Context *ScheduleContext `json:"context,omitempty"`
 	// ConditionReport holds the value of the condition_report edge.
 	ConditionReport *ScheduleConditionReport `json:"condition_report,omitempty"`
+	// WheelMeasurement holds the value of the wheel_measurement edge.
+	WheelMeasurement *GarageWheelMeasurement `json:"wheel_measurement,omitempty"`
 	// UntilMeter holds the value of the until_meter edge.
 	UntilMeter *UsageMeter `json:"until_meter,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [6]bool
 }
 
 // ScheduleRevisionOrErr returns the ScheduleRevision value or an error if the edge
@@ -122,12 +127,23 @@ func (e ScheduleDecisionEdges) ConditionReportOrErr() (*ScheduleConditionReport,
 	return nil, &NotLoadedError{edge: "condition_report"}
 }
 
+// WheelMeasurementOrErr returns the WheelMeasurement value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ScheduleDecisionEdges) WheelMeasurementOrErr() (*GarageWheelMeasurement, error) {
+	if e.WheelMeasurement != nil {
+		return e.WheelMeasurement, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: garagewheelmeasurement.Label}
+	}
+	return nil, &NotLoadedError{edge: "wheel_measurement"}
+}
+
 // UntilMeterOrErr returns the UntilMeter value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e ScheduleDecisionEdges) UntilMeterOrErr() (*UsageMeter, error) {
 	if e.UntilMeter != nil {
 		return e.UntilMeter, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[5] {
 		return nil, &NotFoundError{label: usagemeter.Label}
 	}
 	return nil, &NotLoadedError{edge: "until_meter"}
@@ -138,7 +154,7 @@ func (*ScheduleDecision) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case scheduledecision.FieldBaselineLineID, scheduledecision.FieldContextID, scheduledecision.FieldConditionReportID, scheduledecision.FieldUntilMeterID:
+		case scheduledecision.FieldBaselineLineID, scheduledecision.FieldContextID, scheduledecision.FieldConditionReportID, scheduledecision.FieldWheelMeasurementID, scheduledecision.FieldUntilMeterID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case scheduledecision.FieldStartingBaseline:
 			values[i] = new(sql.NullBool)
@@ -209,6 +225,13 @@ func (_m *ScheduleDecision) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ConditionReportID = new(uuid.UUID)
 				*_m.ConditionReportID = *value.S.(*uuid.UUID)
+			}
+		case scheduledecision.FieldWheelMeasurementID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field wheel_measurement_id", values[i])
+			} else if value.Valid {
+				_m.WheelMeasurementID = new(uuid.UUID)
+				*_m.WheelMeasurementID = *value.S.(*uuid.UUID)
 			}
 		case scheduledecision.FieldUntilMeterID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -304,6 +327,11 @@ func (_m *ScheduleDecision) QueryConditionReport() *ScheduleConditionReportQuery
 	return NewScheduleDecisionClient(_m.config).QueryConditionReport(_m)
 }
 
+// QueryWheelMeasurement queries the "wheel_measurement" edge of the ScheduleDecision entity.
+func (_m *ScheduleDecision) QueryWheelMeasurement() *GarageWheelMeasurementQuery {
+	return NewScheduleDecisionClient(_m.config).QueryWheelMeasurement(_m)
+}
+
 // QueryUntilMeter queries the "until_meter" edge of the ScheduleDecision entity.
 func (_m *ScheduleDecision) QueryUntilMeter() *UsageMeterQuery {
 	return NewScheduleDecisionClient(_m.config).QueryUntilMeter(_m)
@@ -353,6 +381,11 @@ func (_m *ScheduleDecision) String() string {
 	builder.WriteString(", ")
 	if v := _m.ConditionReportID; v != nil {
 		builder.WriteString("condition_report_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.WheelMeasurementID; v != nil {
+		builder.WriteString("wheel_measurement_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

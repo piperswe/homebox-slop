@@ -45,7 +45,7 @@ func checkConnectorArchive(t *testing.T, f garageFixture) {
 	_, err := service.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogAutomobile, RequestKey: "connector archive profile"}, now)
 	require.NoError(t, err)
 	meter, err := service.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "connector archive meter",
-		MeterSettings: repo.MeterSettings{Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "km", Primary: true}}, now)
+		MeterSettings: repo.MeterSettings{Name: "Connector odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "km", Primary: true}}, now)
 	require.NoError(t, err)
 	input := repo.ConnectorGrantInput{Source: garage.ConnectorBMW, MeterID: &meter.ID, AllowReadings: true,
 		Consent: true, ExpiresAt: now.Add(24 * time.Hour)}
@@ -243,7 +243,7 @@ func checkConnectorDiagnosticDraft(t *testing.T, f garageFixture, sc Context, it
 	_, err = svc.ConfirmConnectorDiagnostic(sc, itemID, draftID, wrong, now)
 	require.True(t, ent.IsNotFound(err), "%v", err)
 	abort := errors.New("fixture rollback")
-	_, _, err = svc.Command(sc, sc.GID, now, repo.GarageCommand{Caller: "fixture", Name: "abort-promotion", Key: "draft", Digest: "fixture"}, func(tx *ent.Tx) (string, error) {
+	_, _, err = svc.Command(sc, sc.GID, now, repo.GarageCommand{Caller: "connector-test", Name: "abort-promotion", Key: "draft", Digest: "aborted-promotion"}, func(tx *ent.Tx) (string, error) {
 		id, err := r.ConfirmConnectorDiagnostic(sc, tx, sc.GID, itemID, draftID, inputConfirm, now)
 		if err != nil {
 			return "", err
