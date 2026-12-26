@@ -173,7 +173,7 @@ export const isApiRequest = ({ url, request }: { url: URL; request: Request }): 
   /* "Do I already own this?" reads: a cached inventory would pass for a complete search. */
   !url.searchParams.has("live") &&
   !/\/api\/v1\/(products\/|entities\/fields\/values\?field=Product)/.test(url.pathname + url.search) &&
-  !/\/api\/v1\/(status|ws\/|public\/|users\/login|users\/refresh|users\/self\/(api-keys|federated-credentials|passkeys|settings)|notifiers|coverage|group\/exports|entities\/export|reporting\/|entities\/[^/]+\/attachments\/)/.test(
+  !/\/api\/v1\/(status|ws\/|public\/|users\/login|users\/refresh|users\/self\/(api-keys|federated-credentials|passkeys|settings)|notifiers|coverage|group\/exports|entities\/export|reporting\/|entities\/[^/]+\/(attachments\/|deletion-preview))/.test(
     url.pathname
   );
 

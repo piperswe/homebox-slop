@@ -683,3 +683,23 @@ func TestMCP_AdditionalAttachmentTypes(t *testing.T) {
 		})
 	}
 }
+
+func TestMCP_GarageSettingsKeepInventoryResponse(t *testing.T) {
+	o := newMCPOwner(t)
+	o.ok("items_create", map[string]any{"name": "Bicycle"})
+	query := map[string]any{"search": "Bicycle"}
+	before := o.ok("items_list", query)
+	var group struct {
+		Garage struct {
+			Enabled  bool
+			TimeZone string
+		}
+	}
+	require.NoError(t, json.Unmarshal([]byte(o.ok("group_update", map[string]any{
+		"garageEnabled": true, "garageTimeZone": "America/Chicago",
+	})), &group))
+	assert.True(t, group.Garage.Enabled)
+	assert.Equal(t, "America/Chicago", group.Garage.TimeZone)
+	o.ok("group_update", map[string]any{"garageEnabled": false})
+	assert.JSONEq(t, before, o.ok("items_list", query))
+}

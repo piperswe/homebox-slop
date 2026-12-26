@@ -158,6 +158,15 @@
           <DetailAction>
             <template #title>{{ $t("tools.backups_set.restore") }}</template>
             {{ $t("tools.backups_set.restore_sub") }}
+            <label class="mt-3 block max-w-sm">
+              <span class="block text-sm font-medium">{{ $t("garage.restore.currency") }}</span>
+              <input
+                v-model="restoreCurrency"
+                maxlength="10"
+                class="w-full rounded-md border bg-background px-3 py-2"
+              />
+              <span class="block text-xs text-muted-foreground">{{ $t("garage.restore.currency_help") }}</span>
+            </label>
             <template #action>
               <input
                 ref="restoreInput"
@@ -368,14 +377,21 @@
   // ---------------------------------------------------------------------------
 
   const backups = ref<CollectionExport[]>([]);
+  const restoreCurrency = ref("");
   const restoreInput = ref<HTMLInputElement | null>(null);
 
   async function refreshBackups() {
+    const collectionId = prefs.value.collectionId;
     const { data, error } = await api.backups.list();
-    if (error || !data) {
-      return;
-    }
+    if (error || !data || prefs.value.collectionId !== collectionId) return;
+
+    const isRestored = (job: CollectionExport) => job.kind === "import" && job.status === "completed";
+    const completed = new Set(backups.value.filter(isRestored).map(job => job.id));
     backups.value = data.items ?? [];
+    if (backups.value.some(job => isRestored(job) && !completed.has(job.id))) {
+      const group = await api.group.get(collectionId ?? undefined, true);
+      if (group.data && prefs.value.collectionId === collectionId) setCurrency(group.data.currency);
+    }
   }
 
   // Initial fetch + live refresh on export/import lifecycle events.
@@ -434,7 +450,13 @@
     if (!file) {
       return;
     }
-    const { error, status } = await api.backups.importZip(file);
+    const collectionId = prefs.value.collectionId ?? undefined;
+    const currency = restoreCurrency.value.trim().toUpperCase();
+    if (currency) {
+      const { isCanceled } = await confirm.open(t("garage.restore.confirm_currency", { currency }));
+      if (isCanceled) return;
+    }
+    const { error, status } = await api.backups.importZip(file, currency, collectionId);
     if (error) {
       // 409 = empty-group precondition failed.
       if (status === 409) {

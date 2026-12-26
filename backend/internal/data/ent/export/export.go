@@ -32,6 +32,8 @@ const (
 	FieldProgress = "progress"
 	// FieldArtifactPath holds the string denoting the artifact_path field in the database.
 	FieldArtifactPath = "artifact_path"
+	// FieldConfirmedImportCurrency holds the string denoting the confirmed_import_currency field in the database.
+	FieldConfirmedImportCurrency = "confirmed_import_currency"
 	// FieldSizeBytes holds the string denoting the size_bytes field in the database.
 	FieldSizeBytes = "size_bytes"
 	// FieldError holds the string denoting the error field in the database.
@@ -60,6 +62,7 @@ var Columns = []string{
 	FieldStatus,
 	FieldProgress,
 	FieldArtifactPath,
+	FieldConfirmedImportCurrency,
 	FieldSizeBytes,
 	FieldError,
 }
@@ -83,6 +86,10 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultProgress holds the default value on creation for the "progress" field.
 	DefaultProgress int
+	// DefaultConfirmedImportCurrency holds the default value on creation for the "confirmed_import_currency" field.
+	DefaultConfirmedImportCurrency string
+	// ConfirmedImportCurrencyValidator is a validator for the "confirmed_import_currency" field. It is called by the builders before save.
+	ConfirmedImportCurrencyValidator func(string) error
 	// DefaultSizeBytes holds the default value on creation for the "size_bytes" field.
 	DefaultSizeBytes int64
 	// ErrorValidator is a validator for the "error" field. It is called by the builders before save.
@@ -191,6 +198,11 @@ func ByProgress(opts ...sql.OrderTermOption) OrderOption {
 // ByArtifactPath orders the results by the artifact_path field.
 func ByArtifactPath(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldArtifactPath, opts...).ToFunc()
+}
+
+// ByConfirmedImportCurrency orders the results by the confirmed_import_currency field.
+func ByConfirmedImportCurrency(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldConfirmedImportCurrency, opts...).ToFunc()
 }
 
 // BySizeBytes orders the results by the size_bytes field.

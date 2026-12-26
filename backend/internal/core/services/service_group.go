@@ -49,7 +49,16 @@ func (svc *GroupService) UpdateGroup(ctx Context, data repo.GroupUpdate) (repo.G
 		return repo.Group{}, errors.New("currency cannot be empty")
 	}
 
-	return svc.repos.Groups.GroupUpdate(ctx.Context, ctx.GID, data)
+	if data.Garage != nil && data.Garage.TimeZone != nil {
+		if err := repo.ValidateGarageTimeZone(*data.Garage.TimeZone); err != nil {
+			return repo.Group{}, validate.NewRequestError(err, http.StatusBadRequest)
+		}
+	}
+	g, err := svc.repos.Groups.GroupUpdate(ctx.Context, ctx.GID, data)
+	if errors.Is(err, repo.ErrGarageCurrencyLocked) {
+		return repo.Group{}, validate.NewRequestError(repo.ErrGarageCurrencyLocked, http.StatusConflict)
+	}
+	return g, err
 }
 
 func (svc *GroupService) CreateGroup(ctx Context, name string) (repo.Group, error) {

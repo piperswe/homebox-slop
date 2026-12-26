@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
@@ -110,6 +111,48 @@ func (_u *GroupUpdate) SetNillableContactDetails(v *string) *GroupUpdate {
 // ClearContactDetails clears the value of the "contact_details" field.
 func (_u *GroupUpdate) ClearContactDetails() *GroupUpdate {
 	_u.mutation.ClearContactDetails()
+	return _u
+}
+
+// SetGarageEnabled sets the "garage_enabled" field.
+func (_u *GroupUpdate) SetGarageEnabled(v bool) *GroupUpdate {
+	_u.mutation.SetGarageEnabled(v)
+	return _u
+}
+
+// SetNillableGarageEnabled sets the "garage_enabled" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableGarageEnabled(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetGarageEnabled(*v)
+	}
+	return _u
+}
+
+// SetGarageTimeZone sets the "garage_time_zone" field.
+func (_u *GroupUpdate) SetGarageTimeZone(v string) *GroupUpdate {
+	_u.mutation.SetGarageTimeZone(v)
+	return _u
+}
+
+// SetNillableGarageTimeZone sets the "garage_time_zone" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableGarageTimeZone(v *string) *GroupUpdate {
+	if v != nil {
+		_u.SetGarageTimeZone(*v)
+	}
+	return _u
+}
+
+// SetGarageEffectsPaused sets the "garage_effects_paused" field.
+func (_u *GroupUpdate) SetGarageEffectsPaused(v bool) *GroupUpdate {
+	_u.mutation.SetGarageEffectsPaused(v)
+	return _u
+}
+
+// SetNillableGarageEffectsPaused sets the "garage_effects_paused" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableGarageEffectsPaused(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetGarageEffectsPaused(*v)
+	}
 	return _u
 }
 
@@ -261,6 +304,21 @@ func (_u *GroupUpdate) AddValueSnapshots(v ...*ValueSnapshot) *GroupUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddValueSnapshotIDs(ids...)
+}
+
+// AddGarageCommandReceiptIDs adds the "garage_command_receipts" edge to the GarageCommandReceipt entity by IDs.
+func (_u *GroupUpdate) AddGarageCommandReceiptIDs(ids ...uuid.UUID) *GroupUpdate {
+	_u.mutation.AddGarageCommandReceiptIDs(ids...)
+	return _u
+}
+
+// AddGarageCommandReceipts adds the "garage_command_receipts" edges to the GarageCommandReceipt entity.
+func (_u *GroupUpdate) AddGarageCommandReceipts(v ...*GarageCommandReceipt) *GroupUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddGarageCommandReceiptIDs(ids...)
 }
 
 // Mutation returns the GroupMutation object of the builder.
@@ -478,6 +536,27 @@ func (_u *GroupUpdate) RemoveValueSnapshots(v ...*ValueSnapshot) *GroupUpdate {
 	return _u.RemoveValueSnapshotIDs(ids...)
 }
 
+// ClearGarageCommandReceipts clears all "garage_command_receipts" edges to the GarageCommandReceipt entity.
+func (_u *GroupUpdate) ClearGarageCommandReceipts() *GroupUpdate {
+	_u.mutation.ClearGarageCommandReceipts()
+	return _u
+}
+
+// RemoveGarageCommandReceiptIDs removes the "garage_command_receipts" edge to GarageCommandReceipt entities by IDs.
+func (_u *GroupUpdate) RemoveGarageCommandReceiptIDs(ids ...uuid.UUID) *GroupUpdate {
+	_u.mutation.RemoveGarageCommandReceiptIDs(ids...)
+	return _u
+}
+
+// RemoveGarageCommandReceipts removes "garage_command_receipts" edges to GarageCommandReceipt entities.
+func (_u *GroupUpdate) RemoveGarageCommandReceipts(v ...*GarageCommandReceipt) *GroupUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveGarageCommandReceiptIDs(ids...)
+}
+
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *GroupUpdate) Save(ctx context.Context) (int, error) {
 	_u.defaults()
@@ -521,6 +600,11 @@ func (_u *GroupUpdate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Group.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.GarageTimeZone(); ok {
+		if err := group.GarageTimeZoneValidator(v); err != nil {
+			return &ValidationError{Name: "garage_time_zone", err: fmt.Errorf(`ent: validator failed for field "Group.garage_time_zone": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -556,6 +640,15 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ContactDetailsCleared() {
 		_spec.ClearField(group.FieldContactDetails, field.TypeString)
+	}
+	if value, ok := _u.mutation.GarageEnabled(); ok {
+		_spec.SetField(group.FieldGarageEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.GarageTimeZone(); ok {
+		_spec.SetField(group.FieldGarageTimeZone, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GarageEffectsPaused(); ok {
+		_spec.SetField(group.FieldGarageEffectsPaused, field.TypeBool, value)
 	}
 	if _u.mutation.UsersCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1019,6 +1112,51 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.GarageCommandReceiptsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.GarageCommandReceiptsTable,
+			Columns: []string{group.GarageCommandReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedGarageCommandReceiptsIDs(); len(nodes) > 0 && !_u.mutation.GarageCommandReceiptsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.GarageCommandReceiptsTable,
+			Columns: []string{group.GarageCommandReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.GarageCommandReceiptsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.GarageCommandReceiptsTable,
+			Columns: []string{group.GarageCommandReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{group.Label}
@@ -1110,6 +1248,48 @@ func (_u *GroupUpdateOne) SetNillableContactDetails(v *string) *GroupUpdateOne {
 // ClearContactDetails clears the value of the "contact_details" field.
 func (_u *GroupUpdateOne) ClearContactDetails() *GroupUpdateOne {
 	_u.mutation.ClearContactDetails()
+	return _u
+}
+
+// SetGarageEnabled sets the "garage_enabled" field.
+func (_u *GroupUpdateOne) SetGarageEnabled(v bool) *GroupUpdateOne {
+	_u.mutation.SetGarageEnabled(v)
+	return _u
+}
+
+// SetNillableGarageEnabled sets the "garage_enabled" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableGarageEnabled(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetGarageEnabled(*v)
+	}
+	return _u
+}
+
+// SetGarageTimeZone sets the "garage_time_zone" field.
+func (_u *GroupUpdateOne) SetGarageTimeZone(v string) *GroupUpdateOne {
+	_u.mutation.SetGarageTimeZone(v)
+	return _u
+}
+
+// SetNillableGarageTimeZone sets the "garage_time_zone" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableGarageTimeZone(v *string) *GroupUpdateOne {
+	if v != nil {
+		_u.SetGarageTimeZone(*v)
+	}
+	return _u
+}
+
+// SetGarageEffectsPaused sets the "garage_effects_paused" field.
+func (_u *GroupUpdateOne) SetGarageEffectsPaused(v bool) *GroupUpdateOne {
+	_u.mutation.SetGarageEffectsPaused(v)
+	return _u
+}
+
+// SetNillableGarageEffectsPaused sets the "garage_effects_paused" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableGarageEffectsPaused(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetGarageEffectsPaused(*v)
+	}
 	return _u
 }
 
@@ -1261,6 +1441,21 @@ func (_u *GroupUpdateOne) AddValueSnapshots(v ...*ValueSnapshot) *GroupUpdateOne
 		ids[i] = v[i].ID
 	}
 	return _u.AddValueSnapshotIDs(ids...)
+}
+
+// AddGarageCommandReceiptIDs adds the "garage_command_receipts" edge to the GarageCommandReceipt entity by IDs.
+func (_u *GroupUpdateOne) AddGarageCommandReceiptIDs(ids ...uuid.UUID) *GroupUpdateOne {
+	_u.mutation.AddGarageCommandReceiptIDs(ids...)
+	return _u
+}
+
+// AddGarageCommandReceipts adds the "garage_command_receipts" edges to the GarageCommandReceipt entity.
+func (_u *GroupUpdateOne) AddGarageCommandReceipts(v ...*GarageCommandReceipt) *GroupUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddGarageCommandReceiptIDs(ids...)
 }
 
 // Mutation returns the GroupMutation object of the builder.
@@ -1478,6 +1673,27 @@ func (_u *GroupUpdateOne) RemoveValueSnapshots(v ...*ValueSnapshot) *GroupUpdate
 	return _u.RemoveValueSnapshotIDs(ids...)
 }
 
+// ClearGarageCommandReceipts clears all "garage_command_receipts" edges to the GarageCommandReceipt entity.
+func (_u *GroupUpdateOne) ClearGarageCommandReceipts() *GroupUpdateOne {
+	_u.mutation.ClearGarageCommandReceipts()
+	return _u
+}
+
+// RemoveGarageCommandReceiptIDs removes the "garage_command_receipts" edge to GarageCommandReceipt entities by IDs.
+func (_u *GroupUpdateOne) RemoveGarageCommandReceiptIDs(ids ...uuid.UUID) *GroupUpdateOne {
+	_u.mutation.RemoveGarageCommandReceiptIDs(ids...)
+	return _u
+}
+
+// RemoveGarageCommandReceipts removes "garage_command_receipts" edges to GarageCommandReceipt entities.
+func (_u *GroupUpdateOne) RemoveGarageCommandReceipts(v ...*GarageCommandReceipt) *GroupUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveGarageCommandReceiptIDs(ids...)
+}
+
 // Where appends a list predicates to the GroupUpdate builder.
 func (_u *GroupUpdateOne) Where(ps ...predicate.Group) *GroupUpdateOne {
 	_u.mutation.Where(ps...)
@@ -1534,6 +1750,11 @@ func (_u *GroupUpdateOne) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Group.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.GarageTimeZone(); ok {
+		if err := group.GarageTimeZoneValidator(v); err != nil {
+			return &ValidationError{Name: "garage_time_zone", err: fmt.Errorf(`ent: validator failed for field "Group.garage_time_zone": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -1586,6 +1807,15 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if _u.mutation.ContactDetailsCleared() {
 		_spec.ClearField(group.FieldContactDetails, field.TypeString)
+	}
+	if value, ok := _u.mutation.GarageEnabled(); ok {
+		_spec.SetField(group.FieldGarageEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.GarageTimeZone(); ok {
+		_spec.SetField(group.FieldGarageTimeZone, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GarageEffectsPaused(); ok {
+		_spec.SetField(group.FieldGarageEffectsPaused, field.TypeBool, value)
 	}
 	if _u.mutation.UsersCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -2042,6 +2272,51 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(valuesnapshot.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.GarageCommandReceiptsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.GarageCommandReceiptsTable,
+			Columns: []string{group.GarageCommandReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedGarageCommandReceiptsIDs(); len(nodes) > 0 && !_u.mutation.GarageCommandReceiptsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.GarageCommandReceiptsTable,
+			Columns: []string{group.GarageCommandReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.GarageCommandReceiptsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.GarageCommandReceiptsTable,
+			Columns: []string{group.GarageCommandReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecommandreceipt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

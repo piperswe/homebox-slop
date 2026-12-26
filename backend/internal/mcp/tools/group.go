@@ -54,11 +54,14 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 		},
 		{
 			Name:        "group_update",
-			Description: "Update the current group's name or currency (owner only).",
+			Description: "Update collection name, currency or Garage preferences (owner only).",
 			Write:       true,
 			InputSchema: schemaObj(map[string]any{
-				"name":     propStr(""),
-				"currency": propStr(""),
+				"name":                  propStr(""),
+				"currency":              propStr(""),
+				"garageEnabled":         propBool("Enable or hide Garage without deleting history"),
+				"garageTimeZone":        propStr("IANA time zone, for example America/Chicago"),
+				"garageRemindersPaused": propBool("Pause or resume Garage reminders"),
 			}),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := requireGroupOwner(ctx, env)
@@ -82,6 +85,20 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 					}
 					upd.Currency = c
 				}
+				garage := &repo.GarageSettingsUpdate{}
+				if v, ok := getBool(args, "garageEnabled"); ok {
+					garage.Enabled = &v
+				}
+				if v, ok := getString(args, "garageTimeZone"); ok {
+					garage.TimeZone = &v
+				}
+				if v, ok := getBool(args, "garageRemindersPaused"); ok {
+					garage.RemindersPaused = &v
+				}
+				if garage.Enabled != nil || garage.TimeZone != nil || garage.RemindersPaused != nil {
+					upd.Garage = garage
+				}
+
 				return env.Services.Group.UpdateGroup(sc, upd)
 			},
 		},

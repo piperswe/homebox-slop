@@ -5,6 +5,7 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 	"entgo.io/ent/schema/mixin"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schema/mixins"
@@ -35,7 +36,16 @@ func (Group) Fields() []ent.Field {
 			Optional(),
 		field.String("contact_details").
 			Optional(),
+		field.Bool("garage_enabled").Default(false),
+		field.String("garage_time_zone").MaxLen(128).Default("UTC"),
+		field.Bool("garage_effects_paused").Default(true),
 	}
+}
+
+// Price-bearing Garage records can reference this pair with ON UPDATE
+// RESTRICT. Their currency stays an authoritative fact.
+func (Group) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("id", "currency").Unique().StorageKey("groups_id_currency")}
 }
 
 // Edges of the Home.
@@ -61,6 +71,7 @@ func (Group) Edges() []ent.Edge {
 		owned("exports", Export.Type),
 		owned("label_templates", LabelTemplate.Type),
 		owned("value_snapshots", ValueSnapshot.Type),
+		owned("garage_command_receipts", GarageCommandReceipt.Type),
 		// $scaffold_edge
 	}
 }

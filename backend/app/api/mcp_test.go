@@ -249,6 +249,21 @@ func TestMCPOAuthFullLocalLoginFlow(t *testing.T) {
 	require.NotContains(t, mcpRec.Body.String(), "group_delete")
 	require.NotContains(t, mcpRec.Body.String(), "notifiers_create")
 
+	garageRec := mcpPost(r, tokResp.AccessToken, map[string]any{
+		mcpJSONRPCKey: "2.0",
+		"id":          12,
+		mcpMethodKey:  mcpToolsCall,
+		mcpParamsKey:  map[string]any{"name": "group_update", mcpArgumentsKey: map[string]any{"garageEnabled": true}},
+	})
+	require.Equal(t, http.StatusOK, garageRec.Code, garageRec.Body.String())
+	require.Contains(t, garageRec.Body.String(), "group_update")
+	require.NotContains(t, garageRec.Body.String(), `"garage":{"enabled":true`)
+	viewer, err := a.services.User.GetSelf(context.Background(), sessionTok)
+	require.NoError(t, err)
+	settings, err := a.repos.Groups.GroupByID(context.Background(), viewer.DefaultGroupID)
+	require.NoError(t, err)
+	require.False(t, settings.Garage.Enabled)
+
 	deleteRec := mcpPost(r, tokResp.AccessToken, map[string]any{
 		mcpJSONRPCKey: "2.0",
 		"id":          11,

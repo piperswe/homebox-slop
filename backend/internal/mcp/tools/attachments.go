@@ -595,7 +595,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 		},
 		{
 			Name:        "attachments_replace",
-			Description: "Explicitly replace an individual attachment's file bytes (preserving omitted metadata). Uploads the new attachment before deleting the old one.",
+			Description: "Explicitly replace an individual attachment's file bytes (preserving omitted metadata). Replaces the attachment in a single transaction.",
 			Write:       true,
 			Annotations: &ToolAnnotations{Destructive: true},
 			InputSchema: schemaObj(map[string]any{
@@ -654,15 +654,12 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					primary = p
 				}
 
-				newAtt, err := env.Repos.Attachments.Create(ctx, itemID, repo.ItemCreateAttachment{
+				newAtt, err := env.Repos.Attachments.Replace(ctx, sc.GID, itemID, oldID, repo.ItemCreateAttachment{
 					Title:   filename,
 					Content: bytes.NewReader(data),
 				}, attType, primary)
 				if err != nil {
 					return nil, err
-				}
-				if delErr := env.Services.Entities.AttachmentDelete(ctx, sc.GID, oldID); delErr != nil {
-					return nil, fmt.Errorf("new attachment %s created, but deleting old attachment %s failed: %w", newAtt.ID, oldID, delErr)
 				}
 				_ = env.Repos.Entities.TouchUpdatedAt(ctx, sc.GID, itemID)
 

@@ -30,11 +30,15 @@
   const name = ref("");
   const currencyCode = ref("USD");
   const currencyExample = ref("$1,000.00");
+  const garageEnabled = ref(false);
+  const garageTimeZone = ref("UTC");
+  const garageRemindersPaused = ref(true);
   const contactMessage = ref("");
   const contactDetails = ref("");
 
   const loadSettings = async () => {
-    if (!selectedCollection.value) {
+    const collectionId = selectedCollection.value?.id;
+    if (!collectionId) {
       loading.value = false;
       return;
     }
@@ -52,7 +56,8 @@
         }
       }
 
-      const res = await api.group.get(selectedCollection.value.id);
+      const res = await api.group.get(collectionId);
+      if (selectedCollection.value?.id !== collectionId) return;
       if (res.error || !res.data) {
         const msg = t("errors.api_failure") + String(res.error ?? "");
         error.value = msg;
@@ -63,6 +68,9 @@
       group.value = res.data;
       name.value = res.data.name;
       currencyCode.value = res.data.currency;
+      garageEnabled.value = res.data.garage?.enabled ?? false;
+      garageTimeZone.value = res.data.garage?.timeZone ?? "UTC";
+      garageRemindersPaused.value = res.data.garage?.remindersPaused ?? true;
       contactMessage.value = res.data.contactMessage;
       contactDetails.value = res.data.contactDetails;
     } catch (e) {
@@ -70,7 +78,7 @@
       error.value = msg;
       toast.error(msg);
     } finally {
-      loading.value = false;
+      if (selectedCollection.value?.id === collectionId) loading.value = false;
     }
   };
 
@@ -96,7 +104,8 @@
   );
 
   const save = async () => {
-    if (!selectedCollection.value) return;
+    const collectionId = group.value?.id;
+    if (!collectionId || selectedCollection.value?.id !== collectionId) return;
 
     saving.value = true;
     error.value = null;
@@ -106,10 +115,15 @@
         {
           name: name.value,
           currency: currencyCode.value,
+          garage: {
+            enabled: garageEnabled.value,
+            timeZone: garageTimeZone.value.trim(),
+            remindersPaused: garageRemindersPaused.value,
+          },
           contactMessage: contactMessage.value,
           contactDetails: contactDetails.value,
         },
-        selectedCollection.value.id
+        collectionId
       );
 
       if (res.error || !res.data) {
@@ -119,6 +133,7 @@
         return;
       }
 
+      if (selectedCollection.value?.id !== collectionId) return;
       group.value = res.data;
       setCurrency(res.data.currency);
       toast.success(t("profile.toast.group_updated"));
@@ -162,6 +177,24 @@
           </Select>
           <p class="m-2 text-sm">{{ $t("profile.example") }}: {{ currencyExample }}</p>
         </div>
+
+        <fieldset class="space-y-2">
+          <legend class="font-medium">{{ $t("garage.settings.title") }}</legend>
+          <label class="flex items-center gap-2">
+            <input v-model="garageEnabled" type="checkbox" />
+            {{ $t("garage.settings.enable") }}
+          </label>
+          <p class="text-sm text-muted-foreground">{{ $t("garage.settings.visibility") }}</p>
+          <FormTextField
+            v-model="garageTimeZone"
+            :label="$t('garage.settings.time_zone')"
+            placeholder="America/Chicago"
+          />
+          <label class="flex items-center gap-2">
+            <input v-model="garageRemindersPaused" type="checkbox" />
+            {{ $t("garage.settings.pause_reminders") }}
+          </label>
+        </fieldset>
 
         <div class="space-y-2">
           <h3 class="font-medium">{{ $t("collection.contact.title") }}</h3>

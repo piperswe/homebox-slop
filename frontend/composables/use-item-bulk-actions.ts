@@ -74,6 +74,14 @@ export function useItemBulkActions() {
 
   function deleteItems(items: EntitySummary[]) {
     return exclusively(async () => {
+      const previews = await Promise.all(items.map(item => api.items.deletionPreview(item.id)));
+      if (previews.some(preview => !preview.data || preview.error)) {
+        toast.error(t("items.toast.failed_delete_item"));
+        return false;
+      }
+      const garageHistory = new Set(
+        items.filter((_, i) => (previews[i]?.data?.garageCorrections ?? 0) > 0).map(item => item.id)
+      );
       const message =
         items.length > 1 || countLocations(items) > 0
           ? withLocationNote(
@@ -82,9 +90,14 @@ export function useItemBulkActions() {
               "delete_locations_note"
             )
           : t(key("delete_confirmation"));
-      if (!(await confirmed(message))) return false;
+      const historyMessage = garageHistory.size
+        ? `
 
-      const result = await write(items, item => api.items.delete(item.id));
+${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
+        : "";
+      if (!(await confirmed(message + historyMessage))) return false;
+
+      const result = await write(items, item => api.items.delete(item.id, garageHistory.has(item.id)));
       if (result.failed > 0) report(result, "");
       return true;
     });

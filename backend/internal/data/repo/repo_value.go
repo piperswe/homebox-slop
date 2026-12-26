@@ -8,7 +8,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
@@ -107,20 +106,10 @@ func (r *ValueRepository) Report(ctx context.Context, gid uuid.UUID) (ValueRepor
 func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueReport, error) {
 	report := ValueReport{Items: []ValueItem{}, Locations: []ValueLocation{}, Tags: []ValueTag{}}
 
-	tags, err := r.db.Tag.Query().
-		Where(tag.HasGroupWith(group.ID(gid))).
-		WithParent().
-		Order(ent.Asc(tag.FieldName)).
-		All(ctx)
+	var err error
+	report.Tags, err = vehicleClassificationTags(ctx, r.db, gid)
 	if err != nil {
 		return report, err
-	}
-	for _, t := range tags {
-		out := ValueTag{ID: t.ID, Name: t.Name, Color: t.Color, Icon: t.Icon, IsVehicle: t.IsVehicle}
-		if p := t.Edges.Parent; p != nil {
-			out.ParentID = &p.ID
-		}
-		report.Tags = append(report.Tags, out)
 	}
 
 	// One load of the whole tree, so no item needs a query of its own.
@@ -189,30 +178,6 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		report.Items = append(report.Items, item)
 	}
 	return report, nil
-}
-
-// vehicleTagIDs returns the tags that are marked as vehicles or sit under one
-// that is.
-func vehicleTagIDs(tags []ValueTag) map[uuid.UUID]bool {
-	byID := make(map[uuid.UUID]ValueTag, len(tags))
-	for _, t := range tags {
-		byID[t.ID] = t
-	}
-	out := map[uuid.UUID]bool{}
-	for _, t := range tags {
-		cur := t
-		for depth := 0; depth < maxAncestorDepth; depth++ {
-			if cur.IsVehicle {
-				out[t.ID] = true
-				break
-			}
-			if cur.ParentID == nil {
-				break
-			}
-			cur = byID[*cur.ParentID]
-		}
-	}
-	return out
 }
 
 // Totals sums items the way the Value page's summary cards do.

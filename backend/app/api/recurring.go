@@ -56,6 +56,17 @@ func registerPurgeTasks(app *app, runner *graceful.Runner) {
 		}
 	}))
 
+	runner.AddPlugin(NewTask("garage-receipt-expiry", time.Hour, func(ctx context.Context) {
+		if err := app.repos.Garage.PurgeReceipts(ctx, time.Now()); err != nil {
+			log.Err(err).Msg("purge expired Garage receipts")
+		}
+	}))
+	runner.AddPlugin(NewTask("attachment-file-cleanup", time.Minute, func(ctx context.Context) {
+		if err := app.repos.Attachments.CleanupFiles(ctx, time.Now()); err != nil {
+			log.Err(err).Msg("process attachment file cleanup")
+		}
+	}))
+
 	runner.AddPlugin(NewTask("recover-stale-exports", time.Minute, func(ctx context.Context) {
 		if err := app.services.Exports.RecoverStaleExports(ctx); err != nil {
 			log.Err(err).Msg("failed to recover stale exports")

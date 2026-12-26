@@ -96,14 +96,14 @@ export class GroupApi extends BaseAPI {
   /**
    * Get a group by ID, if no ID is provided, get the current group.
    */
-  get(groupId?: string) {
+  get(groupId?: string, live = false) {
     const headers = groupId
       ? {
           "X-Tenant": groupId,
         }
       : undefined;
     return this.http.get<Group>({
-      url: route(`/groups`),
+      url: route("/groups", live ? { live: 1 } : {}),
       headers,
     });
   }

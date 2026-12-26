@@ -69,6 +69,11 @@ type Config struct {
 	Notifier   NotifierConf   `yaml:"notifier"`
 	Search     SearchConf     `yaml:"search"`
 	MCP        MCPConf        `yaml:"mcp"`
+	Garage     GarageConf     `yaml:"garage"`
+}
+
+type GarageConf struct {
+	EmergencyStop bool `yaml:"emergency_stop" conf:"default:false"`
 }
 
 // MCPConf configures the embedded Model Context Protocol (MCP) server mounted

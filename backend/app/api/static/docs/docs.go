@@ -652,6 +652,12 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Confirm permanent deletion of Garage history",
+                        "name": "confirmGarageHistory",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -933,6 +939,39 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/deletion-preview": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Preview dependent history before removing an entity",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EntityDeletionPreview"
+                        }
                     }
                 }
             }
@@ -1413,6 +1452,12 @@ const docTemplate = `{
                         "name": "file",
                         "in": "formData",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Destination currency confirmed by owner",
+                        "name": "confirmedCurrency",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -1825,6 +1870,30 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.ValueOverTime"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/statistics/search-index": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Statistics"
+                ],
+                "summary": "Get search embedding index progress",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/search.IndexProgress"
                         }
                     }
                 }
@@ -5285,6 +5354,72 @@ const docTemplate = `{
                 }
             }
         },
+        "ent.GarageCommandReceipt": {
+            "type": "object",
+            "properties": {
+                "caller": {
+                    "description": "Caller holds the value of the \"caller\" field.",
+                    "type": "string"
+                },
+                "command": {
+                    "description": "Command holds the value of the \"command\" field.",
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "CreatedAt holds the value of the \"created_at\" field.",
+                    "type": "string"
+                },
+                "edges": {
+                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the GarageCommandReceiptQuery when eager-loading is set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.GarageCommandReceiptEdges"
+                        }
+                    ]
+                },
+                "expires_at": {
+                    "description": "ExpiresAt holds the value of the \"expires_at\" field.",
+                    "type": "string"
+                },
+                "group_id": {
+                    "description": "GroupID holds the value of the \"group_id\" field.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "payload_digest": {
+                    "description": "PayloadDigest holds the value of the \"payload_digest\" field.",
+                    "type": "string"
+                },
+                "request_key": {
+                    "description": "RequestKey holds the value of the \"request_key\" field.",
+                    "type": "string"
+                },
+                "result_ref": {
+                    "description": "ResultRef holds the value of the \"result_ref\" field.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
+                    "type": "string"
+                }
+            }
+        },
+        "ent.GarageCommandReceiptEdges": {
+            "type": "object",
+            "properties": {
+                "group": {
+                    "description": "Group holds the value of the group edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.Group"
+                        }
+                    ]
+                }
+            }
+        },
         "ent.Group": {
             "type": "object",
             "properties": {
@@ -5311,6 +5446,18 @@ const docTemplate = `{
                             "$ref": "#/definitions/ent.GroupEdges"
                         }
                     ]
+                },
+                "garage_effects_paused": {
+                    "description": "GarageEffectsPaused holds the value of the \"garage_effects_paused\" field.",
+                    "type": "boolean"
+                },
+                "garage_enabled": {
+                    "description": "GarageEnabled holds the value of the \"garage_enabled\" field.",
+                    "type": "boolean"
+                },
+                "garage_time_zone": {
+                    "description": "GarageTimeZone holds the value of the \"garage_time_zone\" field.",
+                    "type": "string"
                 },
                 "id": {
                     "description": "ID of the ent.",
@@ -5355,6 +5502,13 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ent.Export"
+                    }
+                },
+                "garage_command_receipts": {
+                    "description": "GarageCommandReceipts holds the value of the garage_command_receipts edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.GarageCommandReceipt"
                     }
                 },
                 "invitation_tokens": {
@@ -6745,6 +6899,20 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.EntityDeletionPreview": {
+            "type": "object",
+            "properties": {
+                "attachments": {
+                    "type": "integer"
+                },
+                "garageCorrections": {
+                    "type": "integer"
+                },
+                "maintenanceEntries": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.EntityFieldData": {
             "type": "object",
             "required": [
@@ -7735,6 +7903,40 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.GarageSettings": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "remindersPaused": {
+                    "type": "boolean"
+                },
+                "timeZone": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.GarageSettingsUpdate": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "remindersPaused": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "timeZone": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
         "repo.Group": {
             "type": "object",
             "properties": {
@@ -7749,6 +7951,9 @@ const docTemplate = `{
                 },
                 "currency": {
                     "type": "string"
+                },
+                "garage": {
+                    "$ref": "#/definitions/repo.GarageSettings"
                 },
                 "id": {
                     "type": "string"
@@ -7819,6 +8024,15 @@ const docTemplate = `{
                 },
                 "currency": {
                     "type": "string"
+                },
+                "garage": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.GarageSettingsUpdate"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "name": {
                     "type": "string"
@@ -8847,6 +9061,46 @@ const docTemplate = `{
                     "type": "string",
                     "x-nullable": true,
                     "x-omitempty": true
+                }
+            }
+        },
+        "search.IndexCounts": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "indexed": {
+                    "type": "integer"
+                },
+                "noSignal": {
+                    "type": "integer"
+                },
+                "ready": {
+                    "type": "boolean"
+                },
+                "stale": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "search.IndexProgress": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "experimental": {
+                    "type": "boolean"
+                },
+                "photos": {
+                    "$ref": "#/definitions/search.IndexCounts"
+                },
+                "text": {
+                    "$ref": "#/definitions/search.IndexCounts"
                 }
             }
         },

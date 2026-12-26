@@ -337,7 +337,8 @@ func (ctrl *V1Controller) HandleEntityGet() errchain.HandlerFunc {
 //	@Summary	Delete Entity
 //	@Tags		Entities
 //	@Produce	json
-//	@Param		id	path	string	true	"Entity ID"
+//	@Param		id						path	string	true	"Entity ID"
+//	@Param		confirmGarageHistory	query	bool	false	"Confirm permanent deletion of Garage history"
 //	@Success	204
 //	@Router		/v1/entities/{id} [DELETE]
 //	@Security	Bearer
@@ -349,7 +350,11 @@ func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
 
 		auth := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("group.id", auth.GID.String()))
-		err := ctrl.repo.Entities.DeleteByGroup(auth, auth.GID, ID)
+		confirmed := r.URL.Query().Get("confirmGarageHistory") == "true"
+		err := ctrl.repo.Entities.DeleteWithGarageConfirmation(auth, auth.GID, ID, confirmed)
+		if errors.Is(err, repo.ErrGarageDelete) || errors.Is(err, repo.ErrAttachmentReferenced) {
+			err = validate.NewRequestError(err, http.StatusConflict)
+		}
 		if err != nil {
 			recordCtrlSpanError(span, err)
 		}
@@ -357,6 +362,26 @@ func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
 	}
 
 	return adapters.CommandID("id", fn, http.StatusNoContent)
+}
+
+// HandleEntityDeletionPreview godoc
+//
+//	@Summary	Preview dependent history before removing an entity
+//	@Tags		Entities
+//	@Produce	json
+//	@Param		id	path		string	true	"Entity ID"
+//	@Success	200	{object}	repo.EntityDeletionPreview
+//	@Router		/v1/entities/{id}/deletion-preview [GET]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEntityDeletionPreview() errchain.HandlerFunc {
+	handle := adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.EntityDeletionPreview, error) {
+		auth := services.NewContext(r.Context())
+		return ctrl.repo.Entities.DeletionPreview(auth, auth.GID, id)
+	}, http.StatusOK)
+	return func(w http.ResponseWriter, r *http.Request) error {
+		w.Header().Set("Cache-Control", "private, no-store")
+		return handle(w, r)
+	}
 }
 
 // HandleEntityUpdate godoc

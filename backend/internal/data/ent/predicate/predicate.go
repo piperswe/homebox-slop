@@ -12,6 +12,9 @@ type APIKey func(*sql.Selector)
 // Attachment is the predicate function for attachment builders.
 type Attachment func(*sql.Selector)
 
+// AttachmentCleanupJob is the predicate function for attachmentcleanupjob builders.
+type AttachmentCleanupJob func(*sql.Selector)
+
 // AuthRoles is the predicate function for authroles builders.
 type AuthRoles func(*sql.Selector)
 
@@ -38,6 +41,12 @@ type FederatedCredential func(*sql.Selector)
 
 // FederatedToken is the predicate function for federatedtoken builders.
 type FederatedToken func(*sql.Selector)
+
+// GarageCommandReceipt is the predicate function for garagecommandreceipt builders.
+type GarageCommandReceipt func(*sql.Selector)
+
+// GarageCorrection is the predicate function for garagecorrection builders.
+type GarageCorrection func(*sql.Selector)
 
 // Group is the predicate function for group builders.
 type Group func(*sql.Selector)

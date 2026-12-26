@@ -33,6 +33,18 @@ func (f AttachmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentMutation", m)
 }
 
+// The AttachmentCleanupJobFunc type is an adapter to allow the use of ordinary
+// function as AttachmentCleanupJob mutator.
+type AttachmentCleanupJobFunc func(context.Context, *ent.AttachmentCleanupJobMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AttachmentCleanupJobFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AttachmentCleanupJobMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttachmentCleanupJobMutation", m)
+}
+
 // The AuthRolesFunc type is an adapter to allow the use of ordinary
 // function as AuthRoles mutator.
 type AuthRolesFunc func(context.Context, *ent.AuthRolesMutation) (ent.Value, error)
@@ -139,6 +151,30 @@ func (f FederatedTokenFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FederatedTokenMutation", m)
+}
+
+// The GarageCommandReceiptFunc type is an adapter to allow the use of ordinary
+// function as GarageCommandReceipt mutator.
+type GarageCommandReceiptFunc func(context.Context, *ent.GarageCommandReceiptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageCommandReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageCommandReceiptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageCommandReceiptMutation", m)
+}
+
+// The GarageCorrectionFunc type is an adapter to allow the use of ordinary
+// function as GarageCorrection mutator.
+type GarageCorrectionFunc func(context.Context, *ent.GarageCorrectionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GarageCorrectionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GarageCorrectionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GarageCorrectionMutation", m)
 }
 
 // The GroupFunc type is an adapter to allow the use of ordinary

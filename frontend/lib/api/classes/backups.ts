@@ -54,11 +54,15 @@ export class BackupsAPI extends BaseAPI {
    * Upload a previously-produced export zip and enqueue an import job. The
    * destination group must be empty; the server returns 409 otherwise.
    */
-  importZip(file: File | Blob) {
+  importZip(file: File | Blob, confirmedCurrency?: string, collectionId?: string) {
     const formData = new FormData();
     formData.append("file", file);
+    if (confirmedCurrency) {
+      formData.append("confirmedCurrency", confirmedCurrency);
+    }
     return this.http.post<FormData, void>({
       url: route("/group/import"),
+      headers: collectionId ? { "X-Tenant": collectionId } : undefined,
       data: formData,
     });
   }

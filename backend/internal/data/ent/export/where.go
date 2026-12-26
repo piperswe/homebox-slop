@@ -86,6 +86,11 @@ func ArtifactPath(v string) predicate.Export {
 	return predicate.Export(sql.FieldEQ(FieldArtifactPath, v))
 }
 
+// ConfirmedImportCurrency applies equality check predicate on the "confirmed_import_currency" field. It's identical to ConfirmedImportCurrencyEQ.
+func ConfirmedImportCurrency(v string) predicate.Export {
+	return predicate.Export(sql.FieldEQ(FieldConfirmedImportCurrency, v))
+}
+
 // SizeBytes applies equality check predicate on the "size_bytes" field. It's identical to SizeBytesEQ.
 func SizeBytes(v int64) predicate.Export {
 	return predicate.Export(sql.FieldEQ(FieldSizeBytes, v))
@@ -399,6 +404,71 @@ func ArtifactPathEqualFold(v string) predicate.Export {
 // ArtifactPathContainsFold applies the ContainsFold predicate on the "artifact_path" field.
 func ArtifactPathContainsFold(v string) predicate.Export {
 	return predicate.Export(sql.FieldContainsFold(FieldArtifactPath, v))
+}
+
+// ConfirmedImportCurrencyEQ applies the EQ predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyEQ(v string) predicate.Export {
+	return predicate.Export(sql.FieldEQ(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyNEQ applies the NEQ predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyNEQ(v string) predicate.Export {
+	return predicate.Export(sql.FieldNEQ(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyIn applies the In predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyIn(vs ...string) predicate.Export {
+	return predicate.Export(sql.FieldIn(FieldConfirmedImportCurrency, vs...))
+}
+
+// ConfirmedImportCurrencyNotIn applies the NotIn predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyNotIn(vs ...string) predicate.Export {
+	return predicate.Export(sql.FieldNotIn(FieldConfirmedImportCurrency, vs...))
+}
+
+// ConfirmedImportCurrencyGT applies the GT predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyGT(v string) predicate.Export {
+	return predicate.Export(sql.FieldGT(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyGTE applies the GTE predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyGTE(v string) predicate.Export {
+	return predicate.Export(sql.FieldGTE(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyLT applies the LT predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyLT(v string) predicate.Export {
+	return predicate.Export(sql.FieldLT(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyLTE applies the LTE predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyLTE(v string) predicate.Export {
+	return predicate.Export(sql.FieldLTE(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyContains applies the Contains predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyContains(v string) predicate.Export {
+	return predicate.Export(sql.FieldContains(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyHasPrefix applies the HasPrefix predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyHasPrefix(v string) predicate.Export {
+	return predicate.Export(sql.FieldHasPrefix(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyHasSuffix applies the HasSuffix predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyHasSuffix(v string) predicate.Export {
+	return predicate.Export(sql.FieldHasSuffix(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyEqualFold applies the EqualFold predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyEqualFold(v string) predicate.Export {
+	return predicate.Export(sql.FieldEqualFold(FieldConfirmedImportCurrency, v))
+}
+
+// ConfirmedImportCurrencyContainsFold applies the ContainsFold predicate on the "confirmed_import_currency" field.
+func ConfirmedImportCurrencyContainsFold(v string) predicate.Export {
+	return predicate.Export(sql.FieldContainsFold(FieldConfirmedImportCurrency, v))
 }
 
 // SizeBytesEQ applies the EQ predicate on the "size_bytes" field.

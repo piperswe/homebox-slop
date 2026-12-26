@@ -110,7 +110,7 @@ func Test_Group_PublicContact_SingleCollection(t *testing.T) {
 	t.Cleanup(func() { _ = client.Close() })
 	require.NoError(t, client.Schema.Create(ctx))
 
-	repo := NewGroupRepository(client, nil)
+	repo := NewGroupRepository(client)
 
 	got, err := repo.PublicContact(ctx, uuid.Nil, 0)
 	require.NoError(t, err)

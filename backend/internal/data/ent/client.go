@@ -18,6 +18,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -27,6 +28,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
@@ -51,6 +54,8 @@ type Client struct {
 	APIKey *APIKeyClient
 	// Attachment is the client for interacting with the Attachment builders.
 	Attachment *AttachmentClient
+	// AttachmentCleanupJob is the client for interacting with the AttachmentCleanupJob builders.
+	AttachmentCleanupJob *AttachmentCleanupJobClient
 	// AuthRoles is the client for interacting with the AuthRoles builders.
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
@@ -69,6 +74,10 @@ type Client struct {
 	FederatedCredential *FederatedCredentialClient
 	// FederatedToken is the client for interacting with the FederatedToken builders.
 	FederatedToken *FederatedTokenClient
+	// GarageCommandReceipt is the client for interacting with the GarageCommandReceipt builders.
+	GarageCommandReceipt *GarageCommandReceiptClient
+	// GarageCorrection is the client for interacting with the GarageCorrection builders.
+	GarageCorrection *GarageCorrectionClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -108,6 +117,7 @@ func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.APIKey = NewAPIKeyClient(c.config)
 	c.Attachment = NewAttachmentClient(c.config)
+	c.AttachmentCleanupJob = NewAttachmentCleanupJobClient(c.config)
 	c.AuthRoles = NewAuthRolesClient(c.config)
 	c.AuthTokens = NewAuthTokensClient(c.config)
 	c.Entity = NewEntityClient(c.config)
@@ -117,6 +127,8 @@ func (c *Client) init() {
 	c.Export = NewExportClient(c.config)
 	c.FederatedCredential = NewFederatedCredentialClient(c.config)
 	c.FederatedToken = NewFederatedTokenClient(c.config)
+	c.GarageCommandReceipt = NewGarageCommandReceiptClient(c.config)
+	c.GarageCorrection = NewGarageCorrectionClient(c.config)
 	c.Group = NewGroupClient(c.config)
 	c.GroupInvitationToken = NewGroupInvitationTokenClient(c.config)
 	c.LabelTemplate = NewLabelTemplateClient(c.config)
@@ -224,6 +236,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		config:               cfg,
 		APIKey:               NewAPIKeyClient(cfg),
 		Attachment:           NewAttachmentClient(cfg),
+		AttachmentCleanupJob: NewAttachmentCleanupJobClient(cfg),
 		AuthRoles:            NewAuthRolesClient(cfg),
 		AuthTokens:           NewAuthTokensClient(cfg),
 		Entity:               NewEntityClient(cfg),
@@ -233,6 +246,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Export:               NewExportClient(cfg),
 		FederatedCredential:  NewFederatedCredentialClient(cfg),
 		FederatedToken:       NewFederatedTokenClient(cfg),
+		GarageCommandReceipt: NewGarageCommandReceiptClient(cfg),
+		GarageCorrection:     NewGarageCorrectionClient(cfg),
 		Group:                NewGroupClient(cfg),
 		GroupInvitationToken: NewGroupInvitationTokenClient(cfg),
 		LabelTemplate:        NewLabelTemplateClient(cfg),
@@ -267,6 +282,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		config:               cfg,
 		APIKey:               NewAPIKeyClient(cfg),
 		Attachment:           NewAttachmentClient(cfg),
+		AttachmentCleanupJob: NewAttachmentCleanupJobClient(cfg),
 		AuthRoles:            NewAuthRolesClient(cfg),
 		AuthTokens:           NewAuthTokensClient(cfg),
 		Entity:               NewEntityClient(cfg),
@@ -276,6 +292,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Export:               NewExportClient(cfg),
 		FederatedCredential:  NewFederatedCredentialClient(cfg),
 		FederatedToken:       NewFederatedTokenClient(cfg),
+		GarageCommandReceipt: NewGarageCommandReceiptClient(cfg),
+		GarageCorrection:     NewGarageCorrectionClient(cfg),
 		Group:                NewGroupClient(cfg),
 		GroupInvitationToken: NewGroupInvitationTokenClient(cfg),
 		LabelTemplate:        NewLabelTemplateClient(cfg),
@@ -318,9 +336,10 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.APIKey, c.Attachment, c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField,
-		c.EntityTemplate, c.EntityType, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.Group, c.GroupInvitationToken, c.LabelTemplate,
+		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AuthRoles, c.AuthTokens,
+		c.Entity, c.EntityField, c.EntityTemplate, c.EntityType, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCorrection, c.Group, c.GroupInvitationToken, c.LabelTemplate,
 		c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
 		c.PasswordResetTokens, c.Tag, c.TemplateField, c.User, c.UserGroup,
 		c.ValueSnapshot,
@@ -333,9 +352,10 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.APIKey, c.Attachment, c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField,
-		c.EntityTemplate, c.EntityType, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.Group, c.GroupInvitationToken, c.LabelTemplate,
+		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AuthRoles, c.AuthTokens,
+		c.Entity, c.EntityField, c.EntityTemplate, c.EntityType, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCorrection, c.Group, c.GroupInvitationToken, c.LabelTemplate,
 		c.MaintenanceEntry, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
 		c.PasswordResetTokens, c.Tag, c.TemplateField, c.User, c.UserGroup,
 		c.ValueSnapshot,
@@ -351,6 +371,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.APIKey.mutate(ctx, m)
 	case *AttachmentMutation:
 		return c.Attachment.mutate(ctx, m)
+	case *AttachmentCleanupJobMutation:
+		return c.AttachmentCleanupJob.mutate(ctx, m)
 	case *AuthRolesMutation:
 		return c.AuthRoles.mutate(ctx, m)
 	case *AuthTokensMutation:
@@ -369,6 +391,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.FederatedCredential.mutate(ctx, m)
 	case *FederatedTokenMutation:
 		return c.FederatedToken.mutate(ctx, m)
+	case *GarageCommandReceiptMutation:
+		return c.GarageCommandReceipt.mutate(ctx, m)
+	case *GarageCorrectionMutation:
+		return c.GarageCorrection.mutate(ctx, m)
 	case *GroupMutation:
 		return c.Group.mutate(ctx, m)
 	case *GroupInvitationTokenMutation:
@@ -711,6 +737,139 @@ func (c *AttachmentClient) mutate(ctx context.Context, m *AttachmentMutation) (V
 		return (&AttachmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Attachment mutation op: %q", m.Op())
+	}
+}
+
+// AttachmentCleanupJobClient is a client for the AttachmentCleanupJob schema.
+type AttachmentCleanupJobClient struct {
+	config
+}
+
+// NewAttachmentCleanupJobClient returns a client for the AttachmentCleanupJob from the given config.
+func NewAttachmentCleanupJobClient(c config) *AttachmentCleanupJobClient {
+	return &AttachmentCleanupJobClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `attachmentcleanupjob.Hooks(f(g(h())))`.
+func (c *AttachmentCleanupJobClient) Use(hooks ...Hook) {
+	c.hooks.AttachmentCleanupJob = append(c.hooks.AttachmentCleanupJob, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `attachmentcleanupjob.Intercept(f(g(h())))`.
+func (c *AttachmentCleanupJobClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AttachmentCleanupJob = append(c.inters.AttachmentCleanupJob, interceptors...)
+}
+
+// Create returns a builder for creating a AttachmentCleanupJob entity.
+func (c *AttachmentCleanupJobClient) Create() *AttachmentCleanupJobCreate {
+	mutation := newAttachmentCleanupJobMutation(c.config, OpCreate)
+	return &AttachmentCleanupJobCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AttachmentCleanupJob entities.
+func (c *AttachmentCleanupJobClient) CreateBulk(builders ...*AttachmentCleanupJobCreate) *AttachmentCleanupJobCreateBulk {
+	return &AttachmentCleanupJobCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AttachmentCleanupJobClient) MapCreateBulk(slice any, setFunc func(*AttachmentCleanupJobCreate, int)) *AttachmentCleanupJobCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AttachmentCleanupJobCreateBulk{err: fmt.Errorf("calling to AttachmentCleanupJobClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AttachmentCleanupJobCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AttachmentCleanupJobCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AttachmentCleanupJob.
+func (c *AttachmentCleanupJobClient) Update() *AttachmentCleanupJobUpdate {
+	mutation := newAttachmentCleanupJobMutation(c.config, OpUpdate)
+	return &AttachmentCleanupJobUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AttachmentCleanupJobClient) UpdateOne(_m *AttachmentCleanupJob) *AttachmentCleanupJobUpdateOne {
+	mutation := newAttachmentCleanupJobMutation(c.config, OpUpdateOne, withAttachmentCleanupJob(_m))
+	return &AttachmentCleanupJobUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AttachmentCleanupJobClient) UpdateOneID(id uuid.UUID) *AttachmentCleanupJobUpdateOne {
+	mutation := newAttachmentCleanupJobMutation(c.config, OpUpdateOne, withAttachmentCleanupJobID(id))
+	return &AttachmentCleanupJobUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AttachmentCleanupJob.
+func (c *AttachmentCleanupJobClient) Delete() *AttachmentCleanupJobDelete {
+	mutation := newAttachmentCleanupJobMutation(c.config, OpDelete)
+	return &AttachmentCleanupJobDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AttachmentCleanupJobClient) DeleteOne(_m *AttachmentCleanupJob) *AttachmentCleanupJobDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AttachmentCleanupJobClient) DeleteOneID(id uuid.UUID) *AttachmentCleanupJobDeleteOne {
+	builder := c.Delete().Where(attachmentcleanupjob.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AttachmentCleanupJobDeleteOne{builder}
+}
+
+// Query returns a query builder for AttachmentCleanupJob.
+func (c *AttachmentCleanupJobClient) Query() *AttachmentCleanupJobQuery {
+	return &AttachmentCleanupJobQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAttachmentCleanupJob},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AttachmentCleanupJob entity by its id.
+func (c *AttachmentCleanupJobClient) Get(ctx context.Context, id uuid.UUID) (*AttachmentCleanupJob, error) {
+	return c.Query().Where(attachmentcleanupjob.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AttachmentCleanupJobClient) GetX(ctx context.Context, id uuid.UUID) *AttachmentCleanupJob {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *AttachmentCleanupJobClient) Hooks() []Hook {
+	return c.hooks.AttachmentCleanupJob
+}
+
+// Interceptors returns the client interceptors.
+func (c *AttachmentCleanupJobClient) Interceptors() []Interceptor {
+	return c.inters.AttachmentCleanupJob
+}
+
+func (c *AttachmentCleanupJobClient) mutate(ctx context.Context, m *AttachmentCleanupJobMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AttachmentCleanupJobCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AttachmentCleanupJobUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AttachmentCleanupJobUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AttachmentCleanupJobDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AttachmentCleanupJob mutation op: %q", m.Op())
 	}
 }
 
@@ -2295,6 +2454,320 @@ func (c *FederatedTokenClient) mutate(ctx context.Context, m *FederatedTokenMuta
 	}
 }
 
+// GarageCommandReceiptClient is a client for the GarageCommandReceipt schema.
+type GarageCommandReceiptClient struct {
+	config
+}
+
+// NewGarageCommandReceiptClient returns a client for the GarageCommandReceipt from the given config.
+func NewGarageCommandReceiptClient(c config) *GarageCommandReceiptClient {
+	return &GarageCommandReceiptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagecommandreceipt.Hooks(f(g(h())))`.
+func (c *GarageCommandReceiptClient) Use(hooks ...Hook) {
+	c.hooks.GarageCommandReceipt = append(c.hooks.GarageCommandReceipt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagecommandreceipt.Intercept(f(g(h())))`.
+func (c *GarageCommandReceiptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageCommandReceipt = append(c.inters.GarageCommandReceipt, interceptors...)
+}
+
+// Create returns a builder for creating a GarageCommandReceipt entity.
+func (c *GarageCommandReceiptClient) Create() *GarageCommandReceiptCreate {
+	mutation := newGarageCommandReceiptMutation(c.config, OpCreate)
+	return &GarageCommandReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageCommandReceipt entities.
+func (c *GarageCommandReceiptClient) CreateBulk(builders ...*GarageCommandReceiptCreate) *GarageCommandReceiptCreateBulk {
+	return &GarageCommandReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageCommandReceiptClient) MapCreateBulk(slice any, setFunc func(*GarageCommandReceiptCreate, int)) *GarageCommandReceiptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageCommandReceiptCreateBulk{err: fmt.Errorf("calling to GarageCommandReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageCommandReceiptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageCommandReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageCommandReceipt.
+func (c *GarageCommandReceiptClient) Update() *GarageCommandReceiptUpdate {
+	mutation := newGarageCommandReceiptMutation(c.config, OpUpdate)
+	return &GarageCommandReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageCommandReceiptClient) UpdateOne(_m *GarageCommandReceipt) *GarageCommandReceiptUpdateOne {
+	mutation := newGarageCommandReceiptMutation(c.config, OpUpdateOne, withGarageCommandReceipt(_m))
+	return &GarageCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageCommandReceiptClient) UpdateOneID(id uuid.UUID) *GarageCommandReceiptUpdateOne {
+	mutation := newGarageCommandReceiptMutation(c.config, OpUpdateOne, withGarageCommandReceiptID(id))
+	return &GarageCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageCommandReceipt.
+func (c *GarageCommandReceiptClient) Delete() *GarageCommandReceiptDelete {
+	mutation := newGarageCommandReceiptMutation(c.config, OpDelete)
+	return &GarageCommandReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageCommandReceiptClient) DeleteOne(_m *GarageCommandReceipt) *GarageCommandReceiptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageCommandReceiptClient) DeleteOneID(id uuid.UUID) *GarageCommandReceiptDeleteOne {
+	builder := c.Delete().Where(garagecommandreceipt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageCommandReceiptDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageCommandReceipt.
+func (c *GarageCommandReceiptClient) Query() *GarageCommandReceiptQuery {
+	return &GarageCommandReceiptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageCommandReceipt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageCommandReceipt entity by its id.
+func (c *GarageCommandReceiptClient) Get(ctx context.Context, id uuid.UUID) (*GarageCommandReceipt, error) {
+	return c.Query().Where(garagecommandreceipt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageCommandReceiptClient) GetX(ctx context.Context, id uuid.UUID) *GarageCommandReceipt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a GarageCommandReceipt.
+func (c *GarageCommandReceiptClient) QueryGroup(_m *GarageCommandReceipt) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecommandreceipt.Table, garagecommandreceipt.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, garagecommandreceipt.GroupTable, garagecommandreceipt.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageCommandReceiptClient) Hooks() []Hook {
+	return c.hooks.GarageCommandReceipt
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageCommandReceiptClient) Interceptors() []Interceptor {
+	return c.inters.GarageCommandReceipt
+}
+
+func (c *GarageCommandReceiptClient) mutate(ctx context.Context, m *GarageCommandReceiptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageCommandReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageCommandReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageCommandReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageCommandReceipt mutation op: %q", m.Op())
+	}
+}
+
+// GarageCorrectionClient is a client for the GarageCorrection schema.
+type GarageCorrectionClient struct {
+	config
+}
+
+// NewGarageCorrectionClient returns a client for the GarageCorrection from the given config.
+func NewGarageCorrectionClient(c config) *GarageCorrectionClient {
+	return &GarageCorrectionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `garagecorrection.Hooks(f(g(h())))`.
+func (c *GarageCorrectionClient) Use(hooks ...Hook) {
+	c.hooks.GarageCorrection = append(c.hooks.GarageCorrection, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `garagecorrection.Intercept(f(g(h())))`.
+func (c *GarageCorrectionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GarageCorrection = append(c.inters.GarageCorrection, interceptors...)
+}
+
+// Create returns a builder for creating a GarageCorrection entity.
+func (c *GarageCorrectionClient) Create() *GarageCorrectionCreate {
+	mutation := newGarageCorrectionMutation(c.config, OpCreate)
+	return &GarageCorrectionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GarageCorrection entities.
+func (c *GarageCorrectionClient) CreateBulk(builders ...*GarageCorrectionCreate) *GarageCorrectionCreateBulk {
+	return &GarageCorrectionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GarageCorrectionClient) MapCreateBulk(slice any, setFunc func(*GarageCorrectionCreate, int)) *GarageCorrectionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GarageCorrectionCreateBulk{err: fmt.Errorf("calling to GarageCorrectionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GarageCorrectionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GarageCorrectionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GarageCorrection.
+func (c *GarageCorrectionClient) Update() *GarageCorrectionUpdate {
+	mutation := newGarageCorrectionMutation(c.config, OpUpdate)
+	return &GarageCorrectionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GarageCorrectionClient) UpdateOne(_m *GarageCorrection) *GarageCorrectionUpdateOne {
+	mutation := newGarageCorrectionMutation(c.config, OpUpdateOne, withGarageCorrection(_m))
+	return &GarageCorrectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GarageCorrectionClient) UpdateOneID(id uuid.UUID) *GarageCorrectionUpdateOne {
+	mutation := newGarageCorrectionMutation(c.config, OpUpdateOne, withGarageCorrectionID(id))
+	return &GarageCorrectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GarageCorrection.
+func (c *GarageCorrectionClient) Delete() *GarageCorrectionDelete {
+	mutation := newGarageCorrectionMutation(c.config, OpDelete)
+	return &GarageCorrectionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GarageCorrectionClient) DeleteOne(_m *GarageCorrection) *GarageCorrectionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GarageCorrectionClient) DeleteOneID(id uuid.UUID) *GarageCorrectionDeleteOne {
+	builder := c.Delete().Where(garagecorrection.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GarageCorrectionDeleteOne{builder}
+}
+
+// Query returns a query builder for GarageCorrection.
+func (c *GarageCorrectionClient) Query() *GarageCorrectionQuery {
+	return &GarageCorrectionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGarageCorrection},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GarageCorrection entity by its id.
+func (c *GarageCorrectionClient) Get(ctx context.Context, id uuid.UUID) (*GarageCorrection, error) {
+	return c.Query().Where(garagecorrection.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GarageCorrectionClient) GetX(ctx context.Context, id uuid.UUID) *GarageCorrection {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEntity queries the entity edge of a GarageCorrection.
+func (c *GarageCorrectionClient) QueryEntity(_m *GarageCorrection) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecorrection.Table, garagecorrection.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecorrection.EntityTable, garagecorrection.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryActor queries the actor edge of a GarageCorrection.
+func (c *GarageCorrectionClient) QueryActor(_m *GarageCorrection) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(garagecorrection.Table, garagecorrection.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, garagecorrection.ActorTable, garagecorrection.ActorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GarageCorrectionClient) Hooks() []Hook {
+	return c.hooks.GarageCorrection
+}
+
+// Interceptors returns the client interceptors.
+func (c *GarageCorrectionClient) Interceptors() []Interceptor {
+	return c.inters.GarageCorrection
+}
+
+func (c *GarageCorrectionClient) mutate(ctx context.Context, m *GarageCorrectionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GarageCorrectionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GarageCorrectionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GarageCorrectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GarageCorrectionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GarageCorrection mutation op: %q", m.Op())
+	}
+}
+
 // GroupClient is a client for the Group schema.
 type GroupClient struct {
 	config
@@ -2556,6 +3029,22 @@ func (c *GroupClient) QueryValueSnapshots(_m *Group) *ValueSnapshotQuery {
 			sqlgraph.From(group.Table, group.FieldID, id),
 			sqlgraph.To(valuesnapshot.Table, valuesnapshot.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, group.ValueSnapshotsTable, group.ValueSnapshotsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryGarageCommandReceipts queries the garage_command_receipts edge of a Group.
+func (c *GroupClient) QueryGarageCommandReceipts(_m *Group) *GarageCommandReceiptQuery {
+	query := (&GarageCommandReceiptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(group.Table, group.FieldID, id),
+			sqlgraph.To(garagecommandreceipt.Table, garagecommandreceipt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, group.GarageCommandReceiptsTable, group.GarageCommandReceiptsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4586,15 +5075,17 @@ func (c *ValueSnapshotClient) mutate(ctx context.Context, m *ValueSnapshotMutati
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		APIKey, Attachment, AuthRoles, AuthTokens, Entity, EntityField, EntityTemplate,
-		EntityType, Export, FederatedCredential, FederatedToken, Group,
+		APIKey, Attachment, AttachmentCleanupJob, AuthRoles, AuthTokens, Entity,
+		EntityField, EntityTemplate, EntityType, Export, FederatedCredential,
+		FederatedToken, GarageCommandReceipt, GarageCorrection, Group,
 		GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
 		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag, TemplateField,
 		User, UserGroup, ValueSnapshot []ent.Hook
 	}
 	inters struct {
-		APIKey, Attachment, AuthRoles, AuthTokens, Entity, EntityField, EntityTemplate,
-		EntityType, Export, FederatedCredential, FederatedToken, Group,
+		APIKey, Attachment, AttachmentCleanupJob, AuthRoles, AuthTokens, Entity,
+		EntityField, EntityTemplate, EntityType, Export, FederatedCredential,
+		FederatedToken, GarageCommandReceipt, GarageCorrection, Group,
 		GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
 		PasskeyChallenge, PasskeyCredential, PasswordResetTokens, Tag, TemplateField,
 		User, UserGroup, ValueSnapshot []ent.Interceptor

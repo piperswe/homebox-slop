@@ -509,6 +509,39 @@ export interface EntFederatedTokenEdges {
   credential: EntFederatedCredential;
 }
 
+export interface EntGarageCommandReceipt {
+  /** Caller holds the value of the "caller" field. */
+  caller: string;
+  /** Command holds the value of the "command" field. */
+  command: string;
+  /** CreatedAt holds the value of the "created_at" field. */
+  created_at: string;
+  /**
+   * Edges holds the relations/edges for other nodes in the graph.
+   * The values are being populated by the GarageCommandReceiptQuery when eager-loading is set.
+   */
+  edges: EntGarageCommandReceiptEdges;
+  /** ExpiresAt holds the value of the "expires_at" field. */
+  expires_at: string;
+  /** GroupID holds the value of the "group_id" field. */
+  group_id: string;
+  /** ID of the ent. */
+  id: string;
+  /** PayloadDigest holds the value of the "payload_digest" field. */
+  payload_digest: string;
+  /** RequestKey holds the value of the "request_key" field. */
+  request_key: string;
+  /** ResultRef holds the value of the "result_ref" field. */
+  result_ref: string;
+  /** UpdatedAt holds the value of the "updated_at" field. */
+  updated_at: string;
+}
+
+export interface EntGarageCommandReceiptEdges {
+  /** Group holds the value of the group edge. */
+  group: EntGroup;
+}
+
 export interface EntGroup {
   /** ContactDetails holds the value of the "contact_details" field. */
   contact_details: string;
@@ -523,6 +556,12 @@ export interface EntGroup {
    * The values are being populated by the GroupQuery when eager-loading is set.
    */
   edges: EntGroupEdges;
+  /** GarageEffectsPaused holds the value of the "garage_effects_paused" field. */
+  garage_effects_paused: boolean;
+  /** GarageEnabled holds the value of the "garage_enabled" field. */
+  garage_enabled: boolean;
+  /** GarageTimeZone holds the value of the "garage_time_zone" field. */
+  garage_time_zone: string;
   /** ID of the ent. */
   id: string;
   /** Name holds the value of the "name" field. */
@@ -540,6 +579,8 @@ export interface EntGroupEdges {
   entity_types: EntEntityType[];
   /** Exports holds the value of the exports edge. */
   exports: EntExport[];
+  /** GarageCommandReceipts holds the value of the garage_command_receipts edge. */
+  garage_command_receipts: EntGarageCommandReceipt[];
   /** InvitationTokens holds the value of the invitation_tokens edge. */
   invitation_tokens: EntGroupInvitationToken[];
   /** LabelTemplates holds the value of the label_templates edge. */
@@ -1134,6 +1175,12 @@ export interface EntityCreate {
   tagIds: string[];
 }
 
+export interface EntityDeletionPreview {
+  attachments: number;
+  garageCorrections: number;
+  maintenanceEntries: number;
+}
+
 export interface EntityFieldData {
   booleanValue: boolean;
   id: string;
@@ -1513,11 +1560,24 @@ export interface FederatedCredentialOut {
   userId: string;
 }
 
+export interface GarageSettings {
+  enabled: boolean;
+  remindersPaused: boolean;
+  timeZone: string;
+}
+
+export interface GarageSettingsUpdate {
+  enabled?: boolean | null;
+  remindersPaused?: boolean | null;
+  timeZone?: string | null;
+}
+
 export interface Group {
   contactDetails: string;
   contactMessage: string;
   createdAt: Date | string;
   currency: string;
+  garage: GarageSettings;
   id: string;
   name: string;
   updatedAt: Date | string;
@@ -1549,6 +1609,7 @@ export interface GroupUpdate {
    */
   contactMessage?: string | null;
   currency: string;
+  garage?: GarageSettingsUpdate | null;
   name: string;
 }
 
@@ -1955,6 +2016,22 @@ export interface ValueTag {
   isVehicle: boolean;
   name: string;
   parentId?: string | null;
+}
+
+export interface SearchIndexCounts {
+  enabled: boolean;
+  indexed: number;
+  noSignal: number;
+  ready: boolean;
+  stale: number;
+  total: number;
+}
+
+export interface SearchIndexProgress {
+  enabled: boolean;
+  experimental: boolean;
+  photos: SearchIndexCounts;
+  text: SearchIndexCounts;
 }
 
 export interface Latest {

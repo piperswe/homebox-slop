@@ -1184,6 +1184,24 @@
     "errors": {
         "api_failure": "Backend API call failed: "
     },
+    "garage": {
+        "delete": {
+            "bulk_preview": "Items with Garage history in this selection: {count}. Archive them to keep their history.",
+            "preview": "Permanently delete this item? This also removes {garageCorrections} Garage corrections, {maintenanceEntries} maintenance entries and {attachments} attachments. Archive the item to keep its history."
+        },
+        "restore": {
+            "confirm_currency": "Restore using {currency}? If the archive specifies this currency and the empty destination differs, the restore will change the collection currency.",
+            "currency": "Confirm restore currency (optional)",
+            "currency_help": "For a version 1 archive, enter the destination currency. To restore a newer archive into an empty collection with a different currency, enter the archive’s currency."
+        },
+        "settings": {
+            "enable": "Enable Garage for this collection",
+            "pause_reminders": "Pause Garage reminders",
+            "time_zone": "Garage time zone (IANA)",
+            "title": "Garage",
+            "visibility": "Turn Garage on here at any time. Turning it off preserves Garage history and backups."
+        }
+    },
     "global": {
         "actions": "Actions",
         "add": "Add",

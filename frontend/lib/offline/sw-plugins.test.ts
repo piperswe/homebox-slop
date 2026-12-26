@@ -59,6 +59,7 @@ describe("service worker plugins", () => {
       "/notifiers",
       "/entities/export",
       "/entities/1/attachments/2",
+      "/entities/1/deletion-preview",
       "/tags?_probe=1",
     ]) {
       expect(cached(path), path).toBe(false);

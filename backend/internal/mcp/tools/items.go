@@ -325,7 +325,9 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 			Write:       true,
 			Annotations: &ToolAnnotations{Destructive: true},
 			InputSchema: schemaObj(map[string]any{
-				"id": propSafeID("Entity UUID"),
+				"id":                   propSafeID("Entity UUID"),
+				keyDryRun:              propBool("Preview dependent history without deleting"),
+				"confirmGarageHistory": propBool("Confirm permanent deletion after reviewing the Garage history"),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -336,7 +338,11 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err != nil {
 					return nil, err
 				}
-				if err := env.Repos.Entities.DeleteByGroup(ctx, sc.GID, id); err != nil {
+				if dryRun, _ := getBool(args, keyDryRun); dryRun {
+					return env.Repos.Entities.DeletionPreview(ctx, sc.GID, id)
+				}
+				confirmed, _ := getBool(args, "confirmGarageHistory")
+				if err := env.Repos.Entities.DeleteWithGarageConfirmation(ctx, sc.GID, id, confirmed); err != nil {
 					return nil, err
 				}
 				return map[string]any{resDeleted: true, "id": id.String()}, nil
@@ -557,6 +563,14 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err != nil {
 					return nil, err
 				}
+				hasHistory, err := env.Repos.Entities.HasGarageHistory(ctx, sc.GID, id)
+				if err != nil {
+					return nil, err
+				}
+				if hasHistory {
+					return nil, repo.ErrGarageIdentity
+				}
+
 				if err := checkIfUpdatedAt(args, existing.UpdatedAt); err != nil {
 					return nil, err
 				}
@@ -785,6 +799,16 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				if err != nil {
 					return nil, err
 				}
+				if err := env.Repos.Entities.CheckGarageMerge(ctx, sc.GID, sourceID, targetID); err != nil {
+					return nil, err
+				}
+
+				if attMode == "move" || disposition == "delete" {
+					if err := env.Repos.Attachments.CheckItemAttachmentsRemovable(ctx, sc.GID, sourceID); err != nil {
+						return nil, err
+					}
+				}
+
 				if moveChildren || disposition == "delete" {
 					allEnts, aErr := env.Repos.Entities.GetAll(ctx, sc.GID)
 					if aErr != nil {

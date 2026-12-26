@@ -313,6 +313,9 @@ func (ctrl *V1Controller) handleEntityAttachmentsHandler(w http.ResponseWriter, 
 
 	case http.MethodDelete:
 		err = ctrl.svc.Entities.AttachmentDelete(spanCtx, ctx.GID, attachmentID)
+		if errors.Is(err, repo.ErrAttachmentReferenced) {
+			return validate.NewRequestError(repo.ErrAttachmentReferenced, http.StatusConflict)
+		}
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			log.Err(err).Msg("failed to delete attachment")

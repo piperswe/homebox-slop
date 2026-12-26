@@ -1,0 +1,272 @@
+package repo
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+	_ "time/tzdata" // Use IANA zones even in minimal containers.
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
+)
+
+type GarageSettings struct {
+	Enabled         bool   `json:"enabled"`
+	TimeZone        string `json:"timeZone"`
+	RemindersPaused bool   `json:"remindersPaused"`
+}
+
+type GarageSettingsUpdate struct {
+	Enabled         *bool   `json:"enabled,omitempty"         extensions:"x-nullable,x-omitempty"`
+	TimeZone        *string `json:"timeZone,omitempty"        extensions:"x-nullable,x-omitempty"`
+	RemindersPaused *bool   `json:"remindersPaused,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
+func ValidateGarageTimeZone(zone string) error {
+	if zone == "" || zone == "Local" || len(zone) > 128 {
+		return errors.New("garage time zone must be an IANA time zone, such as America/Chicago or UTC")
+	}
+	if _, err := time.LoadLocation(zone); err != nil {
+		return errors.New("garage time zone must be an IANA time zone, such as America/Chicago or UTC")
+	}
+	return nil
+}
+
+var (
+	ErrGarageDisabled        = errors.New("enable Garage in collection settings before writing Garage records")
+	ErrGarageEmergencyStop   = errors.New("garage writes and reminder jobs are paused by the server administrator")
+	ErrGarageRequestConflict = errors.New("this Garage request key was already used with a different payload")
+	ErrGarageCurrencyLocked  = errors.New("currency cannot change while the collection contains priced Garage records")
+	ErrGarageIdentity        = errors.New("this item has Garage history and must remain a single non-location item")
+	ErrGarageMerge           = errors.New("items with Garage history cannot be merged")
+	ErrGarageReview          = errors.New("review identity and sale or archive changes on the item before applying them")
+	ErrGarageDelete          = errors.New("review the Garage history before permanently deleting this item, or archive it")
+)
+
+const garageReceiptRetention = 30 * 24 * time.Hour
+
+// GarageRepository hosts the shared write boundary for structured Garage
+// commands. Reads and collection backups do not require Garage to be enabled.
+type GarageRepository struct{ db *ent.Client }
+
+type GarageCommand struct {
+	// Caller is a stable authenticated principal ID, including its principal
+	// kind. Use an identity shared by direct and code-mode calls.
+	Caller string
+	Name   string
+	Key    string
+	Digest string
+}
+
+// Command runs apply in the same transaction as the receipt. The caller must
+// compute a digest of its canonical validated command, and must publish effects
+// only after this method returns. The result reference is opaque to the receipt.
+func (r *GarageRepository) Command(ctx context.Context, gid uuid.UUID, emergencyStop bool, now time.Time, cmd GarageCommand, apply func(*ent.Tx) (string, error)) (result string, replayed bool, err error) {
+	if emergencyStop {
+		return "", false, ErrGarageEmergencyStop
+	}
+	if cmd.Caller == "" || cmd.Name == "" || cmd.Key == "" || cmd.Digest == "" {
+		return "", false, errors.New("garage commands require a caller, name, key and digest")
+	}
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return "", false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	g, err := tx.Group.Get(ctx, gid)
+	if err != nil {
+		return "", false, err
+	}
+	if !g.GarageEnabled {
+		return "", false, ErrGarageDisabled
+	}
+
+	key := []predicate.GarageCommandReceipt{
+		garagecommandreceipt.GroupID(gid), garagecommandreceipt.Caller(cmd.Caller),
+		garagecommandreceipt.Command(cmd.Name), garagecommandreceipt.RequestKey(cmd.Key),
+	}
+	old, err := tx.GarageCommandReceipt.Query().Where(key...).Only(ctx)
+	if err == nil && old.ExpiresAt.After(now) {
+		if old.PayloadDigest != cmd.Digest {
+			return "", false, ErrGarageRequestConflict
+		}
+		return old.ResultRef, true, nil
+	}
+	if err != nil && !ent.IsNotFound(err) {
+		return "", false, err
+	}
+	if old != nil {
+		if err := tx.GarageCommandReceipt.DeleteOneID(old.ID).Exec(ctx); err != nil {
+			return "", false, err
+		}
+	}
+	result, err = apply(tx)
+	if err != nil {
+		return "", false, err
+	}
+	if err := tx.GarageCommandReceipt.Create().SetGroupID(gid).
+		SetCaller(cmd.Caller).SetCommand(cmd.Name).SetRequestKey(cmd.Key).
+		SetPayloadDigest(cmd.Digest).SetResultRef(result).SetCreatedAt(now).SetUpdatedAt(now).
+		SetExpiresAt(now.Add(garageReceiptRetention)).Exec(ctx); err != nil {
+		return "", false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", false, err
+	}
+	return result, false, nil
+}
+
+func (r *GarageRepository) PurgeReceipts(ctx context.Context, now time.Time) error {
+	_, err := r.db.GarageCommandReceipt.Delete().Where(garagecommandreceipt.ExpiresAtLTE(now)).Exec(ctx)
+	return err
+}
+
+// NewCorrection must be called by the command writing the corrected history.
+func NewCorrection(ctx context.Context, tx *ent.Tx, gid, entityID, actorID uuid.UUID, actorLabel, reason, oldValue, newValue string, now time.Time) (*ent.GarageCorrection, error) {
+	owned, err := tx.Entity.Query().Where(entity.ID(entityID), entity.HasGroupWith(group.ID(gid)),
+		entity.QuantityEQ(1), entity.HasEntityTypeWith(entitytype.IsLocation(false))).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !owned {
+		return nil, errors.New("correction parent must be a single item in this collection")
+	}
+	b := tx.GarageCorrection.Create().SetEntityID(entityID).SetCreatedAt(now).SetUpdatedAt(now).
+		SetActorLabel(strings.TrimSpace(actorLabel)).SetReason(strings.TrimSpace(reason)).
+		SetOldValue(oldValue).SetNewValue(newValue)
+	if actorID != uuid.Nil {
+		member, err := tx.UserGroup.Query().Where(usergroup.GroupID(gid), usergroup.UserID(actorID)).Exist(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !member {
+			return nil, errors.New("correction actor is outside this collection")
+		}
+		b.SetActorID(actorID)
+	}
+	return b.Save(ctx)
+}
+
+// garageHistoryCount tracks the owned history used by inventory guards and
+// permanent deletion preview. Extend this alongside each relationship.
+func garageHistoryCount(ctx context.Context, db *ent.Client, entityIDs ...uuid.UUID) (int, error) {
+	return db.GarageCorrection.Query().Where(garagecorrection.EntityIDIn(entityIDs...)).Count(ctx)
+}
+
+// ValidateGarageShape prevents a history-bearing item from losing its identity.
+func validateGarageShape(ctx context.Context, db *ent.Client, gid, id uuid.UUID, quantity *float64, typeID uuid.UUID) error {
+	incompatible := quantity != nil && *quantity != 1
+	if typeID != uuid.Nil && !incompatible {
+		var err error
+		incompatible, err = db.EntityType.Query().Where(entitytype.ID(typeID),
+			entitytype.HasGroupWith(group.ID(gid)), entitytype.IsLocation(true)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+	}
+	if !incompatible {
+		return nil
+	}
+	count, err := garageHistoryCount(ctx, db, id)
+	if count > 0 {
+		return ErrGarageIdentity
+	}
+	return err
+}
+
+// HasGarageHistory checks a caller-visible item. Tagged candidates remain
+// ordinary inventory until a Garage relationship has actually been created.
+func (r *EntityRepository) HasGarageHistory(ctx context.Context, gid, id uuid.UUID) (bool, error) {
+	if err := assertEntityInGroup(ctx, r.db.Entity, gid, id); err != nil {
+		return false, err
+	}
+	count, err := garageHistoryCount(ctx, r.db, id)
+	return count > 0, err
+}
+
+// CheckGarageMerge rejects either tracked participant before moving inventory.
+func (r *EntityRepository) CheckGarageMerge(ctx context.Context, gid, source, target uuid.UUID) error {
+	for _, id := range []uuid.UUID{source, target} {
+		hasHistory, err := r.HasGarageHistory(ctx, gid, id)
+		if err != nil {
+			return err
+		}
+		if hasHistory {
+			return ErrGarageMerge
+		}
+	}
+	return nil
+}
+
+// vehicleClassificationTags is shared by inventory suggestions and Value.
+func vehicleClassificationTags(ctx context.Context, db *ent.Client, gid uuid.UUID) ([]ValueTag, error) {
+	tags, err := db.Tag.Query().Where(tag.HasGroupWith(group.ID(gid))).
+		WithParent().Order(ent.Asc(tag.FieldName)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ValueTag, 0, len(tags))
+	for _, t := range tags {
+		view := ValueTag{ID: t.ID, Name: t.Name, Color: t.Color, Icon: t.Icon, IsVehicle: t.IsVehicle}
+		if t.Edges.Parent != nil {
+			view.ParentID = &t.Edges.Parent.ID
+		}
+		out = append(out, view)
+	}
+	return out, nil
+}
+
+// vehicleTagIDs returns the tags that are marked as vehicles or sit under one
+// that is.
+func vehicleTagIDs(tags []ValueTag) map[uuid.UUID]bool {
+	byID := make(map[uuid.UUID]ValueTag, len(tags))
+	for _, t := range tags {
+		byID[t.ID] = t
+	}
+	out := map[uuid.UUID]bool{}
+	for _, t := range tags {
+		cur := t
+		for depth := 0; depth < maxAncestorDepth; depth++ {
+			if cur.IsVehicle {
+				out[t.ID] = true
+				break
+			}
+			if cur.ParentID == nil {
+				break
+			}
+			cur = byID[*cur.ParentID]
+		}
+	}
+	return out
+}
+
+// CandidateIDs resolves inherited vehicle tags independently of a market
+// estimate. An untagged item can still be explicitly selected.
+func (r *GarageRepository) CandidateIDs(ctx context.Context, gid uuid.UUID) ([]uuid.UUID, error) {
+	tags, err := vehicleClassificationTags(ctx, r.db, gid)
+	if err != nil {
+		return nil, err
+	}
+	vehicles := vehicleTagIDs(tags)
+	tagIDs := make([]uuid.UUID, 0, len(vehicles))
+	for id := range vehicles {
+		tagIDs = append(tagIDs, id)
+	}
+	return r.db.Entity.Query().Where(
+		entity.HasGroupWith(group.ID(gid)),
+		entity.HasEntityTypeWith(entitytype.IsLocation(false)),
+		entity.QuantityEQ(1),
+		entity.Archived(false),
+		entity.Or(entity.SoldDateIsNil(), entity.SoldDateLT(time.Date(100, 1, 1, 0, 0, 0, 0, time.UTC))),
+		entity.HasTagWith(tag.IDIn(tagIDs...)),
+	).Order(ent.Asc(entity.FieldName, entity.FieldID)).IDs(ctx)
+}

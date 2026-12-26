@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/apikey"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentcleanupjob"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -23,6 +24,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecommandreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
@@ -51,6 +54,7 @@ const (
 	// Node types.
 	TypeAPIKey               = "APIKey"
 	TypeAttachment           = "Attachment"
+	TypeAttachmentCleanupJob = "AttachmentCleanupJob"
 	TypeAuthRoles            = "AuthRoles"
 	TypeAuthTokens           = "AuthTokens"
 	TypeEntity               = "Entity"
@@ -60,6 +64,8 @@ const (
 	TypeExport               = "Export"
 	TypeFederatedCredential  = "FederatedCredential"
 	TypeFederatedToken       = "FederatedToken"
+	TypeGarageCommandReceipt = "GarageCommandReceipt"
+	TypeGarageCorrection     = "GarageCorrection"
 	TypeGroup                = "Group"
 	TypeGroupInvitationToken = "GroupInvitationToken"
 	TypeLabelTemplate        = "LabelTemplate"
@@ -1606,6 +1612,500 @@ func (m *AttachmentMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Attachment edge %s", name)
+}
+
+// AttachmentCleanupJobMutation represents an operation that mutates the AttachmentCleanupJob nodes in the graph.
+type AttachmentCleanupJobMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	_path         *string
+	run_after     *time.Time
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*AttachmentCleanupJob, error)
+	predicates    []predicate.AttachmentCleanupJob
+}
+
+var _ ent.Mutation = (*AttachmentCleanupJobMutation)(nil)
+
+// attachmentcleanupjobOption allows management of the mutation configuration using functional options.
+type attachmentcleanupjobOption func(*AttachmentCleanupJobMutation)
+
+// newAttachmentCleanupJobMutation creates new mutation for the AttachmentCleanupJob entity.
+func newAttachmentCleanupJobMutation(c config, op Op, opts ...attachmentcleanupjobOption) *AttachmentCleanupJobMutation {
+	m := &AttachmentCleanupJobMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAttachmentCleanupJob,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAttachmentCleanupJobID sets the ID field of the mutation.
+func withAttachmentCleanupJobID(id uuid.UUID) attachmentcleanupjobOption {
+	return func(m *AttachmentCleanupJobMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AttachmentCleanupJob
+		)
+		m.oldValue = func(ctx context.Context) (*AttachmentCleanupJob, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AttachmentCleanupJob.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAttachmentCleanupJob sets the old AttachmentCleanupJob of the mutation.
+func withAttachmentCleanupJob(node *AttachmentCleanupJob) attachmentcleanupjobOption {
+	return func(m *AttachmentCleanupJobMutation) {
+		m.oldValue = func(context.Context) (*AttachmentCleanupJob, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AttachmentCleanupJobMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AttachmentCleanupJobMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AttachmentCleanupJob entities.
+func (m *AttachmentCleanupJobMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AttachmentCleanupJobMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AttachmentCleanupJobMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AttachmentCleanupJob.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AttachmentCleanupJobMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AttachmentCleanupJobMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AttachmentCleanupJob entity.
+// If the AttachmentCleanupJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCleanupJobMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AttachmentCleanupJobMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AttachmentCleanupJobMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AttachmentCleanupJobMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AttachmentCleanupJob entity.
+// If the AttachmentCleanupJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCleanupJobMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AttachmentCleanupJobMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetPath sets the "path" field.
+func (m *AttachmentCleanupJobMutation) SetPath(s string) {
+	m._path = &s
+}
+
+// Path returns the value of the "path" field in the mutation.
+func (m *AttachmentCleanupJobMutation) Path() (r string, exists bool) {
+	v := m._path
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPath returns the old "path" field's value of the AttachmentCleanupJob entity.
+// If the AttachmentCleanupJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCleanupJobMutation) OldPath(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPath is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPath requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPath: %w", err)
+	}
+	return oldValue.Path, nil
+}
+
+// ResetPath resets all changes to the "path" field.
+func (m *AttachmentCleanupJobMutation) ResetPath() {
+	m._path = nil
+}
+
+// SetRunAfter sets the "run_after" field.
+func (m *AttachmentCleanupJobMutation) SetRunAfter(t time.Time) {
+	m.run_after = &t
+}
+
+// RunAfter returns the value of the "run_after" field in the mutation.
+func (m *AttachmentCleanupJobMutation) RunAfter() (r time.Time, exists bool) {
+	v := m.run_after
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRunAfter returns the old "run_after" field's value of the AttachmentCleanupJob entity.
+// If the AttachmentCleanupJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttachmentCleanupJobMutation) OldRunAfter(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRunAfter is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRunAfter requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRunAfter: %w", err)
+	}
+	return oldValue.RunAfter, nil
+}
+
+// ResetRunAfter resets all changes to the "run_after" field.
+func (m *AttachmentCleanupJobMutation) ResetRunAfter() {
+	m.run_after = nil
+}
+
+// Where appends a list predicates to the AttachmentCleanupJobMutation builder.
+func (m *AttachmentCleanupJobMutation) Where(ps ...predicate.AttachmentCleanupJob) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AttachmentCleanupJobMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AttachmentCleanupJobMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AttachmentCleanupJob, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AttachmentCleanupJobMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AttachmentCleanupJobMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AttachmentCleanupJob).
+func (m *AttachmentCleanupJobMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AttachmentCleanupJobMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.created_at != nil {
+		fields = append(fields, attachmentcleanupjob.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, attachmentcleanupjob.FieldUpdatedAt)
+	}
+	if m._path != nil {
+		fields = append(fields, attachmentcleanupjob.FieldPath)
+	}
+	if m.run_after != nil {
+		fields = append(fields, attachmentcleanupjob.FieldRunAfter)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AttachmentCleanupJobMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case attachmentcleanupjob.FieldCreatedAt:
+		return m.CreatedAt()
+	case attachmentcleanupjob.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case attachmentcleanupjob.FieldPath:
+		return m.Path()
+	case attachmentcleanupjob.FieldRunAfter:
+		return m.RunAfter()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AttachmentCleanupJobMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case attachmentcleanupjob.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case attachmentcleanupjob.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case attachmentcleanupjob.FieldPath:
+		return m.OldPath(ctx)
+	case attachmentcleanupjob.FieldRunAfter:
+		return m.OldRunAfter(ctx)
+	}
+	return nil, fmt.Errorf("unknown AttachmentCleanupJob field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentCleanupJobMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case attachmentcleanupjob.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case attachmentcleanupjob.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case attachmentcleanupjob.FieldPath:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPath(v)
+		return nil
+	case attachmentcleanupjob.FieldRunAfter:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRunAfter(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentCleanupJob field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AttachmentCleanupJobMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AttachmentCleanupJobMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AttachmentCleanupJobMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AttachmentCleanupJob numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AttachmentCleanupJobMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AttachmentCleanupJobMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AttachmentCleanupJobMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown AttachmentCleanupJob nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AttachmentCleanupJobMutation) ResetField(name string) error {
+	switch name {
+	case attachmentcleanupjob.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case attachmentcleanupjob.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case attachmentcleanupjob.FieldPath:
+		m.ResetPath()
+		return nil
+	case attachmentcleanupjob.FieldRunAfter:
+		m.ResetRunAfter()
+		return nil
+	}
+	return fmt.Errorf("unknown AttachmentCleanupJob field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AttachmentCleanupJobMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AttachmentCleanupJobMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AttachmentCleanupJobMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AttachmentCleanupJobMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AttachmentCleanupJobMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AttachmentCleanupJobMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AttachmentCleanupJobMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown AttachmentCleanupJob unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AttachmentCleanupJobMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown AttachmentCleanupJob edge %s", name)
 }
 
 // AuthRolesMutation represents an operation that mutates the AuthRoles nodes in the graph.
@@ -9031,26 +9531,27 @@ func (m *EntityTypeMutation) ResetEdge(name string) error {
 // ExportMutation represents an operation that mutates the Export nodes in the graph.
 type ExportMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	collection_slot *uuid.UUID
-	kind            *export.Kind
-	status          *export.Status
-	progress        *int
-	addprogress     *int
-	artifact_path   *string
-	size_bytes      *int64
-	addsize_bytes   *int64
-	error           *string
-	clearedFields   map[string]struct{}
-	group           *uuid.UUID
-	clearedgroup    bool
-	done            bool
-	oldValue        func(context.Context) (*Export, error)
-	predicates      []predicate.Export
+	op                        Op
+	typ                       string
+	id                        *uuid.UUID
+	created_at                *time.Time
+	updated_at                *time.Time
+	collection_slot           *uuid.UUID
+	kind                      *export.Kind
+	status                    *export.Status
+	progress                  *int
+	addprogress               *int
+	artifact_path             *string
+	confirmed_import_currency *string
+	size_bytes                *int64
+	addsize_bytes             *int64
+	error                     *string
+	clearedFields             map[string]struct{}
+	group                     *uuid.UUID
+	clearedgroup              bool
+	done                      bool
+	oldValue                  func(context.Context) (*Export, error)
+	predicates                []predicate.Export
 }
 
 var _ ent.Mutation = (*ExportMutation)(nil)
@@ -9491,6 +9992,42 @@ func (m *ExportMutation) ResetArtifactPath() {
 	delete(m.clearedFields, export.FieldArtifactPath)
 }
 
+// SetConfirmedImportCurrency sets the "confirmed_import_currency" field.
+func (m *ExportMutation) SetConfirmedImportCurrency(s string) {
+	m.confirmed_import_currency = &s
+}
+
+// ConfirmedImportCurrency returns the value of the "confirmed_import_currency" field in the mutation.
+func (m *ExportMutation) ConfirmedImportCurrency() (r string, exists bool) {
+	v := m.confirmed_import_currency
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfirmedImportCurrency returns the old "confirmed_import_currency" field's value of the Export entity.
+// If the Export object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExportMutation) OldConfirmedImportCurrency(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfirmedImportCurrency is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfirmedImportCurrency requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfirmedImportCurrency: %w", err)
+	}
+	return oldValue.ConfirmedImportCurrency, nil
+}
+
+// ResetConfirmedImportCurrency resets all changes to the "confirmed_import_currency" field.
+func (m *ExportMutation) ResetConfirmedImportCurrency() {
+	m.confirmed_import_currency = nil
+}
+
 // SetSizeBytes sets the "size_bytes" field.
 func (m *ExportMutation) SetSizeBytes(i int64) {
 	m.size_bytes = &i
@@ -9657,7 +10194,7 @@ func (m *ExportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ExportMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, export.FieldCreatedAt)
 	}
@@ -9681,6 +10218,9 @@ func (m *ExportMutation) Fields() []string {
 	}
 	if m.artifact_path != nil {
 		fields = append(fields, export.FieldArtifactPath)
+	}
+	if m.confirmed_import_currency != nil {
+		fields = append(fields, export.FieldConfirmedImportCurrency)
 	}
 	if m.size_bytes != nil {
 		fields = append(fields, export.FieldSizeBytes)
@@ -9712,6 +10252,8 @@ func (m *ExportMutation) Field(name string) (ent.Value, bool) {
 		return m.Progress()
 	case export.FieldArtifactPath:
 		return m.ArtifactPath()
+	case export.FieldConfirmedImportCurrency:
+		return m.ConfirmedImportCurrency()
 	case export.FieldSizeBytes:
 		return m.SizeBytes()
 	case export.FieldError:
@@ -9741,6 +10283,8 @@ func (m *ExportMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldProgress(ctx)
 	case export.FieldArtifactPath:
 		return m.OldArtifactPath(ctx)
+	case export.FieldConfirmedImportCurrency:
+		return m.OldConfirmedImportCurrency(ctx)
 	case export.FieldSizeBytes:
 		return m.OldSizeBytes(ctx)
 	case export.FieldError:
@@ -9809,6 +10353,13 @@ func (m *ExportMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetArtifactPath(v)
+		return nil
+	case export.FieldConfirmedImportCurrency:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfirmedImportCurrency(v)
 		return nil
 	case export.FieldSizeBytes:
 		v, ok := value.(int64)
@@ -9944,6 +10495,9 @@ func (m *ExportMutation) ResetField(name string) error {
 		return nil
 	case export.FieldArtifactPath:
 		m.ResetArtifactPath()
+		return nil
+	case export.FieldConfirmedImportCurrency:
+		m.ResetConfirmedImportCurrency()
 		return nil
 	case export.FieldSizeBytes:
 		m.ResetSizeBytes()
@@ -11575,52 +12129,1762 @@ func (m *FederatedTokenMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown FederatedToken edge %s", name)
 }
 
+// GarageCommandReceiptMutation represents an operation that mutates the GarageCommandReceipt nodes in the graph.
+type GarageCommandReceiptMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	caller         *string
+	command        *string
+	request_key    *string
+	payload_digest *string
+	result_ref     *string
+	expires_at     *time.Time
+	clearedFields  map[string]struct{}
+	group          *uuid.UUID
+	clearedgroup   bool
+	done           bool
+	oldValue       func(context.Context) (*GarageCommandReceipt, error)
+	predicates     []predicate.GarageCommandReceipt
+}
+
+var _ ent.Mutation = (*GarageCommandReceiptMutation)(nil)
+
+// garagecommandreceiptOption allows management of the mutation configuration using functional options.
+type garagecommandreceiptOption func(*GarageCommandReceiptMutation)
+
+// newGarageCommandReceiptMutation creates new mutation for the GarageCommandReceipt entity.
+func newGarageCommandReceiptMutation(c config, op Op, opts ...garagecommandreceiptOption) *GarageCommandReceiptMutation {
+	m := &GarageCommandReceiptMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGarageCommandReceipt,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGarageCommandReceiptID sets the ID field of the mutation.
+func withGarageCommandReceiptID(id uuid.UUID) garagecommandreceiptOption {
+	return func(m *GarageCommandReceiptMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GarageCommandReceipt
+		)
+		m.oldValue = func(ctx context.Context) (*GarageCommandReceipt, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GarageCommandReceipt.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGarageCommandReceipt sets the old GarageCommandReceipt of the mutation.
+func withGarageCommandReceipt(node *GarageCommandReceipt) garagecommandreceiptOption {
+	return func(m *GarageCommandReceiptMutation) {
+		m.oldValue = func(context.Context) (*GarageCommandReceipt, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GarageCommandReceiptMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GarageCommandReceiptMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GarageCommandReceipt entities.
+func (m *GarageCommandReceiptMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GarageCommandReceiptMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GarageCommandReceiptMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GarageCommandReceipt.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *GarageCommandReceiptMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *GarageCommandReceiptMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *GarageCommandReceiptMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *GarageCommandReceiptMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *GarageCommandReceiptMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *GarageCommandReceiptMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *GarageCommandReceiptMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *GarageCommandReceiptMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *GarageCommandReceiptMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetCaller sets the "caller" field.
+func (m *GarageCommandReceiptMutation) SetCaller(s string) {
+	m.caller = &s
+}
+
+// Caller returns the value of the "caller" field in the mutation.
+func (m *GarageCommandReceiptMutation) Caller() (r string, exists bool) {
+	v := m.caller
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCaller returns the old "caller" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldCaller(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCaller is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCaller requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCaller: %w", err)
+	}
+	return oldValue.Caller, nil
+}
+
+// ResetCaller resets all changes to the "caller" field.
+func (m *GarageCommandReceiptMutation) ResetCaller() {
+	m.caller = nil
+}
+
+// SetCommand sets the "command" field.
+func (m *GarageCommandReceiptMutation) SetCommand(s string) {
+	m.command = &s
+}
+
+// Command returns the value of the "command" field in the mutation.
+func (m *GarageCommandReceiptMutation) Command() (r string, exists bool) {
+	v := m.command
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCommand returns the old "command" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldCommand(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCommand is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCommand requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCommand: %w", err)
+	}
+	return oldValue.Command, nil
+}
+
+// ResetCommand resets all changes to the "command" field.
+func (m *GarageCommandReceiptMutation) ResetCommand() {
+	m.command = nil
+}
+
+// SetRequestKey sets the "request_key" field.
+func (m *GarageCommandReceiptMutation) SetRequestKey(s string) {
+	m.request_key = &s
+}
+
+// RequestKey returns the value of the "request_key" field in the mutation.
+func (m *GarageCommandReceiptMutation) RequestKey() (r string, exists bool) {
+	v := m.request_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestKey returns the old "request_key" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldRequestKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestKey: %w", err)
+	}
+	return oldValue.RequestKey, nil
+}
+
+// ResetRequestKey resets all changes to the "request_key" field.
+func (m *GarageCommandReceiptMutation) ResetRequestKey() {
+	m.request_key = nil
+}
+
+// SetPayloadDigest sets the "payload_digest" field.
+func (m *GarageCommandReceiptMutation) SetPayloadDigest(s string) {
+	m.payload_digest = &s
+}
+
+// PayloadDigest returns the value of the "payload_digest" field in the mutation.
+func (m *GarageCommandReceiptMutation) PayloadDigest() (r string, exists bool) {
+	v := m.payload_digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPayloadDigest returns the old "payload_digest" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldPayloadDigest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPayloadDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPayloadDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPayloadDigest: %w", err)
+	}
+	return oldValue.PayloadDigest, nil
+}
+
+// ResetPayloadDigest resets all changes to the "payload_digest" field.
+func (m *GarageCommandReceiptMutation) ResetPayloadDigest() {
+	m.payload_digest = nil
+}
+
+// SetResultRef sets the "result_ref" field.
+func (m *GarageCommandReceiptMutation) SetResultRef(s string) {
+	m.result_ref = &s
+}
+
+// ResultRef returns the value of the "result_ref" field in the mutation.
+func (m *GarageCommandReceiptMutation) ResultRef() (r string, exists bool) {
+	v := m.result_ref
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResultRef returns the old "result_ref" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldResultRef(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResultRef is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResultRef requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResultRef: %w", err)
+	}
+	return oldValue.ResultRef, nil
+}
+
+// ResetResultRef resets all changes to the "result_ref" field.
+func (m *GarageCommandReceiptMutation) ResetResultRef() {
+	m.result_ref = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *GarageCommandReceiptMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *GarageCommandReceiptMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the GarageCommandReceipt entity.
+// If the GarageCommandReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCommandReceiptMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *GarageCommandReceiptMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *GarageCommandReceiptMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[garagecommandreceipt.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *GarageCommandReceiptMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *GarageCommandReceiptMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *GarageCommandReceiptMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// Where appends a list predicates to the GarageCommandReceiptMutation builder.
+func (m *GarageCommandReceiptMutation) Where(ps ...predicate.GarageCommandReceipt) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GarageCommandReceiptMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GarageCommandReceiptMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GarageCommandReceipt, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GarageCommandReceiptMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GarageCommandReceiptMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GarageCommandReceipt).
+func (m *GarageCommandReceiptMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GarageCommandReceiptMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, garagecommandreceipt.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, garagecommandreceipt.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, garagecommandreceipt.FieldGroupID)
+	}
+	if m.caller != nil {
+		fields = append(fields, garagecommandreceipt.FieldCaller)
+	}
+	if m.command != nil {
+		fields = append(fields, garagecommandreceipt.FieldCommand)
+	}
+	if m.request_key != nil {
+		fields = append(fields, garagecommandreceipt.FieldRequestKey)
+	}
+	if m.payload_digest != nil {
+		fields = append(fields, garagecommandreceipt.FieldPayloadDigest)
+	}
+	if m.result_ref != nil {
+		fields = append(fields, garagecommandreceipt.FieldResultRef)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, garagecommandreceipt.FieldExpiresAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GarageCommandReceiptMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case garagecommandreceipt.FieldCreatedAt:
+		return m.CreatedAt()
+	case garagecommandreceipt.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case garagecommandreceipt.FieldGroupID:
+		return m.GroupID()
+	case garagecommandreceipt.FieldCaller:
+		return m.Caller()
+	case garagecommandreceipt.FieldCommand:
+		return m.Command()
+	case garagecommandreceipt.FieldRequestKey:
+		return m.RequestKey()
+	case garagecommandreceipt.FieldPayloadDigest:
+		return m.PayloadDigest()
+	case garagecommandreceipt.FieldResultRef:
+		return m.ResultRef()
+	case garagecommandreceipt.FieldExpiresAt:
+		return m.ExpiresAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GarageCommandReceiptMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case garagecommandreceipt.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case garagecommandreceipt.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case garagecommandreceipt.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case garagecommandreceipt.FieldCaller:
+		return m.OldCaller(ctx)
+	case garagecommandreceipt.FieldCommand:
+		return m.OldCommand(ctx)
+	case garagecommandreceipt.FieldRequestKey:
+		return m.OldRequestKey(ctx)
+	case garagecommandreceipt.FieldPayloadDigest:
+		return m.OldPayloadDigest(ctx)
+	case garagecommandreceipt.FieldResultRef:
+		return m.OldResultRef(ctx)
+	case garagecommandreceipt.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown GarageCommandReceipt field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageCommandReceiptMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case garagecommandreceipt.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case garagecommandreceipt.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case garagecommandreceipt.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case garagecommandreceipt.FieldCaller:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCaller(v)
+		return nil
+	case garagecommandreceipt.FieldCommand:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCommand(v)
+		return nil
+	case garagecommandreceipt.FieldRequestKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestKey(v)
+		return nil
+	case garagecommandreceipt.FieldPayloadDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPayloadDigest(v)
+		return nil
+	case garagecommandreceipt.FieldResultRef:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResultRef(v)
+		return nil
+	case garagecommandreceipt.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCommandReceipt field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GarageCommandReceiptMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GarageCommandReceiptMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageCommandReceiptMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown GarageCommandReceipt numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GarageCommandReceiptMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GarageCommandReceiptMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GarageCommandReceiptMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown GarageCommandReceipt nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GarageCommandReceiptMutation) ResetField(name string) error {
+	switch name {
+	case garagecommandreceipt.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case garagecommandreceipt.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case garagecommandreceipt.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case garagecommandreceipt.FieldCaller:
+		m.ResetCaller()
+		return nil
+	case garagecommandreceipt.FieldCommand:
+		m.ResetCommand()
+		return nil
+	case garagecommandreceipt.FieldRequestKey:
+		m.ResetRequestKey()
+		return nil
+	case garagecommandreceipt.FieldPayloadDigest:
+		m.ResetPayloadDigest()
+		return nil
+	case garagecommandreceipt.FieldResultRef:
+		m.ResetResultRef()
+		return nil
+	case garagecommandreceipt.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCommandReceipt field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GarageCommandReceiptMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, garagecommandreceipt.EdgeGroup)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GarageCommandReceiptMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case garagecommandreceipt.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GarageCommandReceiptMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GarageCommandReceiptMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GarageCommandReceiptMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, garagecommandreceipt.EdgeGroup)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GarageCommandReceiptMutation) EdgeCleared(name string) bool {
+	switch name {
+	case garagecommandreceipt.EdgeGroup:
+		return m.clearedgroup
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GarageCommandReceiptMutation) ClearEdge(name string) error {
+	switch name {
+	case garagecommandreceipt.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCommandReceipt unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GarageCommandReceiptMutation) ResetEdge(name string) error {
+	switch name {
+	case garagecommandreceipt.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCommandReceipt edge %s", name)
+}
+
+// GarageCorrectionMutation represents an operation that mutates the GarageCorrection nodes in the graph.
+type GarageCorrectionMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	actor_label   *string
+	historical    *bool
+	reason        *string
+	old_value     *string
+	new_value     *string
+	clearedFields map[string]struct{}
+	entity        *uuid.UUID
+	clearedentity bool
+	actor         *uuid.UUID
+	clearedactor  bool
+	done          bool
+	oldValue      func(context.Context) (*GarageCorrection, error)
+	predicates    []predicate.GarageCorrection
+}
+
+var _ ent.Mutation = (*GarageCorrectionMutation)(nil)
+
+// garagecorrectionOption allows management of the mutation configuration using functional options.
+type garagecorrectionOption func(*GarageCorrectionMutation)
+
+// newGarageCorrectionMutation creates new mutation for the GarageCorrection entity.
+func newGarageCorrectionMutation(c config, op Op, opts ...garagecorrectionOption) *GarageCorrectionMutation {
+	m := &GarageCorrectionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGarageCorrection,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGarageCorrectionID sets the ID field of the mutation.
+func withGarageCorrectionID(id uuid.UUID) garagecorrectionOption {
+	return func(m *GarageCorrectionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GarageCorrection
+		)
+		m.oldValue = func(ctx context.Context) (*GarageCorrection, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GarageCorrection.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGarageCorrection sets the old GarageCorrection of the mutation.
+func withGarageCorrection(node *GarageCorrection) garagecorrectionOption {
+	return func(m *GarageCorrectionMutation) {
+		m.oldValue = func(context.Context) (*GarageCorrection, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GarageCorrectionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GarageCorrectionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GarageCorrection entities.
+func (m *GarageCorrectionMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GarageCorrectionMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GarageCorrectionMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GarageCorrection.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *GarageCorrectionMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *GarageCorrectionMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *GarageCorrectionMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *GarageCorrectionMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *GarageCorrectionMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *GarageCorrectionMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *GarageCorrectionMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *GarageCorrectionMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *GarageCorrectionMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetActorID sets the "actor_id" field.
+func (m *GarageCorrectionMutation) SetActorID(u uuid.UUID) {
+	m.actor = &u
+}
+
+// ActorID returns the value of the "actor_id" field in the mutation.
+func (m *GarageCorrectionMutation) ActorID() (r uuid.UUID, exists bool) {
+	v := m.actor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActorID returns the old "actor_id" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldActorID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActorID: %w", err)
+	}
+	return oldValue.ActorID, nil
+}
+
+// ClearActorID clears the value of the "actor_id" field.
+func (m *GarageCorrectionMutation) ClearActorID() {
+	m.actor = nil
+	m.clearedFields[garagecorrection.FieldActorID] = struct{}{}
+}
+
+// ActorIDCleared returns if the "actor_id" field was cleared in this mutation.
+func (m *GarageCorrectionMutation) ActorIDCleared() bool {
+	_, ok := m.clearedFields[garagecorrection.FieldActorID]
+	return ok
+}
+
+// ResetActorID resets all changes to the "actor_id" field.
+func (m *GarageCorrectionMutation) ResetActorID() {
+	m.actor = nil
+	delete(m.clearedFields, garagecorrection.FieldActorID)
+}
+
+// SetActorLabel sets the "actor_label" field.
+func (m *GarageCorrectionMutation) SetActorLabel(s string) {
+	m.actor_label = &s
+}
+
+// ActorLabel returns the value of the "actor_label" field in the mutation.
+func (m *GarageCorrectionMutation) ActorLabel() (r string, exists bool) {
+	v := m.actor_label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActorLabel returns the old "actor_label" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldActorLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActorLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActorLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActorLabel: %w", err)
+	}
+	return oldValue.ActorLabel, nil
+}
+
+// ResetActorLabel resets all changes to the "actor_label" field.
+func (m *GarageCorrectionMutation) ResetActorLabel() {
+	m.actor_label = nil
+}
+
+// SetHistorical sets the "historical" field.
+func (m *GarageCorrectionMutation) SetHistorical(b bool) {
+	m.historical = &b
+}
+
+// Historical returns the value of the "historical" field in the mutation.
+func (m *GarageCorrectionMutation) Historical() (r bool, exists bool) {
+	v := m.historical
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHistorical returns the old "historical" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldHistorical(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHistorical is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHistorical requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHistorical: %w", err)
+	}
+	return oldValue.Historical, nil
+}
+
+// ResetHistorical resets all changes to the "historical" field.
+func (m *GarageCorrectionMutation) ResetHistorical() {
+	m.historical = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *GarageCorrectionMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *GarageCorrectionMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *GarageCorrectionMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetOldValue sets the "old_value" field.
+func (m *GarageCorrectionMutation) SetOldValue(s string) {
+	m.old_value = &s
+}
+
+// OldValue returns the value of the "old_value" field in the mutation.
+func (m *GarageCorrectionMutation) OldValue() (r string, exists bool) {
+	v := m.old_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOldValue returns the old "old_value" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldOldValue(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOldValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOldValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOldValue: %w", err)
+	}
+	return oldValue.OldValue, nil
+}
+
+// ResetOldValue resets all changes to the "old_value" field.
+func (m *GarageCorrectionMutation) ResetOldValue() {
+	m.old_value = nil
+}
+
+// SetNewValue sets the "new_value" field.
+func (m *GarageCorrectionMutation) SetNewValue(s string) {
+	m.new_value = &s
+}
+
+// NewValue returns the value of the "new_value" field in the mutation.
+func (m *GarageCorrectionMutation) NewValue() (r string, exists bool) {
+	v := m.new_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNewValue returns the old "new_value" field's value of the GarageCorrection entity.
+// If the GarageCorrection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageCorrectionMutation) OldNewValue(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNewValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNewValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNewValue: %w", err)
+	}
+	return oldValue.NewValue, nil
+}
+
+// ResetNewValue resets all changes to the "new_value" field.
+func (m *GarageCorrectionMutation) ResetNewValue() {
+	m.new_value = nil
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *GarageCorrectionMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[garagecorrection.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *GarageCorrectionMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *GarageCorrectionMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *GarageCorrectionMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// ClearActor clears the "actor" edge to the User entity.
+func (m *GarageCorrectionMutation) ClearActor() {
+	m.clearedactor = true
+	m.clearedFields[garagecorrection.FieldActorID] = struct{}{}
+}
+
+// ActorCleared reports if the "actor" edge to the User entity was cleared.
+func (m *GarageCorrectionMutation) ActorCleared() bool {
+	return m.ActorIDCleared() || m.clearedactor
+}
+
+// ActorIDs returns the "actor" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ActorID instead. It exists only for internal usage by the builders.
+func (m *GarageCorrectionMutation) ActorIDs() (ids []uuid.UUID) {
+	if id := m.actor; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetActor resets all changes to the "actor" edge.
+func (m *GarageCorrectionMutation) ResetActor() {
+	m.actor = nil
+	m.clearedactor = false
+}
+
+// Where appends a list predicates to the GarageCorrectionMutation builder.
+func (m *GarageCorrectionMutation) Where(ps ...predicate.GarageCorrection) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GarageCorrectionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GarageCorrectionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GarageCorrection, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GarageCorrectionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GarageCorrectionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GarageCorrection).
+func (m *GarageCorrectionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GarageCorrectionMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, garagecorrection.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, garagecorrection.FieldUpdatedAt)
+	}
+	if m.entity != nil {
+		fields = append(fields, garagecorrection.FieldEntityID)
+	}
+	if m.actor != nil {
+		fields = append(fields, garagecorrection.FieldActorID)
+	}
+	if m.actor_label != nil {
+		fields = append(fields, garagecorrection.FieldActorLabel)
+	}
+	if m.historical != nil {
+		fields = append(fields, garagecorrection.FieldHistorical)
+	}
+	if m.reason != nil {
+		fields = append(fields, garagecorrection.FieldReason)
+	}
+	if m.old_value != nil {
+		fields = append(fields, garagecorrection.FieldOldValue)
+	}
+	if m.new_value != nil {
+		fields = append(fields, garagecorrection.FieldNewValue)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GarageCorrectionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case garagecorrection.FieldCreatedAt:
+		return m.CreatedAt()
+	case garagecorrection.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case garagecorrection.FieldEntityID:
+		return m.EntityID()
+	case garagecorrection.FieldActorID:
+		return m.ActorID()
+	case garagecorrection.FieldActorLabel:
+		return m.ActorLabel()
+	case garagecorrection.FieldHistorical:
+		return m.Historical()
+	case garagecorrection.FieldReason:
+		return m.Reason()
+	case garagecorrection.FieldOldValue:
+		return m.OldValue()
+	case garagecorrection.FieldNewValue:
+		return m.NewValue()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GarageCorrectionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case garagecorrection.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case garagecorrection.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case garagecorrection.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case garagecorrection.FieldActorID:
+		return m.OldActorID(ctx)
+	case garagecorrection.FieldActorLabel:
+		return m.OldActorLabel(ctx)
+	case garagecorrection.FieldHistorical:
+		return m.OldHistorical(ctx)
+	case garagecorrection.FieldReason:
+		return m.OldReason(ctx)
+	case garagecorrection.FieldOldValue:
+		return m.OldOldValue(ctx)
+	case garagecorrection.FieldNewValue:
+		return m.OldNewValue(ctx)
+	}
+	return nil, fmt.Errorf("unknown GarageCorrection field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageCorrectionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case garagecorrection.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case garagecorrection.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case garagecorrection.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case garagecorrection.FieldActorID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActorID(v)
+		return nil
+	case garagecorrection.FieldActorLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActorLabel(v)
+		return nil
+	case garagecorrection.FieldHistorical:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHistorical(v)
+		return nil
+	case garagecorrection.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case garagecorrection.FieldOldValue:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOldValue(v)
+		return nil
+	case garagecorrection.FieldNewValue:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNewValue(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCorrection field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GarageCorrectionMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GarageCorrectionMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GarageCorrectionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown GarageCorrection numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GarageCorrectionMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(garagecorrection.FieldActorID) {
+		fields = append(fields, garagecorrection.FieldActorID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GarageCorrectionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GarageCorrectionMutation) ClearField(name string) error {
+	switch name {
+	case garagecorrection.FieldActorID:
+		m.ClearActorID()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCorrection nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GarageCorrectionMutation) ResetField(name string) error {
+	switch name {
+	case garagecorrection.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case garagecorrection.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case garagecorrection.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case garagecorrection.FieldActorID:
+		m.ResetActorID()
+		return nil
+	case garagecorrection.FieldActorLabel:
+		m.ResetActorLabel()
+		return nil
+	case garagecorrection.FieldHistorical:
+		m.ResetHistorical()
+		return nil
+	case garagecorrection.FieldReason:
+		m.ResetReason()
+		return nil
+	case garagecorrection.FieldOldValue:
+		m.ResetOldValue()
+		return nil
+	case garagecorrection.FieldNewValue:
+		m.ResetNewValue()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCorrection field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GarageCorrectionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.entity != nil {
+		edges = append(edges, garagecorrection.EdgeEntity)
+	}
+	if m.actor != nil {
+		edges = append(edges, garagecorrection.EdgeActor)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GarageCorrectionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case garagecorrection.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	case garagecorrection.EdgeActor:
+		if id := m.actor; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GarageCorrectionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GarageCorrectionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GarageCorrectionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedentity {
+		edges = append(edges, garagecorrection.EdgeEntity)
+	}
+	if m.clearedactor {
+		edges = append(edges, garagecorrection.EdgeActor)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GarageCorrectionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case garagecorrection.EdgeEntity:
+		return m.clearedentity
+	case garagecorrection.EdgeActor:
+		return m.clearedactor
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GarageCorrectionMutation) ClearEdge(name string) error {
+	switch name {
+	case garagecorrection.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	case garagecorrection.EdgeActor:
+		m.ClearActor()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCorrection unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GarageCorrectionMutation) ResetEdge(name string) error {
+	switch name {
+	case garagecorrection.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	case garagecorrection.EdgeActor:
+		m.ResetActor()
+		return nil
+	}
+	return fmt.Errorf("unknown GarageCorrection edge %s", name)
+}
+
 // GroupMutation represents an operation that mutates the Group nodes in the graph.
 type GroupMutation struct {
 	config
-	op                       Op
-	typ                      string
-	id                       *uuid.UUID
-	created_at               *time.Time
-	updated_at               *time.Time
-	name                     *string
-	currency                 *string
-	contact_message          *string
-	contact_details          *string
-	clearedFields            map[string]struct{}
-	users                    map[uuid.UUID]struct{}
-	removedusers             map[uuid.UUID]struct{}
-	clearedusers             bool
-	entity_types             map[uuid.UUID]struct{}
-	removedentity_types      map[uuid.UUID]struct{}
-	clearedentity_types      bool
-	entities                 map[uuid.UUID]struct{}
-	removedentities          map[uuid.UUID]struct{}
-	clearedentities          bool
-	tags                     map[uuid.UUID]struct{}
-	removedtags              map[uuid.UUID]struct{}
-	clearedtags              bool
-	invitation_tokens        map[uuid.UUID]struct{}
-	removedinvitation_tokens map[uuid.UUID]struct{}
-	clearedinvitation_tokens bool
-	notifiers                map[uuid.UUID]struct{}
-	removednotifiers         map[uuid.UUID]struct{}
-	clearednotifiers         bool
-	entity_templates         map[uuid.UUID]struct{}
-	removedentity_templates  map[uuid.UUID]struct{}
-	clearedentity_templates  bool
-	exports                  map[uuid.UUID]struct{}
-	removedexports           map[uuid.UUID]struct{}
-	clearedexports           bool
-	label_templates          map[uuid.UUID]struct{}
-	removedlabel_templates   map[uuid.UUID]struct{}
-	clearedlabel_templates   bool
-	value_snapshots          map[uuid.UUID]struct{}
-	removedvalue_snapshots   map[uuid.UUID]struct{}
-	clearedvalue_snapshots   bool
-	done                     bool
-	oldValue                 func(context.Context) (*Group, error)
-	predicates               []predicate.Group
+	op                             Op
+	typ                            string
+	id                             *uuid.UUID
+	created_at                     *time.Time
+	updated_at                     *time.Time
+	name                           *string
+	currency                       *string
+	contact_message                *string
+	contact_details                *string
+	garage_enabled                 *bool
+	garage_time_zone               *string
+	garage_effects_paused          *bool
+	clearedFields                  map[string]struct{}
+	users                          map[uuid.UUID]struct{}
+	removedusers                   map[uuid.UUID]struct{}
+	clearedusers                   bool
+	entity_types                   map[uuid.UUID]struct{}
+	removedentity_types            map[uuid.UUID]struct{}
+	clearedentity_types            bool
+	entities                       map[uuid.UUID]struct{}
+	removedentities                map[uuid.UUID]struct{}
+	clearedentities                bool
+	tags                           map[uuid.UUID]struct{}
+	removedtags                    map[uuid.UUID]struct{}
+	clearedtags                    bool
+	invitation_tokens              map[uuid.UUID]struct{}
+	removedinvitation_tokens       map[uuid.UUID]struct{}
+	clearedinvitation_tokens       bool
+	notifiers                      map[uuid.UUID]struct{}
+	removednotifiers               map[uuid.UUID]struct{}
+	clearednotifiers               bool
+	entity_templates               map[uuid.UUID]struct{}
+	removedentity_templates        map[uuid.UUID]struct{}
+	clearedentity_templates        bool
+	exports                        map[uuid.UUID]struct{}
+	removedexports                 map[uuid.UUID]struct{}
+	clearedexports                 bool
+	label_templates                map[uuid.UUID]struct{}
+	removedlabel_templates         map[uuid.UUID]struct{}
+	clearedlabel_templates         bool
+	value_snapshots                map[uuid.UUID]struct{}
+	removedvalue_snapshots         map[uuid.UUID]struct{}
+	clearedvalue_snapshots         bool
+	garage_command_receipts        map[uuid.UUID]struct{}
+	removedgarage_command_receipts map[uuid.UUID]struct{}
+	clearedgarage_command_receipts bool
+	done                           bool
+	oldValue                       func(context.Context) (*Group, error)
+	predicates                     []predicate.Group
 }
 
 var _ ent.Mutation = (*GroupMutation)(nil)
@@ -11967,6 +14231,114 @@ func (m *GroupMutation) ContactDetailsCleared() bool {
 func (m *GroupMutation) ResetContactDetails() {
 	m.contact_details = nil
 	delete(m.clearedFields, group.FieldContactDetails)
+}
+
+// SetGarageEnabled sets the "garage_enabled" field.
+func (m *GroupMutation) SetGarageEnabled(b bool) {
+	m.garage_enabled = &b
+}
+
+// GarageEnabled returns the value of the "garage_enabled" field in the mutation.
+func (m *GroupMutation) GarageEnabled() (r bool, exists bool) {
+	v := m.garage_enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGarageEnabled returns the old "garage_enabled" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldGarageEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGarageEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGarageEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGarageEnabled: %w", err)
+	}
+	return oldValue.GarageEnabled, nil
+}
+
+// ResetGarageEnabled resets all changes to the "garage_enabled" field.
+func (m *GroupMutation) ResetGarageEnabled() {
+	m.garage_enabled = nil
+}
+
+// SetGarageTimeZone sets the "garage_time_zone" field.
+func (m *GroupMutation) SetGarageTimeZone(s string) {
+	m.garage_time_zone = &s
+}
+
+// GarageTimeZone returns the value of the "garage_time_zone" field in the mutation.
+func (m *GroupMutation) GarageTimeZone() (r string, exists bool) {
+	v := m.garage_time_zone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGarageTimeZone returns the old "garage_time_zone" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldGarageTimeZone(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGarageTimeZone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGarageTimeZone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGarageTimeZone: %w", err)
+	}
+	return oldValue.GarageTimeZone, nil
+}
+
+// ResetGarageTimeZone resets all changes to the "garage_time_zone" field.
+func (m *GroupMutation) ResetGarageTimeZone() {
+	m.garage_time_zone = nil
+}
+
+// SetGarageEffectsPaused sets the "garage_effects_paused" field.
+func (m *GroupMutation) SetGarageEffectsPaused(b bool) {
+	m.garage_effects_paused = &b
+}
+
+// GarageEffectsPaused returns the value of the "garage_effects_paused" field in the mutation.
+func (m *GroupMutation) GarageEffectsPaused() (r bool, exists bool) {
+	v := m.garage_effects_paused
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGarageEffectsPaused returns the old "garage_effects_paused" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldGarageEffectsPaused(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGarageEffectsPaused is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGarageEffectsPaused requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGarageEffectsPaused: %w", err)
+	}
+	return oldValue.GarageEffectsPaused, nil
+}
+
+// ResetGarageEffectsPaused resets all changes to the "garage_effects_paused" field.
+func (m *GroupMutation) ResetGarageEffectsPaused() {
+	m.garage_effects_paused = nil
 }
 
 // AddUserIDs adds the "users" edge to the User entity by ids.
@@ -12509,6 +14881,60 @@ func (m *GroupMutation) ResetValueSnapshots() {
 	m.removedvalue_snapshots = nil
 }
 
+// AddGarageCommandReceiptIDs adds the "garage_command_receipts" edge to the GarageCommandReceipt entity by ids.
+func (m *GroupMutation) AddGarageCommandReceiptIDs(ids ...uuid.UUID) {
+	if m.garage_command_receipts == nil {
+		m.garage_command_receipts = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.garage_command_receipts[ids[i]] = struct{}{}
+	}
+}
+
+// ClearGarageCommandReceipts clears the "garage_command_receipts" edge to the GarageCommandReceipt entity.
+func (m *GroupMutation) ClearGarageCommandReceipts() {
+	m.clearedgarage_command_receipts = true
+}
+
+// GarageCommandReceiptsCleared reports if the "garage_command_receipts" edge to the GarageCommandReceipt entity was cleared.
+func (m *GroupMutation) GarageCommandReceiptsCleared() bool {
+	return m.clearedgarage_command_receipts
+}
+
+// RemoveGarageCommandReceiptIDs removes the "garage_command_receipts" edge to the GarageCommandReceipt entity by IDs.
+func (m *GroupMutation) RemoveGarageCommandReceiptIDs(ids ...uuid.UUID) {
+	if m.removedgarage_command_receipts == nil {
+		m.removedgarage_command_receipts = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.garage_command_receipts, ids[i])
+		m.removedgarage_command_receipts[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedGarageCommandReceipts returns the removed IDs of the "garage_command_receipts" edge to the GarageCommandReceipt entity.
+func (m *GroupMutation) RemovedGarageCommandReceiptsIDs() (ids []uuid.UUID) {
+	for id := range m.removedgarage_command_receipts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// GarageCommandReceiptsIDs returns the "garage_command_receipts" edge IDs in the mutation.
+func (m *GroupMutation) GarageCommandReceiptsIDs() (ids []uuid.UUID) {
+	for id := range m.garage_command_receipts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetGarageCommandReceipts resets all changes to the "garage_command_receipts" edge.
+func (m *GroupMutation) ResetGarageCommandReceipts() {
+	m.garage_command_receipts = nil
+	m.clearedgarage_command_receipts = false
+	m.removedgarage_command_receipts = nil
+}
+
 // Where appends a list predicates to the GroupMutation builder.
 func (m *GroupMutation) Where(ps ...predicate.Group) {
 	m.predicates = append(m.predicates, ps...)
@@ -12543,7 +14969,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -12561,6 +14987,15 @@ func (m *GroupMutation) Fields() []string {
 	}
 	if m.contact_details != nil {
 		fields = append(fields, group.FieldContactDetails)
+	}
+	if m.garage_enabled != nil {
+		fields = append(fields, group.FieldGarageEnabled)
+	}
+	if m.garage_time_zone != nil {
+		fields = append(fields, group.FieldGarageTimeZone)
+	}
+	if m.garage_effects_paused != nil {
+		fields = append(fields, group.FieldGarageEffectsPaused)
 	}
 	return fields
 }
@@ -12582,6 +15017,12 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.ContactMessage()
 	case group.FieldContactDetails:
 		return m.ContactDetails()
+	case group.FieldGarageEnabled:
+		return m.GarageEnabled()
+	case group.FieldGarageTimeZone:
+		return m.GarageTimeZone()
+	case group.FieldGarageEffectsPaused:
+		return m.GarageEffectsPaused()
 	}
 	return nil, false
 }
@@ -12603,6 +15044,12 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldContactMessage(ctx)
 	case group.FieldContactDetails:
 		return m.OldContactDetails(ctx)
+	case group.FieldGarageEnabled:
+		return m.OldGarageEnabled(ctx)
+	case group.FieldGarageTimeZone:
+		return m.OldGarageTimeZone(ctx)
+	case group.FieldGarageEffectsPaused:
+		return m.OldGarageEffectsPaused(ctx)
 	}
 	return nil, fmt.Errorf("unknown Group field %s", name)
 }
@@ -12653,6 +15100,27 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetContactDetails(v)
+		return nil
+	case group.FieldGarageEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGarageEnabled(v)
+		return nil
+	case group.FieldGarageTimeZone:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGarageTimeZone(v)
+		return nil
+	case group.FieldGarageEffectsPaused:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGarageEffectsPaused(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)
@@ -12736,13 +15204,22 @@ func (m *GroupMutation) ResetField(name string) error {
 	case group.FieldContactDetails:
 		m.ResetContactDetails()
 		return nil
+	case group.FieldGarageEnabled:
+		m.ResetGarageEnabled()
+		return nil
+	case group.FieldGarageTimeZone:
+		m.ResetGarageTimeZone()
+		return nil
+	case group.FieldGarageEffectsPaused:
+		m.ResetGarageEffectsPaused()
+		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *GroupMutation) AddedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.users != nil {
 		edges = append(edges, group.EdgeUsers)
 	}
@@ -12772,6 +15249,9 @@ func (m *GroupMutation) AddedEdges() []string {
 	}
 	if m.value_snapshots != nil {
 		edges = append(edges, group.EdgeValueSnapshots)
+	}
+	if m.garage_command_receipts != nil {
+		edges = append(edges, group.EdgeGarageCommandReceipts)
 	}
 	return edges
 }
@@ -12840,13 +15320,19 @@ func (m *GroupMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case group.EdgeGarageCommandReceipts:
+		ids := make([]ent.Value, 0, len(m.garage_command_receipts))
+		for id := range m.garage_command_receipts {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *GroupMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.removedusers != nil {
 		edges = append(edges, group.EdgeUsers)
 	}
@@ -12876,6 +15362,9 @@ func (m *GroupMutation) RemovedEdges() []string {
 	}
 	if m.removedvalue_snapshots != nil {
 		edges = append(edges, group.EdgeValueSnapshots)
+	}
+	if m.removedgarage_command_receipts != nil {
+		edges = append(edges, group.EdgeGarageCommandReceipts)
 	}
 	return edges
 }
@@ -12944,13 +15433,19 @@ func (m *GroupMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case group.EdgeGarageCommandReceipts:
+		ids := make([]ent.Value, 0, len(m.removedgarage_command_receipts))
+		for id := range m.removedgarage_command_receipts {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *GroupMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.clearedusers {
 		edges = append(edges, group.EdgeUsers)
 	}
@@ -12981,6 +15476,9 @@ func (m *GroupMutation) ClearedEdges() []string {
 	if m.clearedvalue_snapshots {
 		edges = append(edges, group.EdgeValueSnapshots)
 	}
+	if m.clearedgarage_command_receipts {
+		edges = append(edges, group.EdgeGarageCommandReceipts)
+	}
 	return edges
 }
 
@@ -13008,6 +15506,8 @@ func (m *GroupMutation) EdgeCleared(name string) bool {
 		return m.clearedlabel_templates
 	case group.EdgeValueSnapshots:
 		return m.clearedvalue_snapshots
+	case group.EdgeGarageCommandReceipts:
+		return m.clearedgarage_command_receipts
 	}
 	return false
 }
@@ -13053,6 +15553,9 @@ func (m *GroupMutation) ResetEdge(name string) error {
 		return nil
 	case group.EdgeValueSnapshots:
 		m.ResetValueSnapshots()
+		return nil
+	case group.EdgeGarageCommandReceipts:
+		m.ResetGarageCommandReceipts()
 		return nil
 	}
 	return fmt.Errorf("unknown Group edge %s", name)
