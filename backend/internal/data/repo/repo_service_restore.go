@@ -74,7 +74,8 @@ var serviceRestoreChecks = []serviceRestoreCheck{
 		OR i.total_minor <> (SELECT SUM(a.amount_minor) FROM invoice_allocations a WHERE a.invoice_id = i.id)
 		OR EXISTS (SELECT 1 FROM invoice_allocations a JOIN service_visits v ON v.id = a.visit_id WHERE a.invoice_id = i.id AND
 			(v.group_id <> i.group_id OR v.total_minor IS NULL OR v.total_minor <> a.amount_minor
-			OR v.cost_kind NOT IN ('actual', 'no_charge') OR v.currency_exponent <> i.currency_exponent)))`},
+			OR v.cost_kind NOT IN ('actual', 'no_charge') OR v.currency_exponent <> i.currency_exponent
+			OR COALESCE(v.transaction_currency, v.price_currency) <> COALESCE(i.transaction_currency, i.price_currency))))`},
 	{"service evidence attachment", `SELECT COUNT(*) FROM service_evidences d
 		JOIN attachments a ON a.id = d.attachment_id LEFT JOIN entities e ON e.id = a.entity_attachments
 		LEFT JOIN service_visits v ON v.id = d.visit_id LEFT JOIN historical_events h ON h.id = d.historical_event_id
@@ -147,11 +148,11 @@ func validateRestoredVisits(ctx context.Context, db *ent.Client, g *ent.Group) e
 		if row.Edges.Reading != nil && day != row.Edges.Reading.ObservedDate {
 			return ErrServiceReading
 		}
-		cost := visitAsCost(row.Payer, row.CostKind, row.PriceCurrency, row.TotalMinor)
-		if err := cost.Validate(g.Currency); err != nil {
+		cost := visitStoredCost(row)
+		if err := cost.ValidateTransaction(g.Currency); err != nil {
 			return err
 		}
-		if math.Abs(entry.Cost-cost.LegacyCost(row.CurrencyExponent)) > 0.000001 {
+		if math.Abs(entry.Cost-cost.LegacyCostIn(g.Currency, row.CurrencyExponent)) > 0.000001 {
 			return fmt.Errorf("%w: mirrored cost differs from the visit", garage.ErrServiceInput)
 		}
 		if err := validateRestoredLines(ctx, db, serviceParent{visit: &row.ID}, row.TotalMinor); err != nil {

@@ -116,6 +116,10 @@ func (_m *GarageDocumentEvidence) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageExpense) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageInspection) GetID() uuid.UUID {
 	return _m.ID
 }
@@ -197,6 +201,10 @@ func (_m *GarageServiceComponent) GetID() uuid.UUID {
 }
 
 func (_m *GarageStockMovement) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageValuationPoint) GetID() uuid.UUID {
 	return _m.ID
 }
 

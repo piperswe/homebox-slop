@@ -161,6 +161,11 @@ func PurchasePrice(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldPurchasePrice, v))
 }
 
+// GaragePurchasePriceKnown applies equality check predicate on the "garage_purchase_price_known" field. It's identical to GaragePurchasePriceKnownEQ.
+func GaragePurchasePriceKnown(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGaragePurchasePriceKnown, v))
+}
+
 // EstimatedMarketValue applies equality check predicate on the "estimated_market_value" field. It's identical to EstimatedMarketValueEQ.
 func EstimatedMarketValue(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldEstimatedMarketValue, v))
@@ -189,6 +194,11 @@ func SoldTo(v string) predicate.Entity {
 // SoldPrice applies equality check predicate on the "sold_price" field. It's identical to SoldPriceEQ.
 func SoldPrice(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldSoldPrice, v))
+}
+
+// GarageSalePriceKnown applies equality check predicate on the "garage_sale_price_known" field. It's identical to GarageSalePriceKnownEQ.
+func GarageSalePriceKnown(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageSalePriceKnown, v))
 }
 
 // SoldNotes applies equality check predicate on the "sold_notes" field. It's identical to SoldNotesEQ.
@@ -1211,6 +1221,16 @@ func PurchasePriceLTE(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldLTE(FieldPurchasePrice, v))
 }
 
+// GaragePurchasePriceKnownEQ applies the EQ predicate on the "garage_purchase_price_known" field.
+func GaragePurchasePriceKnownEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGaragePurchasePriceKnown, v))
+}
+
+// GaragePurchasePriceKnownNEQ applies the NEQ predicate on the "garage_purchase_price_known" field.
+func GaragePurchasePriceKnownNEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldGaragePurchasePriceKnown, v))
+}
+
 // EstimatedMarketValueEQ applies the EQ predicate on the "estimated_market_value" field.
 func EstimatedMarketValueEQ(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldEstimatedMarketValue, v))
@@ -1549,6 +1569,16 @@ func SoldPriceLT(v float64) predicate.Entity {
 // SoldPriceLTE applies the LTE predicate on the "sold_price" field.
 func SoldPriceLTE(v float64) predicate.Entity {
 	return predicate.Entity(sql.FieldLTE(FieldSoldPrice, v))
+}
+
+// GarageSalePriceKnownEQ applies the EQ predicate on the "garage_sale_price_known" field.
+func GarageSalePriceKnownEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldGarageSalePriceKnown, v))
+}
+
+// GarageSalePriceKnownNEQ applies the NEQ predicate on the "garage_sale_price_known" field.
+func GarageSalePriceKnownNEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldGarageSalePriceKnown, v))
 }
 
 // SoldNotesEQ applies the EQ predicate on the "sold_notes" field.

@@ -86,7 +86,7 @@ func (s *GarageService) ServiceVisit(ctx Context, itemID, id uuid.UUID) (repo.Se
 }
 
 func (s *GarageService) SaveServiceVisit(ctx Context, itemID, id uuid.UUID, in repo.ServiceVisitInput, preview bool, now time.Time) (repo.ServiceVisit, error) {
-	in.Currency = strings.ToLower(in.Currency)
+	normalizeServiceCurrency(&in.ServiceCost)
 	exponent, err := s.decimalExponent(in.Currency)
 	if err != nil {
 		return repo.ServiceVisit{}, err
@@ -186,7 +186,7 @@ func (s *GarageService) ServiceInvoice(ctx Context, id uuid.UUID) (repo.ServiceI
 func (s *GarageService) SaveServiceInvoice(ctx Context, id uuid.UUID, in repo.ServiceInvoiceInput, now time.Time) (repo.ServiceInvoiceView, error) {
 	in.Currency = strings.ToLower(in.Currency)
 	for i := range in.Items {
-		in.Items[i].Visit.Currency = strings.ToLower(in.Items[i].Visit.Currency)
+		normalizeServiceCurrency(&in.Items[i].Visit.ServiceCost)
 	}
 	exponent, err := s.decimalExponent(in.Currency)
 	if err != nil {
@@ -203,6 +203,15 @@ func (s *GarageService) SaveServiceInvoice(ctx Context, id uuid.UUID, in repo.Se
 		return repo.ServiceInvoiceView{}, err
 	}
 	return s.ServiceInvoice(ctx, id)
+}
+
+func normalizeServiceCurrency(cost *garage.ServiceCost) {
+	cost.Currency = strings.ToLower(cost.Currency)
+	if cost.Converted != nil {
+		converted := *cost.Converted
+		converted.Currency = strings.ToLower(converted.Currency)
+		cost.Converted = &converted
+	}
 }
 
 func (s *GarageService) DeleteServiceInvoice(ctx Context, id uuid.UUID, in repo.ServiceCommand, now time.Time) error {

@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -32,7 +33,11 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = captureArchiveVersion
+const ExportSchemaVersion = costArchiveVersion
+
+const garageExportGroupScope = "group_id = ?"
+const archivePartColumn = "part_id"
+const archiveMeterColumn = "meter_id"
 
 // entitiesTable is the on-disk name of the entities table. Hoisted out of
 // the exportTables literal so the same string isn't repeated across every
@@ -147,7 +152,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append(append(append(append(append(append(append(append(append(append([]tableSpec{
+var exportTables = slices.Concat([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -223,7 +228,7 @@ var exportTables = append(append(append(append(append(append(append(append(appen
 		// passwords, API tokens) and are only readable by their owner, while any
 		// group member can create and download an export. Never export them.
 		name:           "notifiers",
-		scope:          "group_id = ?",
+		scope:          garageExportGroupScope,
 		pkCol:          "id",
 		groupCols:      []string{"group_id"},
 		userCols:       []string{"user_id"},
@@ -232,7 +237,7 @@ var exportTables = append(append(append(append(append(append(append(append(appen
 	{
 		// Valuation history cannot be rebuilt, so an import only ever adds to it.
 		name:        "value_snapshots",
-		scope:       "group_id = ?",
+		scope:       garageExportGroupScope,
 		pkCol:       "id",
 		groupCols:   []string{"group_id"},
 		keepOnWipe:  true,
@@ -254,7 +259,8 @@ var exportTables = append(append(append(append(append(append(append(append(appen
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...), serviceArchiveTables...), wheelsArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...), partsArchiveTables...), ownershipArchiveTables...), issueArchiveTables...), captureArchiveTables...)
+}, usageArchiveTables, serviceArchiveTables, wheelsArchiveTables, scheduleArchiveTables,
+	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1144,6 +1150,11 @@ func (s *ExportService) finishGarageRestore(ctx context.Context, tx *sql.Tx, gid
 	if version >= captureArchiveVersion {
 		if err := validateRestoredCapture(ctx, tx, s.dialect, gid); err != nil {
 			return fmt.Errorf("restore capture provenance: %w", err)
+		}
+	}
+	if version >= costArchiveVersion {
+		if err := repo.ValidateRestoredOwnershipCosts(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore ownership costs: %w", err)
 		}
 	}
 	if err := repo.MarkRestoredReminderReview(ctx, tx, s.dialect, gid, time.Now().UTC()); err != nil {

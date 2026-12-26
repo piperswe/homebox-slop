@@ -23,6 +23,8 @@ import (
 	"gocloud.dev/blob"
 )
 
+const testInvoiceSource = "invoice"
+
 const meterMigrationID = 20261231000006
 const testServiceActual = "actual"
 
@@ -37,7 +39,7 @@ func TestServiceVisitDatabaseParity(t *testing.T) {
 				sc, item = usageFixture(t, f)
 				meterID = uuid.New()
 				// Seed the M2 schema directly so future write guards need no access to uncreated tables.
-				err := f.client.UsageMeter.Create().SetID(meterID).SetEntityID(item.ID).SetName("Odometer").
+				err := f.client.UsageMeter.Create().SetID(meterID).SetEntityID(item.ID).SetName(testOdometerLabel).
 					SetDimension(usagemeter.DimensionDistance).SetMode(usagemeter.ModeCounter).SetDisplayUnit("mi").Exec(sc)
 				require.NoError(t, err)
 				err = f.client.MeterSegment.Create().SetMeterID(meterID).SetKind(metersegment.KindInitial).Exec(sc)
@@ -118,7 +120,7 @@ func checkPricedEditsAfterCurrencyOverride(t *testing.T, f garageFixture, sc Con
 	require.NoError(t, err)
 	historyInput := repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "precision-history"}, Title: "Previous service amount",
-		HistoricalDate: garage.HistoricalDate{Precision: testServiceUnknown}, Confidence: testServiceReported, Provenance: "invoice",
+		HistoricalDate: garage.HistoricalDate{Precision: testServiceUnknown}, Confidence: testServiceReported, Provenance: testInvoiceSource,
 		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(8251))},
 		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", new(int64(3504)))},
 	}
@@ -343,7 +345,7 @@ func checkStructuredService(t *testing.T, f garageFixture, sc Context, item repo
 	history, err := g.SaveHistoricalService(sc, item.ID, uuid.Nil, repo.HistoricalServiceInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "old-receipt"}, Title: "Previous owner receipt",
 		HistoricalDate: garage.HistoricalDate{Precision: "year", DateFrom: "2023-01-01", DateTo: "2023-12-31"},
-		Confidence:     "reported", Provenance: "invoice",
+		Confidence:     "reported", Provenance: testInvoiceSource,
 		ServiceCost: garage.ServiceCost{Payer: "previous_owner", CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(9000))},
 		Lines:       []repo.ServiceLineInput{serviceLine("engine_oil.replace", nil)},
 	}, usageTestNow)

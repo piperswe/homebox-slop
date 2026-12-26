@@ -73,12 +73,12 @@ func (GarageDeadline) Indexes() []ent.Index {
 
 func (GarageDeadline) Annotations() []schema.Annotation {
 	return []schema.Annotation{entsql.Checks(map[string]string{
+		"garage_deadline_wheel_condition": "wheel_measurement_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
 		"garage_deadline_source": "(CASE WHEN appointment_id IS NULL THEN 0 ELSE 1 END) + " +
 			"(CASE WHEN schedule_revision_id IS NULL THEN 0 ELSE 1 END) + " +
 			"(CASE WHEN renewal_term_id IS NULL THEN 0 ELSE 1 END) + " +
 			"(CASE WHEN coverage_term_id IS NULL THEN 0 ELSE 1 END) + " +
 			"(CASE WHEN issue_followup_id IS NULL THEN 0 ELSE 1 END) = 1",
-		"garage_deadline_wheel_condition": "wheel_measurement_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
 	})}
 }
 

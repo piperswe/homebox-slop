@@ -126,6 +126,26 @@ func TotalMinor(v int64) predicate.ServiceVisit {
 	return predicate.ServiceVisit(sql.FieldEQ(FieldTotalMinor, v))
 }
 
+// TransactionCurrency applies equality check predicate on the "transaction_currency" field. It's identical to TransactionCurrencyEQ.
+func TransactionCurrency(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEQ(FieldTransactionCurrency, v))
+}
+
+// ConvertedMinor applies equality check predicate on the "converted_minor" field. It's identical to ConvertedMinorEQ.
+func ConvertedMinor(v int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEQ(FieldConvertedMinor, v))
+}
+
+// ConvertedExponent applies equality check predicate on the "converted_exponent" field. It's identical to ConvertedExponentEQ.
+func ConvertedExponent(v int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEQ(FieldConvertedExponent, v))
+}
+
+// ConversionSource applies equality check predicate on the "conversion_source" field. It's identical to ConversionSourceEQ.
+func ConversionSource(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEQ(FieldConversionSource, v))
+}
+
 // Revision applies equality check predicate on the "revision" field. It's identical to RevisionEQ.
 func Revision(v int) predicate.ServiceVisit {
 	return predicate.ServiceVisit(sql.FieldEQ(FieldRevision, v))
@@ -754,6 +774,236 @@ func TotalMinorIsNil() predicate.ServiceVisit {
 // TotalMinorNotNil applies the NotNil predicate on the "total_minor" field.
 func TotalMinorNotNil() predicate.ServiceVisit {
 	return predicate.ServiceVisit(sql.FieldNotNull(FieldTotalMinor))
+}
+
+// TransactionCurrencyEQ applies the EQ predicate on the "transaction_currency" field.
+func TransactionCurrencyEQ(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEQ(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyNEQ applies the NEQ predicate on the "transaction_currency" field.
+func TransactionCurrencyNEQ(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNEQ(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyIn applies the In predicate on the "transaction_currency" field.
+func TransactionCurrencyIn(vs ...string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldIn(FieldTransactionCurrency, vs...))
+}
+
+// TransactionCurrencyNotIn applies the NotIn predicate on the "transaction_currency" field.
+func TransactionCurrencyNotIn(vs ...string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNotIn(FieldTransactionCurrency, vs...))
+}
+
+// TransactionCurrencyGT applies the GT predicate on the "transaction_currency" field.
+func TransactionCurrencyGT(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldGT(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyGTE applies the GTE predicate on the "transaction_currency" field.
+func TransactionCurrencyGTE(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldGTE(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyLT applies the LT predicate on the "transaction_currency" field.
+func TransactionCurrencyLT(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldLT(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyLTE applies the LTE predicate on the "transaction_currency" field.
+func TransactionCurrencyLTE(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldLTE(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyContains applies the Contains predicate on the "transaction_currency" field.
+func TransactionCurrencyContains(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldContains(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyHasPrefix applies the HasPrefix predicate on the "transaction_currency" field.
+func TransactionCurrencyHasPrefix(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldHasPrefix(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyHasSuffix applies the HasSuffix predicate on the "transaction_currency" field.
+func TransactionCurrencyHasSuffix(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldHasSuffix(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyIsNil applies the IsNil predicate on the "transaction_currency" field.
+func TransactionCurrencyIsNil() predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldIsNull(FieldTransactionCurrency))
+}
+
+// TransactionCurrencyNotNil applies the NotNil predicate on the "transaction_currency" field.
+func TransactionCurrencyNotNil() predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNotNull(FieldTransactionCurrency))
+}
+
+// TransactionCurrencyEqualFold applies the EqualFold predicate on the "transaction_currency" field.
+func TransactionCurrencyEqualFold(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEqualFold(FieldTransactionCurrency, v))
+}
+
+// TransactionCurrencyContainsFold applies the ContainsFold predicate on the "transaction_currency" field.
+func TransactionCurrencyContainsFold(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldContainsFold(FieldTransactionCurrency, v))
+}
+
+// ConvertedMinorEQ applies the EQ predicate on the "converted_minor" field.
+func ConvertedMinorEQ(v int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEQ(FieldConvertedMinor, v))
+}
+
+// ConvertedMinorNEQ applies the NEQ predicate on the "converted_minor" field.
+func ConvertedMinorNEQ(v int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNEQ(FieldConvertedMinor, v))
+}
+
+// ConvertedMinorIn applies the In predicate on the "converted_minor" field.
+func ConvertedMinorIn(vs ...int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldIn(FieldConvertedMinor, vs...))
+}
+
+// ConvertedMinorNotIn applies the NotIn predicate on the "converted_minor" field.
+func ConvertedMinorNotIn(vs ...int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNotIn(FieldConvertedMinor, vs...))
+}
+
+// ConvertedMinorGT applies the GT predicate on the "converted_minor" field.
+func ConvertedMinorGT(v int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldGT(FieldConvertedMinor, v))
+}
+
+// ConvertedMinorGTE applies the GTE predicate on the "converted_minor" field.
+func ConvertedMinorGTE(v int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldGTE(FieldConvertedMinor, v))
+}
+
+// ConvertedMinorLT applies the LT predicate on the "converted_minor" field.
+func ConvertedMinorLT(v int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldLT(FieldConvertedMinor, v))
+}
+
+// ConvertedMinorLTE applies the LTE predicate on the "converted_minor" field.
+func ConvertedMinorLTE(v int64) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldLTE(FieldConvertedMinor, v))
+}
+
+// ConvertedMinorIsNil applies the IsNil predicate on the "converted_minor" field.
+func ConvertedMinorIsNil() predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldIsNull(FieldConvertedMinor))
+}
+
+// ConvertedMinorNotNil applies the NotNil predicate on the "converted_minor" field.
+func ConvertedMinorNotNil() predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNotNull(FieldConvertedMinor))
+}
+
+// ConvertedExponentEQ applies the EQ predicate on the "converted_exponent" field.
+func ConvertedExponentEQ(v int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEQ(FieldConvertedExponent, v))
+}
+
+// ConvertedExponentNEQ applies the NEQ predicate on the "converted_exponent" field.
+func ConvertedExponentNEQ(v int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNEQ(FieldConvertedExponent, v))
+}
+
+// ConvertedExponentIn applies the In predicate on the "converted_exponent" field.
+func ConvertedExponentIn(vs ...int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldIn(FieldConvertedExponent, vs...))
+}
+
+// ConvertedExponentNotIn applies the NotIn predicate on the "converted_exponent" field.
+func ConvertedExponentNotIn(vs ...int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNotIn(FieldConvertedExponent, vs...))
+}
+
+// ConvertedExponentGT applies the GT predicate on the "converted_exponent" field.
+func ConvertedExponentGT(v int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldGT(FieldConvertedExponent, v))
+}
+
+// ConvertedExponentGTE applies the GTE predicate on the "converted_exponent" field.
+func ConvertedExponentGTE(v int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldGTE(FieldConvertedExponent, v))
+}
+
+// ConvertedExponentLT applies the LT predicate on the "converted_exponent" field.
+func ConvertedExponentLT(v int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldLT(FieldConvertedExponent, v))
+}
+
+// ConvertedExponentLTE applies the LTE predicate on the "converted_exponent" field.
+func ConvertedExponentLTE(v int) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldLTE(FieldConvertedExponent, v))
+}
+
+// ConversionSourceEQ applies the EQ predicate on the "conversion_source" field.
+func ConversionSourceEQ(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEQ(FieldConversionSource, v))
+}
+
+// ConversionSourceNEQ applies the NEQ predicate on the "conversion_source" field.
+func ConversionSourceNEQ(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNEQ(FieldConversionSource, v))
+}
+
+// ConversionSourceIn applies the In predicate on the "conversion_source" field.
+func ConversionSourceIn(vs ...string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldIn(FieldConversionSource, vs...))
+}
+
+// ConversionSourceNotIn applies the NotIn predicate on the "conversion_source" field.
+func ConversionSourceNotIn(vs ...string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldNotIn(FieldConversionSource, vs...))
+}
+
+// ConversionSourceGT applies the GT predicate on the "conversion_source" field.
+func ConversionSourceGT(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldGT(FieldConversionSource, v))
+}
+
+// ConversionSourceGTE applies the GTE predicate on the "conversion_source" field.
+func ConversionSourceGTE(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldGTE(FieldConversionSource, v))
+}
+
+// ConversionSourceLT applies the LT predicate on the "conversion_source" field.
+func ConversionSourceLT(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldLT(FieldConversionSource, v))
+}
+
+// ConversionSourceLTE applies the LTE predicate on the "conversion_source" field.
+func ConversionSourceLTE(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldLTE(FieldConversionSource, v))
+}
+
+// ConversionSourceContains applies the Contains predicate on the "conversion_source" field.
+func ConversionSourceContains(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldContains(FieldConversionSource, v))
+}
+
+// ConversionSourceHasPrefix applies the HasPrefix predicate on the "conversion_source" field.
+func ConversionSourceHasPrefix(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldHasPrefix(FieldConversionSource, v))
+}
+
+// ConversionSourceHasSuffix applies the HasSuffix predicate on the "conversion_source" field.
+func ConversionSourceHasSuffix(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldHasSuffix(FieldConversionSource, v))
+}
+
+// ConversionSourceEqualFold applies the EqualFold predicate on the "conversion_source" field.
+func ConversionSourceEqualFold(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldEqualFold(FieldConversionSource, v))
+}
+
+// ConversionSourceContainsFold applies the ContainsFold predicate on the "conversion_source" field.
+func ConversionSourceContainsFold(v string) predicate.ServiceVisit {
+	return predicate.ServiceVisit(sql.FieldContainsFold(FieldConversionSource, v))
 }
 
 // RevisionEQ applies the EQ predicate on the "revision" field.

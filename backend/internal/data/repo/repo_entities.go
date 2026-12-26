@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 	"github.com/samber/lo/mutable"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
@@ -1870,6 +1871,7 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 }
 
 type EntityDeletionPreview struct {
+	OwnershipRecords int `json:"ownershipRecords"`
 	serviceInventoryCount
 	scheduleInventoryCount
 	issueInventoryCount
@@ -1920,6 +1922,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	result.scheduleInventoryCount, err = countScheduleInventory(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
+	result.OwnershipRecords, err = countOwnershipHistory(ctx, r.db, gid, []uuid.UUID{id})
 	if err != nil {
 		return result, err
 	}
@@ -2124,7 +2130,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		recordSpanError(span, err)
 		return err
 	}
-	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ID); err != nil {
+	priorPrices, err := db.Entity.Query().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
+		Select(entity.FieldPurchasePrice, entity.FieldSoldPrice).Only(ctx)
+	if err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -2186,6 +2194,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		SetQuantity(data.Quantity).
 		SetAssetID(int64(data.AssetID)).
 		SetSyncChildEntityLocations(data.SyncChildEntityLocations)
+
+	// Inventory inputs cannot distinguish an empty price from zero. Keep an
+	// explicit Garage confirmation only while its recorded price is unchanged.
+	if data.PurchasePrice != priorPrices.PurchasePrice {
+		q.SetGaragePurchasePriceKnown(false)
+	}
+	if data.SoldPrice != priorPrices.SoldPrice || !garage.HasInventoryDate(soldDate) {
+		q.SetGarageSalePriceKnown(false)
+	}
 
 	// Date fields are nullable. Writing types.Date{}.Time() would persist
 	// the 0001-01-01 sentinel that ZeroOutTimeFields then has to chase —

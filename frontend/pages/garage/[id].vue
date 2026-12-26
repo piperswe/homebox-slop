@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
@@ -26,6 +27,12 @@
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
+  const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
+
+  function refreshVehicleService() {
+    void schedulePanel.value?.refresh();
+    void ownershipPanel.value?.refresh();
+  }
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
   const identifiers = ref<VehicleIdentifiers>();
@@ -293,13 +300,14 @@
         show-offline
         @changed="item => item === id && schedulePanel?.refresh()"
       />
-      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
+      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="refreshVehicleService" />
       <CapturePanel
         v-if="detail.profile && detail.canWrite"
         :item-id="id"
         :currency="detail.currency"
         @changed="runPageRefresh"
       />
+      <OwnershipCostPanel v-if="detail.profile" ref="ownershipPanel" :item-id="id" @sold="load" />
       <WheelsPanel
         v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
         :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
@@ -307,14 +315,14 @@
         :vehicle-kind="detail.profile.kind"
         :distance-unit="detail.profile.capabilities.distanceUnit"
         :layouts="definitions?.options.wheelLayouts"
-        @changed="schedulePanel?.refresh()"
+        @changed="refreshVehicleService()"
       />
       <PartsPanel
         v-if="detail.profile"
         :key="`parts-${id}`"
         :item-id="id"
         :show-empty="detail.enabled"
-        @changed="item => item === id && schedulePanel?.refresh()"
+        @changed="item => item === id && refreshVehicleService()"
       />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
