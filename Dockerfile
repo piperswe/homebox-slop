@@ -123,6 +123,7 @@ RUN --mount=from=frontend-dependencies,source=/app/node_modules,target=/locked-d
 COPY --from=builder /go/bin/api /app/homebox
 COPY frontend/package.json ./
 COPY frontend/lib/api/types/data-contracts.ts ./lib/api/types/
+COPY frontend/public/no-image.jpg ./public/
 COPY frontend/test ./test
 
 ENV E2E_API_BINARY=/app/homebox \
