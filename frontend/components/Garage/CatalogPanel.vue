@@ -285,8 +285,27 @@
     emit("saved");
   }
 
+  const currentObservation = computed(() =>
+    result.value?.observations.find(row => row.roleId === observationRole.value)
+  );
+  const observationLines = computed(() => {
+    const previous = currentObservation.value;
+    const day = observed.value?.observedOn;
+    if (!previous || !day) return [];
+    if (previous.confirmableLines) {
+      return [...new Set(previous.confirmableLines.filter(line => line.latestDate <= day).map(line => line.lineId))];
+    }
+    const review = [...(previous.reconfirmLineIds ?? [])];
+    if (previous.reconfirmLineId) review.push(previous.reconfirmLineId);
+    if (previous.current && day >= previous.observedOn) {
+      review.push(...(previous.accountedLineIds ?? []));
+      if (previous.accountedLineId) review.push(previous.accountedLineId);
+    }
+    return [...new Set(review)];
+  });
+
   function selectObservation() {
-    const current = result.value?.observations.find(row => row.roleId === observationRole.value);
+    const current = currentObservation.value;
     observed.value = observationRole.value
       ? {
           make: current?.make ?? "",
@@ -294,7 +313,6 @@
           observedOn: props.data.today,
           confidence: "observed",
           evidence: "",
-          accountedLineIds: current?.reconfirmLineIds ?? (current?.reconfirmLineId ? [current.reconfirmLineId] : []),
           expectedRevision: current?.revision ?? 0,
           requestKey: crypto.randomUUID(),
         }
@@ -304,7 +322,7 @@
   async function saveObservation() {
     if (!props.canWrite || !observed.value || !observationRole.value) return;
     const roleId = observationRole.value;
-    const request = { ...observed.value };
+    const request = { ...observed.value, accountedLineIds: observationLines.value };
     const value = await run((groupId, signal) =>
       api.garage.saveCatalogObservation(groupId, props.itemId, roleId, request, signal)
     );
@@ -422,8 +440,8 @@
           <label
             >{{ t("garage.catalog.observation_evidence") }}<Input v-model="observed.evidence" maxlength="500"
           /></label>
-          <p v-if="observed.accountedLineIds?.length" class="sm:col-span-2">
-            {{ t("garage.catalog.accounted_replacement", observed.accountedLineIds.length) }}
+          <p v-if="observationLines.length" class="sm:col-span-2">
+            {{ t("garage.catalog.accounted_replacement", observationLines.length) }}
           </p>
           <Button size="sm" type="submit" :disabled="busy">{{ t("garage.catalog.confirm_assembly") }}</Button>
         </form>
