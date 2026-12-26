@@ -1,0 +1,81 @@
+backend/internal/data/repo/repo_service_history.go
+  s_183634da4a569c::t_1543efbf87c0f6 46-50
+backend/internal/mcp/tools/service_visits.go
+  s_183634da4a569c::t_1543efbf87c0f6 170-175,181,187
+frontend/lib/api/classes/maintenance.ts
+  s_183634da4a569c::t_1543efbf87c0f6 11
+backend/internal/data/repo/repo_service_reading.go
+  s_183634da4a569c::t_1543efbf87c0f6 23,25-31
+frontend/locales/en.json
+  s_1cddc4d8020011::t_14f4d1e2b47e1d 3052
+frontend/components/Maintenance/ListView.vue
+  s_183634da4a569c::t_1543efbf87c0f6 70-73,119,306,379
+frontend/lib/garage-service.ts
+  s_1cddc4d8020011::t_14f4d1e2b47e1d 1-7,35-91
+backend/internal/data/repo/repo_maintenance_entry_test.go
+  s_183634da4a569c::t_5e8f12ffe678aa 177-204
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_183634da4a569c::t_831e047679749c 1-2,23-27,31,43-51,79-81,83-113,117-155,157-166,168-177,179-199,201-205,208-242,251,253,258,260,270
+  s_183634da4a569c::t_1543efbf87c0f6 38
+  s_183634da4a569c::t_7c055ba3b66d81 5,19,82,114-116,156,167,178,200,206-207,243-250,252,254-257,259,261-269,271
+frontend/components/Garage/ServiceInvoiceForm.vue
+  s_1cddc4d8020011::t_14f4d1e2b47e1d 3,5-11,52-70,73,75,87-90,98,114-115,119-120,122-126,150,244-248,253,257,299-307
+  s_183634da4a569c::t_f4f22893851c47 116-118,121
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_1cddc4d8020011::t_14f4d1e2b47e1d 1-296
+frontend/lib/overview/maintenance.test.ts
+  s_183634da4a569c::t_1543efbf87c0f6 40-45
+docs/superpowers/plans/garage-m3-handoff.md
+  s_1cddc4d8020011::t_14f4d1e2b47e1d 24
+backend/internal/data/repo/repo_maintenance.go
+  s_183634da4a569c::t_5e8f12ffe678aa 48
+  s_183634da4a569c::t_1543efbf87c0f6 46-47,88-92
+frontend/lib/overview/maintenance.ts
+  s_183634da4a569c::t_1543efbf87c0f6 15
+frontend/components/Garage/ServiceEditor.vue
+  s_1cddc4d8020011::t_14f4d1e2b47e1d 3,5-11,43,85,142,417-424,467,469
+backend/app/api/static/docs/docs.go
+  s_183634da4a569c::t_205b3300d96d28 1520-1527,4587-4594
+backend/app/api/static/docs/openapi-3.json
+  s_183634da4a569c::t_49f0a7a67dfc27 1662-1671,4934-4943
+backend/app/api/static/docs/openapi-3.yaml
+  s_183634da4a569c::t_57cdce2e1e1105 1010-1020,2970-2980
+backend/app/api/static/docs/swagger.json
+  s_183634da4a569c::t_6f75512de0692e 1517-1524,4581-4588
+backend/app/api/static/docs/swagger.yaml
+  s_183634da4a569c::t_d62995f9aefea7 5979-5986,7982-7989
+docs/public/api/openapi-3.0.json
+  s_183634da4a569c::t_1066c708aa3b16 1662-1671,4934-4943
+docs/public/api/openapi-3.0.yaml
+  s_183634da4a569c::t_38a739535f1cfa 1010-1020,2970-2980
+docs/public/api/swagger-2.0.json
+  s_183634da4a569c::t_02f7f433ec44fa 1517-1524,4581-4588
+docs/public/api/swagger-2.0.yaml
+  s_183634da4a569c::t_72a0528be955fd 5979-5986,7982-7989
+frontend/lib/api/classes/items.ts
+  s_183634da4a569c::t_ccc4a739635b4b 144-148,183-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3b81732b13850550fcb86158f216311a17d3d024",
+  "prompts": {},
+  "sessions": {
+    "s_183634da4a569c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b127-a632-7533-8be6-a0198840e6e4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_1cddc4d8020011": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40bad02b-1367-40c8-adbf-fa45ed8e8bc9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
