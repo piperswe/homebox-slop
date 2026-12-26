@@ -3,6 +3,7 @@ import { setSessionCookies } from "./session";
 import type {
   CatalogAdoptionPreview,
   CatalogMatchResult,
+  ServiceAppointmentView,
   ServiceScheduleSnapshot,
 } from "../../lib/api/types/data-contracts";
 
@@ -122,6 +123,11 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   const list = await (await request.get(`${root}/appointments`, { headers })).json();
   const [booked] = list.items;
   expect(booked.targets).toHaveLength(2);
+  const bookedRow = appointments.getByRole("listitem").filter({ hasText: "Workshop booking" });
+  await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toBeVisible();
+  await appointments.getByRole("button", { name: "Book service", exact: true }).click();
+  const pendingDraft = appointments.getByLabel("Title", { exact: true });
+  await pendingDraft.fill("Unsaved second booking");
   await page.getByRole("button", { name: "Complete", exact: true }).click();
   const editor = page.getByRole("form", { name: "Complete service appointment" });
   await expect(editor).toBeVisible();
@@ -138,6 +144,19 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
 
   await editor.getByRole("button", { name: "Save service record", exact: true }).click();
   await expect(editor).toHaveCount(0);
+  await expect(bookedRow.getByText(/Completed/)).toBeVisible();
+  await expect(bookedRow.getByRole("listitem").filter({ hasText: "Oil service" })).toContainText("Performed");
+  await expect(bookedRow.getByRole("listitem").filter({ hasText: "Condition inspection" })).toContainText(
+    "Unperformed"
+  );
+  await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toHaveCount(0);
+  await expect(bookedRow.getByRole("button", { name: "Cancel appointment", exact: true })).toHaveCount(0);
+  await expect(bookedRow.getByRole("link", { name: "Complete", exact: true })).toHaveCount(0);
+  await expect(bookedRow.getByRole("link", { name: "Service details", exact: true })).toHaveAttribute(
+    "href",
+    /\?visit=/
+  );
+  await expect(pendingDraft).toHaveValue("Unsaved second booking");
   const closed = await (await request.get(`${root}/appointments/${booked.id}`, { headers })).json();
   expect(closed.entryId).toBe(booked.entryId);
   expect(closed.state).toBe("completed");
@@ -145,10 +164,50 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   expect(closed.targets.find((target: { name: string }) => target.name === "Condition inspection").outcome).toBe(
     "deferred"
   );
-  const schedules = await (await request.get(`${root}/schedules`, { headers })).json();
-  expect(
-    schedules.statuses.find((status: { ruleName: string }) => status.ruleName === "Condition inspection").state
-  ).toMatch(/due|overdue/);
+  const schedules = await json<ServiceScheduleSnapshot>(await request.get(`${root}/schedules`, { headers }));
+  const outstanding = schedules.statuses.find(status => status.ruleName === "Condition inspection");
+  expect(outstanding?.state).toMatch(/due|overdue/);
+  const occurrence = outstanding!.occurrence;
+  for (const [path, name] of [
+    [`/item/${car.id}/maintenance`, "Remote maintenance booking"],
+    [`/garage/${car.id}`, "Remote Garage booking"],
+  ] as const) {
+    await page.goto(path);
+    await expect(appointments.getByText("Workshop booking", { exact: true })).toBeVisible();
+    const changed = await json<ServiceAppointmentView>(
+      await request.post(`${root}/appointments`, {
+        headers,
+        data: {
+          name,
+          scheduledDate: schedules.today,
+          targets: [occurrence],
+          requestKey: crypto.randomUUID(),
+        },
+      })
+    );
+    const externalBooking = appointments.getByText(name, { exact: true });
+    await expect(externalBooking).toHaveCount(0);
+    const main = page.locator("main").first();
+    await main.evaluate(main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 500],
+        ["touchend", 500],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+    await expect(externalBooking).toBeVisible();
+    await json<ServiceAppointmentView>(
+      await request.post(`${root}/appointments/${changed.id}/cancel`, {
+        headers,
+        data: { expectedRevision: changed.revision, requestKey: crypto.randomUUID() },
+      })
+    );
+  }
 });
 
 type VehicleFixture = {

@@ -20322,6 +20322,7 @@ type GarageReminderRunMutation struct {
 	created_at              *time.Time
 	updated_at              *time.Time
 	last_evaluated_at       *time.Time
+	next_calendar_at        *time.Time
 	last_failure_at         *time.Time
 	restore_review          *bool
 	desired_generation      *int64
@@ -20597,6 +20598,55 @@ func (m *GarageReminderRunMutation) ResetLastEvaluatedAt() {
 	delete(m.clearedFields, garagereminderrun.FieldLastEvaluatedAt)
 }
 
+// SetNextCalendarAt sets the "next_calendar_at" field.
+func (m *GarageReminderRunMutation) SetNextCalendarAt(t time.Time) {
+	m.next_calendar_at = &t
+}
+
+// NextCalendarAt returns the value of the "next_calendar_at" field in the mutation.
+func (m *GarageReminderRunMutation) NextCalendarAt() (r time.Time, exists bool) {
+	v := m.next_calendar_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNextCalendarAt returns the old "next_calendar_at" field's value of the GarageReminderRun entity.
+// If the GarageReminderRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GarageReminderRunMutation) OldNextCalendarAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNextCalendarAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNextCalendarAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNextCalendarAt: %w", err)
+	}
+	return oldValue.NextCalendarAt, nil
+}
+
+// ClearNextCalendarAt clears the value of the "next_calendar_at" field.
+func (m *GarageReminderRunMutation) ClearNextCalendarAt() {
+	m.next_calendar_at = nil
+	m.clearedFields[garagereminderrun.FieldNextCalendarAt] = struct{}{}
+}
+
+// NextCalendarAtCleared returns if the "next_calendar_at" field was cleared in this mutation.
+func (m *GarageReminderRunMutation) NextCalendarAtCleared() bool {
+	_, ok := m.clearedFields[garagereminderrun.FieldNextCalendarAt]
+	return ok
+}
+
+// ResetNextCalendarAt resets all changes to the "next_calendar_at" field.
+func (m *GarageReminderRunMutation) ResetNextCalendarAt() {
+	m.next_calendar_at = nil
+	delete(m.clearedFields, garagereminderrun.FieldNextCalendarAt)
+}
+
 // SetLastFailureAt sets the "last_failure_at" field.
 func (m *GarageReminderRunMutation) SetLastFailureAt(t time.Time) {
 	m.last_failure_at = &t
@@ -20855,7 +20905,7 @@ func (m *GarageReminderRunMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GarageReminderRunMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, garagereminderrun.FieldCreatedAt)
 	}
@@ -20867,6 +20917,9 @@ func (m *GarageReminderRunMutation) Fields() []string {
 	}
 	if m.last_evaluated_at != nil {
 		fields = append(fields, garagereminderrun.FieldLastEvaluatedAt)
+	}
+	if m.next_calendar_at != nil {
+		fields = append(fields, garagereminderrun.FieldNextCalendarAt)
 	}
 	if m.last_failure_at != nil {
 		fields = append(fields, garagereminderrun.FieldLastFailureAt)
@@ -20896,6 +20949,8 @@ func (m *GarageReminderRunMutation) Field(name string) (ent.Value, bool) {
 		return m.GroupID()
 	case garagereminderrun.FieldLastEvaluatedAt:
 		return m.LastEvaluatedAt()
+	case garagereminderrun.FieldNextCalendarAt:
+		return m.NextCalendarAt()
 	case garagereminderrun.FieldLastFailureAt:
 		return m.LastFailureAt()
 	case garagereminderrun.FieldRestoreReview:
@@ -20921,6 +20976,8 @@ func (m *GarageReminderRunMutation) OldField(ctx context.Context, name string) (
 		return m.OldGroupID(ctx)
 	case garagereminderrun.FieldLastEvaluatedAt:
 		return m.OldLastEvaluatedAt(ctx)
+	case garagereminderrun.FieldNextCalendarAt:
+		return m.OldNextCalendarAt(ctx)
 	case garagereminderrun.FieldLastFailureAt:
 		return m.OldLastFailureAt(ctx)
 	case garagereminderrun.FieldRestoreReview:
@@ -20965,6 +21022,13 @@ func (m *GarageReminderRunMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetLastEvaluatedAt(v)
+		return nil
+	case garagereminderrun.FieldNextCalendarAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNextCalendarAt(v)
 		return nil
 	case garagereminderrun.FieldLastFailureAt:
 		v, ok := value.(time.Time)
@@ -21054,6 +21118,9 @@ func (m *GarageReminderRunMutation) ClearedFields() []string {
 	if m.FieldCleared(garagereminderrun.FieldLastEvaluatedAt) {
 		fields = append(fields, garagereminderrun.FieldLastEvaluatedAt)
 	}
+	if m.FieldCleared(garagereminderrun.FieldNextCalendarAt) {
+		fields = append(fields, garagereminderrun.FieldNextCalendarAt)
+	}
 	if m.FieldCleared(garagereminderrun.FieldLastFailureAt) {
 		fields = append(fields, garagereminderrun.FieldLastFailureAt)
 	}
@@ -21073,6 +21140,9 @@ func (m *GarageReminderRunMutation) ClearField(name string) error {
 	switch name {
 	case garagereminderrun.FieldLastEvaluatedAt:
 		m.ClearLastEvaluatedAt()
+		return nil
+	case garagereminderrun.FieldNextCalendarAt:
+		m.ClearNextCalendarAt()
 		return nil
 	case garagereminderrun.FieldLastFailureAt:
 		m.ClearLastFailureAt()
@@ -21096,6 +21166,9 @@ func (m *GarageReminderRunMutation) ResetField(name string) error {
 		return nil
 	case garagereminderrun.FieldLastEvaluatedAt:
 		m.ResetLastEvaluatedAt()
+		return nil
+	case garagereminderrun.FieldNextCalendarAt:
+		m.ResetNextCalendarAt()
 		return nil
 	case garagereminderrun.FieldLastFailureAt:
 		m.ResetLastFailureAt()
