@@ -126,3 +126,149 @@ for (const width of [390, 1280]) {
     await expect(tireTerm.getByText(/Mounted tire distance.*40000 mi/)).toBeVisible();
   });
 }
+
+test("pages both service record types without discarding a selected link", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const email = `document-targets-${crypto.randomUUID()}@example.com`;
+  const password = "Ownership fixture password";
+  const registration = await request.post("/api/v1/users/register", {
+    data: { name: "Document target fixture", email, password },
+  });
+  expect(registration.status()).toBe(204);
+  const session = await (await request.post("/api/v1/users/login", { data: { username: email, password } })).json();
+  const headers = { Authorization: session.token };
+  const group = await (await request.get("/api/v1/groups", { headers })).json();
+  const settings = await request.put("/api/v1/groups", {
+    headers,
+    data: { name: group.name, currency: group.currency, garage: { enabled: true, remindersPaused: true } },
+  });
+  expect(settings.ok(), await settings.text()).toBeTruthy();
+  const create = async (path: string, data: Record<string, unknown>) => {
+    const response = await request.post(path, { headers, data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const item = await create("/api/v1/entities", { name: "Long service history", quantity: 1 });
+  const root = `/api/v1/entities/${item.id}`;
+  const firstDay = "2024-01-01";
+  const common = { payer: "current_owner", costKind: "unknown" };
+  const historyCommon = { ...common, precision: "day", confidence: "verified", provenance: "invoice" };
+  const visit = await create(`${root}/visits`, {
+    ...common,
+    title: "Oldest visit fixture",
+    date: firstDay,
+    requestKey: crypto.randomUUID(),
+  });
+  const historical = await create(`${root}/historical-services`, {
+    ...historyCommon,
+    title: "Oldest historical fixture",
+    dateFrom: firstDay,
+    dateTo: firstDay,
+    requestKey: crypto.randomUUID(),
+  });
+  for (let index = 1; index <= 60; index++) {
+    const date = new Date(Date.UTC(2024, 0, 1 + index)).toISOString().slice(0, 10);
+    if (index <= 30) {
+      await create(`${root}/visits`, {
+        ...common,
+        title: `Newer visit ${index}`,
+        date,
+        requestKey: crypto.randomUUID(),
+      });
+    }
+    await create(`${root}/historical-services`, {
+      ...historyCommon,
+      title: `Newer historical record ${index}`,
+      dateFrom: date,
+      dateTo: date,
+      requestKey: crypto.randomUUID(),
+    });
+  }
+  const original = await request.post(`${root}/attachments`, {
+    headers,
+    multipart: {
+      name: "service-evidence.txt",
+      file: {
+        name: "service-evidence.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("Evidence for two older service records"),
+      },
+    },
+  });
+  expect(original.ok(), await original.text()).toBeTruthy();
+  const targetDocument = await create(`${root}/garage-ownership/documents`, {
+    attachmentId: (await original.json()).attachments[0].id,
+    title: "Older service evidence",
+    category: "invoice",
+    requestKey: crypto.randomUUID(),
+  });
+  let interruptNextPage = true;
+  await page.route(
+    url => url.pathname === `${root}/service-history` && url.searchParams.has("historicalCursor"),
+    async route => {
+      if (!interruptNextPage) {
+        await route.continue();
+        return;
+      }
+      interruptNextPage = false;
+      await route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+    }
+  );
+
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${item.id}`);
+  const article = page.locator("#garage-ownership").getByRole("article").filter({ hasText: "Older service evidence" });
+  const linkEvidence = article.getByRole("button", { name: "Link evidence" });
+  const select = article.getByRole("combobox", { name: "Related record" });
+  const more = article.getByRole("button", { name: "Load older service records" });
+  const visitValue = `visit:${visit.id}`;
+  const historicalValue = `historical_event:${historical.id}`;
+  const olderVisit = select.locator(`option[value="${visitValue}"]`);
+  const olderHistorical = select.locator(`option[value="${historicalValue}"]`);
+  await linkEvidence.click();
+  await expect(more).toBeVisible();
+  await expect(olderVisit).toHaveCount(0);
+  await expect(olderHistorical).toHaveCount(0);
+
+  await more.click();
+  await expect(article.getByRole("alert")).toContainText("Could not load service records.");
+  await article.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(olderVisit).toHaveCount(1);
+  await expect(olderHistorical).toHaveCount(0);
+  await select.selectOption(visitValue);
+  await more.click();
+  await expect(olderHistorical).toHaveCount(1);
+  await expect(select).toHaveValue(visitValue);
+  await expect(olderVisit).toHaveCount(1);
+  await expect(more).toHaveCount(0);
+
+  const saveLink = async (kind: string, id: string, revision: number) => {
+    const saved = page.waitForResponse(
+      response =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === `${root}/garage-ownership/documents/${targetDocument.id}/links`
+    );
+    await article.getByRole("button", { name: "Save", exact: true }).click();
+    const response = await saved;
+    expect(response.ok(), await response.text()).toBeTruthy();
+    expect(response.request().postDataJSON().target).toEqual({ kind, id, expectedRevision: revision });
+    await expect(select).toHaveCount(0);
+  };
+  await saveLink("visit", visit.id, visit.revision);
+
+  await linkEvidence.click();
+  await more.click();
+  await more.click();
+  await select.selectOption(historicalValue);
+  await saveLink("historical_event", historical.id, historical.revision);
+
+  const stored = await request.get(`${root}/garage-ownership/documents`, { headers });
+  expect(stored.ok(), await stored.text()).toBeTruthy();
+  const index = await stored.json();
+  expect(index.documents[0].links).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ kind: "visit", targetId: visit.id }),
+      expect.objectContaining({ kind: "historical_event", targetId: historical.id }),
+    ])
+  );
+});

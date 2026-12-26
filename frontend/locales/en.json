@@ -1255,6 +1255,8 @@
       "confirm_remove_document": "Remove this index entry? The original attachment stays on its item.",
       "link_document": "Link evidence",
       "link_target": "Related record",
+      "load_older_service_targets": "Load older service records",
+      "load_service_targets_failed": "Could not load service records.",
       "unlink_document": "Remove link",
       "manage_service_links": "Edit service links in the original service record.",
       "no_link_targets": "Record a term or provenance claim to link its evidence.",
