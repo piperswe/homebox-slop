@@ -433,9 +433,10 @@ func checkExpenseNullableEdits(t *testing.T, f garageFixture, ctx Context, item 
 
 func ownershipProjectFixture(t *testing.T, g *GarageService, ctx Context, itemID, visitID uuid.UUID) uuid.UUID {
 	t.Helper()
+	const activeStatus = "active"
 	project, err := g.SaveRestorationProject(ctx, itemID, uuid.Nil, repo.RestorationProjectInput{
 		IssueRequest: repo.IssueRequest{RequestKey: "ownership-project"},
-		Name:         "Restoration of a classic", Status: "active", BudgetMinor: new(int64(300_000)),
+		Name:         "Restoration of a classic", Status: activeStatus, BudgetMinor: new(int64(300_000)),
 	}, usageTestNow)
 	require.NoError(t, err)
 	issue, err := g.SaveIssue(ctx, itemID, uuid.Nil, repo.IssueEdit{
@@ -457,7 +458,7 @@ func ownershipProjectFixture(t *testing.T, g *GarageService, ctx Context, itemID
 			Name: "Recorded restoration work", Status: "completed", Phase: "work", Progress: 100,
 			VisitID: &visitID, IssueID: &issue.ID, EstimateMinor: new(int64(115_000))},
 		{IssueRequest: repo.IssueRequest{RequestKey: "ownership-project-active"},
-			Name: "Continue restoration", Status: "active", Phase: "work", Position: 1,
+			Name: "Continue restoration", Status: activeStatus, Phase: "work", Position: 1,
 			VisitID: &visitID, IssueID: &issue.ID, EstimateMinor: new(int64(85_000)), CommitmentMinor: new(int64(60_000))},
 	}
 	for _, task := range tasks {
