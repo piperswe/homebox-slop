@@ -179,7 +179,7 @@ func scheduleRuleSchema() map[string]any {
 		"conditionSignal": propStr("Observation key"), "conditionComparison": propStr("reported_due, at_or_above or at_or_below"),
 		"conditionThreshold": propStr("Exact decimal condition threshold"), "conditionUnit": propStr("Measurement unit"),
 		"taskDays": propInt("Preparation lead or allowed completion days", intPtr(0), nil), "ridingOnly": propBool("Suppress prompts during storage"),
-		"limits": map[string]any{"type": "array", "items": scheduleLimitSchema(), "maxItems": 4},
+		"limits": map[string]any{"type": "array", "items": scheduleLimitSchema(), "maxItems": repo.MaxScheduleLimitVariants},
 	}, "name", "target", "operationRevision", "mode")
 }
 

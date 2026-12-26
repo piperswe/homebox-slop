@@ -1,6 +1,8 @@
 package services
 
 import (
+	"context"
+
 	"encoding/json"
 	"os"
 	"testing"
@@ -490,4 +492,34 @@ func verifyScheduleArchive(t *testing.T, f garageFixture, sc Context, item repo.
 	visits, err := f.svc.Garage.ServiceHistory(dest, legacy.ID, uuid.Nil, uuid.Nil, 10, usageTestNow)
 	require.NoError(t, err)
 	require.Len(t, visits.Visits, 3)
+}
+
+func TestScheduleRuleLimitValidationBeforeDatabase(t *testing.T) {
+	// Use unconfigured services and repositories to verify that invalid input
+	// needs neither a storage transaction nor any of the scoped lookups.
+	var service GarageService
+	var repository repo.GarageRepository
+	item, plan := uuid.New(), uuid.New()
+	ctx := Context{Context: context.Background()}
+	const initial = "initial"
+	for _, variants := range [][]string{
+		{initial, "subsequent", "severe_initial", "severe_subsequent", initial},
+		{initial, initial},
+		{"unexpected"},
+	} {
+		input := repo.ScheduleRuleUpdate{}
+		for _, variant := range variants {
+			input.Limits = append(input.Limits, repo.ScheduleLimitSettings{Variant: variant})
+		}
+		for _, rule := range []uuid.UUID{uuid.Nil, uuid.New()} {
+			_, err := service.SaveScheduleRule(ctx, item, plan, rule, input, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrServiceInterval)
+			_, err = service.PreviewScheduleRule(ctx, item, plan, rule, input, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrServiceInterval)
+			_, err = repository.SaveScheduleRule(ctx, nil, ctx.GID, item, plan, rule, input, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrServiceInterval)
+			_, err = repository.PreviewScheduleRule(ctx, ctx.GID, item, plan, rule, input, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrServiceInterval)
+		}
+	}
 }
