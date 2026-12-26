@@ -51,8 +51,8 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	}
 	choices := map[string]CatalogLimitChoice{}
 	for _, choice := range in.Limits {
-		if _, duplicate := choices[choice.Variant]; duplicate || !slices.ContainsFunc(rule.Limits, func(limit catalog.Limit) bool { return limit.Variant == choice.Variant }) {
-			return ScheduleRuleUpdate{}, fmt.Errorf("%w: choose each published threshold at most once", catalog.ErrInput)
+		if !slices.ContainsFunc(rule.Limits, func(limit catalog.Limit) bool { return limit.Variant == choice.Variant }) {
+			return ScheduleRuleUpdate{}, fmt.Errorf("%w: choose a published interval variant for this rule", catalog.ErrInput)
 		}
 		choices[choice.Variant] = choice
 	}
@@ -80,7 +80,7 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 
 func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, limit catalog.Limit, choice CatalogLimitChoice, old *ScheduleLimitSettings) (ScheduleLimitSettings, error) {
 	out := ScheduleLimitSettings{Variant: limit.Variant, Dimension: limit.Dimension, MeterID: choice.MeterID,
-		BaselineReading: choice.BaselineReadingID, BaselineTotal: choice.BaselineLifetime}
+		BaselineReading: choice.BaselineReadingID}
 	months, days, err := limit.CalendarInterval()
 	if err != nil {
 		return out, err
@@ -126,6 +126,9 @@ func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	}
 	if err := applyCatalogThresholdOverride(&out, choice.Override); err != nil {
 		return out, err
+	}
+	if old == nil {
+		out.BaselineTotal = choice.BaselineLifetime
 	}
 	return out, nil
 }

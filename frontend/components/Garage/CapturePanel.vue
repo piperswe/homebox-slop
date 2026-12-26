@@ -1,0 +1,430 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import CaptureReview from "~/components/Garage/CaptureReview.vue";
+  import type {
+    CaptureConfirmation,
+    CaptureDraftSummary,
+    CaptureDraftView,
+    CaptureOptions,
+    CapturePreview,
+    ItemAttachment,
+    ServiceAppointmentView,
+    ServiceOperation,
+    ServiceProvider,
+  } from "~/lib/api/types/data-contracts";
+  import { AttachmentTypes } from "~/lib/api/types/non-generated";
+
+  const props = defineProps<{ itemId: string; currency: string }>();
+  const emit = defineEmits<{ changed: [] }>();
+  const { t } = useI18n();
+  const { tenant, session, readOnly } = useGarageContext();
+  const api = useUserApi();
+  const opened = ref(false);
+  const busy = ref(false);
+  const options = ref<CaptureOptions>();
+  const attachments = ref<ItemAttachment[]>([]);
+  const drafts = ref<CaptureDraftSummary[]>([]);
+  const active = ref<CaptureDraftView>();
+  const preview = ref<CapturePreview>();
+  const providers = ref<ServiceProvider[]>([]);
+  const appointments = ref<ServiceAppointmentView[]>([]);
+  const operations = ref<ServiceOperation[]>([]);
+  const exponent = ref(2);
+  const task = ref<"invoice" | "odometer" | "csv">("invoice");
+  const attachmentId = ref("");
+  const model = ref("");
+  const pageInput = ref("");
+  const consent = ref(false);
+  const file = ref<File>();
+  const error = ref("");
+  const feedback = ref("");
+  const mapping = ref<Record<string, string>>({});
+  let request: AbortController | undefined;
+
+  const models = computed(() => (task.value === "csv" ? [] : (options.value?.[task.value] ?? [])));
+  const isCSV = (item: ItemAttachment) => /\.csv$/i.test(item.title) || item.mimeType?.includes("text/csv");
+  const isImage = (item: ItemAttachment) =>
+    /\.(jpe?g|png)$/i.test(item.title) || /^image\/(jpeg|png)$/.test(item.mimeType ?? "");
+  const candidates = computed(() =>
+    attachments.value.filter(item => {
+      if (task.value === "csv") return isCSV(item);
+      if (task.value === "odometer") return isImage(item);
+      return isImage(item) || /\.pdf$/i.test(item.title) || item.mimeType === "application/pdf";
+    })
+  );
+  const mapFields = ["kind", "date", "order", "value", "unit", "title", "notes", "source_id"];
+  const inputClass = "min-w-0 rounded-md border bg-background px-3 py-2 text-sm";
+  const original = computed(() => {
+    if (!active.value) return "";
+    const url = new URL(
+      api.authURL(`/entities/${props.itemId}/attachments/${active.value.attachmentId}`),
+      window.location.origin
+    );
+    url.searchParams.set("garageEvidence", "true");
+    return url.href;
+  });
+
+  function reset() {
+    request?.abort();
+    opened.value = false;
+    busy.value = false;
+    options.value = undefined;
+    drafts.value = [];
+    attachments.value = [];
+    providers.value = [];
+    appointments.value = [];
+    operations.value = [];
+    active.value = undefined;
+    preview.value = undefined;
+    attachmentId.value = "";
+    model.value = "";
+    pageInput.value = "";
+    consent.value = false;
+    file.value = undefined;
+    mapping.value = {};
+    error.value = "";
+    feedback.value = "";
+  }
+  watch([tenant, session, readOnly, () => props.itemId], reset, { flush: "sync" });
+  onScopeDispose(reset);
+
+  watch(
+    [task, attachmentId, model, pageInput],
+    () => {
+      preview.value = undefined;
+      consent.value = false;
+    },
+    { flush: "sync" }
+  );
+
+  const fail = (body: unknown) => (body as { error?: string } | null)?.error ?? t("capture.error");
+
+  async function perform(action: (groupId: string, signal: AbortSignal) => Promise<void>) {
+    const groupId = tenant.value;
+    if (!groupId || !session.value || readOnly.value || busy.value) return;
+    const controller = new AbortController();
+    request = controller;
+    busy.value = true;
+    error.value = "";
+    feedback.value = "";
+    try {
+      await action(groupId, controller.signal);
+    } catch (err) {
+      if (!controller.signal.aborted) error.value = err instanceof Error ? err.message : t("capture.error");
+    } finally {
+      if (!controller.signal.aborted) busy.value = false;
+    }
+  }
+
+  async function pendingAppointments(groupId: string, itemId: string, signal: AbortSignal) {
+    const pending: ServiceAppointmentView[] = [];
+    let cursor: string | undefined;
+    do {
+      const result = await api.garage.serviceAppointments(groupId, itemId, cursor, signal);
+      signal.throwIfAborted();
+      if (result.error) throw new Error(fail(result.data));
+      pending.push(...result.data.items.filter(booking => booking.state === "pending"));
+      cursor = result.data.nextCursor ?? undefined;
+    } while (cursor);
+    return pending;
+  }
+
+  async function toggle() {
+    if (opened.value) {
+      reset();
+      return;
+    }
+    opened.value = true;
+    await perform(async (gid, signal) => {
+      const [available, existing, item, shops, ops, history, bookings] = await Promise.all([
+        api.garage.captureOptions(gid, signal),
+        api.garage.captureDrafts(gid, props.itemId, signal),
+        api.items.getLive(props.itemId, gid, signal),
+        api.garage.serviceProviders(gid, signal),
+        api.garage.serviceOperations(gid, props.itemId, signal),
+        api.garage.serviceHistory(gid, props.itemId, { limit: 1 }, signal),
+        pendingAppointments(gid, props.itemId, signal),
+      ]);
+      if (signal.aborted) return;
+      for (const result of [available, existing, item, shops, ops, history]) {
+        if (result.error) throw new Error(fail(result.data));
+      }
+      options.value = available.data;
+      drafts.value = existing.data;
+      attachments.value = item.data.attachments ?? [];
+      providers.value = shops.data;
+      operations.value = ops.data;
+      exponent.value = history.data.currencyExponent;
+      appointments.value = bookings;
+      task.value = available.data.invoice.length ? "invoice" : available.data.odometer.length ? "odometer" : "csv";
+    });
+  }
+
+  function chooseTask() {
+    attachmentId.value = "";
+    model.value = "";
+    pageInput.value = "";
+    file.value = undefined;
+    mapping.value = {};
+  }
+
+  function upload() {
+    const selected = file.value;
+    if (!selected) return;
+    void perform(async (gid, signal) => {
+      const size = task.value === "csv" ? 256 * 1024 : 8 * 1024 * 1024;
+      if (!selected.size || selected.size > size) throw new Error(t("capture.file_size"));
+      const prior = new Set(attachments.value.map(item => item.id));
+      const result = await api.items.attachments.add(
+        props.itemId,
+        selected,
+        selected.name,
+        AttachmentTypes.Attachment,
+        false,
+        signal,
+        gid
+      );
+      if (signal.aborted) return;
+      if (result.error) throw new Error(fail(result.data));
+      attachments.value = result.data.attachments ?? [];
+      const added = candidates.value.filter(item => !prior.has(item.id) && item.title === selected.name);
+      if (added.length === 1) attachmentId.value = added[0]?.id ?? "";
+      file.value = undefined;
+      feedback.value = t("capture.uploaded");
+    });
+  }
+
+  function prepare() {
+    void perform(async (gid, signal) => {
+      if (task.value === "csv") {
+        const result = await api.garage.captureCSV(
+          gid,
+          props.itemId,
+          { attachmentId: attachmentId.value, mapping: mapping.value },
+          signal
+        );
+        if (signal.aborted) return;
+        if (result.error) throw new Error(fail(result.data));
+        showDraft(result.data);
+        return;
+      }
+      const pages = pageInput.value.trim() ? pageInput.value.split(",").map(part => Number(part.trim())) : [];
+      if (pages.length > 6 || pages.some(n => !Number.isInteger(n) || n < 1))
+        throw new Error(t("capture.invalid_pages"));
+      const result = await api.garage.capturePreview(
+        gid,
+        props.itemId,
+        { attachmentId: attachmentId.value, task: task.value, model: model.value, pages },
+        signal
+      );
+      if (signal.aborted) return;
+      if (result.error) throw new Error(fail(result.data));
+      preview.value = result.data;
+    });
+  }
+
+  function run() {
+    const ready = preview.value;
+    if (!ready?.token || !consent.value) return;
+    void perform(async (gid, signal) => {
+      const result = await api.garage.capturePrepare(
+        gid,
+        props.itemId,
+        {
+          attachmentId: ready.attachmentId,
+          model: ready.model,
+          pages: ready.pages,
+          task: ready.task,
+          provider: ready.provider,
+          token: ready.token,
+          consent: consent.value,
+        },
+        signal
+      );
+      if (signal.aborted) return;
+      if (result.error) throw new Error(fail(result.data));
+      consent.value = false;
+      preview.value = undefined;
+      showDraft(result.data);
+    });
+  }
+
+  function showDraft(draft: CaptureDraftView) {
+    active.value = draft;
+    if (!drafts.value.some(existing => existing.id === draft.id)) drafts.value.unshift(draft);
+  }
+
+  function readDraft(id: string) {
+    void perform(async (gid, signal) => {
+      const result = await api.garage.captureDraft(gid, props.itemId, id, signal);
+      if (signal.aborted) return;
+      if (result.error) throw new Error(fail(result.data));
+      showDraft(result.data);
+    });
+  }
+
+  function removeDraft(id: string) {
+    drafts.value = drafts.value.filter(draft => draft.id !== id);
+    active.value = undefined;
+  }
+
+  function confirm(input: CaptureConfirmation) {
+    const id = active.value?.id;
+    if (!id) return;
+    void perform(async (gid, signal) => {
+      const result = await api.garage.captureConfirm(gid, props.itemId, id, input, signal);
+      if (signal.aborted) return;
+      if (result.error) throw new Error(fail(result.data));
+      removeDraft(id);
+      const completed = input.decisions.find(decision => decision.appointment)?.appointment?.id;
+      appointments.value = appointments.value.filter(appointment => appointment.id !== completed);
+      feedback.value = t("capture.saved", { count: result.data.count });
+      emit("changed");
+    });
+  }
+
+  function dismiss() {
+    const id = active.value?.id;
+    if (!id) return;
+    void perform(async (gid, signal) => {
+      const result = await api.garage.captureDismiss(gid, props.itemId, id, signal);
+      if (signal.aborted) return;
+      if (result.error) throw new Error(fail(result.data));
+      removeDraft(id);
+      feedback.value = t("capture.dismissed");
+    });
+  }
+
+  function downloadTemplate() {
+    const url = URL.createObjectURL(new Blob([options.value?.template ?? ""], { type: "text/csv" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "homebox-garage-history.csv";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function selectColumn(field: string, event: Event) {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value) mapping.value[field] = value;
+    else mapping.value = Object.fromEntries(Object.entries(mapping.value).filter(([key]) => key !== field));
+  }
+</script>
+
+<template>
+  <section v-if="!readOnly" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
+    <h2 class="text-lg font-semibold">
+      <button type="button" class="underline" :aria-expanded="opened" @click="toggle">{{ t("capture.title") }}</button>
+    </h2>
+    <div v-if="opened" class="space-y-3">
+      <p v-if="busy" role="status">{{ t("global.loading") }}</p>
+      <p v-if="error" role="alert" class="break-words text-sm">{{ error }}</p>
+      <p v-if="feedback" role="status">{{ feedback }}</p>
+      <fieldset v-if="options" :disabled="busy" class="space-y-3">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="grid gap-1"
+            >{{ t("capture.task") }}
+            <select v-model="task" :class="inputClass" @change="chooseTask">
+              <option value="invoice" :disabled="!options.invoice.length">{{ t("capture.invoice") }}</option>
+              <option value="odometer" :disabled="!options.odometer.length">{{ t("capture.odometer") }}</option>
+              <option value="csv">{{ t("capture.csv") }}</option>
+            </select>
+          </label>
+          <label class="grid gap-1"
+            >{{ t("capture.attachment") }}
+            <select v-model="attachmentId" :class="inputClass">
+              <option value="">{{ t("capture.choose_attachment") }}</option>
+              <option v-for="item in candidates" :key="item.id" :value="item.id">{{ item.title }}</option>
+            </select>
+          </label>
+          <label v-if="task !== 'csv'" class="grid gap-1"
+            >{{ t("capture.model") }}
+            <select v-model="model" :class="inputClass">
+              <option value="">{{ t("capture.default_model") }}</option>
+              <option v-for="option in models" :key="option.model" :value="option.model">{{ option.model }}</option>
+            </select>
+          </label>
+          <label v-if="task === 'invoice'" class="grid gap-1"
+            >{{ t("capture.pages") }}
+            <input v-model="pageInput" placeholder="1, 2" maxlength="24" :class="inputClass" />
+          </label>
+          <label class="grid min-w-0 gap-1"
+            >{{ t("capture.add_original") }}
+            <input
+              type="file"
+              :accept="
+                task === 'csv' ? '.csv,text/csv' : task === 'odometer' ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png'
+              "
+              @change="file = ($event.target as HTMLInputElement).files?.[0]"
+            />
+          </label>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" :disabled="!file" @click="upload">{{ t("capture.upload") }}</Button>
+          <Button type="button" :disabled="!attachmentId" @click="prepare">{{
+            t(task === "csv" ? "capture.dry_run" : "capture.preview")
+          }}</Button>
+          <Button v-if="task === 'csv'" type="button" variant="outline" @click="downloadTemplate">{{
+            t("capture.template")
+          }}</Button>
+        </div>
+        <div v-if="task === 'csv' && active?.attachmentId === attachmentId && active.headers?.length" class="space-y-2">
+          <h3 class="font-semibold">{{ t("capture.mapping") }}</h3>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label v-for="field in mapFields" :key="field" class="grid gap-1">
+              {{ t(`capture.columns.${field}`) }}
+              <select :value="mapping[field] ?? ''" :class="inputClass" @change="selectColumn(field, $event)">
+                <option value="">{{ t("capture.default_column") }}</option>
+                <option v-for="header in active.headers" :key="header">{{ header }}</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div v-if="preview?.token" class="space-y-2 rounded-lg border p-3">
+          <p class="break-words">
+            {{ t("capture.destination", { provider: preview.provider, model: preview.model }) }}
+          </p>
+          <p class="break-words">
+            {{ t("capture.selected", { title: preview.sourceTitle, pages: preview.pages.join(", ") }) }}
+          </p>
+          <p v-if="preview.textPages.length">{{ t("capture.text_pages", { pages: preview.textPages.join(", ") }) }}</p>
+          <p v-if="preview.imagePages.length">
+            {{ t("capture.image_pages", { pages: preview.imagePages.join(", ") }) }}
+          </p>
+          <label class="flex gap-2"><input v-model="consent" type="checkbox" />{{ t("capture.consent") }}</label>
+          <Button type="button" :disabled="!consent" @click="run">{{ t("capture.extract") }}</Button>
+        </div>
+        <p v-else-if="preview?.pageCount" role="status">
+          {{ t("capture.choose_pages", { count: preview.pageCount }) }}
+        </p>
+        <div v-if="drafts.length" class="flex flex-wrap gap-2">
+          <Button
+            v-for="draft in drafts"
+            :key="draft.id"
+            type="button"
+            variant="outline"
+            :disabled="active?.id === draft.id"
+            @click="readDraft(draft.id)"
+          >
+            {{ t(`capture.${draft.task}`) }} · {{ new Date(draft.expiresAt).toLocaleDateString() }}
+          </Button>
+        </div>
+      </fieldset>
+      <CaptureReview
+        v-if="active"
+        :key="active.id"
+        :draft="active"
+        :original="original"
+        :busy="busy"
+        :currency="currency"
+        :exponent="exponent"
+        :providers="providers"
+        :operations="operations"
+        :appointments="appointments"
+        @confirm="confirm"
+        @dismiss="dismiss"
+      />
+    </div>
+  </section>
+</template>

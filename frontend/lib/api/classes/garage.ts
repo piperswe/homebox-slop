@@ -7,6 +7,15 @@ import type {
   CatalogMatchInput,
   CatalogMatchResult,
   CatalogObservationUpdate,
+  CaptureAcceptance,
+  CaptureConfirmation,
+  CaptureCSVInput,
+  CaptureDraftSummary,
+  CaptureDraftView,
+  CaptureOptions,
+  CapturePreview,
+  CaptureRun,
+  CaptureSelection,
   GarageVehicleDefinitions,
   GarageBuyerDownload,
   GarageBuyerHistory,
@@ -227,6 +236,70 @@ export class GarageAPI extends BaseAPI {
       url: route(preview ? "/garage/wheel-fitments/preview" : "/garage/wheel-fitments"),
       headers: { "X-Tenant": tenant },
       body,
+      signal,
+    });
+  }
+
+  captureOptions(tenant: string, signal?: AbortSignal) {
+    return this.http.get<CaptureOptions>({ url: route("/garage/capture"), headers: { "X-Tenant": tenant }, signal });
+  }
+
+  captureDrafts(tenant: string, id: string, signal?: AbortSignal) {
+    return this.http.get<CaptureDraftSummary[]>({
+      url: route(`/entities/${id}/capture`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  captureDraft(tenant: string, id: string, draftId: string, signal?: AbortSignal) {
+    return this.http.get<CaptureDraftView>({
+      url: route(`/entities/${id}/capture/${draftId}`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  capturePreview(tenant: string, id: string, body: CaptureSelection, signal?: AbortSignal) {
+    return this.http.post<CaptureSelection, CapturePreview>({
+      url: route(`/entities/${id}/capture/preview`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  capturePrepare(tenant: string, id: string, body: CaptureRun, signal?: AbortSignal) {
+    return this.http.post<CaptureRun, CaptureDraftView>({
+      url: route(`/entities/${id}/capture`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  captureCSV(tenant: string, id: string, body: CaptureCSVInput, signal?: AbortSignal) {
+    return this.http.post<CaptureCSVInput, CaptureDraftView>({
+      url: route(`/entities/${id}/capture/csv`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  captureConfirm(tenant: string, id: string, draftId: string, body: CaptureConfirmation, signal?: AbortSignal) {
+    return this.http.post<CaptureConfirmation, CaptureAcceptance>({
+      url: route(`/entities/${id}/capture/${draftId}/confirm`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  captureDismiss(tenant: string, id: string, draftId: string, signal?: AbortSignal) {
+    return this.http.delete<void>({
+      url: route(`/entities/${id}/capture/${draftId}`),
+      headers: { "X-Tenant": tenant },
       signal,
     });
   }

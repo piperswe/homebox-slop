@@ -49,7 +49,7 @@ func linkGarageServiceEvidence(ctx context.Context, tx *ent.Tx, gid, itemID uuid
 func documentServiceParent(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, target GarageDocumentTarget, now time.Time) (serviceParent, func() error, error) {
 	visitScope := servicevisit.And(servicevisit.GroupID(gid), servicevisit.EntityID(itemID))
 	switch target.Kind {
-	case "visit":
+	case garageVisitKind:
 		row, err := tx.ServiceVisit.Query().Where(visitScope, servicevisit.ID(target.ID)).Only(ctx)
 		if err != nil {
 			return serviceParent{}, nil, err

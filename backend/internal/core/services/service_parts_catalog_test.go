@@ -40,11 +40,11 @@ func verifyTransferScheduleImpact(t *testing.T, f garageFixture) {
 		partModel = "CAL-1"
 	)
 	rule := catalog.Rule{Key: "local.transfer-pad", Revision: 1, Operation: "brake_pad.replace", OperationRevision: 1,
-		Effect: "component_replaced", Mode: "rolling",
+		Effect: "component_replaced", Mode: testRollingSchedule,
 		Applies: catalog.Scope{Kind: catalogBicycle, Make: bikeMake, Model: bikeModel, Market: "US", Years: []int{2024},
 			Component: &catalog.Component{Make: partMake, Model: partModel, Assembly: "brake_caliper", Positions: []string{testGarageFront}}},
 		Limits:  []catalog.Limit{{Variant: catalogRepeat, Calendar: []catalog.Value{{Amount: "24", Unit: "day"}}}},
-		Sources: []catalog.FactSource{{Publisher: "Fixture Cycle Shop", Document: "Fixture note", Edition: "1", URL: "https://example.test/local", Locator: "Item 1"}},
+		Sources: []catalog.FactSource{{Publisher: "Fixture Cycle Shop", Document: "Fixture note", Edition: "1", URL: testCatalogSourceURL, Locator: "Item 1"}},
 	}
 	bundle := catalog.Bundle{Schema: 1, Version: "1", Namespace: "local", Rules: []catalog.Rule{rule}, Identities: []catalog.Identity{}}
 	g := New(f.repos, WithScheduleCatalog(loadTestCatalog(t, bundle))).Garage

@@ -14,6 +14,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
+const testDimensionField = "dimension"
+
 func TestUsageRESTAndMCPParity(t *testing.T) {
 	o := newContactOwner(t)
 	enableTestGarage(t, o)
@@ -36,7 +38,7 @@ func TestUsageRESTAndMCPParity(t *testing.T) {
 	require.Equal(t, http.StatusOK, profile.Code, profile.Body.String())
 	meterPath := itemsPath + "/meters"
 	meterID := o.create("meters_save", map[string]any{
-		"id": item, "settings": map[string]any{"name": "Odometer", "dimension": "distance", "mode": "counter", "displayUnit": "mi", "primary": true, "requestKey": "odometer"},
+		"id": item, "settings": map[string]any{"name": "Odometer", testDimensionField: "distance", "mode": "counter", "displayUnit": "mi", "primary": true, "requestKey": "odometer"},
 	})
 	meterPath += "/" + meterID.String()
 

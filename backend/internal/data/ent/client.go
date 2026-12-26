@@ -22,6 +22,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -112,6 +114,10 @@ type Client struct {
 	AuthRoles *AuthRolesClient
 	// AuthTokens is the client for interacting with the AuthTokens builders.
 	AuthTokens *AuthTokensClient
+	// CaptureDraft is the client for interacting with the CaptureDraft builders.
+	CaptureDraft *CaptureDraftClient
+	// CaptureSource is the client for interacting with the CaptureSource builders.
+	CaptureSource *CaptureSourceClient
 	// CatalogComponentObservation is the client for interacting with the CatalogComponentObservation builders.
 	CatalogComponentObservation *CatalogComponentObservationClient
 	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
@@ -271,6 +277,8 @@ func (c *Client) init() {
 	c.AttachmentExportPin = NewAttachmentExportPinClient(c.config)
 	c.AuthRoles = NewAuthRolesClient(c.config)
 	c.AuthTokens = NewAuthTokensClient(c.config)
+	c.CaptureDraft = NewCaptureDraftClient(c.config)
+	c.CaptureSource = NewCaptureSourceClient(c.config)
 	c.CatalogComponentObservation = NewCatalogComponentObservationClient(c.config)
 	c.CatalogObservationLine = NewCatalogObservationLineClient(c.config)
 	c.Entity = NewEntityClient(c.config)
@@ -440,6 +448,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AttachmentExportPin:         NewAttachmentExportPinClient(cfg),
 		AuthRoles:                   NewAuthRolesClient(cfg),
 		AuthTokens:                  NewAuthTokensClient(cfg),
+		CaptureDraft:                NewCaptureDraftClient(cfg),
+		CaptureSource:               NewCaptureSourceClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
 		CatalogObservationLine:      NewCatalogObservationLineClient(cfg),
 		Entity:                      NewEntityClient(cfg),
@@ -536,6 +546,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AttachmentExportPin:         NewAttachmentExportPinClient(cfg),
 		AuthRoles:                   NewAuthRolesClient(cfg),
 		AuthTokens:                  NewAuthTokensClient(cfg),
+		CaptureDraft:                NewCaptureDraftClient(cfg),
+		CaptureSource:               NewCaptureSourceClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
 		CatalogObservationLine:      NewCatalogObservationLineClient(cfg),
 		Entity:                      NewEntityClient(cfg),
@@ -637,14 +649,14 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation,
-		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
-		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.GarageCommandReceipt, c.GarageCompatibilityEvidence,
-		c.GarageComponent, c.GarageComponentPriorUsage, c.GarageCorrection,
-		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
-		c.GarageDocumentEvidence, c.GarageExpense, c.GarageInstallation,
-		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.AuthRoles, c.AuthTokens, c.CaptureDraft, c.CaptureSource,
+		c.CatalogComponentObservation, c.CatalogObservationLine, c.Entity,
+		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
+		c.GarageCorrection, c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery,
+		c.GarageDocument, c.GarageDocumentEvidence, c.GarageExpense,
+		c.GarageInstallation, c.GarageInstallationAction, c.GarageInstallationReading,
 		c.GarageInstallationRevision, c.GaragePlatePeriod, c.GarageProvenance,
 		c.GarageProvider, c.GarageReminderRun, c.GarageRenewalTerm,
 		c.GarageServiceComponent, c.GarageStockMovement, c.GarageValuationPoint,
@@ -668,14 +680,14 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.APIKey, c.Attachment, c.AttachmentCleanupJob, c.AttachmentExportPin,
-		c.AuthRoles, c.AuthTokens, c.CatalogComponentObservation,
-		c.CatalogObservationLine, c.Entity, c.EntityField, c.EntityTemplate,
-		c.EntityType, c.EquipmentRole, c.Export, c.FederatedCredential,
-		c.FederatedToken, c.GarageCommandReceipt, c.GarageCompatibilityEvidence,
-		c.GarageComponent, c.GarageComponentPriorUsage, c.GarageCorrection,
-		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
-		c.GarageDocumentEvidence, c.GarageExpense, c.GarageInstallation,
-		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.AuthRoles, c.AuthTokens, c.CaptureDraft, c.CaptureSource,
+		c.CatalogComponentObservation, c.CatalogObservationLine, c.Entity,
+		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
+		c.GarageCorrection, c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery,
+		c.GarageDocument, c.GarageDocumentEvidence, c.GarageExpense,
+		c.GarageInstallation, c.GarageInstallationAction, c.GarageInstallationReading,
 		c.GarageInstallationRevision, c.GaragePlatePeriod, c.GarageProvenance,
 		c.GarageProvider, c.GarageReminderRun, c.GarageRenewalTerm,
 		c.GarageServiceComponent, c.GarageStockMovement, c.GarageValuationPoint,
@@ -709,6 +721,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AuthRoles.mutate(ctx, m)
 	case *AuthTokensMutation:
 		return c.AuthTokens.mutate(ctx, m)
+	case *CaptureDraftMutation:
+		return c.CaptureDraft.mutate(ctx, m)
+	case *CaptureSourceMutation:
+		return c.CaptureSource.mutate(ctx, m)
 	case *CatalogComponentObservationMutation:
 		return c.CatalogComponentObservation.mutate(ctx, m)
 	case *CatalogObservationLineMutation:
@@ -1747,6 +1763,416 @@ func (c *AuthTokensClient) mutate(ctx context.Context, m *AuthTokensMutation) (V
 		return (&AuthTokensDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AuthTokens mutation op: %q", m.Op())
+	}
+}
+
+// CaptureDraftClient is a client for the CaptureDraft schema.
+type CaptureDraftClient struct {
+	config
+}
+
+// NewCaptureDraftClient returns a client for the CaptureDraft from the given config.
+func NewCaptureDraftClient(c config) *CaptureDraftClient {
+	return &CaptureDraftClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `capturedraft.Hooks(f(g(h())))`.
+func (c *CaptureDraftClient) Use(hooks ...Hook) {
+	c.hooks.CaptureDraft = append(c.hooks.CaptureDraft, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `capturedraft.Intercept(f(g(h())))`.
+func (c *CaptureDraftClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CaptureDraft = append(c.inters.CaptureDraft, interceptors...)
+}
+
+// Create returns a builder for creating a CaptureDraft entity.
+func (c *CaptureDraftClient) Create() *CaptureDraftCreate {
+	mutation := newCaptureDraftMutation(c.config, OpCreate)
+	return &CaptureDraftCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CaptureDraft entities.
+func (c *CaptureDraftClient) CreateBulk(builders ...*CaptureDraftCreate) *CaptureDraftCreateBulk {
+	return &CaptureDraftCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CaptureDraftClient) MapCreateBulk(slice any, setFunc func(*CaptureDraftCreate, int)) *CaptureDraftCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CaptureDraftCreateBulk{err: fmt.Errorf("calling to CaptureDraftClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CaptureDraftCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CaptureDraftCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CaptureDraft.
+func (c *CaptureDraftClient) Update() *CaptureDraftUpdate {
+	mutation := newCaptureDraftMutation(c.config, OpUpdate)
+	return &CaptureDraftUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CaptureDraftClient) UpdateOne(_m *CaptureDraft) *CaptureDraftUpdateOne {
+	mutation := newCaptureDraftMutation(c.config, OpUpdateOne, withCaptureDraft(_m))
+	return &CaptureDraftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CaptureDraftClient) UpdateOneID(id uuid.UUID) *CaptureDraftUpdateOne {
+	mutation := newCaptureDraftMutation(c.config, OpUpdateOne, withCaptureDraftID(id))
+	return &CaptureDraftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CaptureDraft.
+func (c *CaptureDraftClient) Delete() *CaptureDraftDelete {
+	mutation := newCaptureDraftMutation(c.config, OpDelete)
+	return &CaptureDraftDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CaptureDraftClient) DeleteOne(_m *CaptureDraft) *CaptureDraftDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CaptureDraftClient) DeleteOneID(id uuid.UUID) *CaptureDraftDeleteOne {
+	builder := c.Delete().Where(capturedraft.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CaptureDraftDeleteOne{builder}
+}
+
+// Query returns a query builder for CaptureDraft.
+func (c *CaptureDraftClient) Query() *CaptureDraftQuery {
+	return &CaptureDraftQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCaptureDraft},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CaptureDraft entity by its id.
+func (c *CaptureDraftClient) Get(ctx context.Context, id uuid.UUID) (*CaptureDraft, error) {
+	return c.Query().Where(capturedraft.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CaptureDraftClient) GetX(ctx context.Context, id uuid.UUID) *CaptureDraft {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CaptureDraft.
+func (c *CaptureDraftClient) QueryGroup(_m *CaptureDraft) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturedraft.GroupTable, capturedraft.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a CaptureDraft.
+func (c *CaptureDraftClient) QueryEntity(_m *CaptureDraft) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturedraft.EntityTable, capturedraft.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttachment queries the attachment edge of a CaptureDraft.
+func (c *CaptureDraftClient) QueryAttachment(_m *CaptureDraft) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturedraft.AttachmentTable, capturedraft.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CaptureDraftClient) Hooks() []Hook {
+	return c.hooks.CaptureDraft
+}
+
+// Interceptors returns the client interceptors.
+func (c *CaptureDraftClient) Interceptors() []Interceptor {
+	return c.inters.CaptureDraft
+}
+
+func (c *CaptureDraftClient) mutate(ctx context.Context, m *CaptureDraftMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CaptureDraftCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CaptureDraftUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CaptureDraftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CaptureDraftDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CaptureDraft mutation op: %q", m.Op())
+	}
+}
+
+// CaptureSourceClient is a client for the CaptureSource schema.
+type CaptureSourceClient struct {
+	config
+}
+
+// NewCaptureSourceClient returns a client for the CaptureSource from the given config.
+func NewCaptureSourceClient(c config) *CaptureSourceClient {
+	return &CaptureSourceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `capturesource.Hooks(f(g(h())))`.
+func (c *CaptureSourceClient) Use(hooks ...Hook) {
+	c.hooks.CaptureSource = append(c.hooks.CaptureSource, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `capturesource.Intercept(f(g(h())))`.
+func (c *CaptureSourceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CaptureSource = append(c.inters.CaptureSource, interceptors...)
+}
+
+// Create returns a builder for creating a CaptureSource entity.
+func (c *CaptureSourceClient) Create() *CaptureSourceCreate {
+	mutation := newCaptureSourceMutation(c.config, OpCreate)
+	return &CaptureSourceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CaptureSource entities.
+func (c *CaptureSourceClient) CreateBulk(builders ...*CaptureSourceCreate) *CaptureSourceCreateBulk {
+	return &CaptureSourceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CaptureSourceClient) MapCreateBulk(slice any, setFunc func(*CaptureSourceCreate, int)) *CaptureSourceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CaptureSourceCreateBulk{err: fmt.Errorf("calling to CaptureSourceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CaptureSourceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CaptureSourceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CaptureSource.
+func (c *CaptureSourceClient) Update() *CaptureSourceUpdate {
+	mutation := newCaptureSourceMutation(c.config, OpUpdate)
+	return &CaptureSourceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CaptureSourceClient) UpdateOne(_m *CaptureSource) *CaptureSourceUpdateOne {
+	mutation := newCaptureSourceMutation(c.config, OpUpdateOne, withCaptureSource(_m))
+	return &CaptureSourceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CaptureSourceClient) UpdateOneID(id uuid.UUID) *CaptureSourceUpdateOne {
+	mutation := newCaptureSourceMutation(c.config, OpUpdateOne, withCaptureSourceID(id))
+	return &CaptureSourceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CaptureSource.
+func (c *CaptureSourceClient) Delete() *CaptureSourceDelete {
+	mutation := newCaptureSourceMutation(c.config, OpDelete)
+	return &CaptureSourceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CaptureSourceClient) DeleteOne(_m *CaptureSource) *CaptureSourceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CaptureSourceClient) DeleteOneID(id uuid.UUID) *CaptureSourceDeleteOne {
+	builder := c.Delete().Where(capturesource.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CaptureSourceDeleteOne{builder}
+}
+
+// Query returns a query builder for CaptureSource.
+func (c *CaptureSourceClient) Query() *CaptureSourceQuery {
+	return &CaptureSourceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCaptureSource},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CaptureSource entity by its id.
+func (c *CaptureSourceClient) Get(ctx context.Context, id uuid.UUID) (*CaptureSource, error) {
+	return c.Query().Where(capturesource.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CaptureSourceClient) GetX(ctx context.Context, id uuid.UUID) *CaptureSource {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a CaptureSource.
+func (c *CaptureSourceClient) QueryGroup(_m *CaptureSource) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturesource.GroupTable, capturesource.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a CaptureSource.
+func (c *CaptureSourceClient) QueryEntity(_m *CaptureSource) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturesource.EntityTable, capturesource.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttachment queries the attachment edge of a CaptureSource.
+func (c *CaptureSourceClient) QueryAttachment(_m *CaptureSource) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturesource.AttachmentTable, capturesource.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUsageReading queries the usage_reading edge of a CaptureSource.
+func (c *CaptureSourceClient) QueryUsageReading(_m *CaptureSource) *UsageReadingQuery {
+	query := (&UsageReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
+			sqlgraph.To(usagereading.Table, usagereading.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturesource.UsageReadingTable, capturesource.UsageReadingColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryServiceVisit queries the service_visit edge of a CaptureSource.
+func (c *CaptureSourceClient) QueryServiceVisit(_m *CaptureSource) *ServiceVisitQuery {
+	query := (&ServiceVisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
+			sqlgraph.To(servicevisit.Table, servicevisit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturesource.ServiceVisitTable, capturesource.ServiceVisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHistoricalEvent queries the historical_event edge of a CaptureSource.
+func (c *CaptureSourceClient) QueryHistoricalEvent(_m *CaptureSource) *HistoricalEventQuery {
+	query := (&HistoricalEventClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
+			sqlgraph.To(historicalevent.Table, historicalevent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capturesource.HistoricalEventTable, capturesource.HistoricalEventColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CaptureSourceClient) Hooks() []Hook {
+	return c.hooks.CaptureSource
+}
+
+// Interceptors returns the client interceptors.
+func (c *CaptureSourceClient) Interceptors() []Interceptor {
+	return c.inters.CaptureSource
+}
+
+func (c *CaptureSourceClient) mutate(ctx context.Context, m *CaptureSourceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CaptureSourceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CaptureSourceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CaptureSourceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CaptureSourceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CaptureSource mutation op: %q", m.Op())
 	}
 }
 
@@ -14764,22 +15190,22 @@ func (c *VehicleProfileClient) mutate(ctx context.Context, m *VehicleProfileMuta
 type (
 	hooks struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, CatalogComponentObservation, CatalogObservationLine, Entity,
-		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
-		FederatedCredential, FederatedToken, GarageCommandReceipt,
-		GarageCompatibilityEvidence, GarageComponent, GarageComponentPriorUsage,
-		GarageCorrection, GarageCoverageTerm, GarageDeadline, GarageDelivery,
-		GarageDocument, GarageDocumentEvidence, GarageExpense, GarageInstallation,
-		GarageInstallationAction, GarageInstallationReading,
-		GarageInstallationRevision, GaragePlatePeriod, GarageProvenance,
-		GarageProvider, GarageReminderRun, GarageRenewalTerm, GarageServiceComponent,
-		GarageStockMovement, GarageValuationPoint, GarageWheelItem,
-		GarageWheelMeasurement, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
-		PasskeyChallenge, PasskeyCredential, PasswordResetTokens,
-		ScheduleCatalogSource, ScheduleCompletion, ScheduleConditionReport,
-		ScheduleContext, ScheduleDecision, SchedulePlan, ScheduleRule,
-		ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
+		AuthTokens, CaptureDraft, CaptureSource, CatalogComponentObservation,
+		CatalogObservationLine, Entity, EntityField, EntityTemplate, EntityType,
+		EquipmentRole, Export, FederatedCredential, FederatedToken,
+		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
+		GarageComponentPriorUsage, GarageCorrection, GarageCoverageTerm,
+		GarageDeadline, GarageDelivery, GarageDocument, GarageDocumentEvidence,
+		GarageExpense, GarageInstallation, GarageInstallationAction,
+		GarageInstallationReading, GarageInstallationRevision, GaragePlatePeriod,
+		GarageProvenance, GarageProvider, GarageReminderRun, GarageRenewalTerm,
+		GarageServiceComponent, GarageStockMovement, GarageValuationPoint,
+		GarageWheelItem, GarageWheelMeasurement, Group, GroupInvitationToken,
+		HistoricalEvent, InvoiceAllocation, LabelTemplate, MaintenanceEntry,
+		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
+		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
+		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
 		ServiceAppointmentTarget, ServiceEvidence, ServiceInvoice, ServiceLine,
 		ServiceOperationRevision, ServiceVisit, Tag, TemplateField,
 		UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup, ValueSnapshot,
@@ -14787,22 +15213,22 @@ type (
 	}
 	inters struct {
 		APIKey, Attachment, AttachmentCleanupJob, AttachmentExportPin, AuthRoles,
-		AuthTokens, CatalogComponentObservation, CatalogObservationLine, Entity,
-		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
-		FederatedCredential, FederatedToken, GarageCommandReceipt,
-		GarageCompatibilityEvidence, GarageComponent, GarageComponentPriorUsage,
-		GarageCorrection, GarageCoverageTerm, GarageDeadline, GarageDelivery,
-		GarageDocument, GarageDocumentEvidence, GarageExpense, GarageInstallation,
-		GarageInstallationAction, GarageInstallationReading,
-		GarageInstallationRevision, GaragePlatePeriod, GarageProvenance,
-		GarageProvider, GarageReminderRun, GarageRenewalTerm, GarageServiceComponent,
-		GarageStockMovement, GarageValuationPoint, GarageWheelItem,
-		GarageWheelMeasurement, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, LabelTemplate, MaintenanceEntry, MeterSegment, Notifier,
-		PasskeyChallenge, PasskeyCredential, PasswordResetTokens,
-		ScheduleCatalogSource, ScheduleCompletion, ScheduleConditionReport,
-		ScheduleContext, ScheduleDecision, SchedulePlan, ScheduleRule,
-		ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
+		AuthTokens, CaptureDraft, CaptureSource, CatalogComponentObservation,
+		CatalogObservationLine, Entity, EntityField, EntityTemplate, EntityType,
+		EquipmentRole, Export, FederatedCredential, FederatedToken,
+		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
+		GarageComponentPriorUsage, GarageCorrection, GarageCoverageTerm,
+		GarageDeadline, GarageDelivery, GarageDocument, GarageDocumentEvidence,
+		GarageExpense, GarageInstallation, GarageInstallationAction,
+		GarageInstallationReading, GarageInstallationRevision, GaragePlatePeriod,
+		GarageProvenance, GarageProvider, GarageReminderRun, GarageRenewalTerm,
+		GarageServiceComponent, GarageStockMovement, GarageValuationPoint,
+		GarageWheelItem, GarageWheelMeasurement, Group, GroupInvitationToken,
+		HistoricalEvent, InvoiceAllocation, LabelTemplate, MaintenanceEntry,
+		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
+		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
+		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
 		ServiceAppointmentTarget, ServiceEvidence, ServiceInvoice, ServiceLine,
 		ServiceOperationRevision, ServiceVisit, Tag, TemplateField,
 		UsageCorrectionLink, UsageMeter, UsageReading, User, UserGroup, ValueSnapshot,

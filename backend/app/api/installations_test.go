@@ -76,7 +76,7 @@ func TestGarageInstallationsRESTAndOAuth(t *testing.T) {
 	require.Equal(t, http.StatusOK, usageResponse.Code, usageResponse.Body.String())
 	var restUsage, mcpUsage repo.MountedUsageView
 	require.NoError(t, json.Unmarshal(usageResponse.Body.Bytes(), &restUsage))
-	viaMCP, failed := o.callAs(reader, "vehicles_component_usage", map[string]any{"id": part, "dimension": "distance", "unit": "mi"})
+	viaMCP, failed := o.callAs(reader, "vehicles_component_usage", map[string]any{"id": part, testDimensionField: "distance", "unit": "mi"})
 	require.False(t, failed, viaMCP)
 	require.NoError(t, json.Unmarshal([]byte(viaMCP), &mcpUsage))
 	for _, view := range []repo.MountedUsageView{restUsage, mcpUsage} {

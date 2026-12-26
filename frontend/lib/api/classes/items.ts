@@ -58,7 +58,8 @@ export class AttachmentsAPI extends BaseAPI {
     filename: string,
     type: AttachmentTypes | null = null,
     primary?: boolean,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    tenant?: string
   ) {
     const formData = new FormData();
     formData.append("file", file);
@@ -74,6 +75,7 @@ export class AttachmentsAPI extends BaseAPI {
       url: route(`/entities/${id}/attachments`),
       data: formData,
       signal,
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
 
@@ -180,9 +182,10 @@ export class ItemsApi extends BaseAPI {
   }
 
   /** `get` that is never answered from the service worker's cache. */
-  getLive(id: string, tenant?: string) {
+  getLive(id: string, tenant?: string, signal?: AbortSignal) {
     return this.http.get<EntityOut>({
       url: route(`/entities/${id}`, { live: 1 }),
+      signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }

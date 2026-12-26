@@ -85,7 +85,7 @@ func MarkRestoredReminderReview(ctx context.Context, tx *sql.Tx, dialect string,
 	query := `INSERT INTO garage_reminder_runs
 		(id, group_id, created_at, updated_at, restore_review) VALUES (?, ?, ?, ?, true)
 		ON CONFLICT (group_id) DO UPDATE SET updated_at = excluded.updated_at, restore_review = true,
-		last_evaluated_at = NULL, last_failure_at = NULL, desired_generation = 0, evaluated_generation = 0`
+		last_evaluated_at = NULL, next_calendar_at = NULL, last_failure_at = NULL, desired_generation = 0, evaluated_generation = 0`
 	if dialect == "postgres" {
 		for _, placeholder := range []string{"$1", "$2", "$3", "$4"} {
 			query = strings.Replace(query, "?", placeholder, 1)

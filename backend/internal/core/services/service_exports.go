@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -151,7 +152,7 @@ type tableSpec struct {
 // We do not currently rewrite UUIDs nested inside JSON columns, so that
 // reference is lost on import. Templates and tags both still come across
 // individually; only the template→tag default association is dropped.
-var exportTables = append(append(append(append(append(append(append(append(append([]tableSpec{
+var exportTables = slices.Concat([]tableSpec{
 	{
 		name:      "entity_types",
 		scope:     "group_entity_types = ?",
@@ -258,7 +259,8 @@ var exportTables = append(append(append(append(append(append(append(append(appen
 		fkCols:       map[string]string{"entity_id": entitiesTable},
 		omitColumns:  []string{"actor_id"},
 	},
-}, usageArchiveTables...), serviceArchiveTables...), wheelsArchiveTables...), scheduleArchiveTables...), catalogArchiveTables...), appointmentArchiveTables...), partsArchiveTables...), ownershipArchiveTables...), costArchiveTables...)
+}, usageArchiveTables, serviceArchiveTables, wheelsArchiveTables, scheduleArchiveTables,
+	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, captureArchiveTables, costArchiveTables)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1137,6 +1139,11 @@ func (s *ExportService) finishGarageRestore(ctx context.Context, tx *sql.Tx, gid
 	if version >= appointmentArchiveVersion {
 		if err := repo.ValidateRestoredAppointments(ctx, tx, s.dialect, gid); err != nil {
 			return fmt.Errorf("restore service appointments: %w", err)
+		}
+	}
+	if version >= captureArchiveVersion {
+		if err := validateRestoredCapture(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore capture provenance: %w", err)
 		}
 	}
 	if version >= costArchiveVersion {

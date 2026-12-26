@@ -1,0 +1,483 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import type {
+    CaptureConfirmation,
+    CaptureDecision,
+    CaptureDraftView,
+    ServiceAppointmentView,
+    ServiceAppointmentWorkView,
+    ServiceLineInput,
+    ServiceOperation,
+    ServiceVisitInput,
+    ServiceProvider,
+  } from "~/lib/api/types/data-contracts";
+  import { historicalBounds, minorUnits } from "~/lib/garage-service";
+
+  const props = defineProps<{
+    draft: CaptureDraftView;
+    currency: string;
+    exponent: number;
+    original: string;
+    providers: ServiceProvider[];
+    operations: ServiceOperation[];
+    appointments: ServiceAppointmentView[];
+    busy: boolean;
+  }>();
+  const emit = defineEmits<{ confirm: [input: CaptureConfirmation]; dismiss: [] }>();
+  const { t } = useI18n();
+  const field = (name: string) => props.draft.fields?.find(f => f.kind === name && !f.uncertain)?.value ?? "";
+  const reviewed = ref(false);
+  const requestKey = ref(crypto.randomUUID());
+  const reading = ref(false);
+  const service = ref("");
+  const appointmentID = ref("");
+  const performed = ref<string[]>([]);
+  const date = ref(field("date"));
+  const amount = ref(field("odometer"));
+  const unit = ref(["mi", "km"].includes(field("unit")) ? field("unit") : "");
+  const order = ref(1);
+  const title = ref(field("operation") || field("historical_event"));
+  const notes = ref("");
+  const provider = ref(props.providers.find(p => p.name.toLowerCase() === field("shop").toLowerCase())?.id ?? "");
+  const invoice = ref(field("invoice"));
+  const precision = ref("day");
+  const endDate = ref("");
+  const payer = ref("unknown");
+  const recordCost = ref(false);
+  const currencyMatches = props.draft.fields
+    ?.filter(entry => entry.kind === "currency")
+    .every(entry => !entry.uncertain && entry.value.trim().toLowerCase() === props.currency.toLowerCase());
+  const total = ref(currencyMatches ? field("total") : "");
+  const operation = ref("");
+  const lineAmount = ref("");
+  const error = ref("");
+  const rows = ref(
+    (props.draft.csvRows ?? []).map(row => ({
+      ...row,
+      date: String(row.date),
+      selected: false,
+    }))
+  );
+  const ready = computed(
+    () => reviewed.value && (reading.value || service.value || rows.value.some(row => row.selected))
+  );
+  const appointment = computed(() => props.appointments.find(entry => entry.id === appointmentID.value));
+  const inputClass = "min-w-0 rounded-md border bg-background px-3 py-2 text-sm";
+  const serviceChoices = computed(() =>
+    props.operations.filter(op => !op.retired && !op.fields?.some(f => f.required))
+  );
+
+  function operationFor(work: ServiceAppointmentWorkView) {
+    return serviceChoices.value.find(op => op.key === work.target.operation && op.effect === work.target.effect);
+  }
+
+  watch(
+    appointmentID,
+    () => {
+      performed.value = [];
+      if (appointment.value && !title.value) title.value = appointment.value.name;
+    },
+    { flush: "sync" }
+  );
+
+  watch(
+    [
+      appointmentID,
+      performed,
+      reading,
+      service,
+      date,
+      amount,
+      unit,
+      order,
+      title,
+      notes,
+      provider,
+      invoice,
+      precision,
+      endDate,
+      payer,
+      recordCost,
+      total,
+      operation,
+      lineAmount,
+      rows,
+    ],
+    () => {
+      requestKey.value = crypto.randomUUID();
+    },
+    { deep: true, flush: "sync" }
+  );
+
+  function documentDecisions(): CaptureDecision[] {
+    const decisions: CaptureDecision[] = [];
+    if (reading.value) {
+      if (!amount.value || !unit.value || !date.value) throw new Error(t("capture.reading_required"));
+      decisions.push({
+        row: 0,
+        reading: { at: { date: date.value, order: order.value }, rawValue: amount.value, unit: unit.value },
+      });
+    }
+    if (!service.value) return decisions;
+    if (!title.value.trim() || (service.value !== "history" && !date.value)) {
+      throw new Error(t("capture.service_required"));
+    }
+    const selectedOperation = serviceChoices.value.find(op => op.key === operation.value);
+    const lines: ServiceLineInput[] = selectedOperation
+      ? [
+          {
+            operationKey: selectedOperation.key,
+            operationRevision: selectedOperation.revision,
+            answers: {},
+            followUp: false,
+            notes: "",
+            amountMinor:
+              recordCost.value && lineAmount.value ? minorUnits(lineAmount.value, props.exponent) : undefined,
+          },
+        ]
+      : [];
+    const base = {
+      requestKey: requestKey.value,
+      expectedRevision: 0,
+      title: title.value,
+      notes: notes.value,
+      payer: payer.value,
+      providerId: provider.value || undefined,
+      costKind: recordCost.value ? "actual" : "unknown",
+      currency: recordCost.value ? props.currency : undefined,
+      totalMinor: recordCost.value ? minorUnits(total.value, props.exponent) : undefined,
+      evidence: [],
+      lines,
+    };
+    if (service.value === "history") {
+      const historyPrecision = reading.value ? "day" : precision.value;
+      decisions.push({
+        row: 0,
+        history: {
+          ...base,
+          precision: historyPrecision,
+          ...historicalBounds(historyPrecision, date.value, endDate.value),
+          confidence: "reported",
+          provenance: "invoice",
+          reportedReading: "",
+          readingUnit: "",
+        },
+      });
+    } else {
+      const visit: ServiceVisitInput = {
+        ...base,
+        date: date.value,
+        invoiceNumber: invoice.value,
+        confirmLegacyDate: false,
+      };
+      decisions.push(service.value === "appointment" ? appointmentDecision(visit) : { row: 0, visit });
+    }
+    return decisions;
+  }
+
+  function appointmentDecision(visit: ServiceVisitInput): CaptureDecision {
+    const booked = appointment.value;
+    if (!booked) throw new Error(t("capture.appointment_required"));
+    const wholeItem = "00000000-0000-0000-0000-000000000000";
+    const work = booked.targets
+      .filter(target => performed.value.includes(target.id))
+      .map(target => {
+        const op = operationFor(target);
+        if (!op || !target.available) throw new Error(t("capture.booked_operation_required"));
+        const roleID = target.target.roleId;
+        let lineIndex = visit.lines.findIndex(
+          line =>
+            line.operationKey === op.key &&
+            line.operationRevision === op.revision &&
+            (line.roleId ?? wholeItem) === roleID
+        );
+        if (lineIndex < 0) {
+          lineIndex = visit.lines.length;
+          visit.lines.push({
+            operationKey: op.key,
+            operationRevision: op.revision,
+            roleId: roleID === wholeItem ? undefined : roleID,
+            answers: {},
+            followUp: false,
+            notes: "",
+          });
+        }
+        return { targetId: target.id, lineIndex, expectedLink: target.expectedLink };
+      });
+    if (!visit.lines.length) throw new Error(t("capture.booked_operation_required"));
+    return {
+      row: 0,
+      appointment: {
+        id: booked.id,
+        expectedRevision: booked.revision,
+        requestKey: requestKey.value,
+        visit,
+        performed: work,
+      },
+    };
+  }
+
+  function csvDecisions(): CaptureDecision[] {
+    return rows.value
+      .filter(row => row.selected)
+      .map((row): CaptureDecision => {
+        if (row.kind === "reading" && row.value && row.unit && row.date) {
+          return {
+            row: row.number,
+            reading: {
+              at: { date: row.date, order: row.order },
+              rawValue: row.value,
+              unit: row.unit,
+            },
+          };
+        }
+        if (row.kind === "history" && row.title.trim()) {
+          return {
+            row: row.number,
+            history: {
+              requestKey: requestKey.value,
+              expectedRevision: 0,
+              title: row.title,
+              notes: row.notes,
+              payer: "unknown",
+              costKind: "unknown",
+              precision: row.date ? "day" : "unknown",
+              dateFrom: row.date || undefined,
+              dateTo: row.date || undefined,
+              confidence: "reported",
+              provenance: "other",
+              reportedReading: "",
+              readingUnit: "",
+              lines: [],
+              evidence: [],
+            },
+          };
+        }
+        throw new Error(t("capture.row_required", { row: row.number }));
+      });
+  }
+
+  function submit() {
+    if (!ready.value || props.busy) return;
+    error.value = "";
+    try {
+      const decisions = props.draft.task === "csv" ? csvDecisions() : documentDecisions();
+      emit("confirm", { reviewed: reviewed.value, requestKey: requestKey.value, decisions });
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : t("capture.error");
+    }
+  }
+</script>
+
+<template>
+  <form class="space-y-4 rounded-lg border p-3" @submit.prevent="submit">
+    <h3 class="font-semibold">{{ t("capture.review") }}</h3>
+    <p v-if="draft.provider" class="break-words text-sm">{{ draft.provider }} / {{ draft.model }}</p>
+    <a :href="original" class="text-sm underline" target="_blank" rel="noopener noreferrer">
+      {{ t("capture.original") }}
+    </a>
+    <ul v-if="draft.warnings?.length" class="list-disc space-y-1 pl-5 text-sm">
+      <li v-for="warning in draft.warnings" :key="warning">{{ warning }}</li>
+    </ul>
+    <fieldset :disabled="busy" class="space-y-4">
+      <template v-if="draft.task === 'csv'">
+        <p v-if="!rows.length" role="status">{{ t("capture.no_rows") }}</p>
+        <div v-for="row in rows" :key="row.number" class="space-y-2 rounded-md border p-3">
+          <label class="flex items-center gap-2">
+            <input v-model="row.selected" type="checkbox" />
+            {{ t("capture.row", { row: row.number }) }}
+          </label>
+          <ul v-if="row.problems?.length" class="list-disc pl-5 text-sm">
+            <li v-for="problem in row.problems" :key="problem">{{ problem }}</li>
+          </ul>
+          <p v-if="!row.selected" class="break-words text-sm">
+            {{ [row.date, row.value, row.unit, row.title].filter(Boolean).join(" · ") }}
+          </p>
+          <div v-else class="grid gap-2 sm:grid-cols-2">
+            <label class="grid gap-1"
+              >{{ t("capture.record") }}
+              <select v-model="row.kind" :class="inputClass">
+                <option value="reading">{{ t("capture.reading") }}</option>
+                <option value="history">{{ t("service_log.historical") }}</option>
+              </select>
+            </label>
+            <label class="grid gap-1"
+              >{{ t("capture.date") }}<input v-model="row.date" type="date" :class="inputClass"
+            /></label>
+            <template v-if="row.kind === 'reading'">
+              <label class="grid gap-1"
+                >{{ t("capture.value")
+                }}<input v-model="row.value" inputmode="decimal" maxlength="20" :class="inputClass"
+              /></label>
+              <label class="grid gap-1"
+                >{{ t("service_log.unit") }}
+                <select v-model="row.unit" :class="inputClass">
+                  <option value="">—</option>
+                  <option>mi</option>
+                  <option>km</option>
+                </select>
+              </label>
+              <label class="grid gap-1"
+                >{{ t("service_log.reading_order")
+                }}<input v-model.number="row.order" type="number" min="1" max="1000000" :class="inputClass"
+              /></label>
+            </template>
+            <template v-else>
+              <label class="grid gap-1"
+                >{{ t("service_log.title") }}<input v-model="row.title" maxlength="255" :class="inputClass"
+              /></label>
+              <label class="grid gap-1"
+                >{{ t("service_log.notes") }}<input v-model="row.notes" maxlength="1000" :class="inputClass"
+              /></label>
+            </template>
+          </div>
+        </div>
+      </template>
+      <template v-else>
+        <dl class="space-y-1 text-sm">
+          <div v-for="(suggestion, index) in draft.fields" :key="index" class="grid gap-1 border-b py-1 sm:grid-cols-2">
+            <dt>{{ t(`capture.fields.${suggestion.kind}`) }} · {{ t("capture.page", { page: suggestion.page }) }}</dt>
+            <dd class="break-words">
+              {{ suggestion.value }}
+              <span v-if="suggestion.uncertain" class="font-medium">({{ t("capture.uncertain") }})</span>
+            </dd>
+          </div>
+        </dl>
+        <label class="flex gap-2">
+          <input v-model="reading" type="checkbox" />
+          {{ t("capture.reading") }}
+        </label>
+        <label v-if="draft.task === 'invoice'" class="grid gap-1"
+          >{{ t("capture.record") }}
+          <select v-model="service" :class="inputClass">
+            <option value="">{{ t("capture.skip_service") }}</option>
+            <option value="visit">{{ t("service_log.visit") }}</option>
+            <option v-if="appointments.length" value="appointment">{{ t("capture.complete_appointment") }}</option>
+            <option value="history">{{ t("service_log.historical") }}</option>
+          </select>
+        </label>
+        <div v-if="service === 'appointment'" class="space-y-2">
+          <label class="grid gap-1"
+            >{{ t("capture.appointment") }}
+            <select v-model="appointmentID" :class="inputClass">
+              <option value="">{{ t("capture.choose_appointment") }}</option>
+              <option v-for="booking in appointments" :key="booking.id" :value="booking.id">
+                {{ booking.name }} · {{ booking.scheduledDate }}
+              </option>
+            </select>
+          </label>
+          <fieldset v-if="appointment?.targets.length" class="space-y-1">
+            <legend>{{ t("capture.performed") }}</legend>
+            <label v-for="target in appointment.targets" :key="target.id" class="flex items-center gap-2">
+              <input
+                v-model="performed"
+                type="checkbox"
+                :value="target.id"
+                :disabled="!target.available || !operationFor(target)"
+              />
+              {{ target.name }}
+            </label>
+            <p class="text-sm">{{ t("capture.unchecked_work") }}</p>
+          </fieldset>
+        </div>
+        <div v-if="reading || service" class="grid gap-2 sm:grid-cols-2">
+          <label v-if="service === 'history' && !reading" class="grid gap-1"
+            >{{ t("capture.precision") }}
+            <select v-model="precision" :class="inputClass">
+              <option v-for="kind in ['day', 'month', 'year', 'range', 'unknown']" :key="kind" :value="kind">
+                {{ t(`capture.precisions.${kind}`) }}
+              </option>
+            </select>
+          </label>
+          <label v-if="precision !== 'unknown' || reading || service !== 'history'" class="grid gap-1"
+            >{{ t("capture.date") }}
+            <input
+              v-model="date"
+              :type="
+                reading || service !== 'history' || precision === 'range' || precision === 'day'
+                  ? 'date'
+                  : precision === 'month'
+                    ? 'month'
+                    : 'text'
+              "
+              :class="inputClass"
+            />
+          </label>
+          <label v-if="service === 'history' && !reading && precision === 'range'" class="grid gap-1">
+            {{ t("capture.end_date") }}<input v-model="endDate" type="date" :class="inputClass" />
+          </label>
+          <template v-if="reading">
+            <label class="grid gap-1"
+              >{{ t("capture.value") }}<input v-model="amount" maxlength="20" inputmode="decimal" :class="inputClass"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("service_log.unit") }}
+              <select v-model="unit" :class="inputClass">
+                <option value="">—</option>
+                <option>mi</option>
+                <option>km</option>
+              </select>
+            </label>
+            <label class="grid gap-1"
+              >{{ t("service_log.reading_order")
+              }}<input v-model.number="order" type="number" min="1" max="1000000" :class="inputClass"
+            /></label>
+          </template>
+          <template v-if="service">
+            <label class="grid gap-1"
+              >{{ t("service_log.title") }}<input v-model="title" maxlength="255" :class="inputClass"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("service_log.notes") }}<input v-model="notes" maxlength="2500" :class="inputClass"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("capture.fields.shop") }}
+              <select v-model="provider" :class="inputClass">
+                <option value="">{{ t("service_log.unknown") }}</option>
+                <option v-for="shop in providers" :key="shop.id" :value="shop.id">{{ shop.name }}</option>
+              </select>
+            </label>
+            <label v-if="service !== 'history'" class="grid gap-1"
+              >{{ t("capture.fields.invoice") }}<input v-model="invoice" maxlength="200" :class="inputClass"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("capture.payer") }}
+              <select v-model="payer" :class="inputClass">
+                <option value="unknown">{{ t("service_log.unknown") }}</option>
+                <option value="current_owner">{{ t("capture.current_owner") }}</option>
+                <option value="previous_owner">{{ t("capture.previous_owner") }}</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-2"
+              ><input v-model="recordCost" type="checkbox" />{{ t("capture.record_cost") }}</label
+            >
+            <label v-if="recordCost" class="grid gap-1"
+              >{{ t("capture.total", { currency: currency.toUpperCase() })
+              }}<input v-model="total" inputmode="decimal" :class="inputClass"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("capture.fields.operation") }}
+              <select v-model="operation" :class="inputClass">
+                <option value="">{{ t("capture.skip_operation") }}</option>
+                <option v-for="op in serviceChoices" :key="op.key" :value="op.key">{{ op.label }}</option>
+              </select>
+            </label>
+            <label v-if="operation && recordCost" class="grid gap-1"
+              >{{ t("capture.line_amount") }}<input v-model="lineAmount" inputmode="decimal" :class="inputClass"
+            /></label>
+          </template>
+        </div>
+      </template>
+      <label class="flex gap-2">
+        <input v-model="reviewed" type="checkbox" />
+        {{ t("capture.reviewed") }}
+      </label>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <div class="flex flex-wrap gap-2">
+        <Button type="submit" :disabled="!ready || busy">{{ t("capture.confirm") }}</Button>
+        <Button type="button" variant="outline" @click="emit('dismiss')">{{ t("capture.dismiss") }}</Button>
+      </div>
+    </fieldset>
+  </form>
+</template>

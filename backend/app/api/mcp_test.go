@@ -652,10 +652,10 @@ func TestMCPRegressionFixes(t *testing.T) {
 		mcpParamsKey: map[string]any{
 			"name": "reporting_spend_items",
 			mcpArgumentsKey: map[string]any{
-				"dimension": "location",
-				"key":       attic.ID.String(),
-				"startDate": "2025-02-01",
-				"endDate":   "2025-02-28",
+				testDimensionField: "location",
+				"key":              attic.ID.String(),
+				"startDate":        "2025-02-01",
+				"endDate":          "2025-02-28",
 			},
 		},
 	})
@@ -708,8 +708,8 @@ func TestMCPRegressionFixes(t *testing.T) {
 		mcpParamsKey: map[string]any{
 			"name": "reporting_spend_items",
 			mcpArgumentsKey: map[string]any{
-				"dimension": "location",
-				"key":       loc.ID.String(),
+				testDimensionField: "location",
+				"key":              loc.ID.String(),
 			},
 		},
 	})

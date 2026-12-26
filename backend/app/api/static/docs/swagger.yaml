@@ -44,6 +44,42 @@ definitions:
     - RoleAdmin
     - RoleUser
     - RoleAttachments
+  capture.CSVRow:
+    properties:
+      date:
+        type: string
+      kind:
+        type: string
+      notes:
+        type: string
+      number:
+        type: integer
+      order:
+        type: integer
+      problems:
+        items:
+          type: string
+        type: array
+      sourceId:
+        type: string
+      title:
+        type: string
+      unit:
+        type: string
+      value:
+        type: string
+    type: object
+  capture.Field:
+    properties:
+      kind:
+        type: string
+      page:
+        type: integer
+      uncertain:
+        type: boolean
+      value:
+        type: string
+    type: object
   catalog.Component:
     properties:
       assembly:
@@ -179,6 +215,7 @@ definitions:
         items:
           $ref: '#/definitions/catalog.Limit'
         type: array
+        x-nullable: true
       mode:
         type: string
       notes:
@@ -271,6 +308,15 @@ definitions:
         type: object
       year:
         type: integer
+    type: object
+  config.CaptureModel:
+    properties:
+      model:
+        type: string
+      provider:
+        type: string
+      vision:
+        type: boolean
     type: object
   currencies.Currency:
     properties:
@@ -2787,6 +2833,21 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.CaptureDraftSummary:
+    properties:
+      attachmentId:
+        type: string
+      expiresAt:
+        type: string
+      id:
+        type: string
+      model:
+        type: string
+      provider:
+        type: string
+      task:
+        type: string
+    type: object
   repo.CatalogAdoptionInput:
     properties:
       answers:
@@ -2830,6 +2891,8 @@ definitions:
   repo.CatalogLimitChoice:
     properties:
       baselineLifetime:
+        description: BaselineLifetime uses the effective threshold unit shown in the
+          preview.
         type: string
       baselineReadingId:
         type: string
@@ -8312,6 +8375,183 @@ definitions:
       text:
         $ref: '#/definitions/search.IndexCounts'
     type: object
+  services.CaptureAcceptance:
+    properties:
+      confirmationId:
+        type: string
+      count:
+        type: integer
+    type: object
+  services.CaptureAppointmentDecision:
+    properties:
+      expectedRevision:
+        type: integer
+      id:
+        type: string
+      performed:
+        items:
+          $ref: '#/definitions/repo.AppointmentPerformedWork'
+        type: array
+      requestKey:
+        type: string
+      visit:
+        $ref: '#/definitions/repo.ServiceVisitInput'
+    type: object
+  services.CaptureCSVInput:
+    properties:
+      attachmentId:
+        type: string
+      mapping:
+        additionalProperties:
+          type: string
+        type: object
+    type: object
+  services.CaptureConfirmation:
+    properties:
+      decisions:
+        items:
+          $ref: '#/definitions/services.CaptureDecision'
+        type: array
+      requestKey:
+        type: string
+      reviewed:
+        type: boolean
+    type: object
+  services.CaptureDecision:
+    properties:
+      appointment:
+        allOf:
+        - $ref: '#/definitions/services.CaptureAppointmentDecision'
+        x-nullable: true
+        x-omitempty: true
+      history:
+        allOf:
+        - $ref: '#/definitions/repo.HistoricalServiceInput'
+        x-nullable: true
+        x-omitempty: true
+      reading:
+        allOf:
+        - $ref: '#/definitions/garage.UsageObservation'
+        x-nullable: true
+        x-omitempty: true
+      row:
+        description: Row is the original CSV line number. Document decisions use zero.
+        type: integer
+      visit:
+        allOf:
+        - $ref: '#/definitions/repo.ServiceVisitInput'
+        x-nullable: true
+        x-omitempty: true
+    type: object
+  services.CaptureDraftView:
+    properties:
+      attachmentId:
+        type: string
+      csvRows:
+        items:
+          $ref: '#/definitions/capture.CSVRow'
+        type: array
+      expiresAt:
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/capture.Field'
+        type: array
+      headers:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      model:
+        type: string
+      pages:
+        items:
+          type: integer
+        type: array
+      provider:
+        type: string
+      task:
+        type: string
+      warnings:
+        items:
+          type: string
+        type: array
+    type: object
+  services.CaptureOptions:
+    properties:
+      invoice:
+        items:
+          $ref: '#/definitions/config.CaptureModel'
+        type: array
+      odometer:
+        items:
+          $ref: '#/definitions/config.CaptureModel'
+        type: array
+      template:
+        type: string
+    type: object
+  services.CapturePreview:
+    properties:
+      attachmentId:
+        type: string
+      imagePages:
+        items:
+          type: integer
+        type: array
+      model:
+        type: string
+      pageCount:
+        type: integer
+      pages:
+        items:
+          type: integer
+        type: array
+      provider:
+        type: string
+      sourceTitle:
+        type: string
+      task:
+        type: string
+      textPages:
+        items:
+          type: integer
+        type: array
+      token:
+        type: string
+    type: object
+  services.CaptureRun:
+    properties:
+      attachmentId:
+        type: string
+      consent:
+        type: boolean
+      model:
+        type: string
+      pages:
+        items:
+          type: integer
+        type: array
+      provider:
+        type: string
+      task:
+        type: string
+      token:
+        type: string
+    type: object
+  services.CaptureSelection:
+    properties:
+      attachmentId:
+        type: string
+      model:
+        type: string
+      pages:
+        items:
+          type: integer
+        type: array
+      task:
+        type: string
+    type: object
   services.GarageBuyerDownload:
     properties:
       attachmentIds:
@@ -9640,6 +9880,189 @@ paths:
       security:
       - Bearer: []
       summary: Preview the exact redacted buyer history
+      tags:
+      - Garage
+  /v1/entities/{id}/capture:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.CaptureDraftSummary'
+            type: array
+      security:
+      - Bearer: []
+      summary: List current draft references
+      tags:
+      - Garage
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Exact preview selection and consent
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/services.CaptureRun'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.CaptureDraftView'
+      security:
+      - Bearer: []
+      summary: Prepare a review draft after explicit consent
+      tags:
+      - Garage
+  /v1/entities/{id}/capture/{recordId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Draft ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Dismiss a capture draft
+      tags:
+      - Garage
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Draft ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.CaptureDraftView'
+      security:
+      - Bearer: []
+      summary: Review a scoped capture draft
+      tags:
+      - Garage
+  /v1/entities/{id}/capture/{recordId}/confirm:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Draft ID
+        in: path
+        name: recordId
+        required: true
+        type: string
+      - description: Reviewed choices and request key
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/services.CaptureConfirmation'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.CaptureAcceptance'
+      security:
+      - Bearer: []
+      summary: Confirm selected corrected records from a capture draft
+      tags:
+      - Garage
+  /v1/entities/{id}/capture/csv:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Original CSV and column mapping
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/services.CaptureCSVInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/services.CaptureDraftView'
+      security:
+      - Bearer: []
+      summary: Dry-run a CSV import with column mapping
+      tags:
+      - Garage
+  /v1/entities/{id}/capture/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Source and task
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/services.CaptureSelection'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.CapturePreview'
+      security:
+      - Bearer: []
+      summary: Preview the source, destination and pages before consenting
       tags:
       - Garage
   /v1/entities/{id}/catalog/adopt:
@@ -12811,6 +13234,20 @@ paths:
       security:
       - Bearer: []
       summary: List Garage vehicles or eligible setup candidates
+      tags:
+      - Garage
+  /v1/garage/capture:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.CaptureOptions'
+      security:
+      - Bearer: []
+      summary: Available Garage capture models
       tags:
       - Garage
   /v1/garage/catalog/identities:

@@ -1554,6 +1554,321 @@
                 }
             }
         },
+        "/v1/entities/{id}/capture": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "List current draft references",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/repo.CaptureDraftSummary"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Prepare a review draft after explicit consent",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/services.CaptureRun"
+                            }
+                        }
+                    },
+                    "description": "Exact preview selection and consent",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.CaptureDraftView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/capture/csv": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Dry-run a CSV import with column mapping",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/services.CaptureCSVInput"
+                            }
+                        }
+                    },
+                    "description": "Original CSV and column mapping",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.CaptureDraftView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/capture/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Preview the source, destination and pages before consenting",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/services.CaptureSelection"
+                            }
+                        }
+                    },
+                    "description": "Source and task",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.CapturePreview"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/capture/{recordId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Review a scoped capture draft",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Draft ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.CaptureDraftView"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Dismiss a capture draft",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Draft ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/capture/{recordId}/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Confirm selected corrected records from a capture draft",
+                "parameters": [
+                    {
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Draft ID",
+                        "name": "recordId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/services.CaptureConfirmation"
+                            }
+                        }
+                    },
+                    "description": "Reviewed choices and request key",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.CaptureAcceptance"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/catalog/adopt": {
             "post": {
                 "security": [
@@ -6775,6 +7090,31 @@
                 }
             }
         },
+        "/v1/garage/capture": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Available Garage capture models",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/services.CaptureOptions"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/garage/catalog/identities": {
             "get": {
                 "security": [
@@ -11265,6 +11605,61 @@
                     "RoleAttachments"
                 ]
             },
+            "capture.CSVRow": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "integer"
+                    },
+                    "order": {
+                        "type": "integer"
+                    },
+                    "problems": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "sourceId": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            },
+            "capture.Field": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string"
+                    },
+                    "page": {
+                        "type": "integer"
+                    },
+                    "uncertain": {
+                        "type": "boolean"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            },
             "catalog.Component": {
                 "type": "object",
                 "properties": {
@@ -11470,7 +11865,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/catalog.Limit"
-                        }
+                        },
+                        "nullable": true
                     },
                     "mode": {
                         "type": "string"
@@ -11611,6 +12007,20 @@
                     },
                     "year": {
                         "type": "integer"
+                    }
+                }
+            },
+            "config.CaptureModel": {
+                "type": "object",
+                "properties": {
+                    "model": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "vision": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -15237,6 +15647,29 @@
                     }
                 }
             },
+            "repo.CaptureDraftSummary": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "expiresAt": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "task": {
+                        "type": "string"
+                    }
+                }
+            },
             "repo.CatalogAdoptionInput": {
                 "type": "object",
                 "properties": {
@@ -15301,6 +15734,7 @@
                 "type": "object",
                 "properties": {
                     "baselineLifetime": {
+                        "description": "BaselineLifetime uses the effective threshold unit shown in the preview.",
                         "type": "string"
                     },
                     "baselineReadingId": {
@@ -23318,6 +23752,282 @@
                     },
                     "text": {
                         "$ref": "#/components/schemas/search.IndexCounts"
+                    }
+                }
+            },
+            "services.CaptureAcceptance": {
+                "type": "object",
+                "properties": {
+                    "confirmationId": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "services.CaptureAppointmentDecision": {
+                "type": "object",
+                "properties": {
+                    "expectedRevision": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "performed": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.AppointmentPerformedWork"
+                        }
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "visit": {
+                        "$ref": "#/components/schemas/repo.ServiceVisitInput"
+                    }
+                }
+            },
+            "services.CaptureCSVInput": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "mapping": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "services.CaptureConfirmation": {
+                "type": "object",
+                "properties": {
+                    "decisions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/services.CaptureDecision"
+                        }
+                    },
+                    "requestKey": {
+                        "type": "string"
+                    },
+                    "reviewed": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "services.CaptureDecision": {
+                "type": "object",
+                "properties": {
+                    "appointment": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/services.CaptureAppointmentDecision"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "history": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.HistoricalServiceInput"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "reading": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/garage.UsageObservation"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "row": {
+                        "description": "Row is the original CSV line number. Document decisions use zero.",
+                        "type": "integer"
+                    },
+                    "visit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/repo.ServiceVisitInput"
+                            }
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    }
+                }
+            },
+            "services.CaptureDraftView": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "csvRows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/capture.CSVRow"
+                        }
+                    },
+                    "expiresAt": {
+                        "type": "string"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/capture.Field"
+                        }
+                    },
+                    "headers": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "pages": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "task": {
+                        "type": "string"
+                    },
+                    "warnings": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "services.CaptureOptions": {
+                "type": "object",
+                "properties": {
+                    "invoice": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/config.CaptureModel"
+                        }
+                    },
+                    "odometer": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/config.CaptureModel"
+                        }
+                    },
+                    "template": {
+                        "type": "string"
+                    }
+                }
+            },
+            "services.CapturePreview": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "imagePages": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "pageCount": {
+                        "type": "integer"
+                    },
+                    "pages": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "sourceTitle": {
+                        "type": "string"
+                    },
+                    "task": {
+                        "type": "string"
+                    },
+                    "textPages": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "token": {
+                        "type": "string"
+                    }
+                }
+            },
+            "services.CaptureRun": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "consent": {
+                        "type": "boolean"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "pages": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "task": {
+                        "type": "string"
+                    },
+                    "token": {
+                        "type": "string"
+                    }
+                }
+            },
+            "services.CaptureSelection": {
+                "type": "object",
+                "properties": {
+                    "attachmentId": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "pages": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "task": {
+                        "type": "string"
                     }
                 }
             },

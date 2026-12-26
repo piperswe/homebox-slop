@@ -200,7 +200,7 @@ test("syncs a preference changed offline without undoing its sibling changed els
   }
 });
 
-test("Garage profiles and readings bypass cached responses even after an account change", async ({
+test("Garage profiles, readings, appointments and capture drafts bypass caches even after an account change", async ({
   page,
   request,
   baseURL,
@@ -258,21 +258,40 @@ test("Garage profiles and readings bypass cached responses even after an account
   const proxy = outage(baseURL!);
   const host = await proxy.start();
   const detailPath = `/api/v1/entities/${item.id}/vehicle?identifiers=true`;
-  const wheelPaths = ["tire-sets", "wheel-item", "wheel-measurements"].map(
-    path => `/api/v1/entities/${item.id}/${path}`
-  );
+  const appointmentsPath = `/api/v1/entities/${item.id}/appointments`;
+  const oldAppointmentDetail = `${appointmentsPath}/${crypto.randomUUID()}`;
+  const capturePath = `/api/v1/entities/${item.id}/capture`;
+  const oldCaptureDetail = `${capturePath}/${crypto.randomUUID()}`;
+  const additionalPrivatePaths = [
+    "tire-sets",
+    "wheel-item",
+    "wheel-measurements",
+    "ownership-costs",
+    "buyer-history/preview",
+  ].map(path => `/api/v1/entities/${item.id}/${path}`);
+  const privatePaths = [
+    detailPath,
+    historyPath,
+    appointmentsPath,
+    oldAppointmentDetail,
+    capturePath,
+    oldCaptureDetail,
+    ...additionalPrivatePaths,
+  ];
   try {
     await page.goto(host + "/api/v1/status");
-    await page.evaluate(
-      async paths => {
-        const old = await caches.open("hb-api-v1");
-        await Promise.all(paths.map(path => old.put(path, new Response('{"legacy":"garage data"}'))));
-      },
-      [detailPath, historyPath, ...wheelPaths]
-    );
+    await page.evaluate(async paths => {
+      const old = await caches.open("hb-api-v1");
+      await Promise.all(paths.map(path => old.put(path, new Response('{"legacy":"garage data"}'))));
+    }, privatePaths);
     await setSessionCookies(page, first, host);
     await throughWorker(page, host + `/garage/${item.id}`);
-    expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
+    expect(
+      await page.evaluate(
+        async paths => Promise.all(paths.map(async path => !!(await caches.match(path)))),
+        privatePaths
+      )
+    ).toEqual(privatePaths.map(() => false));
 
     await expect(page.getByRole("heading", { name: "Private offline vehicle" })).toBeVisible();
     await page.getByRole("button", { name: "Show identifiers" }).click();
@@ -280,8 +299,9 @@ test("Garage profiles and readings bypass cached responses even after an account
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
     expect(await page.evaluate(async path => !!(await caches.match(path)), detailPath)).toBe(false);
     expect(await page.evaluate(async path => !!(await caches.match(path)), historyPath)).toBe(false);
-    for (const path of wheelPaths) {
-      expect(await page.evaluate(async value => !!(await caches.match(value)), path)).toBe(false);
+    for (const path of [appointmentsPath, capturePath]) {
+      expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);
+      expect(await page.evaluate(async url => !!(await caches.match(url)), path)).toBe(false);
     }
 
     await setSessionCookies(page, second, host);
@@ -290,29 +310,13 @@ test("Garage profiles and readings bypass cached responses even after an account
     expect(otherAccountRead.status()).toBe(404);
     const otherUsage = await page.request.get(host + historyPath);
     expect(otherUsage.status()).toBe(404);
+    expect((await page.request.get(host + appointmentsPath)).status()).toBe(404);
+    expect((await page.request.get(host + capturePath)).status()).toBe(404);
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
     await expect(page.getByText("123,456.75 h", { exact: true })).toHaveCount(0);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     proxy.cut();
-    const result = await page.evaluate(
-      path =>
-        fetch(path).then(
-          response => response.ok,
-          () => false
-        ),
-      detailPath
-    );
-    expect(result).toBe(false);
-    const offlineUsage = await page.evaluate(
-      path =>
-        fetch(path).then(
-          response => response.ok,
-          () => false
-        ),
-      historyPath
-    );
-    expect(offlineUsage).toBe(false);
-    const offlineWheels = await page.evaluate(
+    const offlinePrivateReads = await page.evaluate(
       paths =>
         Promise.all(
           paths.map(path =>
@@ -322,9 +326,9 @@ test("Garage profiles and readings bypass cached responses even after an account
             )
           )
         ),
-      wheelPaths
+      privatePaths
     );
-    expect(offlineWheels).toEqual([false, false, false]);
+    expect(offlinePrivateReads).toEqual(privatePaths.map(() => false));
     await expect(page.getByText(vin, { exact: true })).toHaveCount(0);
   } finally {
     await proxy.stop();

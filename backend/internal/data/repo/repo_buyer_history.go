@@ -138,7 +138,7 @@ func combineBuyerServiceEntries(ctx context.Context, db *ent.Client, visits []*e
 		}
 		for _, row := range batchVisits {
 			day := types.DateFromDBTime(row.Edges.Entry.Date).String()
-			entry := garage.BuyerHistoryEntry{Kind: "visit", Date: day, DateTo: day, Title: row.Edges.Entry.Name,
+			entry := garage.BuyerHistoryEntry{Kind: garageVisitKind, Date: day, DateTo: day, Title: row.Edges.Entry.Name,
 				Notes: row.Edges.Entry.Description, Provider: row.ProviderName, Operations: bySource[row.ID]}
 			if reading := row.Edges.Reading; reading != nil {
 				entry.Reading = reading.RawValue + " " + reading.RawUnit
