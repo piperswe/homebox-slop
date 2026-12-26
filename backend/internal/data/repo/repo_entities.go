@@ -2054,7 +2054,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		return EntityOut{}, err
 	}
 	if data.ConfirmGarageResume {
-		if err := markGarageReminderResume(ctx, tx, gid); err != nil {
+		if err := markActiveGarageRemindersDirty(ctx, tx, gid); err != nil {
 			return EntityOut{}, err
 		}
 	}
@@ -2633,7 +2633,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	// to this entity and follow it through the ancestor chain (#1591).
 
 	if data.ConfirmGarageResume {
-		if err := markGarageReminderResume(ctx, tx, gid); err != nil {
+		if err := markActiveGarageRemindersDirty(ctx, tx, gid); err != nil {
 			return err
 		}
 	}

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/reminders"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -18,8 +19,9 @@ import (
 const reminderPageSize = 32
 
 type GarageReminderItem struct {
-	ID      uuid.UUID
-	Notices []reminders.Notice
+	ID             uuid.UUID
+	Notices        []reminders.Notice
+	EventTimeZones []string
 }
 
 type GarageReminderStatus struct {
@@ -69,7 +71,7 @@ func markGarageRemindersDirty(ctx context.Context, tx *ent.Tx, gid uuid.UUID) er
 	return tx.GarageReminderRun.UpdateOneID(run.ID).AddDesiredGeneration(1).Exec(ctx)
 }
 
-func markGarageReminderResume(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
+func markActiveGarageRemindersDirty(ctx context.Context, tx *ent.Tx, gid uuid.UUID) error {
 	collection, err := tx.Group.Get(ctx, gid)
 	if err != nil || !collection.GarageEnabled || collection.GarageEffectsPaused {
 		return err
@@ -81,7 +83,7 @@ func (s GarageReminderStore) RunState(ctx context.Context, gid uuid.UUID) (*ent.
 	return reminderRun(ctx, s.db, gid)
 }
 
-func (s GarageReminderStore) RecordRun(ctx context.Context, gid uuid.UUID, generation int64, evaluated, failed bool, now time.Time) error {
+func (s GarageReminderStore) RecordRun(ctx context.Context, gid uuid.UUID, generation int64, now, nextCalendar time.Time, failed bool) error {
 	tx, err := beginStorageMutation(ctx, s.db)
 	if err != nil {
 		return err
@@ -93,8 +95,8 @@ func (s GarageReminderStore) RecordRun(ctx context.Context, gid uuid.UUID, gener
 	}
 	if run == nil {
 		write := tx.GarageReminderRun.Create().SetGroupID(gid)
-		if evaluated {
-			write.SetLastEvaluatedAt(now)
+		if !nextCalendar.IsZero() {
+			write.SetLastEvaluatedAt(now).SetNextCalendarAt(nextCalendar)
 		}
 		if failed {
 			write.SetLastFailureAt(now)
@@ -102,11 +104,9 @@ func (s GarageReminderStore) RecordRun(ctx context.Context, gid uuid.UUID, gener
 		err = write.Exec(ctx)
 	} else {
 		write := tx.GarageReminderRun.UpdateOneID(run.ID)
-		if evaluated && (run.LastEvaluatedAt == nil || !now.Before(*run.LastEvaluatedAt)) {
-			write.SetLastEvaluatedAt(now)
-		}
-		if evaluated && generation > run.EvaluatedGeneration {
-			write.SetEvaluatedGeneration(generation)
+		if !nextCalendar.IsZero() && generation >= run.EvaluatedGeneration &&
+			(generation > run.EvaluatedGeneration || run.LastEvaluatedAt == nil || !now.Before(*run.LastEvaluatedAt)) {
+			write.SetLastEvaluatedAt(now).SetNextCalendarAt(nextCalendar).SetEvaluatedGeneration(generation)
 		}
 		if failed && (run.LastFailureAt == nil || !now.Before(*run.LastFailureAt)) {
 			write.SetLastFailureAt(now)
@@ -138,11 +138,11 @@ func (s GarageReminderStore) Page(ctx context.Context, gid, after uuid.UUID, now
 		items = items[:reminderPageSize]
 		cursor = items[len(items)-1].ID
 	}
-	plans, err := projectReminders(ctx, tx.Client(), collection, items, now)
+	plans, err := projectReminders(ctx, tx.Client(), collection, items, now, true)
 	return plans, cursor, err
 }
 
-func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group, items []*ent.Entity, now time.Time) ([]GarageReminderItem, error) {
+func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group, items []*ent.Entity, now time.Time, eventCalendars bool) ([]GarageReminderItem, error) {
 	today, err := serviceDay(collection.GarageTimeZone, now)
 	if err != nil {
 		return nil, err
@@ -169,9 +169,30 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, GarageReminderItem{ID: item.ID, Notices: append(notices, issueNotices[item.ID]...)})
+		row := GarageReminderItem{ID: item.ID, Notices: append(notices, issueNotices[item.ID]...)}
+		if eventCalendars {
+			row.EventTimeZones = reminderEventTimeZones(snapshot)
+		}
+		out = append(out, row)
 	}
 	return out, nil
+}
+
+func reminderEventTimeZones(snapshot ServiceScheduleSnapshot) []string {
+	pending := make(map[uuid.UUID]bool)
+	for _, status := range snapshot.Statuses {
+		if scheduleTaskUsesContext(garage.ServiceTaskPhase(status.Occurrence.Phase), scheduleTrack) &&
+			!status.ApplicabilityReview && status.Suppression == "" && status.State != garage.ScheduleCompleted && status.State != garage.ScheduleCancelled {
+			pending[status.Occurrence.ContextID] = true
+		}
+	}
+	var zones []string
+	for _, event := range snapshot.Contexts {
+		if pending[event.ID] && !event.Cancelled && event.TimeZone != snapshot.TimeZone {
+			zones = append(zones, event.TimeZone)
+		}
+	}
+	return zones
 }
 
 // RetryItems includes only still-active hosts and destinations. Re-projecting
@@ -213,7 +234,7 @@ func (s GarageReminderStore) RetryItems(ctx context.Context, gid, after uuid.UUI
 		items = items[:reminderPageSize]
 		cursor = items[len(items)-1].ID
 	}
-	plans, err := projectReminders(ctx, tx.Client(), collection, items, now)
+	plans, err := projectReminders(ctx, tx.Client(), collection, items, now, false)
 	if err != nil {
 		return nil, uuid.Nil, err
 	}
@@ -282,7 +303,7 @@ func quietRestoredReminders(ctx context.Context, tx *ent.Tx, collection *ent.Gro
 		if err != nil {
 			return err
 		}
-		plans, err := projectReminders(ctx, tx.Client(), collection, items, now)
+		plans, err := projectReminders(ctx, tx.Client(), collection, items, now, false)
 		if err != nil {
 			return err
 		}

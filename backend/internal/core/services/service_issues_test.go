@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"strings"
@@ -377,6 +378,51 @@ func TestGarageIssueFollowupSharedDelivery(t *testing.T) {
 
 			_, err = f.client.GarageDeadline.Create().SetEntityID(item.ID).SetOccurrenceKey("missing-source").Save(sc)
 			require.True(t, ent.IsConstraintError(err))
+		})
+	}
+}
+
+func TestGarageIssueFollowupAndEventCalendars(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			now := time.Date(2026, 12, 22, 14, 55, 0, 0, time.UTC)
+			const due = "2026-12-23"
+			sc, collection, events := seedGarageEventCalendar(t, f, now, "Asia/Tokyo", due)
+			event, err := f.client.ScheduleContext.Get(sc, events[0])
+			require.NoError(t, err)
+			g := f.svc.Garage
+			issue, err := g.SaveIssue(sc, event.EntityID, uuid.Nil, repo.IssueEdit{
+				IssueRequest: repo.IssueRequest{RequestKey: "calendar-issue"}, Title: "Check home garage repair", Severity: "low",
+			}, now)
+			require.NoError(t, err)
+			followup, err := g.SaveIssueFollowup(sc, event.EntityID, issue.ID, uuid.Nil, repo.IssueFollowupInput{
+				IssueRequest: repo.IssueRequest{RequestKey: "calendar-followup"}, Title: "Inspect bearing", DueDate: due,
+			}, now)
+			require.NoError(t, err)
+
+			clock := newEventReminderClock(t, f, sc, collection, now)
+			var observed []reminders.Key
+			clock.engine.Send = func(_ context.Context, dispatch reminders.Dispatch) reminders.Result {
+				require.Len(t, dispatch.Sources, 1)
+				observed = append(observed, dispatch.Sources[0].Key)
+				return reminders.Accepted
+			}
+			clock.sweep(now, true)
+			require.Empty(t, observed)
+			clock.expectNext("2026-12-22T15:00:00Z")
+			clock.sweep(now.Add(10*time.Minute), false)
+			require.Len(t, observed, 1)
+			require.Equal(t, event.ID, observed[0].Occurrence.ContextID)
+			require.Equal(t, uuid.Nil, observed[0].IssueFollowupID)
+			clock.expectNext("2026-12-23T00:00:00Z")
+
+			utcMidnight := time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC)
+			clock.sweep(utcMidnight, false)
+			require.Len(t, observed, 2)
+			require.Equal(t, followup.ID, observed[1].IssueFollowupID)
+			clock.sweep(utcMidnight.Add(time.Minute), true)
+			require.Len(t, observed, 2)
 		})
 	}
 }

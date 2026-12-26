@@ -2637,6 +2637,10 @@ definitions:
         type: array
       confidence:
         type: string
+      confirmableLines:
+        items:
+          $ref: '#/definitions/repo.CatalogReplacementCandidate'
+        type: array
       current:
         type: boolean
       evidence:
@@ -2660,6 +2664,13 @@ definitions:
       revision:
         type: integer
       roleId:
+        type: string
+    type: object
+  repo.CatalogReplacementCandidate:
+    properties:
+      latestDate:
+        type: string
+      lineId:
         type: string
     type: object
   repo.CatalogRuleChange:

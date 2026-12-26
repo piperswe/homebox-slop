@@ -24,6 +24,7 @@ export function classifyPull(dx: number, dy: number, pulling: boolean): PullStat
 const REFRESHABLE = [
   /^\/(home|search|locations|tags|maintenance|warranties|insurance|value|box)$/,
   /^\/item\/[^/]+(\/maintenance)?$/,
+  /^\/garage\/[^/]+$/,
   /^\/(location|tag)\/[^/]+$/,
 ];
 
