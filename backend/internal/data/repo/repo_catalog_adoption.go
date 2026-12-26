@@ -11,6 +11,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/equipmentrole"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 )
 
@@ -164,19 +165,22 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if err != nil {
 		return out, err
 	}
+	if out.before.limited[itemID] {
+		return out, ErrScheduleProjectionLimit
+	}
 	before, err := catalogDecisionSnapshot(out.before, item, collection, today, now)
 	if err != nil {
 		return out, err
 	}
-	data, err := loadCatalogStatus(ctx, db, gid, []uuid.UUID{itemID})
+	data, err := loadCatalogStatus(ctx, db, gid, itemID)
 	if err != nil {
 		return out, err
 	}
-	out.actions, err = buildCatalogActions(ctx, db, gid, before, planID, index, in, data, catalogVehicle(item, data.profiles[itemID]))
+	out.actions, err = buildCatalogActions(ctx, db, gid, before, planID, index, in, data, catalogVehicle(item, data.profile))
 	if err != nil {
 		return out, err
 	}
-	evidence, err := loadCatalogPreviewEvidence(ctx, db, gid, itemID, out.actions, out.before.conditions[itemID], today)
+	evidence, err := loadCatalogPreviewEvidence(ctx, db, gid, itemID, out.actions, &out.before, today)
 	if err != nil {
 		return out, err
 	}
@@ -190,7 +194,7 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	}
 	in.PreviewToken, in.RequestKey = "", ""
 	revision := 0
-	if profile := data.profiles[itemID]; profile != nil {
+	if profile := data.profile; profile != nil {
 		revision = profile.Revision
 	}
 	out.token = catalog.Digest(struct {
@@ -210,14 +214,12 @@ type catalogPreviewEvidence struct {
 	Conditions  []garage.ServiceConditionObservation
 }
 
-func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, actions []catalogAction, conditions []*ent.ScheduleConditionReport, today string) (catalogPreviewEvidence, error) {
+func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, actions []catalogAction, data *scheduleData, today string) (catalogPreviewEvidence, error) {
 	out := catalogPreviewEvidence{Completions: map[uuid.UUID]garage.ServiceCompletion{}}
 	meterIDs := map[uuid.UUID]bool{}
 	targets := map[garage.ServiceTarget]bool{}
-	var operations []string
 	for _, action := range actions {
 		targets[action.draft.Target] = true
-		operations = append(operations, action.draft.Target.Operation)
 		for _, limit := range action.draft.Limits {
 			if limit.MeterID != nil {
 				meterIDs[*limit.MeterID] = true
@@ -230,18 +232,42 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 		return out, err
 	}
 	// A selected task can have qualifying history before there is a saved rule.
-	lines, err := scheduleServiceLines(db, gid, itemID).Where(serviceline.OperationKeyIn(operations...)).All(ctx)
+	lines, err := boundedScheduleServiceLines(ctx, scheduleServiceLines(db, gid, itemID).Where(serviceline.Or(scheduleTargetLinePredicates(targets)...)))
 	if err != nil {
 		return out, err
 	}
 	for _, line := range lines {
 		_, completion := scheduleServiceEvidence(line)
-		if targets[completion.Target] {
-			out.Completions[completion.ID] = completion
-		}
+		out.Completions[completion.ID] = completion
 	}
-	for _, condition := range conditions {
+	for _, condition := range data.conditions[itemID] {
 		out.Conditions = append(out.Conditions, scheduleConditionEvidence(condition, scheduleConditionView(condition)))
+	}
+	// A condition rule proposed for the first time may already have wheel
+	// evidence. Include it in consent under the same cap used by projection.
+	for _, action := range actions {
+		def := action.draft.ScheduleRuleDefinition
+		if !usesWheelConditions(def.Mode, def.ConditionSignal, def.ConditionUnit) {
+			continue
+		}
+		var role *ent.EquipmentRole
+		if def.Target.RoleID != uuid.Nil {
+			role, err = serviceRoles(db, itemID).Where(equipmentrole.ID(def.Target.RoleID)).Only(ctx)
+			if err != nil {
+				return out, err
+			}
+			if !wheelConditionRole(role) {
+				continue
+			}
+		}
+		if err := data.loadScheduleWheelEvidence(ctx, db, gid, itemID, today); err != nil {
+			return out, err
+		}
+		observations, err := data.wheels[itemID].projectCondition(itemID, role, def.condition(uuid.Nil, uuid.Nil))
+		if err != nil {
+			return out, err
+		}
+		out.Conditions = append(out.Conditions, observations...)
 	}
 	return out, nil
 }
@@ -387,6 +413,9 @@ func (r *GarageRepository) applyCatalog(ctx context.Context, tx *ent.Tx, gid, it
 		data, err := loadScheduleData(ctx, tx.Client(), gid, []uuid.UUID{itemID}, prepared.today)
 		if err != nil {
 			return ServiceScheduleSnapshot{}, err
+		}
+		if data.limited[itemID] {
+			return ServiceScheduleSnapshot{}, ErrScheduleProjectionLimit
 		}
 		return data.snapshot(prepared.item, prepared.collection, prepared.today, now, false)
 	}

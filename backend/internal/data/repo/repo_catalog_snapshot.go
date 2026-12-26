@@ -90,7 +90,7 @@ func (d catalogStatusData) reviewReason(item *ent.Entity, plan *ent.SchedulePlan
 	if plan.Basis != string(garage.ServicePlanManufacturer) || (snapshot.Rule.Applies.Duty != "" && snapshot.Rule.Applies.Duty != planCatalogDuty(plan.SevereDuty)) {
 		return catalogDutyReview
 	}
-	current := catalogVehicle(item, d.profiles[item.ID])
+	current := catalogVehicle(item, d.profile)
 	if missing, fits := snapshot.Rule.Applies.Match(current, snapshot.Answers, planCatalogDuty(plan.SevereDuty)); !fits || len(missing) > 0 ||
 		current.Year != snapshot.Vehicle.Year || current.Market != snapshot.Vehicle.Market ||
 		!sameCatalogProfile(current.Profile, snapshot.Vehicle.Profile) {
@@ -130,7 +130,7 @@ func checkCatalogSchedule(ctx context.Context, db *ent.Client, gid uuid.UUID, it
 	if def.Target.Operation != snapshot.Rule.Operation || def.Target.Effect != snapshot.Rule.Effect || def.OperationRevision != snapshot.Rule.OperationRevision || def.Mode != snapshot.Rule.Mode {
 		return fmt.Errorf("%w: keep the adopted operation and mode or create a separate manual rule", catalog.ErrInput)
 	}
-	data, err := loadCatalogStatus(ctx, db, gid, []uuid.UUID{item.ID})
+	data, err := loadCatalogStatus(ctx, db, gid, item.ID)
 	if err != nil {
 		return err
 	}

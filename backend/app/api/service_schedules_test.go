@@ -83,6 +83,33 @@ func TestServiceSchedulesRESTAndMCP(t *testing.T) {
 	require.Equal(t, http.StatusConflict, stale.Code, stale.Body.String())
 	deleted := do(http.MethodDelete, path+"/"+plan.ID.String()+"?requestKey=delete-plan&expectedRevision=2", nil, o.gid)
 	require.Equal(t, http.StatusOK, deleted.Code, deleted.Body.String())
+
+	// Emulate plans saved before the aggregate budget was enforced.
+	plans := make([]*ent.SchedulePlanCreate, 0, 31)
+	for n := range 31 {
+		plans = append(plans, o.a.db.SchedulePlan.Create().SetEntityID(item).SetName(fmt.Sprintf("Legacy plan %d", n)).
+			SetBasis(string(garage.ServicePlanPreventive)).SetEnabled(true))
+	}
+	require.NoError(t, o.a.db.SchedulePlan.CreateBulk(plans...).Exec(t.Context()))
+	status = do(http.MethodGet, path, nil, o.gid)
+	require.Equal(t, http.StatusOK, status.Code, status.Body.String())
+	var limited repo.ServiceScheduleSnapshot
+	require.NoError(t, json.Unmarshal(status.Body.Bytes(), &limited))
+	require.True(t, limited.ProjectionLimited)
+	require.Len(t, limited.Plans, 30)
+	require.Empty(t, limited.Statuses)
+	require.JSONEq(t, status.Body.String(), o.ok(scheduleStatusTool, map[string]any{"id": item.String()}))
+	upcoming = do(http.MethodGet, "/api/v1/garage/upcoming-maintenance", nil, o.gid)
+	require.Equal(t, http.StatusOK, upcoming.Code, upcoming.Body.String())
+	var page repo.ServiceUpcomingPage
+	require.NoError(t, json.Unmarshal(upcoming.Body.Bytes(), &page))
+	require.Len(t, page.Items, 1)
+	require.True(t, page.Items[0].ProjectionLimited)
+	var mcpItem repo.ServiceUpcomingItem
+	require.NoError(t, json.Unmarshal([]byte(o.ok("vehicles_upcoming_maintenance", map[string]any{"id": item.String()})), &mcpItem))
+	require.Equal(t, item, mcpItem.ItemID)
+	require.True(t, mcpItem.ProjectionLimited)
+	require.Empty(t, mcpItem.Upcoming)
 }
 
 func TestServiceScheduleDestructiveOAuthScopes(t *testing.T) {

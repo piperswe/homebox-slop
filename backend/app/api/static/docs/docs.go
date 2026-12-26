@@ -5293,6 +5293,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
+                "description": "An item over the schedule budget returns projectionLimited with bounded plan, event, and condition report metadata for recovery.",
                 "produces": [
                     "application/json"
                 ],
@@ -7742,7 +7743,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
-                        "description": "Page size, 1 to 100",
+                        "description": "Requested page size, 1 to 100. The server scans up to 5 items per page. Follow nextCursor to continue.",
                         "name": "limit",
                         "in": "query"
                     }
@@ -18169,6 +18170,9 @@ const docTemplate = `{
                 },
                 "itemName": {
                     "type": "string"
+                },
+                "projectionLimited": {
+                    "type": "boolean"
                 }
             }
         },
@@ -21479,6 +21483,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/repo.SchedulePlanView"
                     }
                 },
+                "projectionLimited": {
+                    "type": "boolean"
+                },
                 "statuses": {
                     "type": "array",
                     "items": {
@@ -21521,6 +21528,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "projectionLimited": {
+                    "type": "boolean"
                 },
                 "upcoming": {
                     "type": "array",
@@ -22510,6 +22520,9 @@ const docTemplate = `{
                 },
                 "purchasePrice": {
                     "type": "number"
+                },
+                "scheduleProjectionLimited": {
+                    "type": "boolean"
                 },
                 "timeZone": {
                     "type": "string"
