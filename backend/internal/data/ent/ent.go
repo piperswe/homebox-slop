@@ -40,6 +40,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocumentevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinspectionchecklist"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
@@ -61,6 +62,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerestorationtask"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageservicecomponent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagevaluationpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageworkdocument"
@@ -188,6 +190,7 @@ func checkColumn(t, c string) error {
 			garagedelivery.Table:              garagedelivery.ValidColumn,
 			garagedocument.Table:              garagedocument.ValidColumn,
 			garagedocumentevidence.Table:      garagedocumentevidence.ValidColumn,
+			garageexpense.Table:               garageexpense.ValidColumn,
 			garageinspection.Table:            garageinspection.ValidColumn,
 			garageinspectionchecklist.Table:   garageinspectionchecklist.ValidColumn,
 			garageinstallation.Table:          garageinstallation.ValidColumn,
@@ -209,6 +212,7 @@ func checkColumn(t, c string) error {
 			garagerestorationtask.Table:       garagerestorationtask.ValidColumn,
 			garageservicecomponent.Table:      garageservicecomponent.ValidColumn,
 			garagestockmovement.Table:         garagestockmovement.ValidColumn,
+			garagevaluationpoint.Table:        garagevaluationpoint.ValidColumn,
 			garagewheelitem.Table:             garagewheelitem.ValidColumn,
 			garagewheelmeasurement.Table:      garagewheelmeasurement.ValidColumn,
 			garageworkdocument.Table:          garageworkdocument.ValidColumn,

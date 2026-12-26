@@ -51,6 +51,14 @@ type ServiceVisit struct {
 	CurrencyExponent int `json:"currency_exponent,omitempty"`
 	// TotalMinor holds the value of the "total_minor" field.
 	TotalMinor *int64 `json:"total_minor,omitempty"`
+	// TransactionCurrency holds the value of the "transaction_currency" field.
+	TransactionCurrency *string `json:"transaction_currency,omitempty"`
+	// ConvertedMinor holds the value of the "converted_minor" field.
+	ConvertedMinor *int64 `json:"converted_minor,omitempty"`
+	// ConvertedExponent holds the value of the "converted_exponent" field.
+	ConvertedExponent int `json:"converted_exponent,omitempty"`
+	// ConversionSource holds the value of the "conversion_source" field.
+	ConversionSource string `json:"conversion_source,omitempty"`
 	// Revision holds the value of the "revision" field.
 	Revision int `json:"revision,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -138,9 +146,9 @@ func (*ServiceVisit) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case servicevisit.FieldProviderID, servicevisit.FieldReadingID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case servicevisit.FieldCurrencyExponent, servicevisit.FieldTotalMinor, servicevisit.FieldRevision:
+		case servicevisit.FieldCurrencyExponent, servicevisit.FieldTotalMinor, servicevisit.FieldConvertedMinor, servicevisit.FieldConvertedExponent, servicevisit.FieldRevision:
 			values[i] = new(sql.NullInt64)
-		case servicevisit.FieldProviderName, servicevisit.FieldInvoiceNumber, servicevisit.FieldPayer, servicevisit.FieldCostKind, servicevisit.FieldPriceCurrency:
+		case servicevisit.FieldProviderName, servicevisit.FieldInvoiceNumber, servicevisit.FieldPayer, servicevisit.FieldCostKind, servicevisit.FieldPriceCurrency, servicevisit.FieldTransactionCurrency, servicevisit.FieldConversionSource:
 			values[i] = new(sql.NullString)
 		case servicevisit.FieldCreatedAt, servicevisit.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -254,6 +262,32 @@ func (_m *ServiceVisit) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TotalMinor = new(int64)
 				*_m.TotalMinor = value.Int64
+			}
+		case servicevisit.FieldTransactionCurrency:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field transaction_currency", values[i])
+			} else if value.Valid {
+				_m.TransactionCurrency = new(string)
+				*_m.TransactionCurrency = value.String
+			}
+		case servicevisit.FieldConvertedMinor:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field converted_minor", values[i])
+			} else if value.Valid {
+				_m.ConvertedMinor = new(int64)
+				*_m.ConvertedMinor = value.Int64
+			}
+		case servicevisit.FieldConvertedExponent:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field converted_exponent", values[i])
+			} else if value.Valid {
+				_m.ConvertedExponent = int(value.Int64)
+			}
+		case servicevisit.FieldConversionSource:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field conversion_source", values[i])
+			} else if value.Valid {
+				_m.ConversionSource = value.String
 			}
 		case servicevisit.FieldRevision:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -371,6 +405,22 @@ func (_m *ServiceVisit) String() string {
 		builder.WriteString("total_minor=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	if v := _m.TransactionCurrency; v != nil {
+		builder.WriteString("transaction_currency=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ConvertedMinor; v != nil {
+		builder.WriteString("converted_minor=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("converted_exponent=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ConvertedExponent))
+	builder.WriteString(", ")
+	builder.WriteString("conversion_source=")
+	builder.WriteString(_m.ConversionSource)
 	builder.WriteString(", ")
 	builder.WriteString("revision=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Revision))

@@ -18,7 +18,7 @@ var captureArchiveTables = []tableSpec{
 	{
 		name:         capturesource.Table,
 		firstVersion: captureArchiveVersion,
-		scope:        "group_id = ?",
+		scope:        garageExportGroupScope,
 		pkCol:        capturesource.FieldID,
 		groupCols:    []string{capturesource.FieldGroupID},
 		fkCols: map[string]string{

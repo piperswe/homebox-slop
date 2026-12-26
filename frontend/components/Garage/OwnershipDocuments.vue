@@ -4,6 +4,7 @@
   import { Input } from "@/components/ui/input";
   import ItemSelector from "~/components/Item/Selector.vue";
   import DateTime from "~/components/global/DateTime.vue";
+  import { FINISHED_SERVICE_HISTORY_CURSOR } from "~/lib/garage-service";
   import type {
     GarageDocumentTarget,
     GarageDocumentUpdate,
@@ -56,7 +57,6 @@
   const eventLoading = ref(false);
   const eventFailed = ref(false);
   const moreEvents = computed(() => !!(eventPage.value?.nextVisit || eventPage.value?.nextHistorical));
-  const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
   const itemSearch = useItemSearch(api, { immediate: false });
   let page: AbortController | undefined;
   let eventRequest: AbortController | undefined;
@@ -278,7 +278,10 @@
       props.ownership.canWrite;
     // Each click reads one page from each stream that still has rows.
     const params = prior
-      ? { cursor: prior.nextVisit || finishedCursor, historicalCursor: prior.nextHistorical || finishedCursor }
+      ? {
+          cursor: prior.nextVisit || FINISHED_SERVICE_HISTORY_CURSOR,
+          historicalCursor: prior.nextHistorical || FINISHED_SERVICE_HISTORY_CURSOR,
+        }
       : {};
     eventLoading.value = true;
     eventFailed.value = false;

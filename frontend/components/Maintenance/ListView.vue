@@ -328,6 +328,7 @@
                 <DateTime :date="e.scheduledDate" format="human" datetime-type="date" />
               </Badge>
               <Badge v-if="e.providerName" variant="outline">{{ e.providerName }}</Badge>
+              <Badge v-if="e.legacyCostOmitted" variant="outline">{{ t("ownership.foreign_omitted") }}</Badge>
               <Badge v-if="e.serviceCost && !e.countsAsSpend" variant="outline">
                 {{ t(`service_log.payers.${e.serviceCost.payer}`) }} ·
                 {{ t(`service_log.costs.${e.serviceCost.costKind}`) }}

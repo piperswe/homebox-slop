@@ -60,7 +60,7 @@ func (s *GarageService) CancelServiceAppointment(ctx Context, itemID, id uuid.UU
 }
 
 func (s *GarageService) CompleteServiceAppointment(ctx Context, itemID, id uuid.UUID, in repo.ServiceAppointmentCompletion, preview bool, now time.Time) (repo.ServiceVisit, error) {
-	in.Visit.Currency = strings.ToLower(in.Visit.Currency)
+	normalizeServiceCurrency(&in.Visit.ServiceCost)
 	exponent, err := s.decimalExponent(in.Visit.Currency)
 	if err != nil {
 		return repo.ServiceVisit{}, err

@@ -33,6 +33,8 @@ const (
 	FieldCurrencyExponent = "currency_exponent"
 	// FieldTotalMinor holds the string denoting the total_minor field in the database.
 	FieldTotalMinor = "total_minor"
+	// FieldTransactionCurrency holds the string denoting the transaction_currency field in the database.
+	FieldTransactionCurrency = "transaction_currency"
 	// FieldRevision holds the string denoting the revision field in the database.
 	FieldRevision = "revision"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
@@ -69,6 +71,7 @@ var Columns = []string{
 	FieldPriceCurrency,
 	FieldCurrencyExponent,
 	FieldTotalMinor,
+	FieldTransactionCurrency,
 	FieldRevision,
 }
 
@@ -101,6 +104,8 @@ var (
 	PriceCurrencyValidator func(string) error
 	// DefaultCurrencyExponent holds the default value on creation for the "currency_exponent" field.
 	DefaultCurrencyExponent int
+	// TransactionCurrencyValidator is a validator for the "transaction_currency" field. It is called by the builders before save.
+	TransactionCurrencyValidator func(string) error
 	// DefaultRevision holds the default value on creation for the "revision" field.
 	DefaultRevision int
 	// DefaultID holds the default value on creation for the "id" field.
@@ -158,6 +163,11 @@ func ByCurrencyExponent(opts ...sql.OrderTermOption) OrderOption {
 // ByTotalMinor orders the results by the total_minor field.
 func ByTotalMinor(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTotalMinor, opts...).ToFunc()
+}
+
+// ByTransactionCurrency orders the results by the transaction_currency field.
+func ByTransactionCurrency(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTransactionCurrency, opts...).ToFunc()
 }
 
 // ByRevision orders the results by the revision field.

@@ -9,7 +9,7 @@ const scopedUsageMeters = "SELECT id FROM usage_meters WHERE entity_id IN (SELEC
 
 var usageArchiveTables = []tableSpec{
 	{
-		name:         "usage_meters",
+		name:         scheduleMeterTable,
 		firstVersion: usageArchiveVersion,
 		scope:        "entity_id IN (SELECT id FROM entities WHERE group_entities = ?)",
 		pkCol:        "id",
@@ -20,14 +20,14 @@ var usageArchiveTables = []tableSpec{
 		firstVersion: usageArchiveVersion,
 		scope:        "meter_id IN (" + scopedUsageMeters + ")",
 		pkCol:        "id",
-		fkCols:       map[string]string{"meter_id": "usage_meters"},
+		fkCols:       map[string]string{archiveMeterColumn: scheduleMeterTable},
 	},
 	{
 		name:         usageReadingsArchiveTable,
 		firstVersion: usageArchiveVersion,
 		scope:        "meter_id IN (" + scopedUsageMeters + ")",
 		pkCol:        "id",
-		fkCols:       map[string]string{"meter_id": "usage_meters", "segment_id": "meter_segments"},
+		fkCols:       map[string]string{archiveMeterColumn: scheduleMeterTable, "segment_id": "meter_segments"},
 	},
 	{
 		name:         "usage_correction_links",

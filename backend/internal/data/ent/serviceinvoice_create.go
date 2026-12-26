@@ -141,6 +141,20 @@ func (_c *ServiceInvoiceCreate) SetNillableTotalMinor(v *int64) *ServiceInvoiceC
 	return _c
 }
 
+// SetTransactionCurrency sets the "transaction_currency" field.
+func (_c *ServiceInvoiceCreate) SetTransactionCurrency(v string) *ServiceInvoiceCreate {
+	_c.mutation.SetTransactionCurrency(v)
+	return _c
+}
+
+// SetNillableTransactionCurrency sets the "transaction_currency" field if the given value is not nil.
+func (_c *ServiceInvoiceCreate) SetNillableTransactionCurrency(v *string) *ServiceInvoiceCreate {
+	if v != nil {
+		_c.SetTransactionCurrency(*v)
+	}
+	return _c
+}
+
 // SetRevision sets the "revision" field.
 func (_c *ServiceInvoiceCreate) SetRevision(v int) *ServiceInvoiceCreate {
 	_c.mutation.SetRevision(v)
@@ -279,6 +293,11 @@ func (_c *ServiceInvoiceCreate) check() error {
 	if _, ok := _c.mutation.CurrencyExponent(); !ok {
 		return &ValidationError{Name: "currency_exponent", err: errors.New(`ent: missing required field "ServiceInvoice.currency_exponent"`)}
 	}
+	if v, ok := _c.mutation.TransactionCurrency(); ok {
+		if err := serviceinvoice.TransactionCurrencyValidator(v); err != nil {
+			return &ValidationError{Name: "transaction_currency", err: fmt.Errorf(`ent: validator failed for field "ServiceInvoice.transaction_currency": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Revision(); !ok {
 		return &ValidationError{Name: "revision", err: errors.New(`ent: missing required field "ServiceInvoice.revision"`)}
 	}
@@ -347,6 +366,10 @@ func (_c *ServiceInvoiceCreate) createSpec() (*ServiceInvoice, *sqlgraph.CreateS
 	if value, ok := _c.mutation.TotalMinor(); ok {
 		_spec.SetField(serviceinvoice.FieldTotalMinor, field.TypeInt64, value)
 		_node.TotalMinor = &value
+	}
+	if value, ok := _c.mutation.TransactionCurrency(); ok {
+		_spec.SetField(serviceinvoice.FieldTransactionCurrency, field.TypeString, value)
+		_node.TransactionCurrency = &value
 	}
 	if value, ok := _c.mutation.Revision(); ok {
 		_spec.SetField(serviceinvoice.FieldRevision, field.TypeInt, value)

@@ -185,7 +185,7 @@ func TestCatalogAdoptionDatabaseParity(t *testing.T) {
 			_, err = g.CatalogMatches(other, item.ID, uuid.Nil, match, usageTestNow)
 			require.Error(t, err)
 			meter, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "catalog-odometer", MeterSettings: repo.MeterSettings{
-				Name: "Odometer", Dimension: garage.Distance, DisplayUnit: "mi", Primary: true, Mode: garage.Counter, PriorKnown: true}}, usageTestNow)
+				Name: testOdometerLabel, Dimension: garage.Distance, DisplayUnit: "mi", Primary: true, Mode: garage.Counter, PriorKnown: true}}, usageTestNow)
 			require.NoError(t, err)
 			_, err = g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{ServiceCommand: repo.ServiceCommand{RequestKey: "actual-running-in"},
 				Title: "Running-in oil", Date: "2026-05-12", ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},

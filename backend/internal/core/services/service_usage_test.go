@@ -21,6 +21,8 @@ import (
 	"gocloud.dev/blob"
 )
 
+const testOdometerLabel = "Odometer"
+
 var usageTestNow = time.Date(2026, 12, 26, 2, 0, 0, 0, time.UTC)
 
 func usageFixture(t *testing.T, f garageFixture) (Context, repo.EntityOut) {

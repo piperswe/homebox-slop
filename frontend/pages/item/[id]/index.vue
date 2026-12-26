@@ -2,9 +2,9 @@
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
-  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
+  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
