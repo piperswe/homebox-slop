@@ -1,0 +1,216 @@
+package capture
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"image"
+	"image/jpeg"
+	_ "image/png"
+	"io"
+	"os/exec"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/evanoberholster/imagemeta"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/utils"
+	"golang.org/x/image/draw"
+)
+
+const (
+	MaxFileBytes     = 8 << 20
+	MaxSelectedPages = 6
+	MaxDocumentPages = 40
+	MaxImagePixels   = 12_000_000
+	MaxImageEdge     = 1600
+	MaxPageTextBytes = 24 << 10
+	MaxRenderedBytes = 1 << 20
+)
+
+var (
+	ErrFile   = errors.New("capture requires a readable PDF, PNG or JPEG within the file, page and pixel limits")
+	ErrPages  = errors.New("select up to six distinct pages from the original document")
+	ErrPDF    = errors.New("PDF capture requires local Poppler tools and a readable, unencrypted PDF")
+	ErrBusy   = errors.New("capture is busy or has reached its request budget; try again later")
+	ErrModel  = errors.New("the selected capture model is unavailable or incompatible with this source")
+	ErrOutput = errors.New("the capture provider returned an invalid or incomplete draft")
+)
+
+type Page struct {
+	Number int
+	Text   string
+	JPEG   []byte
+}
+
+// Describe validates the source before building a consent preview.
+func Describe(ctx context.Context, data []byte) (kind string, count int, err error) {
+	if len(data) == 0 || len(data) > MaxFileBytes {
+		return "", 0, ErrFile
+	}
+	if bytes.HasPrefix(data, []byte("%PDF-")) {
+		info, err := poppler(ctx, data, 8192, "pdfinfo", "-")
+		if err != nil {
+			return "", 0, err
+		}
+		for _, line := range strings.Split(string(info), "\n") {
+			value, ok := strings.CutPrefix(line, "Pages:")
+			if !ok {
+				continue
+			}
+			n, err := strconv.Atoi(strings.TrimSpace(value))
+			if err != nil || n < 1 || n > MaxDocumentPages {
+				return "", 0, ErrFile
+			}
+			return "pdf", n, nil
+		}
+		return "", 0, ErrPDF
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || (format != "jpeg" && format != "png") || !validImageSize(cfg.Width, cfg.Height) {
+		return "", 0, ErrFile
+	}
+	return "image", 1, nil
+}
+
+func Selected(pageCount int, requested []int) ([]int, error) {
+	if len(requested) == 0 && pageCount <= MaxSelectedPages {
+		requested = make([]int, pageCount)
+		for i := range requested {
+			requested[i] = i + 1
+		}
+	}
+	if len(requested) == 0 || len(requested) > MaxSelectedPages {
+		return nil, ErrPages
+	}
+	selected := slices.Clone(requested)
+	slices.Sort(selected)
+	for i, n := range selected {
+		if n < 1 || n > pageCount || (i > 0 && n == selected[i-1]) {
+			return nil, ErrPages
+		}
+	}
+	return selected, nil
+}
+
+// Prepare sends only embedded text or a resampled picture of each approved
+// page. Encoding the image anew drops EXIF and other source metadata.
+func Prepare(ctx context.Context, data []byte, kind string, selected []int) ([]Page, error) {
+	if kind == "image" {
+		jpeg, err := safeJPEG(data)
+		if err != nil {
+			return nil, err
+		}
+		return []Page{{Number: 1, JPEG: jpeg}}, nil
+	}
+	pages := make([]Page, 0, len(selected))
+	for _, n := range selected {
+		page, err := preparePDFPage(ctx, data, n)
+		if err != nil {
+			return nil, err
+		}
+		pages = append(pages, page)
+	}
+	return pages, nil
+}
+
+func preparePDFPage(ctx context.Context, data []byte, n int) (Page, error) {
+	number := strconv.Itoa(n)
+	page := Page{Number: n}
+	text, err := poppler(ctx, data, MaxPageTextBytes, "pdftotext", "-f", number, "-l", number, "-layout", "-enc", "UTF-8", "-", "-")
+	if err != nil {
+		return Page{}, err
+	}
+	page.Text = strings.TrimSpace(string(bytes.ToValidUTF8(text, nil)))
+	if usableText(page.Text) {
+		return page, nil
+	}
+	page.Text = ""
+	page.JPEG, err = poppler(ctx, data, MaxRenderedBytes, "pdftoppm", "-f", number, "-l", number, "-scale-to", strconv.Itoa(MaxImageEdge), "-jpeg", "-singlefile", "-")
+	if err != nil {
+		return Page{}, err
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(page.JPEG))
+	if err != nil || format != "jpeg" || !validImageSize(cfg.Width, cfg.Height) || max(cfg.Width, cfg.Height) > MaxImageEdge {
+		return Page{}, ErrPDF
+	}
+	return page, nil
+}
+
+func usableText(text string) bool {
+	letters := 0
+	for _, r := range text {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			letters++
+		}
+	}
+	return letters >= 24
+}
+
+func validImageSize(width, height int) bool {
+	return width > 0 && height > 0 && width <= MaxImagePixels/height
+}
+
+func safeJPEG(data []byte) ([]byte, error) {
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || (format != "jpeg" && format != "png") || !validImageSize(cfg.Width, cfg.Height) {
+		return nil, ErrFile
+	}
+	source, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, ErrFile
+	}
+	target := source
+	if edge := max(cfg.Width, cfg.Height); edge > MaxImageEdge {
+		width := max(1, cfg.Width*MaxImageEdge/edge)
+		height := max(1, cfg.Height*MaxImageEdge/edge)
+		resized := image.NewRGBA(image.Rect(0, 0, width, height))
+		draw.ApproxBiLinear.Scale(resized, resized.Bounds(), source, source.Bounds(), draw.Src, nil)
+		target = resized
+	}
+	if metadata, err := imagemeta.Decode(bytes.NewReader(data)); err == nil {
+		target = utils.ApplyOrientation(target, uint16(metadata.IFD0.Orientation))
+	}
+	out := boundedBuffer{left: MaxRenderedBytes}
+	if err := jpeg.Encode(&out, target, &jpeg.Options{Quality: 82}); err != nil {
+		return nil, ErrFile
+	}
+	return out.buf.Bytes(), nil
+}
+
+type boundedBuffer struct {
+	buf  bytes.Buffer
+	left int
+}
+
+func (b *boundedBuffer) Write(p []byte) (int, error) {
+	if len(p) > b.left {
+		return 0, io.ErrShortWrite
+	}
+	b.left -= len(p)
+	return b.buf.Write(p)
+}
+
+func poppler(ctx context.Context, data []byte, limit int, name string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Stdin = bytes.NewReader(data)
+	out := boundedBuffer{left: limit}
+	cmd.Stdout = &out
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		// Poppler diagnostics can contain private document text or metadata.
+		return nil, ErrPDF
+	}
+	if out.buf.Len() == 0 && name != "pdftotext" {
+		return nil, ErrPDF
+	}
+	return out.buf.Bytes(), nil
+}
+
+func ValidText(s string, limit int) bool {
+	return len(s) <= limit && utf8.ValidString(s) && !strings.ContainsAny(s, "\x00\uFFFD")
+}

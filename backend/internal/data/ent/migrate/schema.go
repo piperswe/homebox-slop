@@ -177,6 +177,177 @@ var (
 			},
 		},
 	}
+	// CaptureDraftsColumns holds the columns for the "capture_drafts" table.
+	CaptureDraftsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "digest", Type: field.TypeString, Size: 64},
+		{Name: "model", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "provider", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "task", Type: field.TypeString, Size: 20},
+		{Name: "payload", Type: field.TypeString},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "attachment_id", Type: field.TypeUUID},
+		{Name: "document_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// CaptureDraftsTable holds the schema information for the "capture_drafts" table.
+	CaptureDraftsTable = &schema.Table{
+		Name:       "capture_drafts",
+		Columns:    CaptureDraftsColumns,
+		PrimaryKey: []*schema.Column{CaptureDraftsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "capture_drafts_groups_group",
+				Columns:    []*schema.Column{CaptureDraftsColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "capture_drafts_entities_entity",
+				Columns:    []*schema.Column{CaptureDraftsColumns[10]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "capture_drafts_attachments_attachment",
+				Columns:    []*schema.Column{CaptureDraftsColumns[11]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "capture_drafts_garage_documents_document",
+				Columns:    []*schema.Column{CaptureDraftsColumns[12]},
+				RefColumns: []*schema.Column{GarageDocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "capturedraft_group_id_entity_id_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{CaptureDraftsColumns[9], CaptureDraftsColumns[10], CaptureDraftsColumns[8]},
+			},
+			{
+				Name:    "capturedraft_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{CaptureDraftsColumns[8]},
+			},
+			{
+				Name:    "capturedraft_document_id",
+				Unique:  false,
+				Columns: []*schema.Column{CaptureDraftsColumns[12]},
+			},
+		},
+	}
+	// CaptureSourcesColumns holds the columns for the "capture_sources" table.
+	CaptureSourcesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "digest", Type: field.TypeString, Size: 64},
+		{Name: "source_key", Type: field.TypeString, Size: 64},
+		{Name: "task", Type: field.TypeString, Size: 20},
+		{Name: "provider", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "model", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "source_location", Type: field.TypeString, Size: 40},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+		{Name: "attachment_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "document_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "usage_reading_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "service_visit_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "historical_event_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// CaptureSourcesTable holds the schema information for the "capture_sources" table.
+	CaptureSourcesTable = &schema.Table{
+		Name:       "capture_sources",
+		Columns:    CaptureSourcesColumns,
+		PrimaryKey: []*schema.Column{CaptureSourcesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "capture_sources_groups_group",
+				Columns:    []*schema.Column{CaptureSourcesColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "capture_sources_entities_entity",
+				Columns:    []*schema.Column{CaptureSourcesColumns[10]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "capture_sources_attachments_attachment",
+				Columns:    []*schema.Column{CaptureSourcesColumns[11]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "capture_sources_garage_documents_document",
+				Columns:    []*schema.Column{CaptureSourcesColumns[12]},
+				RefColumns: []*schema.Column{GarageDocumentsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "capture_sources_usage_readings_usage_reading",
+				Columns:    []*schema.Column{CaptureSourcesColumns[13]},
+				RefColumns: []*schema.Column{UsageReadingsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "capture_sources_service_visits_service_visit",
+				Columns:    []*schema.Column{CaptureSourcesColumns[14]},
+				RefColumns: []*schema.Column{ServiceVisitsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "capture_sources_historical_events_historical_event",
+				Columns:    []*schema.Column{CaptureSourcesColumns[15]},
+				RefColumns: []*schema.Column{HistoricalEventsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "capturesource_group_id_entity_id_source_key",
+				Unique:  true,
+				Columns: []*schema.Column{CaptureSourcesColumns[9], CaptureSourcesColumns[10], CaptureSourcesColumns[4]},
+			},
+			{
+				Name:    "capturesource_group_id_digest",
+				Unique:  false,
+				Columns: []*schema.Column{CaptureSourcesColumns[9], CaptureSourcesColumns[3]},
+			},
+			{
+				Name:    "capturesource_attachment_id",
+				Unique:  false,
+				Columns: []*schema.Column{CaptureSourcesColumns[11]},
+			},
+			{
+				Name:    "capturesource_document_id",
+				Unique:  false,
+				Columns: []*schema.Column{CaptureSourcesColumns[12]},
+			},
+			{
+				Name:    "capturesource_usage_reading_id",
+				Unique:  true,
+				Columns: []*schema.Column{CaptureSourcesColumns[13]},
+			},
+			{
+				Name:    "capturesource_service_visit_id",
+				Unique:  true,
+				Columns: []*schema.Column{CaptureSourcesColumns[14]},
+			},
+			{
+				Name:    "capturesource_historical_event_id",
+				Unique:  true,
+				Columns: []*schema.Column{CaptureSourcesColumns[15]},
+			},
+		},
+	}
 	// CatalogComponentObservationsColumns holds the columns for the "catalog_component_observations" table.
 	CatalogComponentObservationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -4136,6 +4307,8 @@ var (
 		AttachmentExportPinsTable,
 		AuthRolesTable,
 		AuthTokensTable,
+		CaptureDraftsTable,
+		CaptureSourcesTable,
 		CatalogComponentObservationsTable,
 		CatalogObservationLinesTable,
 		EntitiesTable,
@@ -4226,6 +4399,21 @@ func init() {
 	AttachmentsTable.ForeignKeys[1].RefTable = EntitiesTable
 	AuthRolesTable.ForeignKeys[0].RefTable = AuthTokensTable
 	AuthTokensTable.ForeignKeys[0].RefTable = UsersTable
+	CaptureDraftsTable.ForeignKeys[0].RefTable = GroupsTable
+	CaptureDraftsTable.ForeignKeys[1].RefTable = EntitiesTable
+	CaptureDraftsTable.ForeignKeys[2].RefTable = AttachmentsTable
+	CaptureDraftsTable.ForeignKeys[3].RefTable = GarageDocumentsTable
+	CaptureSourcesTable.ForeignKeys[0].RefTable = GroupsTable
+	CaptureSourcesTable.ForeignKeys[1].RefTable = EntitiesTable
+	CaptureSourcesTable.ForeignKeys[2].RefTable = AttachmentsTable
+	CaptureSourcesTable.ForeignKeys[3].RefTable = GarageDocumentsTable
+	CaptureSourcesTable.ForeignKeys[4].RefTable = UsageReadingsTable
+	CaptureSourcesTable.ForeignKeys[5].RefTable = ServiceVisitsTable
+	CaptureSourcesTable.ForeignKeys[6].RefTable = HistoricalEventsTable
+	CaptureSourcesTable.Annotation = &entsql.Annotation{}
+	CaptureSourcesTable.Annotation.Checks = map[string]string{
+		"capture_source_one_target": "(CASE WHEN usage_reading_id IS NULL THEN 0 ELSE 1 END + CASE WHEN service_visit_id IS NULL THEN 0 ELSE 1 END + CASE WHEN historical_event_id IS NULL THEN 0 ELSE 1 END) = 1",
+	}
 	CatalogComponentObservationsTable.ForeignKeys[0].RefTable = EquipmentRolesTable
 	CatalogComponentObservationsTable.ForeignKeys[1].RefTable = ServiceLinesTable
 	CatalogObservationLinesTable.ForeignKeys[0].RefTable = CatalogComponentObservationsTable

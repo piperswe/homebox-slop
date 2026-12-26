@@ -7,6 +7,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/mailer"
 )
@@ -40,6 +41,8 @@ type options struct {
 	appOptions           config.Options
 	oidcConfig           config.OIDCConf
 	garage               config.GarageConf
+	captureAuth          config.EmbeddingConf
+	captureLimits        *embed.InferenceLimits
 	catalog              *catalog.Catalog
 }
 
@@ -52,6 +55,13 @@ func WithAutoIncrementAssetID(v bool) func(*options) {
 func WithCurrencies(v []currencies.Currency) func(*options) {
 	return func(o *options) {
 		o.currencies = v
+	}
+}
+
+func WithCaptureProviderConfig(auth config.EmbeddingConf, limits *embed.InferenceLimits) OptionsFunc {
+	return func(o *options) {
+		o.captureAuth = auth
+		o.captureLimits = limits
 	}
 }
 
@@ -149,9 +159,11 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	userSvc := &UserService{repos: repos, mailer: options.mailer}
 	currencyRegistry := currencies.NewCurrencyService(options.currencies)
 	return &AllServices{
-		User:   userSvc,
-		Group:  &GroupService{repos},
-		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog, autoIncrementAssetID: options.autoIncrementAssetID},
+		User:  userSvc,
+		Group: &GroupService{repos},
+		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog,
+			autoIncrementAssetID: options.autoIncrementAssetID,
+			capture:              newGarageCapture(options.garage.Capture, options.captureAuth, options.captureLimits)},
 		Entities: &EntityService{
 			repo:                 repos,
 			autoIncrementAssetID: options.autoIncrementAssetID,

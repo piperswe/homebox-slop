@@ -6,6 +6,7 @@
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
+  import CapturePanel from "~/components/Garage/CapturePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
@@ -24,6 +25,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const id = computed(() => String(route.params.id));
   const detail = ref<VehicleDetail>();
+  const captureChange = ref(0);
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
@@ -289,13 +291,29 @@
       <OwnershipPanel v-if="detail.profile" :item-id="id" show-offline />
       <MeterPanel
         v-if="detail.profile"
-        :key="`${id}:${detail.lifecycle}`"
+        :key="`${id}:${detail.lifecycle}:${captureChange}`"
         :item-id="id"
         :vehicle-unit="detail.profile.capabilities.distanceUnit"
         show-offline
         @changed="item => item === id && schedulePanel?.refresh()"
       />
-      <ServicePanel v-if="detail.profile" :key="`service-${id}`" :item-id="id" @changed="schedulePanel?.refresh()" />
+      <ServicePanel
+        v-if="detail.profile"
+        :key="`service-${id}-${captureChange}`"
+        :item-id="id"
+        @changed="schedulePanel?.refresh()"
+      />
+      <CapturePanel
+        v-if="detail.profile && detail.canWrite"
+        :item-id="id"
+        :currency="detail.currency"
+        @changed="
+          () => {
+            captureChange++;
+            schedulePanel?.refresh();
+          }
+        "
+      />
       <WheelsPanel
         v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
         :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
