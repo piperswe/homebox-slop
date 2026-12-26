@@ -167,18 +167,23 @@ func serviceVisitSchema() map[string]any {
 	observation := schemaObj(map[string]any{"at": schemaObj(map[string]any{"date": propStr("YYYY-MM-DD"), "time": propStr("HH:MM"),
 		"order": propInt("Same-day order", intPtr(1), intPtr(1000000))}, "date", "order"),
 		"rawValue": propStr("Decimal observation"), "unit": propStr("Meter unit key")}, "at", "rawValue", "unit")
+	reading := schemaObj(map[string]any{
+		"readingId": propSafeID("Existing reading"), "meterId": propSafeID("Counter UUID"),
+		"observation": observation, "confirmSameDay": propBool("Accept a separate, explicitly ordered same-day reading"),
+	})
+	reading["type"] = []string{"object", "null"}
+
 	return schemaObj(map[string]any{
 		serviceRequestKey: propStr("Unique retry key"), "expectedRevision": propInt("Current revision for edit", intPtr(0), nil),
 		"legacyEntryId":     propSafeID("Plain maintenance entry UUID to enrich"),
 		"confirmLegacyDate": propBool("Confirm the actual completion day on enrichment"),
 		"title":             propStr("Visit title"), "notes": propStr("Visit notes"), "date": propStr("YYYY-MM-DD completion date"),
-		"providerId": propSafeID("Provider UUID"), "invoiceNumber": propStr("Invoice reference"),
+		"providerId": propNullableID("Provider UUID, or null to clear"), "invoiceNumber": propStr("Invoice reference"),
 		"payer":    propEnum("Payer", "current_owner", "previous_owner", "unknown"),
 		"costKind": propEnum("Cost kind", "actual", "no_charge", "estimate", "unknown"),
 		"currency": propStr("Collection currency when priced"), "totalMinor": amount,
 		"lines":    map[string]any{"type": "array", "items": line, "maxItems": 100},
 		"evidence": map[string]any{"type": "array", "items": evidence, "maxItems": 25},
-		"reading": schemaObj(map[string]any{"readingId": propSafeID("Existing reading"), "meterId": propSafeID("Counter UUID"),
-			"observation": observation, "confirmSameDay": propBool("Accept a separate, explicitly ordered same-day reading")}),
+		"reading":  reading,
 	})
 }

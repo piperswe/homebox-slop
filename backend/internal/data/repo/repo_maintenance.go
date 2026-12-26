@@ -43,6 +43,9 @@ const (
 )
 
 type MaintenanceFilters struct {
+	// LocalDate lets browser clients filter date-only entries on their own day
+	// when the collection calendar is disabled.
+	LocalDate  string                  `json:"localDate,omitempty"  schema:"localDate"  extensions:"x-nullable,x-omitempty"`
 	Status     MaintenanceFilterStatus `json:"status"               schema:"status"`
 	Operation  string                  `json:"operation,omitempty"  schema:"operation"  extensions:"x-nullable,x-omitempty"`
 	DateFrom   string                  `json:"dateFrom,omitempty"   schema:"dateFrom"   extensions:"x-nullable,x-omitempty"`
@@ -82,6 +85,11 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 		if err != nil {
 			return nil, err
 		}
+	} else if filters.LocalDate != "" {
+		if !garage.ValidServiceDay(filters.LocalDate) {
+			return nil, fmt.Errorf("%w: invalid local calendar day", garage.ErrServiceInput)
+		}
+		today = filters.LocalDate
 	}
 	query := r.db.MaintenanceEntry.Query().Where(maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid))))
 	if itemID != nil {

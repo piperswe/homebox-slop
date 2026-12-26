@@ -67,8 +67,10 @@
     const user = session.value;
     const item = props.currentItemId;
     if (!groupId || !user || readOnly.value) return;
-    const get = (filters: MaintenanceFilters) =>
-      item ? api.items.maintenance.getLog(item, filters, groupId) : api.maintenance.getAll(filters, groupId);
+    const get = (filters: MaintenanceFilters) => {
+      const query = { ...filters, localDate: today.value };
+      return item ? api.items.maintenance.getLog(item, query, groupId) : api.maintenance.getAll(query, groupId);
+    };
     const [list, summary] = await Promise.all([
       get({ ...applied.value, status: maintenanceFilterStatus.value }),
       get({ status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth }),
@@ -114,6 +116,7 @@
     return (["overdue", "upcoming", "completed"] as const).map(id => ({ id, count: counts[id] }));
   });
 
+  const isCompleted = (entry: MaintenanceEntryWithDetails) => maintenanceUrgency(entry, today.value) === "completed";
   const isOverdue = (entry: MaintenanceEntry) => maintenanceUrgency(entry, today.value) === "overdue";
 
   const stats = computed(() => {
@@ -300,10 +303,7 @@
           <template #description>
             <div class="flex flex-wrap gap-2">
               <Badge v-if="isOverdue(e)" variant="destructive">{{ $t("maintenance.urgency.overdue") }}</Badge>
-              <Badge
-                v-if="e.effectiveStatus === MaintenanceFilterStatus.MaintenanceFilterStatusCompleted"
-                variant="outline"
-              >
+              <Badge v-if="isCompleted(e)" variant="outline">
                 <MdiCheck class="mr-2" />
                 <DateTime :date="e.completedDate" format="human" datetime-type="date" />
               </Badge>
@@ -376,13 +376,7 @@
               <MdiEdit />
               {{ $t("maintenance.list.edit") }}
             </Button>
-            <Button
-              v-if="e.effectiveStatus === MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
-              v-write-guard
-              size="sm"
-              variant="outline"
-              @click="completeEntry(e)"
-            >
+            <Button v-if="!isCompleted(e)" v-write-guard size="sm" variant="outline" @click="completeEntry(e)">
               <MdiCheck />
               {{ $t("maintenance.list.complete") }}
             </Button>

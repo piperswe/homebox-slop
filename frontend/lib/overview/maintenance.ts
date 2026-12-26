@@ -12,7 +12,7 @@ type Dated = {
 export function maintenanceUrgency(entry: Dated, today: string): Urgency {
   const cutoff = entry.today || today;
   const completed = dateOrEmpty(entry.completedDate);
-  if (entry.effectiveStatus === "completed" || (!entry.effectiveStatus && completed && completed <= cutoff))
+  if (entry.today && entry.effectiveStatus ? entry.effectiveStatus === "completed" : completed && completed <= cutoff)
     return "completed";
   const scheduled = dateOrEmpty(entry.scheduledDate);
   if (!scheduled) return "unscheduled";

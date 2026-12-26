@@ -37,3 +37,9 @@ test("uses server status and collection date instead of the browser day", () => 
     )
   ).toBe("upcoming");
 });
+
+test("uses the browser date east of UTC when the collection calendar is disabled", () => {
+  const entry = { completedDate: "2026-12-26", scheduledDate: "2026-12-24", effectiveStatus: "scheduled", today: "" };
+  expect(maintenanceUrgency(entry, "2026-12-26")).toBe("completed");
+  expect(urgencyCounts([entry], "2026-12-26")).toEqual({ completed: 1, overdue: 0, upcoming: 0, unscheduled: 0 });
+});

@@ -1,3 +1,10 @@
+import type {
+  GarageOperationDefinition,
+  GarageServiceAnswer,
+  ServiceLineInput,
+  ServiceLineView,
+} from "~/lib/api/types/data-contracts";
+
 export function minorUnits(value: string, exponent: number): number | null {
   if (value === "") return null;
   if (!/^-?\d{1,12}(\.\d+)?$/.test(value)) throw new Error("Enter an amount in the collection currency.");
@@ -24,4 +31,61 @@ export function historicalBounds(precision: string, date: string, end: string) {
     return { dateFrom: `${date}-01`, dateTo: `${date}-${last}` };
   }
   return { dateFrom: date, dateTo: precision === "range" ? end : date };
+}
+
+export type ServiceLineDraft = {
+  id: string;
+  savedId?: string;
+  suggested?: Record<string, GarageServiceAnswer>;
+  definition?: GarageOperationDefinition;
+  roleId: string;
+  answers: Record<string, GarageServiceAnswer>;
+  notes: string;
+  followUp: boolean;
+  amount: string;
+  parts: string;
+  labor: string;
+  discount: string;
+};
+
+export function serviceLineDrafts(lines: ServiceLineView[] | undefined, exponent: number): ServiceLineDraft[] {
+  return (lines ?? []).map(line => ({
+    id: line.id,
+    savedId: line.id,
+    definition: line.definition,
+    roleId: line.roleId ?? "",
+    answers: Object.fromEntries(Object.entries(line.answers ?? {}).map(([id, answer]) => [id, { ...answer }])),
+    notes: line.notes,
+    followUp: line.followUp,
+    amount:
+      line.partsMinor == null && line.laborMinor == null && line.discountMinor == null
+        ? decimalAmount(line.amountMinor, exponent)
+        : "",
+    parts: decimalAmount(line.partsMinor, exponent),
+    labor: decimalAmount(line.laborMinor, exponent),
+    discount: decimalAmount(line.discountMinor, exponent),
+  }));
+}
+
+export function serviceLinePayloads(
+  lines: ServiceLineDraft[],
+  exponent: number,
+  missingOperation: string
+): ServiceLineInput[] {
+  return lines.map(line => {
+    if (!line.definition) throw new Error(missingOperation);
+    return {
+      lineId: line.savedId,
+      operationKey: line.definition.key,
+      operationRevision: line.definition.revision,
+      roleId: line.roleId || undefined,
+      answers: Object.fromEntries(Object.entries(line.answers).filter(([, answer]) => answer.value !== "")),
+      notes: line.notes,
+      followUp: line.followUp,
+      amountMinor: minorUnits(line.amount, exponent),
+      partsMinor: minorUnits(line.parts, exponent),
+      laborMinor: minorUnits(line.labor, exponent),
+      discountMinor: minorUnits(line.discount, exponent),
+    };
+  });
 }
