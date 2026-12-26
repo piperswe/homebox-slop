@@ -295,6 +295,33 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/entities/{id}/appointments/{recordId}/complete", chain.ToHandlerFunc(v1Ctrl.HandleCompleteServiceAppointment(), userMW...))
 		r.Post("/entities/{id}/appointments/{recordId}/complete/preview", chain.ToHandlerFunc(v1Ctrl.HandlePreviewServiceAppointmentCompletion(), userMW...))
 
+		// Garage issues, inspection results, and restoration projects.
+		r.Post("/entities/{id}/issues", chain.ToHandlerFunc(v1Ctrl.HandleCreateIssue(), userMW...))
+		r.Put("/entities/{id}/issues/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateIssue(), userMW...))
+		r.Post("/entities/{id}/issues/{recordId}/transitions", chain.ToHandlerFunc(v1Ctrl.HandleTransitionIssue(), userMW...))
+		r.Post("/entities/{id}/issues/{recordId}/observations", chain.ToHandlerFunc(v1Ctrl.HandleRecordIssueObservation(), userMW...))
+		r.Post("/entities/{id}/issues/{recordId}/visits", chain.ToHandlerFunc(v1Ctrl.HandleLinkIssueVisit(), userMW...))
+		r.Post("/entities/{id}/issues/{parentId}/followups", chain.ToHandlerFunc(v1Ctrl.HandleCreateIssueFollowup(), userMW...))
+		r.Put("/entities/{id}/issues/{parentId}/followups/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateIssueFollowup(), userMW...))
+		r.Post("/entities/{id}/inspection-checklists", chain.ToHandlerFunc(v1Ctrl.HandleCreateIssueChecklist(), userMW...))
+		r.Put("/entities/{id}/inspection-checklists/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateIssueChecklist(), userMW...))
+		r.Post("/entities/{id}/inspections", chain.ToHandlerFunc(v1Ctrl.HandleRecordIssueInspection(), userMW...))
+		r.Post("/entities/{id}/restoration-projects", chain.ToHandlerFunc(v1Ctrl.HandleCreateRestorationProject(), userMW...))
+		r.Put("/entities/{id}/restoration-projects/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateRestorationProject(), userMW...))
+		r.Post("/entities/{id}/restoration-projects/{parentId}/tasks", chain.ToHandlerFunc(v1Ctrl.HandleCreateRestorationTask(), userMW...))
+		r.Put("/entities/{id}/restoration-projects/{parentId}/tasks/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateRestorationTask(), userMW...))
+		r.Get("/entities/{id}/issues", chain.ToHandlerFunc(v1Ctrl.HandleIssues(), userMW...))
+		r.Get("/entities/{id}/issues/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleIssueHistory(), userMW...))
+		r.Get("/entities/{id}/issues/{recordId}/customer-history", chain.ToHandlerFunc(v1Ctrl.HandleCustomerIssueHistory(), userMW...))
+		r.Get("/entities/{id}/inspections", chain.ToHandlerFunc(v1Ctrl.HandleIssueInspections(), userMW...))
+		r.Get("/entities/{id}/restoration-projects", chain.ToHandlerFunc(v1Ctrl.HandleRestorationProjects(), userMW...))
+		r.Get("/entities/{id}/restoration-projects/{recordId}", chain.ToHandlerFunc(v1Ctrl.HandleRestorationProject(), userMW...))
+
+		r.Post("/entities/{id}/issues/{parentId}/documents", chain.ToHandlerFunc(v1Ctrl.HandleLinkIssueDocument(), userMW...))
+		r.Post("/entities/{id}/issues/{parentId}/documents/{recordId}/unlink", chain.ToHandlerFunc(v1Ctrl.HandleUnlinkIssueDocument(), userMW...))
+		r.Post("/entities/{id}/restoration-projects/{parentId}/documents", chain.ToHandlerFunc(v1Ctrl.HandleLinkRestorationDocument(), userMW...))
+		r.Post("/entities/{id}/restoration-projects/{parentId}/documents/{recordId}/unlink", chain.ToHandlerFunc(v1Ctrl.HandleUnlinkRestorationDocument(), userMW...))
+
 		// Structured Garage maintenance
 		r.Get("/garage/providers", chain.ToHandlerFunc(v1Ctrl.HandleServiceProviders(), userMW...))
 		r.Post("/garage/providers", chain.ToHandlerFunc(v1Ctrl.HandleCreateServiceProvider(), userMW...))

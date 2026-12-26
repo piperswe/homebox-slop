@@ -42,7 +42,13 @@
       new Map(
         page.value?.vehicles.map(vehicle => [
           vehicle.entityId,
-          [vehicle.modelYear, vehicle.manufacturer, vehicle.model, vehicleKindName(kinds.value, vehicle.kind, t)]
+          [
+            vehicle.modelYear,
+            vehicle.manufacturer,
+            vehicle.model,
+            vehicleKindName(kinds.value, vehicle.kind, t),
+            vehicle.openIssues ? t("garage.issues.open_count", vehicle.openIssues) : undefined,
+          ]
             .filter(Boolean)
             .join(" · "),
         ])

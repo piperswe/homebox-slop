@@ -64,6 +64,10 @@ type Tx struct {
 	GarageDocument *GarageDocumentClient
 	// GarageDocumentEvidence is the client for interacting with the GarageDocumentEvidence builders.
 	GarageDocumentEvidence *GarageDocumentEvidenceClient
+	// GarageInspection is the client for interacting with the GarageInspection builders.
+	GarageInspection *GarageInspectionClient
+	// GarageInspectionChecklist is the client for interacting with the GarageInspectionChecklist builders.
+	GarageInspectionChecklist *GarageInspectionChecklistClient
 	// GarageInstallation is the client for interacting with the GarageInstallation builders.
 	GarageInstallation *GarageInstallationClient
 	// GarageInstallationAction is the client for interacting with the GarageInstallationAction builders.
@@ -72,6 +76,18 @@ type Tx struct {
 	GarageInstallationReading *GarageInstallationReadingClient
 	// GarageInstallationRevision is the client for interacting with the GarageInstallationRevision builders.
 	GarageInstallationRevision *GarageInstallationRevisionClient
+	// GarageIssue is the client for interacting with the GarageIssue builders.
+	GarageIssue *GarageIssueClient
+	// GarageIssueEvidence is the client for interacting with the GarageIssueEvidence builders.
+	GarageIssueEvidence *GarageIssueEvidenceClient
+	// GarageIssueFollowup is the client for interacting with the GarageIssueFollowup builders.
+	GarageIssueFollowup *GarageIssueFollowupClient
+	// GarageIssueTransition is the client for interacting with the GarageIssueTransition builders.
+	GarageIssueTransition *GarageIssueTransitionClient
+	// GarageIssueVisit is the client for interacting with the GarageIssueVisit builders.
+	GarageIssueVisit *GarageIssueVisitClient
+	// GarageObservation is the client for interacting with the GarageObservation builders.
+	GarageObservation *GarageObservationClient
 	// GaragePlatePeriod is the client for interacting with the GaragePlatePeriod builders.
 	GaragePlatePeriod *GaragePlatePeriodClient
 	// GarageProvenance is the client for interacting with the GarageProvenance builders.
@@ -82,6 +98,10 @@ type Tx struct {
 	GarageReminderRun *GarageReminderRunClient
 	// GarageRenewalTerm is the client for interacting with the GarageRenewalTerm builders.
 	GarageRenewalTerm *GarageRenewalTermClient
+	// GarageRestorationProject is the client for interacting with the GarageRestorationProject builders.
+	GarageRestorationProject *GarageRestorationProjectClient
+	// GarageRestorationTask is the client for interacting with the GarageRestorationTask builders.
+	GarageRestorationTask *GarageRestorationTaskClient
 	// GarageServiceComponent is the client for interacting with the GarageServiceComponent builders.
 	GarageServiceComponent *GarageServiceComponentClient
 	// GarageStockMovement is the client for interacting with the GarageStockMovement builders.
@@ -90,6 +110,8 @@ type Tx struct {
 	GarageWheelItem *GarageWheelItemClient
 	// GarageWheelMeasurement is the client for interacting with the GarageWheelMeasurement builders.
 	GarageWheelMeasurement *GarageWheelMeasurementClient
+	// GarageWorkDocument is the client for interacting with the GarageWorkDocument builders.
+	GarageWorkDocument *GarageWorkDocumentClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
@@ -319,19 +341,30 @@ func (tx *Tx) init() {
 	tx.GarageDelivery = NewGarageDeliveryClient(tx.config)
 	tx.GarageDocument = NewGarageDocumentClient(tx.config)
 	tx.GarageDocumentEvidence = NewGarageDocumentEvidenceClient(tx.config)
+	tx.GarageInspection = NewGarageInspectionClient(tx.config)
+	tx.GarageInspectionChecklist = NewGarageInspectionChecklistClient(tx.config)
 	tx.GarageInstallation = NewGarageInstallationClient(tx.config)
 	tx.GarageInstallationAction = NewGarageInstallationActionClient(tx.config)
 	tx.GarageInstallationReading = NewGarageInstallationReadingClient(tx.config)
 	tx.GarageInstallationRevision = NewGarageInstallationRevisionClient(tx.config)
+	tx.GarageIssue = NewGarageIssueClient(tx.config)
+	tx.GarageIssueEvidence = NewGarageIssueEvidenceClient(tx.config)
+	tx.GarageIssueFollowup = NewGarageIssueFollowupClient(tx.config)
+	tx.GarageIssueTransition = NewGarageIssueTransitionClient(tx.config)
+	tx.GarageIssueVisit = NewGarageIssueVisitClient(tx.config)
+	tx.GarageObservation = NewGarageObservationClient(tx.config)
 	tx.GaragePlatePeriod = NewGaragePlatePeriodClient(tx.config)
 	tx.GarageProvenance = NewGarageProvenanceClient(tx.config)
 	tx.GarageProvider = NewGarageProviderClient(tx.config)
 	tx.GarageReminderRun = NewGarageReminderRunClient(tx.config)
 	tx.GarageRenewalTerm = NewGarageRenewalTermClient(tx.config)
+	tx.GarageRestorationProject = NewGarageRestorationProjectClient(tx.config)
+	tx.GarageRestorationTask = NewGarageRestorationTaskClient(tx.config)
 	tx.GarageServiceComponent = NewGarageServiceComponentClient(tx.config)
 	tx.GarageStockMovement = NewGarageStockMovementClient(tx.config)
 	tx.GarageWheelItem = NewGarageWheelItemClient(tx.config)
 	tx.GarageWheelMeasurement = NewGarageWheelMeasurementClient(tx.config)
+	tx.GarageWorkDocument = NewGarageWorkDocumentClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)

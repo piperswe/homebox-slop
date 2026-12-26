@@ -168,6 +168,15 @@ func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
 	}, usageTestNow)
 	require.NoError(t, err)
 
+	issue, err := g.SaveIssue(sc, item.ID, uuid.Nil, repo.IssueEdit{
+		IssueRequest: repo.IssueRequest{RequestKey: "limited-issue"}, Title: "Inspect recurring fault", Severity: "low",
+	}, usageTestNow)
+	require.NoError(t, err)
+	followup, err := g.SaveIssueFollowup(sc, item.ID, issue.ID, uuid.Nil, repo.IssueFollowupInput{
+		IssueRequest: repo.IssueRequest{RequestKey: "limited-followup"}, Title: "Recheck the fault", DueDate: appointmentDay,
+	}, usageTestNow)
+	require.NoError(t, err)
+
 	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
 	require.NoError(t, err)
 	collection, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{
@@ -197,6 +206,7 @@ func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
 	want := []reminders.Key{
 		{BookingID: booking.ID, Stage: reminders.Due}, {Occurrence: healthyKey, Stage: reminders.Due},
 		{RenewalID: registration.ID, Stage: reminders.Approaching}, {CoverageID: coverage.ID, Stage: reminders.Approaching},
+		{IssueFollowupID: followup.ID, Stage: reminders.Due},
 	}
 	require.ElementsMatch(t, want, sent)
 	sweep(false)

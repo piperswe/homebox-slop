@@ -1,0 +1,121 @@
+<script setup lang="ts">
+  import { Button } from "~/components/ui/button";
+  import { Input } from "~/components/ui/input";
+  import type { GarageDocumentView, WorkDocumentView } from "~/lib/api/types/data-contracts";
+
+  const props = defineProps<{
+    groupId: string;
+    itemId: string;
+    owner: "issues" | "restoration-projects";
+    ownerId: string;
+    canWrite: boolean;
+    links: WorkDocumentView[];
+  }>();
+  const emit = defineEmits<{ changed: [] }>();
+  const api = useUserApi();
+  const { run, busy, error } = useGarageRecordScope(props.groupId);
+  const show = ref(false);
+  const search = ref("");
+  const cursor = ref<string>();
+  const selected = ref("");
+  const linkKey = ref("");
+  const docs = shallowRef<GarageDocumentView[]>([]);
+  const options = computed(() => docs.value.filter(doc => !props.links.some(link => link.documentId === doc.id)));
+
+  async function load(after?: string) {
+    const title = search.value.trim();
+    const query = { ...(after ? { cursor: after } : {}), ...(title ? { search: title } : {}) };
+    const result = await run(signal => api.garage.documents(props.groupId, props.itemId, query, signal));
+    if (!result || result.itemId !== props.itemId) return;
+    docs.value = [...(after ? docs.value : []), ...result.documents];
+    cursor.value = result.nextCursor ?? undefined;
+    if (!options.value.some(doc => doc.id === selected.value)) selected.value = "";
+  }
+
+  async function open() {
+    show.value = true;
+    await load();
+  }
+
+  function chooseDocument() {
+    linkKey.value = crypto.randomUUID();
+  }
+
+  async function link() {
+    if (!props.canWrite || !selected.value || !linkKey.value) return;
+    const body = { requestKey: linkKey.value, documentId: selected.value };
+    const result = await run(signal =>
+      api.garage.linkWorkDocument(props.groupId, props.itemId, props.owner, props.ownerId, body, signal)
+    );
+    if (!result) return;
+    selected.value = "";
+    show.value = false;
+    emit("changed");
+  }
+
+  async function unlink(id: string) {
+    if (!props.canWrite) return;
+    const body = { requestKey: crypto.randomUUID() };
+    const result = await run(signal =>
+      api.garage.unlinkWorkDocument(props.groupId, props.itemId, props.owner, props.ownerId, id, body, signal)
+    );
+    if (result) emit("changed");
+  }
+</script>
+
+<template>
+  <div class="space-y-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <h4 class="mr-auto font-semibold">{{ $t("garage.issues.documents") }}</h4>
+      <Button v-if="canWrite && !show" type="button" size="sm" variant="outline" :disabled="busy" @click="open">
+        {{ $t("garage.issues.link_document") }}
+      </Button>
+    </div>
+    <p v-if="error" role="alert" class="text-sm">{{ error }}</p>
+    <ul v-if="links.length" class="space-y-1">
+      <li v-for="file in links" :key="file.id" class="flex flex-wrap items-center gap-2 text-sm">
+        <a
+          :href="api.garage.serviceEvidenceURL(groupId, file.originalItemId, file.attachmentId)"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="break-words underline"
+          >{{ file.title }}</a
+        >
+        <Button v-if="canWrite" type="button" size="sm" variant="outline" :disabled="busy" @click="unlink(file.id)">
+          {{ $t("garage.issues.unlink_document") }}
+        </Button>
+      </li>
+    </ul>
+    <div v-if="canWrite && show" class="space-y-2 rounded-md border p-2">
+      <div class="flex flex-wrap items-end gap-2">
+        <label class="grid flex-1 gap-1 text-sm">
+          {{ $t("garage.issues.document_search") }}
+          <Input v-model="search" maxlength="255" @keydown.enter.prevent="load()" />
+        </label>
+        <Button type="button" variant="outline" size="sm" :disabled="busy" @click="load()">{{
+          $t("global.search")
+        }}</Button>
+      </div>
+      <p v-if="busy" role="status">{{ $t("global.loading") }}</p>
+      <p v-else-if="!options.length" class="text-sm text-muted-foreground">{{ $t("garage.issues.no_documents") }}</p>
+      <label v-else class="grid gap-1 text-sm">
+        {{ $t("garage.issues.document_label") }}
+        <select v-model="selected" class="h-9 min-w-0 rounded-md border bg-background px-2" @change="chooseDocument">
+          <option value="">{{ $t("global.select") }}</option>
+          <option v-for="option in options" :key="option.id" :value="option.id">{{ option.title }}</option>
+        </select>
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <Button type="button" :disabled="busy || !selected" @click="link">{{
+          $t("garage.issues.link_document")
+        }}</Button>
+        <Button v-if="cursor" type="button" variant="outline" :disabled="busy" @click="load(cursor)">{{
+          $t("garage.load_more")
+        }}</Button>
+        <Button type="button" variant="outline" :disabled="busy" @click="show = false">{{
+          $t("global.cancel")
+        }}</Button>
+      </div>
+    </div>
+  </div>
+</template>

@@ -156,6 +156,10 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 	if err != nil {
 		return nil, err
 	}
+	issueNotices, err := issueFollowupNotices(ctx, db, collection.ID, ids, today)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]GarageReminderItem, 0, len(items))
 	for _, item := range items {
 		snapshot, err := data.snapshot(item, collection, today, now, false)
@@ -166,7 +170,7 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 		if err != nil {
 			return nil, err
 		}
-		row := GarageReminderItem{ID: item.ID, Notices: notices}
+		row := GarageReminderItem{ID: item.ID, Notices: append(notices, issueNotices[item.ID]...)}
 		if eventCalendars {
 			row.EventTimeZones = reminderEventTimeZones(snapshot)
 		}

@@ -11,8 +11,8 @@ import (
 const (
 	wheelPointOrder = "order"
 	wheelMeterID    = "meterId"
-	wheelReadingID  = "readingId"
-	wheelPartID     = "partId"
+	keyReadingID    = "readingId"
+	keyPartID       = "partId"
 	wheelLocation   = "location"
 	wheelRecordID   = "recordId"
 )
@@ -168,18 +168,18 @@ func wheelMeasurementSchema() map[string]any {
 }
 
 func wheelFitmentSchema() map[string]any {
-	boundary := schemaObj(map[string]any{wheelMeterID: propSafeID("Host meter UUID"), wheelReadingID: propSafeID("Confirmed reading UUID")}, wheelMeterID, wheelReadingID)
+	boundary := schemaObj(map[string]any{wheelMeterID: propSafeID("Host meter UUID"), keyReadingID: propSafeID("Confirmed reading UUID")}, wheelMeterID, keyReadingID)
 	readings := map[string]any{"type": schemaTypeArray, keyItems: boundary, keyMaxItems: 25}
 	change := schemaObj(map[string]any{
-		"kind": propEnum("Fitment change", "fit", "remove", "transfer"), wheelPartID: propSafeID("Registered wheel item UUID"),
+		"kind": propEnum("Fitment change", "fit", "remove", "transfer"), keyPartID: propSafeID("Registered wheel item UUID"),
 		"installationId": propSafeID("Current installation of the part"), serviceExpectedRevision: propInt("Current installation revision", intPtr(0), nil),
 		"hostId": propSafeID("Destination inventory item UUID"), "position": propStr("Position on the destination, empty for a whole set"),
 		"at": wheelDayPointSchema(), "observed": propBool("First observed mounted, with original fit date unknown"),
 		"adapterId": propSafeID("Adapter item UUID"), "fitLineId": propSafeID("Fitting service line UUID"), "removalLineId": propSafeID("Removal service line UUID"),
 		"fitReadings": readings, "removalReadings": readings, "fitOdometerHost": propSafeID("Host of an odometer supplied in this command"),
 		"removalOdometerHost": propSafeID("Host of an odometer supplied in this command"),
-	}, "kind", wheelPartID, "at")
-	odometer := schemaObj(map[string]any{"hostId": propSafeID("Host item UUID"), wheelReadingID: propSafeID("Existing reading UUID"),
+	}, "kind", keyPartID, "at")
+	odometer := schemaObj(map[string]any{"hostId": propSafeID("Host item UUID"), keyReadingID: propSafeID("Existing reading UUID"),
 		wheelMeterID: propSafeID("Distance counter UUID"), "confirmSameDay": propBool("Confirm a new reading on the same day"),
 		"observation": schemaObj(map[string]any{"at": wheelDayPointSchema(), "rawValue": propStr("Exact odometer value"), "unit": propEnum("Distance unit", "mi", "km")},
 			"at", "rawValue", "unit"),

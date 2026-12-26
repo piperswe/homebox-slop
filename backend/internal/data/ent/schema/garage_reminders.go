@@ -21,6 +21,7 @@ func (GarageDeadline) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("entity_id", uuid.UUID{}).Immutable(),
 		field.UUID("appointment_id", uuid.UUID{}).Optional().Nillable().Immutable(),
+		field.UUID("issue_followup_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("schedule_revision_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("renewal_term_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("coverage_term_id", uuid.UUID{}).Optional().Nillable().Immutable(),
@@ -44,6 +45,8 @@ func (GarageDeadline) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("appointment", ServiceAppointment.Type).Field("appointment_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("issue_followup", GarageIssueFollowup.Type).Field("issue_followup_id").Unique().Immutable().
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("schedule_revision", ScheduleRuleRevision.Type).Field("schedule_revision_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("renewal_term", GarageRenewalTerm.Type).Field("renewal_term_id").Unique().Immutable().
@@ -64,7 +67,7 @@ func (GarageDeadline) Edges() []ent.Edge {
 func (GarageDeadline) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("entity_id", "occurrence_key").Unique(),
-		index.Fields("wheel_measurement_id"), index.Fields("renewal_term_id"), index.Fields("coverage_term_id"),
+		index.Fields("wheel_measurement_id"), index.Fields("renewal_term_id"), index.Fields("coverage_term_id"), index.Fields("issue_followup_id"),
 	}
 }
 
@@ -73,7 +76,8 @@ func (GarageDeadline) Annotations() []schema.Annotation {
 		"garage_deadline_source": "(CASE WHEN appointment_id IS NULL THEN 0 ELSE 1 END) + " +
 			"(CASE WHEN schedule_revision_id IS NULL THEN 0 ELSE 1 END) + " +
 			"(CASE WHEN renewal_term_id IS NULL THEN 0 ELSE 1 END) + " +
-			"(CASE WHEN coverage_term_id IS NULL THEN 0 ELSE 1 END) = 1",
+			"(CASE WHEN coverage_term_id IS NULL THEN 0 ELSE 1 END) + " +
+			"(CASE WHEN issue_followup_id IS NULL THEN 0 ELSE 1 END) = 1",
 		"garage_deadline_wheel_condition": "wheel_measurement_id IS NULL OR (schedule_revision_id IS NOT NULL AND phase = 'condition' AND condition_report_id IS NULL AND context_id IS NULL)",
 	})}
 }

@@ -23,10 +23,11 @@ func serviceError(err error) error {
 		errors.Is(err, repo.ErrServiceReading), errors.Is(err, repo.ErrServiceInvoice), errors.Is(err, repo.ErrServiceReconciled),
 		errors.Is(err, repo.ErrScheduleSessionHistory), errors.Is(err, repo.ErrScheduleProjectionLimit),
 		errors.Is(err, garage.ErrInstallationConflict), errors.Is(err, garage.ErrStockConflict), errors.Is(err, repo.ErrPartsHistory),
-		errors.Is(err, repo.ErrOwnershipRevision), errors.Is(err, repo.ErrOwnershipConflict), errors.Is(err, repo.ErrAttachmentReferenced):
+		errors.Is(err, repo.ErrOwnershipRevision), errors.Is(err, repo.ErrOwnershipConflict), errors.Is(err, repo.ErrAttachmentReferenced),
+		errors.Is(err, repo.ErrIssueAlreadyConfirmed), errors.Is(err, repo.ErrVehicleIneligible):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case errors.Is(err, garage.ErrServiceInput), errors.Is(err, garage.ErrServiceInterval), errors.Is(err, catalog.ErrInput),
-		errors.Is(err, garage.ErrInstallationInput), errors.Is(err, garage.ErrStockInput), errors.Is(err, garage.ErrOwnershipInput):
+		errors.Is(err, garage.ErrInstallationInput), errors.Is(err, garage.ErrStockInput), errors.Is(err, garage.ErrOwnershipInput), errors.Is(err, garage.ErrIssueInput):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	default:
 		return usageError(err)

@@ -142,6 +142,10 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 		return EntityTypeSummary{}, err
 	}
 	if current.IsLocation != data.IsLocation {
+		if err := validateRestorationReferenceType(ctx, tx.Client(), gid, data.IsLocation,
+			entity.HasEntityTypeWith(entitytype.ID(data.ID))); err != nil {
+			return EntityTypeSummary{}, err
+		}
 		ids, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
 			entity.HasEntityTypeWith(entitytype.ID(data.ID))).IDs(ctx)
 		if err != nil {

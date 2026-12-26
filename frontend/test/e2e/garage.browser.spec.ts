@@ -11,6 +11,7 @@ function vehicleRow(name: string): VehicleListEntry {
     name,
     kind: "motorcycle",
     lifecycle: GarageLifecycle.Active,
+    openIssues: 0,
     manufacturer: "Fixture Motors",
     model: "Touring",
     modelYear: 2020,
@@ -242,6 +243,7 @@ test.describe("collection recovery on a mounted Garage page", () => {
     const extra = vehicleRow("Next vehicle");
     const thumbnailId = crypto.randomUUID();
     const thumbnailRow = first[0]!;
+    thumbnailRow.openIssues = 2;
     const photoRow = first[1]!;
     const photoId = crypto.randomUUID();
     Object.assign(thumbnailRow.item!, { imageId: crypto.randomUUID(), thumbnailId });
@@ -284,6 +286,7 @@ test.describe("collection recovery on a mounted Garage page", () => {
     const more = page.getByRole("button", { name: "Load more" });
     await expect(rows).toHaveCount(12);
     await expect(rows.first().getByText("Vehicle inventory notes")).toBeVisible();
+    await expect(rows.first().getByText(/2 open issues/)).toBeVisible();
     for (const [index, vehicle, attachmentId] of [
       [0, thumbnailRow, thumbnailId],
       [1, photoRow, photoId],
@@ -305,6 +308,7 @@ test.describe("collection recovery on a mounted Garage page", () => {
 
     await page.getByRole("button", { name: "Table", exact: true }).click();
     await expect(page.getByRole("table").locator("[data-list-row]")).toHaveCount(13);
+    await expect(rows.first().getByText(/2 open issues/)).toBeVisible();
     await expect(rows.last().getByRole("link", { name: /Next vehicle/ })).toHaveAttribute(
       "href",
       `/garage/${extra.entityId}`

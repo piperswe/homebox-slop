@@ -76,6 +76,11 @@ func AppointmentID(v uuid.UUID) predicate.GarageDeadline {
 	return predicate.GarageDeadline(sql.FieldEQ(FieldAppointmentID, v))
 }
 
+// IssueFollowupID applies equality check predicate on the "issue_followup_id" field. It's identical to IssueFollowupIDEQ.
+func IssueFollowupID(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldEQ(FieldIssueFollowupID, v))
+}
+
 // ScheduleRevisionID applies equality check predicate on the "schedule_revision_id" field. It's identical to ScheduleRevisionIDEQ.
 func ScheduleRevisionID(v uuid.UUID) predicate.GarageDeadline {
 	return predicate.GarageDeadline(sql.FieldEQ(FieldScheduleRevisionID, v))
@@ -269,6 +274,36 @@ func AppointmentIDIsNil() predicate.GarageDeadline {
 // AppointmentIDNotNil applies the NotNil predicate on the "appointment_id" field.
 func AppointmentIDNotNil() predicate.GarageDeadline {
 	return predicate.GarageDeadline(sql.FieldNotNull(FieldAppointmentID))
+}
+
+// IssueFollowupIDEQ applies the EQ predicate on the "issue_followup_id" field.
+func IssueFollowupIDEQ(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldEQ(FieldIssueFollowupID, v))
+}
+
+// IssueFollowupIDNEQ applies the NEQ predicate on the "issue_followup_id" field.
+func IssueFollowupIDNEQ(v uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNEQ(FieldIssueFollowupID, v))
+}
+
+// IssueFollowupIDIn applies the In predicate on the "issue_followup_id" field.
+func IssueFollowupIDIn(vs ...uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldIn(FieldIssueFollowupID, vs...))
+}
+
+// IssueFollowupIDNotIn applies the NotIn predicate on the "issue_followup_id" field.
+func IssueFollowupIDNotIn(vs ...uuid.UUID) predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNotIn(FieldIssueFollowupID, vs...))
+}
+
+// IssueFollowupIDIsNil applies the IsNil predicate on the "issue_followup_id" field.
+func IssueFollowupIDIsNil() predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldIsNull(FieldIssueFollowupID))
+}
+
+// IssueFollowupIDNotNil applies the NotNil predicate on the "issue_followup_id" field.
+func IssueFollowupIDNotNil() predicate.GarageDeadline {
+	return predicate.GarageDeadline(sql.FieldNotNull(FieldIssueFollowupID))
 }
 
 // ScheduleRevisionIDEQ applies the EQ predicate on the "schedule_revision_id" field.
@@ -804,6 +839,29 @@ func HasAppointment() predicate.GarageDeadline {
 func HasAppointmentWith(preds ...predicate.ServiceAppointment) predicate.GarageDeadline {
 	return predicate.GarageDeadline(func(s *sql.Selector) {
 		step := newAppointmentStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasIssueFollowup applies the HasEdge predicate on the "issue_followup" edge.
+func HasIssueFollowup() predicate.GarageDeadline {
+	return predicate.GarageDeadline(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, IssueFollowupTable, IssueFollowupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasIssueFollowupWith applies the HasEdge predicate on the "issue_followup" edge with a given conditions (other predicates).
+func HasIssueFollowupWith(preds ...predicate.GarageIssueFollowup) predicate.GarageDeadline {
+	return predicate.GarageDeadline(func(s *sql.Selector) {
+		step := newIssueFollowupStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
