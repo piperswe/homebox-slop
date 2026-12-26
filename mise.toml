@@ -1,0 +1,59 @@
+# Development toolchain for HomeBox.
+#
+#   mise install                 # install project tools
+#   mise bootstrap packages apply # install native build/runtime libraries
+#   task setup                   # install Go/pnpm dependencies
+#
+# Task definitions live in Taskfile.yml; this file only provisions the tools and
+# system libraries the project needs.
+
+[tools]
+# Backend (version matches backend/go.mod)
+go = "1.27.5"
+# Code generation and linting for the backend (Taskfile.yml `setup` / `go:lint`)
+swag = "1.16.6"
+"go:github.com/pressly/goose/v3/cmd/goose" = "3.30.2"
+golangci-lint = "2.16.0"
+# Taskfile runner
+task = "3.55.0"
+
+# Frontend (Node 24 per flake.nix/.devcontainer, pnpm 10 per frontend/package.json)
+node = "24"
+pnpm = "10.28.0"
+
+# Label printing WASM (version matches ptouch-wasm/rust-toolchain.toml)
+rust = { version = "1.100.1", targets = ["wasm32-unknown-unknown"] }
+
+# Documentation site deployment (docs/package.json)
+wrangler = "4.177.0"
+
+# Currency update script (.github/scripts/update_currencies.py)
+python = "3.13"
+
+[bootstrap.packages]
+# Native image codec libraries used by the backend (loaded dynamically by the
+# gen2brain/* packages) plus the C toolchain needed for cgo.
+"brew:webp" = { os = "macos" }
+"brew:libavif" = { os = "macos" }
+"brew:libheif" = { os = "macos" }
+"brew:jpeg-xl" = { os = "macos" }
+
+"apt:build-essential" = { os = "linux" }
+"apt:libwebp-dev" = { os = "linux" }
+"apt:libavif-dev" = { os = "linux" }
+"apt:libheif-dev" = { os = "linux" }
+"apt:libjxl-dev" = { os = "linux" }
+
+"dnf:gcc" = { os = "linux" }
+"dnf:gcc-c++" = { os = "linux" }
+"dnf:make" = { os = "linux" }
+"dnf:libwebp-devel" = { os = "linux" }
+"dnf:libavif-devel" = { os = "linux" }
+"dnf:libheif-devel" = { os = "linux" }
+"dnf:libjxl-devel" = { os = "linux" }
+
+"apk:build-base" = { os = "linux" }
+"apk:webp-dev" = { os = "linux" }
+"apk:libavif-dev" = { os = "linux" }
+"apk:libheif-dev" = { os = "linux" }
+"apk:libjxl-dev" = { os = "linux" }

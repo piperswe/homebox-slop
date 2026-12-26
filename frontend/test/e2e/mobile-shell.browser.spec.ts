@@ -256,6 +256,8 @@ test("an open date picker keeps its date when the date order changes", async ({ 
   await expect(input).toHaveValue(/^\d{2}\.\d{2}\.\d{4} /);
   const [, day, month, year] = (await input.inputValue()).match(/^(\d{2})\.(\d{2})\.(\d{4})/)!;
 
+  await changeSettings(page, { dateFormat: "DD/MM/YYYY" });
+  await expect(input).toHaveValue(new RegExp(`^${day}/${month}/${year} `));
   await changeSettings(page, { dateFormat: "YYYY-MM-DD" });
   await expect(input).toHaveValue(new RegExp(`^${year}-${month}-${day} `));
 });
