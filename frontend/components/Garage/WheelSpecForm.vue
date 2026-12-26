@@ -44,10 +44,6 @@
     manufacturedOn: original?.manufacturedOn ?? "",
     breakInDistance: original?.breakInDistance ?? "",
     breakInUnit: original?.breakInUnit ?? "",
-    warrantyDistance: original?.warrantyDistance ?? "",
-    warrantyUnit: original?.warrantyUnit ?? "",
-    warrantyMonths: original?.warrantyMonths ?? 0,
-    warrantyNotes: original?.warrantyNotes ?? "",
     expectedRevision: original?.revision ?? 0,
     requestKey: crypto.randomUUID(),
   });
@@ -64,14 +60,13 @@
   async function save() {
     const user = session.value;
     if (!user || activeTenant.value !== props.tenant || readOnly.value || busy.value) return;
-    const payload = { ...draft.value, warrantyMonths: Number(draft.value.warrantyMonths) || 0 };
+    const payload = { ...draft.value };
     if (payload.kind !== "tire_set") {
       payload.layout = "";
       payload.positions = [];
       payload.rearSize = "";
     }
     payload.breakInUnit = payload.breakInDistance ? payload.breakInUnit || "mi" : "";
-    payload.warrantyUnit = payload.warrantyDistance ? payload.warrantyUnit || "mi" : "";
     if (prior.value.value || original?.startingDistance) {
       payload.startingDistance = { ...prior.value, unit: prior.value.value ? prior.value.unit : "" };
     }
@@ -144,47 +139,24 @@
         {{ t("garage_wheels.fields.manufacturedOn") }}
         <input v-model="draft.manufacturedOn" type="date" class="min-w-0 rounded border bg-background p-2" />
       </label>
-      <div
-        v-for="field in ['breakIn', 'warranty'] as const"
-        :key="field"
-        class="grid grid-cols-[1fr_auto] gap-2 text-sm"
-      >
+      <div class="grid grid-cols-[1fr_auto] gap-2 text-sm">
         <label class="grid min-w-0 gap-1">
-          {{ t(`garage_wheels.fields.${field}Distance`) }}
+          {{ t("garage_wheels.fields.breakInDistance") }}
           <input
-            v-model.trim="draft[`${field}Distance`]"
+            v-model.trim="draft.breakInDistance"
             inputmode="decimal"
             class="min-w-0 rounded border bg-background p-2"
           />
         </label>
         <label class="grid gap-1">
           {{ t("garage_wheels.unit") }}
-          <select v-model="draft[`${field}Unit`]" class="rounded border bg-background p-2">
+          <select v-model="draft.breakInUnit" class="rounded border bg-background p-2">
             <option value="">mi</option>
             <option value="mi">mi</option>
             <option value="km">km</option>
           </select>
         </label>
       </div>
-      <label class="grid gap-1 text-sm">
-        {{ t("garage_wheels.fields.warrantyMonths") }}
-        <input
-          v-model.number="draft.warrantyMonths"
-          type="number"
-          min="0"
-          max="1200"
-          class="rounded border bg-background p-2"
-        />
-      </label>
-      <label class="grid gap-1 text-sm sm:col-span-2">
-        {{ t("garage_wheels.fields.warrantyNotes") }}
-        <textarea
-          v-model.trim="draft.warrantyNotes"
-          class="rounded border bg-background p-2"
-          rows="2"
-          maxlength="1000"
-        />
-      </label>
       <div class="grid grid-cols-[1fr_auto] gap-2 text-sm">
         <label class="grid min-w-0 gap-1">
           {{ t("garage_wheels.starting_distance") }}

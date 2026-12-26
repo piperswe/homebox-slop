@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -126,7 +127,9 @@ func seasonalWheelUsage(t *testing.T, f garageFixture, ctx Context, car repo.Ent
 	t.Helper()
 	const start, off, refit, reading = "2025-01-01", "2025-01-03", "2025-01-20", "2025-01-21"
 	const position, otherPosition = "front_left", "rear_left"
-	set := wheelFixture(t, f, ctx, "Winter tire set", garage.WheelSpec{Kind: garage.WheelSetKind, Layout: "four", WarrantyNotes: "Reported receipt terms"}, nil)
+	set := wheelFixture(t, f, ctx, "Winter tire set", garage.WheelSpec{Kind: garage.WheelSetKind, Layout: "four"}, nil)
+	set.WarrantyNotes = "Reported receipt terms"
+	require.NoError(t, f.client.GarageWheelItem.Update().Where(garagewheelitem.ItemID(set.ItemID)).SetWarrantyNotes(set.WarrantyNotes).Exec(ctx))
 	tire := wheelFixture(t, f, ctx, "Winter tire A", garage.WheelSpec{Kind: garage.TireKind, Size: "Recorded size"},
 		&repo.WheelStartingDistance{Value: "500", Unit: "mi", Complete: false})
 	second := wheelFixture(t, f, ctx, "Winter tire B", garage.WheelSpec{Kind: garage.TireKind, Size: "Recorded size"}, nil)

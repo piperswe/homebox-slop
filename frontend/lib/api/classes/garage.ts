@@ -70,7 +70,26 @@ import type {
   WheelMeasurementInput,
   WheelMeasurementPage,
   WheelMeasurementView,
+  GarageCoverageUpdate,
+  GarageWheelWarrantyAdoption,
+  GarageDocumentLinkUpdate,
+  GarageDocumentPage,
+  GarageDocumentUpdate,
+  GarageOwnershipSnapshot,
+  GarageOwnershipWrite,
+  GaragePlateUpdate,
+  GarageProvenanceUpdate,
+  GarageRenewalUpdate,
+  GarageLegacyEnrollment,
 } from "../types/data-contracts";
+
+type OwnershipUpdates = {
+  documents: GarageDocumentUpdate;
+  plates: GaragePlateUpdate;
+  provenance: GarageProvenanceUpdate;
+  renewals: GarageRenewalUpdate;
+  warranties: GarageCoverageUpdate;
+};
 
 export class GarageAPI extends BaseAPI {
   tireSets(tenant: string, id: string, cursor?: string | null, signal?: AbortSignal) {
@@ -118,6 +137,86 @@ export class GarageAPI extends BaseAPI {
       url: route(preview ? "/garage/wheel-fitments/preview" : "/garage/wheel-fitments"),
       headers: { "X-Tenant": tenant },
       body,
+      signal,
+    });
+  }
+
+  ownership(tenant: string, itemId: string, signal?: AbortSignal) {
+    return this.http.get<GarageOwnershipSnapshot>({
+      url: route(`/entities/${itemId}/garage-ownership`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  documents(tenant: string, itemId: string, filter: Record<string, QueryValue>, signal?: AbortSignal) {
+    return this.http.get<GarageDocumentPage>({
+      url: route(`/entities/${itemId}/garage-ownership/documents`, filter),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveOwnership<K extends keyof OwnershipUpdates>(
+    tenant: string,
+    itemId: string,
+    resource: K,
+    id: string | undefined,
+    body: OwnershipUpdates[K],
+    signal?: AbortSignal
+  ) {
+    const path = `/entities/${itemId}/garage-ownership/${resource}`;
+    const headers = { "X-Tenant": tenant };
+    return id
+      ? this.http.put<OwnershipUpdates[K], GarageOwnershipWrite>({ url: route(`${path}/${id}`), headers, body, signal })
+      : this.http.post<OwnershipUpdates[K], GarageOwnershipWrite>({ url: route(path), headers, body, signal });
+  }
+
+  adoptWheelWarranty(tenant: string, itemId: string, body: GarageWheelWarrantyAdoption, signal?: AbortSignal) {
+    return this.http.post<GarageWheelWarrantyAdoption, GarageOwnershipWrite>({
+      url: route(`/entities/${itemId}/garage-ownership/warranties/adopt-wheel`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  enrollLegacyWarranty(tenant: string, itemId: string, body: GarageLegacyEnrollment, signal?: AbortSignal) {
+    return this.http.post<GarageLegacyEnrollment, GarageOwnershipWrite>({
+      url: route(`/entities/${itemId}/garage-ownership/warranties/legacy`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  removeDocument(tenant: string, itemId: string, id: string, input: ServiceCommand, signal?: AbortSignal) {
+    return this.http.delete<void>({
+      url: route(`/entities/${itemId}/garage-ownership/documents/${id}`, { ...input }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  linkDocument(tenant: string, itemId: string, id: string, body: GarageDocumentLinkUpdate, signal?: AbortSignal) {
+    return this.http.post<GarageDocumentLinkUpdate, GarageOwnershipWrite>({
+      url: route(`/entities/${itemId}/garage-ownership/documents/${id}/links`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  unlinkDocument(
+    tenant: string,
+    itemId: string,
+    id: string,
+    input: { linkId: string; requestKey: string },
+    signal?: AbortSignal
+  ) {
+    return this.http.delete<void>({
+      url: route(`/entities/${itemId}/garage-ownership/documents/${id}/links`, { ...input }),
+      headers: { "X-Tenant": tenant },
       signal,
     });
   }

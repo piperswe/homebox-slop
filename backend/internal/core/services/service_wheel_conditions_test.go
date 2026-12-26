@@ -439,7 +439,7 @@ func claimWheelCondition(t *testing.T, f garageFixture, sc Context, item, measur
 
 func checkWheelConditionRestore(t *testing.T, f garageFixture, sc Context, car repo.EntityOut, measurement uuid.UUID) {
 	t.Helper()
-	require.Equal(t, 10, ExportSchemaVersion)
+	require.GreaterOrEqual(t, ExportSchemaVersion, wheelsArchiveVersion)
 	destination, err := f.repos.Groups.GroupCreate(sc, "Restored wheel condition", sc.UID)
 	require.NoError(t, err)
 	dest := sc

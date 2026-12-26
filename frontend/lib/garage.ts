@@ -28,6 +28,11 @@ export function hasGarageDeletionHistory(preview: EntityDeletionPreview | null |
     preview?.equipmentRoles ||
     preview?.schedulePlans ||
     preview?.scheduleContexts ||
-    preview?.scheduleConditions
+    preview?.scheduleConditions ||
+    preview?.garageDocuments ||
+    preview?.garageProvenance ||
+    preview?.garageCoverageTerms ||
+    preview?.garageRenewalTerms ||
+    preview?.garagePlatePeriods
   );
 }
