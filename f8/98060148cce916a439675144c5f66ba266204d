@@ -1,0 +1,42 @@
+frontend/pages/garage/index.vue
+  s_cdee9ebd31bc41::t_954827c0a1a848 3-4,37-55,70,83-87,152,245,263-269
+frontend/components/Item/Card.vue
+  s_cdee9ebd31bc41::t_a07de2455c6abc 11,31,117,122,161
+  s_cdee9ebd31bc41::t_c321f97b0361ce 136-137
+frontend/test/e2e/garage.browser.spec.ts
+  s_cdee9ebd31bc41::t_56e7454ae5d667 282
+  s_cdee9ebd31bc41::t_8758bf297c99fb 3,7-36,116,134-149,200,239-281,283-295
+  s_cdee9ebd31bc41::t_5d5cd207ac39fe 296
+frontend/components/Item/View/table/data-table.vue
+  s_cdee9ebd31bc41::t_a07de2455c6abc 31,44,103,296,308,319,327,329,340,350,356,367
+frontend/components/Item/View/browse.ts
+  s_cdee9ebd31bc41::t_a07de2455c6abc 1-7
+frontend/components/Item/View/table/table-view.vue
+  s_cdee9ebd31bc41::t_a07de2455c6abc 12,73-74
+frontend/components/Item/View/table/card-view.vue
+  s_cdee9ebd31bc41::t_a07de2455c6abc 3,18,29,76-78
+frontend/components/Item/View/Selectable.vue
+  s_cdee9ebd31bc41::t_a07de2455c6abc 12,25-26,39-40,44-49,67-68,73,79,88-93,100,128-129
+frontend/components/Item/View/table/data-table-controls.vue
+  s_cdee9ebd31bc41::t_a07de2455c6abc 25,56,65
+frontend/components/Item/View/table/columns.ts
+  s_cdee9ebd31bc41::t_a07de2455c6abc 22,27,95-104
+frontend/locales/en.json
+  s_cdee9ebd31bc41::t_3c34eb897f22cc 1671
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f898060148cce916a439675144c5f66ba266204d",
+  "prompts": {},
+  "sessions": {
+    "s_cdee9ebd31bc41": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b343-8e24-7800-881d-b0628d8b06c9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
