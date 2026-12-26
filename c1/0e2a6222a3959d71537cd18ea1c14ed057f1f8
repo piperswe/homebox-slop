@@ -1,0 +1,107 @@
+.github/workflows/update-currencies.yml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 14-15,30-31,33,49-50,52
+backend/internal/mcp/tools/index.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 7
+.github/workflows/copilot-setup-steps.yml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 28-29
+backend/app/api/mcp_auth_test.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 125-129,131
+backend/internal/mcp/skills/catalog_test.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-103
+backend/internal/mcp/skills/inventory-import/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-21
+backend/internal/mcp/skills/inventory-organization/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-19
+.devcontainer/Dockerfile
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1
+frontend/composables/use-server-events.ts
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 111-112
+mise.toml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-59
+.github/workflows/partial-frontend.yaml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 22-23,25,69-70,72,74-75,77-82,116-117,119,121-122,124-129
+backend/app/api/mcp_maintenance_test.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-95
+backend/internal/mcp/skills.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-95
+backend/internal/mcp/skills/inventory-valuation/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-19
+.github/workflows/upgrade-test.yaml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 34-35,37
+backend/app/tools/skillsexport/main.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-47
+backend/internal/mcp/skills/inventory-enrichment/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-19
+backend/go.mod
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 68
+.github/workflows/e2e-partial.yaml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 28-29,31,33-34,36-41,73-74,76
+.github/workflows/partial-backend.yaml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 32-33,35,37-38,40-45,53-54
+backend/internal/mcp/skills/conventions.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-24
+backend/internal/mcp/tools/maintenance.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-108
+docs/src/content/docs/en/api/mcp.mdx
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 21-59,131
+backend/internal/mcp/skills/inventory-audit/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-19
+backend/internal/mcp/skills/inventory-search/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-19
+.github/workflows/binaries-publish.yaml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 18-19,21,48-49,51,84-85,87-97,158-159,161
+backend/app/tools/skillsexport/main_test.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-27
+.mise/locks/wrangler/4.177.0~d1f80b8e/aube-lock.yaml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-975
+backend/internal/mcp/skills/inventory-insurance/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-19
+backend/internal/mcp/skills/inventory-reconciliation/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-19
+Taskfile.yml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 236-241
+Dockerfile.hardened
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 2-14,16,18-19,21-24,32-35,37-38,45,57,59,66,68-69,71-77,86,94-96
+Dockerfile
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-12,14-15,17-18,26-29,31-32,37,47,49,55-57,59-63,70,78-80
+.github/workflows/pull-requests.yaml
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 22-23
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 211-231
+backend/internal/mcp/skills/inventory-maintenance/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-20
+backend/app/api/mcp_skills_test.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-162
+backend/internal/mcp/skills/catalog.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-108
+Dockerfile.rootless
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-12,14-15,17-18,26-29,31-32,37,47,49,55-57,59-63,70,78-80
+backend/internal/mcp/skills/inventory-intake/SKILL.md
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-19
+backend/internal/mcp/server.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 202-213,217-220
+.mise/locks/wrangler/4.177.0~d1f80b8e/package.json
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 1-14
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 259-260
+backend/app/api/mcp_inventory_test.go
+  s_4803cc331e68ee::t_1c6dfedc0a29eb 352-363
+mise.lock
+  s_4803cc331e68ee::t_580c294d445cbd 1-314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c10e2a6222a3959d71537cd18ea1c14ed057f1f8",
+  "prompts": {},
+  "sessions": {
+    "s_4803cc331e68ee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b107-25dc-7013-a62c-3f0cfc7bb45f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
