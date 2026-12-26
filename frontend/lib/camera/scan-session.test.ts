@@ -48,7 +48,7 @@ interface FakeDecoderControl {
   decodeCalls: number;
 }
 
-function harness(intervalMs = 10) {
+function harness(intervalMs = 10, observeEmptyFrames = false) {
   const requests: Array<{ resolve: (s: MediaStream) => void; reject: (e: unknown) => void }> = [];
   const decoders: FakeDecoderControl[] = [];
   const media = {
@@ -93,7 +93,7 @@ function harness(intervalMs = 10) {
       decoders.push(ctrl);
       return ctrl.decoder;
     },
-    { intervalMs, media }
+    { intervalMs, media, observeEmptyFrames }
   );
   return { session, requests, decoders };
 }
@@ -134,6 +134,25 @@ describe("createScanSession", () => {
     expect(cam.stop).toHaveBeenCalled();
     expect(video.srcObject).toBeNull();
     expect(decoders[0]!.dispose).toHaveBeenCalled();
+  });
+
+  test.each([true, false])("observes an empty frame only when requested (%s)", async observeEmptyFrames => {
+    vi.useFakeTimers();
+    const { session, requests, decoders } = harness(10, observeEmptyFrames);
+    const video = fakeVideo();
+    const onDetect = vi.fn();
+    const started = session.start({}, video as unknown as HTMLVideoElement, onDetect);
+    requests[0]!.resolve(fakeStream().stream);
+    await flush();
+    video.finishPlay();
+    await started;
+
+    decoders[0]!.resolveReady();
+    await vi.advanceTimersByTimeAsync(15);
+    decoders[0]!.nextDecode([]);
+    await flush();
+    expect(onDetect.mock.calls).toEqual(observeEmptyFrames ? [[[]]] : []);
+    session.stop();
   });
 
   test("stops a camera that arrives after the dialog closed", async () => {
