@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	_ "time/tzdata" // Use IANA zones even in minimal containers.
@@ -202,9 +203,13 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 	if err != nil {
 		return 0, err
 	}
+	issues, err := countIssueInventory(ctx, db, gid, entityIDs...)
+	if err != nil {
+		return 0, err
+	}
 	ownership, err := countOwnershipInventory(ctx, db, gid, entityIDs...)
 	return corrections + profiles + meters + service.ServiceVisits + service.HistoricalServices + service.EquipmentRoles +
-		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments + parts + ownership.total(), err
+		schedules.SchedulePlans + schedules.ScheduleContexts + schedules.ScheduleConditions + schedules.ServiceAppointments + parts + ownership.total() + issues.total(), err
 }
 
 // ValidateGarageShape prevents a history-bearing item from losing its identity.
@@ -215,6 +220,9 @@ func validateGarageShape(ctx context.Context, db *ent.Client, gid, id uuid.UUID,
 		becomingLocation, err = db.EntityType.Query().Where(entitytype.ID(typeID),
 			entitytype.HasGroupWith(group.ID(gid)), entitytype.IsLocation(true)).Exist(ctx)
 		if err != nil {
+			return err
+		}
+		if err := validateRestorationReferenceType(ctx, db, gid, becomingLocation, entity.ID(id)); err != nil {
 			return err
 		}
 	}
@@ -241,7 +249,7 @@ func (r *EntityRepository) HasGarageHistory(ctx context.Context, gid, id uuid.UU
 	return count > 0, err
 }
 
-func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target uuid.UUID) error {
+func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target uuid.UUID, deletingSource bool) error {
 	count, err := garageHistoryCount(ctx, db, gid, source, target)
 	if err != nil {
 		return err
@@ -252,6 +260,13 @@ func checkGarageMerge(ctx context.Context, db *ent.Client, gid, source, target u
 	stock, err := hasSupplyHistory(ctx, db, gid, source, target)
 	if stock {
 		return ErrGarageMerge
+	}
+	if err != nil || !deletingSource {
+		return err
+	}
+	used, err := hasRestorationTaskReference(ctx, db, gid, source)
+	if used {
+		return fmt.Errorf("%w: the source is linked to a restoration task", ErrGarageMerge)
 	}
 	return err
 }

@@ -44,6 +44,17 @@ func (s *GarageService) Vehicles(ctx Context, q repo.VehicleQuery, candidates, s
 	default:
 		page, err = s.repos.Garage.ListVehicles(ctx, ctx.GID, q)
 	}
+	if err == nil && !candidates && len(page.Vehicles) > 0 {
+		ids := make([]uuid.UUID, 0, len(page.Vehicles))
+		for _, vehicle := range page.Vehicles {
+			ids = append(ids, vehicle.EntityID)
+		}
+		counts, countErr := s.repos.Garage.OpenIssueCounts(ctx, ctx.GID, ids)
+		for i := range page.Vehicles {
+			page.Vehicles[i].OpenIssues = counts[page.Vehicles[i].EntityID]
+		}
+		err = countErr
+	}
 	page.GroupID = ctx.GID
 	page.Enabled, page.CanWrite = g.Garage.Enabled, g.Garage.Enabled && !s.emergencyStop
 	return page, err
@@ -72,6 +83,11 @@ func (s *GarageService) Vehicle(ctx Context, id uuid.UUID, identifiers, requireP
 		if errors.Is(err, repo.ErrScheduleProjectionLimit) {
 			detail.ScheduleProjectionLimited, err = true, nil
 		}
+	}
+	if err == nil {
+		counts, countErr := s.repos.Garage.OpenIssueCounts(ctx, ctx.GID, []uuid.UUID{id})
+		detail.OpenIssues = counts[id]
+		err = countErr
 	}
 	return detail, err
 }

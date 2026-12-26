@@ -453,6 +453,14 @@ func verifyStructuredOwnershipResumption(t *testing.T, f garageFixture) {
 		},
 	}, usageTestNow)
 	require.NoError(t, err)
+	issue, err := f.svc.Garage.SaveIssue(sc, sold.ID, uuid.Nil, repo.IssueEdit{
+		IssueRequest: repo.IssueRequest{RequestKey: "resume-ownership-issue"}, Title: "Investigate vibration", Severity: "low",
+	}, usageTestNow)
+	require.NoError(t, err)
+	followup, err := f.svc.Garage.SaveIssueFollowup(sc, sold.ID, issue.ID, uuid.Nil, repo.IssueFollowupInput{
+		IssueRequest: repo.IssueRequest{RequestKey: "resume-ownership-followup"}, Title: "Recheck vibration", DueDate: appointmentDay,
+	}, usageTestNow)
+	require.NoError(t, err)
 	store, _ := setupReleaseReminder(t, f, sc, sold.ID)
 	setupReleaseReminder(t, f, other, healthy.ID)
 	change, err := sold.AsUpdate()
@@ -502,12 +510,16 @@ func verifyStructuredOwnershipResumption(t *testing.T, f garageFixture) {
 	require.Equal(t, before.DesiredGeneration+2, state(sc).DesiredGeneration)
 
 	require.NoError(t, worker.sweepGarageReminders(sc, now, fake, false))
-	require.ElementsMatch(t, []reminders.Key{
+	want := []reminders.Key{
 		healthyNotice, {CoverageID: coverage, Stage: reminders.Approaching}, {RenewalID: renewal.ID, Stage: reminders.Approaching},
-	}, sent)
+		{IssueFollowupID: followup.ID, Stage: reminders.Due},
+	}
+	require.ElementsMatch(t, want, sent)
 	require.Equal(t, before.DesiredGeneration+2, state(sc).EvaluatedGeneration)
 	require.Equal(t, otherBefore.DesiredGeneration, state(other).DesiredGeneration)
 	require.Equal(t, otherBefore.EvaluatedGeneration, state(other).EvaluatedGeneration)
+	require.NoError(t, worker.sweepGarageReminders(sc, now, fake, true))
+	require.ElementsMatch(t, want, sent)
 
 	for _, settings := range []*repo.GarageSettingsUpdate{{RemindersPaused: new(true)}, {Enabled: new(false), RemindersPaused: new(false)}} {
 		collection, err := f.repos.Groups.GroupByID(sc, sc.GID)

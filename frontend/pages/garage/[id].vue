@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
@@ -148,7 +149,9 @@
     <template v-else-if="detail">
       <header class="space-y-2">
         <h1 class="break-words text-2xl font-semibold">{{ detail.name }}</h1>
-        <p v-if="detail.profile" class="text-sm font-medium">{{ $t(`garage.lifecycle.${detail.lifecycle}`) }}</p>
+        <p v-if="detail.profile || detail.hasIssueHistory" class="text-sm font-medium">
+          {{ $t(`garage.lifecycle.${detail.lifecycle}`) }}
+        </p>
         <p class="text-muted-foreground">
           {{
             [
@@ -265,10 +268,23 @@
           <dd class="break-words">{{ identifiers.itemSerial || $t("garage.missing") }}</dd>
         </dl>
       </section>
-      <p v-else-if="!editDetail" class="rounded-lg border bg-card p-4">
+      <p v-else-if="!editDetail && (detail.canEnable || !detail.hasIssueHistory)" class="rounded-lg border bg-card p-4">
         {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
       </p>
 
+      <IssueWorkspace
+        v-if="detail.profile || detail.canEnable || detail.hasIssueHistory"
+        :key="`${detail.groupId}-${id}`"
+        :group-id="detail.groupId"
+        :item-id="id"
+        :currency="detail.currency"
+        :can-write="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
+        @count="
+          value => {
+            if (detail) detail.openIssues = value;
+          }
+        "
+      />
       <SchedulePanel v-if="detail.profile" ref="schedulePanel" :item-id="id" />
       <OwnershipPanel v-if="detail.profile" :item-id="id" show-offline />
       <MeterPanel

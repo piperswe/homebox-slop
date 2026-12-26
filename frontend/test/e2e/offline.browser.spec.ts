@@ -244,6 +244,9 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     `${inventoryPath}/wheel-measurements`,
     `${inventoryPath}/garage-ownership`,
     `${inventoryPath}/garage-ownership/documents?category=title`,
+    `${inventoryPath}/issues`,
+    `${inventoryPath}/inspections`,
+    `${inventoryPath}/restoration-projects`,
     `${attachmentPath}?garageEvidence=true`,
     "/api/v1/garage/warranties",
   ];
@@ -354,9 +357,16 @@ test("Garage profiles, readings and appointments bypass cached responses even af
     historyPath,
     appointmentsPath,
     oldAppointmentDetail,
-    ...["installations", "components", "tire-sets", "wheel-item", "wheel-measurements"].map(
-      route => `/api/v1/entities/${item.id}/${route}`
-    ),
+    ...[
+      "installations",
+      "components",
+      "tire-sets",
+      "wheel-item",
+      "wheel-measurements",
+      "issues",
+      "inspections",
+      "restoration-projects",
+    ].map(route => `/api/v1/entities/${item.id}/${route}`),
   ];
   const cached = () =>
     page.evaluate(async paths => (await Promise.all(paths.map(path => caches.match(path)))).map(Boolean), privatePaths);

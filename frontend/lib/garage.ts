@@ -33,6 +33,10 @@ export function hasGarageDeletionHistory(preview: EntityDeletionPreview | null |
     preview?.garageProvenance ||
     preview?.garageCoverageTerms ||
     preview?.garageRenewalTerms ||
-    preview?.garagePlatePeriods
+    preview?.garagePlatePeriods ||
+    preview?.issues ||
+    preview?.inspectionChecklists ||
+    preview?.inspections ||
+    preview?.restorationProjects
   );
 }

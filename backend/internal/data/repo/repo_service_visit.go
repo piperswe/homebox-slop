@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuevisit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
@@ -121,6 +122,14 @@ func writePlannedVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUI
 		}
 	}
 	dateChanged := w.old != nil && w.in.Date != types.DateFromDBTime(w.old.Edges.Entry.Date).String()
+	if w.old != nil && (dateChanged || w.in.Title != w.old.Edges.Entry.Name) {
+		// Keep repair history current while the visit exists. If it is deleted,
+		// the last corrected title and date remain on the timeline.
+		if err := tx.GarageIssueVisit.Update().Where(garageissuevisit.VisitIDEQ(id)).
+			SetDate(w.in.Date).SetTitle(w.in.Title).SetUpdatedAt(now).Exec(ctx); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	if err := effects.stock.add(ctx, tx, parent, w.in.Lines, w.in.Date, dateChanged); err != nil {
 		return uuid.Nil, err
 	}

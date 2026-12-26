@@ -27,7 +27,7 @@ func hasOwnershipReminderTerms() predicate.Entity {
 func reminderCollectionItems(ctx context.Context, db *ent.Client, gid, cursor uuid.UUID, limit int) ([]*ent.Entity, error) {
 	query := db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)), vehicleActivePredicate(),
 		entity.QuantityEQ(1), entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		entity.Or(hasEnabledSchedulePlan, hasOwnershipReminderTerms()))
+		entity.Or(hasEnabledSchedulePlan, hasOwnershipReminderTerms(), hasOpenIssueFollowup))
 	if cursor != uuid.Nil {
 		query.Where(entity.IDGT(cursor))
 	}
