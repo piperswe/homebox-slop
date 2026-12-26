@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { hasGarageDeletionHistory } from "~/lib/garage";
+  import { itemMeterRevision } from "~/lib/garage-usage";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
@@ -76,6 +77,11 @@
   const api = useUserApi();
 
   const itemId = computed<string>(() => route.params.id as string);
+  const meterRevision = ref(0);
+  provide(itemMeterRevision, readonly(meterRevision));
+  function meterChanged(changedItem: string) {
+    if (changedItem === itemId.value) meterRevision.value++;
+  }
   const preferences = useViewPreferences();
 
   const temporaryDuplicateSettings = ref<DuplicateSettings>({
@@ -1089,6 +1095,7 @@
       class="mt-6"
       :item-id="itemId"
       :show-offline="garageNavigation.enabled.value"
+      @changed="meterChanged"
     />
     <section v-if="items && items.length > 0" class="mt-6">
       <ItemViewSelectable :items="items" @refresh="refreshItemList" />
