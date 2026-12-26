@@ -123,11 +123,26 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     await page.goto(`/item/${host}`);
     const station = panel.getByRole("table", { name: "Current wheel positions" });
     await expect(station.getByRole("link", { name: component })).toBeVisible();
+    const records = panel.getByRole("table", { name: "Pressure and tread observations" });
+    await panel.getByRole("button", { name: "Record measurement" }).click();
+    await expect(panel.getByRole("combobox", { name: "Position", exact: true })).toHaveCount(0);
+    await panel.getByLabel("Observed value", { exact: true }).fill("32.5");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(records.getByText(/32\.5 psi/)).toBeVisible();
+
     await station.getByRole("button", { name: "Dismount", exact: true }).click();
     await panel.getByRole("button", { name: "Preview fitment", exact: true }).click();
     await panel.getByRole("button", { name: "Save", exact: true }).click();
     await expect(station.getByRole("link", { name: component })).toHaveCount(0);
+    await panel.getByRole("button", { name: "Record measurement" }).click();
+    await expect(panel.getByRole("combobox", { name: "Position", exact: true })).toHaveCount(0);
+    await panel.getByRole("combobox", { name: "Measurement", exact: true }).selectOption("tread_depth");
+    await panel.getByLabel("Observed value", { exact: true }).fill("4.25");
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(records.getByText(/4\.25 mm/)).toBeVisible();
     await page.reload();
     await expect(station.getByText("No fitment recorded")).toBeVisible();
+    await expect(records.getByText(/32\.5 psi/)).toBeVisible();
+    await expect(records.getByText(/4\.25 mm/)).toBeVisible();
   }
 });

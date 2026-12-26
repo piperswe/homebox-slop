@@ -100,6 +100,7 @@
   function edit(row?: WheelMeasurementView) {
     error.value = "";
     recordId.value = row?.id;
+    const initialPosition = props.positions.includes(props.selected) ? props.selected : (props.positions[0] ?? "");
     draft.value = {
       at: row ? { ...row.at } : { date: props.today, order: 1 },
       kind: row?.kind ?? "pressure",
@@ -107,7 +108,7 @@
       unit: row?.unit ?? "psi",
       basis: row?.basis ?? "cold",
       location: row?.location ?? "",
-      position: row?.position ?? (props.selected || props.positions[0] || ""),
+      position: row?.position ?? initialPosition,
       positionOnly: !!row?.position && !row.tireId,
       tireId: row?.tireId,
       lineId: row?.lineId,
