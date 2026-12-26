@@ -43,11 +43,11 @@ func appHelperTools(env *Env) []ToolDef {
 					currency = grp.Currency
 				}
 				return map[string]any{
-					"readonly": env.Config.Readonly,
-					"webUrl":   strings.TrimRight(env.Config.WebURL, "/"),
-					"appBase":  env.Config.AppBase,
-					"tenantId": sc.GID.String(),
-					"currency": currency,
+					"readonly":    env.Config.Readonly,
+					"webUrl":      strings.TrimRight(env.Config.WebURL, "/"),
+					"appBase":     env.Config.AppBase,
+					"tenantId":    sc.GID.String(),
+					currencyField: currency,
 				}, nil
 			},
 		},

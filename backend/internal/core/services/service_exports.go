@@ -26,6 +26,7 @@ import (
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/utils"
@@ -33,7 +34,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = costArchiveVersion
+const ExportSchemaVersion = energyArchiveVersion
 
 const garageExportGroupScope = "group_id = ?"
 const archivePartColumn = "part_id"
@@ -260,7 +261,7 @@ var exportTables = slices.Concat([]tableSpec{
 		omitColumns:  []string{"actor_id"},
 	},
 }, usageArchiveTables, serviceArchiveTables, wheelsArchiveTables, scheduleArchiveTables,
-	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables)
+	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -1155,6 +1156,11 @@ func (s *ExportService) finishGarageRestore(ctx context.Context, tx *sql.Tx, gid
 	if version >= costArchiveVersion {
 		if err := repo.ValidateRestoredOwnershipCosts(ctx, tx, s.dialect, gid); err != nil {
 			return fmt.Errorf("restore ownership costs: %w", err)
+		}
+	}
+	if version >= energyArchiveVersion {
+		if err := repo.ValidateRestoredEnergy(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore energy: %w", err)
 		}
 	}
 	if err := repo.MarkRestoredReminderReview(ctx, tx, s.dialect, gid, time.Now().UTC()); err != nil {
@@ -2221,6 +2227,15 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		normalizeArchiveDates(row, "date", "scheduled_date")
 	case entitiesTable:
 		normalizeArchiveDates(row, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date")
+	case garageenergyevent.Table:
+		column := garageenergyevent.FieldOccurredAt
+		raw, _ := row[column].(string)
+		at, err := time.Parse(time.RFC3339Nano, raw)
+		if err != nil {
+			return fmt.Errorf("invalid energy timestamp in %s: %w", column, err)
+		}
+		// Use the driver's timestamp representation so SQLite comparisons match live writes.
+		row[column] = at.UTC()
 	}
 	return nil
 }
