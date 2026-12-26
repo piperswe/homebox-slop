@@ -52,11 +52,11 @@ func (r *GarageRepository) CatalogMatches(ctx context.Context, gid, itemID uuid.
 	if !collection.GarageEnabled {
 		return out, ErrGarageDisabled
 	}
-	data, err := loadCatalogStatus(ctx, db, gid, []uuid.UUID{itemID})
+	data, err := loadCatalogStatus(ctx, db, gid, itemID)
 	if err != nil {
 		return out, err
 	}
-	out = CatalogMatchResult{Vehicle: catalogVehicle(item, data.profiles[itemID]), CatalogHash: index.Digest(), Version: index.Version("homebox"),
+	out = CatalogMatchResult{Vehicle: catalogVehicle(item, data.profile), CatalogHash: index.Digest(), Version: index.Version("homebox"),
 		State: "unsupported", Matches: []catalog.Match{}, Observations: []CatalogObservationView{}}
 	if out.Vehicle.Kind == "" || strings.TrimSpace(out.Vehicle.Make) == "" || strings.TrimSpace(out.Vehicle.Model) == "" {
 		out.State = "identity_required"

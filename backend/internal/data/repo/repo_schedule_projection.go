@@ -29,13 +29,19 @@ func (d scheduleData) projectSnapshot(item *ent.Entity, collection *ent.Group, t
 		for _, plan := range d.plans[item.ID] {
 			out.Plans = append(out.Plans, SchedulePlanView{ID: plan.ID, Revision: plan.Revision, SchedulePlanSettings: planSettingsFromRow(plan), Rules: []ScheduleRuleView{}})
 		}
+		conditions := d.conditions[item.ID]
+		for _, row := range conditions[:min(len(conditions), recoveryConditionPage)] {
+			out.Conditions = append(out.Conditions, scheduleConditionView(row))
+		}
 		return out, nil
 	}
-	observations := []garage.ServiceConditionObservation{}
+	observations := make(map[scheduleConditionKey][]garage.ServiceConditionObservation)
 	for _, row := range d.conditions[item.ID] {
 		view := scheduleConditionView(row)
 		out.Conditions = append(out.Conditions, view)
-		observations = append(observations, scheduleConditionEvidence(row, view))
+		condition := scheduleConditionEvidence(row, view)
+		key := scheduleConditionKey{role: condition.Target.RoleID, signal: condition.Signal}
+		observations[key] = append(observations[key], condition)
 	}
 	input := garage.ServiceIntervalInputs{Today: today, Completions: d.byItem[item.ID], Meters: d.meters, Decisions: d.decisions}
 	for _, plan := range d.plans[item.ID] {
@@ -53,14 +59,15 @@ func (d scheduleData) projectSnapshot(item *ent.Entity, collection *ent.Group, t
 			view.Rules = append(view.Rules, revision)
 			input.Suppression = scheduleSuppression(out, view, revision, paused)
 			if checkApplicability && input.Suppression == "" {
-				if reason := d.catalog.reviewReason(item, plan, catalogSource(row), revision.CatalogSource); reason != "" {
+				if reason := d.catalog[item.ID].reviewReason(item, plan, catalogSource(row), revision.CatalogSource); reason != "" {
 					out.Statuses = append(out.Statuses, garage.ServicePlanProgress{PlanID: plan.ID, PlanName: plan.Name, RuleName: row.Name,
 						ApplicabilityReview: true, ServiceIntervalProgress: garage.ServiceIntervalProgress{RuleID: rule.ID, Target: definition.Target,
 							State: garage.ScheduleReview, Reasons: []string{reason}, Occurrence: garage.ServiceOccurrenceKey{RevisionID: row.ID}}})
 					continue
 				}
 			}
-			statuses, err := d.evaluateRule(input, plan, rule, row, definition, observations, now)
+			key := scheduleConditionKey{role: definition.Target.RoleID, signal: definition.ConditionSignal}
+			statuses, err := d.evaluateRule(input, plan, rule, row, definition, observations[key], now)
 			if err != nil {
 				return ServiceScheduleSnapshot{}, err
 			}
@@ -82,6 +89,11 @@ func scheduleConditionEvidence(row *ent.ScheduleConditionReport, view ScheduleCo
 		condition.At.Visit, condition.AfterService = uuid.Nil, false
 	}
 	return condition
+}
+
+type scheduleConditionKey struct {
+	role   uuid.UUID
+	signal string
 }
 
 func scheduleSuppression(item ServiceScheduleSnapshot, plan SchedulePlanView, rule ScheduleRuleView, paused bool) string {

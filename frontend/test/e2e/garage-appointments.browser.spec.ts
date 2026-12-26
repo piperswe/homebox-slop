@@ -125,13 +125,26 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   expect(booked.targets).toHaveLength(2);
   const bookedRow = appointments.getByRole("listitem").filter({ hasText: "Workshop booking" });
   await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toBeVisible();
+  const recoveryReport = await json<{ id: string }>(
+    await request.post(`${root}/schedules/conditions`, {
+      headers,
+      data: {
+        signal: "brake_condition",
+        date: seeded.today,
+        verified: true,
+        indicatedDue: true,
+        requestKey: crypto.randomUUID(),
+      },
+    })
+  );
   const scheduleRoute = (url: URL) => url.pathname === `${root}/schedules`;
   await page.route(scheduleRoute, async route => {
     const response = await route.fetch();
-    const snapshot = await response.json();
+    const snapshot: ServiceScheduleSnapshot = await response.json();
+    const limited = snapshot.conditions.some(report => report.id === recoveryReport.id);
     await route.fulfill({
       response,
-      json: { ...snapshot, projectionLimited: true, statuses: [], upcoming: [] },
+      json: limited ? { ...snapshot, projectionLimited: true, statuses: [], upcoming: [] } : snapshot,
     });
   });
   await page.reload();
@@ -139,9 +152,12 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await expect(bookedRow.getByRole("button", { name: "Cancel appointment", exact: true })).toBeVisible();
   await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toHaveCount(0);
   await expect(bookedRow.getByRole("link", { name: "Complete", exact: true })).toHaveCount(0);
-  await page.unroute(scheduleRoute);
-  await page.reload();
+  const report = page.getByRole("listitem").filter({ hasText: "brake_condition" });
+  await report.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText(/This item exceeds the schedule limit/)).toHaveCount(0);
   await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toBeVisible();
+  await page.unroute(scheduleRoute);
   await appointments.getByRole("button", { name: "Book service", exact: true }).click();
   const pendingDraft = appointments.getByLabel("Title", { exact: true });
   await pendingDraft.fill("Unsaved second booking");

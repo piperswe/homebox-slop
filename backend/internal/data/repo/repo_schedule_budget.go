@@ -2,7 +2,7 @@ package repo
 
 import (
 	"context"
-	"fmt"
+	"errors"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
@@ -11,31 +11,39 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerule"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
 )
 
 const (
-	maxItemScheduleContexts = 250
-	maxItemScheduleRules    = 300
-	maxItemScheduleStatuses = 2000
+	maxItemScheduleContexts  = 250
+	maxItemScheduleRules     = 300
+	maxItemScheduleStatuses  = 2000
+	maxItemScheduleReports   = 500
+	maxItemScheduleDecisions = 4096
+	maxItemScheduleLinks     = 4096
 	// Keep the whole response bounded even when every item is at its limit.
 	maxUpcomingItemsPerPage = 5
 )
 
 // ErrScheduleProjectionLimit reports that a schedule must be reduced before expanding it.
-var ErrScheduleProjectionLimit = fmt.Errorf("service schedule exceeds the item budget of %d plans, %d rules, %d contexts or %d projected statuses",
-	maxItemSchedulePlans, maxItemScheduleRules, maxItemScheduleContexts, maxItemScheduleStatuses)
+var ErrScheduleProjectionLimit = errors.New("service schedule exceeds the item budget")
 
 type scheduleBudget struct {
-	plans    int64
-	track    int64
-	ride     int64
-	storage  int64
-	sessions int64
-	modes    map[string]int64
+	plans     int64
+	track     int64
+	ride      int64
+	storage   int64
+	sessions  int64
+	reports   int64
+	decisions int64
+	links     int64
+	modes     map[string]int64
 }
 
 func (b scheduleBudget) statusWeight(mode string) int64 {
@@ -57,7 +65,8 @@ func (b scheduleBudget) statusWeight(mode string) int64 {
 }
 
 func (b scheduleBudget) exceedsLimit() bool {
-	if b.plans > maxItemSchedulePlans || b.track > maxItemScheduleContexts || b.ride > maxItemScheduleContexts || b.storage > maxItemScheduleContexts ||
+	if b.plans > maxItemSchedulePlans || b.reports > maxItemScheduleReports || b.decisions > maxItemScheduleDecisions || b.links > maxItemScheduleLinks ||
+		b.track > maxItemScheduleContexts || b.ride > maxItemScheduleContexts || b.storage > maxItemScheduleContexts ||
 		b.track+b.ride+b.storage > maxItemScheduleContexts {
 		return true
 	}
@@ -131,7 +140,56 @@ func scheduleBudgets(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 	if err := measureScheduleRules(ctx, db, owner, get); err != nil {
 		return nil, err
 	}
+	if err := measureScheduleEvidence(ctx, db, owner, get); err != nil {
+		return nil, err
+	}
 	return budgets, nil
+}
+
+type scheduleOwnerCount struct {
+	Item  uuid.UUID `json:"entity_id"`
+	Count int64
+}
+
+func measureScheduleEvidence(ctx context.Context, db *ent.Client, owner []predicate.Entity, get func(uuid.UUID) *scheduleBudget) error {
+	var reports []scheduleOwnerCount
+	if err := db.ScheduleConditionReport.Query().Where(scheduleconditionreport.HasEntityWith(owner...)).
+		GroupBy(scheduleconditionreport.FieldEntityID).Aggregate(ent.Count()).Scan(ctx, &reports); err != nil {
+		return err
+	}
+	for _, row := range reports {
+		get(row.Item).reports = row.Count
+	}
+	decisions, err := countScheduleRevisionEvidence(ctx, db, owner, scheduledecision.Table, scheduledecision.FieldScheduleRevisionID)
+	if err != nil {
+		return err
+	}
+	for _, row := range decisions {
+		get(row.Item).decisions = row.Count
+	}
+	links, err := countScheduleRevisionEvidence(ctx, db, owner, schedulecompletion.Table, schedulecompletion.FieldScheduleRevisionID)
+	if err != nil {
+		return err
+	}
+	for _, row := range links {
+		get(row.Item).links = row.Count
+	}
+	return nil
+}
+
+func countScheduleRevisionEvidence(ctx context.Context, db *ent.Client, owner []predicate.Entity, table, revisionKey string) ([]scheduleOwnerCount, error) {
+	var rows []scheduleOwnerCount
+	err := db.SchedulePlan.Query().Where(scheduleplan.HasEntityWith(owner...)).
+		GroupBy(scheduleplan.FieldEntityID).Aggregate(func(sel *entsql.Selector) string {
+		rules := entsql.Table(schedulerule.Table)
+		revisions := entsql.Table(schedulerulerevision.Table)
+		evidence := entsql.Table(table)
+		sel.Join(rules).On(sel.C(scheduleplan.FieldID), rules.C(schedulerule.FieldPlanID))
+		sel.Join(revisions).On(rules.C(schedulerule.FieldID), revisions.C(schedulerulerevision.FieldRuleID))
+		sel.Join(evidence).On(revisions.C(schedulerulerevision.FieldID), evidence.C(revisionKey))
+		return ent.Count()(sel)
+	}).Scan(ctx, &rows)
+	return rows, err
 }
 
 func measureScheduleRules(ctx context.Context, db *ent.Client, owner []predicate.Entity, get func(uuid.UUID) *scheduleBudget) error {

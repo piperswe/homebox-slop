@@ -15,6 +15,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
@@ -465,6 +467,55 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 	require.Equal(t, 1, restoredReview)
 	confirm(0, 5, correctionDay, whole.Lines[0].ID)
 	assertReview(0)
+
+	// These replacement lines affect assembly applicability, even though the
+	// schedule targets the pads and does not load them as completions.
+	const extraReplacements = 4096 - 4
+	replacement, err := f.client.ServiceLine.Get(sc, whole.Lines[0].ID)
+	require.NoError(t, err)
+	seedCatalogServiceLines(t, f.client, sc, whole.ID, replacement, replacement.Effect, extraReplacements)
+	within, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.False(t, within.ProjectionLimited)
+	logReplacement("replacement over the projection budget", "brake_caliper.replace", nil)
+	other, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Independent condition schedule", Quantity: 1})
+	require.NoError(t, err)
+	seedBudgetConditionRule(t, g, sc, other.ID)
+	_, err = g.SaveScheduleCondition(sc, other.ID, uuid.Nil, repo.ScheduleConditionUpdate{
+		ScheduleConditionSettings: repo.ScheduleConditionSettings{Signal: budgetConditionSignal, Date: scheduleEventDay, Verified: true, IndicatedDue: true},
+		RequestKey:                "independent-condition",
+	}, usageTestNow)
+	require.NoError(t, err)
+	limited, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+	require.NoError(t, err)
+	require.True(t, limited.ProjectionLimited)
+	require.Empty(t, limited.Statuses)
+	page, err := g.ServiceUpcoming(sc, uuid.Nil, 5, usageTestNow)
+	require.NoError(t, err)
+	entries := make(map[uuid.UUID]repo.ServiceUpcomingItem)
+	for _, entry := range page.Items {
+		entries[entry.ItemID] = entry
+	}
+	require.True(t, entries[item.ID].ProjectionLimited)
+	require.False(t, entries[other.ID].ProjectionLimited)
+	require.Len(t, entries[other.ID].Upcoming, 1)
+	_, err = g.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+	_, err = g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+}
+
+func seedCatalogServiceLines(t *testing.T, client *ent.Client, sc Context, visitID uuid.UUID, source *ent.ServiceLine, effect string, count int) {
+	t.Helper()
+	for offset := 0; offset < count; offset += 200 {
+		batch := make([]*ent.ServiceLineCreate, 0, min(200, count-offset))
+		for n := range cap(batch) {
+			batch = append(batch, client.ServiceLine.Create().SetVisitID(visitID).SetLineOrder(source.LineOrder+1+offset+n).
+				SetOperationKey(source.OperationKey).SetOperationRevision(source.OperationRevision).SetAction(source.Action).
+				SetEffect(effect).SetCategory(source.Category).SetDefinition(source.Definition).SetAnswers(source.Answers))
+		}
+		require.NoError(t, client.ServiceLine.CreateBulk(batch...).Exec(sc))
+	}
 }
 
 func TestCatalogPreviewsInvalidateWhenServiceEvidenceChanges(t *testing.T) {
@@ -528,7 +579,7 @@ func testCatalogServiceEvidence(t *testing.T, dialect string, paused bool) {
 	before := preview.Changes[0].NewStatus[0]
 	require.Equal(t, catalogBaselineDay, before.Baseline.Latest)
 	completion := "2026-06-15"
-	_, err = g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{
+	visit, err := g.SaveServiceVisit(sc, item.ID, uuid.Nil, repo.ServiceVisitInput{
 		ServiceCommand: repo.ServiceCommand{RequestKey: "completed-inspection"}, Title: "Drivetrain inspection", Date: completion,
 		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost}, Lines: []repo.ServiceLineInput{serviceLine(rule.Operation, nil)},
 	}, false, usageTestNow)
@@ -540,6 +591,27 @@ func testCatalogServiceEvidence(t *testing.T, dialect string, paused bool) {
 	require.NoError(t, err)
 	require.NotEqual(t, preview.Token, updated.Token)
 	require.Equal(t, completion, updated.Changes[0].NewStatus[0].Baseline.Latest)
+	if !paused {
+		source, err := f.client.ServiceLine.Get(sc, visit.Lines[0].ID)
+		require.NoError(t, err)
+		const extraLines = 4096
+		seedCatalogServiceLines(t, f.client, sc, visit.ID, source, "other_effect", extraLines)
+		unchanged, err := g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.NoError(t, err)
+		require.Equal(t, updated.Token, unchanged.Token)
+		lines := []predicate.ServiceLine{serviceline.VisitID(visit.ID), serviceline.IDNEQ(source.ID)}
+		require.NoError(t, f.client.ServiceLine.Update().Where(lines...).SetEffect(source.Effect).Exec(sc))
+		_, err = g.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+		in.PreviewToken = updated.Token
+		_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+		require.ErrorIs(t, err, repo.ErrScheduleProjectionLimit)
+		stillEmpty, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+		require.NoError(t, err)
+		require.Empty(t, stillEmpty.Plans)
+		_, err = f.client.ServiceLine.Delete().Where(lines...).Exec(sc)
+		require.NoError(t, err)
+	}
 	in.PreviewToken = updated.Token
 	_, err = g.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
 	require.NoError(t, err)

@@ -98,18 +98,18 @@ func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	healthyKey := appointmentScheduleFixture(t, f, sc, healthy.ID, false)[0]
 
-	// Earlier versions could accumulate more than 250 contexts per item.
-	contexts := make([]*ent.ScheduleContextCreate, 0, 251)
-	for range 251 {
-		contexts = append(contexts, f.client.ScheduleContext.Create().SetEntityID(item.ID).SetKind("ride").
-			SetName("Legacy ride").SetDate(appointmentDay).SetTimeZone("UTC"))
+	// Earlier versions allowed more than 500 condition reports per item.
+	reports := make([]*ent.ScheduleConditionReportCreate, 0, 501)
+	for range 501 {
+		reports = append(reports, f.client.ScheduleConditionReport.Create().SetEntityID(item.ID).
+			SetSignal("legacy_inspection").SetDate(appointmentDay))
 	}
-	legacy, err := f.client.ScheduleContext.CreateBulk(contexts...).Save(sc)
-	require.NoError(t, err)
+	require.NoError(t, f.client.ScheduleConditionReport.CreateBulk(reports...).Exec(sc))
 	snapshot, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
 	require.NoError(t, err)
 	require.True(t, snapshot.ProjectionLimited)
 	require.Empty(t, snapshot.Statuses)
+	require.Len(t, snapshot.Conditions, 50)
 	view, err := g.ServiceAppointment(sc, item.ID, booking.ID, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, "pending", view.State)
@@ -166,8 +166,9 @@ func verifyLimitedAppointmentProjection(t *testing.T, f garageFixture) {
 	sweep(false)
 	require.Len(t, sent, 2)
 
-	_, err = g.DeleteScheduleContext(sc, item.ID, legacy[0].ID, repo.ScheduleDelete{
-		ExpectedRevision: 1, RequestKey: "recover-limited-booking",
+	report := snapshot.Conditions[0]
+	_, err = g.DeleteScheduleCondition(sc, item.ID, report.ID, repo.ScheduleDelete{
+		ExpectedRevision: report.Revision, RequestKey: "recover-limited-booking",
 	}, usageTestNow)
 	require.NoError(t, err)
 	snapshot, err = g.ServiceSchedules(sc, item.ID, usageTestNow)
