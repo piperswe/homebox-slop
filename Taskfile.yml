@@ -233,6 +233,12 @@ tasks:
     cmds:
       - pnpm run typecheck
 
+  mcp-skills:export:
+    desc: Rebuild standalone Homebox skills in build/skills for plugin packaging
+    dir: backend
+    cmds:
+      - go run ./app/tools/skillsexport
+
   mcp-apps:build:
     desc: Builds embedded single-file MCP Apps HTML bundles
     dir: mcp-apps

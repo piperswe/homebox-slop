@@ -347,6 +347,18 @@ func TestMCP_ExportSyncBulkHierarchyValuationLifecycle(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(o.ok("inventory_export_csv", nil)), &csvRes))
 	csvText := csvRes["csv"].(string)
 	assert.Contains(t, csvText, "HB.id")
+	assert.Contains(t, csvText, "HB.import_ref")
+	assert.Contains(t, csvText, "seed-lamp")
+	// Import reconciliation can locate an archived source row without write access.
+	var prior struct {
+		Match struct {
+			ID       string
+			Archived bool
+		}
+	}
+	require.NoError(t, json.Unmarshal([]byte(o.ok("entities_resolve", map[string]any{"kind": "barcode", "identifier": "seed-lamp"})), &prior))
+	assert.Equal(t, results[2].(map[string]any)["id"], prior.Match.ID)
+	assert.True(t, prior.Match.Archived)
 	assert.Contains(t, csvText, laptopID)
 	assert.Contains(t, csvText, "Laptop")
 
