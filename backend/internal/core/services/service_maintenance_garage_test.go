@@ -38,11 +38,65 @@ func TestServiceVisitDatabaseParity(t *testing.T) {
 				_, err = f.svc.Garage.RecordReading(sc, testCounterReading(item.ID, meter.ID, "2025-01-01", "1000", "mi", "pre-m3-reading"), usageTestNow)
 				require.NoError(t, err)
 			})
+			checkServiceVisitDateBounds(t, f, sc)
+			checkLegacyReminderCompletion(t, f, sc)
 			checkStructuredService(t, f, sc, item, meter.ID)
 			checkServiceInvoice(t, f, sc, item)
 			checkServiceArchive(t, f, sc, item)
 		})
 	}
+}
+
+func checkServiceVisitDateBounds(t *testing.T, f garageFixture, sc Context) {
+	t.Helper()
+	item, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Completion date bounds fixture", Quantity: 1})
+	require.NoError(t, err)
+	input := repo.ServiceVisitInput{
+		Title:       "Completion date bounds",
+		ServiceCost: garage.ServiceCost{Payer: "unknown", CostKind: "unknown"},
+	}
+	for _, day := range []string{"0001-01-01", "0099-12-31"} {
+		input.Date, input.RequestKey = day, "date-bound-"+day
+		_, err := f.svc.Garage.SaveServiceVisit(sc, item.ID, uuid.Nil, input, false, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrServiceInput, "%s", day)
+	}
+	input.Date, input.RequestKey = "0100-01-01", "date-bound-first"
+	visit, err := f.svc.Garage.SaveServiceVisit(sc, item.ID, uuid.Nil, input, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, input.Date, visit.Date)
+	entries, err := f.repos.MaintEntry.GetMaintenanceByItemID(sc, sc.GID, item.ID, repo.MaintenanceFilters{})
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	require.Equal(t, repo.MaintenanceFilterStatusCompleted, entries[0].EffectiveStatus)
+}
+
+func checkLegacyReminderCompletion(t *testing.T, f garageFixture, sc Context) {
+	t.Helper()
+	g, err := f.repos.Groups.GroupCreate(sc, "Legacy reminder calendar", uuid.Nil)
+	require.NoError(t, err)
+	item, err := f.repos.Entities.Create(sc, g.ID, repo.EntityCreate{Name: "Reminder date fixture", Quantity: 1})
+	require.NoError(t, err)
+	today := types.DateFromString("2025-01-01")
+	tomorrow := types.DateFromString("2025-01-02")
+	pending, err := f.repos.MaintEntry.Create(sc, g.ID, item.ID, repo.MaintenanceEntryCreate{
+		Name: "Pending", ScheduledDate: today,
+	})
+	require.NoError(t, err)
+	completed, err := f.repos.MaintEntry.Create(sc, g.ID, item.ID, repo.MaintenanceEntryCreate{
+		Name: "Completed east of UTC", ScheduledDate: today, CompletedDate: tomorrow,
+	})
+	require.NoError(t, err)
+	due, err := f.repos.MaintEntry.GetScheduled(sc, g.ID, today)
+	require.NoError(t, err)
+	require.Equal(t, []repo.MaintenanceEntry{pending}, due)
+
+	_, err = f.repos.Groups.GroupUpdate(sc, g.ID, repo.GroupUpdate{
+		Name: g.Name, Currency: g.Currency, Garage: &repo.GarageSettingsUpdate{Enabled: new(true)},
+	})
+	require.NoError(t, err)
+	due, err = f.repos.MaintEntry.GetScheduled(sc, g.ID, today)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []repo.MaintenanceEntry{pending, completed}, due)
 }
 
 func serviceLine(key string, cost *int64) repo.ServiceLineInput {
