@@ -1,0 +1,89 @@
+backend/internal/data/repo/repo_schedule_actions.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 94-97,215-217
+backend/app/api/static/docs/swagger.yaml
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 7735
+docs/public/api/openapi-3.0.yaml
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 1558
+docs/public/api/openapi-3.0.json
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 2555
+docs/superpowers/plans/garage-m4-handoff.md
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 16
+backend/app/api/static/docs/openapi-3.yaml
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 1558
+backend/internal/data/repo/repo_schedule_condition.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 90-92
+backend/internal/data/repo/repo_schedule_plans.go
+  s_1ac9f4b0d9ec2c::t_3f5de009e485fb 253
+backend/internal/data/repo/repo_catalog_snapshot.go
+  s_1ac9f4b0d9ec2c::t_3f5de009e485fb 93,133
+backend/app/api/static/docs/swagger.json
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 2323
+docs/public/api/swagger-2.0.json
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 2323
+backend/app/api/static/docs/openapi-3.json
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 2555
+backend/internal/data/repo/repo_schedule_projection.go
+  s_1ac9f4b0d9ec2c::t_0dc085d23ef146 32-33,42,62
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 34-35,38,43-44,69-70,94-96
+  s_5375d2b6915b62::t_c22ccfcbed6922 97-98
+backend/internal/core/services/service_schedule_evidence_budget_test.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 1-212
+docs/public/api/swagger-2.0.yaml
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 7735
+frontend/locales/en.json
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 1263
+backend/internal/data/repo/repo_schedule_evidence.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 26-44
+  s_1ac9f4b0d9ec2c::t_43d7662f1b70d6 14,80,84-112
+frontend/components/Garage/SchedulePanel.vue
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 783-787,797-799,808
+backend/internal/data/repo/repo_schedule_status.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 5,223-228,261-274,287,296,301-304,330,334-335,337-340,346,356-365,367-369,371-380
+  s_1ac9f4b0d9ec2c::t_3bebfa8bba816d 67,187,212-213,312,316,366,370
+backend/internal/data/repo/repo_catalog_observations.go
+  s_1ac9f4b0d9ec2c::t_283a1120d784e4 10,65,67,87-90,93-100,104,107-115,120,124-125,163
+backend/internal/core/services/service_catalog_test.go
+  s_1ac9f4b0d9ec2c::t_2e7a6d61ee29ce 18,602
+  s_1ac9f4b0d9ec2c::t_7be4747c237b8b 481-488,493-501
+  s_1ac9f4b0d9ec2c::t_9e04d60c353aeb 19,470-480,489-492,502-518,582,594-601,603-614
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_1ac9f4b0d9ec2c::t_3f5de009e485fb 174,178,196
+  s_1ac9f4b0d9ec2c::t_43d7662f1b70d6 234,240
+docs/superpowers/plans/garage-m16-handoff.md
+  s_1ac9f4b0d9ec2c::t_6026998746ca41 7
+backend/app/api/handlers/v1/v1_ctrl_service_schedules.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 19
+backend/app/api/static/docs/docs.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 2326
+backend/internal/data/repo/repo_catalog_match.go
+  s_1ac9f4b0d9ec2c::t_3f5de009e485fb 55,59
+backend/internal/core/services/service_schedules_test.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 494-496
+backend/internal/data/repo/repo_schedule_budget.go
+  s_1ac9f4b0d9ec2c::t_d2359efd09cc1f 5,14-15,17,24-29,35,38-46,68-69,143-145,149-193
+  s_1ac9f4b0d9ec2c::t_7bb0613bd39cee 194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2bd7987cd7409652cc43ce65360b19d37928f3cc",
+  "prompts": {},
+  "sessions": {
+    "s_1ac9f4b0d9ec2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b198-6a64-7271-9924-4cf03811293f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5375d2b6915b62": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4ec17a6cffe9S6PuBG66EmZSI",
+        "model": "deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
