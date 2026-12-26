@@ -9,7 +9,8 @@ The release gate is the M13 exit test in the [Garage plan](./2026-12-25-garage.m
 | Clean install | Pending candidate | Pending candidate | Garage starts disabled. Existing inventory, Value and Maintenance behavior matches the pre-opt-in expectations. Owner enables Garage for only the selected collection. |
 | Design baseline `0e829c26d8da3a69a94ec6060738d9b7a89d453d` to candidate | Pending candidate | Pending candidate | Start the recorded baseline build, then preserve users, ordinary inventory, legacy maintenance and attachment bytes through the upgrade. |
 | Pre-M0 main parent `a85df3d1212928efd460a32dcee5c3443c08a295` to candidate | Pending candidate | Pending candidate | This parent and the design baseline have identical tracked database migration directories. Compare their upgrade results using matching seed records. |
-| M0 and first release checkpoints to candidate | Pending candidate | Pending candidate | Use the final migration for each published checkpoint. Preserve a launch archive produced by each build and its pre-upgrade database and blob checkpoint. Verify an upgrade and a logical restore independently. |
+| M0 checkpoint `f88e61e952e3a8b893dc7c1ef38aa6cc7b1b3d8c` to candidate | Pending candidate | Pending candidate | Verify the database and blob checkpoint and restore the v2 collection archive independently. |
+| First release checkpoint to candidate | Pending candidate | Pending candidate | Use the published first-release migration, and verify upgrades from the database and blob checkpoint and from the collection archive. |
 | M5 logical backup into a separate database and blob store, then reopen | Exercised on M5 | Exercised on M5 | `TestGarageReleaseRecovery` creates the source through the pre-Garage migration checkpoint and the destination through migration `20261231000010`. This fixture uses the current application code and Goose migrations. The binary-to-binary rows above require running the actual baseline and intermediate builds. |
 | Missing and recovered originals | Exercised on M5 | Exercised on M5 | A fresh backup fails when the original blob is missing. A previously captured archive restores the original bytes in isolation. |
 | Latest full fixture, fresh calculation, remapped restore, and process restart | Pending candidate | Pending candidate | Compare corrected readings, catalog revisions, installed parts and tires, issue and coverage links, sale, costs, energy, and buyer history before and after restore. |
@@ -19,6 +20,26 @@ The release gate is the M13 exit test in the [Garage plan](./2026-12-25-garage.m
 The M5 recovery fixture exercises three vehicle kinds, a generator with prior-owner evidence and DIY work, concurrent manufacturer, personal and track plans, correction history, separate blob storage, and reminder restore behavior. The two M4 browser regressions passed in Chromium, Firefox, and WebKit against a disposable SQLite instance. They cover real second-page meter selection in both editors and a pending schedule delete aborted on collection switch. The full fixture still needs the candidate’s seasonal tires, warranty claim, part transfer, reviewed imports, energy events and sale flow. In the integrated run, check the classic rollover and engine swap, winter storage, 30 + 12 hours of fork use, independent wheel/hub/tire history and the unknown-year bicycle restoration project. Use the same fixture to reconcile Maintenance, Value, Warranties, Insurance and Garage against source records.
 
 The candidate should demonstrate 30 US mpg after the 4-gallon partial and 6-gallon fill over 300 miles, with both energy expenses counted once. For the sale, check $30,000 purchase plus $2,000 in net expenses minus $25,000 sale equals $7,000. Compare reports after restarting and restoring. Track totals and unknowns by currency. Verify that the default buyer history omits identifiers, contact details, private notes, locations, and unselected attachments. Check capture review before confirmation, including duplicates and out-of-order CSV, using only local stubs.
+
+## Historical build inputs
+
+The [fixture runner](../../../.github/scripts/upgrade-test/garage-history.py) builds each pinned historical revision from a Git archive. It needs Go, Python 3.12 or newer, and Docker with `postgres:17-alpine` already available locally. All processes bind to loopback, and PostgreSQL uses freshly created disposable containers. Each source gets matching synthetic records through the historical REST API. The fixture records two users in separate collections, one inventory item, one completed maintenance entry, and one attachment. It verifies the original bytes and collection isolation and checks that the source-created logical ZIP contains the maintenance record and attachment.
+
+```sh
+history_root=$(mktemp -d)
+mise exec -- python .github/scripts/upgrade-test/garage-history.py prepare "$history_root/fixtures"
+```
+
+Each checkpoint and engine gets its own directory with a SQLite backup or a PostgreSQL custom dump, a paired `blobs` directory, a `collection.zip` from the historical exporter, and a `manifest.json`. The manifest records the exact source commit, engine, migration, logical archive schema and checksum, and the fixture identities. The runner writes it after starting the historical binary against an independent copy and rechecking the records, attachment bytes, collection isolation and migration version.
+
+The design and pre-M0 parent builds produced v1 archives on SQLite and PostgreSQL 17. The M0 build produced v2 archives on both engines. All six archives passed CRC and attachment checks, and all six database-and-blob checkpoints reopened with their originating builds. A direct upgrade from the pre-M0 parent to M0 also passed on both engines, reaching migration `20261231000004`. These historical rehearsals leave the integrated candidate's upgrade and import checks pending.
+
+For a direct database upgrade, supply the integrated candidate binary and its expected Goose version. The verifier copies the checkpoint before starting the candidate. Run a separate logical import using `collection.zip` to verify legacy archive handling. V1 archives require destination-currency confirmation.
+
+```sh
+mise exec -- python .github/scripts/upgrade-test/garage-history.py verify \
+  "$history_root/fixtures/pre-m0/postgres" "$candidate_binary" --migration "$candidate_migration"
+```
 
 ## Reproduce the focused checks
 
