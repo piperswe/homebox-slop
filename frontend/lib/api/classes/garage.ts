@@ -880,6 +880,14 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
+  energyEvent(tenant: string, id: string, eventId: string, includeStations: boolean, signal?: AbortSignal) {
+    return this.http.get<EnergyEventView>({
+      url: route(`/entities/${id}/energy/${eventId}`, { includeStations }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
   saveEnergy(tenant: string, id: string, eventId: string | undefined, body: EnergyUpdate, signal?: AbortSignal) {
     const headers = { "X-Tenant": tenant };
     const path = `/entities/${id}/energy`;

@@ -268,6 +268,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		r.Get("/entities/{id}/energy", chain.ToHandlerFunc(v1Ctrl.HandleEnergyHistory(), userMW...))
 		r.Get("/entities/{id}/energy/sources", chain.ToHandlerFunc(v1Ctrl.HandleEnergySources(), userMW...))
+		r.Get("/entities/{id}/energy/{eventId}", chain.ToHandlerFunc(v1Ctrl.HandleEnergyGet(), userMW...))
 		r.Post("/entities/{id}/energy", chain.ToHandlerFunc(v1Ctrl.HandleEnergyCreate(), userMW...))
 		r.Put("/entities/{id}/energy/{eventId}", chain.ToHandlerFunc(v1Ctrl.HandleEnergyUpdate(), userMW...))
 		r.Delete("/entities/{id}/energy/{eventId}", chain.ToHandlerFunc(v1Ctrl.HandleEnergyRemove(), userMW...))

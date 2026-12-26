@@ -126,7 +126,10 @@ func energyTrendEvents(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 		return events, projection, err
 	}
 	if !lower.IsZero() {
-		before, clipped, err := energyTrendEdge(ctx, scoped.Clone().Where(garageenergyevent.OccurredAtLT(lower)), true)
+		// A short period can use the remaining event budget to reach a known
+		// reset for exact grouping. Busy periods still get some context.
+		budget := max(maxEnergyTrendContext, maxEnergyTrendEvents-len(events))
+		before, clipped, err := energyTrendEdge(ctx, scoped.Clone().Where(garageenergyevent.OccurredAtLT(lower)), budget, true)
 		if err != nil {
 			return nil, projection, err
 		}
@@ -134,7 +137,7 @@ func energyTrendEvents(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 		projection.BeforeClipped = clipped
 	}
 	if !upper.IsZero() {
-		after, clipped, err := energyTrendEdge(ctx, scoped.Clone().Where(garageenergyevent.OccurredAtGTE(upper)), false)
+		after, clipped, err := energyTrendEdge(ctx, scoped.Clone().Where(garageenergyevent.OccurredAtGTE(upper)), maxEnergyTrendContext, false)
 		if err != nil {
 			return nil, projection, err
 		}
@@ -144,7 +147,7 @@ func energyTrendEvents(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 	return events, projection, nil
 }
 
-func energyTrendEdge(ctx context.Context, query *ent.GarageEnergyEventQuery, before bool) ([]*ent.GarageEnergyEvent, bool, error) {
+func energyTrendEdge(ctx context.Context, query *ent.GarageEnergyEventQuery, budget int, before bool) ([]*ent.GarageEnergyEvent, bool, error) {
 	order := ent.Asc(garageenergyevent.FieldOccurredAt, garageenergyevent.FieldID)
 	if before {
 		order = ent.Desc(garageenergyevent.FieldOccurredAt, garageenergyevent.FieldID)
@@ -163,8 +166,8 @@ func energyTrendEdge(ctx context.Context, query *ent.GarageEnergyEventQuery, bef
 	default:
 		query.Where(garageenergyevent.OccurredAtLTE(anchor.OccurredAt))
 	}
-	rows, err := query.Order(order).Limit(maxEnergyTrendContext + 1).All(ctx)
-	return rows[:min(len(rows), maxEnergyTrendContext)], len(rows) > maxEnergyTrendContext, err
+	rows, err := query.Order(order).Limit(budget + 1).All(ctx)
+	return rows[:min(len(rows), budget)], len(rows) > budget, err
 }
 
 func energyReadingHistory(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, period garage.EnergyPeriod, events []*ent.GarageEnergyEvent) (map[uuid.UUID]*garage.EnergyReading, bool, error) {

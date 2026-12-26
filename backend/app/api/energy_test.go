@@ -57,6 +57,13 @@ func TestGarageEnergyRESTAndMCPPrivacy(t *testing.T) {
 	require.NotContains(t, defaults.Body.String(), "mpgUs")
 	private := do(http.MethodGet, base+"/energy?includeStations=true", nil, o.gid)
 	require.Contains(t, private.Body.String(), station)
+	eventPath := base + "/energy/" + event.ID.String()
+	redactedEvent := do(http.MethodGet, eventPath, nil, o.gid)
+	require.Equal(t, http.StatusOK, redactedEvent.Code, redactedEvent.Body.String())
+	require.NotContains(t, redactedEvent.Body.String(), station)
+	privateEvent := do(http.MethodGet, eventPath+"?includeStations=true", nil, o.gid)
+	require.Equal(t, http.StatusOK, privateEvent.Code, privateEvent.Body.String())
+	require.Contains(t, privateEvent.Body.String(), station)
 	args := map[string]any{"id": item}
 	require.JSONEq(t, defaults.Body.String(), o.ok("vehicles_energy_history", args))
 	code := fmt.Sprintf("return call('vehicles_energy_history', {id: '%s'});", item)
@@ -82,6 +89,9 @@ func TestGarageEnergyRESTAndMCPPrivacy(t *testing.T) {
 	foreign := do(http.MethodGet, base+"/energy?includeStations=true", nil, other.ID)
 	require.Equal(t, http.StatusNotFound, foreign.Code)
 	require.NotContains(t, foreign.Body.String(), station)
+	foreignEvent := do(http.MethodGet, eventPath+"?includeStations=true", nil, other.ID)
+	require.Equal(t, http.StatusNotFound, foreignEvent.Code)
+	require.NotContains(t, foreignEvent.Body.String(), station)
 
 	removePath := fmt.Sprintf("%s/energy/%s?expectedRevision=1&requestKey=remove", base, event.ID)
 	removed := do(http.MethodDelete, removePath, nil, o.gid)

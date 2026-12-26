@@ -216,6 +216,7 @@ test("loads more observations with the last applied filters", async ({ page, req
         basis: "dispensed",
         quantity: day === 1 ? "3" : "4",
         unit: "gal_us",
+        ...(day === 1 && { station: "Station on the second page" }),
         requestKey: `energy-page-${day}`,
       },
     });
@@ -230,11 +231,19 @@ test("loads more observations with the last applied filters", async ({ page, req
   await energy.getByRole("combobox", { name: "Energy stream", exact: true }).selectOption("charging");
   await energy.getByRole("button", { name: "Load more observations" }).click();
   await expect(energy.getByText(/3 US gallons/)).toBeVisible();
+  await energy
+    .getByRole("listitem")
+    .filter({ hasText: /3 US gallons/ })
+    .getByRole("button", { name: "Edit observation" })
+    .click();
+  await energy.getByLabel("Show private station names").check();
+  await expect(energy.getByLabel("Private station name (optional)")).toHaveValue("Station on the second page");
+  await energy.getByRole("button", { name: "Cancel", exact: true }).click();
   const from = energy.getByLabel("From", { exact: true });
   await from.fill("0024-03-01");
   await energy.getByRole("button", { name: "Apply period" }).click();
   await expect(energy.getByText("Could not load energy history.")).toBeVisible();
-  await expect(energy.getByText(/3 US gallons/)).toBeVisible();
+  await expect(energy.getByText(/4 US gallons/).first()).toBeVisible();
   await from.fill("2024-03-01");
   await energy.getByRole("button", { name: "Apply period" }).click();
   await expect(energy.getByText("No stops or sessions in this period.")).toBeVisible();

@@ -27,6 +27,10 @@ func (s *GarageService) EnergyHistory(ctx Context, itemID uuid.UUID, period gara
 		includeStations && !IsWorkloadIdentityAuth(ctx), s.emergencyStop)
 }
 
+func (s *GarageService) EnergyEvent(ctx Context, itemID, id uuid.UUID, includeStation bool) (repo.EnergyEventView, error) {
+	return s.repos.Garage.EnergyEvent(ctx, ctx.GID, itemID, id, includeStation && !IsWorkloadIdentityAuth(ctx))
+}
+
 func (s *GarageService) EnergySources(ctx Context, itemID uuid.UUID, stream garage.EnergyStream, at time.Time) (repo.EnergySources, error) {
 	if !stream.Valid() || at.Year() < 1800 || at.Year() > 9999 {
 		return repo.EnergySources{}, fmt.Errorf("%w: choose a stream and valid timestamp", garage.ErrEnergyInput)

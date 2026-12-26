@@ -188,12 +188,13 @@ func TestEnergyTruncatedChargeContext(t *testing.T) {
 	for i, charge := range []int{80, 60, 80, 80, 80, 70} {
 		rows[i].EndCharge = &charge
 	}
-	period := EnergyPeriod{Stream: Charging, From: rows[1].Day}
+	period := EnergyPeriod{Stream: Charging, From: rows[3].Day}
 	trends, err := EnergyTrendsWithContext(rows, period, EnergyTrendContext{BeforeClipped: true, AfterClipped: true})
 	require.NoError(t, err)
 	trend := trends[0]
-	require.Equal(t, []EnergyCost{{Currency: "USD", Total: "4"}}, trend.Costs)
-	require.Equal(t, 2, trend.MissingPriceCount)
+	require.False(t, trend.ContextEstimated)
+	require.Equal(t, []EnergyCost{{Currency: "USD", Total: "3"}}, trend.Costs)
+	require.Equal(t, 1, trend.MissingPriceCount)
 	require.Len(t, trend.Intervals, 3)
 	require.Equal(t, "period_boundary", trend.Intervals[0].Gap)
 	require.Equal(t, rows[3].ID, trend.Intervals[0].EndID)

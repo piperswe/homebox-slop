@@ -2111,6 +2111,8 @@ definitions:
     - Charging
   garage.EnergyTrend:
     properties:
+      contextEstimated:
+        type: boolean
       costs:
         items:
           $ref: '#/definitions/garage.EnergyCost'
@@ -11573,6 +11575,34 @@ paths:
       security:
       - Bearer: []
       summary: Remove an observation, retain its expense and mark the resulting gap
+      tags:
+      - Garage
+    get:
+      parameters:
+      - description: Vehicle item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Energy event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Show the privately stored station name for a collection member
+        in: query
+        name: includeStations
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnergyEventView'
+      security:
+      - Bearer: []
+      summary: Read a fuel stop or charge session
       tags:
       - Garage
     put:

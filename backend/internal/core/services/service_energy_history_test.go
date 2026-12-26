@@ -82,6 +82,7 @@ func TestEnergyHistoryBoundsDatabaseParity(t *testing.T) {
 			checkEnergyChargePeriod(t, f, sc, item.ID)
 			checkEnergyMeterAndSourceLimits(t, f, sc, item.ID, right)
 			checkLongPartialChargeHistory(t, f, sc)
+			checkAlternatingChargeHistory(t, f, sc)
 		})
 	}
 }
@@ -134,17 +135,13 @@ func checkEnergyChargePeriod(t *testing.T, f garageFixture, sc Context, itemID u
 
 func checkLongPartialChargeHistory(t *testing.T, f garageFixture, sc Context) {
 	t.Helper()
-	kind, err := f.repos.EntityTypes.GetDefault(sc, sc.GID, false)
-	require.NoError(t, err)
-	item, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: "Daily charge vehicle", Quantity: 1, EntityTypeID: kind.ID})
-	require.NoError(t, err)
-	enableEnergyVehicle(t, f, sc, item.ID)
-	seedLongEnergyHistory(t, f, sc, item.ID, garage.Charging)
+	item := createEnergyHistoryVehicle(t, f, sc, "Daily charge vehicle")
+	seedLongEnergyHistory(t, f, sc, item.ID, garage.Charging, 80)
 
 	energy := f.svc.Garage
 	fuel := testEnergyUpdate(3, "4", false, "mixed-stream-fuel")
 	fuel.Price = &repo.EnergyPriceInput{Amount: new("3.50")}
-	_, err = energy.SaveEnergy(sc, item.ID, uuid.Nil, fuel, usageTestNow)
+	_, err := energy.SaveEnergy(sc, item.ID, uuid.Nil, fuel, usageTestNow)
 	require.NoError(t, err)
 	all, err := energy.EnergyHistory(sc, item.ID, garage.EnergyPeriod{}, uuid.Nil, 1, false)
 	require.NoError(t, err)
@@ -172,7 +169,56 @@ func checkLongPartialChargeHistory(t *testing.T, f garageFixture, sc Context) {
 	require.Equal(t, "2", earlier.Trends[0].Costs[0].Total)
 }
 
-func seedLongEnergyHistory(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID, stream garage.EnergyStream) {
+func createEnergyHistoryVehicle(t *testing.T, f garageFixture, sc Context, name string) repo.EntityOut {
+	t.Helper()
+	kind, err := f.repos.EntityTypes.GetDefault(sc, sc.GID, false)
+	require.NoError(t, err)
+	item, err := f.repos.Entities.Create(sc, sc.GID, repo.EntityCreate{Name: name, Quantity: 1, EntityTypeID: kind.ID})
+	require.NoError(t, err)
+	enableEnergyVehicle(t, f, sc, item.ID)
+	return item
+}
+
+func checkAlternatingChargeHistory(t *testing.T, f garageFixture, sc Context) {
+	t.Helper()
+	item := createEnergyHistoryVehicle(t, f, sc, "Alternating charge targets")
+	seedLongEnergyHistory(t, f, sc, item.ID, garage.Charging, 80, 60)
+	energy := f.svc.Garage
+	meter, err := energy.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{MeterSettings: repo.MeterSettings{
+		Name: "Alternating charge odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi",
+	}, RequestKey: "alternating-charge-meter"}, usageTestNow)
+	require.NoError(t, err)
+	day := func(index int) string {
+		return time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, index).Format(time.DateOnly)
+	}
+	for _, start := range []int{67, 986} {
+		period := garage.EnergyPeriod{From: day(start), Through: day(start + 14), Stream: garage.Charging}
+		for i := start; i < start+15; i++ {
+			row, err := energy.RecordReading(sc, testCounterReading(item.ID, meter.ID, day(i), strconv.Itoa(i*20), "mi", uuid.NewString()), usageTestNow)
+			require.NoError(t, err)
+			require.NoError(t, f.client.GarageEnergyEvent.Update().Where(garageenergyevent.EntityIDEQ(item.ID),
+				garageenergyevent.LocalDateEQ(day(i))).SetReadingID(row.ID).Exec(sc))
+		}
+		page, err := energy.EnergyHistory(sc, item.ID, period, uuid.Nil, 30, false)
+		require.NoError(t, err)
+		require.False(t, page.TrendLimited)
+		require.Len(t, page.Events, 15)
+		require.Len(t, page.Trends, 1)
+		trend := page.Trends[0]
+		require.Equal(t, start > 67, trend.ContextEstimated)
+		require.Equal(t, []garage.EnergyCost{{Currency: "USD", Total: "15"}}, trend.Costs)
+		valid := 0
+		for _, interval := range trend.Intervals {
+			if interval.Gap == "" {
+				require.Equal(t, "20", interval.KWhPer100Mi)
+				valid++
+			}
+		}
+		require.GreaterOrEqual(t, valid, 6)
+	}
+}
+
+func seedLongEnergyHistory(t *testing.T, f garageFixture, sc Context, itemID uuid.UUID, stream garage.EnergyStream, targets ...int) {
 	t.Helper()
 	const count = 1001
 	day, step := time.Date(2023, 1, 1, 6, 0, 0, 0, time.UTC), time.Minute
@@ -202,7 +248,7 @@ func seedLongEnergyHistory(t *testing.T, f garageFixture, sc Context, itemID uui
 				SetLocalTime(at.In(zone).Format("15:04")).SetEnergyType(energyType).
 				SetQuantity("4").SetUnit(unit).SetBasis(string(basis))
 			if stream == garage.Charging {
-				event.SetEndCharge(80)
+				event.SetEndCharge(targets[(offset+i)%len(targets)])
 			} else {
 				event.SetFull(offset+i == count-1)
 			}

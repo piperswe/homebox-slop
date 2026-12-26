@@ -1402,6 +1402,7 @@ export interface GarageEnergyInterval {
 }
 
 export interface GarageEnergyTrend {
+  contextEstimated: boolean;
   costs: GarageEnergyCost[];
   earlierIntervals: number;
   intervals: GarageEnergyInterval[];

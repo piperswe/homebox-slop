@@ -1592,6 +1592,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/repo.EnergySources"
   "/v1/entities/{id}/energy/{eventId}":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Read a fuel stop or charge session
+      parameters:
+        - description: Vehicle item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Energy event ID
+          name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Show the privately stored station name for a collection member
+          name: includeStations
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.EnergyEventView"
     put:
       security:
         - Bearer: []
@@ -10111,6 +10142,8 @@ components:
     garage.EnergyTrend:
       type: object
       properties:
+        contextEstimated:
+          type: boolean
         costs:
           type: array
           items:

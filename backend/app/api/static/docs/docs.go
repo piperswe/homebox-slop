@@ -2341,6 +2341,50 @@ const docTemplate = `{
             }
         },
         "/v1/entities/{id}/energy/{eventId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Read a fuel stop or charge session",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Vehicle item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Energy event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Show the privately stored station name for a collection member",
+                        "name": "includeStations",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnergyEventView"
+                        }
+                    }
+                }
+            },
             "put": {
                 "security": [
                     {
@@ -15105,6 +15149,9 @@ const docTemplate = `{
         "garage.EnergyTrend": {
             "type": "object",
             "properties": {
+                "contextEstimated": {
+                    "type": "boolean"
+                },
                 "costs": {
                     "type": "array",
                     "items": {

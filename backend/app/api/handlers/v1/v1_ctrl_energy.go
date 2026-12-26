@@ -59,6 +59,28 @@ func (ctrl *V1Controller) HandleEnergyHistory() errchain.HandlerFunc {
 	}, http.StatusOK))
 }
 
+// HandleEnergyGet godoc
+//
+//	@Summary	Read a fuel stop or charge session
+//	@Tags		Garage
+//	@Produce	json
+//	@Param		id				path		string	true	"Vehicle item ID"
+//	@Param		eventId			path		string	true	"Energy event ID"
+//	@Param		includeStations	query		bool	false	"Show the privately stored station name for a collection member"
+//	@Success	200				{object}	repo.EnergyEventView
+//	@Router		/v1/entities/{id}/energy/{eventId} [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEnergyGet() errchain.HandlerFunc {
+	return privateGarageResponse(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.EnergyEventView, error) {
+		eventID, err := usagePathID(r, "eventId")
+		if err != nil {
+			return repo.EnergyEventView{}, energyError(err)
+		}
+		out, err := ctrl.svc.Garage.EnergyEvent(services.NewContext(r.Context()), id, eventID, r.URL.Query().Get("includeStations") == "true")
+		return out, energyError(err)
+	}, http.StatusOK))
+}
+
 // HandleEnergySources godoc
 //
 //	@Summary	List matching existing expenses and distance readings available to link

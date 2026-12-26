@@ -45,6 +45,7 @@
   const currency = ref(props.page.currency.toUpperCase());
   const station = ref(props.current?.station ?? "");
   const stationEdited = ref(false);
+  const stationError = ref(false);
   const busy = ref(false);
   const fetching = ref(false);
   const sourceError = ref(false);
@@ -107,10 +108,25 @@
     flush: "sync",
   });
   watch(
-    () => props.current?.station,
-    value => {
-      if (!stationEdited.value) station.value = value ?? "";
-    }
+    [() => props.showStations, canWrite],
+    async ([show, writable], _previous, onCleanup) => {
+      stationError.value = false;
+      if (!show || !writable || !props.current || stationEdited.value || props.current.station) return;
+      const ctl = new AbortController();
+      onCleanup(() => ctl.abort());
+      try {
+        const result = await garageRequest(
+          api.garage.energyEvent(props.page.groupId, props.page.entityId, props.current.id, show, ctl.signal),
+          ctl.signal
+        );
+        if (!result || !props.showStations || !canWrite.value || stationEdited.value) return;
+        if (result.error || result.data.id !== props.current?.id) stationError.value = true;
+        else station.value = result.data.station ?? "";
+      } catch {
+        if (!ctl.signal.aborted && !stationEdited.value) stationError.value = true;
+      }
+    },
+    { immediate: true }
   );
   onScopeDispose(() => {
     optionsRequest?.abort();
@@ -260,6 +276,7 @@
           autocomplete="off"
           @input="stationEdited = true"
         />
+        <span v-if="stationError && !stationEdited" role="status">{{ $t("garage.energy.station_load_error") }}</span>
       </label>
       <label class="grid gap-1 text-sm">
         {{ $t("garage.energy.reading") }}

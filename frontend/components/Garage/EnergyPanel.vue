@@ -58,10 +58,6 @@
         return;
       }
       if (cursor && page.value) result.data.events = [...page.value.events, ...result.data.events];
-      if (showStations.value && editing.value) {
-        const station = result.data.events.find(record => record.id === editing.value?.id)?.station;
-        if (station) editing.value = { ...editing.value, station };
-      }
       page.value = result.data;
       appliedPeriod = requestedPeriod;
     } catch {
@@ -239,6 +235,9 @@
       </p>
       <div v-for="trend in page.trends" :key="trend.stream" class="space-y-2">
         <h3 class="font-semibold">{{ $t(`garage.energy.${trend.stream}`) }}</h3>
+        <p v-if="trend.contextEstimated" class="text-sm text-muted-foreground">
+          {{ $t("garage.energy.charge_context") }}
+        </p>
         <ul v-if="trend.costs.length" class="flex flex-wrap gap-2 text-sm" :aria-label="$t('garage.energy.spending')">
           <li v-for="cost in trend.costs" :key="cost.currency" class="rounded-md border px-2 py-1">
             {{ $t("garage.energy.spent", { cost: formatEnergyAmount(cost.total, cost.currency, locale) }) }}

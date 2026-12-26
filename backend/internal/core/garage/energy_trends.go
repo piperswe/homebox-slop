@@ -67,6 +67,7 @@ type EnergyTrend struct {
 	EarlierIntervals  int              `json:"earlierIntervals"`
 	Costs             []EnergyCost     `json:"costs"`
 	MissingPriceCount int              `json:"missingPriceCount"`
+	ContextEstimated  bool             `json:"contextEstimated"`
 }
 
 // EnergyTrendContext describes observations omitted by a bounded history read.
@@ -274,6 +275,8 @@ func energyTrend(ordered []EnergyObservation, stream EnergyStream, period Energy
 func (t *EnergyTrend) resumeEnergyWindow(ordered []EnergyObservation, period EnergyPeriod) []EnergyObservation {
 	var first, last *EnergyObservation
 	previousTarget := 0
+	firstTarget := -1
+	insidePeriod := false
 	for i := range ordered {
 		row := &ordered[i]
 		if row.Stream != t.Stream {
@@ -283,17 +286,29 @@ func (t *EnergyTrend) resumeEnergyWindow(ordered []EnergyObservation, period Ene
 			first = row
 		}
 		last = row
-		if row.Removed || row.GapBefore || row.Full {
-			t.appendWindow(&energyWindow{start: first}, *row, period, "period_boundary")
-			return ordered[i:]
-		}
+		reset := row.Removed || row.GapBefore || row.Full
 		if row.Stream == Charging && row.EndCharge != nil {
-			if *row.EndCharge == previousTarget {
-				t.appendWindow(&energyWindow{start: first}, *row, period, "period_boundary")
-				return ordered[i:]
+			reset = reset || *row.EndCharge == previousTarget
+			if firstTarget < 0 {
+				firstTarget = i
 			}
 			previousTarget = *row.EndCharge
 		}
+		if reset {
+			if !insidePeriod || firstTarget < 0 || firstTarget == i {
+				t.appendWindow(&energyWindow{start: first}, *row, period, "period_boundary")
+				return ordered[i:]
+			}
+			break
+		}
+		insidePeriod = insidePeriod || period.Includes(row.Day)
+	}
+	if firstTarget >= 0 {
+		// Equivalent endpoints still enclose measured energy and travel.
+		// Their grouping may differ from replaying the omitted history.
+		t.ContextEstimated = true
+		t.appendWindow(&energyWindow{start: first}, ordered[firstTarget], period, "period_boundary")
+		return ordered[firstTarget:]
 	}
 	if first != nil {
 		t.appendWindow(&energyWindow{start: first}, *last, period, "period_boundary")
