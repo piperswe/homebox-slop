@@ -162,9 +162,12 @@ func (w *energyWindow) add(row EnergyObservation, quantity *big.Rat) error {
 func energyTrend(ordered []EnergyObservation, stream EnergyStream, period EnergyPeriod) (EnergyTrend, error) {
 	trend := EnergyTrend{Stream: stream, Intervals: []EnergyInterval{}}
 	totals := make(energyCosts)
-	var window, alternate energyWindow
+	var window energyWindow
+	// Only the latest unmatched boundary for each charge percentage is
+	// eligible. Keep their positions and replay a suffix only when it closes.
+	targets := make(map[int]int)
 	var last *EnergyObservation
-	for _, row := range ordered {
+	for index, row := range ordered {
 		if row.Stream != stream {
 			continue
 		}
@@ -174,7 +177,7 @@ func energyTrend(ordered []EnergyObservation, stream EnergyStream, period Energy
 			}
 			trend.appendWindow(&window, row, period, "missing_event")
 			window.reset(nil, false)
-			alternate.reset(nil, false)
+			clear(targets)
 			last = nil
 			if row.Removed {
 				continue
@@ -202,11 +205,7 @@ func energyTrend(ordered []EnergyObservation, stream EnergyStream, period Energy
 		if err := window.add(row, quantity); err != nil {
 			return EnergyTrend{}, err
 		}
-		if alternate.start != nil {
-			if err := alternate.add(row, quantity); err != nil {
-				return EnergyTrend{}, err
-			}
-		}
+		target, matched := targets[row.chargeBoundary()]
 		switch {
 		case !boundary:
 			continue
@@ -214,25 +213,46 @@ func energyTrend(ordered []EnergyObservation, stream EnergyStream, period Energy
 			trend.appendWindow(&window, row, period, "missing_start")
 		case stream == Fuel || row.chargeBoundary() == window.start.chargeBoundary():
 			trend.appendWindow(&window, row, period, "")
-		case alternate.start != nil && row.chargeBoundary() == alternate.start.chargeBoundary():
-			trend.appendWindow(&window, *alternate.start, period, "unequal_charge")
-			trend.appendWindow(&alternate, row, period, "")
+		case matched:
+			interval, err := chargingWindow(ordered, target, index)
+			if err != nil {
+				return EnergyTrend{}, err
+			}
+			gap := energyWindow{start: window.start, missingCost: window.missingCost - interval.missingCost}
+			trend.appendWindow(&gap, *interval.start, period, "unequal_charge")
+			trend.appendWindow(&interval, row, period, "")
 		case row.Full:
 			trend.appendWindow(&window, row, period, "unequal_charge")
 		default:
-			// A recurring partial charge target can establish equivalent
-			// boundaries even when the last confirmed charge was full.
-			alternate.reset(&row, true)
+			targets[row.chargeBoundary()] = index
 			continue
 		}
 		window.reset(&row, true)
-		alternate.reset(nil, false)
+		clear(targets)
 	}
 	if window.start != nil && last != nil && (!window.boundary || window.start.ID != last.ID) {
 		trend.appendWindow(&window, *last, period, "missing_end")
 	}
 	trend.Costs = totals.view(nil, nil)
 	return trend, nil
+}
+
+func chargingWindow(ordered []EnergyObservation, start, end int) (energyWindow, error) {
+	var window energyWindow
+	window.reset(&ordered[start], true)
+	for _, row := range ordered[start+1 : end+1] {
+		if row.Stream != Charging {
+			continue
+		}
+		quantity, err := row.Normalize()
+		if err != nil {
+			return energyWindow{}, err
+		}
+		if err := window.add(row, quantity); err != nil {
+			return energyWindow{}, err
+		}
+	}
+	return window, nil
 }
 
 func (t *EnergyTrend) appendWindow(w *energyWindow, end EnergyObservation, period EnergyPeriod, gap string) {

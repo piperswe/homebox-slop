@@ -175,3 +175,84 @@ func TestEnergyRecurringPartialChargeTarget(t *testing.T) {
 	require.Equal(t, "period_boundary", filtered[0].Intervals[1].Gap)
 	require.Empty(t, filtered[0].Intervals[1].KWhPer100Mi)
 }
+
+func TestEnergyInterleavedChargeTargets(t *testing.T) {
+	charge := func(day int, miles, quantity string, level int, cost *int64) EnergyObservation {
+		row := energyFixture(t, Charging, day, miles, quantity, level == 100, cost)
+		row.EndCharge = &level
+		return row
+	}
+	rows := []EnergyObservation{
+		charge(23, "1000", "15", 100, new(int64(1500))),
+		charge(24, "1025", "5", 80, nil),
+		charge(25, "1050", "7", 60, new(int64(200))),
+		charge(26, "1075", "13", 80, new(int64(300))),
+		charge(27, "1100", "4", 100, new(int64(400))),
+		charge(28, "1125", "17", 80, new(int64(1700))),
+		charge(29, "1150", "5", 80, new(int64(100))),
+	}
+	period := EnergyPeriod{Stream: Charging}
+	run := func(t *testing.T, rows []EnergyObservation, period EnergyPeriod) EnergyTrend {
+		t.Helper()
+		trends, err := EnergyTrends(rows, period)
+		require.NoError(t, err)
+		require.Len(t, trends, 1)
+		return trends[0]
+	}
+	trend := run(t, rows, period)
+	require.Len(t, trend.Intervals, 5)
+	gap, first, second := trend.Intervals[0], trend.Intervals[1], trend.Intervals[4]
+	require.Equal(t, "unequal_charge", gap.Gap)
+	require.Equal(t, rows[0].ID, gap.StartID)
+	require.Equal(t, rows[1].ID, gap.EndID)
+	require.Equal(t, 1, gap.MissingPriceCount)
+	require.Equal(t, rows[1].ID, first.StartID)
+	require.Equal(t, rows[3].ID, first.EndID)
+	require.Equal(t, "20", first.KWh)
+	require.Equal(t, "40", first.KWhPer100Mi)
+	require.Equal(t, "5", first.Costs[0].Total)
+	require.Equal(t, "0.1", first.Costs[0].PerMile)
+	require.Zero(t, first.MissingPriceCount)
+	require.Equal(t, "unequal_charge", trend.Intervals[2].Gap)
+	require.Equal(t, rows[5].ID, second.StartID)
+	require.Equal(t, rows[6].ID, second.EndID)
+	require.Equal(t, "5", second.KWh)
+	require.Equal(t, "1", second.Costs[0].Total)
+	require.Equal(t, []EnergyCost{{Currency: "USD", Total: "42"}}, trend.Costs)
+	require.Equal(t, 1, trend.MissingPriceCount)
+
+	t.Run("full boundary takes precedence", func(t *testing.T) {
+		full := run(t, []EnergyObservation{rows[0], rows[1], rows[2], rows[4]}, period)
+		require.Len(t, full.Intervals, 1)
+		require.Equal(t, rows[0].ID, full.Intervals[0].StartID)
+		require.Equal(t, "16", full.Intervals[0].KWh)
+	})
+	t.Run("mixed charging measurements", func(t *testing.T) {
+		mixed := append([]EnergyObservation(nil), rows[:4]...)
+		mixed[2].Basis = Battery
+		interval := run(t, mixed, period).Intervals[1]
+		require.Equal(t, "mixed_measurement", interval.Gap)
+		require.Empty(t, interval.KWhPer100Mi)
+		require.Equal(t, "0.1", interval.Costs[0].PerMile)
+	})
+	t.Run("deletion and recorded gaps", func(t *testing.T) {
+		for _, remove := range []bool{true, false} {
+			interrupted := append([]EnergyObservation(nil), rows[:4]...)
+			interrupted[2].Removed, interrupted[2].GapBefore = remove, !remove
+			gapped := run(t, interrupted, period)
+			require.Equal(t, "missing_event", gapped.Intervals[0].Gap)
+			for _, interval := range gapped.Intervals {
+				require.Empty(t, interval.KWhPer100Mi)
+			}
+		}
+	})
+	t.Run("period bounds", func(t *testing.T) {
+		filtered := run(t, rows, EnergyPeriod{Stream: Charging, From: rows[1].Day, Through: rows[3].Day})
+		require.Equal(t, "period_boundary", filtered.Intervals[0].Gap)
+		require.Equal(t, "20", filtered.Intervals[1].KWh)
+		require.Equal(t, []EnergyCost{{Currency: "USD", Total: "5"}}, filtered.Costs)
+		truncated := run(t, rows, EnergyPeriod{Stream: Charging, From: rows[1].Day, Through: rows[2].Day})
+		require.Equal(t, "period_boundary", truncated.Intervals[1].Gap)
+		require.Empty(t, truncated.Intervals[1].KWh)
+	})
+}
