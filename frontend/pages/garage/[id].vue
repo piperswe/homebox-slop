@@ -49,22 +49,22 @@
 
   async function load(reset = true) {
     request?.abort();
-    privateRequest?.abort();
-    const current = new AbortController();
-    request = current;
     if (reset) {
+      privateRequest?.abort();
       detail.value = undefined;
       definitions.value = undefined;
+      editDetail.value = undefined;
+      identifiers.value = undefined;
+      privateLoading.value = false;
+      privateError.value = false;
     }
-    editDetail.value = undefined;
-    identifiers.value = undefined;
+    const current = new AbortController();
+    request = current;
     loading.value = false;
-    privateLoading.value = false;
     error.value = false;
-    privateError.value = false;
     if (!tenant.value || !session.value || readOnly.value) return;
     const groupId = tenant.value;
-    loading.value = true;
+    loading.value = !detail.value;
     const [result, definitionsResult] = await Promise.all([
       garageRequest(api.garage.get(groupId, id.value, false, current.signal), current.signal),
       garageRequest(api.garage.definitions(groupId, current.signal), current.signal),
@@ -140,7 +140,7 @@
       $t("garage.back")
     }}</NuxtLink>
     <p v-if="readOnly" role="status" class="rounded-lg border bg-card p-4">{{ $t("garage.offline") }}</p>
-    <p v-else-if="loading && !detail" role="status">{{ $t("global.loading") }}</p>
+    <p v-else-if="loading" role="status">{{ $t("global.loading") }}</p>
     <div v-else-if="error" role="alert" class="flex flex-wrap items-center gap-3">
       <p>{{ $t("garage.load_error") }}</p>
       <Button variant="outline" @click="load()">{{ $t("garage.retry") }}</Button>
