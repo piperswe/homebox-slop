@@ -53,14 +53,19 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	if !meterEligible(item) || garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
 		return dispatch, nil
 	}
-	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, false)
+	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, false, true)
 	if err != nil {
 		return dispatch, err
 	}
-	notices, err := itemReminderNotices(ctx, tx.Client(), scope.GroupID, snapshot)
+	notices, err := itemReminderNotices(ctx, tx.Client(), scope.GroupID, item, snapshot)
 	if err != nil {
 		return dispatch, err
 	}
+	issueNotices, err := issueFollowupNotices(ctx, tx.Client(), scope.GroupID, []uuid.UUID{scope.ItemID}, snapshot.Today)
+	if err != nil {
+		return dispatch, err
+	}
+	notices = append(notices, issueNotices[scope.ItemID]...)
 	index := slices.IndexFunc(notices, func(notice reminders.Notice) bool { return notice.Selector == selector })
 	if index < 0 {
 		return dispatch, nil
@@ -88,7 +93,7 @@ func currentReminderDestination(ctx context.Context, db *ent.Client, scope remin
 	return destination, nil
 }
 
-func itemReminderNotices(ctx context.Context, db *ent.Client, gid uuid.UUID, snapshot ServiceScheduleSnapshot) ([]reminders.Notice, error) {
+func itemReminderNotices(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent.Entity, snapshot ServiceScheduleSnapshot) ([]reminders.Notice, error) {
 	rows, err := appointmentsForItem(db, gid, snapshot.ItemID).Where(serviceappointment.StateEQ(serviceappointment.StatePending)).
 		Order(ent.Asc(serviceappointment.FieldCreatedAt, serviceappointment.FieldID)).WithEntry().WithTargets().All(ctx)
 	if err != nil {
@@ -111,7 +116,11 @@ func itemReminderNotices(ctx context.Context, db *ent.Client, gid uuid.UUID, sna
 		}
 		bookings = append(bookings, booking)
 	}
-	return reminders.Notices(snapshot.Today, snapshot.Statuses, bookings), nil
+	ownership, err := garageOwnershipNotices(ctx, db, gid, item, snapshot.Today)
+	if err != nil {
+		return nil, err
+	}
+	return append(reminders.Notices(snapshot.Today, snapshot.Statuses, bookings), ownership...), nil
 }
 
 func claimReminder(ctx context.Context, tx *ent.Tx, scope reminders.Scope, notice reminders.Notice, now time.Time) (reminders.Notice, uuid.UUID, error) {
@@ -120,7 +129,7 @@ func claimReminder(ctx context.Context, tx *ent.Tx, scope reminders.Scope, notic
 	ids := make([]uuid.UUID, 0, len(notice.Sources))
 	allowed := reminders.Notice{Selector: notice.Selector}
 	for _, source := range notice.Sources {
-		deadline, err := ensureReminderDeadline(ctx, tx, scope.ItemID, source.Key, now)
+		deadline, err := ensureReminderDeadline(ctx, tx, scope.GroupID, scope.ItemID, source.Key, now)
 		if err != nil {
 			return reminders.Notice{}, uuid.Nil, err
 		}
@@ -164,7 +173,14 @@ func claimReminder(ctx context.Context, tx *ent.Tx, scope reminders.Scope, notic
 }
 
 func reminderSourceIdentity(key reminders.Key) string {
-	if key.BookingID != uuid.Nil {
+	switch {
+	case key.IssueFollowupID != uuid.Nil:
+		return "issue-followup/" + key.IssueFollowupID.String()
+	case key.RenewalID != uuid.Nil:
+		return "renewal/" + key.RenewalID.String()
+	case key.CoverageID != uuid.Nil:
+		return "coverage/" + key.CoverageID.String()
+	case key.BookingID != uuid.Nil:
 		return key.BookingID.String()
 	}
 	occurrence := key.Occurrence
@@ -172,7 +188,7 @@ func reminderSourceIdentity(key reminders.Key) string {
 		occurrence.Slot, occurrence.Phase, occurrence.Session)
 }
 
-func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, itemID uuid.UUID, key reminders.Key, now time.Time) (*ent.GarageDeadline, error) {
+func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, key reminders.Key, now time.Time) (*ent.GarageDeadline, error) {
 	occurrence := key.Occurrence
 	serialized := reminderSourceIdentity(key)
 	row, err := tx.GarageDeadline.Query().Where(garagedeadline.EntityID(itemID), garagedeadline.OccurrenceKey(serialized)).Only(ctx)
@@ -180,8 +196,16 @@ func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, itemID uuid.UUID, k
 		return row, err
 	}
 	write := tx.GarageDeadline.Create().SetEntityID(itemID).SetOccurrenceKey(serialized).SetCreatedAt(now).SetUpdatedAt(now)
-	if key.BookingID != uuid.Nil {
+	switch {
+	case key.RenewalID != uuid.Nil:
+		return write.SetRenewalTermID(key.RenewalID).Save(ctx)
+	case key.CoverageID != uuid.Nil:
+		return write.SetCoverageTermID(key.CoverageID).Save(ctx)
+	case key.BookingID != uuid.Nil:
 		return write.SetAppointmentID(key.BookingID).Save(ctx)
+	}
+	if key.IssueFollowupID != uuid.Nil {
+		return write.SetIssueFollowupID(key.IssueFollowupID).Save(ctx)
 	}
 	write.SetScheduleRevisionID(occurrence.RevisionID).SetSlot(occurrence.Slot).SetPhase(occurrence.Phase).SetSession(occurrence.Session)
 	switch occurrence.AnchorID {
@@ -193,7 +217,15 @@ func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, itemID uuid.UUID, k
 	}
 	if occurrence.ContextID != uuid.Nil {
 		if occurrence.Phase == scheduleConditionMode {
-			write.SetConditionReportID(occurrence.ContextID)
+			wheel, err := isWheelConditionReference(ctx, tx.Client(), gid, occurrence.ContextID)
+			if err != nil {
+				return nil, err
+			}
+			if wheel {
+				write.SetWheelMeasurementID(occurrence.ContextID)
+			} else {
+				write.SetConditionReportID(occurrence.ContextID)
+			}
 		} else {
 			write.SetContextID(occurrence.ContextID)
 		}

@@ -1,11 +1,15 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import IssueWorkspace from "~/components/Garage/IssueWorkspace.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
+  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import CapturePanel from "~/components/Garage/CapturePanel.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
+  import PartsPanel from "~/components/Garage/PartsPanel.vue";
+  import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
   import {
     GarageLifecycle,
     type GarageVehicleDefinitions,
@@ -145,7 +149,9 @@
     <template v-else-if="detail">
       <header class="space-y-2">
         <h1 class="break-words text-2xl font-semibold">{{ detail.name }}</h1>
-        <p v-if="detail.profile" class="text-sm font-medium">{{ $t(`garage.lifecycle.${detail.lifecycle}`) }}</p>
+        <p v-if="detail.profile || detail.hasIssueHistory" class="text-sm font-medium">
+          {{ $t(`garage.lifecycle.${detail.lifecycle}`) }}
+        </p>
         <p class="text-muted-foreground">
           {{
             [
@@ -262,11 +268,25 @@
           <dd class="break-words">{{ identifiers.itemSerial || $t("garage.missing") }}</dd>
         </dl>
       </section>
-      <p v-else-if="!editDetail" class="rounded-lg border bg-card p-4">
+      <p v-else-if="!editDetail && (detail.canEnable || !detail.hasIssueHistory)" class="rounded-lg border bg-card p-4">
         {{ $t(detail.canEnable ? "garage.setup_description" : "garage.ineligible") }}
       </p>
 
+      <IssueWorkspace
+        v-if="detail.profile || detail.canEnable || detail.hasIssueHistory"
+        :key="`${detail.groupId}-${id}`"
+        :group-id="detail.groupId"
+        :item-id="id"
+        :currency="detail.currency"
+        :can-write="detail.canWrite && detail.lifecycle === GarageLifecycle.Active"
+        @count="
+          value => {
+            if (detail) detail.openIssues = value;
+          }
+        "
+      />
       <SchedulePanel v-if="detail.profile" ref="schedulePanel" :item-id="id" />
+      <OwnershipPanel v-if="detail.profile" :item-id="id" show-offline />
       <MeterPanel
         v-if="detail.profile"
         :key="`${id}:${detail.lifecycle}:${captureChange}`"
@@ -291,6 +311,22 @@
             schedulePanel?.refresh();
           }
         "
+      />
+      <WheelsPanel
+        v-if="detail.profile && detail.profile.capabilities.wheelLayout !== 'none'"
+        :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
+        :item-id="id"
+        :vehicle-kind="detail.profile.kind"
+        :distance-unit="detail.profile.capabilities.distanceUnit"
+        :layouts="definitions?.options.wheelLayouts"
+        @changed="schedulePanel?.refresh()"
+      />
+      <PartsPanel
+        v-if="detail.profile"
+        :key="`parts-${id}`"
+        :item-id="id"
+        :show-empty="detail.enabled"
+        @changed="item => item === id && schedulePanel?.refresh()"
       />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>

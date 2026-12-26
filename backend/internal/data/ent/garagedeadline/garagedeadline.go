@@ -23,14 +23,22 @@ const (
 	FieldEntityID = "entity_id"
 	// FieldAppointmentID holds the string denoting the appointment_id field in the database.
 	FieldAppointmentID = "appointment_id"
+	// FieldIssueFollowupID holds the string denoting the issue_followup_id field in the database.
+	FieldIssueFollowupID = "issue_followup_id"
 	// FieldScheduleRevisionID holds the string denoting the schedule_revision_id field in the database.
 	FieldScheduleRevisionID = "schedule_revision_id"
+	// FieldRenewalTermID holds the string denoting the renewal_term_id field in the database.
+	FieldRenewalTermID = "renewal_term_id"
+	// FieldCoverageTermID holds the string denoting the coverage_term_id field in the database.
+	FieldCoverageTermID = "coverage_term_id"
 	// FieldBaselineLineID holds the string denoting the baseline_line_id field in the database.
 	FieldBaselineLineID = "baseline_line_id"
 	// FieldContextID holds the string denoting the context_id field in the database.
 	FieldContextID = "context_id"
 	// FieldConditionReportID holds the string denoting the condition_report_id field in the database.
 	FieldConditionReportID = "condition_report_id"
+	// FieldWheelMeasurementID holds the string denoting the wheel_measurement_id field in the database.
+	FieldWheelMeasurementID = "wheel_measurement_id"
 	// FieldStartingBaseline holds the string denoting the starting_baseline field in the database.
 	FieldStartingBaseline = "starting_baseline"
 	// FieldSlot holds the string denoting the slot field in the database.
@@ -47,14 +55,22 @@ const (
 	EdgeEntity = "entity"
 	// EdgeAppointment holds the string denoting the appointment edge name in mutations.
 	EdgeAppointment = "appointment"
+	// EdgeIssueFollowup holds the string denoting the issue_followup edge name in mutations.
+	EdgeIssueFollowup = "issue_followup"
 	// EdgeScheduleRevision holds the string denoting the schedule_revision edge name in mutations.
 	EdgeScheduleRevision = "schedule_revision"
+	// EdgeRenewalTerm holds the string denoting the renewal_term edge name in mutations.
+	EdgeRenewalTerm = "renewal_term"
+	// EdgeCoverageTerm holds the string denoting the coverage_term edge name in mutations.
+	EdgeCoverageTerm = "coverage_term"
 	// EdgeBaselineLine holds the string denoting the baseline_line edge name in mutations.
 	EdgeBaselineLine = "baseline_line"
 	// EdgeContext holds the string denoting the context edge name in mutations.
 	EdgeContext = "context"
 	// EdgeConditionReport holds the string denoting the condition_report edge name in mutations.
 	EdgeConditionReport = "condition_report"
+	// EdgeWheelMeasurement holds the string denoting the wheel_measurement edge name in mutations.
+	EdgeWheelMeasurement = "wheel_measurement"
 	// Table holds the table name of the garagedeadline in the database.
 	Table = "garage_deadlines"
 	// EntityTable is the table that holds the entity relation/edge.
@@ -71,6 +87,13 @@ const (
 	AppointmentInverseTable = "service_appointments"
 	// AppointmentColumn is the table column denoting the appointment relation/edge.
 	AppointmentColumn = "appointment_id"
+	// IssueFollowupTable is the table that holds the issue_followup relation/edge.
+	IssueFollowupTable = "garage_deadlines"
+	// IssueFollowupInverseTable is the table name for the GarageIssueFollowup entity.
+	// It exists in this package in order to avoid circular dependency with the "garageissuefollowup" package.
+	IssueFollowupInverseTable = "garage_issue_followups"
+	// IssueFollowupColumn is the table column denoting the issue_followup relation/edge.
+	IssueFollowupColumn = "issue_followup_id"
 	// ScheduleRevisionTable is the table that holds the schedule_revision relation/edge.
 	ScheduleRevisionTable = "garage_deadlines"
 	// ScheduleRevisionInverseTable is the table name for the ScheduleRuleRevision entity.
@@ -78,6 +101,20 @@ const (
 	ScheduleRevisionInverseTable = "schedule_rule_revisions"
 	// ScheduleRevisionColumn is the table column denoting the schedule_revision relation/edge.
 	ScheduleRevisionColumn = "schedule_revision_id"
+	// RenewalTermTable is the table that holds the renewal_term relation/edge.
+	RenewalTermTable = "garage_deadlines"
+	// RenewalTermInverseTable is the table name for the GarageRenewalTerm entity.
+	// It exists in this package in order to avoid circular dependency with the "garagerenewalterm" package.
+	RenewalTermInverseTable = "garage_renewal_terms"
+	// RenewalTermColumn is the table column denoting the renewal_term relation/edge.
+	RenewalTermColumn = "renewal_term_id"
+	// CoverageTermTable is the table that holds the coverage_term relation/edge.
+	CoverageTermTable = "garage_deadlines"
+	// CoverageTermInverseTable is the table name for the GarageCoverageTerm entity.
+	// It exists in this package in order to avoid circular dependency with the "garagecoverageterm" package.
+	CoverageTermInverseTable = "garage_coverage_terms"
+	// CoverageTermColumn is the table column denoting the coverage_term relation/edge.
+	CoverageTermColumn = "coverage_term_id"
 	// BaselineLineTable is the table that holds the baseline_line relation/edge.
 	BaselineLineTable = "garage_deadlines"
 	// BaselineLineInverseTable is the table name for the ServiceLine entity.
@@ -99,6 +136,13 @@ const (
 	ConditionReportInverseTable = "schedule_condition_reports"
 	// ConditionReportColumn is the table column denoting the condition_report relation/edge.
 	ConditionReportColumn = "condition_report_id"
+	// WheelMeasurementTable is the table that holds the wheel_measurement relation/edge.
+	WheelMeasurementTable = "garage_deadlines"
+	// WheelMeasurementInverseTable is the table name for the GarageWheelMeasurement entity.
+	// It exists in this package in order to avoid circular dependency with the "garagewheelmeasurement" package.
+	WheelMeasurementInverseTable = "garage_wheel_measurements"
+	// WheelMeasurementColumn is the table column denoting the wheel_measurement relation/edge.
+	WheelMeasurementColumn = "wheel_measurement_id"
 )
 
 // Columns holds all SQL columns for garagedeadline fields.
@@ -108,10 +152,14 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldEntityID,
 	FieldAppointmentID,
+	FieldIssueFollowupID,
 	FieldScheduleRevisionID,
+	FieldRenewalTermID,
+	FieldCoverageTermID,
 	FieldBaselineLineID,
 	FieldContextID,
 	FieldConditionReportID,
+	FieldWheelMeasurementID,
 	FieldStartingBaseline,
 	FieldSlot,
 	FieldPhase,
@@ -189,9 +237,24 @@ func ByAppointmentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAppointmentID, opts...).ToFunc()
 }
 
+// ByIssueFollowupID orders the results by the issue_followup_id field.
+func ByIssueFollowupID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIssueFollowupID, opts...).ToFunc()
+}
+
 // ByScheduleRevisionID orders the results by the schedule_revision_id field.
 func ByScheduleRevisionID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldScheduleRevisionID, opts...).ToFunc()
+}
+
+// ByRenewalTermID orders the results by the renewal_term_id field.
+func ByRenewalTermID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRenewalTermID, opts...).ToFunc()
+}
+
+// ByCoverageTermID orders the results by the coverage_term_id field.
+func ByCoverageTermID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCoverageTermID, opts...).ToFunc()
 }
 
 // ByBaselineLineID orders the results by the baseline_line_id field.
@@ -207,6 +270,11 @@ func ByContextID(opts ...sql.OrderTermOption) OrderOption {
 // ByConditionReportID orders the results by the condition_report_id field.
 func ByConditionReportID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldConditionReportID, opts...).ToFunc()
+}
+
+// ByWheelMeasurementID orders the results by the wheel_measurement_id field.
+func ByWheelMeasurementID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWheelMeasurementID, opts...).ToFunc()
 }
 
 // ByStartingBaseline orders the results by the starting_baseline field.
@@ -253,10 +321,31 @@ func ByAppointmentField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByIssueFollowupField orders the results by issue_followup field.
+func ByIssueFollowupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newIssueFollowupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByScheduleRevisionField orders the results by schedule_revision field.
 func ByScheduleRevisionField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newScheduleRevisionStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByRenewalTermField orders the results by renewal_term field.
+func ByRenewalTermField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRenewalTermStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByCoverageTermField orders the results by coverage_term field.
+func ByCoverageTermField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCoverageTermStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -280,6 +369,13 @@ func ByConditionReportField(field string, opts ...sql.OrderTermOption) OrderOpti
 		sqlgraph.OrderByNeighborTerms(s, newConditionReportStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByWheelMeasurementField orders the results by wheel_measurement field.
+func ByWheelMeasurementField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWheelMeasurementStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newEntityStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -294,11 +390,32 @@ func newAppointmentStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, false, AppointmentTable, AppointmentColumn),
 	)
 }
+func newIssueFollowupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(IssueFollowupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, IssueFollowupTable, IssueFollowupColumn),
+	)
+}
 func newScheduleRevisionStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ScheduleRevisionInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, ScheduleRevisionTable, ScheduleRevisionColumn),
+	)
+}
+func newRenewalTermStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RenewalTermInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, RenewalTermTable, RenewalTermColumn),
+	)
+}
+func newCoverageTermStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CoverageTermInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, CoverageTermTable, CoverageTermColumn),
 	)
 }
 func newBaselineLineStep() *sqlgraph.Step {
@@ -320,5 +437,12 @@ func newConditionReportStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ConditionReportInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, ConditionReportTable, ConditionReportColumn),
+	)
+}
+func newWheelMeasurementStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WheelMeasurementInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, WheelMeasurementTable, WheelMeasurementColumn),
 	)
 }

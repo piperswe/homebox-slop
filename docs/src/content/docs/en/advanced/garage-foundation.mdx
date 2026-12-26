@@ -55,12 +55,38 @@ Open **Service plans and events** in Garage or an item's Maintenance tab. Manufa
 
 Use track occurrences for preparation, session checks, and follow-up. Link qualifying recorded service to the corresponding checklist task. Seasonal storage can suppress riding prompts while calendar intervals continue. Upcoming service also appears in global Maintenance alongside the separate lists of recorded work and appointments.
 
+## Track parts and supplies
+
+Open **Components** on a vehicle or an inventory item to record a fit, removal, or transfer. Choose the physical item and an equipment role when the position matters. Use **Edit storage location** to record where you put a removed original or spare. An item keeps its inventory location when its installation changes. Register the original host and the source of the original-equipment claim on the component. You can also register a key or accessory you keep for another item.
+
+Enter the event date and same-day installation order. Choose **Already fitted on this date** for the first observation of a used component. Transfer closes the old installation and opens the new one together. Preview the change to see affected deadlines and bookings on both hosts and the part. A fit or removal can put catalog guidance for that position under review until you confirm the current equipment. Existing bookings and their service history stay with the item they were recorded against. **Undo fitment change** previews the reversal and retains the mistaken entry in the history. Before recording a sale, confirm which installed parts go with the item. Record removals or transfers for any parts you keep.
+
+In a detailed service visit, booked appointment completion or shared invoice, open **Parts and supplies** on an operation. Fit an existing item, create and fit a part during the same save, or select a component already installed at that role. Disposable supplies can be described on the service line without creating inventory entries. For tracked supplies, select the inventory item and enter the amount consumed. Select **Already purchased** to reference the existing purchase and record separately billed parts and labor in the visit breakdown. A service correction or deletion reverses the original supply movement once. The visit preview runs the same checks without changing stock.
+
+Component usage adds confirmed readings within the periods the part was fitted, including when an assembly was mounted to another host. Enter the meter name if several meters track the same measure. Prior usage and gaps appear separately. Each compatibility record describes one part and destination position. Record owner observations and published references separately and describe the conditions for any conditional fit.
+
+## Track documents and ownership
+
+Open **Ownership records** on the Garage vehicle or on a single inventory item. **Documents** indexes attachment originals already stored in HomeBox. Choose a category such as title, build sheet, registration, invoice, or service literature. A document can be indexed on a different item in the same collection, such as a car with a photo stored on a removed part. Opening an original uses its attachment permissions. Remove the index entries on surviving items before replacing or deleting their originals.
+
+Link documents to statutory terms, warranties, component observations, provenance claims, or existing service evidence. Visits, historical events, and invoices use the same evidence links as Service history. Record previous-owner testimony and matching-number claims with their source, confidence, and date precision. Originality is a recorded classification and can remain unknown.
+
+**Registration and inspections** retains registration, inspection, and emissions terms by effective date. A renewal adds a term and preserves the predecessor and its evidence. Record plate changes independently or with a registration renewal. A future effective date leaves the earlier term or plate visible until the change takes effect.
+
+**Warranties** supports several overlapping terms on a vehicle or part. Use an explicit last covered date or a duration from a recorded start. Duration applies calendar months first, clamping short months, then days. The last day counts as covered. For usage, choose an absolute counter limit or a relative limit with a starting observation. The contract can cover the exact limit. A confirmed exhausted limit ends the term even when other evidence is incomplete. Missing starts, stale readings and gaps remain visible.
+
+For a tracked tire or wheel set, choose **Mounted tire distance** to count confirmed use since the term began. Time in storage adds no distance. Prior use and gaps remain visible separately. For earlier terms saved with the wheel specifications, use **Review earlier tire warranty** to record a structured term while retaining the original facts. Leave the term start blank if you do not know it.
+
+**Link existing item warranty** enrolls the original item fields with Garage reminders. The item editor continues to own the expiration date, lifetime flag, details and notification preference. A correction keeps the same reminder occurrence. Use **Renew** when a new term begins so HomeBox retains the previous values and assigns a new occurrence. If the former reminder's 30-day trigger has already arrived, the enrollment preview explains that the current reminder is treated as used. Disabling Garage or pausing reminders suspends delivery for linked terms.
+
+The **Warranties** overview lists Garage terms and unenrolled item warranties. The read-only MCP lookup `vehicles_coverage_lookup` returns status, dates and measured usage boundaries for one scoped item. The private ownership view is where collection members can see plates, provider contacts, notes and linked documents.
+
 ## Restore an archive
 
 Go to **Collection → Tools → Backup & Restore** in an empty destination collection. Restore replaces its starter inventory, tags, and types. The backup job shows the result.
 
-- Version 13 archives include confirmed capture provenance and attachment links. Capture drafts, provider credentials and local retry receipts are excluded.
-- Version 6 archives include service plans, immutable rule revisions, events, condition reports, decisions, and checklist links. Version 5 adds structured service history and invoices, version 4 adds usage history, and version 3 adds vehicle profiles. Homebox can restore older supported versions. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
+- Version 13 adds confirmed capture provenance and attachment links. Capture drafts, provider credentials and local retry receipts stay outside the archive.
+- Version 12 adds issues, inspections, restoration projects and document links. Version 11 adds the document index, ownership evidence, dated renewals, plate history and warranties. Version 10 adds physical wheel records and their measurements. Version 9 adds installations, component provenance, physical service targets and stock movements. Version 8 adds appointments, version 7 adds catalog observations and adopted sources, and version 6 adds service plans and their history. Homebox can restore versions 1–13. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
 - Restored Garage reminders start paused. Review the collection’s settings before resuming them.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.
@@ -106,9 +132,29 @@ The matching MCP tools are `vehicles_catalog_identities`, `vehicles_catalog_matc
 
 Operators can set `HBOX_GARAGE_CATALOG_PATH` to a local JSON file with catalog schema 1 and namespace `local`. Rule keys use the `local.` prefix. Use the bundled JSON as a schema reference, provide original citations, and omit the Homebox review fields on local sources. Bump a rule’s revision when changing its factual scope or values. Homebox validates the file at startup and labels its guidance as local. It rejects malformed, overlapping, unbounded or unsupported rules. The base server continues to use its bundled catalog when the path is unset.
 
+## Track issues and inspections
+
+Open **Issues and restoration** on the Garage item. Add an issue with the symptoms, severity and first known occurrence. Attach observations as the problem recurs. An observation can include a technician’s finding, diagnostic codes, an existing meter reading and evidence files. Use the issue timeline to review the sequence of findings and attempts.
+
+Use **Link repair visit** to associate work already recorded in Maintenance. If one visit addressed two problems, link the same visit to both issues. The invoice and its existing allocations provide the cost. After verifying the repair, explicitly change the issue to **Resolved** and record the reason. If the problem recurs, reopen it. Previous attempts remain in the timeline even if the original service visit is later removed.
+
+Under **Inspections**, create a checklist and supply a unit for each measured check. A check can include its measurement method. Record each outcome as pass, fail or not checked. The performed inspection retains the checklist and measurements used that day. Review a failed check and confirm a new issue when it warrants tracking. A statutory inspection renewal remains in the ownership records.
+
+Open an issue to schedule a follow-up in the collection’s time zone. Rescheduling keeps the same reminder occurrence. Closing a follow-up or resolving its issue removes the prompt and retains delivery history. The enabled collection and normal Garage reminder settings govern delivery.
+
+Use **Customer history preview** to review shareable dates and states. Technician notes, linked files and fault codes stay in the private timeline. Full collection archives preserve private notes for recovery.
+
+## Plan restoration work
+
+Open **Restoration** and create a project. Projects may have an independent budget and need no linked fault. Order tasks through teardown, storage, sourcing, work, reassembly and verification. Record progress and blocked tasks as work changes. Use the task’s storage location and label for retained originals, and record wanted parts and sourcing separately. Link original and replacement evidence as before and after files and record how a change can be reversed.
+
+A project or task can link existing issues and visits. Budget, estimate and commitment values are plans. Actual costs come from the recorded service visit or invoice allocation. Storing, reusing and refitting an original does not create another expense.
+
+The Garage issue, inspection and restoration REST resources are rooted at `/api/v1/entities/{id}`. Use `vehicles_open_issues` for unresolved issues and follow-up dates, and `vehicles_issue_evidence` for the customer-safe timeline in MCP. Writes require inventory write access, a retry key and the current revision when editing. Collection archive version 12 preserves the M9 history, evidence and project references and remaps them in a new collection. Backup files contain private data. Restored reminders remain paused until reviewed.
+
 ## Review document and odometer capture
 
-Open **Capture documents and mileage** on the tracked vehicle. Choose a JPEG, PNG, PDF or CSV already attached to that vehicle, or save a new original to the item. For PDFs, choose up to six pages. Embedded text is extracted on the Homebox server. Pages that need OCR are converted to images on the server. The preview lists the destination, model and pages by modality. You must select the consent checkbox for each extraction. OpenRouter requests deny data collection and use zero-data-retention routing. Capture uses the named provider and model throughout the request.
+Open **Capture documents and mileage** on the tracked vehicle. Choose a JPEG, PNG, PDF or CSV attached to that vehicle, choose an indexed Garage document whose original is in the same collection, or save a new original to the item. Use **Load more indexed documents** to find older files. For PDFs, choose up to six pages. Embedded text is extracted on the Homebox server. Pages that need OCR are converted to images on the server. The preview lists the destination, model and pages by modality. You must select the consent checkbox for each extraction. OpenRouter requests deny data collection and use zero-data-retention routing. Capture uses the named provider and model throughout the request.
 
 Review the original, its vehicle and the page references in the draft. Check conflicting fields, the currency and invoice totals, and confirm only the corrected records you want to create. Component codes and operations shown in a draft are suggestions. Review any part match or schedule through its own Garage workflow. An odometer confirmation applies to the primary distance counter. When you confirm an invoice reading and service on the same date, the saved reading becomes part of the visit evidence used by mileage-based service plans. To complete a booked appointment, select the appointment and identify its performed tasks. Garage records the visit against the original booking and returns eligible deferred work to its schedule. Previous-owner or incomplete records can be added as historical events with partial or unknown dates. Dismissing a draft leaves the uploaded original attached. Unconfirmed drafts expire after 24 hours.
 
@@ -127,4 +173,6 @@ The server allows two concurrent capture operations and defaults to 60 remote ex
 
 The daily allowance covers remote extraction only. An extraction attempt uses its allowance after Homebox verifies consent and the selected original. Unsuccessful provider calls or invalid model output can still use the allowance. PDFs and images are limited to 8 MiB, PDFs to 40 source pages, decoded pictures to 12 megapixels and CSVs to 256 KiB and 100 data rows. PDF capture requires the local `pdfinfo`, `pdftotext` and `pdftoppm` utilities from Poppler. The standard and rootless images include them. For a binary install, put those utilities on the Homebox server’s path. Photo capture, CSV and manual entry also work in deployments without Poppler.
 
-The MCP tools `vehicles_preview_capture`, `vehicles_prepare_capture` and `vehicles_prepare_capture_csv` require inventory write permission. They can return a preview or a draft reference for review in Garage. The capture review screen is where you confirm records.
+Confirmation indexes the original once and links it to the saved service visit or historical event. Confirmed odometer readings keep their source document in capture provenance. The original remains on its owning item.
+
+The MCP tools `vehicles_preview_capture`, `vehicles_prepare_capture` and `vehicles_prepare_capture_csv` require inventory write permission. Identify the source by `attachmentId` or `documentId` from the Garage item’s index. They can return a preview or a draft reference for review in Garage. The capture review screen is where you confirm records.

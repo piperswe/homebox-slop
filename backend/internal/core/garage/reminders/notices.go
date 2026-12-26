@@ -30,12 +30,15 @@ func StageCovered(stage, through Stage) bool {
 	}
 }
 
-// Key identifies a delivery to one destination. The schedule occurrence and
-// booking ID are alternative sources. Moving a booking keeps its key.
+// Key identifies a delivery to one destination. A correction to an existing
+// occurrence keeps its source ID and stage.
 type Key struct {
-	Occurrence garage.ServiceOccurrenceKey
-	BookingID  uuid.UUID
-	Stage      Stage
+	Occurrence      garage.ServiceOccurrenceKey
+	BookingID       uuid.UUID
+	RenewalID       uuid.UUID
+	CoverageID      uuid.UUID
+	IssueFollowupID uuid.UUID
+	Stage           Stage
 }
 
 // Work identifies a service obligation on a single item. Separate event
@@ -81,8 +84,11 @@ type Booking struct {
 // Selector lets a worker look up the current version of a notice after
 // acquiring its write lock. It never authorizes delivery by itself.
 type Selector struct {
-	BookingID uuid.UUID
-	Work      Work
+	BookingID       uuid.UUID
+	RenewalID       uuid.UUID
+	CoverageID      uuid.UUID
+	IssueFollowupID uuid.UUID
+	Work            Work
 }
 
 type Notice struct {

@@ -13,12 +13,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/pressly/goose/v3"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/migrations"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"gocloud.dev/blob"
@@ -46,9 +48,12 @@ func (p *captureFixtureProvider) Extract(_ context.Context, _ string, pages []ca
 }
 
 const (
+	capturePreviousMigration  = 20261231000014
+	captureMigration          = 20261231000015
 	captureFixtureVehicleKind = "automobile"
 	captureReportedConfidence = "reported"
 	capturePriorOwner         = "previous_owner"
+	captureInvoiceCategory    = "invoice"
 )
 
 func TestGarageCaptureBudgetIsolation(t *testing.T) {
@@ -166,7 +171,7 @@ func TestGarageCaptureBudgetChargesProviderAttempts(t *testing.T) {
 func TestGarageCaptureDatabaseParity(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
-			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 20261231000010)
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), capturePreviousMigration)
 			ctx, item := usageFixture(t, f)
 			_, err := f.svc.Garage.SaveVehicle(ctx, item.ID, repo.VehicleUpdate{
 				Kind: captureFixtureVehicleKind, RequestKey: "capture-fixture-profile",
@@ -174,7 +179,7 @@ func TestGarageCaptureDatabaseParity(t *testing.T) {
 			require.NoError(t, err)
 			meter, err := f.svc.Garage.SaveMeter(ctx, item.ID, uuid.Nil, repo.MeterUpdate{
 				RequestKey: "capture-fixture-meter", MeterSettings: repo.MeterSettings{
-					Name: "Odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", Primary: true,
+					Name: "Capture odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi", Primary: true,
 				},
 			}, usageTestNow)
 			require.NoError(t, err)
@@ -183,8 +188,41 @@ func TestGarageCaptureDatabaseParity(t *testing.T) {
 			checkCaptureAppointment(t, f, ctx, item, meter.ID)
 			checkCaptureVisit(t, f, ctx, item, meter.ID)
 			checkCaptureArchive(t, f, ctx)
+			checkCaptureMigration(t, dialect, f, ctx)
 		})
 	}
+}
+
+func checkCaptureMigration(t *testing.T, dialect string, f garageFixture, ctx Context) {
+	t.Helper()
+	db := f.client.Sql()
+	fsys, err := migrations.Migrations(dialect)
+	require.NoError(t, err)
+	goose.SetBaseFS(fsys)
+	require.NoError(t, goose.SetDialect(dialect))
+	version, err := goose.GetDBVersion(db)
+	require.NoError(t, err)
+	require.EqualValues(t, captureMigration, version)
+	documents := f.client.GarageDocument.Query().CountX(ctx)
+	issueLinks := f.client.GarageWorkDocument.Query().CountX(ctx)
+	visits := f.client.ServiceVisit.Query().CountX(ctx)
+	readings := f.client.UsageReading.Query().CountX(ctx)
+	require.Positive(t, documents)
+	require.Positive(t, issueLinks)
+	require.Positive(t, visits)
+	require.Positive(t, readings)
+	require.NoError(t, goose.DownTo(db, dialect, capturePreviousMigration))
+	_, err = f.client.CaptureSource.Query().Count(ctx)
+	require.Error(t, err)
+	_, err = f.client.CaptureDraft.Query().Count(ctx)
+	require.Error(t, err)
+	require.NoError(t, goose.Up(db, dialect))
+	require.Zero(t, f.client.CaptureSource.Query().CountX(ctx))
+	require.Zero(t, f.client.CaptureDraft.Query().CountX(ctx))
+	require.Equal(t, documents, f.client.GarageDocument.Query().CountX(ctx))
+	require.Equal(t, issueLinks, f.client.GarageWorkDocument.Query().CountX(ctx))
+	require.Equal(t, visits, f.client.ServiceVisit.Query().CountX(ctx))
+	require.Equal(t, readings, f.client.UsageReading.Query().CountX(ctx))
 }
 
 func captureAttachmentFixture(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut, name string, data []byte) uuid.UUID {
@@ -369,16 +407,37 @@ func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context) {
 	require.NoError(t, err)
 	require.Len(t, got, 10)
 	require.Equal(t, 1, f.client.CaptureDraft.Query().CountX(ctx))
+	dest := ctx
+	dest.GID = dst.ID
+	var restoredIssueEvidence bool
 	for _, source := range got {
 		require.NotNil(t, source.AttachmentID)
+		require.NotNil(t, source.DocumentID)
+		doc, err := f.client.GarageDocument.Get(ctx, *source.DocumentID)
+		require.NoError(t, err)
+		require.Equal(t, source.EntityID, doc.EntityID)
+		require.Equal(t, *source.AttachmentID, doc.AttachmentID)
+		if doc.Title == "Inspection invoice" && source.ServiceVisitID != nil {
+			issues, err := f.svc.Garage.Issues(dest, source.EntityID, uuid.Nil, 10, true)
+			require.NoError(t, err)
+			require.Len(t, issues.Issues, 1)
+			issue, err := f.svc.Garage.IssueHistory(dest, source.EntityID, issues.Issues[0].ID, nil, uuid.Nil, 10)
+			require.NoError(t, err)
+			require.Len(t, issue.Documents, 1)
+			require.Equal(t, doc.ID, issue.Documents[0].DocumentID)
+			require.Equal(t, doc.AttachmentID, issue.Documents[0].AttachmentID)
+			require.NotEqual(t, doc.EntityID, issue.Documents[0].OriginalItemID)
+			restoredIssueEvidence = true
+		}
 	}
+	require.True(t, restoredIssueEvidence)
 }
 
 func checkCaptureAppointment(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut, meterID uuid.UUID) {
 	t.Helper()
 	configured := config.CaptureModel{Provider: config.WorkersAIProvider, Model: "@cf/google/gemma-4-26b-a4b-it", Vision: true}
 	fake := &captureFixtureProvider{fields: []capture.Field{
-		{Kind: "invoice", Value: "AP-45", Page: 1},
+		{Kind: config.CaptureInvoice, Value: "AP-45", Page: 1},
 		{Kind: "subtotal", Value: "150.00", Page: 1},
 		{Kind: "credit", Value: "-25.00", Page: 1},
 		{Kind: "total", Value: "125.00", Page: 1},
@@ -456,13 +515,27 @@ func checkCaptureVisit(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	const day = "2026-05-11"
 	var original bytes.Buffer
 	require.NoError(t, png.Encode(&original, image.NewRGBA(image.Rect(0, 0, 96, 48))))
-	sourceID := captureAttachmentFixture(t, f, ctx, item, "fixture-inspection.png", original.Bytes())
-	preview, err := s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: sourceID, Task: config.CaptureInvoice})
+	owner, err := f.repos.Entities.Create(ctx, ctx.GID, repo.EntityCreate{Name: "Invoice storage item", Quantity: 1, EntityTypeID: item.EntityType.ID})
+	require.NoError(t, err)
+	sourceID := captureAttachmentFixture(t, f, ctx, owner, "fixture-inspection.png", original.Bytes())
+	selection := CaptureSelection{AttachmentID: sourceID, Task: config.CaptureInvoice}
+	_, err = s.PreviewCapture(ctx, item.ID, selection)
+	require.Error(t, err)
+	record, err := s.SaveGarageDocument(ctx, item.ID, uuid.Nil, repo.GarageDocumentUpdate{
+		ServiceCommand:       repo.ServiceCommand{RequestKey: "capture-index-inspection"},
+		GarageDocumentFields: repo.GarageDocumentFields{AttachmentID: sourceID, Title: "Inspection invoice", Category: captureInvoiceCategory},
+	}, usageTestNow)
+	require.NoError(t, err)
+	selection.DocumentID = &record.ID
+	_, err = s.PreviewCapture(ctx, owner.ID, selection)
+	require.Error(t, err)
+	preview, err := s.PreviewCapture(ctx, item.ID, selection)
 	require.NoError(t, err)
 	draft, err := s.RunCapture(ctx, item.ID, CaptureRun{
 		CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true,
 	}, usageTestNow)
 	require.NoError(t, err)
+	require.Equal(t, owner.ID, draft.OriginalItemID)
 
 	reading := captureObservation("2026-05-10", "3400")
 	input := repo.ServiceVisitInput{
@@ -491,7 +564,20 @@ func checkCaptureVisit(t *testing.T, f garageFixture, ctx Context, item repo.Ent
 	source, err := f.client.CaptureSource.Query().Where(capturesource.AttachmentID(sourceID),
 		capturesource.ServiceVisitIDNotNil()).Only(ctx)
 	require.NoError(t, err)
+	require.Equal(t, &record.ID, source.DocumentID)
 	visit, err := s.ServiceVisit(ctx, item.ID, *source.ServiceVisitID)
+	require.NoError(t, err)
+	require.Len(t, visit.Evidence, 1)
+	require.Equal(t, &owner.ID, visit.Evidence[0].ItemID)
+	docs, err := s.GarageDocuments(ctx, item.ID, uuid.Nil, captureInvoiceCategory, "Inspection invoice", 30)
+	require.NoError(t, err)
+	require.Len(t, docs.Documents, 1)
+	require.Len(t, docs.Documents[0].Links, 1)
+	require.Equal(t, visit.ID, docs.Documents[0].Links[0].TargetID)
+	issue, _ := seedFailedIssueInspection(t, f, ctx, item.ID)
+	_, err = s.LinkWorkDocument(ctx, item.ID, issue, repo.WorkDocumentIssue, repo.WorkDocumentInput{
+		IssueRequest: repo.IssueRequest{RequestKey: "capture-inspection-issue-evidence"}, DocumentID: record.ID,
+	}, usageTestNow)
 	require.NoError(t, err)
 	requireCaptureReading(t, f, ctx, visit, day)
 	requireCaptureScheduleUsage(t, f, ctx, item.ID, meterID, visit, appointmentInspect, appointmentInspection, "1200")

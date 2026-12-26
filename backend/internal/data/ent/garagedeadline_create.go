@@ -12,7 +12,11 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedeadline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissuefollowup"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagerenewalterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelmeasurement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecontext"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulerevision"
@@ -75,6 +79,20 @@ func (_c *GarageDeadlineCreate) SetNillableAppointmentID(v *uuid.UUID) *GarageDe
 	return _c
 }
 
+// SetIssueFollowupID sets the "issue_followup_id" field.
+func (_c *GarageDeadlineCreate) SetIssueFollowupID(v uuid.UUID) *GarageDeadlineCreate {
+	_c.mutation.SetIssueFollowupID(v)
+	return _c
+}
+
+// SetNillableIssueFollowupID sets the "issue_followup_id" field if the given value is not nil.
+func (_c *GarageDeadlineCreate) SetNillableIssueFollowupID(v *uuid.UUID) *GarageDeadlineCreate {
+	if v != nil {
+		_c.SetIssueFollowupID(*v)
+	}
+	return _c
+}
+
 // SetScheduleRevisionID sets the "schedule_revision_id" field.
 func (_c *GarageDeadlineCreate) SetScheduleRevisionID(v uuid.UUID) *GarageDeadlineCreate {
 	_c.mutation.SetScheduleRevisionID(v)
@@ -85,6 +103,34 @@ func (_c *GarageDeadlineCreate) SetScheduleRevisionID(v uuid.UUID) *GarageDeadli
 func (_c *GarageDeadlineCreate) SetNillableScheduleRevisionID(v *uuid.UUID) *GarageDeadlineCreate {
 	if v != nil {
 		_c.SetScheduleRevisionID(*v)
+	}
+	return _c
+}
+
+// SetRenewalTermID sets the "renewal_term_id" field.
+func (_c *GarageDeadlineCreate) SetRenewalTermID(v uuid.UUID) *GarageDeadlineCreate {
+	_c.mutation.SetRenewalTermID(v)
+	return _c
+}
+
+// SetNillableRenewalTermID sets the "renewal_term_id" field if the given value is not nil.
+func (_c *GarageDeadlineCreate) SetNillableRenewalTermID(v *uuid.UUID) *GarageDeadlineCreate {
+	if v != nil {
+		_c.SetRenewalTermID(*v)
+	}
+	return _c
+}
+
+// SetCoverageTermID sets the "coverage_term_id" field.
+func (_c *GarageDeadlineCreate) SetCoverageTermID(v uuid.UUID) *GarageDeadlineCreate {
+	_c.mutation.SetCoverageTermID(v)
+	return _c
+}
+
+// SetNillableCoverageTermID sets the "coverage_term_id" field if the given value is not nil.
+func (_c *GarageDeadlineCreate) SetNillableCoverageTermID(v *uuid.UUID) *GarageDeadlineCreate {
+	if v != nil {
+		_c.SetCoverageTermID(*v)
 	}
 	return _c
 }
@@ -127,6 +173,20 @@ func (_c *GarageDeadlineCreate) SetConditionReportID(v uuid.UUID) *GarageDeadlin
 func (_c *GarageDeadlineCreate) SetNillableConditionReportID(v *uuid.UUID) *GarageDeadlineCreate {
 	if v != nil {
 		_c.SetConditionReportID(*v)
+	}
+	return _c
+}
+
+// SetWheelMeasurementID sets the "wheel_measurement_id" field.
+func (_c *GarageDeadlineCreate) SetWheelMeasurementID(v uuid.UUID) *GarageDeadlineCreate {
+	_c.mutation.SetWheelMeasurementID(v)
+	return _c
+}
+
+// SetNillableWheelMeasurementID sets the "wheel_measurement_id" field if the given value is not nil.
+func (_c *GarageDeadlineCreate) SetNillableWheelMeasurementID(v *uuid.UUID) *GarageDeadlineCreate {
+	if v != nil {
+		_c.SetWheelMeasurementID(*v)
 	}
 	return _c
 }
@@ -231,9 +291,24 @@ func (_c *GarageDeadlineCreate) SetAppointment(v *ServiceAppointment) *GarageDea
 	return _c.SetAppointmentID(v.ID)
 }
 
+// SetIssueFollowup sets the "issue_followup" edge to the GarageIssueFollowup entity.
+func (_c *GarageDeadlineCreate) SetIssueFollowup(v *GarageIssueFollowup) *GarageDeadlineCreate {
+	return _c.SetIssueFollowupID(v.ID)
+}
+
 // SetScheduleRevision sets the "schedule_revision" edge to the ScheduleRuleRevision entity.
 func (_c *GarageDeadlineCreate) SetScheduleRevision(v *ScheduleRuleRevision) *GarageDeadlineCreate {
 	return _c.SetScheduleRevisionID(v.ID)
+}
+
+// SetRenewalTerm sets the "renewal_term" edge to the GarageRenewalTerm entity.
+func (_c *GarageDeadlineCreate) SetRenewalTerm(v *GarageRenewalTerm) *GarageDeadlineCreate {
+	return _c.SetRenewalTermID(v.ID)
+}
+
+// SetCoverageTerm sets the "coverage_term" edge to the GarageCoverageTerm entity.
+func (_c *GarageDeadlineCreate) SetCoverageTerm(v *GarageCoverageTerm) *GarageDeadlineCreate {
+	return _c.SetCoverageTermID(v.ID)
 }
 
 // SetBaselineLine sets the "baseline_line" edge to the ServiceLine entity.
@@ -249,6 +324,11 @@ func (_c *GarageDeadlineCreate) SetContext(v *ScheduleContext) *GarageDeadlineCr
 // SetConditionReport sets the "condition_report" edge to the ScheduleConditionReport entity.
 func (_c *GarageDeadlineCreate) SetConditionReport(v *ScheduleConditionReport) *GarageDeadlineCreate {
 	return _c.SetConditionReportID(v.ID)
+}
+
+// SetWheelMeasurement sets the "wheel_measurement" edge to the GarageWheelMeasurement entity.
+func (_c *GarageDeadlineCreate) SetWheelMeasurement(v *GarageWheelMeasurement) *GarageDeadlineCreate {
+	return _c.SetWheelMeasurementID(v.ID)
 }
 
 // Mutation returns the GarageDeadlineMutation object of the builder.
@@ -478,6 +558,23 @@ func (_c *GarageDeadlineCreate) createSpec() (*GarageDeadline, *sqlgraph.CreateS
 		_node.AppointmentID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
+	if nodes := _c.mutation.IssueFollowupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagedeadline.IssueFollowupTable,
+			Columns: []string{garagedeadline.IssueFollowupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garageissuefollowup.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.IssueFollowupID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.ScheduleRevisionIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -493,6 +590,40 @@ func (_c *GarageDeadlineCreate) createSpec() (*GarageDeadline, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ScheduleRevisionID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RenewalTermIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagedeadline.RenewalTermTable,
+			Columns: []string{garagedeadline.RenewalTermColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagerenewalterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RenewalTermID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CoverageTermIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagedeadline.CoverageTermTable,
+			Columns: []string{garagedeadline.CoverageTermColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagecoverageterm.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CoverageTermID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.BaselineLineIDs(); len(nodes) > 0 {
@@ -544,6 +675,23 @@ func (_c *GarageDeadlineCreate) createSpec() (*GarageDeadline, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ConditionReportID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WheelMeasurementIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   garagedeadline.WheelMeasurementTable,
+			Columns: []string{garagedeadline.WheelMeasurementColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(garagewheelmeasurement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.WheelMeasurementID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

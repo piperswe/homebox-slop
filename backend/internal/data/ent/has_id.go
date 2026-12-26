@@ -80,7 +80,23 @@ func (_m *GarageCommandReceipt) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageCompatibilityEvidence) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageComponent) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageComponentPriorUsage) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageCorrection) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageCoverageTerm) GetID() uuid.UUID {
 	return _m.ID
 }
 
@@ -92,11 +108,107 @@ func (_m *GarageDelivery) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *GarageDocument) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageDocumentEvidence) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInspection) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInspectionChecklist) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInstallation) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInstallationAction) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInstallationReading) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageInstallationRevision) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageIssue) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageIssueEvidence) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageIssueFollowup) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageIssueTransition) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageIssueVisit) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageObservation) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GaragePlatePeriod) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageProvenance) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *GarageProvider) GetID() uuid.UUID {
 	return _m.ID
 }
 
 func (_m *GarageReminderRun) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageRenewalTerm) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageRestorationProject) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageRestorationTask) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageServiceComponent) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageStockMovement) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageWheelItem) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageWheelMeasurement) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *GarageWorkDocument) GetID() uuid.UUID {
 	return _m.ID
 }
 

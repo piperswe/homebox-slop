@@ -155,8 +155,16 @@ func garageReminderMessage(dispatch reminders.Dispatch) string {
 	shown := make(map[reminders.Work]reminders.Source)
 	var order []reminders.Work
 	for _, source := range dispatch.Sources {
+		if source.IssueFollowupID != uuid.Nil {
+			fmt.Fprintf(&body, "Issue follow-up due %s — %s\n", source.Day, strings.Join(strings.Fields(source.Name), " "))
+			continue
+		}
 		if source.BookingID != uuid.Nil {
 			fmt.Fprintf(&body, "Appointment on %s — %s\n", source.Day, strings.Join(strings.Fields(source.Name), " "))
+			continue
+		}
+		if source.RenewalID != uuid.Nil || source.CoverageID != uuid.Nil {
+			fmt.Fprintf(&body, "%s (%s)\n", source.Name, source.Day)
 			continue
 		}
 		previous, exists := shown[source.Work]

@@ -13,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
@@ -31,6 +32,8 @@ type CaptureDraft struct {
 	EntityID uuid.UUID `json:"entity_id,omitempty"`
 	// AttachmentID holds the value of the "attachment_id" field.
 	AttachmentID uuid.UUID `json:"attachment_id,omitempty"`
+	// DocumentID holds the value of the "document_id" field.
+	DocumentID *uuid.UUID `json:"document_id,omitempty"`
 	// Digest holds the value of the "digest" field.
 	Digest string `json:"digest,omitempty"`
 	// Model holds the value of the "model" field.
@@ -57,9 +60,11 @@ type CaptureDraftEdges struct {
 	Entity *Entity `json:"entity,omitempty"`
 	// Attachment holds the value of the attachment edge.
 	Attachment *Attachment `json:"attachment,omitempty"`
+	// Document holds the value of the document edge.
+	Document *GarageDocument `json:"document,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -95,11 +100,24 @@ func (e CaptureDraftEdges) AttachmentOrErr() (*Attachment, error) {
 	return nil, &NotLoadedError{edge: "attachment"}
 }
 
+// DocumentOrErr returns the Document value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CaptureDraftEdges) DocumentOrErr() (*GarageDocument, error) {
+	if e.Document != nil {
+		return e.Document, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: garagedocument.Label}
+	}
+	return nil, &NotLoadedError{edge: "document"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*CaptureDraft) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case capturedraft.FieldDocumentID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case capturedraft.FieldDigest, capturedraft.FieldModel, capturedraft.FieldProvider, capturedraft.FieldTask, capturedraft.FieldPayload:
 			values[i] = new(sql.NullString)
 		case capturedraft.FieldCreatedAt, capturedraft.FieldUpdatedAt, capturedraft.FieldExpiresAt:
@@ -156,6 +174,13 @@ func (_m *CaptureDraft) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field attachment_id", values[i])
 			} else if value != nil {
 				_m.AttachmentID = *value
+			}
+		case capturedraft.FieldDocumentID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field document_id", values[i])
+			} else if value.Valid {
+				_m.DocumentID = new(uuid.UUID)
+				*_m.DocumentID = *value.S.(*uuid.UUID)
 			}
 		case capturedraft.FieldDigest:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -221,6 +246,11 @@ func (_m *CaptureDraft) QueryAttachment() *AttachmentQuery {
 	return NewCaptureDraftClient(_m.config).QueryAttachment(_m)
 }
 
+// QueryDocument queries the "document" edge of the CaptureDraft entity.
+func (_m *CaptureDraft) QueryDocument() *GarageDocumentQuery {
+	return NewCaptureDraftClient(_m.config).QueryDocument(_m)
+}
+
 // Update returns a builder for updating this CaptureDraft.
 // Note that you need to call CaptureDraft.Unwrap() before calling this method if this CaptureDraft
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -258,6 +288,11 @@ func (_m *CaptureDraft) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("attachment_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AttachmentID))
+	builder.WriteString(", ")
+	if v := _m.DocumentID; v != nil {
+		builder.WriteString("document_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("digest=")
 	builder.WriteString(_m.Digest)

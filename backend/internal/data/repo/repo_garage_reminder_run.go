@@ -130,7 +130,7 @@ func (s GarageReminderStore) Page(ctx context.Context, gid, after uuid.UUID, now
 	if err != nil || s.emergencyStop || !collection.GarageEnabled || collection.GarageEffectsPaused {
 		return nil, uuid.Nil, ent.MaskNotFound(err)
 	}
-	items, err := scheduledCollectionItems(ctx, tx.Client(), gid, after, reminderPageSize+1)
+	items, err := reminderCollectionItems(ctx, tx.Client(), gid, after, reminderPageSize+1)
 	if err != nil {
 		return nil, uuid.Nil, err
 	}
@@ -156,17 +156,21 @@ func projectReminders(ctx context.Context, db *ent.Client, collection *ent.Group
 	if err != nil {
 		return nil, err
 	}
+	issueNotices, err := issueFollowupNotices(ctx, db, collection.ID, ids, today)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]GarageReminderItem, 0, len(items))
 	for _, item := range items {
 		snapshot, err := data.snapshot(item, collection, today, now, false)
 		if err != nil {
 			return nil, err
 		}
-		notices, err := itemReminderNotices(ctx, db, collection.ID, snapshot)
+		notices, err := itemReminderNotices(ctx, db, collection.ID, item, snapshot)
 		if err != nil {
 			return nil, err
 		}
-		row := GarageReminderItem{ID: item.ID, Notices: notices}
+		row := GarageReminderItem{ID: item.ID, Notices: append(notices, issueNotices[item.ID]...)}
 		if eventCalendars {
 			row.EventTimeZones = reminderEventTimeZones(snapshot)
 		}
@@ -311,7 +315,7 @@ func quietRestoredReminders(ctx context.Context, tx *ent.Tx, collection *ent.Gro
 	}
 	cursor := uuid.Nil
 	for {
-		items, err := scheduledCollectionItems(ctx, tx.Client(), collection.ID, cursor, reminderPageSize)
+		items, err := reminderCollectionItems(ctx, tx.Client(), collection.ID, cursor, reminderPageSize)
 		if err != nil {
 			return err
 		}
@@ -320,7 +324,7 @@ func quietRestoredReminders(ctx context.Context, tx *ent.Tx, collection *ent.Gro
 			return err
 		}
 		for _, item := range plans {
-			if err := quietCurrentReminders(ctx, tx, item, now); err != nil {
+			if err := quietCurrentReminders(ctx, tx, collection.ID, item, now); err != nil {
 				return err
 			}
 		}
@@ -332,10 +336,10 @@ func quietRestoredReminders(ctx context.Context, tx *ent.Tx, collection *ent.Gro
 	return tx.GarageReminderRun.UpdateOneID(run.ID).SetRestoreReview(false).Exec(ctx)
 }
 
-func quietCurrentReminders(ctx context.Context, tx *ent.Tx, item GarageReminderItem, now time.Time) error {
+func quietCurrentReminders(ctx context.Context, tx *ent.Tx, gid uuid.UUID, item GarageReminderItem, now time.Time) error {
 	for _, notice := range item.Notices {
 		for _, source := range notice.Sources {
-			deadline, err := ensureReminderDeadline(ctx, tx, item.ID, source.Key, now)
+			deadline, err := ensureReminderDeadline(ctx, tx, gid, item.ID, source.Key, now)
 			if err != nil {
 				return err
 			}

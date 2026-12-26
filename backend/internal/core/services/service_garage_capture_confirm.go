@@ -20,6 +20,8 @@ import (
 
 var ErrCaptureReview = errors.New("review the original and select at least one complete, corrected record before confirming")
 
+const captureVisitKind = "visit"
+
 type CaptureAppointmentDecision struct {
 	ID uuid.UUID `json:"id"`
 	repo.ServiceAppointmentCompletion
@@ -76,7 +78,7 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 	initial, err := s.repos.Garage.CaptureDraft(ctx, ctx.GID, itemID, draftID, now)
 	switch {
 	case err == nil:
-		source, err = s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, initial.AttachmentID, capture.MaxFileBytes)
+		source, err = s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, initial.AttachmentID, initial.DocumentID, capture.MaxFileBytes)
 		if err != nil {
 			return CaptureAcceptance{}, err
 		}
@@ -98,10 +100,10 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 		if initial == nil || initial.Digest != draft.Digest || source.ID != draft.AttachmentID {
 			return uuid.Nil, repo.ErrCaptureSourceChanged
 		}
-		if err := repo.CheckCaptureAttachment(ctx, tx.Client(), ctx.GID, itemID, source.ID, source.Path); err != nil {
+		if err := repo.CheckCaptureAttachment(ctx, tx.Client(), ctx.GID, itemID, source); err != nil {
 			return uuid.Nil, err
 		}
-		if err := s.applyCapture(ctx, tx, draft, in.Decisions, now); err != nil {
+		if err := s.applyCapture(ctx, tx, draft, source, in.Decisions, now); err != nil {
 			return uuid.Nil, err
 		}
 		if err := tx.CaptureDraft.DeleteOneID(draft.ID).Exec(ctx); err != nil {
@@ -115,7 +117,7 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 	return CaptureAcceptance{ConfirmationID: id, Count: len(in.Decisions)}, nil
 }
 
-func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, input []CaptureDecision, now time.Time) error {
+func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, source repo.CaptureAttachment, input []CaptureDecision, now time.Time) error {
 	var payload CaptureDraftPayload
 	if err := json.Unmarshal([]byte(draft.Payload), &payload); err != nil {
 		return ErrCaptureReview
@@ -169,6 +171,10 @@ func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.Capture
 		}
 		return garage.CompareUsagePoints(a.Reading.At, b.Reading.At)
 	})
+	documentID, err := repo.IndexCaptureOriginal(ctx, tx, draft, source, now)
+	if err != nil {
+		return err
+	}
 	var linkedReading *uuid.UUID
 	for _, d := range planned {
 		id, err := s.applyCaptureDecision(ctx, tx, draft, d, linkedReading, now)
@@ -181,7 +187,16 @@ func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.Capture
 		if linkInvoiceReading && d.Reading != nil {
 			linkedReading = &id
 		}
-		if err := repo.SaveCaptureSource(ctx, tx, draft, repo.CaptureFact{
+		if d.Reading == nil {
+			target := repo.GarageDocumentTarget{Kind: captureVisitKind, ID: id, ExpectedRevision: 1}
+			if d.History != nil {
+				target.Kind = "historical_event"
+			}
+			if _, err := repo.LinkGarageDocument(ctx, tx, ctx.GID, draft.EntityID, documentID, target, now); err != nil {
+				return err
+			}
+		}
+		if err := repo.SaveCaptureSource(ctx, tx, draft, documentID, repo.CaptureFact{
 			Kind: d.kind, ID: id, SourceKey: d.key, Location: d.location,
 		}, now); err != nil {
 			return err
@@ -197,7 +212,7 @@ func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capt
 		kind, chosen = "reading", chosen+1
 	}
 	if d.Visit != nil {
-		kind, chosen = "visit", chosen+1
+		kind, chosen = captureVisitKind, chosen+1
 	}
 	if d.History != nil {
 		kind, chosen = "history", chosen+1
@@ -206,7 +221,7 @@ func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capt
 		if d.Appointment.ID == uuid.Nil || d.Appointment.Performed == nil || d.Appointment.ExpectedRevision < 1 {
 			return captureDecision{}, ErrCaptureReview
 		}
-		kind, chosen = "visit", chosen+1
+		kind, chosen = captureVisitKind, chosen+1
 	}
 	if chosen != 1 {
 		return captureDecision{}, ErrCaptureReview
@@ -214,7 +229,7 @@ func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capt
 	out := captureDecision{CaptureDecision: d, kind: kind}
 	if draft.Task == "csv" {
 		row, ok := rows[d.Row]
-		if !ok || kind == "visit" {
+		if !ok || kind == captureVisitKind {
 			return captureDecision{}, ErrCaptureReview
 		}
 		out.location = "row:" + strconv.Itoa(row.Number)
@@ -230,7 +245,7 @@ func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capt
 		out.location = "pages:" + strings.Join(labels, ",")
 		channel := kind
 		if channel == "history" {
-			channel = "visit"
+			channel = captureVisitKind
 		}
 		out.key = captureDigest([]byte("document:" + channel + ":" + draft.Digest))
 	}
@@ -259,7 +274,6 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 		}
 		return s.repos.Garage.ApplyUsageReading(ctx, tx, ctx.GID, change, now)
 	}
-	evidence := repo.EvidenceLink{AttachmentID: draft.AttachmentID, Kind: "service_history"}
 	if d.History != nil {
 		update := *d.History
 		update.Currency = strings.ToLower(update.Currency)
@@ -267,7 +281,6 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 		if err != nil {
 			return uuid.Nil, err
 		}
-		update.Evidence = append(slices.Clone(update.Evidence), evidence)
 		return s.repos.Garage.SaveHistoricalService(ctx, tx, ctx.GID, draft.EntityID, uuid.Nil, update, exponent, now)
 	}
 	update := *d.visitInput()
@@ -282,12 +295,11 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 	if err != nil {
 		return uuid.Nil, err
 	}
-	evidence.Kind = "receipt"
-	update.Evidence = append(slices.Clone(update.Evidence), evidence)
+	settings := repo.ServicePartSettings{Actor: installationActor(ctx), AutoIncrementAssetID: s.autoIncrementAssetID}
 	if d.Appointment != nil {
 		appointment := d.Appointment.ServiceAppointmentCompletion
 		appointment.Visit = update
-		return s.repos.Garage.ApplyAppointmentCompletion(ctx, tx, ctx.GID, draft.EntityID, d.Appointment.ID, appointment, exponent, now)
+		return s.repos.Garage.ApplyAppointmentCompletion(ctx, tx, ctx.GID, draft.EntityID, d.Appointment.ID, appointment, exponent, settings, now)
 	}
-	return s.repos.Garage.ApplyServiceVisit(ctx, tx, ctx.GID, draft.EntityID, uuid.Nil, update, exponent, now)
+	return s.repos.Garage.ApplyServiceVisit(ctx, tx, ctx.GID, draft.EntityID, uuid.Nil, update, exponent, settings, now)
 }

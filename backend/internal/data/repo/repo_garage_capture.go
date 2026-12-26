@@ -7,11 +7,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 	"gocloud.dev/blob"
@@ -20,6 +22,7 @@ import (
 const (
 	captureDraftLimit = 20
 	captureDraftTTL   = 24 * time.Hour
+	captureVisitFact  = "visit"
 )
 
 var (
@@ -30,21 +33,33 @@ var (
 )
 
 type CaptureAttachment struct {
-	ID    uuid.UUID
-	Path  string
-	Title string
-	Data  []byte
+	ID         uuid.UUID
+	DocumentID *uuid.UUID
+	OwnerID    uuid.UUID
+	Path       string
+	Title      string
+	Data       []byte
 }
 
-func captureAttachment(ctx context.Context, db *ent.Client, gid, itemID, id uuid.UUID) (*ent.Attachment, error) {
+func captureAttachment(ctx context.Context, db *ent.Client, gid, itemID, id uuid.UUID, documentID *uuid.UUID) (*ent.Attachment, error) {
+	if documentID != nil {
+		doc, err := ResolveGarageDocument(ctx, db, gid, itemID, *documentID)
+		if err != nil {
+			return nil, err
+		}
+		if id != uuid.Nil && id != doc.AttachmentID {
+			return nil, ErrCaptureSourceChanged
+		}
+		return doc.Edges.Attachment, nil
+	}
 	return db.Attachment.Query().Where(
 		attachment.ID(id), attachment.TypeNEQ(attachment.TypeThumbnail),
 		attachment.HasEntityWith(entity.ID(itemID), entity.HasGroupWith(group.ID(gid))),
-	).Only(ctx)
+	).WithEntity().Only(ctx)
 }
 
-func (r *AttachmentRepo) ReadCaptureAttachment(ctx context.Context, gid, itemID, id uuid.UUID, limit int64) (CaptureAttachment, error) {
-	row, err := captureAttachment(ctx, r.db, gid, itemID, id)
+func (r *AttachmentRepo) ReadCaptureAttachment(ctx context.Context, gid, itemID, id uuid.UUID, documentID *uuid.UUID, limit int64) (CaptureAttachment, error) {
+	row, err := captureAttachment(ctx, r.db, gid, itemID, id, documentID)
 	if err != nil {
 		return CaptureAttachment{}, err
 	}
@@ -66,22 +81,22 @@ func (r *AttachmentRepo) ReadCaptureAttachment(ctx context.Context, gid, itemID,
 	if err != nil || len(data) == 0 || int64(len(data)) > limit {
 		return CaptureAttachment{}, ErrCaptureSourceRead
 	}
-	return CaptureAttachment{ID: row.ID, Path: row.Path, Title: row.Title, Data: data}, nil
+	return CaptureAttachment{ID: row.ID, DocumentID: documentID, OwnerID: row.Edges.Entity.ID, Path: row.Path, Title: row.Title, Data: data}, nil
 }
 
 func (r *AttachmentRepo) RecheckCaptureAttachment(ctx context.Context, gid, itemID uuid.UUID, source CaptureAttachment) error {
-	return CheckCaptureAttachment(ctx, r.db, gid, itemID, source.ID, source.Path)
+	return CheckCaptureAttachment(ctx, r.db, gid, itemID, source)
 }
 
-func CheckCaptureAttachment(ctx context.Context, db *ent.Client, gid, itemID, id uuid.UUID, path string) error {
-	row, err := captureAttachment(ctx, db, gid, itemID, id)
+func CheckCaptureAttachment(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, source CaptureAttachment) error {
+	row, err := captureAttachment(ctx, db, gid, itemID, source.ID, source.DocumentID)
 	if ent.IsNotFound(err) {
 		return ErrCaptureSourceChanged
 	}
 	if err != nil {
 		return err
 	}
-	if row.Path != path {
+	if row.Path != source.Path || row.Edges.Entity.ID != source.OwnerID {
 		return ErrCaptureSourceChanged
 	}
 	_, err = LocalAttachmentPath(gid, row.Path, row.MimeType)
@@ -128,13 +143,14 @@ func (r *GarageRepository) CreateCaptureDraft(ctx context.Context, gid, itemID u
 	if _, err := serviceItem(ctx, tx.Client(), gid, itemID); err != nil {
 		return nil, err
 	}
-	if err := CheckCaptureAttachment(ctx, tx.Client(), gid, itemID, in.Attachment.ID, in.Attachment.Path); err != nil {
+	if err := CheckCaptureAttachment(ctx, tx.Client(), gid, itemID, in.Attachment); err != nil {
 		return nil, err
 	}
 	if err := checkCaptureDraftRoom(ctx, tx.Client(), gid, now); err != nil {
 		return nil, err
 	}
 	row, err := tx.CaptureDraft.Create().SetGroupID(gid).SetEntityID(itemID).SetAttachmentID(in.Attachment.ID).
+		SetNillableDocumentID(in.Attachment.DocumentID).
 		SetDigest(in.Digest).SetTask(in.Task).SetProvider(in.Provider).SetModel(in.Model).SetPayload(in.Payload).
 		SetCreatedAt(now).SetUpdatedAt(now).SetExpiresAt(now.Add(captureDraftTTL)).Save(ctx)
 	if err != nil {
@@ -153,17 +169,18 @@ func (r *GarageRepository) CaptureDraft(ctx context.Context, gid, itemID, id uui
 }
 
 type CaptureDraftSummary struct {
-	ID           uuid.UUID `json:"id"`
-	AttachmentID uuid.UUID `json:"attachmentId"`
-	Task         string    `json:"task"`
-	Provider     string    `json:"provider"`
-	Model        string    `json:"model"`
-	ExpiresAt    time.Time `json:"expiresAt"`
+	ID           uuid.UUID  `json:"id"`
+	AttachmentID uuid.UUID  `json:"attachmentId"`
+	DocumentID   *uuid.UUID `json:"documentId,omitempty" extensions:"x-nullable,x-omitempty"`
+	Task         string     `json:"task"`
+	Provider     string     `json:"provider"`
+	Model        string     `json:"model"`
+	ExpiresAt    time.Time  `json:"expiresAt"`
 }
 
 func SummarizeCaptureDraft(row *ent.CaptureDraft) CaptureDraftSummary {
 	return CaptureDraftSummary{
-		ID: row.ID, AttachmentID: row.AttachmentID, Task: row.Task, Provider: row.Provider,
+		ID: row.ID, AttachmentID: row.AttachmentID, DocumentID: row.DocumentID, Task: row.Task, Provider: row.Provider,
 		Model: row.Model, ExpiresAt: row.ExpiresAt,
 	}
 }
@@ -174,7 +191,7 @@ func (r *GarageRepository) CaptureDrafts(ctx context.Context, gid, itemID uuid.U
 	}
 	drafts, err := r.db.CaptureDraft.Query().Where(capturedraft.GroupID(gid), capturedraft.EntityID(itemID), capturedraft.ExpiresAtGT(now)).
 		Order(ent.Desc(capturedraft.FieldCreatedAt), ent.Asc(capturedraft.FieldID)).Limit(captureDraftLimit).
-		Select(capturedraft.FieldID, capturedraft.FieldAttachmentID, capturedraft.FieldTask,
+		Select(capturedraft.FieldID, capturedraft.FieldAttachmentID, capturedraft.FieldDocumentID, capturedraft.FieldTask,
 			capturedraft.FieldProvider, capturedraft.FieldModel, capturedraft.FieldExpiresAt).All(ctx)
 	if err != nil {
 		return nil, err
@@ -227,15 +244,43 @@ type CaptureFact struct {
 	Location  string
 }
 
-func SaveCaptureSource(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, fact CaptureFact, now time.Time) error {
+// IndexCaptureOriginal reuses an existing M8 document for the attachment or
+// indexes it at confirmation, when the reviewer is explicitly saving facts.
+func IndexCaptureOriginal(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, source CaptureAttachment, now time.Time) (uuid.UUID, error) {
+	if draft.DocumentID != nil {
+		return *draft.DocumentID, nil
+	}
+	docID, err := documentsForItem(tx.Client(), draft.GroupID, draft.EntityID).
+		Where(garagedocument.AttachmentID(draft.AttachmentID)).FirstID(ctx)
+	if !ent.IsNotFound(err) {
+		return docID, err
+	}
+	category := garageOwnershipOther
+	switch draft.Task {
+	case "invoice":
+		category = garageInvoiceKind
+	case "odometer":
+		category = "photo"
+	}
+	title := source.Title
+	if !garage.ValidateOwnershipLabel(title, 255, true) {
+		title = "Capture original"
+	}
+	return IndexGarageDocument(ctx, tx, draft.GroupID, draft.EntityID, uuid.Nil,
+		GarageDocumentUpdate{GarageDocumentFields: GarageDocumentFields{
+			AttachmentID: draft.AttachmentID, Category: category, Title: title,
+		}}, now)
+}
+
+func SaveCaptureSource(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, documentID uuid.UUID, fact CaptureFact, now time.Time) error {
 	create := tx.CaptureSource.Create().SetGroupID(draft.GroupID).SetEntityID(draft.EntityID).
-		SetAttachmentID(draft.AttachmentID).SetDigest(draft.Digest).SetSourceKey(fact.SourceKey).
+		SetAttachmentID(draft.AttachmentID).SetDocumentID(documentID).SetDigest(draft.Digest).SetSourceKey(fact.SourceKey).
 		SetTask(draft.Task).SetProvider(draft.Provider).SetModel(draft.Model).SetSourceLocation(fact.Location).
 		SetCreatedAt(now).SetUpdatedAt(now)
 	switch fact.Kind {
 	case "reading":
 		create.SetUsageReadingID(fact.ID)
-	case "visit":
+	case captureVisitFact:
 		create.SetServiceVisitID(fact.ID)
 	case "history":
 		create.SetHistoricalEventID(fact.ID)

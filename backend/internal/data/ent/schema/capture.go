@@ -20,6 +20,7 @@ func (CaptureDraft) Fields() []ent.Field {
 		field.UUID("group_id", uuid.UUID{}).Immutable(),
 		field.UUID("entity_id", uuid.UUID{}).Immutable(),
 		field.UUID("attachment_id", uuid.UUID{}).Immutable(),
+		field.UUID("document_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.String("digest").MaxLen(64).Immutable(),
 		field.String("model").MaxLen(100).Default("").Immutable(),
 		field.String("provider").MaxLen(50).Default("").Immutable(),
@@ -37,6 +38,8 @@ func (CaptureDraft) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("attachment", Attachment.Type).Field("attachment_id").Unique().Required().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("document", GarageDocument.Type).Field("document_id").Unique().Immutable().
+			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 	}
 }
 
@@ -44,6 +47,7 @@ func (CaptureDraft) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("group_id", "entity_id", "expires_at"),
 		index.Fields("expires_at"),
+		index.Fields("document_id"),
 	}
 }
 
@@ -58,6 +62,7 @@ func (CaptureSource) Fields() []ent.Field {
 		field.UUID("group_id", uuid.UUID{}).Immutable(),
 		field.UUID("entity_id", uuid.UUID{}).Immutable(),
 		field.UUID("attachment_id", uuid.UUID{}).Optional().Nillable(),
+		field.UUID("document_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("usage_reading_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("service_visit_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("historical_event_id", uuid.UUID{}).Optional().Nillable().Immutable(),
@@ -78,6 +83,8 @@ func (CaptureSource) Edges() []ent.Edge {
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("attachment", Attachment.Type).Field("attachment_id").Unique().
 			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("document", GarageDocument.Type).Field("document_id").Unique().
+			Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
 		edge.To("usage_reading", UsageReading.Type).Field("usage_reading_id").Unique().Immutable().
 			Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
 		edge.To("service_visit", ServiceVisit.Type).Field("service_visit_id").Unique().Immutable().
@@ -92,6 +99,7 @@ func (CaptureSource) Indexes() []ent.Index {
 		index.Fields("group_id", "entity_id", "source_key").Unique(),
 		index.Fields("group_id", "digest"),
 		index.Fields("attachment_id"),
+		index.Fields("document_id"),
 		index.Fields("usage_reading_id").Unique(),
 		index.Fields("service_visit_id").Unique(),
 		index.Fields("historical_event_id").Unique(),

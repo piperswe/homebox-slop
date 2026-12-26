@@ -90,15 +90,16 @@ type UsageSample struct {
 }
 
 type UsageHistory struct {
-	Samples []UsageSample
-	Mode    MeterMode
+	Samples   []UsageSample
+	Mode      MeterMode
+	Dimension Dimension
 }
 
 // ReplayUsage derives known usage from the confirmed records in chronological
 // order. It is used for writes and reads so historical corrections and backfills
 // are held to the same constraints as observations entered in order.
 func ReplayUsage(dimension Dimension, mode MeterMode, priorKnown bool, initialSegment uuid.UUID, records []UsageRecord, today string) (UsageHistory, error) {
-	history := UsageHistory{Mode: mode, Samples: make([]UsageSample, 0, len(records))}
+	history := UsageHistory{Mode: mode, Dimension: dimension, Samples: make([]UsageSample, 0, len(records))}
 	ordered := slices.Clone(records)
 	slices.SortFunc(ordered, func(a, b UsageRecord) int { return CompareUsagePoints(a.At, b.At) })
 

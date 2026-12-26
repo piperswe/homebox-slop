@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { formatVehicleDate, vehicleKindName } from "./garage";
 import { isGarageRequest } from "./offline/garage";
 
+it.each([
+  "/api/v1/entities/item/garage-ownership",
+  "/api/v1/entities/item/garage-ownership/documents?category=title",
+  "/api/v1/entities/item/attachments/file?garageEvidence=true",
+  "/api/v1/garage/warranties",
+])("keeps private ownership data out of the service worker cache: %s", path => {
+  expect(isGarageRequest({ url: new URL(path, "http://localhost") })).toBe(true);
+});
+
 describe("Garage presentation", () => {
   it("preserves the calendar day of a dated inventory observation", () => {
     expect(formatVehicleDate({ kind: "sold", at: "2020-04-16T00:00:00Z" }, "en-US", "America/Chicago")).toBe(
@@ -21,8 +30,14 @@ describe("Garage presentation", () => {
     "/api/v1/garage",
     "/boxes/api/v1/garage/definitions",
     "/api/v1/entities/item/vehicle?identifiers=true",
+    "/boxes/api/v1/entities/item/appointments",
     "/api/v1/entities/item/appointments?limit=10",
     "/boxes/api/v1/entities/item/appointments/booking",
+    "/api/v1/entities/item/installations",
+    "/api/v1/entities/item/components",
+    "/api/v1/entities/item/tire-sets",
+    "/api/v1/entities/item/wheel-item",
+    "/api/v1/entities/item/wheel-measurements",
     "/api/v1/entities/item/attachments/photo?garagePhoto=true",
   ])("fetches sensitive Garage reads through the network %s", path => {
     expect(isGarageRequest({ url: new URL(path, "http://localhost") })).toBe(true);
