@@ -8465,7 +8465,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/catalog.Limit"
-                        }
+                        },
+                        "nullable": true
                     },
                     "mode": {
                         "type": "string"
@@ -11820,6 +11821,7 @@
                 "type": "object",
                 "properties": {
                     "baselineLifetime": {
+                        "description": "BaselineLifetime uses the effective threshold unit shown in the preview.",
                         "type": "string"
                     },
                     "baselineReadingId": {

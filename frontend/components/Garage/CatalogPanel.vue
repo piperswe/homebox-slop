@@ -502,7 +502,7 @@
             }}
           </p>
           <ul class="space-y-1">
-            <li v-for="limit in match.rule.limits" :key="limit.variant">
+            <li v-for="limit in match.rule.limits ?? []" :key="limit.variant">
               {{ t(`garage.schedules.variant.${limit.variant}`) }} ·
               {{ catalogLimitLabel(limit) }}
             </li>
@@ -541,6 +541,7 @@
           <CatalogRuleEditor
             v-if="drafts[match.key]"
             :rule="match.rule"
+            :previous="match.saved"
             :model-value="drafts[match.key]!"
             :meters="meters"
             :roles="roles"

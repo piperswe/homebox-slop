@@ -219,6 +219,7 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
       kind: "automobile",
       modelYear: 2017,
       market: "US",
+      trim: "Original trim",
       propulsion: "combustion",
       powertrain: "gasoline",
       requestKey: "genesis-profile",
@@ -250,6 +251,30 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   });
   expect(latest.ok(), await latest.text()).toBeTruthy();
 
+  const secondaryMeter = await request.post(`${base}/meters`, {
+    headers,
+    data: {
+      name: "Secondary odometer",
+      dimension: "distance",
+      mode: "counter",
+      displayUnit: "mi",
+      priorKnown: true,
+      requestKey: "genesis-secondary-meter",
+    },
+  });
+  expect(secondaryMeter.ok(), await secondaryMeter.text()).toBeTruthy();
+  const secondary = await secondaryMeter.json();
+  const secondaryReading = await request.post(`${base}/meters/${secondary.id}/readings`, {
+    headers,
+    data: {
+      requestKey: "genesis-secondary-reading",
+      at: { date: "2025-12-20", order: 1 },
+      rawValue: "15000",
+      unit: "km",
+    },
+  });
+  expect(secondaryReading.ok(), await secondaryReading.text()).toBeTruthy();
+
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}`);
   const catalog = page.getByTestId("garage-catalog");
@@ -267,19 +292,70 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   await expect(preview.getByText("No confirmed usage reading for this service")).toBeVisible();
   await expect(preview.getByText("Usage remaining", { exact: true })).toHaveCount(0);
 
+  await catalog.getByRole("checkbox", { name: "Edit this interval" }).check();
+  await catalog.getByLabel("Usage threshold (km)").fill("9000");
+  await catalog.getByRole("combobox", { name: "Usage meter" }).selectOption(secondary.id);
+  await expect(catalog.getByLabel("Usage threshold (km)")).toHaveValue("9000");
   await lifetime.fill("10000");
   const response = page.waitForResponse(
     result => result.url().endsWith(`${base}/catalog/preview`) && result.request().method() === "POST"
   );
   await previewButton.click();
   const projected = await (await response).json();
-  expect(projected.changes[0].newStatus[0].usage).toMatchObject({ elapsed: "5000", remaining: "5000", unit: "km" });
+  expect(projected.changes[0].newStatus[0].usage).toMatchObject({ elapsed: "5000", remaining: "4000", unit: "km" });
   await expect(preview.getByText("Usage remaining", { exact: true })).toBeVisible();
   await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
   await expect(catalog.getByRole("status")).toContainText("Selected recommendations were saved");
   const saved = await (await request.get(`${base}/schedules`, { headers })).json();
-  expect(saved.plans[0].rules[0].limits[0]).toMatchObject({ baselineLifetime: "10000", unit: "km" });
-  expect(saved.statuses[0].usage).toMatchObject({ threshold: "10000", elapsed: "5000", remaining: "5000", unit: "km" });
+  expect(saved.plans[0].rules[0].limits[0]).toMatchObject({
+    baselineLifetime: "10000",
+    unit: "km",
+    meterId: secondary.id,
+    sourceUnit: "mi",
+    sourceAmount: "6000",
+  });
+  expect(saved.statuses[0].usage).toMatchObject({ threshold: "9000", elapsed: "5000", remaining: "4000", unit: "km" });
+
+  const meters = await (await request.get(`${base}/meters`, { headers })).json();
+  const primary = meters.meters.find((entry: { id: string }) => entry.id === meter.id);
+  const primaryUnit = await request.put(`${base}/meters/${meter.id}`, {
+    headers,
+    data: { ...primary, displayUnit: "mi", expectedRevision: primary.revision, requestKey: "genesis-meter-unit" },
+  });
+  expect(primaryUnit.ok(), await primaryUnit.text()).toBeTruthy();
+  const original = (await profile.json()).profile;
+  const correction = await request.put(`${base}/vehicle`, {
+    headers,
+    data: {
+      kind: "automobile",
+      modelYear: 2017,
+      market: "US",
+      trim: "Corrected trim",
+      powertrain: "gasoline",
+      expectedRevision: original.revision,
+      capabilities: original.capabilities,
+      requestKey: "genesis-profile-correction",
+    },
+  });
+  expect(correction.ok(), await correction.text()).toBeTruthy();
+  await page.reload();
+  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
+  await catalog.getByRole("button", { name: "Check applicability" }).click();
+  await catalog.getByRole("checkbox", { name: "Change engine oil Reconfirm applicability" }).check();
+  await catalog.getByRole("checkbox", { name: "Edit this interval" }).check();
+  await expect(catalog.getByLabel("Usage threshold (km)")).toHaveValue("9000");
+  await expect(lifetime).toHaveCount(0);
+  await previewButton.click();
+  await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
+  await expect(catalog.getByRole("status")).toContainText("Selected recommendations were saved");
+  const afterUpdate = await (await request.get(`${base}/schedules`, { headers })).json();
+  expect(afterUpdate.plans[0].rules[0].limits[0]).toMatchObject({
+    baselineLifetime: "10000",
+    unit: "km",
+    amount: "9000",
+    meterId: secondary.id,
+  });
 });
 
 test("keeps replacement links when confirming the fitted assembly again on the same day", async ({ page, request }) => {
@@ -402,6 +478,76 @@ test("keeps replacement links when confirming the fitted assembly again on the s
     expect(status.applicabilityReview).toBeFalsy();
     expect(status.usage).toEqual(original);
   }
+});
+
+test("adopts a fitted component condition without interval limits", async ({ page, request }) => {
+  test.skip(
+    !process.env.E2E_GARAGE_CONDITION_CATALOG,
+    "Requires the supplemental catalog fixture used by task test:e2e"
+  );
+  const { headers, base, itemId, session } = await catalogVehicle(request, "Fixture Cycles", "Road");
+  const profile = await request.put(`${base}/vehicle`, {
+    headers,
+    data: { kind: "bicycle", modelYear: 2024, market: "US", requestKey: "condition-profile" },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  async function role(name: string, component: string) {
+    const response = await request.post(`${base}/equipment-roles`, {
+      headers,
+      data: { name, component, position: "front", requestKey: `role-${component}` },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return (await response.json()).id;
+  }
+  const caliper = await role("Front caliper", "brake_caliper");
+  const pads = await role("Front pads", "brake_pad");
+  const observation = await request.post(`${base}/catalog/observations/${caliper}`, {
+    headers,
+    data: {
+      observedOn: "2025-12-01",
+      make: "Fixture Brake",
+      model: "CAL-1",
+      confidence: "observed",
+      requestKey: "fitted-caliper",
+    },
+  });
+  expect(observation.ok(), await observation.text()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}`);
+  const catalog = page.getByTestId("garage-catalog");
+  const matched = page.waitForResponse(response => response.url().endsWith(`${base}/catalog/matches`));
+  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  const recommendations = await (await matched).json();
+  expect(recommendations.matches[0].rule).toMatchObject({ mode: "condition", limits: null });
+  await catalog.getByRole("checkbox", { name: "Replace brake pad Front pads" }).check();
+  await catalog.getByRole("combobox", { name: "Fitted assembly" }).selectOption(caliper);
+  await expect(catalog.getByLabel("Verified starting date")).toHaveCount(0);
+  await expect(catalog.getByRole("checkbox", { name: "Edit this interval" })).toHaveCount(0);
+
+  const previewResponse = page.waitForResponse(response => response.url().endsWith(`${base}/catalog/preview`));
+  await catalog.getByRole("button", { name: "Preview selected rules" }).click();
+  const preview = await previewResponse;
+  expect(preview.ok(), await preview.text()).toBeTruthy();
+  expect(preview.request().postDataJSON().selections[0]).toMatchObject({
+    roleId: pads,
+    observationRoleId: caliper,
+    limits: [],
+  });
+  expect((await preview.json()).changes[0].new).toMatchObject({
+    mode: "condition",
+    conditionThreshold: "0.5",
+    limits: [],
+  });
+  await catalog.getByTestId("catalog-preview").getByRole("button", { name: "Apply reviewed rules" }).click();
+  await expect(catalog.getByRole("status")).toContainText("Selected recommendations were saved");
+  const saved = await (await request.get(`${base}/schedules`, { headers })).json();
+  expect(saved.plans[0].rules[0]).toMatchObject({
+    mode: "condition",
+    conditionThreshold: "0.5",
+    limits: [],
+    catalogSource: { rule: { key: "local.fixture-pad" } },
+  });
 });
 
 async function catalogVehicle(request: APIRequestContext, manufacturer: string, modelNumber: string) {

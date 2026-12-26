@@ -53,6 +53,9 @@ func (r *GarageRepository) ApplyScheduleDecision(ctx context.Context, tx *ent.Tx
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if status.ApplicabilityReview {
+		return uuid.Nil, fmt.Errorf("%w: confirm catalog applicability before changing this occurrence", garage.ErrServiceInterval)
+	}
 	if status.State == garage.ScheduleCompleted || status.State == garage.ScheduleCancelled {
 		return uuid.Nil, fmt.Errorf("%w: choose a pending occurrence", garage.ErrServiceInterval)
 	}

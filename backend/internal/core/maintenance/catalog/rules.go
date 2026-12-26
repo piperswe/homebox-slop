@@ -27,7 +27,7 @@ type Rule struct {
 	Effect            string       `json:"effect"`
 	Mode              string       `json:"mode"`
 	Applies           Scope        `json:"applies"`
-	Limits            []Limit      `json:"limits"`
+	Limits            []Limit      `json:"limits"                 extensions:"x-nullable"`
 	Condition         *Condition   `json:"condition,omitempty"`
 	Group             string       `json:"group,omitempty"`
 	PartialGroup      bool         `json:"partialGroup,omitempty"`
