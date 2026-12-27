@@ -78,6 +78,7 @@ test("Cable Library is opt-in and independent of Garage", async ({ page }) => {
     const saved = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
     await page.getByRole("button", { name: "Update Group" }).click();
     expect((await saved).ok()).toBeTruthy();
+    await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
     await page.reload();
     await expect(enabled).toBeChecked({ checked: value });
     await expect(page.getByRole("checkbox", { name: "Enable Garage for this collection" })).not.toBeChecked();
@@ -252,6 +253,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { value: undefined }));
   for (const name of ["USB-C harness", "Wire reel"]) {
     const created = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
@@ -368,6 +370,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   const create = async (name: string) => {
     const response = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
     expect(response.ok()).toBeTruthy();
@@ -419,6 +422,7 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C test lead", quantity: 1 } });
   const { id } = await created.json();
   await page.goto(`/item/${id}`);
@@ -493,6 +497,7 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   const created = await page.request.post("/api/v1/entities", { data: { name: "Marker fixture", quantity: 1 } });
   const { id } = await created.json();
   const profile = await page.request.put(`/api/v1/entities/${id}/cable-profile`, {
@@ -565,6 +570,7 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
 
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C pair", quantity: 1 } });
   const { id } = await created.json();
@@ -603,6 +609,7 @@ test("Cable Library finds a directional lead from a device port and records hist
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Update Group" }).click();
   expect((await updated).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
 
   const create = async (name: string) => {
     const res = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });

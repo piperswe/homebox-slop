@@ -170,7 +170,9 @@
           {{
             suggestion.ambiguous
               ? "Several connector types found. Choose a template."
-              : "Possible template · " + suggestion.starter
+              : suggestion.starter === "custom"
+                ? "Only a connector hint was found. Check the other end."
+                : "Possible template · " + suggestion.starter
           }}
           {{ suggestion.evidence.join(" / ") }}. Check both ends before saving. These terms establish no capabilities.
         </p>

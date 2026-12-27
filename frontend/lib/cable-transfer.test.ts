@@ -14,3 +14,12 @@ it("quotes multiline text and neutralizes spreadsheet formulas", () => {
   expect(csvField(0)).toBe('"0"');
   expect(csvField(null)).toBe('""');
 });
+
+it("keeps partial USB hints separate from explicit connector pairs", () => {
+  const suggest = (name: string, tag = "") => proposeProfile({ name, description: "", tags: [{ name: tag }] });
+  expect(suggest("USB-C to Lightning")).toMatchObject({ starter: "custom", evidence: ["Name · USB-C"] });
+  expect(suggest("USB-C to USB-A", "USB-C").starter).toBe("USB-A ↔ USB-C");
+  expect(suggest("USB-C ↔ C", "USB-C").starter).toBe("USB-C ↔ USB-C");
+  expect(suggest("USB-C to C", "USB-A")).toMatchObject({ starter: "custom", ambiguous: true });
+  expect(suggest("HDMI", "USB-C")).toMatchObject({ starter: "custom", ambiguous: true });
+});

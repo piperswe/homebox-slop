@@ -5,7 +5,8 @@ import { describeResult } from "./cable-tests";
 type Starter = keyof typeof templates;
 const patterns: [Starter, RegExp][] = [
   ["USB-A ↔ USB-C", /\busb[ -]?a\s*(?:to|↔|[-/])\s*(?:usb[ -]?)?c\b/i],
-  ["USB-C ↔ USB-C", /\busb[ -]?c\b/i],
+  ["USB-A ↔ USB-C", /\busb[ -]?c\s*(?:to|↔|[-/])\s*(?:usb[ -]?)?a\b/i],
+  ["USB-C ↔ USB-C", /\busb[ -]?c\s*(?:to|↔|[-/])\s*(?:usb[ -]?)?c\b/i],
   ["HDMI", /\bhdmi\b/i],
   ["RJ45", /\b(?:rj[ -]?45|ethernet)\b/i],
   ["NEMA 5-15 → IEC C13", /\bnema 5-15 (?:to |→ )?(?:iec )?c13\b/i],
@@ -17,19 +18,29 @@ export function proposeProfile(item: Pick<EntityOut, "name" | "description"> & {
     ["Description", item.description],
     ...(item.tags ?? []).map(tag => ["Tag", tag.name]),
   ] as const;
+  const partial: string[] = [];
+  let mentionsA = false;
   const matches = new Map<Starter, string[]>();
   for (const [field, value] of sources) {
     if (!value) continue;
+    if (!patterns.some(([key, re]) => key.startsWith("USB") && re.test(value))) {
+      for (const usb of value.matchAll(/\busb[ -]?([ac])\b/gi)) {
+        partial.push(field + " · " + usb[0]);
+        if (usb[1]?.toLowerCase() === "a") mentionsA = true;
+      }
+    }
     for (const [starter, pattern] of patterns) {
-      if (starter === "USB-C ↔ USB-C" && /\busb[ -]?a\b/i.test(value)) continue;
       const hit = value.match(pattern);
       if (hit) matches.set(starter, [...(matches.get(starter) ?? []), field + " · " + hit[0]]);
     }
   }
+  const fitsHints =
+    partial.length === 0 || matches.has("USB-A ↔ USB-C") || (matches.has("USB-C ↔ USB-C") && !mentionsA);
+  const ambiguous = matches.size > 1 || (matches.size === 1 && !fitsHints);
   return {
-    starter: matches.size === 1 ? [...matches.keys()][0]! : ("custom" as Starter),
-    evidence: [...matches.values()].flat(),
-    ambiguous: matches.size > 1,
+    starter: !ambiguous && matches.size === 1 ? [...matches.keys()][0]! : ("custom" as Starter),
+    evidence: [...matches.values()].flat().concat(partial),
+    ambiguous,
   };
 }
 
