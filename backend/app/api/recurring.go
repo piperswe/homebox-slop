@@ -108,7 +108,7 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 		now := time.Now()
 		if now.Hour() == 8 {
 			fmt.Println("run notifiers")
-			err := app.services.BackgroundService.SendNotifiersToday(context.Background())
+			err := app.services.BackgroundService.SendNotifiersToday(ctx)
 			if err != nil {
 				log.Error().Err(err).Msg("failed to send notifiers")
 			}
@@ -175,29 +175,19 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 			if err != nil {
 				return err
 			}
-			defer func(topic *pubsub.Topic, ctx context.Context) {
-				err := topic.Shutdown(ctx)
-				if err != nil {
-					log.Err(err).Msg("fail to shutdown pubsub topic")
-				}
-			}(topic, ctx)
+			var subscription *pubsub.Subscription
+			defer func() { shutdownPubSub(ctx, topic, subscription, "thumbnails") }()
 
-			subscription, err := pubsub.OpenSubscription(ctx, pubsubString)
+			subscription, err = pubsub.OpenSubscription(ctx, pubsubString)
 			if err != nil {
-				log.Err(err).Msg("failed to open pubsub topic")
+				log.Err(err).Msg("failed to open pubsub subscription")
 				return err
 			}
-			defer func(topic *pubsub.Subscription, ctx context.Context) {
-				err := topic.Shutdown(ctx)
-				if err != nil {
-					log.Err(err).Msg("fail to shutdown pubsub topic")
-				}
-			}(subscription, ctx)
 
 			for {
 				select {
 				case <-ctx.Done():
-					return ctx.Err()
+					return nil
 				default:
 					msg, err := subscription.Receive(ctx)
 					log.Debug().Msg("received thumbnail generation request from pubsub topic")
@@ -234,7 +224,7 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 	if cfg.Options.GithubReleaseCheck {
 		runner.AddPlugin(NewTask("get-latest-github-release", time.Hour, func(ctx context.Context) {
 			log.Debug().Msg("running get latest github release")
-			err := app.services.BackgroundService.GetLatestGithubRelease(context.Background())
+			err := app.services.BackgroundService.GetLatestGithubRelease(ctx)
 			if err != nil {
 				log.Error().Err(err).Msg("failed to get latest github release")
 			}
@@ -257,13 +247,8 @@ func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runne
 				IdleTimeout:  cfg.Web.IdleTimeout,
 			}
 
-			go func() {
-				<-ctx.Done()
-				_ = debugserver.Shutdown(context.Background())
-			}()
-
 			log.Info().Msgf("Debug server is running on %s (loopback only)", addr)
-			return debugserver.ListenAndServe()
+			return serveUntilCanceled(ctx, &debugserver, debugserver.ListenAndServe, shutdownComponentBudget)
 		})
 		// Print the configuration to the console
 		cfg.Print()
@@ -299,27 +284,18 @@ func runJobSubscription(ctx context.Context, cfg *config.Config, topicName strin
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err := topic.Shutdown(ctx); err != nil {
-			log.Err(err).Str("topic", topicName).Msg("failed to shutdown pubsub topic")
-		}
-	}()
-
-	sub, err := pubsub.OpenSubscription(ctx, conn)
+	var sub *pubsub.Subscription
+	defer func() { shutdownPubSub(ctx, topic, sub, topicName) }()
+	sub, err = pubsub.OpenSubscription(ctx, conn)
 	if err != nil {
 		log.Err(err).Str("topic", topicName).Msg("failed to open pubsub subscription")
 		return err
 	}
-	defer func() {
-		if err := sub.Shutdown(ctx); err != nil {
-			log.Err(err).Str("topic", topicName).Msg("failed to shutdown pubsub subscription")
-		}
-	}()
 
 	for {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return nil
 		default:
 			msg, err := sub.Receive(ctx)
 			if err != nil {

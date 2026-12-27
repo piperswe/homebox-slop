@@ -114,7 +114,8 @@ func main() {
 	}
 
 	if err := run(cfg); err != nil {
-		panic(err)
+		log.Error().Err(err).Msg("Homebox stopped with an error")
+		os.Exit(1)
 	}
 }
 
@@ -276,13 +277,13 @@ func run(cfg *config.Config) error {
 
 	app.mountRoutes(router, chain, app.repos)
 
-	runner := graceful.NewRunner()
+	runner := graceful.NewRunner(graceful.WithTimeout(shutdownBudget))
 
 	// Add OpenTelemetry shutdown
 	if otelProvider.IsEnabled() {
 		runner.AddFunc("otel-shutdown", func(ctx context.Context) error {
 			<-ctx.Done()
-			shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownComponentBudget)
 			defer cancel()
 			return otelProvider.Shutdown(shutdownCtx)
 		})
@@ -292,7 +293,7 @@ func run(cfg *config.Config) error {
 	// so buffered messages are not silently dropped.
 	runner.AddFunc("export-topics-shutdown", func(ctx context.Context) error {
 		<-ctx.Done()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownComponentBudget)
 		defer cancel()
 		return app.services.Exports.Shutdown(shutdownCtx)
 	})
@@ -306,11 +307,6 @@ func run(cfg *config.Config) error {
 			IdleTimeout:  cfg.Web.IdleTimeout,
 		}
 
-		go func() {
-			<-ctx.Done()
-			_ = httpserver.Shutdown(context.Background())
-		}()
-
 		listener, err := activationListener(cfg.Web.Host)
 		if err != nil {
 			return err
@@ -322,10 +318,10 @@ func run(cfg *config.Config) error {
 				}
 			}()
 			log.Info().Msgf("Server is running on %s", cfg.Web.Host)
-			return httpserver.Serve(listener)
+			return serveUntilCanceled(ctx, &httpserver, func() error { return httpserver.Serve(listener) }, shutdownComponentBudget)
 		}
 		log.Info().Msgf("Server is running on %s:%s", cfg.Web.Host, cfg.Web.Port)
-		return httpserver.ListenAndServe()
+		return serveUntilCanceled(ctx, &httpserver, httpserver.ListenAndServe, shutdownComponentBudget)
 	})
 
 	// Start Reoccurring Tasks
