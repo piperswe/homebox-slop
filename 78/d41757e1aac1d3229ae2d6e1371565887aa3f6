@@ -1,0 +1,33 @@
+frontend/components/Item/View/table/data-table-expanded-row.vue
+  s_83e9f51e5dda2c::t_3e369bd304d592 3,38
+frontend/lib/hierarchy-ui.test.ts
+  s_83e9f51e5dda2c::t_35704aae59443e 1-25
+frontend/lib/hierarchy-ui.ts
+  s_83e9f51e5dda2c::t_be4a11eb2f3342 1-15
+frontend/pages/tag/[id].vue
+  s_0f6ba9fe854aa5::t_9619f98ad11837 3,98,174-176,180-184,198,276,279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "78d41757e1aac1d3229ae2d6e1371565887aa3f6",
+  "prompts": {},
+  "sessions": {
+    "s_0f6ba9fe854aa5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b62b-f869-7701-ad7c-80de6e3ab0d2",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

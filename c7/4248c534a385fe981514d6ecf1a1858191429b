@@ -1,0 +1,33 @@
+backend/internal/data/ent/entity/entity.go
+  s_3236d51a649955::t_8adf9af0b96299 62-63,229,315-316,463-467
+backend/internal/data/ent/entity/where.go
+  s_3236d51a649955::t_3318e49a9ce93e 169-173,1259-1268
+backend/internal/data/ent/migrate/schema.go
+  s_3236d51a649955::t_f52d7df438b524 1517,1543,1549,1555,1561
+backend/internal/data/ent/schema/entity.go
+  s_3236d51a649955::t_ce3c81660bd360 89
+backend/internal/data/repo/repo_entities.go
+  s_3236d51a649955::t_32af9f350e3244 221-223,368-370
+backend/internal/data/repo/repo_entity_merge.go
+  s_3236d51a649955::t_1e1d7eba06eb82 14,27,95-118,121,171,184-185,216-247,249,252-259,293-297,319
+backend/internal/mcp/tools/items.go
+  s_3236d51a649955::t_438701a35f5f39 820
+backend/internal/mcp/tools/reporting.go
+  s_3236d51a649955::t_521bdeb47fdfcc 62-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c74248c534a385fe981514d6ecf1a1858191429b",
+  "prompts": {},
+  "sessions": {
+    "s_3236d51a649955": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b62b-8110-7990-aff7-f0a0a0ce08a6",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
