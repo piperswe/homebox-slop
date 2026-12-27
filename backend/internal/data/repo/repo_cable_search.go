@@ -277,6 +277,7 @@ type cableCandidate struct {
 	profile cables.Profile
 	row     CableRow
 	configs int
+	blocked []cables.Configuration
 }
 
 func loadCableBatch(ctx context.Context, db *ent.Client, gid uuid.UUID, q CableQuery, profiles []*ent.CableProfile) ([]CableRow, error) {
@@ -356,7 +357,12 @@ func (c *cableCandidate) matches(q CableQuery, results []CableResult) bool {
 		row.Evidence = append(row.Evidence, r)
 	}
 	row.Endpoints = c.profile.Endpoints
-	match, ok := q.MatchProfile(c.profile, facts)
+	profile := c.profile
+	// Inventory searches retain the topology even when a required tip is unavailable.
+	if q.Availability != "available" && len(q.Requirements) == 0 && len(c.blocked) > 0 {
+		profile.Configurations = slices.Concat(profile.Configurations, c.blocked)
+	}
+	match, ok := q.MatchProfile(profile, facts)
 	row.Match = match
 	return ok
 }
@@ -433,8 +439,11 @@ func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID
 	for _, config := range configs {
 		c := candidates[config.ProfileID]
 		c.configs++
-		if !blocked[config.ID] {
-			c.profile.Configurations = append(c.profile.Configurations, cables.Configuration{ID: config.ID, Label: config.Label})
+		cfg := cables.Configuration{ID: config.ID, Label: config.Label}
+		if blocked[config.ID] {
+			c.blocked = append(c.blocked, cfg)
+		} else {
+			c.profile.Configurations = append(c.profile.Configurations, cfg)
 		}
 	}
 	return nil
