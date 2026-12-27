@@ -1,0 +1,21 @@
+frontend/test/e2e/search-filters.browser.spec.ts
+  s_83e9f51e5dda2c::t_b9489278f88742 67-72
+frontend/pages/search.vue
+  s_83e9f51e5dda2c::t_b76927be447eb1 482,549,602-609
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3dd617587c622e2f44f21bede86af5ca8386affa",
+  "prompts": {},
+  "sessions": {
+    "s_83e9f51e5dda2c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b5a2-6b74-7e52-aa37-1150e5f2f73a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
