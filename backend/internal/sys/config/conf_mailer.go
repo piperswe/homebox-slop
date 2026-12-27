@@ -8,6 +8,7 @@ type MailerConf struct {
 	Username string `conf:""`
 	Password string `conf:""`
 	From     string `conf:""`
+	ImplicitTLS bool `conf:"env:MAILER_IMPLICIT_TLS,flag:mailer-implicit-tls"`
 }
 
 func (m MailerConf) MarshalJSON() ([]byte, error) {
@@ -22,5 +23,6 @@ func (m MailerConf) MarshalJSON() ([]byte, error) {
 // Ready is a simple check to ensure that the configuration is not empty.
 // or with it's default state.
 func (mc *MailerConf) Ready() bool {
-	return mc.Host != "" && mc.Port != 0 && mc.Username != "" && mc.Password != "" && mc.From != ""
+	return mc.Host != "" && mc.Port > 0 && mc.Port <= 65535 && mc.From != "" &&
+		((mc.Username == "") == (mc.Password == ""))
 }

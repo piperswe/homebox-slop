@@ -79,21 +79,24 @@ func NotifierHTTPClient(cfg *config.NotifierConf) *http.Client {
 		CheckRedirect: NotifierRedirectGuard(cfg),
 	}
 
-	// With no policy configured there is nothing to enforce at dial time; keep the
-	// default transport rather than failing every connection.
-	if cfg == nil {
-		return client
+	// Never inherit HTTP_PROXY/HTTPS_PROXY or an alternate global transport.
+	// Connecting to a proxy is not equivalent to validating the destination.
+	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
+	dial := dialer.DialContext
+	if cfg != nil {
+		dial = PolicyDialContext(cfg)
+		if cfg.ProxyURL != "" {
+			dial = notifierProxyDialContext(cfg)
+		}
 	}
-
-	transport, ok := http.DefaultTransport.(*http.Transport)
-	if !ok {
-		return client
+	client.Transport = &http.Transport{
+		DialContext: dial,
+		ForceAttemptHTTP2: true,
+		MaxIdleConns: 100,
+		IdleConnTimeout: 90 * time.Second,
+		TLSHandshakeTimeout: 10 * time.Second,
+		ExpectContinueTimeout: time.Second,
 	}
-
-	guarded := transport.Clone()
-	guarded.DialContext = PolicyDialContext(cfg)
-
-	client.Transport = guarded
 
 	return client
 }
@@ -151,7 +154,7 @@ func NotifierRedirectGuard(cfg *config.NotifierConf) func(req *http.Request, via
 		}
 
 		if err := validateHostAgainstPolicy(req.URL.Hostname(), cfg); err != nil {
-			return fmt.Errorf("redirect to %s blocked by notifier SSRF policy: %w", req.URL.Redacted(), err)
+			return fmt.Errorf("redirect destination blocked by notifier SSRF policy: %w", err)
 		}
 		return nil
 	}
