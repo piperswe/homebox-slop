@@ -146,9 +146,18 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 			}
 		}
 		clean := func(s string) string { return semanticText(s, private...) }
+		cleanLocation := func(s string) string {
+			// Check the original label: redacting a URL/email/number first
+			// would turn the rejected label into an apparently valid room.
+			name := semanticLocation(s)
+			if name == "" || clean(name) != name {
+				return ""
+			}
+			return name
+		}
 		identity := []string{"Name: " + clean(row.Name), "Manufacturer: " + clean(row.Manufacturer), "Model: " + clean(row.ModelNumber)}
 		if row.Edges.EntityType != nil && row.Edges.EntityType.IsLocation {
-			name := semanticLocation(clean(row.Name))
+			name := cleanLocation(row.Name)
 			if row.Edges.Parent == nil || name == "" {
 				name = "Inventory location"
 			}
@@ -180,9 +189,7 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 				t = tagByID[t.Edges.Parent.ID]
 			}
 		}
-		if locPath := buildLocationPath(row, byID, true, func(s string) string {
-			return semanticLocation(clean(s))
-		}); locPath != "" {
+		if locPath := buildLocationPath(row, byID, true, cleanLocation); locPath != "" {
 			details = append(details, "Location: "+locPath)
 		}
 		sort.Strings(identity)
