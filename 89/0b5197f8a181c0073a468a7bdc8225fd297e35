@@ -1,0 +1,21 @@
+backend/internal/data/migrations/sqlite3/20260416120001_merge_entities.go
+  s_7cf58597b4a32e::t_402fec25b8e248 6-7,9,19-45,49-56,59-80,83-94,97,100,103-104,106-119,121-131,135-152,157,191,246,312,476
+backend/internal/data/migrations/sqlite3/20261231000029_legacy_merge_completion_cleanup.sql
+  s_7cf58597b4a32e::t_f428e0bd05da7e 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "890b5197f8a181c0073a468a7bdc8225fd297e35",
+  "prompts": {},
+  "sessions": {
+    "s_7cf58597b4a32e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b61a-2dd8-7a01-9ca3-b7016b0d6529",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
