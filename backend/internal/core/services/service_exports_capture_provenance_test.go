@@ -28,6 +28,7 @@ func TestArchiveCaptureProvenance(t *testing.T) {
 
 func testArchiveCaptureProvenance(t *testing.T, dialect string) {
 	t.Helper()
+	const archiveCaptureHistoryProvenance = "other"
 	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	ctx, item := usageFixture(t, f)
 	g := f.svc.Garage
@@ -42,7 +43,7 @@ func testArchiveCaptureProvenance(t *testing.T, dialect string) {
 	_, err = g.ConfirmCapture(ctx, item.ID, draft.ID, CaptureConfirmation{RequestKey: "archive-provenance-confirm", Reviewed: true, Decisions: []CaptureDecision{
 		{Row: 2, Reading: captureObservation("2025-06-15", "1500")},
 		{Row: 3, History: &repo.HistoricalServiceInput{Title: "Prior inspection", HistoricalDate: garage.HistoricalDate{Precision: scheduleTestCost},
-			ServiceCost: garage.ServiceCost{Payer: capturePriorOwner, CostKind: scheduleTestCost}, Confidence: captureReportedConfidence, Provenance: "other"}},
+			ServiceCost: garage.ServiceCost{Payer: capturePriorOwner, CostKind: scheduleTestCost}, Confidence: captureReportedConfidence, Provenance: archiveCaptureHistoryProvenance}},
 	}}, usageTestNow)
 	require.NoError(t, err)
 	// The original capture remains legitimate after its primary meter changes.
