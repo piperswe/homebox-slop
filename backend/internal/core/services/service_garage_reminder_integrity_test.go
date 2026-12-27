@@ -10,6 +10,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/reminders"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedelivery"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
@@ -19,6 +20,7 @@ func TestGarageReminderIntegrity(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 			t.Run("first suppression", func(t *testing.T) { checkFirstSuppression(t, f) })
 			t.Run("failed startup pass", func(t *testing.T) { checkFailedReminderRun(t, f) })
+			t.Run("collection warranty calendar", func(t *testing.T) { checkCollectionWarrantyCalendar(t, f) })
 		})
 	}
 }
@@ -85,4 +87,31 @@ func checkFailedReminderRun(t *testing.T, f garageFixture) {
 	run, err = store.RunState(sc, sc.GID)
 	require.NoError(t, err)
 	require.NotNil(t, run.NextCalendarAt)
+}
+
+func checkCollectionWarrantyCalendar(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, item := usageFixture(t, f)
+	collection, err := f.repos.Groups.GroupByID(sc, sc.GID)
+	require.NoError(t, err)
+	collection, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{
+		Name: collection.Name, Currency: collection.Currency, Garage: &repo.GarageSettingsUpdate{TimeZone: new("America/Chicago")},
+	})
+	require.NoError(t, err)
+	now := time.Date(2026, 12, 26, 2, 0, 0, 0, time.UTC)
+	today, expiring, err := legacyReminderDays(collection.Garage, now)
+	require.NoError(t, err)
+	require.Equal(t, "2026-12-25", today.String())
+	require.Equal(t, "2027-01-24", expiring.String())
+	expiry := types.DateFromString("2027-01-25")
+	_, err = f.repos.Entities.UpdateByGroup(sc, sc.GID, repo.EntityUpdate{ID: item.ID, Name: item.Name, Quantity: 1,
+		EntityTypeID: item.EntityType.ID, NotifyWarrantyExpiration: true, WarrantyExpires: expiry,
+	})
+	require.NoError(t, err)
+	before, err := f.svc.Garage.GarageOwnership(sc, item.ID, now)
+	require.NoError(t, err)
+	require.False(t, before.Legacy.Quiet)
+	after, err := f.svc.Garage.GarageOwnership(sc, item.ID, now.Add(4*time.Hour))
+	require.NoError(t, err)
+	require.True(t, after.Legacy.Quiet)
 }
