@@ -13,6 +13,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 	v1 "github.com/sysadminsmedia/homebox/backend/app/api/handlers/v1"
+	"github.com/sysadminsmedia/homebox/backend/app/api/providers"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
@@ -245,8 +246,11 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 			return validate.NewRequestError(errors.New("authorization header or query is required"), http.StatusUnauthorized)
 		}
 
-		hadBearerPrefix := strings.HasPrefix(requestToken, "Bearer ")
-		requestToken = strings.TrimPrefix(requestToken, "Bearer ")
+		parts := strings.Fields(requestToken)
+		hadBearerPrefix := len(parts) == 2 && strings.EqualFold(parts[0], "Bearer")
+		if hadBearerPrefix {
+			requestToken = parts[1]
+		}
 		span.SetAttributes(
 			attribute.Bool("auth.token.had_bearer_prefix", hadBearerPrefix),
 			attribute.Int("auth.token.length", len(requestToken)),
@@ -622,38 +626,81 @@ func (l *authRateLimiter) Stop() {
 
 // mwAuthRateLimit enforces request throttling for authentication endpoints with an exponential backoff.
 func (a *app) mwAuthRateLimit(next errchain.Handler) errchain.Handler {
+	return a.authThrottle(next, false)
+}
+
+// Recovery and callback routes can deliberately return a generic successful
+// response without authenticating anyone. Count every request there.
+func (a *app) mwAuthAttemptRateLimit(next errchain.Handler) errchain.Handler {
+	return a.authThrottle(next, true)
+}
+
+func (a *app) authThrottle(next errchain.Handler, countEveryRequest bool) errchain.Handler {
 	return errchain.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
 		spanCtx, span := mwTracer().Start(r.Context(), "middleware.mwAuthRateLimit")
 		defer span.End()
-
+		r = r.WithContext(spanCtx)
 		limiter := a.authLimiter
 		if limiter == nil || !limiter.cfg.Enabled {
 			span.SetAttributes(attribute.String("rate_limit.outcome", "disabled"))
-			return next.ServeHTTP(w, r.WithContext(spanCtx))
+			return next.ServeHTTP(w, r)
 		}
 
-		key := limiter.keyForRequest(r, a.conf.Options.TrustProxy)
-		now := limiter.nowFn()
-		span.SetAttributes(attribute.String("rate_limit.key", key))
-
-		if retryAfter, allowed := limiter.shouldAllow(key, now); !allowed {
-			seconds := int(retryAfter.Round(time.Second).Seconds())
-			if seconds < 0 {
-				seconds = 0
+		baseKey := limiter.keyForRequest(r, a.conf.Options.TrustProxy)
+		key := baseKey
+		var identity string
+		if !countEveryRequest {
+			if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/users/login") {
+				r, identity = providers.PrepareLoginForm(r)
+				identity = strings.ToLower(strings.TrimSpace(identity))
+			} else if actor := services.UseUserCtx(r.Context()); actor != nil {
+				identity = actor.ID.String()
 			}
-			span.SetAttributes(
-				attribute.String("rate_limit.outcome", "blocked"),
-				attribute.Int("rate_limit.retry_after_seconds", seconds),
-			)
-			w.Header().Set("Retry-After", strconv.Itoa(seconds))
-			return validate.NewRequestError(errors.New("too many authentication attempts"), http.StatusTooManyRequests)
 		}
 
-		err := next.ServeHTTP(w, r.WithContext(spanCtx))
-		limiter.record(key, now, err == nil)
+		// Per-account failures must not be cleared by a different account's
+		// success. The broader IP guard limits password spraying across names;
+		// it has a higher allowance and never clears on successful login.
+		sprayKey := ""
+		if identity != "" {
+			key += "|account:" + string(hasher.HashToken(identity))
+			sprayKey = baseKey + "|spray"
+		}
+		now := limiter.nowFn()
+		keys := []string{key}
+		if sprayKey != "" {
+			keys = append(keys, sprayKey)
+		}
+		for _, candidate := range keys {
+			if retryAfter, allowed := limiter.shouldAllow(candidate, now); !allowed {
+				seconds := int((retryAfter + time.Second - 1) / time.Second)
+				span.SetAttributes(
+					attribute.String("rate_limit.outcome", "blocked"),
+					attribute.Int("rate_limit.retry_after_seconds", seconds),
+				)
+				w.Header().Set("Retry-After", strconv.Itoa(seconds))
+				return validate.NewRequestError(errors.New("too many authentication attempts"), http.StatusTooManyRequests)
+			}
+		}
+
+		if countEveryRequest {
+			limiter.record(key, now, false)
+			return next.ServeHTTP(w, r)
+		}
+
+		err := next.ServeHTTP(w, r)
+		now = limiter.nowFn()
+		if err != nil {
+			limiter.record(key, now, false)
+			if sprayKey != "" {
+				limiter.recordSprayFailure(sprayKey, now)
+			}
+		} else if identity != "" {
+			limiter.record(key, now, true)
+		}
 		span.SetAttributes(
 			attribute.String("rate_limit.outcome", "allowed"),
-			attribute.Bool("rate_limit.recorded_success", err == nil),
+			attribute.Bool("rate_limit.request_succeeded", err == nil),
 		)
 		return err
 	})
@@ -688,40 +735,49 @@ func (l *authRateLimiter) shouldAllow(key string, now time.Time) (time.Duration,
 	if !ok {
 		return 0, true
 	}
-
+	if now.Before(attempt.lockedUntil) {
+		return attempt.lockedUntil.Sub(now), false
+	}
 	if now.Sub(attempt.lastAttempt) > l.cfg.Window {
 		delete(l.state, key)
-		return 0, true
 	}
-
-	if now.Before(attempt.lockedUntil) {
-		return time.Until(attempt.lockedUntil), false
-	}
-
 	return 0, true
 }
 
-// record updates the authentication attempt state for the given client.
 func (l *authRateLimiter) record(key string, now time.Time, success bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	if success {
-		delete(l.state, key)
+		// A successful in-flight request must not clear a lockout imposed by
+		// concurrent failures.
+		if attempt := l.state[key]; attempt == nil || !now.Before(attempt.lockedUntil) {
+			delete(l.state, key)
+		}
 		return
 	}
-
-	l.recordFailureLocked(key, now)
+	l.recordFailureLocked(key, now, l.cfg.MaxAttempts)
 }
 
-func (l *authRateLimiter) recordFailureLocked(key string, now time.Time) {
+func (l *authRateLimiter) recordSprayFailure(key string, now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	const sprayMultiplier = 5
+	maxAttempts := l.cfg.MaxAttempts
+	if maxAttempts <= int(^uint(0)>>1)/sprayMultiplier {
+		maxAttempts *= sprayMultiplier
+	}
+	l.recordFailureLocked(key, now, maxAttempts)
+}
+
+func (l *authRateLimiter) recordFailureLocked(key string, now time.Time, maxAttempts int) {
 	attempt, ok := l.state[key]
 	if !ok {
-		l.state[key] = &authAttempt{attempts: 1, lastAttempt: now}
-		return
+		attempt = &authAttempt{}
+		l.state[key] = attempt
 	}
 
-	if now.Sub(attempt.lastAttempt) > l.cfg.Window {
+	if !now.Before(attempt.lockedUntil) && now.Sub(attempt.lastAttempt) > l.cfg.Window {
 		attempt.attempts = 0
 		attempt.lockedUntil = time.Time{}
 	}
@@ -729,18 +785,15 @@ func (l *authRateLimiter) recordFailureLocked(key string, now time.Time) {
 	attempt.attempts++
 	attempt.lastAttempt = now
 
-	if attempt.attempts > l.cfg.MaxAttempts {
-		over := attempt.attempts - l.cfg.MaxAttempts
-		delay := l.cfg.BaseBackoff
-		for i := 1; i < over; i++ {
-			delay *= 2
-			if delay >= l.cfg.MaxBackoff {
+	if attempt.attempts >= maxAttempts {
+		over := attempt.attempts - maxAttempts
+		delay := min(l.cfg.BaseBackoff, l.cfg.MaxBackoff)
+		for i := 0; i < over && delay < l.cfg.MaxBackoff; i++ {
+			if delay >= l.cfg.MaxBackoff/2 {
 				delay = l.cfg.MaxBackoff
 				break
 			}
-		}
-		if delay > l.cfg.MaxBackoff {
-			delay = l.cfg.MaxBackoff
+			delay *= 2
 		}
 		attempt.lockedUntil = now.Add(delay)
 	}

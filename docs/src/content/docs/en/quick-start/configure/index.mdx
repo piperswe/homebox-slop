@@ -278,6 +278,8 @@ Every request has to be authenticated as a Homebox user, and tools act with that
   open a browser where you sign in and approve access, or
 - send `Authorization: Bearer <token>` with a session token, an API key, or a workload identity token.
 
+New static API keys expire after 30 days by default. A requested expiration must be in the future and no more than 365 days away. Existing keys are not rewritten.
+
 Tools use your default collection. Send an `X-Tenant` header containing a collection ID to use another one.
 
 OAuth tokens are protected with a key derived from `HBOX_AUTH_API_KEY_PEPPER`, so changing the pepper invalidates existing API keys and signs out every
