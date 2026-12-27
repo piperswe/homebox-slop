@@ -16,7 +16,7 @@ type Storage struct {
 func (s Storage) MarshalJSON() ([]byte, error) {
 	type alias Storage
 	a := alias(s)
-	a.ConnString = redactURLUserinfo(a.ConnString)
+	a.ConnString = redactConnectionURL(a.ConnString)
 	return json.Marshal(a)
 }
 
@@ -41,6 +41,6 @@ func (d Database) MarshalJSON() ([]byte, error) {
 	if a.Password != "" {
 		a.Password = redactedValue
 	}
-	a.PubSubConnString = redactURLUserinfo(a.PubSubConnString)
+	a.PubSubConnString = redactConnectionURL(a.PubSubConnString)
 	return json.Marshal(a)
 }

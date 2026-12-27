@@ -22,25 +22,44 @@ import (
 // real value.
 const redactedValue = "[REDACTED]"
 
-// redactURLUserinfo returns raw with any password component of an embedded
-// userinfo section replaced by the redaction sentinel. The username is left
-// visible so operators can still recognize which account is configured. Inputs
-// that are not parseable URLs, or that contain no password, are returned
-// unchanged.
-func redactURLUserinfo(raw string) string {
-	if raw == "" {
+// redactConnectionURL renders a connection string for configuration diagnostics.
+// Provider-specific query parameters (including nested endpoint URLs) and
+// fragments may contain credentials, so redact their entire contents rather
+// than guessing which keys are sensitive. Invalid or ambiguous strings must
+// never fall back to printing the original. Keep a well-formed username and
+// host visible for diagnostics when an explicit password is present.
+func redactConnectionURL(raw string) string {
+	if raw == "" || raw == "mem://{{ .Topic }}" {
+		// The exact built-in in-memory template has no credentials and cannot
+		// be parsed as a URL due to its placeholder. Other malformed templates
+		// must be hidden rather than treating all mem:// inputs as safe.
 		return raw
 	}
 	u, err := url.Parse(raw)
-	if err != nil || u.User == nil {
-		return raw
+	if err != nil || u.Scheme == "" || u.Opaque != "" || (u.Hostname() == "" && u.Scheme != "file") {
+		return redactedValue
 	}
-	if _, hasPassword := u.User.Password(); !hasPassword {
-		return raw
+	if u.User == nil && (strings.Contains(raw, "@") || strings.Contains(u.Path, "@")) {
+		// An unescaped slash, question mark or hash in userinfo may cause the
+		// parser to reinterpret the credential as authority/path/query data.
+		return redactedValue
 	}
-	// Plain "REDACTED" is used here (rather than redactedValue) so it survives
-	// URL percent-encoding without becoming "%5BREDACTED%5D".
-	u.User = url.UserPassword(u.User.Username(), "REDACTED")
+	if u.User != nil {
+		if password, hasPassword := u.User.Password(); hasPassword && password != "" {
+			u.User = url.UserPassword(u.User.Username(), "REDACTED")
+		} else {
+			// A username-only value may itself be an access token.
+			u.User = url.User("REDACTED")
+		}
+	}
+	if u.RawQuery != "" || u.ForceQuery {
+		u.RawQuery = "REDACTED"
+		u.ForceQuery = false
+	}
+	if u.Fragment != "" {
+		u.Fragment = "REDACTED"
+		u.RawFragment = ""
+	}
 	return u.String()
 }
 
@@ -808,31 +827,43 @@ func (c WorkloadIdentityConf) IsAllowedIssuer(issuer string) bool {
 	return slices.Contains(c.AllowedIssuers, issuer)
 }
 
-// Validate checks each allowed issuer is an absolute URL. https is required,
-// except for loopback and private addresses (see IsLocalNetworkIP), since the
-// signing keys are fetched from the issuer and must not be open to tampering.
+// validateWorkloadIssuerURL returns a safe diagnostic without including the
+// input: rejected issuer URLs may contain embedded credentials or tokens.
+func validateWorkloadIssuerURL(issuer string) error {
+	u, err := url.Parse(issuer)
+	if err != nil || u.Hostname() == "" {
+		return errors.New("must be an absolute URL")
+	}
+	if u.User != nil {
+		return errors.New("must not include credentials")
+	}
+	switch u.Scheme {
+	case httpsScheme:
+	case "http":
+		if ip := net.ParseIP(u.Hostname()); ip == nil || !IsLocalNetworkIP(ip) {
+			return errors.New("uses insecure http for a non-local host: use https")
+		}
+	default:
+		return errors.New("has unsupported scheme")
+	}
+	if u.RawQuery != "" || u.ForceQuery || strings.Contains(issuer, "#") {
+		return errors.New("must not have a query or fragment")
+	}
+	return nil
+}
+
+// Validate checks each allowed issuer is an absolute URL without credentials.
+// HTTPS is required, except for loopback and private addresses (see
+// IsLocalNetworkIP), since the signing keys must not be open to tampering.
 func (c *WorkloadIdentityConf) Validate() error {
 	cleaned := make([]string, 0, len(c.AllowedIssuers))
-	for _, raw := range c.AllowedIssuers {
+	for i, raw := range c.AllowedIssuers {
 		issuer := strings.TrimSpace(raw)
 		if issuer == "" {
 			continue
 		}
-		u, err := url.Parse(issuer)
-		if err != nil || u.Hostname() == "" {
-			return fmt.Errorf("auth.workload_identity.allowed_issuers: %q is not an absolute URL", issuer)
-		}
-		switch u.Scheme {
-		case httpsScheme:
-		case "http":
-			if ip := net.ParseIP(u.Hostname()); ip == nil || !IsLocalNetworkIP(ip) {
-				return fmt.Errorf("auth.workload_identity.allowed_issuers: %q uses insecure http for a non-local host: use https", issuer)
-			}
-		default:
-			return fmt.Errorf("auth.workload_identity.allowed_issuers: %q has unsupported scheme %q", issuer, u.Scheme)
-		}
-		if u.RawQuery != "" || u.Fragment != "" {
-			return fmt.Errorf("auth.workload_identity.allowed_issuers: %q must not have a query or fragment", issuer)
+		if err := validateWorkloadIssuerURL(issuer); err != nil {
+			return fmt.Errorf("auth.workload_identity.allowed_issuers[%d]: %w", i, err)
 		}
 		cleaned = append(cleaned, issuer)
 	}
@@ -841,6 +872,23 @@ func (c *WorkloadIdentityConf) Validate() error {
 	}
 	c.AllowedIssuers = cleaned
 	return nil
+}
+
+func (c WorkloadIdentityConf) MarshalJSON() ([]byte, error) {
+	type alias WorkloadIdentityConf
+	a := alias(c)
+	a.AllowedIssuers = slices.Clone(c.AllowedIssuers)
+	for i, raw := range a.AllowedIssuers {
+		issuer := strings.TrimSpace(raw)
+		if issuer == "" {
+			continue
+		}
+		// Serialization can also be called on invalid or unvalidated config.
+		if validateWorkloadIssuerURL(issuer) != nil || strings.Contains(issuer, "@") {
+			a.AllowedIssuers[i] = redactedValue
+		}
+	}
+	return json.Marshal(a)
 }
 
 func (c AuthConfig) MarshalJSON() ([]byte, error) {

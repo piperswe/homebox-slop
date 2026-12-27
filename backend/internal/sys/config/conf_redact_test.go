@@ -153,3 +153,43 @@ func TestNotifierProxyCredentialsRedacted(t *testing.T) {
 	require.NotContains(t, string(encoded), "fixture-password")
 	require.Contains(t, string(encoded), redactedValue)
 }
+
+func TestConnectionStringsFailClosedForMalformedAndQueryCredentials(t *testing.T) {
+	for _, tc := range []struct {
+		name, raw, secret string
+	}{
+		{"malformed escaped password", "s3://fixture-key:fixture-bad%password@bucket.example.test", "fixture-bad%password"},
+		{"unescaped slash in credentials", "s3://fixture-key:fixture-slash/password@bucket.example.test", "fixture-slash"},
+		{"ambiguous parsed authority", "s3://fixture-key:987654/path@bucket.example.test", "987654"},
+		{"question mark in credentials", "s3://fixture-key:765432?other@bucket.example.test", "765432"},
+		{"hash in credentials", "s3://fixture-key:654321#other@bucket.example.test", "654321"},
+		{"malformed mem template", "mem://fixture-user:fixture-mem-secret@{{ .Topic }}", "fixture-mem-secret"},
+		{"nested endpoint URL credentials", "s3://bucket.example.test?endpoint=https%3A%2F%2Ffixture-user%3Afixture-endpoint-secret%40endpoint.example.test", "fixture-endpoint-secret"},
+		{"query token", "postgres://db.example.test/name?access_token=fixture-query-secret", "fixture-query-secret"},
+		{"query key can contain secret", "postgres://db.example.test/name?fixture-key-secret=x", "fixture-key-secret"},
+		{"template credentials", "postgres://fixture-user:fixture-template-secret@{{ .Topic }}", "fixture-template-secret"},
+		{"userinfo without password", "s3://fixture-token-only@bucket.example.test", "fixture-token-only"},
+		{"userinfo with empty password", "s3://fixture-empty-pass-token:@bucket.example.test", "fixture-empty-pass-token"},
+		{"fragment token", "s3://bucket.example.test/path#fixture-fragment-secret", "fixture-fragment-secret"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := Config{Storage: Storage{ConnString: tc.raw}, Database: Database{PubSubConnString: tc.raw}}
+			out, err := json.Marshal(cfg)
+			require.NoError(t, err)
+			require.NotContains(t, string(out), tc.secret)
+			require.Contains(t, string(out), "REDACTED")
+			require.Equal(t, tc.raw, cfg.Storage.ConnString, "serialization must not alter runtime configuration")
+			require.Equal(t, tc.raw, cfg.Database.PubSubConnString)
+		})
+	}
+}
+
+func TestConnectionStringSafeDiagnosticContextIsRetained(t *testing.T) {
+	out, err := json.Marshal(Config{Storage: Storage{ConnString: "s3://fixture-owner:fixture-secret@bucket.example.test/data?endpoint=https%3A%2F%2Fsecret.example.test"}, Database: Database{PubSubConnString: "mem://{{ .Topic }}"}})
+	require.NoError(t, err)
+	require.Contains(t, string(out), "fixture-owner")
+	require.Contains(t, string(out), "bucket.example.test")
+	require.Contains(t, string(out), "mem://{{ .Topic }}")
+	require.NotContains(t, string(out), "fixture-secret")
+	require.NotContains(t, string(out), "secret.example.test")
+}
