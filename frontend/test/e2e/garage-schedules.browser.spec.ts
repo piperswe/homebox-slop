@@ -905,13 +905,16 @@ test("does not paginate retained stale history while a new schedule snapshot is 
   try {
     await expect(more).toBeDisabled();
     await more.dispatchEvent("click");
-    expect(cursors).toHaveLength(0);
+    // The mounted ServicePanel also refreshes its first page. Only a nonempty
+    // pagination cursor would prove a stale SchedulePanel request escaped.
+    expect(cursors.every(cursor => !cursor)).toBeTruthy();
   } finally {
     release.resolve();
   }
   await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
   await expect(choices.locator(`option[value="${stale.lines[0].id}"]`)).toHaveCount(0);
-  expect(cursors).toEqual([""]);
+  expect(cursors.length).toBeGreaterThan(0);
+  expect(cursors.every(cursor => !cursor)).toBeTruthy();
 });
 
 for (const unavailable of [404, 409]) {
