@@ -7,6 +7,7 @@ import (
 	"io"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/samber/lo"
@@ -79,6 +80,16 @@ func (svc *EntityService) CreateContainer(ctx Context, entity repo.EntityCreate)
 	return svc.repo.Entities.CreateContainerWithAssetID(ctx, ctx.GID, entity, svc.autoIncrementAssetID)
 }
 
+func (svc *EntityService) CreateFromTemplate(ctx Context, data repo.EntityCreateFromTemplate) (repo.EntityOut, error) {
+	data.DisableAutoAssetID = !svc.autoIncrementAssetID
+	return svc.repo.Entities.CreateFromTemplate(ctx, ctx.GID, data)
+}
+
+func (svc *EntityService) SplitByGroup(ctx context.Context, gid uuid.UUID, source repo.EntityUpdate, expected time.Time, options repo.DuplicateOptions, configure func(repo.EntityOut, *repo.EntityUpdate) error) (repo.EntityOut, repo.EntityOut, error) {
+	options.DisableAutoAssetID = !svc.autoIncrementAssetID
+	return svc.repo.Entities.SplitByGroup(ctx, gid, source, expected, options, configure)
+}
+
 func (svc *EntityService) Duplicate(ctx Context, gid, id uuid.UUID, options repo.DuplicateOptions) (repo.EntityOut, error) {
 	spanCtx, span := entityServiceTracer().Start(ctx.Context, "service.EntityService.Duplicate",
 		trace.WithAttributes(
@@ -91,6 +102,7 @@ func (svc *EntityService) Duplicate(ctx Context, gid, id uuid.UUID, options repo
 	defer span.End()
 	ctx.Context = spanCtx
 
+	options.DisableAutoAssetID = !svc.autoIncrementAssetID
 	out, err := svc.repo.Entities.Duplicate(ctx, gid, id, options)
 	if err != nil {
 		recordServiceSpanError(span, err)
