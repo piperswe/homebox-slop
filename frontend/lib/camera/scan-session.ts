@@ -115,10 +115,12 @@ export function createScanSession(
       }
       stream = acquired;
       attachedVideo = video;
-      video.srcObject = acquired;
+      // Configure inline autoplay before the source is attached, so WebKit
+      // cannot start an implicitly non-inline/unmuted playback attempt.
       video.muted = true;
       video.playsInline = true;
       video.setAttribute?.("playsinline", "true");
+      video.srcObject = acquired;
       await video.play();
 
       if (!isCurrent()) {
