@@ -89,6 +89,36 @@ async function throughWorker(page: Page, url: string) {
   await page.waitForLoadState("networkidle");
 }
 
+test("first sign-in downloads core data under the selected tenant", async ({ page, request, baseURL }) => {
+  const session = await signUp(request);
+  const self = await request.get("/api/v1/users/self", { headers: { Authorization: session.token } });
+  expect(self.ok()).toBeTruthy();
+  const { item: user } = (await self.json()) as { item: { id: string; defaultGroupId: string } };
+  await throughWorker(page, new URL("/", baseURL).href);
+  await setSessionCookies(page, session);
+  await page.goto("/home");
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          async ({ owner, tenant }) => {
+            const cache = await caches.open("hb-api-v1");
+            const keys = (await cache.keys()).map(key => new URL(key.url));
+            return keys.some(
+              url =>
+                url.pathname.endsWith("/api/v1/entities/tree") &&
+                url.searchParams.get("withItems") === "false" &&
+                url.searchParams.get("__owner") === owner &&
+                url.searchParams.get("__tenant") === tenant
+            );
+          },
+          { owner: user.id, tenant: user.defaultGroupId }
+        ),
+      { timeout: 30_000 }
+    )
+    .toBe(true);
+});
+
 test("browses cached data read-only while the server is out of reach", async ({ page, request, baseURL }) => {
   test.setTimeout(150_000);
   const session = await signUp(request);

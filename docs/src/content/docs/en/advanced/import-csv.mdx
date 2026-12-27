@@ -37,9 +37,13 @@ items in your database on later imports.
 
 `HB.location`
 
-This is the location of the item that will be created. These are deduplicated and won't create another instance when reused.
+This is the human-readable location path of the item that will be created. An existing unique path is reused. A path containing indistinguishable sibling names is ambiguous and the import fails without changing the collection.
 
-Supports Path Separators for nested locations (e.g. `Home / Office / Desk`)
+Supports Path Separators for nested locations (e.g. `Home / Office / Desk`).
+
+`HB.location_import_ref`
+
+An optional exact import reference to the containing location (or the separate physical location of an item with an item parent). Standard exports include this when the location has an import reference. It takes precedence over the display path, including when two locations have identical names. If a filtered export omits the referenced location row, a nonempty unambiguous path can create it or reuse one unreferenced location. A different existing reference is never overwritten. Clear the reference when editing a location by path; use a unique reference for each location when same-name siblings must round-trip.
 
 `HB.tags` or `HB.labels`
 Separate existing or new tags with semicolons.
@@ -82,9 +86,9 @@ Followed by the name of the field. The value of the column will be the value of 
 | AssetID | 000-000                                             |
 ## Updating existing items
 
-When `HB.import_ref` matches an existing item, omit columns to keep their values. A blank notes or tags cell clears that value. Blank prices become zero. Leave the asset ID blank to keep it. The name cannot be blank when supplied. An omitted location column preserves the current placement; an explicitly blank location clears a direct location assignment. A nested item without a parent-reference column retains its containment parent and follows that parent when no separate storage location is supplied.
+When `HB.import_ref` matches an existing item, omit columns to keep their values. A blank notes or tags cell clears that value. Blank prices become zero. Leave the asset ID blank to keep it. The name cannot be blank when supplied. Omitting both location columns preserves the current placement; explicitly blank location values clear a direct location assignment. A nested item without a parent-reference column retains its containment parent and follows that parent when no separate storage location is supplied. Standard exports mark each row as an item or location in `HB.entity_kind`; for location rows, `HB.location` refers to the containing location path, and a blank location denotes a root-level location.
 
-Repeated custom fields match by name and position in the export. Keep their column order. Use integers, true or false, and RFC 3339 timestamps for typed fields.
+Repeated custom fields match by name and position in the export. Keep their column order. New exports use `HB.typed_field.number.<name>`, `HB.typed_field.boolean.<name>`, and `HB.typed_field.time.<name>` for typed fields; use integers, true or false, and RFC 3339 timestamps respectively. Older `HB.field.<name>` headers remain supported and keep existing field types when updating.
 
 - With only a location column, nested items keep their parent and inherit its location when it matches.
 - With only a parent reference, a blank keeps the current parent and location. A new item parent retains any separate location. A location parent replaces it.

@@ -40,6 +40,31 @@ class ParseCountryPageTests(unittest.TestCase):
             })
 
 
+class CurrencyPrecisionTests(unittest.TestCase):
+    def test_default_iso_source_is_pinned(self):
+        self.assertRegex(update_currencies.DEFAULT_ISO_4217_URL,
+                         r"/[0-9a-f]{40}/data/codes-all\.csv$")
+
+    def test_currency_metadata_matches_registry_precision(self):
+        self.assertEqual(8, update_currencies.get_currency_decimals("btc", {}))
+        self.assertEqual(0, update_currencies.get_currency_decimals("jpy", {}))
+        self.assertEqual(18, update_currencies.get_currency_decimals("FIX", {"FIX": 20}))
+        self.assertEqual(0, update_currencies.get_currency_decimals("FIX", {"FIX": -2}))
+        self.assertEqual(12, update_currencies.get_currency_decimals("FIX", {"FIX": 12}))
+        self.assertEqual(2, update_currencies.get_currency_decimals("FIX", {}))
+
+    def test_generated_bitcoin_metadata_preserves_eight_digits(self):
+        result = update_currencies.countries_to_currencies([{
+            'names': {'common': 'Fixture'},
+            'currencies': [{
+                'code': 'BTC',
+                'name': 'Bitcoin',
+                'symbol': '₿',
+            }],
+        }], {'BTC': 2})
+        self.assertEqual(8, result[0]['decimals'])
+
+
 class CountriesToCurrenciesTests(unittest.TestCase):
     def test_converts_v5_currency_list(self):
         result = update_currencies.countries_to_currencies([
