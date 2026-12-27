@@ -162,15 +162,22 @@
     error.value = "";
   }
 
-  function resetScope() {
+  function clearLoadedState() {
     requests?.abort();
     requests = new AbortController();
     data.value = undefined;
     meters.value = undefined;
     operations.value = [];
     roles.value = [];
+    history.value = undefined;
+    historyLoading.value = false;
+    historyError.value = false;
     busy.value = false;
     closeEditors();
+  }
+
+  function resetScope() {
+    clearLoadedState();
     return load();
   }
 
@@ -178,32 +185,48 @@
     readRequest?.abort();
     const controller = new AbortController();
     readRequest = controller;
-    history.value = undefined;
     historyLoading.value = false;
-    historyError.value = false;
     loading.value = false;
     loadError.value = false;
     const groupId = tenant.value;
     const itemId = props.itemId;
-    if (!groupId || !session.value || readOnly.value || !itemId) return;
+    if (!groupId || !session.value || readOnly.value || !itemId) return true;
     loading.value = true;
-    const result = await garageRequest(
-      api.garage.serviceSchedules(groupId, itemId, controller.signal),
-      controller.signal
-    );
-    if (!result || readRequest !== controller) return;
-    loading.value = false;
-    if (result.error) {
-      loadError.value = result.status !== 404 && result.status !== 409;
-      return;
+    try {
+      const result = await garageRequest(
+        api.garage.serviceSchedules(groupId, itemId, controller.signal),
+        controller.signal
+      );
+      if (!result || readRequest !== controller) return true;
+      if (result.error) {
+        if (result.status === 404 || result.status === 409) clearLoadedState();
+        else loadError.value = true;
+        // Keep previously loaded history and the editor together on a
+        // transient refresh failure; inaccessible resources are cleared.
+        return false;
+      }
+      if (result.data.groupId !== groupId || result.data.itemId !== itemId) {
+        loadError.value = true;
+        return false;
+      }
+      data.value = result.data;
+      clearPreview();
+      refreshOccurrence(result.data.statuses);
+      history.value = undefined;
+      historyError.value = false;
+      if (!result.data.enabled || result.data.projectionLimited) {
+        closeEditors();
+        return true;
+      }
+      const results = await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory()]);
+      return readRequest !== controller || results.every(Boolean);
+    } catch {
+      if (readRequest !== controller || controller.signal.aborted) return true;
+      loadError.value = true;
+      return false;
+    } finally {
+      if (readRequest === controller) loading.value = false;
     }
-    if (result.data.groupId !== groupId || result.data.itemId !== itemId) return;
-    data.value = result.data;
-    clearPreview();
-    refreshOccurrence(result.data.statuses);
-    if (result.data.projectionLimited) closeEditors();
-    if (!result.data.enabled || result.data.projectionLimited) return;
-    await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory()]);
   }
 
   async function loadReferences(groupId: string, itemId: string, signal: AbortSignal) {
@@ -215,11 +238,13 @@
       ]),
       signal
     );
-    if (!refs || signal.aborted) return;
+    if (!refs || signal.aborted) return true;
     if (!refs[0].error) operations.value = refs[0].data;
     if (!refs[1].error) roles.value = refs[1].data;
     if (refs[2]) meters.value = refs[2];
-    else loadError.value = true;
+    const success = !refs[0].error && !refs[1].error && !!refs[2];
+    if (!success) loadError.value = true;
+    return success;
   }
 
   async function loadMeterChoices(groupId: string, itemId: string, signal: AbortSignal) {
@@ -255,39 +280,48 @@
       historyLoading.value ||
       (prior && !prior.nextVisit && !prior.nextHistorical)
     )
-      return;
+      return true;
     const params = prior
       ? { cursor: prior.nextVisit || finishedCursor, historicalCursor: prior.nextHistorical || finishedCursor }
       : {};
     historyLoading.value = true;
     historyError.value = false;
-    const result = await garageRequest(
-      api.garage.serviceHistory(groupId, itemId, params, controller.signal),
-      controller.signal
-    );
-    if (!result || readRequest !== controller) return;
-    historyLoading.value = false;
-    if (result.error || result.data.groupId !== groupId || result.data.itemId !== itemId) {
+    try {
+      const result = await garageRequest(
+        api.garage.serviceHistory(groupId, itemId, params, controller.signal),
+        controller.signal
+      );
+      if (!result || readRequest !== controller) return true;
+      if (result.error || result.data.groupId !== groupId || result.data.itemId !== itemId) {
+        historyError.value = true;
+        return false;
+      }
+      const page = result.data;
+      history.value = prior
+        ? {
+            ...page,
+            visits: prior.nextVisit ? appendRecords(prior.visits, page.visits) : prior.visits,
+            historical: prior.nextHistorical ? appendRecords(prior.historical, page.historical) : prior.historical,
+            nextVisit: prior.nextVisit && page.nextVisit !== prior.nextVisit ? page.nextVisit : null,
+            nextHistorical:
+              prior.nextHistorical && page.nextHistorical !== prior.nextHistorical ? page.nextHistorical : null,
+          }
+        : page;
+      return true;
+    } catch {
+      if (readRequest !== controller || controller.signal.aborted) return true;
       historyError.value = true;
-      return;
+      return false;
+    } finally {
+      if (readRequest === controller) historyLoading.value = false;
     }
-    const page = result.data;
-    history.value = prior
-      ? {
-          ...page,
-          visits: prior.nextVisit ? appendRecords(prior.visits, page.visits) : prior.visits,
-          historical: prior.nextHistorical ? appendRecords(prior.historical, page.historical) : prior.historical,
-          nextVisit: prior.nextVisit && page.nextVisit !== prior.nextVisit ? page.nextVisit : null,
-          nextHistorical:
-            prior.nextHistorical && page.nextHistorical !== prior.nextHistorical ? page.nextHistorical : null,
-        }
-      : page;
   }
 
   function refreshOccurrence(current: GarageServicePlanProgress[]) {
-    const selected = occurrence.value?.occurrence;
-    if (!selected) return;
-    occurrence.value = current.find(
+    const previous = occurrence.value;
+    if (!previous) return;
+    const selected = previous.occurrence;
+    const next = current.find(
       ({ occurrence: key }) =>
         key.revisionId === selected.revisionId &&
         key.anchorId === selected.anchorId &&
@@ -296,11 +330,27 @@
         key.phase === selected.phase &&
         key.session === selected.session
     );
-    if (occurrence.value?.state === "completed") occurrenceDecision.value = "complete";
+    if (
+      !next ||
+      next.applicabilityReview ||
+      next.state === "cancelled" ||
+      (next.state === "completed" && (!next.checklistLinkId || next.checklistLinkId === wholeItemRole))
+    ) {
+      occurrence.value = undefined;
+      return;
+    }
+    occurrence.value = next;
+    if (next.state === "completed") occurrenceDecision.value = "complete";
+    else if (previous.state === "completed") {
+      occurrenceDecision.value = GarageServiceDecisionKind.ServiceSnooze;
+      lineId.value = "";
+    }
   }
 
   watch([tenant, session, readOnly, () => props.itemId], () => void resetScope(), { immediate: true, flush: "sync" });
-  onPageRefresh(load);
+  onPageRefresh(async () => {
+    if (!(await load())) throw new Error("Schedule refresh failed");
+  });
   onScopeDispose(() => {
     requests?.abort();
     readRequest?.abort();
@@ -1025,6 +1075,20 @@
         @save="saveCondition"
         @cancel="closeEditors"
       />
+      <template v-if="conditionDraft && canWrite">
+        <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
+        <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
+        <Button
+          v-if="historyError || history?.nextVisit"
+          type="button"
+          variant="outline"
+          class="w-fit"
+          :disabled="historyLoading"
+          @click="loadHistory"
+        >
+          {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
+        </Button>
+      </template>
     </details>
   </section>
 </template>

@@ -1867,6 +1867,7 @@
             "observed_on": "Observert den",
             "visit": "Servicebesøk",
             "no_visit": "Uavhengig observasjon",
+            "linked_visit_unloaded": "Tilknyttet serviceoppføring ({id}) – ikke lastet",
             "value": "Målt verdi",
             "method": "Målemetode",
             "after_service": "Observert etter tilknyttet service",

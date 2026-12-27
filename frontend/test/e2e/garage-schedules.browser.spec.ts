@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -718,6 +718,154 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await expect(draft).toHaveValue("Unsaved interval draft");
   });
 }
+
+async function pullScheduleRefresh(page: Page) {
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 500],
+        ["touchend", 500],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+}
+
+test("reports a failed schedule pull refresh while keeping selected completion history usable", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  await addPreparationChecklist(request, root, headers);
+  const qualifying = await postServiceFixture(request, root + "/visits", headers, {
+    title: "Qualifying existing inspection",
+    date: "2025-11-01",
+    lines: [{ operationKey: "vehicle.inspect", operationRevision: 1 }],
+  });
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  const action = panel.getByLabel("Occurrence action");
+  await action.selectOption("complete");
+  const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
+  await choices.selectOption(qualifying.lines[0].id);
+  await page.route(
+    url => url.pathname === root + "/schedules",
+    route =>
+      route.fulfill({
+        status: 500,
+        json: { error: "Synthetic schedule refresh failure" },
+      }),
+    { times: 1 }
+  );
+  await pullScheduleRefresh(page);
+  await expect(
+    panel.getByRole("alert").filter({ hasText: "Could not load Garage for this collection." })
+  ).toBeVisible();
+  await expect(page.getByText(/Could not refresh\./)).toBeVisible();
+  await expect(choices).toHaveValue(qualifying.lines[0].id);
+  await expect(panel.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+
+  // Both invalidation cases are legitimate status flags from the authoritative
+  // projection. Simulate a concurrent change to the very same occurrence.
+  for (const flag of ["cancelled", "applicabilityReview"] as const) {
+    await page.route(
+      url => url.pathname === root + "/schedules",
+      async route => {
+        const response = await route.fetch();
+        const body = await response.json();
+        if (flag === "cancelled") body.statuses[0].state = "cancelled";
+        else body.statuses[0].applicabilityReview = true;
+        await route.fulfill({ response, json: body });
+      },
+      { times: 1 }
+    );
+    await pullScheduleRefresh(page);
+    await expect(action).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Manage occurrence" })).toHaveCount(0);
+    await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+    await pullScheduleRefresh(page);
+    await panel.getByRole("button", { name: "Manage occurrence" }).click();
+  }
+});
+
+for (const unavailable of [404, 409]) {
+  test(`clears the old schedule state and editor after a ${unavailable} refresh`, async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { session, headers, root, itemId } = await scheduleVehicle(request);
+    await addPreparationChecklist(request, root, headers);
+    await setSessionCookies(page, session);
+    await page.goto(`/garage/${itemId}?tab=service`);
+    const panel = page.getByTestId("service-schedules");
+    await panel.getByRole("button", { name: "Add plan" }).click();
+    await panel.getByLabel("Name", { exact: true }).fill("Unsaved inaccessible draft");
+    await page.route(
+      url => url.pathname === root + "/schedules",
+      route =>
+        route.fulfill({
+          status: unavailable,
+          json: { error: "Fixture unavailable" },
+        }),
+      { times: 1 }
+    );
+    await pullScheduleRefresh(page);
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByText(/Could not refresh\./)).toBeVisible();
+    await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+    await pullScheduleRefresh(page);
+    await expect(panel.getByText("Track checklist", { exact: true })).toBeVisible();
+    await expect(panel.getByLabel("Name", { exact: true })).toHaveCount(0);
+  });
+}
+
+test("retains a condition's linked visit outside the first history page and can load its details", async ({
+  page,
+  request,
+}) => {
+  const { session, headers, root, itemId } = await scheduleVehicle(request);
+  const historical = await postServiceFixture(request, root + "/visits", headers, {
+    title: "Older linked condition visit",
+    date: "2025-11-01",
+  });
+  for (let n = 0; n < 31; n++) {
+    await postServiceFixture(request, root + "/visits", headers, {
+      title: `Newer service ${n}`,
+      date: "2025-12-01",
+    });
+  }
+  await postServiceFixture(request, root + "/schedules/conditions", headers, {
+    signal: "linked_condition",
+    date: "2025-11-01",
+    visitId: historical.id,
+    verified: true,
+    indicatedDue: true,
+    afterService: true,
+  });
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const panel = page.getByTestId("service-schedules");
+  await panel.getByText("Condition reports", { exact: true }).click();
+  await panel
+    .locator("li")
+    .filter({ hasText: "linked_condition" })
+    .getByRole("button", { name: "Edit", exact: true })
+    .click();
+  const choice = panel.getByRole("combobox", { name: "Service visit", exact: true });
+  await expect(choice).toHaveValue(historical.id);
+  await expect(choice.locator(`option[value="${historical.id}"]`)).toContainText("not loaded");
+  await panel.getByRole("button", { name: "Load older service records", exact: true }).click();
+  await expect(choice.locator(`option[value="${historical.id}"]`)).toContainText("Older linked condition visit");
+  await expect(choice).toHaveValue(historical.id);
+});
 
 async function scheduleVehicle(request: APIRequestContext, withProfile = true) {
   const email = `checklist-${crypto.randomUUID()}@example.com`;

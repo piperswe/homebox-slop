@@ -1873,6 +1873,7 @@
       "observed_on": "Observed on",
       "visit": "Service visit",
       "no_visit": "Independent observation",
+      "linked_visit_unloaded": "Linked service record ({id}) — not loaded",
       "value": "Measured value",
       "method": "Measurement method",
       "after_service": "Observed after the linked service",
