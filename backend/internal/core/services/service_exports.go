@@ -1243,10 +1243,11 @@ func (s *ExportService) finishGarageRestore(ctx context.Context, tx *sql.Tx, gid
 			return fmt.Errorf("restore service appointments: %w", err)
 		}
 	}
-	if version >= captureArchiveVersion {
-		if err := validateRestoredCapture(ctx, tx, s.dialect, gid); err != nil {
-			return fmt.Errorf("restore capture provenance: %w", err)
-		}
+	if err := validateRestoredCapture(ctx, tx, s.dialect, gid); err != nil {
+		return fmt.Errorf("restore capture provenance: %w", err)
+	}
+	if err := validateRestoredDispositions(ctx, tx, s.dialect, gid); err != nil {
+		return fmt.Errorf("restore vehicle dispositions: %w", err)
 	}
 	if version >= costArchiveVersion {
 		if err := repo.ValidateRestoredOwnershipCosts(ctx, tx, s.dialect, gid); err != nil {
@@ -2322,6 +2323,7 @@ func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
 		normalizeArchiveDates(row, "date", "scheduled_date")
 	case entitiesTable:
 		normalizeArchiveDates(row, "purchase_date", "sold_date", "warranty_expires", "estimated_market_value_date")
+		return checkArchiveDispositionRow(row)
 	case garageenergyevent.Table:
 		column := garageenergyevent.FieldOccurredAt
 		raw, _ := row[column].(string)

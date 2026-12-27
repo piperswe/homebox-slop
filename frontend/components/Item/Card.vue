@@ -27,8 +27,12 @@
         />
       </div>
       <div class="col-span-4 flex grow flex-col gap-y-1 p-4 pt-2">
-        <h2 class="line-clamp-2 text-ellipsis text-wrap text-lg font-bold">{{ item.name }}</h2>
-        <p v-if="details" class="break-words text-sm text-muted-foreground">{{ details }}</p>
+        <h2 class="line-clamp-2 text-ellipsis text-wrap text-lg font-bold">
+          {{ item.name }}
+        </h2>
+        <p v-if="details" class="break-words text-sm text-muted-foreground">
+          {{ details }}
+        </p>
         <p v-if="subtitle !== null" class="truncate text-sm text-muted-foreground" data-testid="card-subtitle">
           <span class="sr-only">{{ subtitleLabel }}: </span>{{ subtitle }}
         </p>
@@ -134,7 +138,10 @@
   const props = defineProps({
     href: { type: String, default: undefined },
     details: { type: String, default: undefined },
-    photoUrl: { type: Function as PropType<(attachmentURL: string) => string>, default: undefined },
+    photoUrl: {
+      type: Function as PropType<(attachmentURL: string) => string>,
+      default: undefined,
+    },
     item: {
       type: Object as () => EntityOut | EntitySummary,
       required: true,
@@ -154,9 +161,7 @@
   const subtitle = computed(() =>
     cardSubtitle(props.item, preferences.value.itemCardSubtitle, preferences.value.hideBlankCardSubtitle)
   );
-  const subtitleLabel = computed(() =>
-    t(preferences.value.itemCardSubtitle === "boxCode" ? "profile.lists.subtitle_box_code" : "items.asset_id")
-  );
+  const subtitleLabel = computed(() => t("items.asset_id"));
 
   const objectContain = computed(() => imageUrl.value !== placeholderImage && !preferences.value.legacyImageFit);
 

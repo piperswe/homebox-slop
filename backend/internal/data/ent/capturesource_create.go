@@ -138,6 +138,20 @@ func (_c *CaptureSourceCreate) SetNillableHistoricalEventID(v *uuid.UUID) *Captu
 	return _c
 }
 
+// SetItemDisposition sets the "item_disposition" field.
+func (_c *CaptureSourceCreate) SetItemDisposition(v bool) *CaptureSourceCreate {
+	_c.mutation.SetItemDisposition(v)
+	return _c
+}
+
+// SetNillableItemDisposition sets the "item_disposition" field if the given value is not nil.
+func (_c *CaptureSourceCreate) SetNillableItemDisposition(v *bool) *CaptureSourceCreate {
+	if v != nil {
+		_c.SetItemDisposition(*v)
+	}
+	return _c
+}
+
 // SetDigest sets the "digest" field.
 func (_c *CaptureSourceCreate) SetDigest(v string) *CaptureSourceCreate {
 	_c.mutation.SetDigest(v)
@@ -282,6 +296,10 @@ func (_c *CaptureSourceCreate) defaults() {
 		v := capturesource.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.ItemDisposition(); !ok {
+		v := capturesource.DefaultItemDisposition
+		_c.mutation.SetItemDisposition(v)
+	}
 	if _, ok := _c.mutation.Provider(); !ok {
 		v := capturesource.DefaultProvider
 		_c.mutation.SetProvider(v)
@@ -309,6 +327,9 @@ func (_c *CaptureSourceCreate) check() error {
 	}
 	if _, ok := _c.mutation.EntityID(); !ok {
 		return &ValidationError{Name: "entity_id", err: errors.New(`ent: missing required field "CaptureSource.entity_id"`)}
+	}
+	if _, ok := _c.mutation.ItemDisposition(); !ok {
+		return &ValidationError{Name: "item_disposition", err: errors.New(`ent: missing required field "CaptureSource.item_disposition"`)}
 	}
 	if _, ok := _c.mutation.Digest(); !ok {
 		return &ValidationError{Name: "digest", err: errors.New(`ent: missing required field "CaptureSource.digest"`)}
@@ -406,6 +427,10 @@ func (_c *CaptureSourceCreate) createSpec() (*CaptureSource, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(capturesource.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.ItemDisposition(); ok {
+		_spec.SetField(capturesource.FieldItemDisposition, field.TypeBool, value)
+		_node.ItemDisposition = value
 	}
 	if value, ok := _c.mutation.Digest(); ok {
 		_spec.SetField(capturesource.FieldDigest, field.TypeString, value)

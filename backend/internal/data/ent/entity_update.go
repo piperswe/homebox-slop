@@ -547,6 +547,62 @@ func (_u *EntityUpdate) SetNillableGarageSalePriceKnown(v *bool) *EntityUpdate {
 	return _u
 }
 
+// SetGarageDispositionKind sets the "garage_disposition_kind" field.
+func (_u *EntityUpdate) SetGarageDispositionKind(v string) *EntityUpdate {
+	_u.mutation.SetGarageDispositionKind(v)
+	return _u
+}
+
+// SetNillableGarageDispositionKind sets the "garage_disposition_kind" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableGarageDispositionKind(v *string) *EntityUpdate {
+	if v != nil {
+		_u.SetGarageDispositionKind(*v)
+	}
+	return _u
+}
+
+// SetGarageDispositionPrecision sets the "garage_disposition_precision" field.
+func (_u *EntityUpdate) SetGarageDispositionPrecision(v string) *EntityUpdate {
+	_u.mutation.SetGarageDispositionPrecision(v)
+	return _u
+}
+
+// SetNillableGarageDispositionPrecision sets the "garage_disposition_precision" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableGarageDispositionPrecision(v *string) *EntityUpdate {
+	if v != nil {
+		_u.SetGarageDispositionPrecision(*v)
+	}
+	return _u
+}
+
+// SetGarageDispositionDate sets the "garage_disposition_date" field.
+func (_u *EntityUpdate) SetGarageDispositionDate(v string) *EntityUpdate {
+	_u.mutation.SetGarageDispositionDate(v)
+	return _u
+}
+
+// SetNillableGarageDispositionDate sets the "garage_disposition_date" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableGarageDispositionDate(v *string) *EntityUpdate {
+	if v != nil {
+		_u.SetGarageDispositionDate(*v)
+	}
+	return _u
+}
+
+// SetGarageDispositionNotes sets the "garage_disposition_notes" field.
+func (_u *EntityUpdate) SetGarageDispositionNotes(v string) *EntityUpdate {
+	_u.mutation.SetGarageDispositionNotes(v)
+	return _u
+}
+
+// SetNillableGarageDispositionNotes sets the "garage_disposition_notes" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableGarageDispositionNotes(v *string) *EntityUpdate {
+	if v != nil {
+		_u.SetGarageDispositionNotes(*v)
+	}
+	return _u
+}
+
 // SetSoldNotes sets the "sold_notes" field.
 func (_u *EntityUpdate) SetSoldNotes(v string) *EntityUpdate {
 	_u.mutation.SetSoldNotes(v)
@@ -1052,6 +1108,26 @@ func (_u *EntityUpdate) check() error {
 			return &ValidationError{Name: "estimated_market_value_justification", err: fmt.Errorf(`ent: validator failed for field "Entity.estimated_market_value_justification": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.GarageDispositionKind(); ok {
+		if err := entity.GarageDispositionKindValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_kind", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.GarageDispositionPrecision(); ok {
+		if err := entity.GarageDispositionPrecisionValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_precision", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_precision": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.GarageDispositionDate(); ok {
+		if err := entity.GarageDispositionDateValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_date", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_date": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.GarageDispositionNotes(); ok {
+		if err := entity.GarageDispositionNotesValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_notes", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_notes": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.SoldNotes(); ok {
 		if err := entity.SoldNotesValidator(v); err != nil {
 			return &ValidationError{Name: "sold_notes", err: fmt.Errorf(`ent: validator failed for field "Entity.sold_notes": %w`, err)}
@@ -1221,6 +1297,18 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.GarageSalePriceKnown(); ok {
 		_spec.SetField(entity.FieldGarageSalePriceKnown, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.GarageDispositionKind(); ok {
+		_spec.SetField(entity.FieldGarageDispositionKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GarageDispositionPrecision(); ok {
+		_spec.SetField(entity.FieldGarageDispositionPrecision, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GarageDispositionDate(); ok {
+		_spec.SetField(entity.FieldGarageDispositionDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GarageDispositionNotes(); ok {
+		_spec.SetField(entity.FieldGarageDispositionNotes, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.SoldNotes(); ok {
 		_spec.SetField(entity.FieldSoldNotes, field.TypeString, value)
@@ -2262,6 +2350,62 @@ func (_u *EntityUpdateOne) SetNillableGarageSalePriceKnown(v *bool) *EntityUpdat
 	return _u
 }
 
+// SetGarageDispositionKind sets the "garage_disposition_kind" field.
+func (_u *EntityUpdateOne) SetGarageDispositionKind(v string) *EntityUpdateOne {
+	_u.mutation.SetGarageDispositionKind(v)
+	return _u
+}
+
+// SetNillableGarageDispositionKind sets the "garage_disposition_kind" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableGarageDispositionKind(v *string) *EntityUpdateOne {
+	if v != nil {
+		_u.SetGarageDispositionKind(*v)
+	}
+	return _u
+}
+
+// SetGarageDispositionPrecision sets the "garage_disposition_precision" field.
+func (_u *EntityUpdateOne) SetGarageDispositionPrecision(v string) *EntityUpdateOne {
+	_u.mutation.SetGarageDispositionPrecision(v)
+	return _u
+}
+
+// SetNillableGarageDispositionPrecision sets the "garage_disposition_precision" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableGarageDispositionPrecision(v *string) *EntityUpdateOne {
+	if v != nil {
+		_u.SetGarageDispositionPrecision(*v)
+	}
+	return _u
+}
+
+// SetGarageDispositionDate sets the "garage_disposition_date" field.
+func (_u *EntityUpdateOne) SetGarageDispositionDate(v string) *EntityUpdateOne {
+	_u.mutation.SetGarageDispositionDate(v)
+	return _u
+}
+
+// SetNillableGarageDispositionDate sets the "garage_disposition_date" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableGarageDispositionDate(v *string) *EntityUpdateOne {
+	if v != nil {
+		_u.SetGarageDispositionDate(*v)
+	}
+	return _u
+}
+
+// SetGarageDispositionNotes sets the "garage_disposition_notes" field.
+func (_u *EntityUpdateOne) SetGarageDispositionNotes(v string) *EntityUpdateOne {
+	_u.mutation.SetGarageDispositionNotes(v)
+	return _u
+}
+
+// SetNillableGarageDispositionNotes sets the "garage_disposition_notes" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableGarageDispositionNotes(v *string) *EntityUpdateOne {
+	if v != nil {
+		_u.SetGarageDispositionNotes(*v)
+	}
+	return _u
+}
+
 // SetSoldNotes sets the "sold_notes" field.
 func (_u *EntityUpdateOne) SetSoldNotes(v string) *EntityUpdateOne {
 	_u.mutation.SetSoldNotes(v)
@@ -2780,6 +2924,26 @@ func (_u *EntityUpdateOne) check() error {
 			return &ValidationError{Name: "estimated_market_value_justification", err: fmt.Errorf(`ent: validator failed for field "Entity.estimated_market_value_justification": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.GarageDispositionKind(); ok {
+		if err := entity.GarageDispositionKindValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_kind", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.GarageDispositionPrecision(); ok {
+		if err := entity.GarageDispositionPrecisionValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_precision", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_precision": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.GarageDispositionDate(); ok {
+		if err := entity.GarageDispositionDateValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_date", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_date": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.GarageDispositionNotes(); ok {
+		if err := entity.GarageDispositionNotesValidator(v); err != nil {
+			return &ValidationError{Name: "garage_disposition_notes", err: fmt.Errorf(`ent: validator failed for field "Entity.garage_disposition_notes": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.SoldNotes(); ok {
 		if err := entity.SoldNotesValidator(v); err != nil {
 			return &ValidationError{Name: "sold_notes", err: fmt.Errorf(`ent: validator failed for field "Entity.sold_notes": %w`, err)}
@@ -2966,6 +3130,18 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 	}
 	if value, ok := _u.mutation.GarageSalePriceKnown(); ok {
 		_spec.SetField(entity.FieldGarageSalePriceKnown, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.GarageDispositionKind(); ok {
+		_spec.SetField(entity.FieldGarageDispositionKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GarageDispositionPrecision(); ok {
+		_spec.SetField(entity.FieldGarageDispositionPrecision, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GarageDispositionDate(); ok {
+		_spec.SetField(entity.FieldGarageDispositionDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GarageDispositionNotes(); ok {
+		_spec.SetField(entity.FieldGarageDispositionNotes, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.SoldNotes(); ok {
 		_spec.SetField(entity.FieldSoldNotes, field.TypeString, value)

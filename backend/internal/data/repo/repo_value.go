@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
@@ -153,7 +154,7 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 			continue
 		}
 		// A year below 100 is the old way of writing "no date".
-		if e.Archived || e.SoldDate.Year() >= 100 {
+		if itemLifecycle(e) != garage.Active {
 			continue
 		}
 		item := ValueItem{

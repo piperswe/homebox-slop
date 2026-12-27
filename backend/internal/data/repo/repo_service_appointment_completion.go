@@ -58,7 +58,7 @@ func (r *GarageRepository) ApplyAppointmentCompletion(ctx context.Context, tx *e
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if garage.ItemLifecycle(w.item.Archived, w.item.SoldDate) != garage.Active {
+	if itemLifecycle(w.item) != garage.Active {
 		return uuid.Nil, ErrVehicleIneligible
 	}
 	snapshot, err := appointmentSchedule(ctx, tx.Client(), w.group, w.item, now, false, true)

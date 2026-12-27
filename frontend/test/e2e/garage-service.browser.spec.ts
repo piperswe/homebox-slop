@@ -871,3 +871,57 @@ test("finds Garage operations by alias and confirms package work alongside a rec
     "receipt.recommendation",
   ]);
 });
+
+test("keeps allocated receipt reference amounts in the shared invoice currency", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request, true, "jpy");
+  const first = await serviceFixtureItem(request, headers, "JPY first allocation");
+  const second = await serviceFixtureItem(request, headers, "JPY second allocation");
+  const invoicePath = "/api/v1/garage/service-invoices";
+  const invoiceResponse = await request.post(invoicePath, {
+    headers,
+    data: {
+      currency: "jpy",
+      totalMinor: 1000,
+      requestKey: crypto.randomUUID(),
+      items: [first, second].map((item, index) => ({
+        itemId: item.id,
+        visit: {
+          title: index === 0 ? "JPY receipt" : "Other allocation",
+          date: "2025-12-01",
+          currency: "jpy",
+          totalMinor: 500,
+          payer: "current_owner",
+          costKind: "actual",
+          lines:
+            index === 0
+              ? [
+                  {
+                    operationKey: "receipt.subtotal_or_printed_tax",
+                    operationRevision: 1,
+                    answers: { stated_amount: { value: "500" } },
+                    notes: "",
+                  },
+                ]
+              : [],
+        },
+      })),
+    },
+  });
+  expect(invoiceResponse.ok(), await invoiceResponse.text()).toBeTruthy();
+  const invoice: ServiceInvoiceView = await invoiceResponse.json();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${first.id}`);
+  await page.getByRole("button", { name: "Service details" }).click();
+  const reference = page.getByLabel("Amount as printed", { exact: true });
+  await expect(reference).toHaveValue("500");
+  await reference.fill("550");
+  const saving = page.waitForResponse(
+    response => response.request().method() === "PUT" && response.url().endsWith(`${invoicePath}/${invoice.id}`)
+  );
+  await page.getByRole("button", { name: "Save service record" }).click();
+  const savedResponse = await saving;
+  expect(savedResponse.ok(), await savedResponse.text()).toBeTruthy();
+  const saved: ServiceInvoiceView = await savedResponse.json();
+  expect(saved.totalMinor).toBe(1000);
+  expect(saved.visits.find(visit => visit.itemId === first.id)?.lines[0]?.answers.stated_amount?.value).toBe("550");
+});

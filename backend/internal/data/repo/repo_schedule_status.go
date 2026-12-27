@@ -115,7 +115,7 @@ func (r *GarageRepository) scheduleItemSnapshot(ctx context.Context, gid, itemID
 	}
 	if resume {
 		copy := *item
-		copy.Archived, copy.SoldDate = false, time.Time{}
+		copy.Archived, copy.SoldDate, copy.GarageDispositionKind = false, time.Time{}, ""
 		item = &copy
 	}
 	return data.snapshot(item, collection, today, now, paused)

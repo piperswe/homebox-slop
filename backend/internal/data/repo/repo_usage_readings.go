@@ -149,7 +149,7 @@ func (r *GarageRepository) UsageHistory(ctx context.Context, gid, itemID, meterI
 		return UsagePage{}, err
 	}
 	out := UsagePage{GroupID: gid, EntityID: itemID, Meter: summary, Readings: []ReadingView{},
-		Lifecycle: garage.ItemLifecycle(item.Archived, item.SoldDate)}
+		Lifecycle: itemLifecycle(item)}
 	if out.Lifecycle == garage.Active {
 		var override string
 		if state.meter.AnnualOverride != nil {
@@ -202,14 +202,15 @@ func (r *GarageRepository) UsageHistory(ctx context.Context, gid, itemID, meterI
 }
 
 type UsageReadingChange struct {
-	ItemID    uuid.UUID
-	MeterID   uuid.UUID
-	ReadingID uuid.UUID
-	Odometer  bool
-	Source    string
-	Update    ReadingUpdate
-	ActorID   uuid.UUID
-	Actor     string
+	ReviewedCSV bool `json:",omitempty"`
+	ItemID      uuid.UUID
+	MeterID     uuid.UUID
+	ReadingID   uuid.UUID
+	Odometer    bool
+	Source      string
+	Update      ReadingUpdate
+	ActorID     uuid.UUID
+	Actor       string
 }
 
 type plannedUsageReading struct {
@@ -291,7 +292,11 @@ func (h meterHistory) plan(ctx context.Context, db *ent.Client, gid uuid.UUID, i
 			return p, err
 		}
 	}
-	if err := checkUsageSale(item, p.observation.At.Date, change.Source); err != nil {
+	source := change.Source
+	if source == "capture" && change.ReviewedCSV && itemLifecycle(item) == garage.Former {
+		source = "manual"
+	}
+	if err := checkUsageSale(item, p.observation.At.Date, source); err != nil {
 		return p, err
 	}
 	history, err := h.replay()

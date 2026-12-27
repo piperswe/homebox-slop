@@ -325,7 +325,7 @@
         v-if="detail.profile"
         ref="ownershipPanel"
         :item-id="id"
-        @sold="load"
+        @sold="runPageRefresh"
         @expense-changed="energyPanel?.refresh()"
       />
       <WheelsPanel
@@ -346,13 +346,21 @@
       />
       <section v-if="detail.profile" class="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("garage.activity") }}</h2>
+        <div v-if="detail.disposition && detail.disposition.precision !== 'day'" class="rounded-md border p-3 text-sm">
+          <p class="font-medium">{{ $t(`ownership.disposition.kinds.${detail.disposition.kind}`) }}</p>
+          <p>{{ detail.disposition.date || $t("ownership.disposition.dates.unknown") }}</p>
+        </div>
         <ol class="divide-y">
           <li
             v-for="(event, index) in detail.activity"
             :key="index"
             class="flex flex-wrap items-baseline justify-between gap-2 py-2"
           >
-            <span class="min-w-0 break-words">{{ event.name || $t(`garage.events.${event.kind}`) }}</span>
+            <span class="min-w-0 break-words">{{
+              event.kind === "disposition" && detail.disposition
+                ? $t(`ownership.disposition.kinds.${detail.disposition.kind}`)
+                : event.name || $t(`garage.events.${event.kind}`)
+            }}</span>
             <time :datetime="event.at" class="text-sm text-muted-foreground">{{
               formatVehicleDate(event, locale, detail.timeZone)
             }}</time>

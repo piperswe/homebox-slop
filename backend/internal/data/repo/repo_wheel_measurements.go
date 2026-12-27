@@ -140,7 +140,7 @@ func (r *GarageRepository) SaveWheelMeasurement(ctx context.Context, tx *ent.Tx,
 	if err := checkVisitDate(host, in.At.Date, today); err != nil {
 		return uuid.Nil, err
 	}
-	if id == uuid.Nil && in.At.Date == today && garage.ItemLifecycle(host.Archived, host.SoldDate) != garage.Active {
+	if id == uuid.Nil && in.At.Date == today && itemLifecycle(host) != garage.Active {
 		return uuid.Nil, fmt.Errorf("%w: live observations are paused on this item", garage.ErrInstallationConflict)
 	}
 	states, err := readInstallationTimeline(ctx, db, gid)

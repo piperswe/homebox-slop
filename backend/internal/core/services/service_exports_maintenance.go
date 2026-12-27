@@ -53,7 +53,7 @@ var serviceArchiveTables = []tableSpec{
 			"invoice_id": serviceInvoiceTable, "attachment_id": attachmentsTable}),
 }
 
-const serviceDetailsArchiveVersion = 16
+const serviceDetailsArchiveVersion = 17
 
 func serviceLineArchiveTable(name, scope string, groupOwned, priced bool, relations map[string]string) tableSpec {
 	table := serviceArchiveTable(name, scope, groupOwned, priced, relations)

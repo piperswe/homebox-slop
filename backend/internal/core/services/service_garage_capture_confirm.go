@@ -33,6 +33,7 @@ type CaptureDecision struct {
 	Reading     *garage.UsageObservation     `json:"reading,omitempty"     extensions:"x-nullable,x-omitempty"`
 	Visit       *repo.ServiceVisitInput      `json:"visit,omitempty"       extensions:"x-nullable,x-omitempty"`
 	History     *repo.HistoricalServiceInput `json:"history,omitempty"     extensions:"x-nullable,x-omitempty"`
+	Disposition *repo.DispositionInput       `json:"disposition,omitempty" extensions:"x-nullable,x-omitempty"`
 	Appointment *CaptureAppointmentDecision  `json:"appointment,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
@@ -118,59 +119,10 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 }
 
 func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, source repo.CaptureAttachment, input []CaptureDecision, now time.Time) error {
-	var payload CaptureDraftPayload
-	if err := json.Unmarshal([]byte(draft.Payload), &payload); err != nil {
-		return ErrCaptureReview
+	planned, linkInvoiceReading, err := prepareCaptureDecisions(ctx, tx, draft, input)
+	if err != nil {
+		return err
 	}
-	rows := make(map[int]capture.CSVRow, len(payload.CSVRows))
-	for _, row := range payload.CSVRows {
-		rows[row.Number] = row
-	}
-	planned := make([]captureDecision, 0, len(input))
-	seen := make(map[string]bool, len(input))
-	consumed := make(map[int]bool, len(input))
-	var invoiceReading *garage.UsageObservation
-	var invoiceVisit *repo.ServiceVisitInput
-	for _, decision := range input {
-		d, err := planCaptureDecision(draft, payload.Pages, rows, decision)
-		if err != nil {
-			return err
-		}
-		if seen[d.key] || (d.Row > 0 && consumed[d.Row]) {
-			return repo.ErrCaptureAlreadyUsed
-		}
-		seen[d.key] = true
-		consumed[d.Row] = true
-		exists, err := repo.CaptureSourceExists(ctx, tx, ctx.GID, draft.EntityID, d.key)
-		if err != nil {
-			return err
-		}
-		if exists {
-			return repo.ErrCaptureAlreadyUsed
-		}
-		if draft.Task == config.CaptureInvoice {
-			if d.Reading != nil {
-				invoiceReading = d.Reading
-			}
-			if visit := d.visitInput(); visit != nil {
-				invoiceVisit = visit
-			}
-		}
-		planned = append(planned, d)
-	}
-	linkInvoiceReading := invoiceReading != nil && invoiceVisit != nil
-	if linkInvoiceReading && (invoiceVisit.Date != invoiceReading.At.Date || invoiceVisit.Reading != nil) {
-		return fmt.Errorf("%w: a co-accepted odometer reading must match the visit date and be its only reading source", ErrCaptureReview)
-	}
-	// Readings are saved before visits so the co-accepted visit can use the
-	// persisted reading ID. CSV readings are saved in observed order.
-	slices.SortStableFunc(planned, func(a, b captureDecision) int {
-		byKind := cmp.Compare(a.kind, b.kind)
-		if byKind != 0 || a.Reading == nil {
-			return byKind
-		}
-		return garage.CompareUsagePoints(a.Reading.At, b.Reading.At)
-	})
 	documentID, err := repo.IndexCaptureOriginal(ctx, tx, draft, source, now)
 	if err != nil {
 		return err
@@ -187,7 +139,7 @@ func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.Capture
 		if linkInvoiceReading && d.Reading != nil {
 			linkedReading = &id
 		}
-		if d.Reading == nil {
+		if d.Reading == nil && d.Disposition == nil {
 			target := repo.GarageDocumentTarget{Kind: captureVisitKind, ID: id, ExpectedRevision: 1}
 			if d.History != nil {
 				target.Kind = "historical_event"
@@ -203,6 +155,73 @@ func (s *GarageService) applyCapture(ctx Context, tx *ent.Tx, draft *ent.Capture
 		}
 	}
 	return nil
+}
+
+func prepareCaptureDecisions(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, input []CaptureDecision) ([]captureDecision, bool, error) {
+	var payload CaptureDraftPayload
+	if err := json.Unmarshal([]byte(draft.Payload), &payload); err != nil {
+		return nil, false, ErrCaptureReview
+	}
+	rows := make(map[int]capture.CSVRow, len(payload.CSVRows))
+	for _, row := range payload.CSVRows {
+		rows[row.Number] = row
+	}
+	planned := make([]captureDecision, 0, len(input))
+	seen := make(map[string]bool, len(input))
+	consumed := make(map[int]bool, len(input))
+	var hasDisposition bool
+	var invoiceReading *garage.UsageObservation
+	var invoiceVisit *repo.ServiceVisitInput
+	for _, decision := range input {
+		d, err := planCaptureDecision(draft, payload.Pages, rows, decision)
+		if err != nil {
+			return nil, false, err
+		}
+		if d.Disposition != nil {
+			if hasDisposition || payload.ItemUpdatedAt == nil || !payload.ItemUpdatedAt.Equal(d.Disposition.ExpectedUpdatedAt) {
+				return nil, false, ErrCaptureReview
+			}
+			hasDisposition = true
+		}
+		if seen[d.key] || (d.Row > 0 && consumed[d.Row]) {
+			return nil, false, repo.ErrCaptureAlreadyUsed
+		}
+		seen[d.key] = true
+		consumed[d.Row] = true
+		exists, err := repo.CaptureSourceExists(ctx, tx, ctx.GID, draft.EntityID, d.key)
+		if err != nil {
+			return nil, false, err
+		}
+		if exists {
+			return nil, false, repo.ErrCaptureAlreadyUsed
+		}
+		if d.Disposition != nil && len(rows[d.Row].Problems) != 0 {
+			return nil, false, ErrCaptureReview
+		}
+		if draft.Task == config.CaptureInvoice {
+			if d.Reading != nil {
+				invoiceReading = d.Reading
+			}
+			if visit := d.visitInput(); visit != nil {
+				invoiceVisit = visit
+			}
+		}
+		planned = append(planned, d)
+	}
+	linkInvoiceReading := invoiceReading != nil && invoiceVisit != nil
+	if linkInvoiceReading && (invoiceVisit.Date != invoiceReading.At.Date || invoiceVisit.Reading != nil) {
+		return nil, false, fmt.Errorf("%w: a co-accepted odometer reading must match the visit date and be its only reading source", ErrCaptureReview)
+	}
+	// Readings are saved before visits so the co-accepted visit can use the
+	// persisted reading ID. CSV readings are saved in observed order.
+	slices.SortStableFunc(planned, func(a, b captureDecision) int {
+		byKind := cmp.Compare(captureDecisionPhase(a.kind), captureDecisionPhase(b.kind))
+		if byKind != 0 || a.Reading == nil {
+			return byKind
+		}
+		return garage.CompareUsagePoints(a.Reading.At, b.Reading.At)
+	})
+	return planned, linkInvoiceReading, nil
 }
 
 func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capture.CSVRow, d CaptureDecision) (captureDecision, error) {
@@ -223,19 +242,22 @@ func planCaptureDecision(draft *ent.CaptureDraft, pages []int, rows map[int]capt
 		}
 		kind, chosen = captureVisitKind, chosen+1
 	}
+	if d.Disposition != nil {
+		kind, chosen = capture.DispositionRow, chosen+1
+	}
 	if chosen != 1 {
 		return captureDecision{}, ErrCaptureReview
 	}
 	out := captureDecision{CaptureDecision: d, kind: kind}
 	if draft.Task == "csv" {
 		row, ok := rows[d.Row]
-		if !ok || kind == captureVisitKind {
+		if !ok || kind == captureVisitKind || ((row.Kind == capture.DispositionRow) != (kind == capture.DispositionRow)) {
 			return captureDecision{}, ErrCaptureReview
 		}
 		out.location = "row:" + strconv.Itoa(row.Number)
 		out.key = captureCSVKey(row, draft.Digest)
 	} else {
-		if d.Row != 0 || len(pages) == 0 || (draft.Task == config.CaptureOdometer && d.Reading == nil) {
+		if d.Disposition != nil || d.Row != 0 || len(pages) == 0 || (draft.Task == config.CaptureOdometer && d.Reading == nil) {
 			return captureDecision{}, ErrCaptureReview
 		}
 		labels := make([]string, len(pages))
@@ -258,6 +280,10 @@ func captureCSVKey(row capture.CSVRow, digest string) string {
 	if row.SourceID != "" {
 		return captureDigest([]byte("csv:source:" + row.SourceID))
 	}
+	if row.Kind == capture.DispositionRow {
+		id, _ := captureKey([]any{"csv", row.Kind, row.DispositionKind, row.DatePrecision, row.Date, row.Notes, row.ProceedsMinor})
+		return id
+	}
 	if row.Date == "" && row.Title == "" && row.Value == "" {
 		return captureDigest([]byte("csv:row:" + digest + ":" + strconv.Itoa(row.Number)))
 	}
@@ -265,9 +291,25 @@ func captureCSVKey(row capture.CSVRow, digest string) string {
 	return id
 }
 
+func captureDecisionPhase(kind string) int {
+	switch kind {
+	case "reading":
+		return 0
+	case "history":
+		return 1
+	case captureVisitKind:
+		return 2
+	default:
+		return 3
+	}
+}
+
 func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent.CaptureDraft, d captureDecision, linkedReading *uuid.UUID, now time.Time) (uuid.UUID, error) {
+	if d.Disposition != nil {
+		return s.applyDisposition(ctx, tx, draft.EntityID, *d.Disposition, now, true)
+	}
 	if d.Reading != nil {
-		change := repo.UsageReadingChange{ItemID: draft.EntityID, Odometer: true, Source: "capture",
+		change := repo.UsageReadingChange{ItemID: draft.EntityID, Odometer: true, Source: "capture", ReviewedCSV: draft.Task == "csv",
 			Update: repo.ReadingUpdate{UsageObservation: *d.Reading, SourceKey: d.key}}
 		if err := prepareUsageReading(ctx, &change); err != nil {
 			return uuid.Nil, err

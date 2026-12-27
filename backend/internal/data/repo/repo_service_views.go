@@ -142,7 +142,7 @@ func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.
 			return out, err
 		}
 		out.CanWrite = meterEligible(item) && g.GarageEnabled && !paused
-		out.Lifecycle = garage.ItemLifecycle(item.Archived, item.SoldDate)
+		out.Lifecycle = itemLifecycle(item)
 		visits.Where(servicevisit.EntityID(itemID))
 		historical.Where(historicalevent.EntityID(itemID))
 	}

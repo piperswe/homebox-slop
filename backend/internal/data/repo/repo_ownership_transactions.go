@@ -38,7 +38,9 @@ type GarageSaleChecklist struct {
 	PendingMaintenance int       `json:"pendingMaintenance"`
 	OpenIssues         int       `json:"openIssues"`
 	RetainedParts      int       `json:"retainedParts"`
-	Sold               bool      `json:"sold"`
+	// Sold retains the legacy exact-date sale indicator.
+	Sold     bool `json:"sold"`
+	Disposed bool `json:"disposed"`
 }
 
 func (r *GarageRepository) SaleChecklist(ctx context.Context, gid, itemID uuid.UUID, now time.Time) (GarageSaleChecklist, error) {
@@ -72,7 +74,9 @@ func readSaleChecklist(ctx context.Context, db *ent.Client, gid, itemID uuid.UUI
 		return GarageSaleChecklist{}, err
 	}
 	parts, err := retainedOwnershipParts(ctx, db, gid, itemID)
-	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending, OpenIssues: issues, RetainedParts: len(parts), Sold: garage.HasInventoryDate(item.SoldDate)}, err
+	return GarageSaleChecklist{ItemID: itemID, UpdatedAt: item.UpdatedAt, PendingMaintenance: pending,
+		OpenIssues: issues, RetainedParts: len(parts), Sold: garage.HasInventoryDate(item.SoldDate),
+		Disposed: dispositionFields(item) != nil}, err
 }
 
 func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID,
@@ -110,6 +114,9 @@ func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *en
 	day := types.DateFromString(in.Date).Time()
 	update := tx.Entity.UpdateOneID(itemID)
 	if sale {
+		if item.GarageDispositionKind != "" && (item.GarageDispositionKind != string(garage.DispositionSale) || item.GarageDispositionPrecision != string(garage.DispositionDay)) {
+			return uuid.Nil, ErrDispositionConflict
+		}
 		if !in.ReviewSale || garage.HasInventoryDate(item.PurchaseDate) && day.Before(item.PurchaseDate) {
 			return uuid.Nil, fmt.Errorf("%w: review the sale checklist and choose a date on or after acquisition", garage.ErrOwnershipCost)
 		}
@@ -117,8 +124,11 @@ func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *en
 			return uuid.Nil, err
 		}
 		update.SetSoldDate(day).SetSoldPrice(price).SetGarageSalePriceKnown(in.AmountMinor != nil)
+		if item.GarageDispositionKind != "" {
+			update.SetGarageDispositionDate(in.Date)
+		}
 	} else {
-		if garage.HasInventoryDate(item.SoldDate) && day.After(item.SoldDate) {
+		if dispositionLastDay(item) != "" && in.Date > dispositionLastDay(item) {
 			return uuid.Nil, fmt.Errorf("%w: purchase date follows the sale date", garage.ErrOwnershipCost)
 		}
 		update.SetPurchaseDate(day).SetPurchasePrice(price).SetGaragePurchasePriceKnown(in.AmountMinor != nil)

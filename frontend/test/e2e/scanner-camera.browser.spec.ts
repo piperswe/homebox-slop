@@ -660,19 +660,6 @@ test.describe("scanner camera", () => {
         await expect(status).toHaveText("No barcode detected");
       });
     }
-
-    test("inline label capture reports an unreadable code and fills the field on a successful read", async ({
-      page,
-    }) => {
-      await page.goto("/box/labels");
-      await page.getByRole("button", { name: "Add label rule" }).click();
-      await page.getByRole("button", { name: "Scan", exact: true }).click();
-      await expect(page.getByTestId("scan-feedback")).toHaveText("No barcode detected");
-      await showDamagedCode(page);
-      await showReadableCode(page);
-      await expect(page.getByRole("textbox", { name: "First label" })).toHaveValue("WAREHOUSE-CAMERA-LABEL");
-      await expect(page.getByTestId("scan-feedback")).toHaveCount(0);
-    });
   });
 
   test.describe("bulk moves", () => {

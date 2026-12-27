@@ -76,7 +76,7 @@ func checkedScheduleItem(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 	if err != nil {
 		return nil, err
 	}
-	if garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
+	if itemLifecycle(item) != garage.Active {
 		return nil, fmt.Errorf("%w: resume tracking before changing service plans", ErrVehicleIneligible)
 	}
 	return item, nil

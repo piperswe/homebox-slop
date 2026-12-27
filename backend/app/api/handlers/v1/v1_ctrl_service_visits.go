@@ -26,6 +26,7 @@ func serviceError(err error) error {
 		errors.Is(err, repo.ErrScheduleSessionHistory), errors.Is(err, repo.ErrScheduleProjectionLimit),
 		errors.Is(err, garage.ErrInstallationConflict), errors.Is(err, garage.ErrStockConflict),
 		errors.Is(err, repo.ErrPartsHistory), errors.Is(err, repo.ErrPartsSale),
+		errors.Is(err, repo.ErrDispositionConflict), errors.Is(err, repo.ErrGarageResume),
 		errors.Is(err, repo.ErrOwnershipRevision), errors.Is(err, repo.ErrOwnershipConflict), errors.Is(err, repo.ErrAttachmentReferenced),
 		errors.Is(err, repo.ErrIssueAlreadyConfirmed), errors.Is(err, repo.ErrVehicleIneligible), errors.Is(err, repo.ErrEnergyExpenseInUse):
 		return validate.NewRequestError(err, http.StatusConflict)

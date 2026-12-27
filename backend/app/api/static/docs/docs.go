@@ -5404,6 +5404,94 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/ownership-costs/disposition": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Record or correct a reviewed vehicle disposition",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Disposition input",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.DispositionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipReport"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Garage"
+                ],
+                "summary": "Clear a vehicle disposition after reviewing pending work",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current item revision timestamp",
+                        "name": "expectedUpdatedAt",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Idempotency key",
+                        "name": "requestKey",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Confirm Garage resumption review",
+                        "name": "confirmGarageResume",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.OwnershipReport"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/ownership-costs/expenses": {
             "post": {
                 "security": [
@@ -12302,6 +12390,12 @@ const docTemplate = `{
                 "date": {
                     "type": "string"
                 },
+                "datePrecision": {
+                    "$ref": "#/definitions/garage.DispositionPrecision"
+                },
+                "dispositionKind": {
+                    "$ref": "#/definitions/garage.DispositionKind"
+                },
                 "kind": {
                     "type": "string"
                 },
@@ -12319,6 +12413,11 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "proceedsMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "sourceId": {
                     "type": "string"
@@ -12991,6 +13090,22 @@ const docTemplate = `{
                 },
                 "estimated_market_value_justification": {
                     "description": "EstimatedMarketValueJustification holds the value of the \"estimated_market_value_justification\" field.",
+                    "type": "string"
+                },
+                "garage_disposition_date": {
+                    "description": "GarageDispositionDate holds the value of the \"garage_disposition_date\" field.",
+                    "type": "string"
+                },
+                "garage_disposition_kind": {
+                    "description": "GarageDispositionKind holds the value of the \"garage_disposition_kind\" field.",
+                    "type": "string"
+                },
+                "garage_disposition_notes": {
+                    "description": "GarageDispositionNotes holds the value of the \"garage_disposition_notes\" field.",
+                    "type": "string"
+                },
+                "garage_disposition_precision": {
+                    "description": "GarageDispositionPrecision holds the value of the \"garage_disposition_precision\" field.",
                     "type": "string"
                 },
                 "garage_purchase_price_known": {
@@ -15146,6 +15261,79 @@ const docTemplate = `{
                 "Duration",
                 "Cycles",
                 "Volume"
+            ]
+        },
+        "garage.Disposition": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "kind": {
+                    "$ref": "#/definitions/garage.DispositionKind"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "precision": {
+                    "$ref": "#/definitions/garage.DispositionPrecision"
+                },
+                "proceeds": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "garage.DispositionFields": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "kind": {
+                    "$ref": "#/definitions/garage.DispositionKind"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "precision": {
+                    "$ref": "#/definitions/garage.DispositionPrecision"
+                }
+            }
+        },
+        "garage.DispositionKind": {
+            "type": "string",
+            "enum": [
+                "sale",
+                "gift",
+                "other",
+                "unknown"
+            ],
+            "x-enum-varnames": [
+                "DispositionSale",
+                "DispositionGift",
+                "DispositionOther",
+                "DispositionUnknown"
+            ]
+        },
+        "garage.DispositionPrecision": {
+            "type": "string",
+            "enum": [
+                "day",
+                "month",
+                "year",
+                "unknown"
+            ],
+            "x-enum-varnames": [
+                "DispositionDay",
+                "DispositionMonth",
+                "DispositionYear",
+                "DispositionUndated"
             ]
         },
         "garage.EnergyBasis": {
@@ -17344,6 +17532,70 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.DispositionInput": {
+            "type": "object",
+            "properties": {
+                "amountMinor": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "date": {
+                    "type": "string"
+                },
+                "expectedUpdatedAt": {
+                    "type": "string"
+                },
+                "garageSaleIncludes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.RetainedInstallation"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "garageSaleKeeps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.RetainedComponent"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "kind": {
+                    "$ref": "#/definitions/garage.DispositionKind"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "precision": {
+                    "$ref": "#/definitions/garage.DispositionPrecision"
+                },
+                "requestKey": {
+                    "type": "string"
+                },
+                "reviewDisposition": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "repo.DispositionProceeds": {
+            "type": "object",
+            "properties": {
+                "amounts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/garage.CurrencyTotal"
+                    }
+                },
+                "excludedByDate": {
+                    "type": "integer"
+                },
+                "missingAmounts": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.DuplicateOptions": {
             "type": "object",
             "properties": {
@@ -17827,12 +18079,6 @@ const docTemplate = `{
                         "$ref": "#/definitions/repo.ItemAttachment"
                     }
                 },
-                "boxCode": {
-                    "description": "BoxCode is the value of the \"Box Code\" custom field, for list cards.",
-                    "type": "string",
-                    "x-nullable": true,
-                    "x-omitempty": true
-                },
                 "children": {
                     "description": "Container-specific fields (for entities whose entity_type.is_location = true)",
                     "type": "array",
@@ -17845,6 +18091,11 @@ const docTemplate = `{
                 },
                 "description": {
                     "type": "string"
+                },
+                "dispositionRecorded": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "entityType": {
                     "allOf": [
@@ -18071,17 +18322,16 @@ const docTemplate = `{
                     "type": "string",
                     "example": "0"
                 },
-                "boxCode": {
-                    "description": "BoxCode is the value of the \"Box Code\" custom field, for list cards.",
-                    "type": "string",
-                    "x-nullable": true,
-                    "x-omitempty": true
-                },
                 "createdAt": {
                     "type": "string"
                 },
                 "description": {
                     "type": "string"
+                },
+                "dispositionRecorded": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "entityType": {
                     "allOf": [
@@ -19617,6 +19867,9 @@ const docTemplate = `{
         "repo.GarageSaleChecklist": {
             "type": "object",
             "properties": {
+                "disposed": {
+                    "type": "boolean"
+                },
                 "itemId": {
                     "type": "string"
                 },
@@ -19630,6 +19883,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "sold": {
+                    "description": "Sold retains the legacy exact-date sale indicator.",
                     "type": "boolean"
                 },
                 "updatedAt": {
@@ -21960,6 +22214,18 @@ const docTemplate = `{
                 },
                 "currencyExponent": {
                     "type": "integer"
+                },
+                "disposition": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.Disposition"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "dispositionProceeds": {
+                    "$ref": "#/definitions/repo.DispositionProceeds"
                 },
                 "events": {
                     "type": "array",
@@ -25212,6 +25478,15 @@ const docTemplate = `{
                 "currency": {
                     "type": "string"
                 },
+                "disposition": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.DispositionFields"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "enabled": {
                     "type": "boolean"
                 },
@@ -26307,6 +26582,15 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "disposition": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.DispositionInput"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "history": {
                     "allOf": [
                         {
@@ -26374,6 +26658,11 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "itemUpdatedAt": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "model": {
                     "type": "string"

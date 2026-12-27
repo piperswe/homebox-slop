@@ -51,7 +51,7 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	if err != nil {
 		return dispatch, ent.MaskNotFound(err)
 	}
-	if !meterEligible(item) || garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
+	if !meterEligible(item) || itemLifecycle(item) != garage.Active {
 		return dispatch, nil
 	}
 	snapshot, err := appointmentSchedule(ctx, tx.Client(), collection, item, now, false, true)
@@ -88,8 +88,19 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	if err := tx.Commit(); err != nil {
 		return reminders.Dispatch{}, err
 	}
-	dispatch.ItemName, dispatch.URL = item.Name, destination.URL
+	dispatch.Scope, dispatch.ItemName, dispatch.URL = scope, item.Name, destination.URL
 	return dispatch, nil
+}
+
+// CanSend rechecks the current collection and item after claiming, before a
+// queued dispatch is handed to the notifier.
+func (s GarageReminderStore) CanSend(ctx context.Context, scope reminders.Scope) (bool, error) {
+	if s.emergencyStop {
+		return false, nil
+	}
+	return s.db.Entity.Query().Where(entity.ID(scope.ItemID), entity.HasGroupWith(
+		group.ID(scope.GroupID), group.GarageEnabled(true), group.GarageEffectsPaused(false)),
+		vehicleActivePredicate()).Exist(ctx)
 }
 
 func currentReminderDestination(ctx context.Context, db *ent.Client, scope reminders.Scope) (*ent.Notifier, error) {

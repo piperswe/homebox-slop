@@ -101,6 +101,11 @@ func HistoricalEventID(v uuid.UUID) predicate.CaptureSource {
 	return predicate.CaptureSource(sql.FieldEQ(FieldHistoricalEventID, v))
 }
 
+// ItemDisposition applies equality check predicate on the "item_disposition" field. It's identical to ItemDispositionEQ.
+func ItemDisposition(v bool) predicate.CaptureSource {
+	return predicate.CaptureSource(sql.FieldEQ(FieldItemDisposition, v))
+}
+
 // Digest applies equality check predicate on the "digest" field. It's identical to DigestEQ.
 func Digest(v string) predicate.CaptureSource {
 	return predicate.CaptureSource(sql.FieldEQ(FieldDigest, v))
@@ -399,6 +404,16 @@ func HistoricalEventIDIsNil() predicate.CaptureSource {
 // HistoricalEventIDNotNil applies the NotNil predicate on the "historical_event_id" field.
 func HistoricalEventIDNotNil() predicate.CaptureSource {
 	return predicate.CaptureSource(sql.FieldNotNull(FieldHistoricalEventID))
+}
+
+// ItemDispositionEQ applies the EQ predicate on the "item_disposition" field.
+func ItemDispositionEQ(v bool) predicate.CaptureSource {
+	return predicate.CaptureSource(sql.FieldEQ(FieldItemDisposition, v))
+}
+
+// ItemDispositionNEQ applies the NEQ predicate on the "item_disposition" field.
+func ItemDispositionNEQ(v bool) predicate.CaptureSource {
+	return predicate.CaptureSource(sql.FieldNEQ(FieldItemDisposition, v))
 }
 
 // DigestEQ applies the EQ predicate on the "digest" field.

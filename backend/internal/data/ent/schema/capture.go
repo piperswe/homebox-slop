@@ -66,6 +66,7 @@ func (CaptureSource) Fields() []ent.Field {
 		field.UUID("usage_reading_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("service_visit_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 		field.UUID("historical_event_id", uuid.UUID{}).Optional().Nillable().Immutable(),
+		field.Bool("item_disposition").Default(false).Immutable(),
 		field.String("digest").MaxLen(64).Immutable(),
 		field.String("source_key").MaxLen(64).Immutable(),
 		field.String("task").MaxLen(20).Immutable(),
@@ -108,6 +109,6 @@ func (CaptureSource) Indexes() []ent.Index {
 
 func (CaptureSource) Annotations() []schema.Annotation {
 	return []schema.Annotation{entsql.Checks(map[string]string{
-		"capture_source_one_target": "(CASE WHEN usage_reading_id IS NULL THEN 0 ELSE 1 END + CASE WHEN service_visit_id IS NULL THEN 0 ELSE 1 END + CASE WHEN historical_event_id IS NULL THEN 0 ELSE 1 END) = 1",
+		"capture_source_one_target": "((CASE WHEN usage_reading_id IS NULL THEN 0 ELSE 1 END + CASE WHEN service_visit_id IS NULL THEN 0 ELSE 1 END + CASE WHEN historical_event_id IS NULL THEN 0 ELSE 1 END + CASE WHEN item_disposition THEN 1 ELSE 0 END) = 1 AND (NOT item_disposition OR task = 'csv'))",
 	})}
 }

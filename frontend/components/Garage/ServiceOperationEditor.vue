@@ -21,7 +21,7 @@
     itemId: string;
     day: string;
     priceLines: boolean;
-    priceExponent?: number;
+    priceExponent: number;
     operations?: ServiceOperation[];
     roles?: ServiceRole[];
     historical?: boolean;
@@ -347,7 +347,7 @@
                 line.statedAmount ??
                 decimalAmount(
                   line.answers.stated_amount?.value ? Number(line.answers.stated_amount.value) : undefined,
-                  priceExponent ?? 2
+                  priceExponent
                 )
               "
               @input="line.statedAmount = ($event.target as HTMLInputElement).value"

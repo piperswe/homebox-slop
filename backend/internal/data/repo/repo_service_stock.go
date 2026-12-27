@@ -16,7 +16,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
 func deleteServiceLineEffects(ctx context.Context, tx *ent.Tx, gid uuid.UUID, now time.Time, parents ...serviceParent) error {
@@ -250,7 +249,7 @@ func (edit *stockEdit) validateNewMovements(ctx context.Context, db *ent.Client,
 }
 
 func validateStockSaleDay(item *ent.Entity, day string) error {
-	if garage.HasInventoryDate(item.SoldDate) && (day == "" || day > types.DateFromDBTime(item.SoldDate).String()) {
+	if itemLifecycle(item) == garage.Former && (day == "" || (dispositionLastDay(item) != "" && day > dispositionLastDay(item))) {
 		return fmt.Errorf("%w: stock must be available on the service date", garage.ErrStockConflict)
 	}
 	return nil

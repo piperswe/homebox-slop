@@ -1,6 +1,6 @@
 import { useI18n } from "vue-i18n";
 import type { EntityOut, EntitySummary } from "~~/lib/api/types/data-contracts";
-import { createScanGuard } from "~~/lib/box-code/scan";
+import { createScanGuard } from "~~/lib/scan/guard";
 import type { DetectedBarcode } from "~~/lib/scan/decoder";
 import { needsConfirmation } from "~~/lib/scan/classify";
 import {
@@ -20,7 +20,6 @@ export function useBulkMoveScanner(onInvalidated: () => void) {
   const prefs = useViewPreferences();
   const auth = useAuthContext();
   const { readOnly } = useConnectivity();
-  const { rules, mode } = useBoxSettings();
   const base = useAppBase();
   const collection = () => prefs.value.collectionId || auth.user?.defaultGroupId;
   const editRoute = computed(() => /^\/(item|location)\/[^/]+\/edit\/?$/i.test(route.path));
@@ -261,8 +260,6 @@ export function useBulkMoveScanner(onInvalidated: () => void) {
           destination: !moving.value,
           origin,
           base,
-          rules: rules.value,
-          mode: mode.value,
         });
         if (ticket !== generation || !sameInventory(scope)) return;
         guard.markMissed(barcode.rawValue);

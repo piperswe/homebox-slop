@@ -100,7 +100,7 @@ func wheelViewQuery(db *ent.Client, gid uuid.UUID) *ent.GarageWheelItemQuery {
 func wheelItemView(ctx context.Context, db *ent.Client, row *ent.GarageWheelItem) (WheelItemView, error) {
 	item := row.Edges.Item
 	view := WheelItemView{WheelSpec: readWheelSpec(row), ItemID: row.ItemID, Name: item.Name,
-		Revision: row.Revision, Lifecycle: garage.ItemLifecycle(item.Archived, item.SoldDate)}
+		Revision: row.Revision, Lifecycle: itemLifecycle(item)}
 	location, err := resolveEntityLocation(ctx, db.Entity, item)
 	if location != nil {
 		view.Storage = &VehicleLocation{ID: location.ID, Name: location.Name}
@@ -192,7 +192,7 @@ func warrantyFactChanged[T comparable](submitted *T, embedded, stored T) bool {
 
 func checkWheelSpecEdit(item *ent.Entity, old *ent.GarageWheelItem, spec garage.WheelSpec, revision int, states map[uuid.UUID]installationState) error {
 	if old == nil {
-		if garage.ItemLifecycle(item.Archived, item.SoldDate) != garage.Active {
+		if itemLifecycle(item) != garage.Active {
 			return fmt.Errorf("%w: choose an active inventory item to track", garage.ErrInstallationConflict)
 		}
 		return checkServiceRevision(0, revision)

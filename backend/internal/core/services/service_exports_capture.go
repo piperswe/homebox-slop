@@ -41,6 +41,8 @@ func validateRestoredCapture(ctx context.Context, tx *sql.Tx, dialect string, gi
 		LEFT JOIN historical_events h ON h.id = s.historical_event_id
 		WHERE s.group_id = ? AND (
 			e.group_entities <> s.group_id OR
+			(s.item_disposition AND (s.task <> 'csv' OR NOT EXISTS (
+				SELECT 1 FROM vehicle_profiles vp WHERE vp.entity_id = e.id))) OR
 			(a.id IS NOT NULL AND (owner.id IS NULL OR owner.group_entities <> s.group_id OR a.type = 'thumbnail')) OR
 			(d.id IS NOT NULL AND (d.entity_id <> e.id OR s.attachment_id IS NULL OR d.attachment_id <> s.attachment_id)) OR
 			(m.id IS NOT NULL AND m.entity_id <> e.id) OR

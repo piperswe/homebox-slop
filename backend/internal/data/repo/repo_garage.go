@@ -19,7 +19,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 )
 
 type GarageSettings struct {
@@ -182,8 +181,8 @@ func garageHistoryCount(ctx context.Context, db *ent.Client, gid uuid.UUID, enti
 	if err != nil {
 		return 0, err
 	}
-	profiles, err := db.VehicleProfile.Query().Where(vehicleprofile.EntityIDIn(entityIDs...),
-		vehicleprofile.HasEntityWith(scope)).Count(ctx)
+	profiles, err := db.Entity.Query().Where(scope, entity.IDIn(entityIDs...),
+		entity.Or(entity.HasVehicleProfile(), entity.GarageDispositionKindNEQ(""))).Count(ctx)
 	if err != nil {
 		return 0, err
 	}

@@ -285,7 +285,7 @@ func checkEnergyArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	require.NoError(t, f.repos.Entities.DeleteWithGarageConfirmation(dest, dst.ID, restored.ID, true))
 	require.False(t, f.client.GarageEnergyEvent.Query().Where(garageenergyevent.EntityIDEQ(restored.ID)).ExistX(dest))
 
-	legacy := garageArchiveForVersion(t, raw, 14)
+	legacy := garageArchiveForVersion(t, raw, costArchiveVersion)
 	prior, err := f.repos.Groups.GroupCreate(sc, "Restore prior expense archive", sc.UID)
 	require.NoError(t, err)
 	result = restore(prior.ID, legacy)

@@ -6,14 +6,12 @@ const id = "a6de2c36-b2e3-452f-afa3-5acddd149135";
 const options = {
   origin: "https://inventory.example",
   base: "/homebox/",
-  mode: "compatible" as const,
-  rules: [],
   destination: false,
 };
 
 const read = (rawValue: string) => ({ rawValue, format: "qr_code" });
 
-function fixture({ archivedBox = false, cached = false, duplicate = false } = {}) {
+function fixture({ cached = false, duplicate = false } = {}) {
   const getLive = vi.fn().mockResolvedValue({
     data: {
       id,
@@ -25,13 +23,11 @@ function fixture({ archivedBox = false, cached = false, duplicate = false } = {}
   });
   const get = vi.fn().mockResolvedValue({
     data: { items: duplicate ? [{ id }, { id: "duplicate" }] : [{ id }] },
-  });
-  const getAll = vi.fn().mockImplementation(async (query: { isLocation?: boolean; includeArchived?: boolean }) => ({
-    data: {
-      items: archivedBox && query.isLocation && query.includeArchived ? [{ id }] : [],
-    },
     fromCache: cached,
-  }));
+  });
+  const getAll = vi.fn(() => {
+    throw new Error("Legacy lookup must not be used");
+  });
   const api = {
     assets: { get },
     items: {
@@ -66,28 +62,28 @@ describe("bulk move labels", () => {
     expect(get).toHaveBeenCalledWith("000-012", 1, 2, expect.objectContaining({ live: 1 }));
   });
 
-  it("rejects a numeric label already claimed by an archived box", async () => {
-    const { api, get } = fixture({ archivedBox: true });
-    await expect(resolveMoveLabel(api, read("12"), options)).resolves.toEqual({
-      reason: "ambiguous",
+  it("uses the native asset even when legacy custom fields exist", async () => {
+    const { api, getAll } = fixture();
+    await expect(resolveMoveLabel(api, read("12"), { ...options, destination: true })).resolves.toMatchObject({
+      entity: { id },
     });
-    expect(get).not.toHaveBeenCalled();
+    expect(getAll).not.toHaveBeenCalled();
   });
 
-  it("rejects duplicates and refuses to fall back to asset lookup after a cached box response", async () => {
+  it("rejects duplicates and cached asset responses", async () => {
     const { api } = fixture({ duplicate: true });
     await expect(resolveMoveLabel(api, read("12"), options)).resolves.toEqual({
       reason: "ambiguous",
     });
     const cached = fixture({ cached: true });
     await expect(resolveMoveLabel(cached.api, read("12"), options)).rejects.toThrow("Live inventory lookup failed");
-    expect(cached.get).not.toHaveBeenCalled();
+    expect(cached.get).toHaveBeenCalled();
   });
   it("fails closed when a successful lookup response has a truncated body", async () => {
-    const { api, get, getAll, getLive } = fixture();
-    getAll.mockResolvedValueOnce({ data: {} });
+    const { api, get, getLive } = fixture();
+    get.mockResolvedValueOnce({ data: {} });
     await expect(resolveMoveLabel(api, read("12"), options)).rejects.toThrow("Invalid inventory entries");
-    expect(get).not.toHaveBeenCalled();
+    expect(get).toHaveBeenCalled();
     getLive.mockResolvedValueOnce({ data: {} });
     await expect(resolveMoveLabel(api, read(`/homebox/item/${id}`), options)).rejects.toThrow(
       "Invalid inventory entity"

@@ -402,6 +402,8 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Get("/entities/{id}/ownership-costs/sale-checklist", chain.ToHandlerFunc(v1Ctrl.HandleGarageSaleChecklist(), userMW...))
 		r.Put("/entities/{id}/ownership-costs/purchase", chain.ToHandlerFunc(v1Ctrl.HandleGaragePurchase(), userMW...))
 		r.Put("/entities/{id}/ownership-costs/sale", chain.ToHandlerFunc(v1Ctrl.HandleGarageSale(), userMW...))
+		r.Put("/entities/{id}/ownership-costs/disposition", chain.ToHandlerFunc(v1Ctrl.HandleGarageDisposition(), userMW...))
+		r.Delete("/entities/{id}/ownership-costs/disposition", chain.ToHandlerFunc(v1Ctrl.HandleGarageDispositionClear(), userMW...))
 		r.Post("/entities/{id}/buyer-history/preview", chain.ToHandlerFunc(v1Ctrl.HandleBuyerHistoryPreview(), userMW...))
 		r.Post("/entities/{id}/buyer-history/download", chain.ToHandlerFunc(v1Ctrl.HandleBuyerHistoryDownload(), userMW...))
 

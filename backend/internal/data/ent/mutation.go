@@ -4972,6 +4972,7 @@ type CaptureSourceMutation struct {
 	id                      *uuid.UUID
 	created_at              *time.Time
 	updated_at              *time.Time
+	item_disposition        *bool
 	digest                  *string
 	source_key              *string
 	task                    *string
@@ -5491,6 +5492,42 @@ func (m *CaptureSourceMutation) ResetHistoricalEventID() {
 	delete(m.clearedFields, capturesource.FieldHistoricalEventID)
 }
 
+// SetItemDisposition sets the "item_disposition" field.
+func (m *CaptureSourceMutation) SetItemDisposition(b bool) {
+	m.item_disposition = &b
+}
+
+// ItemDisposition returns the value of the "item_disposition" field in the mutation.
+func (m *CaptureSourceMutation) ItemDisposition() (r bool, exists bool) {
+	v := m.item_disposition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldItemDisposition returns the old "item_disposition" field's value of the CaptureSource entity.
+// If the CaptureSource object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaptureSourceMutation) OldItemDisposition(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldItemDisposition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldItemDisposition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldItemDisposition: %w", err)
+	}
+	return oldValue.ItemDisposition, nil
+}
+
+// ResetItemDisposition resets all changes to the "item_disposition" field.
+func (m *CaptureSourceMutation) ResetItemDisposition() {
+	m.item_disposition = nil
+}
+
 // SetDigest sets the "digest" field.
 func (m *CaptureSourceMutation) SetDigest(s string) {
 	m.digest = &s
@@ -5930,7 +5967,7 @@ func (m *CaptureSourceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CaptureSourceMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.created_at != nil {
 		fields = append(fields, capturesource.FieldCreatedAt)
 	}
@@ -5957,6 +5994,9 @@ func (m *CaptureSourceMutation) Fields() []string {
 	}
 	if m.historical_event != nil {
 		fields = append(fields, capturesource.FieldHistoricalEventID)
+	}
+	if m.item_disposition != nil {
+		fields = append(fields, capturesource.FieldItemDisposition)
 	}
 	if m.digest != nil {
 		fields = append(fields, capturesource.FieldDigest)
@@ -6002,6 +6042,8 @@ func (m *CaptureSourceMutation) Field(name string) (ent.Value, bool) {
 		return m.ServiceVisitID()
 	case capturesource.FieldHistoricalEventID:
 		return m.HistoricalEventID()
+	case capturesource.FieldItemDisposition:
+		return m.ItemDisposition()
 	case capturesource.FieldDigest:
 		return m.Digest()
 	case capturesource.FieldSourceKey:
@@ -6041,6 +6083,8 @@ func (m *CaptureSourceMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldServiceVisitID(ctx)
 	case capturesource.FieldHistoricalEventID:
 		return m.OldHistoricalEventID(ctx)
+	case capturesource.FieldItemDisposition:
+		return m.OldItemDisposition(ctx)
 	case capturesource.FieldDigest:
 		return m.OldDigest(ctx)
 	case capturesource.FieldSourceKey:
@@ -6124,6 +6168,13 @@ func (m *CaptureSourceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetHistoricalEventID(v)
+		return nil
+	case capturesource.FieldItemDisposition:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetItemDisposition(v)
 		return nil
 	case capturesource.FieldDigest:
 		v, ok := value.(string)
@@ -6275,6 +6326,9 @@ func (m *CaptureSourceMutation) ResetField(name string) error {
 		return nil
 	case capturesource.FieldHistoricalEventID:
 		m.ResetHistoricalEventID()
+		return nil
+	case capturesource.FieldItemDisposition:
+		m.ResetItemDisposition()
 		return nil
 	case capturesource.FieldDigest:
 		m.ResetDigest()
@@ -8175,6 +8229,10 @@ type EntityMutation struct {
 	sold_price                           *float64
 	addsold_price                        *float64
 	garage_sale_price_known              *bool
+	garage_disposition_kind              *string
+	garage_disposition_precision         *string
+	garage_disposition_date              *string
+	garage_disposition_notes             *string
 	sold_notes                           *string
 	clearedFields                        map[string]struct{}
 	group                                *uuid.UUID
@@ -9660,6 +9718,150 @@ func (m *EntityMutation) ResetGarageSalePriceKnown() {
 	m.garage_sale_price_known = nil
 }
 
+// SetGarageDispositionKind sets the "garage_disposition_kind" field.
+func (m *EntityMutation) SetGarageDispositionKind(s string) {
+	m.garage_disposition_kind = &s
+}
+
+// GarageDispositionKind returns the value of the "garage_disposition_kind" field in the mutation.
+func (m *EntityMutation) GarageDispositionKind() (r string, exists bool) {
+	v := m.garage_disposition_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGarageDispositionKind returns the old "garage_disposition_kind" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldGarageDispositionKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGarageDispositionKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGarageDispositionKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGarageDispositionKind: %w", err)
+	}
+	return oldValue.GarageDispositionKind, nil
+}
+
+// ResetGarageDispositionKind resets all changes to the "garage_disposition_kind" field.
+func (m *EntityMutation) ResetGarageDispositionKind() {
+	m.garage_disposition_kind = nil
+}
+
+// SetGarageDispositionPrecision sets the "garage_disposition_precision" field.
+func (m *EntityMutation) SetGarageDispositionPrecision(s string) {
+	m.garage_disposition_precision = &s
+}
+
+// GarageDispositionPrecision returns the value of the "garage_disposition_precision" field in the mutation.
+func (m *EntityMutation) GarageDispositionPrecision() (r string, exists bool) {
+	v := m.garage_disposition_precision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGarageDispositionPrecision returns the old "garage_disposition_precision" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldGarageDispositionPrecision(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGarageDispositionPrecision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGarageDispositionPrecision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGarageDispositionPrecision: %w", err)
+	}
+	return oldValue.GarageDispositionPrecision, nil
+}
+
+// ResetGarageDispositionPrecision resets all changes to the "garage_disposition_precision" field.
+func (m *EntityMutation) ResetGarageDispositionPrecision() {
+	m.garage_disposition_precision = nil
+}
+
+// SetGarageDispositionDate sets the "garage_disposition_date" field.
+func (m *EntityMutation) SetGarageDispositionDate(s string) {
+	m.garage_disposition_date = &s
+}
+
+// GarageDispositionDate returns the value of the "garage_disposition_date" field in the mutation.
+func (m *EntityMutation) GarageDispositionDate() (r string, exists bool) {
+	v := m.garage_disposition_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGarageDispositionDate returns the old "garage_disposition_date" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldGarageDispositionDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGarageDispositionDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGarageDispositionDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGarageDispositionDate: %w", err)
+	}
+	return oldValue.GarageDispositionDate, nil
+}
+
+// ResetGarageDispositionDate resets all changes to the "garage_disposition_date" field.
+func (m *EntityMutation) ResetGarageDispositionDate() {
+	m.garage_disposition_date = nil
+}
+
+// SetGarageDispositionNotes sets the "garage_disposition_notes" field.
+func (m *EntityMutation) SetGarageDispositionNotes(s string) {
+	m.garage_disposition_notes = &s
+}
+
+// GarageDispositionNotes returns the value of the "garage_disposition_notes" field in the mutation.
+func (m *EntityMutation) GarageDispositionNotes() (r string, exists bool) {
+	v := m.garage_disposition_notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGarageDispositionNotes returns the old "garage_disposition_notes" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldGarageDispositionNotes(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGarageDispositionNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGarageDispositionNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGarageDispositionNotes: %w", err)
+	}
+	return oldValue.GarageDispositionNotes, nil
+}
+
+// ResetGarageDispositionNotes resets all changes to the "garage_disposition_notes" field.
+func (m *EntityMutation) ResetGarageDispositionNotes() {
+	m.garage_disposition_notes = nil
+}
+
 // SetSoldNotes sets the "sold_notes" field.
 func (m *EntityMutation) SetSoldNotes(s string) {
 	m.sold_notes = &s
@@ -10370,7 +10572,7 @@ func (m *EntityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityMutation) Fields() []string {
-	fields := make([]string, 0, 30)
+	fields := make([]string, 0, 34)
 	if m.created_at != nil {
 		fields = append(fields, entity.FieldCreatedAt)
 	}
@@ -10458,6 +10660,18 @@ func (m *EntityMutation) Fields() []string {
 	if m.garage_sale_price_known != nil {
 		fields = append(fields, entity.FieldGarageSalePriceKnown)
 	}
+	if m.garage_disposition_kind != nil {
+		fields = append(fields, entity.FieldGarageDispositionKind)
+	}
+	if m.garage_disposition_precision != nil {
+		fields = append(fields, entity.FieldGarageDispositionPrecision)
+	}
+	if m.garage_disposition_date != nil {
+		fields = append(fields, entity.FieldGarageDispositionDate)
+	}
+	if m.garage_disposition_notes != nil {
+		fields = append(fields, entity.FieldGarageDispositionNotes)
+	}
 	if m.sold_notes != nil {
 		fields = append(fields, entity.FieldSoldNotes)
 	}
@@ -10527,6 +10741,14 @@ func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 		return m.SoldPrice()
 	case entity.FieldGarageSalePriceKnown:
 		return m.GarageSalePriceKnown()
+	case entity.FieldGarageDispositionKind:
+		return m.GarageDispositionKind()
+	case entity.FieldGarageDispositionPrecision:
+		return m.GarageDispositionPrecision()
+	case entity.FieldGarageDispositionDate:
+		return m.GarageDispositionDate()
+	case entity.FieldGarageDispositionNotes:
+		return m.GarageDispositionNotes()
 	case entity.FieldSoldNotes:
 		return m.SoldNotes()
 	}
@@ -10596,6 +10818,14 @@ func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldSoldPrice(ctx)
 	case entity.FieldGarageSalePriceKnown:
 		return m.OldGarageSalePriceKnown(ctx)
+	case entity.FieldGarageDispositionKind:
+		return m.OldGarageDispositionKind(ctx)
+	case entity.FieldGarageDispositionPrecision:
+		return m.OldGarageDispositionPrecision(ctx)
+	case entity.FieldGarageDispositionDate:
+		return m.OldGarageDispositionDate(ctx)
+	case entity.FieldGarageDispositionNotes:
+		return m.OldGarageDispositionNotes(ctx)
 	case entity.FieldSoldNotes:
 		return m.OldSoldNotes(ctx)
 	}
@@ -10809,6 +11039,34 @@ func (m *EntityMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetGarageSalePriceKnown(v)
+		return nil
+	case entity.FieldGarageDispositionKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGarageDispositionKind(v)
+		return nil
+	case entity.FieldGarageDispositionPrecision:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGarageDispositionPrecision(v)
+		return nil
+	case entity.FieldGarageDispositionDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGarageDispositionDate(v)
+		return nil
+	case entity.FieldGarageDispositionNotes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGarageDispositionNotes(v)
 		return nil
 	case entity.FieldSoldNotes:
 		v, ok := value.(string)
@@ -11114,6 +11372,18 @@ func (m *EntityMutation) ResetField(name string) error {
 		return nil
 	case entity.FieldGarageSalePriceKnown:
 		m.ResetGarageSalePriceKnown()
+		return nil
+	case entity.FieldGarageDispositionKind:
+		m.ResetGarageDispositionKind()
+		return nil
+	case entity.FieldGarageDispositionPrecision:
+		m.ResetGarageDispositionPrecision()
+		return nil
+	case entity.FieldGarageDispositionDate:
+		m.ResetGarageDispositionDate()
+		return nil
+	case entity.FieldGarageDispositionNotes:
+		m.ResetGarageDispositionNotes()
 		return nil
 	case entity.FieldSoldNotes:
 		m.ResetSoldNotes()

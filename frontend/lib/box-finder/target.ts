@@ -1,8 +1,4 @@
 import { parseScanResult } from "../../composables/utils";
-import { normalizeBoxCode } from "../box-code/fields";
-import type { MatchingMode } from "../box-code/match";
-import { matchRules, type LabelRule } from "../box-code/rules";
-import { expandUpcE } from "../product-barcode";
 
 /** Everything that identifies the container being looked for. */
 export interface BoxTarget {
@@ -10,22 +6,10 @@ export interface BoxTarget {
   entityIds: string[];
   /** Asset IDs without dashes or leading zeros. */
   assetIds: string[];
-  /** Free-text codes, such as a Box Code. */
-  codes: string[];
-  /** Label payloads recorded as the box's "Box Code Raw Value". */
-  rawValues: string[];
-  /** Payloads recorded for other boxes only; no rule may claim them for this one. */
-  otherRawValues: string[];
-}
-
-/** This device's label settings, as the scanner uses them. */
-export interface LabelContext {
-  rules: LabelRule[];
-  mode: MatchingMode;
 }
 
 export function emptyTarget(): BoxTarget {
-  return { entityIds: [], assetIds: [], codes: [], rawValues: [], otherRawValues: [] };
+  return { entityIds: [], assetIds: [] };
 }
 
 export function normalizeAssetId(value: string): string | null {
@@ -46,20 +30,11 @@ export function assetIdFromInput(value: string): string | null {
   return /^\d{6}$/.test(text) ? normalizeAssetId(text) : assetIdFromLabel(text);
 }
 
-/**
- * Comparable forms of a product barcode. Decoders report UPC-A and UPC-E as
- * EAN-13, while the digits printed under the bars are shorter.
- */
-export function gtinKeys(value: string): string[] {
-  const code = value.trim();
-  if (!/^(\d{8}|\d{12,14})$/.test(code)) return [];
-  const forms = [code];
-  const expanded = code.length === 8 ? expandUpcE(code) : null;
-  if (expanded) forms.push(expanded);
-  return forms.map(form => form.replace(/^0+/, ""));
-}
-
-export type ScannedUrl = { kind: "entity" | "asset"; id: string; sameOrigin: boolean };
+export type ScannedUrl = {
+  kind: "entity" | "asset";
+  id: string;
+  sameOrigin: boolean;
+};
 
 export function parseEntityUrl(raw: string): ScannedUrl | null {
   const text = raw.trim();
@@ -82,11 +57,7 @@ export function parseEntityUrl(raw: string): ScannedUrl | null {
   return { kind, id: match[2]!.toLowerCase(), sameOrigin };
 }
 
-export function matchesTarget(
-  raw: string,
-  target: BoxTarget,
-  { rules, mode }: LabelContext = { rules: [], mode: "compatible" }
-): boolean {
+export function matchesTarget(raw: string, target: BoxTarget): boolean {
   const text = raw.trim();
   if (!text) return false;
 
@@ -102,19 +73,5 @@ export function matchesTarget(
   const assetId = assetIdFromLabel(text);
   if (assetId && target.assetIds.includes(assetId)) return true;
 
-  if (mode !== "code") {
-    if (target.rawValues.some(value => value.trim() === text)) return true;
-    // As in the scanner, what was recorded decides before what a label reads as.
-    if (target.otherRawValues.some(value => value.trim() === text)) return false;
-  }
-
-  // A label that literally is the code counts in every mode; a code read out of a
-  // label by a rule does not in strict mode, which trusts recorded values only.
-  const read = mode === "strict" ? [text] : [text, ...matchRules(rules, text)];
-  return read.some(candidate => {
-    const keys = gtinKeys(candidate);
-    return target.codes.some(
-      code => normalizeBoxCode(code) === normalizeBoxCode(candidate) || gtinKeys(code).some(key => keys.includes(key))
-    );
-  });
+  return false;
 }

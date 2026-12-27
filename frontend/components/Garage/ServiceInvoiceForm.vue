@@ -430,6 +430,7 @@
           :day="row.day"
           :group-id="groupId"
           price-lines
+          :price-exponent="priceExponent"
           class="sm:col-span-2"
         />
         <Button

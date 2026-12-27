@@ -193,6 +193,7 @@ type CaptureRun struct {
 }
 
 type CaptureDraftPayload struct {
+	ItemUpdatedAt  *time.Time       `json:"itemUpdatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
 	OriginalItemID uuid.UUID        `json:"originalItemId"`
 	Pages          []int            `json:"pages"`
 	Fields         []capture.Field  `json:"fields"`
@@ -398,9 +399,15 @@ func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in Capt
 	if err := s.checkCaptureCSV(ctx, itemID, digest, preview.Rows, now); err != nil {
 		return CaptureDraftView{}, err
 	}
+	payload := CaptureDraftPayload{Headers: preview.Headers, CSVRows: preview.Rows}
+	version, err := s.repos.Garage.PreviewDispositionRows(ctx, ctx.GID, itemID, preview.Rows)
+	if err != nil {
+		return CaptureDraftView{}, err
+	}
+	payload.ItemUpdatedAt = version
 	return s.saveCaptureDraft(ctx, itemID, repo.CaptureDraftCreate{
 		Attachment: src, Digest: digest, Task: "csv",
-	}, CaptureDraftPayload{Headers: preview.Headers, CSVRows: preview.Rows}, now)
+	}, payload, now)
 }
 
 func (s *GarageService) saveCaptureDraft(ctx Context, itemID uuid.UUID, in repo.CaptureDraftCreate, payload CaptureDraftPayload, now time.Time) (CaptureDraftView, error) {

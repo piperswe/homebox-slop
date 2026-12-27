@@ -57,7 +57,7 @@ func (r *GarageRepository) GarageOwnership(ctx context.Context, gid, itemID uuid
 	}
 	out := GarageOwnershipSnapshot{GroupID: gid, ItemID: itemID, Enabled: g.GarageEnabled,
 		CanWrite: g.GarageEnabled && !emergency && meterEligible(item), Today: now.In(local).Format(time.DateOnly),
-		Lifecycle: garage.ItemLifecycle(item.Archived, item.SoldDate)}
+		Lifecycle: itemLifecycle(item)}
 	out.HasDocuments, err = documentsForItem(tx.Client(), gid, itemID).Exist(ctx)
 	if err != nil {
 		return GarageOwnershipSnapshot{}, err

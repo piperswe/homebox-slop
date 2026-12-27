@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
@@ -16,6 +17,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 	"gocloud.dev/blob"
 )
 
@@ -284,6 +286,8 @@ func SaveCaptureSource(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft,
 		create.SetServiceVisitID(fact.ID)
 	case "history":
 		create.SetHistoricalEventID(fact.ID)
+	case capture.DispositionRow:
+		create.SetItemDisposition(true)
 	default:
 		return errors.New("unknown accepted capture fact")
 	}
@@ -311,4 +315,38 @@ func (r *GarageRepository) PreviewCaptureReadings(ctx context.Context, gid uuid.
 		_, results[i] = r.ApplyUsageReading(ctx, tx, gid, change, now)
 	}
 	return results, nil
+}
+
+func (r *GarageRepository) PreviewDispositionRows(ctx context.Context, gid, itemID uuid.UUID, rows []capture.CSVRow) (*time.Time, error) {
+	var dispositions []int
+	for i := range rows {
+		if rows[i].Kind == capture.DispositionRow {
+			dispositions = append(dispositions, i)
+		}
+	}
+	if len(dispositions) == 0 {
+		return nil, nil
+	}
+	item, err := vehicleItem(ctx, r.db, gid, itemID)
+	if err != nil {
+		return nil, err
+	}
+	for _, i := range dispositions {
+		row := &rows[i]
+		d := garage.DispositionFields{Kind: row.DispositionKind, Precision: row.DatePrecision, Date: row.Date}
+		days, _ := d.Bounds()
+		if item.Edges.VehicleProfile == nil || !meterEligible(item) {
+			row.Problems = append(row.Problems, "A vehicle profile is required")
+		}
+		if dispositionFields(item) != nil {
+			row.Problems = append(row.Problems, "Use the Garage disposition editor to correct the existing disposition")
+		}
+		if days.To != "" && days.To < types.DateFromDBTime(item.PurchaseDate).String() {
+			row.Problems = append(row.Problems, "This period precedes the acquisition date")
+		}
+		if len(dispositions) > 1 {
+			row.Problems = append(row.Problems, "Supply only one disposition for this vehicle in the CSV")
+		}
+	}
+	return &item.UpdatedAt, nil
 }

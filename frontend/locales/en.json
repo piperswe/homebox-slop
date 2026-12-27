@@ -1,95 +1,4 @@
 {
-    "box_code": {
-        "bulk": {
-            "menu": "Set Box Code",
-            "title": "Set Box Code",
-            "mixed": "Mixed codes: typing replaces them all",
-            "remove": "Remove Box Code",
-            "confirm_remove": "Tap again to remove from all",
-            "apply": "Apply to selected",
-            "load_failed": "Could not load the selected entries",
-            "result": "{updated} updated",
-            "failed": "Could not update: {names}",
-            "skipped": "Skipped, because saving would clear the own location of their contents: {names}"
-        },
-        "box": {
-            "title": "Box {code}",
-            "empty": "Nothing with this box code was found. Archived entries are not shown."
-        },
-        "error": {
-            "reserved_name": "Box Code and Box Code Raw Value are edited in the Box Code field, not as custom fields",
-            "too_long": "The Box Code or label value is longer than 500 bytes"
-        },
-        "label": "Box Code",
-        "labels": {
-            "title": "Box labels",
-            "description": "Teach this device how pre-printed QR labels carry a box code. Rules are stored in this browser only.",
-            "none": "No label rules yet.",
-            "add": "Add label rule",
-            "redo": "Set up again",
-            "delete": "Delete {name}",
-            "delete_confirm": "Delete the label rule {name}?",
-            "enabled": "Enable {name}",
-            "saved": "Saved {name}",
-            "matching_title": "Matching",
-            "matching_label": "How a scan finds its box"
-        },
-        "linked_label": "Label value: {raw}",
-        "mode": {
-            "code": {
-                "name": "Box Code only",
-                "description": "Match the Box Code, ignoring capitals and extra spaces. Label values are ignored."
-            },
-            "compatible": {
-                "name": "Compatible",
-                "description": "Match the exact label value first and show that whole box. If no entry has the label value, match the Box Code."
-            },
-            "strict": {
-                "name": "Strict",
-                "description": "Only entries with exactly this label value."
-            }
-        },
-        "pattern": {
-            "affix": "The code sits between fixed text",
-            "delimited": "The code is one of the separated parts",
-            "path": "The code is part of the web address path",
-            "query": "The code is a web address parameter"
-        },
-        "raw_label": "Box label value",
-        "scan": {
-            "lookup_failed": "Could not look up this box",
-            "no_match": "No box or entry matches this code"
-        },
-        "scan_button": "Scan box label",
-        "unknown_label": "No label rule reads this web address. Set one up under Box labels.",
-        "view_box": "View box",
-        "wizard": {
-            "title": "New label rule",
-            "redo_title": "Set up label rule again",
-            "step1": "1. Scan or paste a label",
-            "step2": "2. Pick the box code",
-            "step3": "3. Check with a second label",
-            "first_label": "First label",
-            "second_label": "A different label from the same roll",
-            "code": "The part that changes from label to label",
-            "paste": "Paste the label value",
-            "scan": "Scan",
-            "name": "Rule name",
-            "extracted": "Box code read from this label: {code}",
-            "error": {
-                "empty": "Enter the box code",
-                "not_found": "That text is not in the label",
-                "ambiguous": "That text appears more than once, so the position of the code is unclear",
-                "whole_value": "The whole label is the code. No rule is needed: scanning it already works.",
-                "too_broad": "A rule this loose would match unrelated codes",
-                "same_label": "Use a different label",
-                "no_match": "This label does not follow the same pattern",
-                "same_code": "This label gives the same box code",
-                "duplicate": "The rule {name} already reads these labels",
-                "conflict": "The rule {name} reads these labels differently"
-            }
-        }
-    },
     "box_finder": {
         "back": "Back",
         "close": "Close",
@@ -105,9 +14,9 @@
         },
         "picker": {
             "find": "Find",
-            "hint": "Pick a location, or type a Box Code or an asset ID such as 000-012 or #12.",
-            "label": "Box code, asset ID, or location name",
-            "placeholder": "e.g. BOX-12",
+            "hint": "Pick a location or type an asset ID such as 000-012 or #12.",
+            "label": "Asset ID or location name",
+            "placeholder": "e.g. 000-012",
             "title": "What are you looking for?"
         },
         "settings": {
@@ -134,7 +43,6 @@
         },
         "target": {
             "asset": "Asset {id}",
-            "box_code": "Box Code {code}",
             "change": "Change",
             "choose": "Choose target",
             "seeking": "Looking for {target}"
@@ -1284,7 +1192,10 @@
             "unit": "Reading unit",
             "title": "Historical title",
             "notes": "Historical notes",
-            "source_id": "Original source ID"
+            "source_id": "Original source ID",
+            "disposition_type": "Disposition type",
+            "date_precision": "Disposition date precision",
+            "proceeds_minor": "Proceeds in minor units"
         }
     },
     "garage": {
@@ -2128,6 +2039,7 @@
         "eligible": "All eligible items",
         "enable_vehicle": "Set up vehicle",
         "events": {
+            "disposition": "Disposition recorded",
             "correction": "History corrected",
             "enabled": "Vehicle added to Garage",
             "maintenance": "Maintenance completed",
@@ -2813,7 +2725,6 @@
             "base_name": "Base name",
             "base_name_placeholder": "Holiday Box",
             "start_number": "Next number",
-            "box_code": "Box code (optional)",
             "follow_up_tag": "Tag items with “{tag}” for follow-up",
             "next_item": "Next: {name}",
             "start": "Start session",
@@ -2844,8 +2755,7 @@
                 "name_required": "Enter a base name.",
                 "name_too_long": "The item name is too long.",
                 "number": "Enter a whole number, zero or higher.",
-                "location": "Select a location.",
-                "box_code_too_long": "The box code is too long."
+                "location": "Select a location."
             },
             "blocked": {
                 "saving": "Saving the item…",
@@ -3143,7 +3053,6 @@
             "rail_off": "Never",
             "rail_threshold": "A–Z jump rail on long lists (phones)",
             "sub": "How item, location and tag lists look.",
-            "subtitle_box_code": "Box Code",
             "subtitle_none": "Nothing",
             "title": "Lists and cards"
         },
@@ -3187,6 +3096,7 @@
         "barcode_fetch_data": "Fetch product data",
         "error": "An error occurred while scanning",
         "invalid_url": "Invalid barcode URL",
+        "no_match": "Scan a HomeBox asset or location label, or a product barcode.",
         "no_sources": "No video sources available",
         "permission_denied": "Camera permission denied, please allow access to the camera in your browser settings",
         "select_video_source": "Pick a video source",
@@ -3722,6 +3632,35 @@
         "record_purchase": "Record purchase",
         "record_valuation": "Record valuation",
         "record_sale": "Record sale",
+        "record_disposition": "Record disposition",
+        "disposition": {
+            "type": "Disposition type",
+            "precision": "Date precision",
+            "notes": "Source notes",
+            "proceeds_input": "Proceeds ({currency})",
+            "period_proceeds": "Proceeds in selected period",
+            "missing_count": "Dispositions with unknown proceeds: {count}",
+            "date_gap": "Dispositions omitted because their dates are uncertain: {count}",
+            "edit": "Edit disposition",
+            "clear": "Clear disposition",
+            "confirm_clear": "I’ve reviewed pending work and want to clear this disposition.",
+            "checklist": "Review pending work and retained parts",
+            "notice": "This vehicle moves to Former vehicles. Active tracking and reminders pause.",
+            "review": "I’ve reviewed pending work and retained parts.",
+            "import_notice": "This vehicle moves to Former vehicles on confirmation. Review pending work and retained parts before saving. If exact-date part decisions are required, record the disposition in Garage.",
+            "kinds": {
+                "sale": "Sold",
+                "gift": "Gifted",
+                "other": "Other disposal",
+                "unknown": "Disposition type unknown"
+            },
+            "dates": {
+                "day": "Exact day",
+                "month": "Known month",
+                "year": "Known year",
+                "unknown": "Date unknown"
+            }
+        },
         "valuation_source": "Valuation source",
         "valuation_history": "Valuation history",
         "excludes": "Totals exclude",
