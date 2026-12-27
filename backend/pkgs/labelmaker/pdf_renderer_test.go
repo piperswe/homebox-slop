@@ -67,7 +67,7 @@ func TestSheetSkipAndNativeDPIAvoidResampling(t *testing.T) {
 	require.NoError(t, err)
 	template := &TemplateData{Width: 30, Height: 20, DPI: 180, CanvasData: map[string]interface{}{
 		"objects": []interface{}{canvasObject("Group", 20, 10, 46, 46, map[string]interface{}{
-			"data": map[string]interface{}{"type": sheetBarcodeType, "format": "qr", "contentSource": "asset_id"},
+			"data": map[string]interface{}{"type": sheetBarcodeType, testBarcodeFormatKey: "qr", testBarcodeContentSourceKey: "asset_id"},
 		})},
 	}}
 	entity := &EntityData{AssetID: "000-123"}
