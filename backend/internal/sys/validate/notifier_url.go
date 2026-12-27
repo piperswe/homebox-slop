@@ -112,18 +112,11 @@ func validateNotifierURL(ctx context.Context, notifierURL string, cfg *config.No
 		return fmt.Errorf("notifier configuration is nil, cannot validate URL")
 	}
 
-	scheme, _, ok := splitScheme(notifierURL)
-	if !ok {
-		return fmt.Errorf("notifier URL is missing a scheme")
+	service, parsedURL, err := parseNotifierURL(notifierURL)
+	if err != nil {
+		return err
 	}
-
-	// shoutrrr routes on the part before the "+" (generic+http -> generic).
-	service, _, _ := strings.Cut(scheme, "+")
-
-	source, known := notifierSchemes[service]
-	if !known {
-		return fmt.Errorf("unsupported notifier scheme %q", service)
-	}
+	source := notifierSchemes[service]
 
 	switch source {
 	case hostFromWrappedURL:
@@ -142,11 +135,6 @@ func validateNotifierURL(ctx context.Context, notifierURL string, cfg *config.No
 		return validateHostAgainstPolicy(ctx, parsedURL.Hostname(), cfg)
 
 	case hostFromURL:
-		parsedURL, err := url.Parse(notifierURL)
-		if err != nil {
-			return fmt.Errorf("invalid notifier URL")
-		}
-
 		host := parsedURL.Hostname()
 		// Only explicitly verified vendor defaults can omit the authority.
 		// SMTP/MQTT/Signal and other custom destinations must name a host.
@@ -176,6 +164,51 @@ func validateNotifierURL(ctx context.Context, notifierURL string, cfg *config.No
 	}
 
 	return nil
+}
+
+// parseNotifierURL checks syntax and the classified service registry without
+// doing DNS lookup or sending a notification. Keep it shared by REST/MCP field
+// validation and the delivery policy, and never include URL credentials in
+// errors. Service-specific credentials are still checked by the service itself.
+func parseNotifierURL(raw string) (string, *url.URL, error) {
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Scheme == "" || parsed.Opaque != "" {
+		return "", nil, fmt.Errorf("invalid notifier URL")
+	}
+	if !strings.HasPrefix(raw[len(parsed.Scheme):], "://") {
+		return "", nil, fmt.Errorf("notifier URL is missing a scheme")
+	}
+	service, transport, hasTransport := strings.Cut(parsed.Scheme, "+")
+	source, known := notifierSchemes[service]
+	if !known {
+		return "", nil, fmt.Errorf("unsupported notifier scheme")
+	}
+	if hasTransport && (service != genericScheme || (transport != "http" && transport != "https")) {
+		return "", nil, fmt.Errorf("unsupported notifier transport")
+	}
+	if _, err := url.QueryUnescape(parsed.RawQuery); err != nil {
+		return "", nil, fmt.Errorf("invalid notifier query")
+	}
+	if source == hostFromWrappedURL {
+		actual, err := extractGenericURL(raw)
+		if err != nil {
+			return "", nil, fmt.Errorf("invalid generic notifier URL")
+		}
+		destination, err := url.Parse(actual)
+		if err != nil || destination.Hostname() == "" || destination.Opaque != "" {
+			return "", nil, fmt.Errorf("invalid generic notifier destination")
+		}
+	} else if parsed.Hostname() == "" {
+		// The pinned router supports a local logger, a Teams webhook in the
+		// query, and the two explicit vendor-default hosts. Other services
+		// need an authority, even when it is an identifier rather than DNS.
+		switch service {
+		case "logger", "teams", "lark", "pagerduty":
+		default:
+			return "", nil, fmt.Errorf("notifier URL is missing a host or identifier")
+		}
+	}
+	return service, parsed, nil
 }
 
 // validateSignalHost uses the pinned service parser's effective host, after
