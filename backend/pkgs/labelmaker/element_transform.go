@@ -67,9 +67,17 @@ func rotationCapBounds(bounds image.Rectangle, angle float64) image.Rectangle {
 	return image.Rect(0, 0, side, side)
 }
 
-// Fabric line endpoint numbers refer to the original endpoint geometry, not
-// canvas offsets. Normalize to local top-left before scaling and rotation.
-func transformedLine(e CanvasElement, dpi int) (float64, float64, float64, float64) {
+// A line is a stroked segment in its own coordinate system. Transform the
+// complete capsule, not a circle with radius scaled by the largest axis:
+// stretching a horizontal segment along X must leave its Y thickness alone.
+// Keep the renderer's round end caps, transformed along with the stroke.
+type lineGeometry struct {
+	ax, ay, bx, by, radius float64
+	sx, sy                 float64
+	rotation               elementAffine
+}
+
+func geometryForLine(e CanvasElement, dpi int) lineGeometry {
 	minX, minY := min(e.X1, e.X2), min(e.Y1, e.Y2)
 	sx, sy := e.ScaleX, e.ScaleY
 	if sx == 0 {
@@ -78,12 +86,36 @@ func transformedLine(e CanvasElement, dpi int) (float64, float64, float64, float
 	if sy == 0 {
 		sy = 1
 	}
-	sin, cos := math.Sincos(e.Angle * math.Pi / 180)
-	point := func(x, y float64) (float64, float64) {
-		x, y = (x-minX)*sx, (y-minY)*sy
-		return scaleSize(e.Left+x*cos-y*sin, dpi), scaleSize(e.Top+x*sin+y*cos, dpi)
+	return lineGeometry{
+		ax: scaleSize(e.X1-minX, dpi), ay: scaleSize(e.Y1-minY, dpi),
+		bx: scaleSize(e.X2-minX, dpi), by: scaleSize(e.Y2-minY, dpi),
+		radius: max(1, scaleSize(e.StrokeWidth, dpi)) / 2,
+		sx:     sx, sy: sy, rotation: affineFor(scaleSize(e.Left, dpi), scaleSize(e.Top, dpi), e.Angle, 1, 1),
 	}
-	x1, y1 := point(e.X1, e.Y1)
-	x2, y2 := point(e.X2, e.Y2)
-	return x1, y1, x2, y2
+}
+
+// bounds returns the exact extrema of the transformed segment plus its
+// elliptical stroke, including any ancestor transforms used for auto length.
+func (g lineGeometry) bounds(parent elementAffine) (left, top, right, bottom float64) {
+	a := parent.then(g.rotation).then(affineFor(0, 0, 0, g.sx, g.sy))
+	ax, ay := a.point(g.ax, g.ay)
+	bx, by := a.point(g.bx, g.by)
+	rx, ry := g.radius*math.Hypot(a.a, a.b), g.radius*math.Hypot(a.c, a.d)
+	return min(ax, bx) - rx, min(ay, by) - ry, max(ax, bx) + rx, max(ay, by) + ry
+}
+
+// contains tests the inverse-transformed pixel against the original capsule.
+// No intermediate stroke-sized raster is allocated, including for huge or
+// off-label geometry; the caller clips candidate pixels to the label first.
+func (g lineGeometry) contains(x, y float64) bool {
+	x, y = x-g.rotation.x, y-g.rotation.y
+	px, py := (g.rotation.a*x+g.rotation.c*y)/g.sx-g.ax, (g.rotation.b*x+g.rotation.d*y)/g.sy-g.ay
+	dx, dy := g.bx-g.ax, g.by-g.ay
+	lengthSquared := dx*dx + dy*dy
+	var nearest float64
+	if lengthSquared > 0 {
+		nearest = min(1, max(0, (px*dx+py*dy)/lengthSquared))
+	}
+	ex, ey := px-nearest*dx, py-nearest*dy
+	return ex*ex+ey*ey <= g.radius*g.radius
 }

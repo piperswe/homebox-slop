@@ -1249,39 +1249,24 @@ func fillRect(img *image.RGBA, rect image.Rectangle, c color.Color) {
 
 // renderLine renders a line element
 func (r *TemplateRenderer) renderLine(img *image.RGBA, elem CanvasElement, dpi int) error {
-	x1, y1, x2, y2 := transformedLine(elem, dpi)
+	geometry := geometryForLine(elem, dpi)
 
 	strokeColor := parseColor(elem.Stroke)
 	if elem.Stroke == "" {
 		strokeColor = color.Black
 	}
 
-	strokeWidth := scaleCoord(elem.StrokeWidth*max(math.Abs(elem.ScaleX), math.Abs(elem.ScaleY)), dpi)
-	if strokeWidth < 1 {
-		strokeWidth = 1
-	}
-
-	// Only inspect the portion of the stroked line intersecting the label.
-	// Iterating between untrusted endpoints (or through the full stroke
-	// width for each point) can otherwise take billions of iterations.
-	ax, ay, bx, by := x1, y1, x2, y2
-	radius := float64(strokeWidth) / 2
+	// Clip the affine stroke to the label before visiting pixels, even for
+	// enormous thicknesses or endpoints far outside the label.
+	l, t, rr, b := geometry.bounds(affineFor(0, 0, 0, 1, 1))
 	bounds := img.Bounds()
-	left := int(max(float64(bounds.Min.X), min(float64(bounds.Max.X), math.Floor(min(ax, bx)-radius))))
-	right := int(max(float64(bounds.Min.X), min(float64(bounds.Max.X), math.Ceil(max(ax, bx)+radius+1))))
-	top := int(max(float64(bounds.Min.Y), min(float64(bounds.Max.Y), math.Floor(min(ay, by)-radius))))
-	bottom := int(max(float64(bounds.Min.Y), min(float64(bounds.Max.Y), math.Ceil(max(ay, by)+radius+1))))
-	dx, dy := bx-ax, by-ay
-	lengthSquared := dx*dx + dy*dy
+	left := int(max(float64(bounds.Min.X), min(float64(bounds.Max.X), math.Floor(l))))
+	right := int(max(float64(bounds.Min.X), min(float64(bounds.Max.X), math.Ceil(rr+1))))
+	top := int(max(float64(bounds.Min.Y), min(float64(bounds.Max.Y), math.Floor(t))))
+	bottom := int(max(float64(bounds.Min.Y), min(float64(bounds.Max.Y), math.Ceil(b+1))))
 	for y := top; y < bottom; y++ {
 		for x := left; x < right; x++ {
-			px, py := float64(x)-ax, float64(y)-ay
-			var nearest float64
-			if lengthSquared > 0 {
-				nearest = min(1, max(0, (px*dx+py*dy)/lengthSquared))
-			}
-			ex, ey := px-nearest*dx, py-nearest*dy
-			if ex*ex+ey*ey <= radius*radius {
+			if geometry.contains(float64(x), float64(y)) {
 				img.Set(x, y, strokeColor)
 			}
 		}

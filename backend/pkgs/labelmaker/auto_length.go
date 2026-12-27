@@ -96,15 +96,11 @@ func (r *TemplateRenderer) accumulateBounds(elem CanvasElement, entity *EntityDa
 		return nil
 	}
 	if strings.EqualFold(elem.Type, "line") {
-		ax, ay, bx, by := transformedLine(elem, dpi)
-		ax, ay = parent.point(ax, ay)
-		bx, by = parent.point(bx, by)
-		radius := float64(max(1, scaleCoord(elem.StrokeWidth*max(math.Abs(elem.ScaleX), math.Abs(elem.ScaleY)), dpi))) / 2
-		rx, ry := radius*math.Hypot(parent.a, parent.b), radius*math.Hypot(parent.c, parent.d)
-		if err := bounds.include(min(ax, bx)-rx, min(ay, by)-ry); err != nil {
+		l, t, r, b := geometryForLine(elem, dpi).bounds(parent)
+		if err := bounds.include(l, t); err != nil {
 			return err
 		}
-		return bounds.include(max(ax, bx)+rx, max(ay, by)+ry)
+		return bounds.include(r, b)
 	}
 	x, y := float64(scaleCoord(elem.Left, dpi)), float64(scaleCoord(elem.Top, dpi))
 	dataType, _ := elem.Data["type"].(string)

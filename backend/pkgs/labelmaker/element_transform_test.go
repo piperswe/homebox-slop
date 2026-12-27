@@ -111,3 +111,52 @@ func TestNestedRotationsMeasureComposedCorners(t *testing.T) {
 	require.True(t, visible)
 	require.InDelta(t, 40, right-left, 1, "opposing rotations leave a square axis-aligned")
 }
+
+// Compare actual raster ink and measured content geometry at 96 DPI, the
+// editor's native pixel scale. Parallel stretch must not widen the stroke.
+func TestLineStrokeUsesAffineGeometry(t *testing.T) {
+	r, err := NewTemplateRenderer()
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name                  string
+		dx, dy, sx, sy, angle float64
+		bounds                [4]float64
+		inside, outside       image.Point
+	}{
+		{"horizontal stretch", 20, 0, 4, 1, 0, [4]float64{32, 38, 128, 42}, image.Pt(80, 42), image.Pt(80, 44)},
+		{"vertical stretch", 0, 20, 1, 4, 0, [4]float64{38, 32, 42, 128}, image.Pt(42, 80), image.Pt(44, 80)},
+		{"rotated diagonal", 20, 20, 4, 1, 90, [4]float64{18, 32, 42, 128}, image.Pt(32, 80), image.Pt(34, 81)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := CanvasElement{Type: "line", Left: 40, Top: 40, X1: 100, Y1: 100, X2: 100 + tc.dx, Y2: 100 + tc.dy, ScaleX: tc.sx, ScaleY: tc.sy, Angle: tc.angle, StrokeWidth: 4}
+			img := whiteLabel(160, 160)
+			require.NoError(t, r.renderLine(img, e, 96))
+			require.NotEqual(t, img.RGBAAt(0, 0), img.RGBAAt(tc.inside.X, tc.inside.Y))
+			require.Equal(t, img.RGBAAt(0, 0), img.RGBAAt(tc.outside.X, tc.outside.Y))
+			l, top, right, bottom, visible, err := r.contentBounds(e, nil, 96)
+			require.NoError(t, err)
+			require.True(t, visible)
+			want := tc.bounds
+			require.InDelta(t, want[0], l, 1e-9)
+			require.InDelta(t, want[1], top, 1e-9)
+			require.InDelta(t, want[2], right, 1e-9)
+			require.InDelta(t, want[3], bottom, 1e-9)
+			ink, visible := inkBounds(img)
+			require.True(t, visible)
+			require.InDelta(t, l, ink.Min.X, 1)
+			require.InDelta(t, top, ink.Min.Y, 1)
+			require.InDelta(t, right, ink.Max.X-1, 1)
+			require.InDelta(t, bottom, ink.Max.Y-1, 1)
+		})
+	}
+}
+
+func TestLineStrokeBoundsComposeAncestorScale(t *testing.T) {
+	r, err := NewTemplateRenderer()
+	require.NoError(t, err)
+	e := CanvasElement{Type: "line", Left: 40, Top: 40, X2: 20, Y2: 20, ScaleX: 4, ScaleY: 1, Angle: 90, StrokeWidth: 4}
+	var bounds contentBox
+	require.NoError(t, r.accumulateBounds(e, nil, 96, affineFor(0, 0, 0, 2, 3), &bounds))
+	require.True(t, bounds.visible)
+	require.InDeltaSlice(t, []float64{36, 96, 84, 384}, []float64{bounds.left, bounds.top, bounds.right, bounds.bottom}, 1e-9)
+}
