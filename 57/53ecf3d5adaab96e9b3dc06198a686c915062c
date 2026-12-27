@@ -1,0 +1,61 @@
+frontend/components/Item/ImageDialog.vue
+  s_7cf58597b4a32e::t_e482c8e4fe94f0 26-27,30,36,80
+frontend/components/Item/PdfDialog.vue
+  s_d1a2edb506df04::t_caa74fbd522986 17-18,21,47
+frontend/composables/use-attachment-upload.ts
+  s_d1a2edb506df04::t_76fde7eb9abcc9 119-132
+frontend/composables/use-attachment-viewer-deletion.ts
+  s_d1a2edb506df04::t_e67400d49c81e0 1-94
+frontend/lib/api/classes/items.ts
+  s_7cf58597b4a32e::t_0eecb12ada66ad 101-105
+frontend/pages/item/[id]/index/edit.vue
+  s_a90b559513434f::t_6d0e36afa1138d 143,164
+frontend/pages/item/[id]/index.vue
+  s_355f98751d88d0::t_fc57307bd94572 117,153,557-562,1094
+frontend/pages/location/[id]/index/edit.vue
+  s_355f98751d88d0::t_1f18e406e1ca4f 55,81,86-92
+frontend/pages/location/[id]/index/index.vue
+  s_355f98751d88d0::t_86e407a7889b31 57,74,80-83,157-162,380
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_d1a2edb506df04::t_c8be07c9024ee3 284-411
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5753ecf3d5adaab96e9b3dc06198a686c915062c",
+  "prompts": {},
+  "sessions": {
+    "s_355f98751d88d0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8ce-ede7-7a31-96e7-a024362f7a2c",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_7cf58597b4a32e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b61a-2dd8-7a01-9ca3-b7016b0d6529",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_a90b559513434f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8ce-db27-7cb3-80cc-aa7eb4ee59e7",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d1a2edb506df04": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b871-8449-79e0-982d-0f5e3ae681c0",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
