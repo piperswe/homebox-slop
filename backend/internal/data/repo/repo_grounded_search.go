@@ -5,12 +5,15 @@ import (
 	"errors"
 	"io"
 	"sort"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"gocloud.dev/blob"
@@ -62,6 +65,34 @@ func (r *EntityRepository) rankGroundedTextPhotos(ctx context.Context, gid uuid.
 	return search.PhotoRankings{Independent: ids, IndependentScores: scores}, nil
 }
 
+const maxConsecutivePhotoFailures = 5
+
+// IndexGroupPhotos populates grounded_photo_vectors for all active,
+// non-location entities in gid, matching the population reported by Progress.
+// The caller (EmbeddingEngine's photo worker) owns imageSlots and supplies a
+// background inference context.
+func (r *EntityRepository) IndexGroupPhotos(ctx context.Context, gid uuid.UUID) error {
+	engine, ok := r.search.(*search.EmbeddingEngine)
+	if !ok || !engine.Robust() || !engine.CrossModalEnabled() {
+		return nil
+	}
+	identities, err := engine.GroundedIdentities(ctx, gid)
+	if err != nil {
+		return err
+	}
+	if len(identities) == 0 {
+		return nil
+	}
+	qb := r.db.Entity.Query().
+		Where(
+			entity.HasGroupWith(group.ID(gid)),
+			entity.Archived(false),
+			entity.Not(entity.HasEntityTypeWith(entitytype.IsLocation(true))),
+		)
+	_, err = r.groundedPhotoScores(ctx, gid, qb, nil, identities, true)
+	return err
+}
+
 func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUID, qb *ent.EntityQuery, qvec []float32, identities map[uuid.UUID]string, prepare bool) (map[uuid.UUID]float64, error) {
 	engine := r.search.(*search.EmbeddingEngine)
 	// The limit is explicit: if a very large group exceeds it, fail the visual
@@ -87,12 +118,24 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 	if err != nil {
 		return nil, err
 	}
+	if prepare {
+		// Skip entities created between GroundedIdentities and the query above
+		// so we do not persist empty no-signal rows for missing identities.
+		filtered := jobs[:0]
+		for _, job := range jobs {
+			if identities[job.entity] != "" {
+				filtered = append(filtered, job)
+			}
+		}
+		jobs = filtered
+	}
 	concurrency := 1
 	if prepare {
 		concurrency = engine.PhotoIndexConcurrency(false)
 	}
 	scores := make(map[uuid.UUID]float64)
 	var scanErr error
+	consecutiveFailures := 0
 	search.RunIndexJobs(ctx, concurrency, len(jobs), func(i int) groundedPhotoResult {
 		job := jobs[i]
 		load := func() ([]byte, error) {
@@ -116,9 +159,17 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 			if scanErr == nil || embed.RetryAt(result.err).After(embed.RetryAt(scanErr)) {
 				scanErr = result.err
 			}
-			return false
+			if !prepare {
+				return false
+			}
+			if embed.IsRateLimited(result.err) && embed.RetryAt(result.err).After(time.Now()) {
+				return false
+			}
+			consecutiveFailures++
+			return consecutiveFailures < maxConsecutivePhotoFailures
 		}
-		if len(result.vector) != 0 {
+		consecutiveFailures = 0
+		if qvec != nil && len(result.vector) != 0 {
 			if score, err := embed.Dot(qvec, result.vector); err == nil && score >= engine.ImageTextMinScore() {
 				if old, ok := scores[result.entity]; !ok || float64(score) > old {
 					scores[result.entity] = float64(score)
@@ -166,5 +217,5 @@ func groundedPhotoJobs(gid uuid.UUID, rows []*ent.Entity) ([]groundedPhotoJob, e
 }
 
 func fmtIndexTooLarge() error {
-	return errors.New("grounded photo index exceeds bounded candidate limit")
+	return search.ErrGroundedIndexTooLarge
 }

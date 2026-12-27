@@ -21,6 +21,7 @@ import (
 	"github.com/gen2brain/webp"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -56,6 +57,13 @@ type AttachmentRepo struct {
 	storage    config.Storage
 	pubSubConn string
 	thumbnail  config.Thumbnail
+	bus        *eventbus.EventBus
+}
+
+func (r *AttachmentRepo) publishAttachmentMutation(gid uuid.UUID) {
+	if r.bus != nil && gid != uuid.Nil {
+		r.bus.Publish(eventbus.EventAttachmentMutation, eventbus.GroupMutationEvent{GID: gid})
+	}
 }
 
 type (
@@ -387,6 +395,7 @@ func (r *AttachmentRepo) UpdateMetadata(ctx context.Context, gid, entityID, id u
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+	r.publishAttachmentMutation(gid)
 	return r.GetForEntity(ctx, gid, entityID, id)
 }
 
@@ -485,6 +494,7 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 	}
 
 	staged.token = uuid.Nil
+	r.publishAttachmentMutation(itemGroup.ID)
 	if r.thumbnail.Enabled {
 		if err := r.enqueueThumbnail(ctx, itemGroup.ID, saved); err != nil {
 			// The attachment transaction is committed. A thumbnail can be
@@ -646,7 +656,11 @@ func (r *AttachmentRepo) DeleteForEntity(ctx context.Context, gid, entityID, id 
 	if err := touchAttachmentOwner(ctx, tx, doc.Edges.Entity.ID); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	r.publishAttachmentMutation(gid)
+	return nil
 }
 
 func (r *AttachmentRepo) Rename(ctx context.Context, gid uuid.UUID, id uuid.UUID, title string) (*ent.Attachment, error) {
@@ -723,6 +737,7 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, gid, attachmentID 
 		return err
 	}
 	staged.token = uuid.Nil
+	r.publishAttachmentMutation(gid)
 	return nil
 }
 
