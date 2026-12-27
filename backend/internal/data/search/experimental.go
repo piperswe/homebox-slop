@@ -54,12 +54,48 @@ var privateText = regexp.MustCompile(`(?i)https?://\S+|\b[\w.+-]+@[\w.-]+\.[a-z]
 // the text provider. Free-text item descriptions remain user-authored data;
 // operators should still choose a trusted (preferably local) provider.
 func semanticText(s string, privateValues ...string) string {
+	// Match the original text, not an incrementally redacted copy. Replacing
+	// a shorter private value first could hide an overlapping longer match
+	// and leave part of that private value visible to the inference provider.
+	spans := privateText.FindAllStringIndex(s, -1)
 	for _, v := range privateValues {
-		if strings.TrimSpace(v) != "" {
-			s = regexp.MustCompile("(?i)"+regexp.QuoteMeta(strings.TrimSpace(v))).ReplaceAllString(s, "[redacted]")
+		v = strings.TrimSpace(v)
+		if v == "" {
+			continue
+		}
+		matcher := regexp.MustCompile("(?i)" + regexp.QuoteMeta(v))
+		for offset := 0; offset < len(s); {
+			match := matcher.FindStringIndex(s[offset:])
+			if match == nil {
+				break
+			}
+			start, end := offset+match[0], offset+match[1]
+			spans = append(spans, []int{start, end})
+			// Advance by a rune, rather than to end, to detect even two
+			// occurrences of the same private value that overlap.
+			_, width := utf8.DecodeRuneInString(s[start:])
+			offset = start + width
 		}
 	}
-	return strings.TrimSpace(privateText.ReplaceAllString(s, "[redacted]"))
+	if len(spans) == 0 {
+		return strings.TrimSpace(s)
+	}
+	sort.Slice(spans, func(i, j int) bool { return spans[i][0] < spans[j][0] })
+	var out strings.Builder
+	cursor, start, end := 0, spans[0][0], spans[0][1]
+	for _, span := range spans[1:] {
+		if span[0] < end {
+			end = max(end, span[1])
+			continue
+		}
+		out.WriteString(s[cursor:start])
+		out.WriteString("[redacted]")
+		cursor, start, end = end, span[0], span[1]
+	}
+	out.WriteString(s[cursor:start])
+	out.WriteString("[redacted]")
+	out.WriteString(s[end:])
+	return strings.TrimSpace(out.String())
 }
 
 func semanticLocation(s string) string {
@@ -110,9 +146,18 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 			}
 		}
 		clean := func(s string) string { return semanticText(s, private...) }
+		cleanLocation := func(s string) string {
+			// Check the original label: redacting a URL/email/number first
+			// would turn the rejected label into an apparently valid room.
+			name := semanticLocation(s)
+			if name == "" || clean(name) != name {
+				return ""
+			}
+			return name
+		}
 		identity := []string{"Name: " + clean(row.Name), "Manufacturer: " + clean(row.Manufacturer), "Model: " + clean(row.ModelNumber)}
 		if row.Edges.EntityType != nil && row.Edges.EntityType.IsLocation {
-			name := semanticLocation(clean(row.Name))
+			name := cleanLocation(row.Name)
 			if row.Edges.Parent == nil || name == "" {
 				name = "Inventory location"
 			}
@@ -144,9 +189,7 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 				t = tagByID[t.Edges.Parent.ID]
 			}
 		}
-		if locPath := buildLocationPath(row, byID, true, func(s string) string {
-			return semanticLocation(clean(s))
-		}); locPath != "" {
+		if locPath := buildLocationPath(row, byID, true, cleanLocation); locPath != "" {
 			details = append(details, "Location: "+locPath)
 		}
 		sort.Strings(identity)
