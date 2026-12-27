@@ -52,3 +52,113 @@ test("switching accounts in the same app resets collection data and incomplete s
     .toBe(true);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
 });
+
+test.describe("authentication flow and settings races", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("OAuth switch account stays on local sign-in when OIDC auto-redirect is enabled", async ({ page, request }) => {
+    const login = await request.post("/api/v1/users/login", {
+      data: { username: "demo@example.com", password: process.env.E2E_PASSWORD || "demodemo", stayLoggedIn: false },
+    });
+    expect(login.ok()).toBeTruthy();
+    await setSessionCookies(page, await login.json());
+    await page.route("**/api/v1/status", async route => {
+      const response = await route.fetch();
+      const status = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...status, oidc: { enabled: true, initialized: true, autoRedirect: true, allowLocal: true } },
+      });
+    });
+    let signedIn = true;
+    let requests = 0;
+    await page.route("**/mcp/oauth/request?*", route => {
+      requests++;
+      return route.fulfill({
+        json: {
+          clientName: "Switch-account fixture",
+          redirectHost: "example.test",
+          sessionEmail: signedIn ? "demo@example.com" : undefined,
+          consentNonce: signedIn ? "fixture" : undefined,
+          expiresAt: "2028-01-01T00:00:00Z",
+          scopes: [],
+          availableScopes: [],
+        },
+      });
+    });
+    await page.route("**/api/v1/users/logout", async route => {
+      const response = await route.fetch();
+      expect(response.ok()).toBeTruthy();
+      signedIn = false;
+      await route.fulfill({ response });
+    });
+    // Do not call any real identity provider if the bug regresses.
+    let redirectAttempts = 0;
+    await page.route("**/mcp/oauth/oidc?*", route => {
+      redirectAttempts++;
+      return route.fulfill({ status: 400, body: "Unexpected auto redirect" });
+    });
+    const statusLoaded = page.waitForResponse(response => response.url().endsWith("/api/v1/status"));
+    await page.goto("/?oauth_request=switch-account-fixture");
+    await statusLoaded;
+    await expect(page.getByTestId("oauth-consent-card")).toBeVisible();
+    await page.getByTestId("oauth-switch-account-button").click();
+    await expect(page.getByTestId("oauth-login-banner")).toBeVisible();
+    await expect(page.locator("#login-username")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(page).toHaveURL(/\?oauth_request=switch-account-fixture$/);
+    expect(redirectAttempts).toBe(0);
+    expect(requests).toBe(2);
+  });
+
+  test("a delayed SSO settings response keeps the new account's already validated tenant", async ({
+    page,
+    request,
+  }) => {
+    const current = await account(request, "SSO race fixture tag", {});
+    const self = await request.get("/api/v1/users/self", { headers: { Authorization: current.session.token } });
+    expect(self.ok()).toBeTruthy();
+    const user = (await self.json()).item as { id: string; defaultGroupId: string };
+    await setSessionCookies(page, current.session);
+    await page.addInitScript(
+      old => {
+        localStorage.setItem("homebox/preferences/owner", old.owner);
+        localStorage.setItem(
+          "homebox/preferences/location",
+          JSON.stringify({ collectionId: old.collectionId, showEmpty: false })
+        );
+        sessionStorage.setItem("homebox/active-collection", old.collectionId);
+      },
+      { owner: randomUUID(), collectionId: randomUUID() }
+    );
+
+    const releaseSettings = Promise.withResolvers<void>();
+    await page.route("**/api/v1/users/self/settings", async route => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      await releaseSettings.promise;
+      await route.fulfill({ response });
+    });
+    try {
+      await page.goto("/home");
+      await expect
+        .poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection")))
+        .toBe(user.defaultGroupId);
+      // At this point membership loading has won the race; release settings.
+      releaseSettings.resolve();
+      await expect.poll(() => page.evaluate(() => localStorage.getItem("homebox/preferences/owner"))).toBe(user.id);
+      expect(await page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(user.defaultGroupId);
+      await expect
+        .poll(() =>
+          page.evaluate(() => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmpty)
+        )
+        .toBe(true);
+      // The new account's collection state is still available in the global create dialog.
+      await page.getByRole("button", { name: "Create", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+      await expect(page.getByRole("dialog").getByRole("combobox", { name: "Entity Type" })).toContainText("Item");
+    } finally {
+      releaseSettings.resolve();
+    }
+  });
+});

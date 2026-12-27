@@ -2,6 +2,7 @@ import { computed, type Ref } from "vue";
 import { useSessionStorage } from "@vueuse/core";
 import { onReconnect, useConnectivity } from "./use-connectivity";
 import { resetCollectionCaches } from "./use-collection-cache";
+import { hasValidatedCollectionSelection } from "./use-collections";
 import {
   addUnsynced,
   clearUnsynced,
@@ -348,10 +349,17 @@ export function useViewPreferencesSync() {
               clearUnsynced();
               localRevision = 0;
               syncedRevision = 0;
-              shared.value = structuredClone(DEFAULT_PREFERENCES);
-              // Retain a just-selected tenant after an explicit sign-in; remove
-              // the old tab selection if it was inherited from another owner.
-              if (preferenceOwner.value) tabCollection.value = "";
+              // Membership discovery and settings load run independently. If
+              // the new owner's collection selection was already validated, keep
+              // it and its populated caches. Otherwise discard the inherited
+              // tab selection; collection discovery will establish the new one.
+              const selection = tabCollection.value || null;
+              const keepCollection = hasValidatedCollectionSelection(snapshot.owner, selection);
+              shared.value = {
+                ...structuredClone(DEFAULT_PREFERENCES),
+                collectionId: keepCollection ? selection : null,
+              };
+              if (!keepCollection) tabCollection.value = "";
             }
             preferenceOwner.value = snapshot.owner;
             const localChanges =

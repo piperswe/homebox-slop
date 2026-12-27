@@ -15,7 +15,9 @@
        DialogProvider so that retrying also forgets which dialog was open.
        Keep `$route` here: `useRoute()` only updates once a new page has rendered. -->
   <AppErrorBoundary :reset-key="$route.fullPath" outside-layout>
-    <DialogProvider :key="auth.sessionVersion">
+    <!-- The root login/OAuth flow has no collection UI to discard. Keep its
+         consent/account-switch and OIDC suppression state across session changes. -->
+    <DialogProvider :key="$route.path === '/' ? 'auth-flow' : auth.sessionVersion">
       <NuxtLayout>
         <AppPageErrorBoundary :reset-key="$route.fullPath">
           <NuxtPage />
