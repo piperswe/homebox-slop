@@ -64,6 +64,12 @@ test.describe("search filters and jump rail", () => {
     await createItems(page);
   });
 
+  test("an out-of-range search page recovers to the final available page", async ({ page }) => {
+    await page.goto("/search?orderBy=name&q=thing&page=9");
+    await expect(page).toHaveURL(/[?&]page=3(&|$)/);
+    await expect(names(page).first()).toHaveText("z-thing 14");
+  });
+
   test("a second letter wins over one still loading", async ({ page }) => {
     let release = () => {};
     const held = new Promise<void>(resolve => (release = resolve));

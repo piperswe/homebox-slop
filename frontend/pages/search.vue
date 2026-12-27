@@ -479,7 +479,7 @@
   let requestedKey = "";
 
   /** `keepOnError` leaves the shown results alone, for pull-to-refresh; returns false on failure. */
-  async function search({ keepOnError = false, syncUrl = true } = {}) {
+  async function search({ keepOnError = false, syncUrl = true, replaceUrl = false } = {}): Promise<boolean> {
     if (left) return false;
     if (searchLocked.value) {
       return true;
@@ -546,7 +546,7 @@
       if (target !== router.currentRoute.value.fullPath) {
         internalNavigation.add(target);
         try {
-          await router.push(location);
+          await (replaceUrl ? router.replace(location) : router.push(location));
           await nextTick();
         } finally {
           internalNavigation.delete(target);
@@ -599,6 +599,14 @@
     }
 
     if (!data.items || data.items.length === 0) {
+      // A deletion or filter can make the selected page out of range while
+      // earlier pages still contain matches. Replace the invalid history entry
+      // rather than leaving the table empty or bouncing back to the same URL.
+      const lastPage = Math.max(1, Math.ceil(data.total / pageSize.value));
+      if (page.value > lastPage) {
+        page.value = lastPage;
+        return search({ keepOnError, replaceUrl: true });
+      }
       resetItems();
       return true;
     }
