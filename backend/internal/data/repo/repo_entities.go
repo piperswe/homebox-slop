@@ -90,10 +90,11 @@ type (
 	}
 
 	DuplicateOptions struct {
-		CopyMaintenance  bool   `json:"copyMaintenance"`
-		CopyAttachments  bool   `json:"copyAttachments"`
-		CopyCustomFields bool   `json:"copyCustomFields"`
-		CopyPrefix       string `json:"copyPrefix"`
+		CopyMaintenance    bool   `json:"copyMaintenance"`
+		CopyAttachments    bool   `json:"copyAttachments"`
+		CopyCustomFields   bool   `json:"copyCustomFields"`
+		CopyPrefix         string `json:"copyPrefix"`
+		DisableAutoAssetID bool   `json:"-"`
 	}
 
 	EntityFieldData struct {
@@ -1698,19 +1699,20 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 
 // EntityCreateFromTemplate contains all data needed to create an entity from a template.
 type EntityCreateFromTemplate struct {
-	Name             string
-	Description      string
-	Manufacturer     string
-	ModelNumber      string
-	WarrantyDetails  string
-	TagIDs           []uuid.UUID
-	Fields           []EntityFieldData
-	Quantity         float64
-	ParentID         uuid.UUID
-	LocationID       uuid.UUID
-	EntityTypeID     uuid.UUID
-	Insured          bool
-	LifetimeWarranty bool
+	Name               string
+	Description        string
+	Manufacturer       string
+	ModelNumber        string
+	WarrantyDetails    string
+	TagIDs             []uuid.UUID
+	Fields             []EntityFieldData
+	Quantity           float64
+	ParentID           uuid.UUID
+	LocationID         uuid.UUID
+	EntityTypeID       uuid.UUID
+	Insured            bool
+	LifetimeWarranty   bool
+	DisableAutoAssetID bool
 }
 
 // CreateFromTemplate creates an entity with all template data in a single transaction.
@@ -1780,12 +1782,15 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 	}()
 
 	// Get next asset ID within transaction
-	nextAssetID, err := r.GetHighestAssetIDTx(ctx, tx, gid)
-	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+	var nextAssetID AssetID
+	if !data.DisableAutoAssetID {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			recordSpanError(span, err)
+			return EntityOut{}, err
+		}
+		nextAssetID = highest + 1
 	}
-	nextAssetID++
 	span.SetAttributes(attribute.Int64("entity.asset_id", int64(nextAssetID)))
 
 	// Create entity with all template data
@@ -3182,12 +3187,15 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		options.CopyCustomFields = false
 	}
 
-	nextAssetID, err := r.GetHighestAssetIDTx(ctx, tx, gid)
-	if err != nil {
-		recordSpanError(span, err)
-		return EntityOut{}, err
+	var nextAssetID AssetID
+	if !options.DisableAutoAssetID {
+		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
+		if err != nil {
+			recordSpanError(span, err)
+			return EntityOut{}, err
+		}
+		nextAssetID = highest + 1
 	}
-	nextAssetID++
 
 	if options.CopyPrefix == "" {
 		options.CopyPrefix = "Copy of "
@@ -3212,6 +3220,7 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		SetManufacturer(originalEntity.Manufacturer).
 		SetLifetimeWarranty(originalEntity.LifetimeWarranty).
 		SetWarrantyDetails(originalEntity.WarrantyDetails).
+		SetNotifyWarrantyExpiration(originalEntity.NotifyWarrantyExpiration).
 		SetPurchaseFrom(originalEntity.PurchaseFrom).
 		SetPurchasePrice(originalEntity.PurchasePrice).
 		SetEstimatedMarketValueJustification(originalEntity.EstimatedMarketValueJustification).
@@ -3314,26 +3323,43 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		copied := 0
 		for _, att := range originalEntity.Attachments {
 			originalAttachment, err := tx.Attachment.Query().
-				Where(attachment.ID(att.ID)).
-				Only(attCtx)
+				Where(attachment.ID(att.ID), attachment.HasEntityWith(entity.ID(id), entity.HasGroupWith(group.ID(gid)))).
+				WithThumbnail(WithThumbnailRelationships).Only(attCtx)
 			if err != nil {
 				recordSpanError(attSpan, err)
-				log.Warn().Err(err).Str("attachment_id", att.ID.String()).Msg("failed to find attachment during duplication")
-				continue
+				attSpan.End()
+				return EntityOut{}, err
 			}
 
-			_, err = tx.Attachment.Create().
+			if originalAttachment.Type == attachment.TypeThumbnail {
+				continue
+			}
+			builder := tx.Attachment.Create().
 				SetEntityID(newEntityID).
 				SetType(originalAttachment.Type).
 				SetTitle(originalAttachment.Title).
 				SetPath(originalAttachment.Path).
 				SetMimeType(originalAttachment.MimeType).
-				SetPrimary(originalAttachment.Primary).
-				Save(attCtx)
+				SetPrimary(originalAttachment.Primary)
+			if originalAttachment.Edges.Thumbnail != nil {
+				thumb, err := AttachmentThumbnail(gid, originalAttachment)
+				if err != nil {
+					attSpan.End()
+					return EntityOut{}, err
+				}
+				cloned, err := tx.Attachment.Create().SetType(thumb.Type).SetPath(thumb.Path).
+					SetTitle(thumb.Title).SetMimeType(thumb.MimeType).Save(attCtx)
+				if err != nil {
+					attSpan.End()
+					return EntityOut{}, err
+				}
+				builder.SetThumbnailID(cloned.ID)
+			}
+			_, err = builder.Save(attCtx)
 			if err != nil {
 				recordSpanError(attSpan, err)
-				log.Warn().Err(err).Str("original_attachment_id", att.ID.String()).Msg("failed to copy attachment during duplication")
-				continue
+				attSpan.End()
+				return EntityOut{}, err
 			}
 			copied++
 		}
