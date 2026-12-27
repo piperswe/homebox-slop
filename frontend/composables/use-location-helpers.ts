@@ -1,5 +1,5 @@
 import fuzzysort from "fuzzysort";
-import type { Ref } from "vue";
+import { computed, toValue, type MaybeRefOrGetter, type Ref } from "vue";
 import type { EntitySummary, TreeItem } from "~~/lib/api/types/data-contracts";
 
 export interface FlatTreeItem {
@@ -51,11 +51,22 @@ export function withAssetIds(
 }
 
 export function filterLocations(search: string, locations: FlatTreeItem[]): FlatTreeItem[] {
-  const isAssetIdSearch = search.startsWith("#");
-  const query = isAssetIdSearch ? search.slice(1) : search;
+  const term = search.trim();
+  const isAssetIdSearch = term.startsWith("#");
+  const query = (isAssetIdSearch ? term.slice(1) : term).trim();
+  if (!query) return locations;
   const keys = isAssetIdSearch ? ["assetId"] : ["name", "treeString"];
 
   return fuzzysort.go(query, locations, { keys, all: true }).map(result => result.obj);
+}
+
+/** Resolve an eligible displayed location to its full summary, never a tree projection. */
+export function resolveLocationSelection(
+  id: string,
+  eligible: FlatTreeItem[],
+  summaries: ReadonlyMap<string, EntitySummary>
+): EntitySummary | undefined {
+  return eligible.some(location => location.id === id) ? summaries.get(id) : undefined;
 }
 
 function filterOutSubtree(tree: TreeItem[], excludeId: string): TreeItem[] {
@@ -78,7 +89,9 @@ function filterOutSubtree(tree: TreeItem[], excludeId: string): TreeItem[] {
   return result;
 }
 
-export function useFlatLocations(excludeSubtreeForLocation?: EntitySummary): Ref<FlatTreeItem[]> {
+export function useFlatLocations(
+  excludeSubtreeForLocation?: MaybeRefOrGetter<Pick<EntitySummary, "id"> | null | undefined>
+): Ref<FlatTreeItem[]> {
   const locations = useLocationStore();
 
   if (locations.tree === null) {
@@ -91,9 +104,8 @@ export function useFlatLocations(excludeSubtreeForLocation?: EntitySummary): Ref
       return [];
     }
 
-    const filteredTree = excludeSubtreeForLocation
-      ? filterOutSubtree(locations.tree, excludeSubtreeForLocation.id)
-      : locations.tree;
+    const excludedId = toValue(excludeSubtreeForLocation)?.id;
+    const filteredTree = excludedId ? filterOutSubtree(locations.tree, excludedId) : locations.tree;
 
     return withAssetIds(flatTree(filteredTree), locations.allLocations);
   });
