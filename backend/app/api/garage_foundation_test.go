@@ -305,3 +305,20 @@ func TestGarageSelectedAttachmentDownload(t *testing.T) {
 	require.Contains(t, out, repo.ErrInvalidAttachmentReference.Error())
 	require.Equal(t, http.StatusNotFound, download(item, original.ID).Code)
 }
+
+func TestGarageInvalidVehicleAndWheelHTTPStatus(t *testing.T) {
+	o := newContactOwner(t)
+	enableTestGarage(t, o)
+	item := o.create("items_create", map[string]any{"name": "Garage validation fixture"})
+	path := "/entities/" + item.String()
+	for _, tc := range []struct {
+		path string
+		body string
+	}{
+		{"/vehicle", `{"kind":"unknown-kind","requestKey":"bad-kind"}`},
+		{"/wheel-item", `{"kind":"unknown-wheel","requestKey":"bad-wheel"}`},
+	} {
+		rec := garageRequest(o, o.token, http.MethodPut, path+tc.path, "application/json", strings.NewReader(tc.body))
+		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	}
+}
