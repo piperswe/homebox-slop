@@ -203,6 +203,35 @@ definitions:
       termination:
         type: string
     type: object
+  cables.Finder:
+    properties:
+      destination:
+        $ref: '#/definitions/cables.Socket'
+      includeUnknown:
+        type: boolean
+      inputMv:
+        type: integer
+        x-nullable: true
+      intermediates:
+        type: integer
+      minimumMm:
+        type: integer
+      outputMv:
+        type: integer
+        x-nullable: true
+      protocol:
+        type: string
+      requirements:
+        items:
+          $ref: '#/definitions/cables.Requirement'
+        type: array
+      signals:
+        items:
+          type: string
+        type: array
+      source:
+        $ref: '#/definitions/cables.Socket'
+    type: object
   cables.Interval:
     properties:
       lower:
@@ -362,6 +391,19 @@ definitions:
       unit:
         type: string
     type: object
+  cables.Proposal:
+    properties:
+      confidence:
+        type: string
+      reasons:
+        items:
+          type: string
+        type: array
+      segments:
+        items:
+          $ref: '#/definitions/cables.Segment'
+        type: array
+    type: object
   cables.Requirement:
     properties:
       boolValue:
@@ -389,6 +431,56 @@ definitions:
         type: string
       unit:
         type: string
+    type: object
+  cables.Segment:
+    properties:
+      configuration:
+        allOf:
+        - $ref: '#/definitions/cables.Configuration'
+        x-nullable: true
+      from:
+        $ref: '#/definitions/cables.Endpoint'
+      id:
+        type: string
+      lengthMm:
+        type: integer
+        x-nullable: true
+      location:
+        type: string
+      match:
+        $ref: '#/definitions/cables.Match'
+      name:
+        type: string
+      to:
+        $ref: '#/definitions/cables.Endpoint'
+    type: object
+  cables.Socket:
+    properties:
+      connector:
+        type: string
+      deviceId:
+        type: string
+        x-nullable: true
+      polarity:
+        type: string
+      portId:
+        type: string
+        x-nullable: true
+      role:
+        type: string
+      subtype:
+        type: string
+      termination:
+        type: string
+    type: object
+  cables.Suggestions:
+    properties:
+      routes:
+        items:
+          $ref: '#/definitions/cables.Proposal'
+        type: array
+      truncated:
+        type: boolean
     type: object
   cables.Tip:
     properties:
@@ -1163,6 +1255,9 @@ definitions:
     type: object
   ent.EntityType:
     properties:
+      color:
+        description: Color holds the value of the "color" field.
+        type: string
       created_at:
         description: CreatedAt holds the value of the "created_at" field.
         type: string
@@ -3588,6 +3683,40 @@ definitions:
       id:
         type: string
     type: object
+  repo.CableConnection:
+    properties:
+      configurationId:
+        type: string
+        x-nullable: true
+      connectedAt:
+        type: string
+      disconnectedAt:
+        type: string
+        x-nullable: true
+      endpointId:
+        type: string
+        x-nullable: true
+      id:
+        type: string
+      portId:
+        type: string
+        x-nullable: true
+      revision:
+        type: integer
+      snapshot:
+        type: string
+    type: object
+  repo.CableConnections:
+    properties:
+      links:
+        items:
+          $ref: '#/definitions/repo.CableConnection'
+        type: array
+      ports:
+        items:
+          $ref: '#/definitions/repo.DevicePort'
+        type: array
+    type: object
   repo.CableCounts:
     properties:
       candidates:
@@ -3763,6 +3892,8 @@ definitions:
       remainingMm:
         type: integer
         x-nullable: true
+      requireTip:
+        type: boolean
       requirements:
         items:
           $ref: '#/definitions/cables.Requirement'
@@ -3878,6 +4009,10 @@ definitions:
     type: object
   repo.CableRow:
     properties:
+      configuration:
+        allOf:
+        - $ref: '#/definitions/cables.Configuration'
+        x-nullable: true
       endpoints:
         items:
           $ref: '#/definitions/cables.Endpoint'
@@ -3906,6 +4041,8 @@ definitions:
       reserved:
         type: boolean
       sold:
+        type: boolean
+      tipUnavailable:
         type: boolean
     type: object
   repo.CableSave:
@@ -4453,6 +4590,36 @@ definitions:
           $ref: '#/definitions/repo.ComponentWork'
         type: array
     type: object
+  repo.ConnectionCommand:
+    properties:
+      action:
+        type: string
+      configurationId:
+        type: string
+        x-nullable: true
+      endpointId:
+        type: string
+        x-nullable: true
+      expectedRevision:
+        type: integer
+      linkId:
+        type: string
+        x-nullable: true
+      notes:
+        type: string
+      port:
+        allOf:
+        - $ref: '#/definitions/repo.DevicePort'
+        x-nullable: true
+      portId:
+        type: string
+        x-nullable: true
+      requestKey:
+        maxLength: 128
+        type: string
+    required:
+    - requestKey
+    type: object
   repo.ConnectorDiagnosticApproval:
     properties:
       confirmed:
@@ -4633,6 +4800,31 @@ definitions:
         x-omitempty: true
       state:
         $ref: '#/definitions/garage.IssueState'
+    type: object
+  repo.DevicePort:
+    properties:
+      claims:
+        items:
+          $ref: '#/definitions/cables.Observation'
+        type: array
+      connector:
+        type: string
+      details:
+        type: string
+      id:
+        type: string
+      label:
+        type: string
+      position:
+        type: string
+      revision:
+        type: integer
+      role:
+        type: string
+      subtype:
+        type: string
+      termination:
+        type: string
     type: object
   repo.DispositionInput:
     properties:
@@ -5459,10 +5651,16 @@ definitions:
     type: object
   repo.EntityTypeCreate:
     properties:
+      color:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       defaultTemplateId:
         type: string
       icon:
         type: string
+        x-nullable: true
+        x-omitempty: true
       isLocation:
         type: boolean
       name:
@@ -5470,6 +5668,10 @@ definitions:
     type: object
   repo.EntityTypeSummary:
     properties:
+      color:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       createdAt:
         type: string
       defaultTemplate:
@@ -5480,6 +5682,8 @@ definitions:
         type: string
       icon:
         type: string
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       isLocation:
@@ -5491,10 +5695,16 @@ definitions:
     type: object
   repo.EntityTypeUpdate:
     properties:
+      color:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       defaultTemplateId:
         type: string
       icon:
         type: string
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       isLocation:
@@ -9880,6 +10090,14 @@ definitions:
         items:
           $ref: '#/definitions/repo.TreeItem'
         type: array
+      color:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      icon:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       name:
@@ -11765,6 +11983,29 @@ paths:
       summary: Cable Library dashboard counts
       tags:
       - Cables
+  /v1/cables/find:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Cable requirements
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/cables.Finder'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cables.Suggestions'
+      security:
+      - Bearer: []
+      summary: Find available directional cable paths between two sockets
+      tags:
+      - Cables
   /v1/cables/search:
     post:
       consumes:
@@ -11972,6 +12213,10 @@ paths:
       tags:
       - Entities
     patch:
+      description: |-
+        Update quantity, parentId, locationId, entityTypeId or tagIds.
+        PATCH leaves custom fields untouched. To rename an entity, change its
+        purchase price or edit custom fields, use GET followed by a complete PUT.
       parameters:
       - description: Entity ID
         in: path
@@ -12001,6 +12246,11 @@ paths:
       tags:
       - Entities
     put:
+      description: |-
+        Send a complete update payload. A name-only PUT can cause data loss.
+        Omitting fields or tagIds removes all custom fields or tags, respectively.
+        Keep each existing custom field's id. Omitting assetId resets the asset ID.
+        Omitting parentId can unparent the entity. Omitting entityTypeId keeps its current type.
       parameters:
       - description: Entity ID
         in: path
@@ -12456,6 +12706,53 @@ paths:
       security:
       - Bearer: []
       summary: Preview or confirm batch creation or lot conversion
+      tags:
+      - Cables
+  /v1/entities/{id}/cable-connections:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableConnections'
+      security:
+      - Bearer: []
+      summary: Read device ports and connection history
+      tags:
+      - Cables
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Port or connection command
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.ConnectionCommand'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.CableConnections'
+      security:
+      - Bearer: []
+      summary: Manage a device port or record a connection change
       tags:
       - Cables
   /v1/entities/{id}/cable-profile:

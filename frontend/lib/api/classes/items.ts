@@ -12,6 +12,10 @@ import type {
   CableStock,
   CableMeasurement,
   CableCut,
+  CableConnections,
+  ConnectionCommand,
+  CablesFinder,
+  CablesSuggestions,
   CableBatch,
   CableBatchPlan,
   CablesCutPlan,
@@ -220,6 +224,18 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<CableCounts>({ url: route("/cables/counts", { live: 1 }) });
   }
 
+  findCables(body: CablesFinder) {
+    return this.http.post<CablesFinder, CablesSuggestions>({ url: route("/cables/find"), body });
+  }
+  cableConnections(id: string) {
+    return this.http.get<CableConnections>({ url: route(`/entities/${id}/cable-connections`, { live: 1 }) });
+  }
+  changeConnection(id: string, body: ConnectionCommand) {
+    return this.http.post<ConnectionCommand, CableConnections>({
+      url: route(`/entities/${id}/cable-connections`),
+      body,
+    });
+  }
   searchCables(body: CableQuery, signal?: AbortSignal) {
     return this.http.post<CableQuery, CablePage>({ url: route("/cables/search"), body, signal });
   }

@@ -7,11 +7,14 @@
     CablesRequirement,
     EntitySummary,
   } from "~/lib/api/types/data-contracts";
+  import { downloadCableCSV } from "~/lib/cable-transfer";
   import { emptyQuery, parseCableQuery, requirement } from "~/lib/cable-search";
   import { describeResult } from "~/lib/cable-tests";
+  import { useFlatLocations } from "~/composables/use-location-helpers";
   import LocationSelector from "~/components/Location/Selector.vue";
   import CableSelection from "~/components/Item/CableSelection.vue";
   import CableScan from "~/components/Item/CableScan.vue";
+  import CableFinder from "~/components/Item/CableFinder.vue";
   definePageMeta({ middleware: ["auth"] });
   const { session } = useGarageContext();
   // Track the same collection used by the API headers, including same-tab switches.
@@ -28,6 +31,7 @@
     selected.value = [];
   });
   const query = ref(emptyQuery());
+  const locations = useFlatLocations();
   const location = ref<EntitySummary | null>(null);
   const phrase = ref("");
   const warnings = ref<string[]>([]);
@@ -73,7 +77,7 @@
   }
   function parse() {
     if (!catalog.value) return;
-    const result = parseCableQuery(phrase.value, catalog.value.connectors);
+    const result = parseCableQuery(phrase.value, catalog.value.connectors, locations.value);
     query.value = result.query;
     warnings.value = result.warnings;
     location.value = null;
@@ -194,6 +198,7 @@
       or errors in 30 days
     </p>
     <template v-if="catalog">
+      <CableFinder :catalog="catalog" :query="query" />
       <form class="flex flex-wrap items-end gap-2" @submit.prevent="parse">
         <label class="grow"
           >Describe a cable<input
@@ -204,6 +209,10 @@
         /></label>
         <button type="submit">Interpret filters</button>
       </form>
+      <p v-if="query.locationId">
+        Location · {{ locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId
+        }}{{ query.subtree ? " and nested containers" : "" }}
+      </p>
       <p v-if="warnings.length" role="alert">Review unrecognized terms before searching · {{ warnings.join(", ") }}</p>
       <form class="space-y-4 rounded-lg border p-4" @submit.prevent="search()">
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -218,6 +227,7 @@
                 query.signals = [];
                 query.pathKind = '';
                 query.directional = false;
+                query.requireTip = false;
                 query.minimumMm = null;
                 query.maximumMm = null;
                 query.remainingMm = null;
@@ -313,7 +323,7 @@
             </template>
             <LocationSelector v-model="location" @update:model-value="query.locationId = $event?.id ?? null" />
             <button v-if="query.locationId && !location" type="button" @click="query.locationId = null">
-              Clear location {{ query.locationId }}
+              Clear location {{ locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId }}
             </button>
             <label><input v-model="query.subtree" type="checkbox" /> Include nested containers</label>
             <label
@@ -324,6 +334,9 @@
           </div>
         </details>
         <div class="flex flex-wrap gap-4">
+          <label v-if="!query.stock"
+            ><input v-model="query.requireTip" type="checkbox" /> Require an available detachable tip</label
+          >
           <label v-if="!query.stock"><input v-model="query.directional" type="checkbox" /> Require A → B</label>
           <label><input v-model="query.includeUnknown" type="checkbox" /> Include unknown capabilities</label>
           <label><input v-model="query.includeArchived" type="checkbox" /> Include archived</label>
@@ -412,6 +425,9 @@
         />
         Select this page</label
       >
+      <button v-if="page.items.length" type="button" class="underline" @click="downloadCableCSV(page.items)">
+        Download this page as summary CSV
+      </button>
       <CableSelection
         v-if="selected.length"
         :items="page.items.filter(row => selected.includes(row.item.id)).map(row => row.item)"
@@ -451,9 +467,23 @@
                     ? "Installed"
                     : row.reserved
                       ? "Reserved"
-                      : "Available"
+                      : row.tipUnavailable
+                        ? "Base only · required tip unavailable"
+                        : "Available"
             }}
           </p>
+          <div v-if="row.configuration">
+            <p>Configuration · {{ row.configuration.label }}</p>
+            <ul>
+              <li v-for="tip in row.configuration.tips" :key="tip.interfaceId">
+                Required tip ·
+                <NuxtLink v-if="tip.itemId" :to="'/item/' + tip.itemId" class="underline">{{
+                  tip.snapshot || "View tip"
+                }}</NuxtLink>
+                <span v-else>Unavailable</span>
+              </li>
+            </ul>
+          </div>
           <p v-if="row.match.missing.length">Unknown · {{ row.match.missing.join(", ") }}</p>
           <p v-if="row.lastTest">Last test · {{ new Date(row.lastTest).toLocaleDateString() }}</p>
           <p v-if="!row.evidence.length">No evidence recorded</p>

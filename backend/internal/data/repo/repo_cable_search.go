@@ -31,6 +31,7 @@ import (
 
 type CableQuery struct {
 	cables.Specification
+	RequireTip      bool       `json:"requireTip"`
 	Text            string     `json:"text"`
 	RankText        string     `json:"rankText"`
 	Asset           int64      `json:"asset"`
@@ -51,18 +52,20 @@ type CableQuery struct {
 }
 
 type CableRow struct {
-	Item        EntitySummary     `json:"item"`
-	Kind        string            `json:"kind"`
-	Endpoints   []cables.Endpoint `json:"endpoints"`
-	LengthMM    *int64            `json:"lengthMm"    extensions:"x-nullable"`
-	RemainingMM *int64            `json:"remainingMm" extensions:"x-nullable"`
-	Installed   bool              `json:"installed"`
-	Reserved    bool              `json:"reserved"`
-	Sold        bool              `json:"sold"`
-	LastTest    *time.Time        `json:"lastTest"    extensions:"x-nullable"`
-	Match       cables.Match      `json:"match"`
-	Evidence    []CableResult     `json:"evidence"`
-	rate        int64
+	Configuration  *cables.Configuration `json:"configuration"  extensions:"x-nullable"`
+	TipUnavailable bool                  `json:"tipUnavailable"`
+	Item           EntitySummary         `json:"item"`
+	Kind           string                `json:"kind"`
+	Endpoints      []cables.Endpoint     `json:"endpoints"`
+	LengthMM       *int64                `json:"lengthMm"       extensions:"x-nullable"`
+	RemainingMM    *int64                `json:"remainingMm"    extensions:"x-nullable"`
+	Installed      bool                  `json:"installed"`
+	Reserved       bool                  `json:"reserved"`
+	Sold           bool                  `json:"sold"`
+	LastTest       *time.Time            `json:"lastTest"       extensions:"x-nullable"`
+	Match          cables.Match          `json:"match"`
+	Evidence       []CableResult         `json:"evidence"`
+	rate           int64
 }
 
 type CablePage struct {
@@ -360,13 +363,32 @@ func (c *cableCandidate) matches(q CableQuery, results []CableResult) bool {
 		row.Evidence = append(row.Evidence, r)
 	}
 	row.Endpoints = c.profile.Endpoints
+	return c.matchConfiguration(q, facts)
+}
+
+func (c *cableCandidate) matchConfiguration(q CableQuery, facts []cables.Fact) bool {
+	row := &c.row
 	profile := c.profile
 	// Inventory searches retain the topology even when a required tip is unavailable.
-	if q.Availability != "available" && len(q.Requirements) == 0 && len(c.blocked) > 0 {
+	if q.RequireTip {
+		profile.Configurations = slices.DeleteFunc(slices.Clone(profile.Configurations), func(cfg cables.Configuration) bool { return len(cfg.Tips) == 0 })
+		if len(profile.Configurations) == 0 {
+			return false
+		}
+	} else if q.Availability != "available" && len(q.Requirements) == 0 && len(c.blocked) > 0 {
 		profile.Configurations = slices.Concat(profile.Configurations, c.blocked)
 	}
 	match, ok := q.MatchProfile(profile, facts)
 	row.Match = match
+	if ok && match.ConfigurationID != nil {
+		for _, cfg := range profile.Configurations {
+			if cfg.ID == *match.ConfigurationID {
+				row.Configuration = &cfg
+				row.TipUnavailable = slices.ContainsFunc(c.blocked, func(b cables.Configuration) bool { return b.ID == cfg.ID })
+				break
+			}
+		}
+	}
 	return ok
 }
 
@@ -379,7 +401,7 @@ func loadSearchPaths(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 	for _, e := range ends {
 		c := candidates[e.ProfileID]
 		byEnd[e.ID] = c
-		c.profile.Endpoints = append(c.profile.Endpoints, cables.Endpoint{ID: e.ID, Connector: e.ConnectorKey, Termination: e.Termination, Label: e.Label, Role: e.Role, Subtype: e.Subtype})
+		c.profile.Endpoints = append(c.profile.Endpoints, cables.Endpoint{ID: e.ID, Connector: e.ConnectorKey, Termination: e.Termination, Label: e.Label, Role: e.Role, Subtype: e.Subtype, HostID: e.HostID})
 	}
 	links, err := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.HasEndpointWith(cableendpoint.ProfileIDIn(ids...))).All(ctx)
 	if err != nil {
@@ -404,7 +426,7 @@ func loadSearchPaths(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 	}
 	for _, p := range paths {
 		c := candidates[p.ProfileID]
-		path := cables.Path{ID: p.ID, From: p.FromID, To: p.ToID, ConfigurationID: p.ConfigurationID, Direction: p.Direction, Kind: p.Kind, Channels: byPath[p.ID]}
+		path := cables.Path{ID: p.ID, From: p.FromID, To: p.ToID, LengthMM: p.LengthMm, Mapping: p.Mapping, ConfigurationID: p.ConfigurationID, Direction: p.Direction, Kind: p.Kind, Channels: byPath[p.ID]}
 		if err := json.Unmarshal([]byte(p.Protocols), &path.Protocols); err != nil {
 			return err
 		}
@@ -414,6 +436,15 @@ func loadSearchPaths(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []u
 }
 
 func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID, ids []uuid.UUID, candidates map[uuid.UUID]*cableCandidate) error {
+	occupied, err := installedTips(ctx, db, gid)
+	if err != nil {
+		return err
+	}
+	for _, candidate := range candidates {
+		if _, ok := occupied[candidate.row.Item.ID]; ok {
+			candidate.row.Installed = true
+		}
+	}
 	configs, err := db.CableConfiguration.Query().Where(cableconfiguration.GroupID(gid), cableconfiguration.ProfileIDIn(ids...)).Order(ent.Asc(cableconfiguration.FieldID)).All(ctx)
 	if err != nil || len(configs) == 0 {
 		return err
@@ -433,8 +464,15 @@ func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID
 		}
 	}
 	blocked := map[uuid.UUID]bool{}
+	components := map[uuid.UUID][]cables.Tip{}
 	for _, t := range tips {
 		e := t.Edges.Tip
+		if e != nil {
+			components[t.ConfigurationID] = append(components[t.ConfigurationID], cables.Tip{ItemID: t.TipID, InterfaceID: t.InterfaceID, Snapshot: e.Name})
+			if owner, ok := occupied[e.ID]; ok && owner != t.ConfigurationID {
+				blocked[t.ConfigurationID] = true
+			}
+		}
 		if e == nil || e.Archived || !e.SoldDate.IsZero() || e.GarageDispositionKind != "" || e.Quantity != 1 || e.Edges.CableProfile != nil && (e.Edges.CableProfile.Reserved || installed[e.Edges.CableProfile.ID]) {
 			blocked[t.ConfigurationID] = true
 		}
@@ -442,7 +480,7 @@ func loadSearchConfigurations(ctx context.Context, db *ent.Client, gid uuid.UUID
 	for _, config := range configs {
 		c := candidates[config.ProfileID]
 		c.configs++
-		cfg := cables.Configuration{ID: config.ID, Label: config.Label}
+		cfg := cables.Configuration{ID: config.ID, Label: config.Label, Tips: components[config.ID]}
 		if blocked[config.ID] {
 			c.blocked = append(c.blocked, cfg)
 		} else {
@@ -493,6 +531,9 @@ func (r *EntityRepository) CableCounts(ctx context.Context, gid uuid.UUID) (Cabl
 	return counts, err
 }
 func (q CableQuery) valid(c cables.Catalog) bool {
+	if q.Stock && q.RequireTip {
+		return false
+	}
 	if q.Limit < 1 || q.Limit > 100 || q.Offset < 0 || len(q.Requirements) > 32 || len(q.Signals) > 128 || len(q.Text) > 512 || len(q.RankText) > 512 || q.RemainingMM != nil && !q.Stock || !slices.Contains([]string{"", "installed", "available"}, q.Availability) || !slices.Contains([]string{"", "name", "length", "location", "recent", "rate"}, q.Sort) {
 		return false
 	}
@@ -502,4 +543,31 @@ func (q CableQuery) valid(c cables.Catalog) bool {
 		}
 	}
 	return true
+}
+
+func installedTips(ctx context.Context, db *ent.Client, gid uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	links, err := db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.ConfigurationIDNotNil()).Select(cablelink.FieldConfigurationID).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(links) == 0 {
+		return nil, nil
+	}
+	ids := make([]uuid.UUID, 0, len(links))
+	for _, l := range links {
+		if l.ConfigurationID != nil {
+			ids = append(ids, *l.ConfigurationID)
+		}
+	}
+	tips, err := db.CableTip.Query().Where(cabletip.GroupID(gid), cabletip.ConfigurationIDIn(ids...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[uuid.UUID]uuid.UUID{}
+	for _, tip := range tips {
+		if tip.TipID != nil {
+			out[*tip.TipID] = tip.ConfigurationID
+		}
+	}
+	return out, nil
 }

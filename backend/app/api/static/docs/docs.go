@@ -301,6 +301,44 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/cables/find": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Find available directional cable paths between two sockets",
+                "parameters": [
+                    {
+                        "description": "Cable requirements",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/cables.Finder"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/cables.Suggestions"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/cables/search": {
             "post": {
                 "security": [
@@ -732,6 +770,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
+                "description": "Send a complete update payload. A name-only PUT can cause data loss.\nOmitting fields or tagIds removes all custom fields or tags, respectively.\nKeep each existing custom field's id. Omitting assetId resets the asset ID.\nOmitting parentId can unparent the entity. Omitting entityTypeId keeps its current type.",
                 "produces": [
                     "application/json"
                 ],
@@ -824,6 +863,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
+                "description": "Update quantity, parentId, locationId, entityTypeId or tagIds.\nPATCH leaves custom fields untouched. To rename an entity, change its\npurchase price or edit custom fields, use GET followed by a complete PUT.",
                 "produces": [
                     "application/json"
                 ],
@@ -1539,6 +1579,82 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.CableBatchPlan"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/cable-connections": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Read device ports and connection history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CableConnections"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cables"
+                ],
+                "summary": "Manage a device port or record a connection change",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Port or connection command",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.ConnectionCommand"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.CableConnections"
                         }
                     }
                 }
@@ -13452,6 +13568,49 @@ const docTemplate = `{
                 }
             }
         },
+        "cables.Finder": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "$ref": "#/definitions/cables.Socket"
+                },
+                "includeUnknown": {
+                    "type": "boolean"
+                },
+                "inputMv": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "intermediates": {
+                    "type": "integer"
+                },
+                "minimumMm": {
+                    "type": "integer"
+                },
+                "outputMv": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "protocol": {
+                    "type": "string"
+                },
+                "requirements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/cables.Requirement"
+                    }
+                },
+                "signals": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "source": {
+                    "$ref": "#/definitions/cables.Socket"
+                }
+            }
+        },
         "cables.Interval": {
             "type": "object",
             "properties": {
@@ -13693,6 +13852,26 @@ const docTemplate = `{
                 }
             }
         },
+        "cables.Proposal": {
+            "type": "object",
+            "properties": {
+                "confidence": {
+                    "type": "string"
+                },
+                "reasons": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "segments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/cables.Segment"
+                    }
+                }
+            }
+        },
         "cables.Requirement": {
             "type": "object",
             "properties": {
@@ -13733,6 +13912,83 @@ const docTemplate = `{
                 },
                 "unit": {
                     "type": "string"
+                }
+            }
+        },
+        "cables.Segment": {
+            "type": "object",
+            "properties": {
+                "configuration": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.Configuration"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "from": {
+                    "$ref": "#/definitions/cables.Endpoint"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lengthMm": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "location": {
+                    "type": "string"
+                },
+                "match": {
+                    "$ref": "#/definitions/cables.Match"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "to": {
+                    "$ref": "#/definitions/cables.Endpoint"
+                }
+            }
+        },
+        "cables.Socket": {
+            "type": "object",
+            "properties": {
+                "connector": {
+                    "type": "string"
+                },
+                "deviceId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "polarity": {
+                    "type": "string"
+                },
+                "portId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "role": {
+                    "type": "string"
+                },
+                "subtype": {
+                    "type": "string"
+                },
+                "termination": {
+                    "type": "string"
+                }
+            }
+        },
+        "cables.Suggestions": {
+            "type": "object",
+            "properties": {
+                "routes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/cables.Proposal"
+                    }
+                },
+                "truncated": {
+                    "type": "boolean"
                 }
             }
         },
@@ -14865,6 +15121,10 @@ const docTemplate = `{
         "ent.EntityType": {
             "type": "object",
             "properties": {
+                "color": {
+                    "description": "Color holds the value of the \"color\" field.",
+                    "type": "string"
+                },
                 "created_at": {
                     "description": "CreatedAt holds the value of the \"created_at\" field.",
                     "type": "string"
@@ -18362,6 +18622,56 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.CableConnection": {
+            "type": "object",
+            "properties": {
+                "configurationId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "connectedAt": {
+                    "type": "string"
+                },
+                "disconnectedAt": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "endpointId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "portId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "snapshot": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.CableConnections": {
+            "type": "object",
+            "properties": {
+                "links": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.CableConnection"
+                    }
+                },
+                "ports": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.DevicePort"
+                    }
+                }
+            }
+        },
         "repo.CableCounts": {
             "type": "object",
             "properties": {
@@ -18624,6 +18934,9 @@ const docTemplate = `{
                     "type": "integer",
                     "x-nullable": true
                 },
+                "requireTip": {
+                    "type": "boolean"
+                },
                 "requirements": {
                     "type": "array",
                     "items": {
@@ -18795,6 +19108,14 @@ const docTemplate = `{
         "repo.CableRow": {
             "type": "object",
             "properties": {
+                "configuration": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/cables.Configuration"
+                        }
+                    ],
+                    "x-nullable": true
+                },
                 "endpoints": {
                     "type": "array",
                     "items": {
@@ -18835,6 +19156,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "sold": {
+                    "type": "boolean"
+                },
+                "tipUnavailable": {
                     "type": "boolean"
                 }
             }
@@ -19643,6 +19967,51 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.ConnectionCommand": {
+            "type": "object",
+            "required": [
+                "requestKey"
+            ],
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "configurationId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "endpointId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "expectedRevision": {
+                    "type": "integer"
+                },
+                "linkId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "port": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.DevicePort"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "portId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "requestKey": {
+                    "type": "string",
+                    "maxLength": 128
+                }
+            }
+        },
         "repo.ConnectorDiagnosticApproval": {
             "type": "object",
             "properties": {
@@ -19913,6 +20282,44 @@ const docTemplate = `{
                 },
                 "state": {
                     "$ref": "#/definitions/garage.IssueState"
+                }
+            }
+        },
+        "repo.DevicePort": {
+            "type": "object",
+            "properties": {
+                "claims": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/cables.Observation"
+                    }
+                },
+                "connector": {
+                    "type": "string"
+                },
+                "details": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "subtype": {
+                    "type": "string"
+                },
+                "termination": {
+                    "type": "string"
                 }
             }
         },
@@ -21085,11 +21492,18 @@ const docTemplate = `{
         "repo.EntityTypeCreate": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "defaultTemplateId": {
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "isLocation": {
                     "type": "boolean"
@@ -21102,6 +21516,11 @@ const docTemplate = `{
         "repo.EntityTypeSummary": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -21115,7 +21534,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
@@ -21134,11 +21555,18 @@ const docTemplate = `{
         "repo.EntityTypeUpdate": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "defaultTemplateId": {
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
@@ -27570,6 +27998,16 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.TreeItem"
                     }
+                },
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "icon": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"

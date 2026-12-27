@@ -151,3 +151,19 @@ func TestMCPTokenVerifierContention(t *testing.T) {
 	require.Equal(t, "1", rec.Header().Get("Retry-After"))
 	require.Contains(t, rec.Body.String(), `"code":"busy"`)
 }
+
+func TestCableCodemodePermissions(t *testing.T) {
+	all := tools.ActiveTools(&tools.Env{})
+	read := buildCodemodeRegistry(all, false)
+	write := buildCodemodeRegistry(all, true)
+	for _, name := range []string{"cables_query", "cables_tests_list", "wire_stock_get", "cables_find_compatible"} {
+		assert.Contains(t, read.byName, name)
+		assert.Equal(t, oauth.ScopeInventoryRead, requiredOAuthScope(read.byName[name]))
+	}
+	for _, name := range []string{"cables_profile_save", "cables_test_record", "wire_stock_cut", "cable_connections_record"} {
+		assert.NotContains(t, read.byName, name)
+		assert.Contains(t, write.byName, name)
+		assert.Equal(t, oauth.ScopeInventoryWrite, requiredOAuthScope(write.byName[name]))
+	}
+	assert.Equal(t, oauth.ScopeInventoryDelete, requiredOAuthScope(write.byName["cable_ports_delete"]))
+}
