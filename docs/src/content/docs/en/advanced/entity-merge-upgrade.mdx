@@ -11,6 +11,8 @@ Items and locations are now both **entities**, differentiated by a user-definabl
 `/v1/items/*` and `/v1/locations/*` endpoints have been replaced by a unified `/v1/entities/*` API. A new
 `/v1/entity-types` API lets you manage the types that determine entity behavior.
 
+When upgrading directly from the old items/locations database, the migration retains both the original item parent and an explicit, same-collection physical location where present. A database that was already upgraded before this repair has no remaining original location evidence, so the repair does not guess or replace its current locations. If an earlier upgrade lost a location, use a verified pre-upgrade backup to recover the original relationship.
+
 ## Endpoint Changes
 
 ### Removed Endpoints
