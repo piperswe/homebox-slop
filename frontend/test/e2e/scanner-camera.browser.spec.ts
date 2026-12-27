@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { renderBarcode, type RasterBarcode } from "./barcode";
+import { expectCameraFrame, expectPlayingCamera } from "./camera-preview";
 
 const SCANNER_ERROR = "An error occurred while scanning";
 const PERMISSION_DENIED = "Camera permission denied, please allow access to the camera in your browser settings";
@@ -18,10 +19,7 @@ const CAMERAS = {
 
 type CameraMode = "allow" | "deny" | "no-devices" | "missing-media";
 
-type CameraAcquisition = {
-  deviceId: string | null;
-  liveBefore: number;
-};
+type CameraAcquisition = { deviceId: string | null; liveBefore: number };
 
 type CameraStub = {
   installed: string;
@@ -31,7 +29,7 @@ type CameraStub = {
   maxLiveStreams: number;
   acquisitions: CameraAcquisition[];
   setMode: (mode: CameraMode) => void;
-  setBarcode: (barcode: RasterBarcode, offsetX?: number) => void;
+  setBarcode: (barcode: RasterBarcode, offsetX?: number) => boolean;
   clearBarcode: () => void;
   hideMediaDevices: () => void;
   liveStreamCount: () => number;
@@ -60,6 +58,7 @@ function installCameraStub(config: typeof CAMERAS) {
   let mode: CameraMode = "allow";
   let sprite: HTMLCanvasElement | null = null;
   let spriteOffsetX = 0;
+  let redMarker = false;
   let maxLiveStreams = 0;
   let busyRejections = 0;
   let loopStarted = false;
@@ -83,6 +82,8 @@ function installCameraStub(config: typeof CAMERAS) {
       const oy = Math.floor((height - drawH) / 2);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(sprite, ox, oy, drawW, drawH);
+      ctx.fillStyle = redMarker ? "#ff0000" : "#0000ff";
+      ctx.fillRect(2, 2, 12, 12);
       ctx.fillStyle = Math.floor(performance.now() / 80) % 2 === 0 ? "#000000" : "#ffffff";
       ctx.fillRect(0, 0, 1, 1);
       return;
@@ -286,6 +287,9 @@ function installCameraStub(config: typeof CAMERAS) {
       ctx.putImageData(img, 0, 0);
       sprite = off;
       spriteOffsetX = offsetX;
+      redMarker = !redMarker;
+      paintLive();
+      return redMarker;
     },
     clearBarcode() {
       sprite = null;
@@ -578,7 +582,10 @@ test.describe("scanner camera", () => {
       for (let y = y0; y < barcode.height - y0; y++) {
         barcode.pixels.fill(255, y * barcode.width + x0, (y + 1) * barcode.width - x0);
       }
-      await page.evaluate(b => window.__hbCameraStub?.setBarcode(b, 50), barcode);
+      const video = page.locator("video:visible");
+      await expectPlayingCamera(video);
+      const redMarker = await page.evaluate(b => window.__hbCameraStub!.setBarcode(b, 50), barcode);
+      await expectCameraFrame(video, redMarker);
       await expect(page.getByTestId("scan-feedback")).toHaveText("Barcode detected but unreadable");
       await expect(page.getByTestId("scan-outlines").locator("polygon")).toHaveCount(1);
     }
@@ -686,8 +693,11 @@ test.describe("scanner camera", () => {
         }
         async function scan(payload: string, format?: Parameters<typeof renderBarcode>[1]) {
           const barcode = await renderBarcode(payload, format);
-          await bulk.locator("video").scrollIntoViewIfNeeded();
-          await page.evaluate(value => window.__hbCameraStub?.setBarcode(value), barcode);
+          const video = bulk.locator("video");
+          await video.scrollIntoViewIfNeeded();
+          await expectPlayingCamera(video);
+          const redMarker = await page.evaluate(value => window.__hbCameraStub!.setBarcode(value), barcode);
+          await expectCameraFrame(video, redMarker);
         }
 
         const targetName = `Bulk move bin ${method} ${Date.now()}`;
@@ -743,9 +753,11 @@ test.describe("scanner camera", () => {
           await scan(`/item/${first}`);
           try {
             await expect.poll(() => committed, { timeout: 20_000 }).toBe(true);
+            await page.evaluate(() => window.__hbCameraStub?.clearBarcode());
             await bulk.getByRole("combobox", { name: "Pick a video source" }).click();
             await page.getByRole("option", { name: CAMERAS.frontLabel, exact: true }).click();
             await expect.poll(async () => (await stubState(page)).acquisitions.at(-1)?.deviceId).toBe(CAMERAS.frontId);
+            await expectPlayingCamera(bulk.locator("video"));
           } finally {
             releaseResponse();
           }

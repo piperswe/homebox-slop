@@ -1,0 +1,59 @@
+name: Restore Go caches
+description: Restore the shared Go module cache and a build cache for the requested mode
+inputs:
+  mode:
+    description: API, race, lint, or modules
+    required: true
+outputs:
+  module-key:
+    description: Primary module cache key
+    value: ${{ steps.keys.outputs.module-key }}
+  module-hit:
+    description: Exact module cache hit
+    value: ${{ steps.modules.outputs.cache-hit }}
+  build-key:
+    description: Primary compiled cache key
+    value: ${{ steps.keys.outputs.build-key }}
+  build-hit:
+    description: Exact compiled cache hit
+    value: ${{ steps.build.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - id: keys
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        DEPS: ${{ hashFiles('backend/go.mod', 'backend/go.sum', 'mise.lock', 'mise.toml') }}
+      run: |
+        set -euo pipefail
+        week=$(date -u +%G-W%V)
+        modules="homebox-go-v2-modules-${DEPS}-"
+        build="homebox-go-v2-${RUNNER_OS}-${RUNNER_ARCH}-${MODE}-${DEPS}-"
+        printf 'module-prefix=%s\nmodule-key=%s\nbuild-prefix=%s\nbuild-key=%s\n' \
+          "$modules" "$modules$week" "$build" "$build$week" >> "$GITHUB_OUTPUT"
+        echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      id: modules
+      with:
+        path: ~/go/pkg/mod
+        key: ${{ steps.keys.outputs.module-key }}
+        restore-keys: ${{ steps.keys.outputs.module-prefix }}
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      if: inputs.mode != 'modules'
+      id: build
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/.cache/golangci-lint
+        key: ${{ steps.keys.outputs.build-key }}
+        restore-keys: ${{ steps.keys.outputs.build-prefix }}
+    - name: Report cache restore
+      shell: bash
+      env:
+        START: ${{ steps.keys.outputs.start }}
+        MODULE_HIT: ${{ steps.modules.outputs.cache-hit }}
+        BUILD_HIT: ${{ steps.build.outputs.cache-hit }}
+      run: |
+        printf 'Go cache restore (%ss). Exact module hit: %s. Exact build hit: %s.\n' \
+          "$(( $(date +%s) - START ))" "${MODULE_HIT:-no}" "${BUILD_HIT:-no}"

@@ -14,86 +14,96 @@ on:
       - 't3/vehicle-maintenance-tracking'
       - 't3/garage-*'
 
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'mcp-apps/**'
-      - 'ptouch-wasm/**'
-      - 'mise.toml'
-      - 'mise.lock'
-      - '.mise/**'
-      - 'Taskfile.yml'
-      - 'Dockerfile*'
-      - '.dockerignore'
-      - '.github/workflows/partial-docker.yaml'
-      - '.github/workflows/partial-backend.yaml'
-      - '.github/workflows/partial-frontend.yaml'
-      - '.github/workflows/partial-integration.yaml'
-      - '.github/workflows/partial-wasm-build.yaml'
-      - '.github/workflows/partial-frontend-build.yaml'
-      - '.github/workflows/partial-mcp-build.yaml'
-      - '.github/workflows/partial-api-build.yaml'
-      - '.github/workflows/docker-publish.yaml'
-      - '.github/workflows/partial-docker-publish.yaml'
-      - '.github/scripts/verify-image-index.sh'
-      - '.github/scripts/check-ci-image.sh'
-      - '.github/scripts/install-playwright-deps.sh'
-      - '.github/workflows/e2e-partial.yaml'
-      - '.github/workflows/pull-requests.yaml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      profile: ${{ steps.profile.outputs.profile }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify changes
+        id: profile
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          profile=$(bash .github/scripts/ci-profile.sh "$BASE" "$HEAD")
+          printf 'profile=%s\n' "$profile" >> "$GITHUB_OUTPUT"
+          printf 'CI profile: **%s**\n' "$profile" >> "$GITHUB_STEP_SUMMARY"
+
   wasm:
     name: Build label printing WASM
+    needs: [changes]
+    if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/partial-wasm-build.yaml
 
   frontend-assets:
     name: Build frontend assets
-    needs: wasm
+    needs: [changes, wasm]
+    if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/partial-frontend-build.yaml
     with:
       playwright-deps: true
 
   mcp-apps:
     name: Build and typecheck MCP Apps
+    needs: [changes]
+    if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/partial-mcp-build.yaml
 
   api-amd64:
     name: API (linux/amd64)
-    needs: [frontend-assets, mcp-apps]
+    needs: [changes, frontend-assets, mcp-apps]
+    if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/partial-api-build.yaml
     with:
       arch: amd64
 
   api-arm64:
     name: API (linux/arm64)
-    needs: [frontend-assets, mcp-apps]
+    needs: [changes, frontend-assets, mcp-apps]
+    if: needs.changes.outputs.profile == 'full'
     uses: ./.github/workflows/partial-api-build.yaml
     with:
       arch: arm64
 
   backend-tests:
     name: "Backend Server Tests"
-    needs: mcp-apps
+    needs: [changes, mcp-apps]
+    if: needs.changes.outputs.profile == 'full'
     uses: ./.github/workflows/partial-backend.yaml
 
   frontend-tests:
     name: "Frontend Tests"
-    needs: wasm
+    needs: [changes, wasm]
+    if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/partial-frontend.yaml
 
   integration-tests:
     name: "Frontend integration tests"
-    needs: api-amd64
+    needs: [changes, api-amd64]
+    if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/partial-integration.yaml
+    with:
+      legacy-postgres: ${{ needs.changes.outputs.profile == 'full' }}
 
   e2e-tests:
     name: "End-to-End Playwright Tests"
-    needs: api-amd64
+    needs: [changes, api-amd64]
+    if: needs.changes.outputs.profile != 'docs'
     uses: ./.github/workflows/e2e-partial.yaml
 
   docker-amd64:
     name: Docker images (amd64)
-    needs: api-amd64
+    needs: [changes, api-amd64]
+    if: needs.changes.outputs.profile == 'full'
     uses: ./.github/workflows/partial-docker.yaml
     with:
       arch: amd64
@@ -101,8 +111,35 @@ jobs:
 
   docker-arm64:
     name: Docker images (arm64)
-    needs: api-arm64
+    needs: [changes, api-arm64]
+    if: needs.changes.outputs.profile == 'full'
     uses: ./.github/workflows/partial-docker.yaml
     with:
       arch: arm64
       api-sha256: ${{ needs.api-arm64.outputs.sha256 }}
+
+  gate:
+    name: PR CI gate
+    if: always()
+    runs-on: ubuntu-latest
+    needs: [changes, wasm, frontend-assets, mcp-apps, api-amd64, api-arm64, backend-tests, frontend-tests, integration-tests, e2e-tests, docker-amd64, docker-arm64]
+    steps:
+      - name: Check expected jobs
+        env:
+          PROFILE: ${{ needs.changes.outputs.profile }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          case "$PROFILE" in docs|frontend|full) ;; *) exit 1 ;; esac
+          for job in changes wasm frontend-assets mcp-apps api-amd64 api-arm64 backend-tests frontend-tests integration-tests e2e-tests docker-amd64 docker-arm64; do
+            expected=success
+            case "$PROFILE:$job" in
+              *:changes) ;;
+              docs:*|frontend:api-arm64|frontend:backend-tests|frontend:docker-*) expected=skipped ;;
+            esac
+            actual=$(jq -r --arg job "$job" '.[$job].result' <<< "$RESULTS")
+            if [[ "$actual" != "$expected" ]]; then
+              echo "::error::$job reported $actual; expected $expected for $PROFILE"
+              exit 1
+            fi
+          done

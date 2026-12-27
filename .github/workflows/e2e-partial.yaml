@@ -10,60 +10,39 @@ on:
   workflow_call:
 
 env:
-  PLAYWRIGHT_IMAGE: homebox-playwright:ci
   SHARD_TOTAL: 8
 
 jobs:
   build-playwright-image:
-    name: Build Playwright image
+    name: Resolve Playwright runtime
     runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.runtime.outputs.digest }}
+      image: ${{ steps.runtime.outputs.image }}
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: api-linux-amd64
-          path: ${{ runner.temp }}
-
-      - name: Extract API build context
+          persist-credentials: false
+      - name: Resolve published runtime or build fallback
+        id: runtime
         run: |
-          mkdir -p "$RUNNER_TEMP/api-context"
-          tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP/api-context"
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+          set -euo pipefail
+          image=$(bash .github/scripts/playwright-runtime.sh image)
+          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+          digest=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$image" 2>/dev/null || true)
+          if [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            printf 'digest=%s@%s\n' "${image%:*}" "$digest" >> "$GITHUB_OUTPUT"
+            echo 'Using published Playwright runtime.'
+          else
+            echo 'Published runtime unavailable. Building a shared fallback.'
+            bash .github/scripts/playwright-runtime.sh build
+            docker save "$image" | zstd -T0 -q -o "$RUNNER_TEMP/playwright-runtime.tar.zst"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.runtime.outputs.digest == ''
         with:
-          name: playwright-deps
-          path: ${{ runner.temp }}
-
-      - name: Extract Playwright dependency context
-        run: |
-          mkdir -p "$RUNNER_TEMP/playwright-context"
-          tar -xzf "$RUNNER_TEMP/playwright-deps.tar.gz" -C "$RUNNER_TEMP/playwright-context"
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
-        with:
-          # The hosted runner is discarded after this job.
-          cleanup: false
-
-      - name: Build and export image
-        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83
-        with:
-          context: .
-          target: playwright
-          platforms: linux/amd64
-          tags: ${{ env.PLAYWRIGHT_IMAGE }}
-          build-contexts: |
-            builder=${{ runner.temp }}/api-context
-            playwright-dependencies=${{ runner.temp }}/playwright-context
-          cache-from: type=gha,scope=linux-amd64
-          outputs: type=docker,dest=${{ runner.temp }}/playwright-image.tar
-
-      - name: Upload image for all shards
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: playwright-image
-          path: ${{ runner.temp }}/playwright-image.tar
+          name: playwright-runtime
+          path: ${{ runner.temp }}/playwright-runtime.tar.zst
           if-no-files-found: error
           compression-level: 0
           overwrite: true
@@ -79,24 +58,28 @@ jobs:
     name: E2E Playwright Testing ${{ matrix.shardIndex }}/8
     runs-on: ubuntu-latest
     steps:
-      - name: Download shared Playwright image
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
-          name: playwright-image
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.build-playwright-image.outputs.digest == ''
+        with:
+          name: playwright-runtime
           path: ${{ runner.temp }}
-
-      - name: Load Playwright image
-        run: docker load --input "$RUNNER_TEMP/playwright-image.tar"
-
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: api-linux-amd64
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: playwright-deps
+          path: ${{ runner.temp }}
       - name: Run E2E Tests
         env:
           SHARD_INDEX: ${{ matrix.shardIndex }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/blob-report"
-          docker run --rm --init --ipc=host \
-            --env CI=true --env PLAYWRIGHT_BLOB_OUTPUT_DIR=/reports \
-            --mount "type=bind,source=$RUNNER_TEMP/blob-report,target=/reports" \
-            "$PLAYWRIGHT_IMAGE" --shard="$SHARD_INDEX/$SHARD_TOTAL"
+          RUNTIME_DIGEST: ${{ needs.build-playwright-image.outputs.digest }}
+          RUNTIME_IMAGE: ${{ needs.build-playwright-image.outputs.image }}
+        run: bash .github/scripts/run-playwright-ci.sh
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         name: Upload partial Playwright report
@@ -119,10 +102,14 @@ jobs:
       - name: Set up mise
         uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
-          install_args: node pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-        working-directory: frontend
+          install_args: node
+          cache_save: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: playwright-deps
+          path: ${{ runner.temp }}
+      - name: Extract report dependencies
+        run: tar -xzf "$RUNNER_TEMP/playwright-deps.tar.gz" --strip-components=2 -C frontend
 
       - name: Download blob reports from GitHub Actions Artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -143,7 +130,7 @@ jobs:
             echo "::error::No Playwright shard reports are available."
             exit 1
           fi
-          pnpm exec playwright merge-reports -c ./test/playwright.config.ts --reporter html,github ./all-blob-reports
+          ./node_modules/.bin/playwright merge-reports -c ./test/playwright.config.ts --reporter html,github ./all-blob-reports
         working-directory: frontend
 
       - name: Upload HTML report
