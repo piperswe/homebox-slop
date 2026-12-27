@@ -518,6 +518,51 @@ test("reviews a partial disposition CSV before making the vehicle former", async
   expect(report.disposition.proceeds).toBeUndefined();
 });
 
+test("buyer history omits external links and downloads selected stored originals", async ({ page, request }) => {
+  const { item, path, headers, session } = await ownershipFixture(request);
+  const link = await request.post(`${path}/attachments/external`, {
+    headers,
+    data: {
+      source_type: "link",
+      external_id: "https://example.test/workshop",
+      title: "External workshop link",
+      attachment_type: "manual",
+    },
+  });
+  expect(link.ok(), await link.text()).toBeTruthy();
+  const attachmentId = (await link.json()).attachments[0].id;
+  const local = await request.post(`${path}/attachments`, {
+    headers,
+    multipart: {
+      name: "local-service-proof.txt",
+      file: { name: "local-service-proof.txt", mimeType: "text/plain", buffer: Buffer.from("Local service proof") },
+    },
+  });
+  expect(local.ok(), await local.text()).toBeTruthy();
+  const invalid = await request.post(`${path}/buyer-history/preview`, {
+    headers,
+    data: { attachmentIds: [attachmentId] },
+  });
+  expect(invalid.status()).toBe(400);
+  expect(await invalid.text()).toContain("external link");
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}?tab=ownership`);
+  await page.getByRole("button", { name: "Show costs" }).click();
+  await page.getByRole("button", { name: "Buyer service history" }).click();
+  await page.getByRole("button", { name: "Choose attachments" }).click();
+  const chooser = page.getByRole("group", { name: "Attachments to include" });
+  const file = chooser.getByRole("checkbox", { name: "local-service-proof.txt" });
+  await expect(file).toBeVisible();
+  await expect(chooser.getByText("External workshop link")).toHaveCount(0);
+  await file.check();
+  await page.getByRole("button", { name: "Preview redaction" }).click();
+  const download = page.getByRole("button", { name: "Download printable history" });
+  await expect(download).toBeVisible();
+  const result = page.waitForEvent("download");
+  await download.click();
+  expect((await result).suggestedFilename()).toBe("service-history.zip");
+});
+
 test("requires a fresh sale form when the vehicle changed before checklist loading", async ({ page, request }) => {
   const { item, path, headers, session } = await ownershipFixture(request);
   await setSessionCookies(page, session);

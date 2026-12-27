@@ -4,6 +4,7 @@ import {
   categoryFor,
   exceedsUploadLimit,
   formatDuration,
+  isExternalURLAttachment,
   isVideoAttachment,
   isVideoFile,
   isVideoTooLong,
@@ -63,4 +64,12 @@ test("formatDuration", () => {
   expect(formatDuration(0)).toBe("0:00");
   expect(formatDuration(65.4)).toBe("1:05");
   expect(formatDuration(300)).toBe("5:00");
+});
+
+test("classifies external attachment references like the storage API", () => {
+  expect(isExternalURLAttachment({ mimeType: " LINK/URL ; charset=utf-8" })).toBe(true);
+  expect(isExternalURLAttachment({ path: "https://example.test/receipt.pdf" })).toBe(true);
+  expect(isExternalURLAttachment({ mimeType: "text/uri-list", path: "collection/documents/local.txt" })).toBe(false);
+  expect(isExternalURLAttachment({ mimeType: "application/pdf", path: "collection/documents/file.pdf" })).toBe(false);
+  expect(isExternalURLAttachment({})).toBe(false);
 });
