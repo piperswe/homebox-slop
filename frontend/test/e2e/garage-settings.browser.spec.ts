@@ -35,6 +35,22 @@ async function switchPreferredCollection(page: Page, id: string) {
   }, id);
 }
 
+test("Cable Library is opt-in and independent of Garage", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  const enabled = page.getByRole("checkbox", { name: "Enable Cable Library for this collection" });
+  await expect(enabled).not.toBeChecked();
+  for (const value of [true, false]) {
+    await enabled.setChecked(value);
+    const saved = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+    await page.getByRole("button", { name: "Update Group" }).click();
+    expect((await saved).ok()).toBeTruthy();
+    await page.reload();
+    await expect(enabled).toBeChecked({ checked: value });
+    await expect(page.getByRole("checkbox", { name: "Enable Garage for this collection" })).not.toBeChecked();
+  }
+});
+
 test("collection owners can opt into Garage and preserve settings across reloads", async ({ page }) => {
   test.setTimeout(90_000);
   await registerOwner(page);

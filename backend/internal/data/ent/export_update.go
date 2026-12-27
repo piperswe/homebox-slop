@@ -50,6 +50,34 @@ func (_u *ExportUpdate) SetNillableGroupID(v *uuid.UUID) *ExportUpdate {
 	return _u
 }
 
+// SetAllowCableImport sets the "allow_cable_import" field.
+func (_u *ExportUpdate) SetAllowCableImport(v bool) *ExportUpdate {
+	_u.mutation.SetAllowCableImport(v)
+	return _u
+}
+
+// SetNillableAllowCableImport sets the "allow_cable_import" field if the given value is not nil.
+func (_u *ExportUpdate) SetNillableAllowCableImport(v *bool) *ExportUpdate {
+	if v != nil {
+		_u.SetAllowCableImport(*v)
+	}
+	return _u
+}
+
+// SetContainsCables sets the "contains_cables" field.
+func (_u *ExportUpdate) SetContainsCables(v bool) *ExportUpdate {
+	_u.mutation.SetContainsCables(v)
+	return _u
+}
+
+// SetNillableContainsCables sets the "contains_cables" field if the given value is not nil.
+func (_u *ExportUpdate) SetNillableContainsCables(v *bool) *ExportUpdate {
+	if v != nil {
+		_u.SetContainsCables(*v)
+	}
+	return _u
+}
+
 // SetKind sets the "kind" field.
 func (_u *ExportUpdate) SetKind(v export.Kind) *ExportUpdate {
 	_u.mutation.SetKind(v)
@@ -250,6 +278,12 @@ func (_u *ExportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(export.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.AllowCableImport(); ok {
+		_spec.SetField(export.FieldAllowCableImport, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ContainsCables(); ok {
+		_spec.SetField(export.FieldContainsCables, field.TypeBool, value)
+	}
 	if _u.mutation.CollectionSlotCleared() {
 		_spec.ClearField(export.FieldCollectionSlot, field.TypeUUID)
 	}
@@ -348,6 +382,34 @@ func (_u *ExportUpdateOne) SetGroupID(v uuid.UUID) *ExportUpdateOne {
 func (_u *ExportUpdateOne) SetNillableGroupID(v *uuid.UUID) *ExportUpdateOne {
 	if v != nil {
 		_u.SetGroupID(*v)
+	}
+	return _u
+}
+
+// SetAllowCableImport sets the "allow_cable_import" field.
+func (_u *ExportUpdateOne) SetAllowCableImport(v bool) *ExportUpdateOne {
+	_u.mutation.SetAllowCableImport(v)
+	return _u
+}
+
+// SetNillableAllowCableImport sets the "allow_cable_import" field if the given value is not nil.
+func (_u *ExportUpdateOne) SetNillableAllowCableImport(v *bool) *ExportUpdateOne {
+	if v != nil {
+		_u.SetAllowCableImport(*v)
+	}
+	return _u
+}
+
+// SetContainsCables sets the "contains_cables" field.
+func (_u *ExportUpdateOne) SetContainsCables(v bool) *ExportUpdateOne {
+	_u.mutation.SetContainsCables(v)
+	return _u
+}
+
+// SetNillableContainsCables sets the "contains_cables" field if the given value is not nil.
+func (_u *ExportUpdateOne) SetNillableContainsCables(v *bool) *ExportUpdateOne {
+	if v != nil {
+		_u.SetContainsCables(*v)
 	}
 	return _u
 }
@@ -581,6 +643,12 @@ func (_u *ExportUpdateOne) sqlSave(ctx context.Context) (_node *Export, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(export.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.AllowCableImport(); ok {
+		_spec.SetField(export.FieldAllowCableImport, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ContainsCables(); ok {
+		_spec.SetField(export.FieldContainsCables, field.TypeBool, value)
 	}
 	if _u.mutation.CollectionSlotCleared() {
 		_spec.ClearField(export.FieldCollectionSlot, field.TypeUUID)

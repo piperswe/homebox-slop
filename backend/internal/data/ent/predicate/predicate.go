@@ -24,6 +24,57 @@ type AuthRoles func(*sql.Selector)
 // AuthTokens is the predicate function for authtokens builders.
 type AuthTokens func(*sql.Selector)
 
+// CableAssertion is the predicate function for cableassertion builders.
+type CableAssertion func(*sql.Selector)
+
+// CableChannel is the predicate function for cablechannel builders.
+type CableChannel func(*sql.Selector)
+
+// CableConfiguration is the predicate function for cableconfiguration builders.
+type CableConfiguration func(*sql.Selector)
+
+// CableConverter is the predicate function for cableconverter builders.
+type CableConverter func(*sql.Selector)
+
+// CableDefinition is the predicate function for cabledefinition builders.
+type CableDefinition func(*sql.Selector)
+
+// CableEndpoint is the predicate function for cableendpoint builders.
+type CableEndpoint func(*sql.Selector)
+
+// CableEvidence is the predicate function for cableevidence builders.
+type CableEvidence func(*sql.Selector)
+
+// CableLink is the predicate function for cablelink builders.
+type CableLink func(*sql.Selector)
+
+// CableMatingRule is the predicate function for cablematingrule builders.
+type CableMatingRule func(*sql.Selector)
+
+// CablePath is the predicate function for cablepath builders.
+type CablePath func(*sql.Selector)
+
+// CablePort is the predicate function for cableport builders.
+type CablePort func(*sql.Selector)
+
+// CableProfile is the predicate function for cableprofile builders.
+type CableProfile func(*sql.Selector)
+
+// CableReceipt is the predicate function for cablereceipt builders.
+type CableReceipt func(*sql.Selector)
+
+// CableRun is the predicate function for cablerun builders.
+type CableRun func(*sql.Selector)
+
+// CableStockMovement is the predicate function for cablestockmovement builders.
+type CableStockMovement func(*sql.Selector)
+
+// CableTip is the predicate function for cabletip builders.
+type CableTip func(*sql.Selector)
+
+// CableValue is the predicate function for cablevalue builders.
+type CableValue func(*sql.Selector)
+
 // CaptureDraft is the predicate function for capturedraft builders.
 type CaptureDraft func(*sql.Selector)
 

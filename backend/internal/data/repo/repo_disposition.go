@@ -132,6 +132,9 @@ func (r *GarageRepository) ApplyDisposition(ctx context.Context, tx *ent.Tx, gid
 		}
 		update.ClearSoldDate()
 	}
+	if err := disconnectCables(ctx, tx.Client(), gid, itemID, nil); err != nil {
+		return uuid.Nil, err
+	}
 	if err := update.Exec(ctx); err != nil {
 		return uuid.Nil, err
 	}

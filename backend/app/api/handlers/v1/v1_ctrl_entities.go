@@ -338,6 +338,7 @@ func (ctrl *V1Controller) HandleEntityGet() errchain.HandlerFunc {
 //	@Tags		Entities
 //	@Produce	json
 //	@Param		id						path	string	true	"Entity ID"
+//	@Param		confirmCableLinks		query	string	false	"Current cable deletion preview confirmation"
 //	@Param		confirmGarageHistory	query	bool	false	"Confirm permanent deletion of Garage history"
 //	@Success	204
 //	@Failure	409	{object}	validate.ErrorResponse
@@ -352,7 +353,7 @@ func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
 		auth := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("group.id", auth.GID.String()))
 		confirmed := r.URL.Query().Get("confirmGarageHistory") == "true"
-		err := ctrl.repo.Entities.DeleteWithGarageConfirmation(auth, auth.GID, ID, confirmed)
+		err := ctrl.repo.Entities.DeleteWithConfirmation(auth, auth.GID, ID, confirmed, r.URL.Query().Get("confirmCableLinks"))
 		if conflict := inventoryConflict(err); conflict != nil {
 			err = conflict
 		}
@@ -377,7 +378,11 @@ func (ctrl *V1Controller) HandleEntityDelete() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleEntityDeletionPreview() errchain.HandlerFunc {
 	handle := adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.EntityDeletionPreview, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.Entities.DeletionPreview(auth, auth.GID, id)
+		out, err := ctrl.repo.Entities.DeletionPreview(auth, auth.GID, id)
+		if conflict := inventoryConflict(err); conflict != nil {
+			return out, conflict
+		}
+		return out, err
 	}, http.StatusOK)
 	return func(w http.ResponseWriter, r *http.Request) error {
 		w.Header().Set("Cache-Control", "private, no-store")

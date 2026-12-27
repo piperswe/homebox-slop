@@ -207,6 +207,9 @@ func (edit *stockEdit) apply(ctx context.Context, tx *ent.Tx, gid uuid.UUID, now
 		}
 	}
 	for id, balance := range plan.Balances {
+		if err := rejectCableProfiles(ctx, tx.Client(), gid, entity.ID(id)); err != nil {
+			return err
+		}
 		quantity, err := balance.InventoryQuantity()
 		if err != nil {
 			return err

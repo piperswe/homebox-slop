@@ -81,6 +81,210 @@ func (f AuthTokensFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AuthTokensMutation", m)
 }
 
+// The CableAssertionFunc type is an adapter to allow the use of ordinary
+// function as CableAssertion mutator.
+type CableAssertionFunc func(context.Context, *ent.CableAssertionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableAssertionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableAssertionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableAssertionMutation", m)
+}
+
+// The CableChannelFunc type is an adapter to allow the use of ordinary
+// function as CableChannel mutator.
+type CableChannelFunc func(context.Context, *ent.CableChannelMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableChannelFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableChannelMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableChannelMutation", m)
+}
+
+// The CableConfigurationFunc type is an adapter to allow the use of ordinary
+// function as CableConfiguration mutator.
+type CableConfigurationFunc func(context.Context, *ent.CableConfigurationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableConfigurationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableConfigurationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableConfigurationMutation", m)
+}
+
+// The CableConverterFunc type is an adapter to allow the use of ordinary
+// function as CableConverter mutator.
+type CableConverterFunc func(context.Context, *ent.CableConverterMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableConverterFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableConverterMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableConverterMutation", m)
+}
+
+// The CableDefinitionFunc type is an adapter to allow the use of ordinary
+// function as CableDefinition mutator.
+type CableDefinitionFunc func(context.Context, *ent.CableDefinitionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableDefinitionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableDefinitionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableDefinitionMutation", m)
+}
+
+// The CableEndpointFunc type is an adapter to allow the use of ordinary
+// function as CableEndpoint mutator.
+type CableEndpointFunc func(context.Context, *ent.CableEndpointMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableEndpointFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableEndpointMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableEndpointMutation", m)
+}
+
+// The CableEvidenceFunc type is an adapter to allow the use of ordinary
+// function as CableEvidence mutator.
+type CableEvidenceFunc func(context.Context, *ent.CableEvidenceMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableEvidenceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableEvidenceMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableEvidenceMutation", m)
+}
+
+// The CableLinkFunc type is an adapter to allow the use of ordinary
+// function as CableLink mutator.
+type CableLinkFunc func(context.Context, *ent.CableLinkMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableLinkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableLinkMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableLinkMutation", m)
+}
+
+// The CableMatingRuleFunc type is an adapter to allow the use of ordinary
+// function as CableMatingRule mutator.
+type CableMatingRuleFunc func(context.Context, *ent.CableMatingRuleMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableMatingRuleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableMatingRuleMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableMatingRuleMutation", m)
+}
+
+// The CablePathFunc type is an adapter to allow the use of ordinary
+// function as CablePath mutator.
+type CablePathFunc func(context.Context, *ent.CablePathMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CablePathFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CablePathMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CablePathMutation", m)
+}
+
+// The CablePortFunc type is an adapter to allow the use of ordinary
+// function as CablePort mutator.
+type CablePortFunc func(context.Context, *ent.CablePortMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CablePortFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CablePortMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CablePortMutation", m)
+}
+
+// The CableProfileFunc type is an adapter to allow the use of ordinary
+// function as CableProfile mutator.
+type CableProfileFunc func(context.Context, *ent.CableProfileMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableProfileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableProfileMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableProfileMutation", m)
+}
+
+// The CableReceiptFunc type is an adapter to allow the use of ordinary
+// function as CableReceipt mutator.
+type CableReceiptFunc func(context.Context, *ent.CableReceiptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableReceiptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableReceiptMutation", m)
+}
+
+// The CableRunFunc type is an adapter to allow the use of ordinary
+// function as CableRun mutator.
+type CableRunFunc func(context.Context, *ent.CableRunMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableRunFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableRunMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableRunMutation", m)
+}
+
+// The CableStockMovementFunc type is an adapter to allow the use of ordinary
+// function as CableStockMovement mutator.
+type CableStockMovementFunc func(context.Context, *ent.CableStockMovementMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableStockMovementFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableStockMovementMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableStockMovementMutation", m)
+}
+
+// The CableTipFunc type is an adapter to allow the use of ordinary
+// function as CableTip mutator.
+type CableTipFunc func(context.Context, *ent.CableTipMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableTipFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableTipMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableTipMutation", m)
+}
+
+// The CableValueFunc type is an adapter to allow the use of ordinary
+// function as CableValue mutator.
+type CableValueFunc func(context.Context, *ent.CableValueMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CableValueFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CableValueMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CableValueMutation", m)
+}
+
 // The CaptureDraftFunc type is an adapter to allow the use of ordinary
 // function as CaptureDraft mutator.
 type CaptureDraftFunc func(context.Context, *ent.CaptureDraftMutation) (ent.Value, error)

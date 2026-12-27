@@ -1,5 +1,5 @@
 import type { Table } from "@tanstack/vue-table";
-import type { EntitySummary } from "./api/types/data-contracts";
+import type { CableDeletion, EntitySummary } from "./api/types/data-contracts";
 
 export type ItemTableMeta = {
   /** Every item matching the current query, while the user has all of them selected, including unlisted pages. */
@@ -67,4 +67,21 @@ export async function runSequentially<T>(
     }
   }
   return { succeeded: values.length - failed, failed };
+}
+
+// An earlier deletion in the same batch may have disconnected this item.
+export async function deleteWithCurrentLinks(
+  initial: CableDeletion | undefined,
+  refresh: () => Promise<{ data?: { cables?: CableDeletion; cableEvidenceInUse?: boolean } | null; error?: unknown }>,
+  confirm: (connections: string[]) => Promise<boolean>,
+  remove: (token?: string) => Promise<{ error?: unknown }>
+) {
+  if (!initial) return remove();
+  const { data, error } = await refresh();
+  if (error || !data || data.cableEvidenceInUse) return { error: true };
+  const current = data.cables;
+  if (current && current.confirmation !== initial.confirmation && !(await confirm(current.connections))) {
+    return { error: true };
+  }
+  return remove(current?.confirmation);
 }

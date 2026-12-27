@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { EntitySummary } from "./api/types/data-contracts";
 import {
   countLocations,
+  deleteWithCurrentLinks,
   getSelectedItems,
   matchesListing,
   needsArchiveChange,
@@ -109,5 +110,44 @@ describe("runSequentially", () => {
     });
     expect(seen).toEqual([1, 2, 3, 4]);
     expect(result).toEqual({ succeeded: 2, failed: 2 });
+  });
+});
+
+describe("bulk cable deletion", () => {
+  const original = { connections: ["Cable to device"], confirmation: "original" };
+
+  it("drops a stale token after deleting the other end of a connection", async () => {
+    const sent: (string | undefined)[] = [];
+    const result = await runSequentially([original, original], preview =>
+      deleteWithCurrentLinks(
+        preview,
+        async () => ({ data: sent.length ? {} : { cables: original } }),
+        async () => false,
+        async token => {
+          sent.push(token);
+          return {};
+        }
+      )
+    );
+    expect(sent).toEqual(["original", undefined]);
+    expect(result).toEqual({ succeeded: 2, failed: 0 });
+  });
+
+  it.each([true, false])("requires renewed consent for changed links (accepted %s)", async accepted => {
+    const sent: (string | undefined)[] = [];
+    const changed = { connections: ["New link"], confirmation: "fresh" };
+    await deleteWithCurrentLinks(
+      original,
+      async () => ({ data: { cables: changed } }),
+      async links => {
+        expect(links).toEqual(changed.connections);
+        return accepted;
+      },
+      async token => {
+        sent.push(token);
+        return {};
+      }
+    );
+    expect(sent).toEqual(accepted ? ["fresh"] : []);
   });
 });

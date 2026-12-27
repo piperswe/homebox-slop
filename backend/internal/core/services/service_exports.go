@@ -35,7 +35,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = serviceDetailsArchiveVersion
+const ExportSchemaVersion = cableArchiveVersion
 
 const garageExportGroupScope = "group_id = ?"
 const archivePartColumn = "part_id"
@@ -262,7 +262,7 @@ var exportTables = slices.Concat([]tableSpec{
 		omitColumns:  []string{"actor_id"},
 	},
 }, usageArchiveTables, serviceArchiveTables, wheelsArchiveTables, scheduleArchiveTables,
-	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables, serviceDetailsArchiveTables)
+	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables, serviceDetailsArchiveTables, cableArchiveTables)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -271,6 +271,7 @@ type GarageArchiveSettings struct {
 
 // Manifest is the contents of manifest.json inside the export zip.
 type Manifest struct {
+	CablesEnabled  bool                   `json:"cablesEnabled,omitempty"`
 	SchemaVersion  int                    `json:"schemaVersion"`
 	ExportedAt     time.Time              `json:"exportedAt"`
 	GroupID        uuid.UUID              `json:"groupId"`
@@ -564,6 +565,12 @@ func (s *ExportService) buildArtifact(ctx context.Context, exportID, gid uuid.UU
 		return "", 0, err
 	}
 
+	if mf.hasCableData() {
+		if err := s.repos.Exports.MarkCableArchive(ctx, gid, exportID); err != nil {
+			_ = zw.Close()
+			return "", 0, err
+		}
+	}
 	// Progress writes are outside the snapshot, including on single-connection SQLite.
 	_ = s.repos.Exports.SetProgress(ctx, gid, exportID, 95)
 	mw, err := zw.Create(manifestFile)
@@ -672,8 +679,8 @@ func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, g
 		SchemaVersion: ExportSchemaVersion, ExportedAt: time.Now().UTC(), GroupID: gid,
 		Garage: &settings, Counts: make(map[string]int, len(exportTables)),
 	}
-	q := rebindPlaceholders("SELECT currency, garage_enabled, garage_time_zone FROM groups WHERE id = ?", s.dialect)
-	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&mf.SourceCurrency, &settings.Enabled, &settings.TimeZone); err != nil {
+	q := rebindPlaceholders("SELECT currency, garage_enabled, garage_time_zone, cables_enabled FROM groups WHERE id = ?", s.dialect)
+	if err := tx.QueryRowContext(ctx, q, gid.String()).Scan(&mf.SourceCurrency, &settings.Enabled, &settings.TimeZone, &mf.CablesEnabled); err != nil {
 		return Manifest{}, nil, err
 	}
 	mf.SourceCurrency = strings.ToUpper(mf.SourceCurrency)
@@ -1229,37 +1236,19 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 		return err
 	}
 
-	q = rebindPlaceholders("UPDATE groups SET currency = ?, garage_enabled = ?, garage_time_zone = ?, garage_effects_paused = ? WHERE id = ?", s.dialect)
-	if _, err := tx.ExecContext(ctx, q, currency, garage.Enabled, garage.TimeZone, true, gid.String()); err != nil {
+	q = rebindPlaceholders("DELETE FROM cable_receipts WHERE group_id = ?", s.dialect)
+	if _, err := tx.ExecContext(ctx, q, gid.String()); err != nil {
+		return err
+	}
+	q = rebindPlaceholders("UPDATE groups SET cables_enabled = ?, currency = ?, garage_enabled = ?, garage_time_zone = ?, garage_effects_paused = ? WHERE id = ?", s.dialect)
+	if _, err := tx.ExecContext(ctx, q, mf.SchemaVersion >= cableArchiveVersion && mf.CablesEnabled, currency, garage.Enabled, garage.TimeZone, true, gid.String()); err != nil {
 		return err
 	}
 	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf.SchemaVersion, plan.rows); err != nil {
 		return err
 	}
-	if err := checkRestoredReferences(ctx, tx, s.dialect); err != nil {
+	if err := s.validateRestoredInventory(ctx, tx, gid, mf); err != nil {
 		return err
-	}
-	if err := checkRestoredVehicleItems(ctx, tx, s.dialect, gid); err != nil {
-		return err
-	}
-	if err := s.finishGarageRestore(ctx, tx, gid, mf.SchemaVersion); err != nil {
-		return err
-	}
-	if mf.SchemaVersion >= partsArchiveVersion {
-		if err := repo.ValidateRestoredParts(ctx, tx, s.dialect, gid); err != nil {
-			return fmt.Errorf("restore part and stock history: %w", err)
-		}
-	}
-	if mf.SchemaVersion >= ownershipArchiveVersion {
-		if err := repo.ValidateRestoredOwnership(ctx, tx, s.dialect, gid); err != nil {
-			return fmt.Errorf("restore Garage ownership: %w", err)
-		}
-	}
-
-	if mf.SchemaVersion >= issueArchiveVersion {
-		if err := repo.ValidateRestoredIssues(ctx, tx, s.dialect, gid); err != nil {
-			return fmt.Errorf("restore Garage issues and projects: %w", err)
-		}
 	}
 
 	// Completion and restored inventory must survive or roll back together.
@@ -1341,9 +1330,13 @@ func (s *ExportService) checkRestoreDestination(ctx context.Context, db sqlRowQu
 		return "", repo.GarageSettings{}, err
 	}
 	var confirmedCurrency string
-	q = rebindPlaceholders("SELECT confirmed_import_currency FROM exports WHERE id = ? AND group_id = ? AND kind = 'import' AND status = 'running'", s.dialect)
-	if err := db.QueryRowContext(ctx, q, importID.String(), gid.String()).Scan(&confirmedCurrency); err != nil {
+	var allowed bool
+	q = rebindPlaceholders("SELECT confirmed_import_currency,allow_cable_import FROM exports WHERE id = ? AND group_id = ? AND kind = 'import' AND status = 'running'", s.dialect)
+	if err := db.QueryRowContext(ctx, q, importID.String(), gid.String()).Scan(&confirmedCurrency, &allowed); err != nil {
 		return "", repo.GarageSettings{}, fmt.Errorf("recheck running restore job: %w", err)
+	}
+	if mf.hasCableData() && !allowed {
+		return "", repo.GarageSettings{}, repo.ErrCableAccess
 	}
 	currency, garage, err := restoreCollectionSettings(mf, destinationCurrency, confirmedCurrency)
 	if err != nil {
@@ -2371,6 +2364,17 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 }
 
 func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
+	if strings.HasPrefix(spec.name, "cable_") {
+		for _, col := range []string{"created_at", "updated_at", "occurred_at", "observed_at", "connected_at", "disconnected_at"} {
+			if raw, ok := row[col].(string); ok {
+				at, err := time.Parse(time.RFC3339Nano, raw)
+				if err != nil {
+					return fmt.Errorf("invalid cable timestamp in %s: %w", col, err)
+				}
+				row[col] = at.UTC()
+			}
+		}
+	}
 	if version >= 2 && spec.omitFromExport {
 		return fmt.Errorf("archive contains local-only %s rows", spec.name)
 	}
@@ -2547,4 +2551,39 @@ func sortStrings(s []string) {
 			s[j], s[j-1] = s[j-1], s[j]
 		}
 	}
+}
+
+func (s *ExportService) validateRestoredInventory(ctx context.Context, tx *sql.Tx, gid uuid.UUID, mf Manifest) error {
+	if err := checkRestoredReferences(ctx, tx, s.dialect); err != nil {
+		return err
+	}
+	if err := checkRestoredVehicleItems(ctx, tx, s.dialect, gid); err != nil {
+		return err
+	}
+	if mf.SchemaVersion >= cableArchiveVersion {
+		if err := validateRestoredCables(ctx, tx, s.dialect, gid); err != nil {
+			return err
+		}
+	}
+	if err := s.finishGarageRestore(ctx, tx, gid, mf.SchemaVersion); err != nil {
+		return err
+	}
+	if mf.SchemaVersion >= partsArchiveVersion {
+		if err := repo.ValidateRestoredParts(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore part and stock history: %w", err)
+		}
+	}
+	if mf.SchemaVersion >= ownershipArchiveVersion {
+		if err := repo.ValidateRestoredOwnership(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore Garage ownership: %w", err)
+		}
+	}
+
+	if mf.SchemaVersion >= issueArchiveVersion {
+		if err := repo.ValidateRestoredIssues(ctx, tx, s.dialect, gid); err != nil {
+			return fmt.Errorf("restore Garage issues and projects: %w", err)
+		}
+	}
+
+	return nil
 }

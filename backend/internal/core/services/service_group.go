@@ -49,6 +49,11 @@ func (svc *GroupService) UpdateGroup(ctx Context, data repo.GroupUpdate) (repo.G
 		return repo.Group{}, errors.New("currency cannot be empty")
 	}
 
+	if data.CablesEnabled != nil {
+		if err := svc.repos.Groups.CableAccess(ctx, ctx.GID, true); err != nil {
+			return repo.Group{}, validate.NewRequestError(err, http.StatusForbidden)
+		}
+	}
 	if data.Garage != nil && data.Garage.TimeZone != nil {
 		if err := repo.ValidateGarageTimeZone(*data.Garage.TimeZone); err != nil {
 			return repo.Group{}, validate.NewRequestError(err, http.StatusBadRequest)
@@ -131,6 +136,9 @@ func (svc *GroupService) NewInvitation(ctx Context, uses int, expiresAt time.Tim
 		return repo.GroupInvitation{}, "", err
 	}
 
+	if err := svc.repos.Groups.CableAccess(ctx, ctx.GID, true); err != nil {
+		return repo.GroupInvitation{}, "", validate.NewRequestError(err, http.StatusForbidden)
+	}
 	token := hasher.GenerateToken()
 
 	invitation, err := svc.repos.Groups.InvitationCreate(ctx, ctx.GID, repo.GroupInvitationCreate{

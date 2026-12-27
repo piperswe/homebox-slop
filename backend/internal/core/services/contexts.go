@@ -56,6 +56,13 @@ func NewContext(ctx context.Context) Context {
 // SetUserCtx is a helper function that sets the ContextUser and ContextUserToken
 // values within the context of a web request (or any context).
 func SetUserCtx(ctx context.Context, user *repo.UserOut, token string) context.Context {
+	if user != nil {
+		scope := user.CredentialCableScope
+		if scope == "" {
+			scope = repo.CableWrite
+		}
+		ctx = repo.WithCableActor(ctx, user.ID, scope)
+	}
 	ctx = context.WithValue(ctx, ContextUser, user)
 	ctx = context.WithValue(ctx, ContextUserToken, token)
 	return ctx

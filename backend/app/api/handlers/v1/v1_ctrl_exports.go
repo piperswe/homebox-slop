@@ -34,6 +34,9 @@ import (
 func (ctrl *V1Controller) HandleExportsList() errchain.HandlerFunc {
 	fn := func(r *http.Request) (Results[repo.ExportOut], error) {
 		ctx := services.NewContext(r.Context())
+		if err := ctrl.repo.Exports.CheckCableExport(ctx, ctx.GID); err != nil {
+			return Results[repo.ExportOut]{}, validate.NewRequestError(err, http.StatusForbidden)
+		}
 		rows, err := ctrl.repo.Exports.ListByGroup(ctx, ctx.GID)
 		if err != nil {
 			return Results[repo.ExportOut]{}, err
@@ -57,6 +60,9 @@ func (ctrl *V1Controller) HandleExportsList() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleExportsCreate() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())
+		if err := ctrl.repo.Exports.CheckCableExport(ctx, ctx.GID); err != nil {
+			return validate.NewRequestError(err, http.StatusForbidden)
+		}
 		out, err := ctrl.svc.Exports.Enqueue(ctx, ctx.GID)
 		if err != nil {
 			if errors.Is(err, repo.ErrExportAlreadyExists) {
@@ -81,6 +87,9 @@ func (ctrl *V1Controller) HandleExportsCreate() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleExportGet() errchain.HandlerFunc {
 	fn := func(r *http.Request, id uuid.UUID) (repo.ExportOut, error) {
 		ctx := services.NewContext(r.Context())
+		if err := ctrl.repo.Exports.CheckCableExport(ctx, ctx.GID); err != nil {
+			return repo.ExportOut{}, validate.NewRequestError(err, http.StatusForbidden)
+		}
 		return ctrl.repo.Exports.Get(ctx, ctx.GID, id)
 	}
 
@@ -109,6 +118,9 @@ func (ctrl *V1Controller) HandleExportDownload() errchain.HandlerFunc {
 				return validate.NewRequestError(err, http.StatusNotFound)
 			}
 			return validate.NewRequestError(err, http.StatusInternalServerError)
+		}
+		if err := ctrl.repo.Exports.CheckCableExport(ctx, ctx.GID); err != nil {
+			return validate.NewRequestError(err, http.StatusForbidden)
 		}
 		if out.Status != "completed" || out.ArtifactPath == "" {
 			return validate.NewRequestError(errors.New("export not ready"), http.StatusConflict)
@@ -173,6 +185,9 @@ func (ctrl *V1Controller) HandleExportDelete() errchain.HandlerFunc {
 				return nil, nil
 			}
 			return nil, err
+		}
+		if err := ctrl.repo.Exports.CheckCableExport(ctx, ctx.GID); err != nil {
+			return nil, validate.NewRequestError(err, http.StatusForbidden)
 		}
 		if isActiveCollectionExport(out) {
 			// Deleting an active row would reopen the group slot while its queued

@@ -56,6 +56,34 @@ func (_c *ExportCreate) SetGroupID(v uuid.UUID) *ExportCreate {
 	return _c
 }
 
+// SetAllowCableImport sets the "allow_cable_import" field.
+func (_c *ExportCreate) SetAllowCableImport(v bool) *ExportCreate {
+	_c.mutation.SetAllowCableImport(v)
+	return _c
+}
+
+// SetNillableAllowCableImport sets the "allow_cable_import" field if the given value is not nil.
+func (_c *ExportCreate) SetNillableAllowCableImport(v *bool) *ExportCreate {
+	if v != nil {
+		_c.SetAllowCableImport(*v)
+	}
+	return _c
+}
+
+// SetContainsCables sets the "contains_cables" field.
+func (_c *ExportCreate) SetContainsCables(v bool) *ExportCreate {
+	_c.mutation.SetContainsCables(v)
+	return _c
+}
+
+// SetNillableContainsCables sets the "contains_cables" field if the given value is not nil.
+func (_c *ExportCreate) SetNillableContainsCables(v *bool) *ExportCreate {
+	if v != nil {
+		_c.SetContainsCables(*v)
+	}
+	return _c
+}
+
 // SetCollectionSlot sets the "collection_slot" field.
 func (_c *ExportCreate) SetCollectionSlot(v uuid.UUID) *ExportCreate {
 	_c.mutation.SetCollectionSlot(v)
@@ -230,6 +258,14 @@ func (_c *ExportCreate) defaults() {
 		v := export.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.AllowCableImport(); !ok {
+		v := export.DefaultAllowCableImport
+		_c.mutation.SetAllowCableImport(v)
+	}
+	if _, ok := _c.mutation.ContainsCables(); !ok {
+		v := export.DefaultContainsCables
+		_c.mutation.SetContainsCables(v)
+	}
 	if _, ok := _c.mutation.Kind(); !ok {
 		v := export.DefaultKind
 		_c.mutation.SetKind(v)
@@ -266,6 +302,12 @@ func (_c *ExportCreate) check() error {
 	}
 	if _, ok := _c.mutation.GroupID(); !ok {
 		return &ValidationError{Name: "group_id", err: errors.New(`ent: missing required field "Export.group_id"`)}
+	}
+	if _, ok := _c.mutation.AllowCableImport(); !ok {
+		return &ValidationError{Name: "allow_cable_import", err: errors.New(`ent: missing required field "Export.allow_cable_import"`)}
+	}
+	if _, ok := _c.mutation.ContainsCables(); !ok {
+		return &ValidationError{Name: "contains_cables", err: errors.New(`ent: missing required field "Export.contains_cables"`)}
 	}
 	if _, ok := _c.mutation.Kind(); !ok {
 		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "Export.kind"`)}
@@ -347,6 +389,14 @@ func (_c *ExportCreate) createSpec() (*Export, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(export.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.AllowCableImport(); ok {
+		_spec.SetField(export.FieldAllowCableImport, field.TypeBool, value)
+		_node.AllowCableImport = value
+	}
+	if value, ok := _c.mutation.ContainsCables(); ok {
+		_spec.SetField(export.FieldContainsCables, field.TypeBool, value)
+		_node.ContainsCables = value
 	}
 	if value, ok := _c.mutation.CollectionSlot(); ok {
 		_spec.SetField(export.FieldCollectionSlot, field.TypeUUID, value)

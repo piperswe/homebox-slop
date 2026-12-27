@@ -25,6 +25,7 @@ func (APIKey) Mixin() []ent.Mixin {
 
 func (APIKey) Fields() []ent.Field {
 	return []ent.Field{
+		field.String("cable_scope").Default("none").StructTag(`json:"-" swaggerignore:"true"`),
 		field.String("name").
 			MaxLen(255).
 			NotEmpty(),

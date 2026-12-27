@@ -337,6 +337,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 			InputSchema: schemaObj(map[string]any{
 				"id":                   propSafeID("Entity UUID"),
 				keyDryRun:              propBool("Preview dependent history without deleting"),
+				"confirmCableLinks":    propStr("Confirmation from the current cable deletion preview"),
 				"confirmGarageHistory": propBool("Confirm permanent deletion after reviewing the Garage history"),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
@@ -352,7 +353,8 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					return env.Repos.Entities.DeletionPreview(ctx, sc.GID, id)
 				}
 				confirmed, _ := getBool(args, "confirmGarageHistory")
-				if err := env.Repos.Entities.DeleteWithGarageConfirmation(ctx, sc.GID, id, confirmed); err != nil {
+				token, _ := getString(args, "confirmCableLinks")
+				if err := env.Repos.Entities.DeleteWithConfirmation(ctx, sc.GID, id, confirmed, token); err != nil {
 					return nil, err
 				}
 				return map[string]any{resDeleted: true, "id": id.String()}, nil
@@ -574,6 +576,9 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				}
 				existing, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, id)
 				if err != nil {
+					return nil, err
+				}
+				if err := env.Repos.Entities.CheckCableIdentity(ctx, sc.GID, id); err != nil {
 					return nil, err
 				}
 				hasHistory, err := env.Repos.Entities.HasGarageHistory(ctx, sc.GID, id)

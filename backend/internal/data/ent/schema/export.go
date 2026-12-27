@@ -28,6 +28,8 @@ func (Export) Mixin() []ent.Mixin {
 
 func (Export) Fields() []ent.Field {
 	return []ent.Field{
+		field.Bool("allow_cable_import").Default(false).StructTag(`json:"-" swaggerignore:"true"`),
+		field.Bool("contains_cables").Default(false).StructTag(`json:"-" swaggerignore:"true"`),
 		// New collection exports reserve their group's slot. Imports and
 		// export rows created before this constraint leave it unset.
 		field.UUID("collection_slot", uuid.UUID{}).

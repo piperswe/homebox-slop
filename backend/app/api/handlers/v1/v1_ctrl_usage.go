@@ -18,6 +18,9 @@ import (
 )
 
 func usageError(err error) error {
+	if conflict := inventoryConflict(err); conflict != nil {
+		return conflict
+	}
 	switch {
 	case errors.Is(err, repo.ErrGarageDisabled), errors.Is(err, repo.ErrGarageEmergencyStop),
 		errors.Is(err, repo.ErrGarageRequestConflict), errors.Is(err, repo.ErrGarageIdentity),

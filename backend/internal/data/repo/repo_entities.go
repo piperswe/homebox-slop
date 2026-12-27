@@ -1609,6 +1609,9 @@ func (r *EntityRepository) CreateWithOptions(ctx context.Context, gid uuid.UUID,
 }
 
 func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCreate) (uuid.UUID, error) {
+	if err := checkCableAsset(ctx, tx.Client(), gid, uuid.Nil, int64(data.AssetID), false); err != nil {
+		return uuid.Nil, err
+	}
 	// Reject cross-group UUIDs in the request body before any write hits the DB.
 	// Without these checks, an authenticated caller in group A could reparent
 	// onto group B's location, attach group B's tags, or set a group B
@@ -1883,7 +1886,9 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 }
 
 type EntityDeletionPreview struct {
-	OwnershipRecords int `json:"ownershipRecords"`
+	CableEvidenceInUse bool           `json:"cableEvidenceInUse,omitempty"`
+	Cables             *CableDeletion `json:"cables,omitempty"`
+	OwnershipRecords   int            `json:"ownershipRecords"`
 	serviceInventoryCount
 	scheduleInventoryCount
 	issueInventoryCount
@@ -1905,6 +1910,20 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 		return result, err
 	}
 	var err error
+	links, err := activeCableLinks(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
+	if len(links) > 0 {
+		if err := cableAccess(ctx, r.db, gid, false); err != nil {
+			return result, err
+		}
+	}
+	result.Cables = cableDeletion(id, links)
+	result.CableEvidenceInUse, err = externalCableEvidence(ctx, r.db, gid, id)
+	if err != nil {
+		return result, err
+	}
 	result.VehicleProfiles, err = q.Clone().QueryVehicleProfile().Count(ctx)
 	if err != nil {
 		return result, err
@@ -1959,6 +1978,9 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 }
 
 func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid, id uuid.UUID, confirmed bool) error {
+	return r.DeleteWithConfirmation(ctx, gid, id, confirmed, "")
+}
+func (r *EntityRepository) DeleteWithConfirmation(ctx context.Context, gid, id uuid.UUID, confirmed bool, cableConfirmation string) error {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -1966,6 +1988,9 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 	defer func() { _ = tx.Rollback() }()
 
 	if err := assertEntityInGroup(ctx, tx.Entity, gid, id); err != nil {
+		return err
+	}
+	if err := guardCableRemoval(ctx, tx.Client(), gid, id); err != nil {
 		return err
 	}
 	if err := guardPartsItemDeletion(ctx, tx, gid, []predicate.Entity{entity.ID(id), entity.HasGroupWith(group.ID(gid))}); err != nil {
@@ -1981,6 +2006,12 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 		}
 	}
 
+	if err := disconnectCables(ctx, tx.Client(), gid, id, &cableConfirmation); err != nil {
+		return err
+	}
+	if err := removeOwnCableProfile(ctx, tx, gid, id); err != nil {
+		return err
+	}
 	if _, err := deleteEntities(ctx, tx, gid, false, entity.ID(id)); err != nil {
 		return err
 	}
@@ -2003,6 +2034,9 @@ func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, cleanCollect
 		return 0, err
 	}
 	if cleanCollectionParts {
+		if err := wipeCables(ctx, tx, gid); err != nil {
+			return 0, err
+		}
 		// Adopted warranty terms restrict deletion of their source wheel.
 		if err := removeCollectionParts(ctx, tx, gid); err != nil {
 			return 0, err
@@ -2151,7 +2185,7 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		return err
 	}
 	priorPrices, err := db.Entity.Query().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
-		Select(entity.FieldPurchasePrice, entity.FieldSoldPrice, entity.FieldSoldDate, entity.FieldGarageDispositionKind,
+		Select(entity.FieldAssetID, entity.FieldPurchasePrice, entity.FieldSoldPrice, entity.FieldSoldDate, entity.FieldGarageDispositionKind,
 			entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate).Only(ctx)
 	if err != nil {
 		recordSpanError(span, err)
@@ -2177,7 +2211,17 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	if err := validateGarageShape(ctx, db, gid, data.ID, &data.Quantity, data.EntityTypeID); err != nil {
 		return err
 	}
+	if priorPrices.AssetID != int64(data.AssetID) {
+		if err := checkCableAsset(ctx, db, gid, data.ID, int64(data.AssetID), false); err != nil {
+			return err
+		}
+	}
 	soldDate := data.SoldDate.Time()
+	if data.Archived || !soldDate.IsZero() {
+		if err := disconnectCables(ctx, db, gid, data.ID, nil); err != nil {
+			return err
+		}
+	}
 	explicitDisposition := priorPrices.GarageDispositionKind != ""
 	resumeSaleDate := &soldDate
 	if explicitDisposition {
@@ -2687,6 +2731,11 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}
 
 	if data.Archived != nil {
+		if *data.Archived {
+			if err := disconnectCables(ctx, tx.Client(), gid, id, nil); err != nil {
+				return err
+			}
+		}
 		q.SetArchived(*data.Archived)
 	}
 
@@ -3375,6 +3424,11 @@ func (r *EntityRepository) CreateContainerWithAssetID(ctx context.Context, gid u
 		return EntityOut{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if !autoAssetID {
+		if err := checkCableAsset(ctx, tx.Client(), gid, uuid.Nil, int64(data.AssetID), false); err != nil {
+			return EntityOut{}, err
+		}
+	}
 	if autoAssetID {
 		highest, err := r.GetHighestAssetIDTx(ctx, tx, gid)
 		if err != nil {

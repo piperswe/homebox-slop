@@ -208,8 +208,11 @@ func stripPathFromURL(rawURL string) string {
 // inventoryConflict exposes the actionable message without leaking the SQL
 // error that can be joined to a restrictive attachment foreign-key failure.
 func inventoryConflict(err error) error {
+	if errors.Is(err, repo.ErrCableAccess) {
+		return validate.NewRequestError(repo.ErrCableAccess, http.StatusForbidden)
+	}
 	for _, reason := range []error{
-		repo.ErrGarageIdentity, repo.ErrRestorationReferenceType, repo.ErrGarageReview, repo.ErrGarageDelete,
+		repo.ErrCableIdentity, repo.ErrCableAsset, repo.ErrCableLinks, repo.ErrGarageIdentity, repo.ErrRestorationReferenceType, repo.ErrGarageReview, repo.ErrGarageDelete,
 		repo.ErrGarageMerge, repo.ErrGarageResume, repo.ErrDispositionConflict, repo.ErrAttachmentReferenced, repo.ErrPartsHistory, repo.ErrPartsSale, garage.ErrInstallationConflict, garage.ErrStockConflict,
 	} {
 		if errors.Is(err, reason) {

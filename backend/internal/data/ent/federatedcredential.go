@@ -17,7 +17,7 @@ import (
 
 // FederatedCredential is the model entity for the FederatedCredential schema.
 type FederatedCredential struct {
-	config `json:"-"`
+	config `json:"-" swaggerignore:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -26,6 +26,8 @@ type FederatedCredential struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
+	// CableScope holds the value of the "cable_scope" field.
+	CableScope string `json:"-" swaggerignore:"true"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
 	// Issuer holds the value of the "issuer" field.
@@ -82,7 +84,7 @@ func (*FederatedCredential) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case federatedcredential.FieldClaimConditions:
 			values[i] = new([]byte)
-		case federatedcredential.FieldName, federatedcredential.FieldIssuer, federatedcredential.FieldSubject, federatedcredential.FieldAudience:
+		case federatedcredential.FieldCableScope, federatedcredential.FieldName, federatedcredential.FieldIssuer, federatedcredential.FieldSubject, federatedcredential.FieldAudience:
 			values[i] = new(sql.NullString)
 		case federatedcredential.FieldCreatedAt, federatedcredential.FieldUpdatedAt, federatedcredential.FieldLastUsedAt:
 			values[i] = new(sql.NullTime)
@@ -126,6 +128,12 @@ func (_m *FederatedCredential) assignValues(columns []string, values []any) erro
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
 			} else if value != nil {
 				_m.UserID = *value
+			}
+		case federatedcredential.FieldCableScope:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field cable_scope", values[i])
+			} else if value.Valid {
+				_m.CableScope = value.String
 			}
 		case federatedcredential.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -220,6 +228,9 @@ func (_m *FederatedCredential) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
+	builder.WriteString(", ")
+	builder.WriteString("cable_scope=")
+	builder.WriteString(_m.CableScope)
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)

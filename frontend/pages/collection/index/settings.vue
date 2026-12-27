@@ -32,6 +32,7 @@
   const name = ref("");
   const currencyCode = ref("USD");
   const currencyExample = ref("$1,000.00");
+  const cablesEnabled = ref(false);
   const garageEnabled = ref(false);
   const garageTimeZone = ref("UTC");
   const garageRemindersPaused = ref(true);
@@ -65,6 +66,7 @@
       group.value = res.data;
       name.value = res.data.name;
       currencyCode.value = res.data.currency;
+      cablesEnabled.value = res.data.cablesEnabled ?? false;
       garageEnabled.value = res.data.garage?.enabled ?? false;
       garageTimeZone.value =
         !garageEnabled.value && res.data.garage?.timeZone === "UTC" ? "" : (res.data.garage?.timeZone ?? "");
@@ -126,6 +128,7 @@
         {
           name: name.value,
           currency: currencyCode.value,
+          cablesEnabled: cablesEnabled.value,
           garage: {
             enabled: garageEnabled.value,
             timeZone: garageTimeZone.value.trim() || undefined,
@@ -195,6 +198,15 @@
           </Select>
           <p class="m-2 text-sm">{{ $t("profile.example") }}: {{ currencyExample }}</p>
         </div>
+
+        <fieldset class="space-y-2">
+          <legend class="font-medium">{{ $t("cables.settings.title") }}</legend>
+          <label class="flex items-center gap-2">
+            <input v-model="cablesEnabled" type="checkbox" aria-describedby="cable-visibility" />
+            {{ $t("cables.settings.enable") }}
+          </label>
+          <p id="cable-visibility" class="text-sm text-muted-foreground">{{ $t("cables.settings.visibility") }}</p>
+        </fieldset>
 
         <fieldset class="space-y-2">
           <legend class="font-medium">{{ $t("garage.settings.title") }}</legend>

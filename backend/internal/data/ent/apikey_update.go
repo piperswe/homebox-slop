@@ -50,6 +50,20 @@ func (_u *APIKeyUpdate) SetNillableUserID(v *uuid.UUID) *APIKeyUpdate {
 	return _u
 }
 
+// SetCableScope sets the "cable_scope" field.
+func (_u *APIKeyUpdate) SetCableScope(v string) *APIKeyUpdate {
+	_u.mutation.SetCableScope(v)
+	return _u
+}
+
+// SetNillableCableScope sets the "cable_scope" field if the given value is not nil.
+func (_u *APIKeyUpdate) SetNillableCableScope(v *string) *APIKeyUpdate {
+	if v != nil {
+		_u.SetCableScope(*v)
+	}
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *APIKeyUpdate) SetName(v string) *APIKeyUpdate {
 	_u.mutation.SetName(v)
@@ -190,6 +204,9 @@ func (_u *APIKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(apikey.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CableScope(); ok {
+		_spec.SetField(apikey.FieldCableScope, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(apikey.FieldName, field.TypeString, value)
 	}
@@ -273,6 +290,20 @@ func (_u *APIKeyUpdateOne) SetUserID(v uuid.UUID) *APIKeyUpdateOne {
 func (_u *APIKeyUpdateOne) SetNillableUserID(v *uuid.UUID) *APIKeyUpdateOne {
 	if v != nil {
 		_u.SetUserID(*v)
+	}
+	return _u
+}
+
+// SetCableScope sets the "cable_scope" field.
+func (_u *APIKeyUpdateOne) SetCableScope(v string) *APIKeyUpdateOne {
+	_u.mutation.SetCableScope(v)
+	return _u
+}
+
+// SetNillableCableScope sets the "cable_scope" field if the given value is not nil.
+func (_u *APIKeyUpdateOne) SetNillableCableScope(v *string) *APIKeyUpdateOne {
+	if v != nil {
+		_u.SetCableScope(*v)
 	}
 	return _u
 }
@@ -446,6 +477,9 @@ func (_u *APIKeyUpdateOne) sqlSave(ctx context.Context) (_node *APIKey, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(apikey.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CableScope(); ok {
+		_spec.SetField(apikey.FieldCableScope, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(apikey.FieldName, field.TypeString, value)

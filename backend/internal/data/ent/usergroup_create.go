@@ -22,6 +22,20 @@ type UserGroupCreate struct {
 	hooks    []Hook
 }
 
+// SetCableReadOnly sets the "cable_read_only" field.
+func (_c *UserGroupCreate) SetCableReadOnly(v bool) *UserGroupCreate {
+	_c.mutation.SetCableReadOnly(v)
+	return _c
+}
+
+// SetNillableCableReadOnly sets the "cable_read_only" field if the given value is not nil.
+func (_c *UserGroupCreate) SetNillableCableReadOnly(v *bool) *UserGroupCreate {
+	if v != nil {
+		_c.SetCableReadOnly(*v)
+	}
+	return _c
+}
+
 // SetUserID sets the "user_id" field.
 func (_c *UserGroupCreate) SetUserID(v uuid.UUID) *UserGroupCreate {
 	_c.mutation.SetUserID(v)
@@ -93,6 +107,10 @@ func (_c *UserGroupCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *UserGroupCreate) defaults() {
+	if _, ok := _c.mutation.CableReadOnly(); !ok {
+		v := usergroup.DefaultCableReadOnly
+		_c.mutation.SetCableReadOnly(v)
+	}
 	if _, ok := _c.mutation.Role(); !ok {
 		v := usergroup.DefaultRole
 		_c.mutation.SetRole(v)
@@ -101,6 +119,9 @@ func (_c *UserGroupCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *UserGroupCreate) check() error {
+	if _, ok := _c.mutation.CableReadOnly(); !ok {
+		return &ValidationError{Name: "cable_read_only", err: errors.New(`ent: missing required field "UserGroup.cable_read_only"`)}
+	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "UserGroup.user_id"`)}
 	}
@@ -143,6 +164,10 @@ func (_c *UserGroupCreate) createSpec() (*UserGroup, *sqlgraph.CreateSpec) {
 		_node = &UserGroup{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(usergroup.Table, nil)
 	)
+	if value, ok := _c.mutation.CableReadOnly(); ok {
+		_spec.SetField(usergroup.FieldCableReadOnly, field.TypeBool, value)
+		_node.CableReadOnly = value
+	}
 	if value, ok := _c.mutation.Role(); ok {
 		_spec.SetField(usergroup.FieldRole, field.TypeEnum, value)
 		_node.Role = value

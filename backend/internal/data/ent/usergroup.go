@@ -16,7 +16,9 @@ import (
 
 // UserGroup is the model entity for the UserGroup schema.
 type UserGroup struct {
-	config `json:"-"`
+	config `json:"-" swaggerignore:"-"`
+	// CableReadOnly holds the value of the "cable_read_only" field.
+	CableReadOnly bool `json:"-" swaggerignore:"true"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// GroupID holds the value of the "group_id" field.
@@ -67,6 +69,8 @@ func (*UserGroup) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case usergroup.FieldCableReadOnly:
+			values[i] = new(sql.NullBool)
 		case usergroup.FieldRole:
 			values[i] = new(sql.NullString)
 		case usergroup.FieldUserID, usergroup.FieldGroupID:
@@ -86,6 +90,12 @@ func (_m *UserGroup) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
+		case usergroup.FieldCableReadOnly:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field cable_read_only", values[i])
+			} else if value.Valid {
+				_m.CableReadOnly = value.Bool
+			}
 		case usergroup.FieldUserID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
@@ -149,6 +159,9 @@ func (_m *UserGroup) Unwrap() *UserGroup {
 func (_m *UserGroup) String() string {
 	var builder strings.Builder
 	builder.WriteString("UserGroup(")
+	builder.WriteString("cable_read_only=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CableReadOnly))
+	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")

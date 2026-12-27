@@ -32,6 +32,7 @@ func mapFederatedCredentialOut(c *ent.FederatedCredential) FederatedCredentialOu
 		conditions = map[string]string{}
 	}
 	return FederatedCredentialOut{
+		CableScope:      c.CableScope,
 		ID:              c.ID,
 		UserID:          c.UserID,
 		Name:            c.Name,
@@ -49,16 +50,18 @@ type (
 	// against the token's "sub" claim; each "*" in it matches any run of
 	// characters, e.g. "repo:my-org/my-repo:*".
 	FederatedCredentialCreate struct {
-		Name     string `json:"name"     validate:"required,min=1,max=255"`
-		Issuer   string `json:"issuer"   validate:"required,min=1,max=2048"`
-		Subject  string `json:"subject"  validate:"required,min=1,max=1024"`
-		Audience string `json:"audience" validate:"required,min=1,max=1024"`
+		CableScope string `json:"cableScope,omitempty" validate:"omitempty,oneof=none read write" extensions:"x-omitempty"`
+		Name       string `json:"name"                 validate:"required,min=1,max=255"`
+		Issuer     string `json:"issuer"               validate:"required,min=1,max=2048"`
+		Subject    string `json:"subject"              validate:"required,min=1,max=1024"`
+		Audience   string `json:"audience"             validate:"required,min=1,max=1024"`
 		// ClaimConditions are extra claims the token must carry, each compared
 		// exactly against its string value, e.g. {"environment": "production"}.
 		ClaimConditions map[string]string `json:"claimConditions" validate:"max=16,dive,keys,min=1,max=255,endkeys,min=1,max=1024"`
 	}
 
 	FederatedCredentialOut struct {
+		CableScope      string            `json:"cableScope"`
 		ID              uuid.UUID         `json:"id"`
 		UserID          uuid.UUID         `json:"userId"`
 		Name            string            `json:"name"`
@@ -86,6 +89,9 @@ func (r *FederatedCredentialRepository) Create(ctx context.Context, userID uuid.
 		SetIssuer(in.Issuer).
 		SetSubject(in.Subject).
 		SetAudience(in.Audience)
+	if in.CableScope != "" {
+		q.SetCableScope(in.CableScope)
+	}
 	if len(in.ClaimConditions) > 0 {
 		q.SetClaimConditions(in.ClaimConditions)
 	}
@@ -224,6 +230,7 @@ func (r *FederatedCredentialRepository) GetUserFromToken(ctx context.Context, to
 	}
 
 	out := mapUserOut(tok.Edges.Credential.Edges.User)
+	out.CredentialCableScope = tok.Edges.Credential.CableScope
 	span.SetAttributes(
 		attribute.Bool("federated_token.found", true),
 		attribute.String("federated_credential.id", tok.CredentialID.String()),

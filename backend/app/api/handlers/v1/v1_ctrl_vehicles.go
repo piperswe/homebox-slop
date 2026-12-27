@@ -24,6 +24,9 @@ func privateGarageResponse(next errchain.HandlerFunc) errchain.HandlerFunc {
 }
 
 func vehicleError(err error) error {
+	if conflict := inventoryConflict(err); conflict != nil {
+		return conflict
+	}
 	switch {
 	case errors.Is(err, services.ErrVehicleIdentifiers):
 		return validate.NewRequestError(err, http.StatusForbidden)

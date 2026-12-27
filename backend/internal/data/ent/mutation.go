@@ -19,6 +19,23 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachmentexportpin"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconverter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablevalue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturedraft"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
@@ -127,6 +144,23 @@ const (
 	TypeAttachmentExportPin         = "AttachmentExportPin"
 	TypeAuthRoles                   = "AuthRoles"
 	TypeAuthTokens                  = "AuthTokens"
+	TypeCableAssertion              = "CableAssertion"
+	TypeCableChannel                = "CableChannel"
+	TypeCableConfiguration          = "CableConfiguration"
+	TypeCableConverter              = "CableConverter"
+	TypeCableDefinition             = "CableDefinition"
+	TypeCableEndpoint               = "CableEndpoint"
+	TypeCableEvidence               = "CableEvidence"
+	TypeCableLink                   = "CableLink"
+	TypeCableMatingRule             = "CableMatingRule"
+	TypeCablePath                   = "CablePath"
+	TypeCablePort                   = "CablePort"
+	TypeCableProfile                = "CableProfile"
+	TypeCableReceipt                = "CableReceipt"
+	TypeCableRun                    = "CableRun"
+	TypeCableStockMovement          = "CableStockMovement"
+	TypeCableTip                    = "CableTip"
+	TypeCableValue                  = "CableValue"
 	TypeCaptureDraft                = "CaptureDraft"
 	TypeCaptureSource               = "CaptureSource"
 	TypeCatalogComponentObservation = "CatalogComponentObservation"
@@ -226,6 +260,7 @@ type APIKeyMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	cable_scope   *string
 	name          *string
 	token         *[]byte
 	expires_at    *time.Time
@@ -448,6 +483,42 @@ func (m *APIKeyMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error)
 // ResetUserID resets all changes to the "user_id" field.
 func (m *APIKeyMutation) ResetUserID() {
 	m.user = nil
+}
+
+// SetCableScope sets the "cable_scope" field.
+func (m *APIKeyMutation) SetCableScope(s string) {
+	m.cable_scope = &s
+}
+
+// CableScope returns the value of the "cable_scope" field in the mutation.
+func (m *APIKeyMutation) CableScope() (r string, exists bool) {
+	v := m.cable_scope
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCableScope returns the old "cable_scope" field's value of the APIKey entity.
+// If the APIKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIKeyMutation) OldCableScope(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCableScope is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCableScope requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCableScope: %w", err)
+	}
+	return oldValue.CableScope, nil
+}
+
+// ResetCableScope resets all changes to the "cable_scope" field.
+func (m *APIKeyMutation) ResetCableScope() {
+	m.cable_scope = nil
 }
 
 // SetName sets the "name" field.
@@ -681,7 +752,7 @@ func (m *APIKeyMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *APIKeyMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, apikey.FieldCreatedAt)
 	}
@@ -690,6 +761,9 @@ func (m *APIKeyMutation) Fields() []string {
 	}
 	if m.user != nil {
 		fields = append(fields, apikey.FieldUserID)
+	}
+	if m.cable_scope != nil {
+		fields = append(fields, apikey.FieldCableScope)
 	}
 	if m.name != nil {
 		fields = append(fields, apikey.FieldName)
@@ -717,6 +791,8 @@ func (m *APIKeyMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case apikey.FieldUserID:
 		return m.UserID()
+	case apikey.FieldCableScope:
+		return m.CableScope()
 	case apikey.FieldName:
 		return m.Name()
 	case apikey.FieldToken:
@@ -740,6 +816,8 @@ func (m *APIKeyMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldUpdatedAt(ctx)
 	case apikey.FieldUserID:
 		return m.OldUserID(ctx)
+	case apikey.FieldCableScope:
+		return m.OldCableScope(ctx)
 	case apikey.FieldName:
 		return m.OldName(ctx)
 	case apikey.FieldToken:
@@ -777,6 +855,13 @@ func (m *APIKeyMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUserID(v)
+		return nil
+	case apikey.FieldCableScope:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCableScope(v)
 		return nil
 	case apikey.FieldName:
 		v, ok := value.(string)
@@ -878,6 +963,9 @@ func (m *APIKeyMutation) ResetField(name string) error {
 		return nil
 	case apikey.FieldUserID:
 		m.ResetUserID()
+		return nil
+	case apikey.FieldCableScope:
+		m.ResetCableScope()
 		return nil
 	case apikey.FieldName:
 		m.ResetName()
@@ -3826,6 +3914,19480 @@ func (m *AuthTokensMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown AuthTokens edge %s", name)
+}
+
+// CableAssertionMutation represents an operation that mutates the CableAssertion nodes in the graph.
+type CableAssertionMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	property_key         *string
+	family               *string
+	version              *int64
+	addversion           *int64
+	status               *string
+	value_kind           *string
+	unit                 *string
+	number_value         *int64
+	addnumber_value      *int64
+	bool_value           *bool
+	key_value            *string
+	observed_at          *time.Time
+	is_current           *bool
+	clearedFields        map[string]struct{}
+	group                *uuid.UUID
+	clearedgroup         bool
+	profile              *uuid.UUID
+	clearedprofile       bool
+	_path                *uuid.UUID
+	cleared_path         bool
+	endpoint             *uuid.UUID
+	clearedendpoint      bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	channel              *uuid.UUID
+	clearedchannel       bool
+	evidence             *uuid.UUID
+	clearedevidence      bool
+	supersedes           *uuid.UUID
+	clearedsupersedes    bool
+	done                 bool
+	oldValue             func(context.Context) (*CableAssertion, error)
+	predicates           []predicate.CableAssertion
+}
+
+var _ ent.Mutation = (*CableAssertionMutation)(nil)
+
+// cableassertionOption allows management of the mutation configuration using functional options.
+type cableassertionOption func(*CableAssertionMutation)
+
+// newCableAssertionMutation creates new mutation for the CableAssertion entity.
+func newCableAssertionMutation(c config, op Op, opts ...cableassertionOption) *CableAssertionMutation {
+	m := &CableAssertionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableAssertion,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableAssertionID sets the ID field of the mutation.
+func withCableAssertionID(id uuid.UUID) cableassertionOption {
+	return func(m *CableAssertionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableAssertion
+		)
+		m.oldValue = func(ctx context.Context) (*CableAssertion, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableAssertion.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableAssertion sets the old CableAssertion of the mutation.
+func withCableAssertion(node *CableAssertion) cableassertionOption {
+	return func(m *CableAssertionMutation) {
+		m.oldValue = func(context.Context) (*CableAssertion, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableAssertionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableAssertionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableAssertion entities.
+func (m *CableAssertionMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableAssertionMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableAssertionMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableAssertion.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableAssertionMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableAssertionMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableAssertionMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableAssertionMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableAssertionMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableAssertionMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableAssertionMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableAssertionMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableAssertionMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetProfileID sets the "profile_id" field.
+func (m *CableAssertionMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *CableAssertionMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
+	}
+	return oldValue.ProfileID, nil
+}
+
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *CableAssertionMutation) ResetProfileID() {
+	m.profile = nil
+}
+
+// SetPathID sets the "path_id" field.
+func (m *CableAssertionMutation) SetPathID(u uuid.UUID) {
+	m._path = &u
+}
+
+// PathID returns the value of the "path_id" field in the mutation.
+func (m *CableAssertionMutation) PathID() (r uuid.UUID, exists bool) {
+	v := m._path
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPathID returns the old "path_id" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldPathID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPathID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPathID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPathID: %w", err)
+	}
+	return oldValue.PathID, nil
+}
+
+// ClearPathID clears the value of the "path_id" field.
+func (m *CableAssertionMutation) ClearPathID() {
+	m._path = nil
+	m.clearedFields[cableassertion.FieldPathID] = struct{}{}
+}
+
+// PathIDCleared returns if the "path_id" field was cleared in this mutation.
+func (m *CableAssertionMutation) PathIDCleared() bool {
+	_, ok := m.clearedFields[cableassertion.FieldPathID]
+	return ok
+}
+
+// ResetPathID resets all changes to the "path_id" field.
+func (m *CableAssertionMutation) ResetPathID() {
+	m._path = nil
+	delete(m.clearedFields, cableassertion.FieldPathID)
+}
+
+// SetEndpointID sets the "endpoint_id" field.
+func (m *CableAssertionMutation) SetEndpointID(u uuid.UUID) {
+	m.endpoint = &u
+}
+
+// EndpointID returns the value of the "endpoint_id" field in the mutation.
+func (m *CableAssertionMutation) EndpointID() (r uuid.UUID, exists bool) {
+	v := m.endpoint
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndpointID returns the old "endpoint_id" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldEndpointID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndpointID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndpointID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndpointID: %w", err)
+	}
+	return oldValue.EndpointID, nil
+}
+
+// ClearEndpointID clears the value of the "endpoint_id" field.
+func (m *CableAssertionMutation) ClearEndpointID() {
+	m.endpoint = nil
+	m.clearedFields[cableassertion.FieldEndpointID] = struct{}{}
+}
+
+// EndpointIDCleared returns if the "endpoint_id" field was cleared in this mutation.
+func (m *CableAssertionMutation) EndpointIDCleared() bool {
+	_, ok := m.clearedFields[cableassertion.FieldEndpointID]
+	return ok
+}
+
+// ResetEndpointID resets all changes to the "endpoint_id" field.
+func (m *CableAssertionMutation) ResetEndpointID() {
+	m.endpoint = nil
+	delete(m.clearedFields, cableassertion.FieldEndpointID)
+}
+
+// SetConfigurationID sets the "configuration_id" field.
+func (m *CableAssertionMutation) SetConfigurationID(u uuid.UUID) {
+	m.configuration = &u
+}
+
+// ConfigurationID returns the value of the "configuration_id" field in the mutation.
+func (m *CableAssertionMutation) ConfigurationID() (r uuid.UUID, exists bool) {
+	v := m.configuration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfigurationID returns the old "configuration_id" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldConfigurationID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfigurationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfigurationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfigurationID: %w", err)
+	}
+	return oldValue.ConfigurationID, nil
+}
+
+// ClearConfigurationID clears the value of the "configuration_id" field.
+func (m *CableAssertionMutation) ClearConfigurationID() {
+	m.configuration = nil
+	m.clearedFields[cableassertion.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationIDCleared returns if the "configuration_id" field was cleared in this mutation.
+func (m *CableAssertionMutation) ConfigurationIDCleared() bool {
+	_, ok := m.clearedFields[cableassertion.FieldConfigurationID]
+	return ok
+}
+
+// ResetConfigurationID resets all changes to the "configuration_id" field.
+func (m *CableAssertionMutation) ResetConfigurationID() {
+	m.configuration = nil
+	delete(m.clearedFields, cableassertion.FieldConfigurationID)
+}
+
+// SetChannelID sets the "channel_id" field.
+func (m *CableAssertionMutation) SetChannelID(u uuid.UUID) {
+	m.channel = &u
+}
+
+// ChannelID returns the value of the "channel_id" field in the mutation.
+func (m *CableAssertionMutation) ChannelID() (r uuid.UUID, exists bool) {
+	v := m.channel
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelID returns the old "channel_id" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldChannelID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelID: %w", err)
+	}
+	return oldValue.ChannelID, nil
+}
+
+// ClearChannelID clears the value of the "channel_id" field.
+func (m *CableAssertionMutation) ClearChannelID() {
+	m.channel = nil
+	m.clearedFields[cableassertion.FieldChannelID] = struct{}{}
+}
+
+// ChannelIDCleared returns if the "channel_id" field was cleared in this mutation.
+func (m *CableAssertionMutation) ChannelIDCleared() bool {
+	_, ok := m.clearedFields[cableassertion.FieldChannelID]
+	return ok
+}
+
+// ResetChannelID resets all changes to the "channel_id" field.
+func (m *CableAssertionMutation) ResetChannelID() {
+	m.channel = nil
+	delete(m.clearedFields, cableassertion.FieldChannelID)
+}
+
+// SetEvidenceID sets the "evidence_id" field.
+func (m *CableAssertionMutation) SetEvidenceID(u uuid.UUID) {
+	m.evidence = &u
+}
+
+// EvidenceID returns the value of the "evidence_id" field in the mutation.
+func (m *CableAssertionMutation) EvidenceID() (r uuid.UUID, exists bool) {
+	v := m.evidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEvidenceID returns the old "evidence_id" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldEvidenceID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEvidenceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEvidenceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEvidenceID: %w", err)
+	}
+	return oldValue.EvidenceID, nil
+}
+
+// ResetEvidenceID resets all changes to the "evidence_id" field.
+func (m *CableAssertionMutation) ResetEvidenceID() {
+	m.evidence = nil
+}
+
+// SetPropertyKey sets the "property_key" field.
+func (m *CableAssertionMutation) SetPropertyKey(s string) {
+	m.property_key = &s
+}
+
+// PropertyKey returns the value of the "property_key" field in the mutation.
+func (m *CableAssertionMutation) PropertyKey() (r string, exists bool) {
+	v := m.property_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPropertyKey returns the old "property_key" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldPropertyKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPropertyKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPropertyKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPropertyKey: %w", err)
+	}
+	return oldValue.PropertyKey, nil
+}
+
+// ResetPropertyKey resets all changes to the "property_key" field.
+func (m *CableAssertionMutation) ResetPropertyKey() {
+	m.property_key = nil
+}
+
+// SetFamily sets the "family" field.
+func (m *CableAssertionMutation) SetFamily(s string) {
+	m.family = &s
+}
+
+// Family returns the value of the "family" field in the mutation.
+func (m *CableAssertionMutation) Family() (r string, exists bool) {
+	v := m.family
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFamily returns the old "family" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldFamily(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFamily is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFamily requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFamily: %w", err)
+	}
+	return oldValue.Family, nil
+}
+
+// ResetFamily resets all changes to the "family" field.
+func (m *CableAssertionMutation) ResetFamily() {
+	m.family = nil
+}
+
+// SetVersion sets the "version" field.
+func (m *CableAssertionMutation) SetVersion(i int64) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *CableAssertionMutation) Version() (r int64, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldVersion(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *CableAssertionMutation) AddVersion(i int64) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *CableAssertionMutation) AddedVersion() (r int64, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *CableAssertionMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *CableAssertionMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *CableAssertionMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *CableAssertionMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetValueKind sets the "value_kind" field.
+func (m *CableAssertionMutation) SetValueKind(s string) {
+	m.value_kind = &s
+}
+
+// ValueKind returns the value of the "value_kind" field in the mutation.
+func (m *CableAssertionMutation) ValueKind() (r string, exists bool) {
+	v := m.value_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldValueKind returns the old "value_kind" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldValueKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldValueKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldValueKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldValueKind: %w", err)
+	}
+	return oldValue.ValueKind, nil
+}
+
+// ResetValueKind resets all changes to the "value_kind" field.
+func (m *CableAssertionMutation) ResetValueKind() {
+	m.value_kind = nil
+}
+
+// SetUnit sets the "unit" field.
+func (m *CableAssertionMutation) SetUnit(s string) {
+	m.unit = &s
+}
+
+// Unit returns the value of the "unit" field in the mutation.
+func (m *CableAssertionMutation) Unit() (r string, exists bool) {
+	v := m.unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnit returns the old "unit" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnit: %w", err)
+	}
+	return oldValue.Unit, nil
+}
+
+// ResetUnit resets all changes to the "unit" field.
+func (m *CableAssertionMutation) ResetUnit() {
+	m.unit = nil
+}
+
+// SetNumberValue sets the "number_value" field.
+func (m *CableAssertionMutation) SetNumberValue(i int64) {
+	m.number_value = &i
+	m.addnumber_value = nil
+}
+
+// NumberValue returns the value of the "number_value" field in the mutation.
+func (m *CableAssertionMutation) NumberValue() (r int64, exists bool) {
+	v := m.number_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNumberValue returns the old "number_value" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldNumberValue(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNumberValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNumberValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNumberValue: %w", err)
+	}
+	return oldValue.NumberValue, nil
+}
+
+// AddNumberValue adds i to the "number_value" field.
+func (m *CableAssertionMutation) AddNumberValue(i int64) {
+	if m.addnumber_value != nil {
+		*m.addnumber_value += i
+	} else {
+		m.addnumber_value = &i
+	}
+}
+
+// AddedNumberValue returns the value that was added to the "number_value" field in this mutation.
+func (m *CableAssertionMutation) AddedNumberValue() (r int64, exists bool) {
+	v := m.addnumber_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearNumberValue clears the value of the "number_value" field.
+func (m *CableAssertionMutation) ClearNumberValue() {
+	m.number_value = nil
+	m.addnumber_value = nil
+	m.clearedFields[cableassertion.FieldNumberValue] = struct{}{}
+}
+
+// NumberValueCleared returns if the "number_value" field was cleared in this mutation.
+func (m *CableAssertionMutation) NumberValueCleared() bool {
+	_, ok := m.clearedFields[cableassertion.FieldNumberValue]
+	return ok
+}
+
+// ResetNumberValue resets all changes to the "number_value" field.
+func (m *CableAssertionMutation) ResetNumberValue() {
+	m.number_value = nil
+	m.addnumber_value = nil
+	delete(m.clearedFields, cableassertion.FieldNumberValue)
+}
+
+// SetBoolValue sets the "bool_value" field.
+func (m *CableAssertionMutation) SetBoolValue(b bool) {
+	m.bool_value = &b
+}
+
+// BoolValue returns the value of the "bool_value" field in the mutation.
+func (m *CableAssertionMutation) BoolValue() (r bool, exists bool) {
+	v := m.bool_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBoolValue returns the old "bool_value" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldBoolValue(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBoolValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBoolValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBoolValue: %w", err)
+	}
+	return oldValue.BoolValue, nil
+}
+
+// ClearBoolValue clears the value of the "bool_value" field.
+func (m *CableAssertionMutation) ClearBoolValue() {
+	m.bool_value = nil
+	m.clearedFields[cableassertion.FieldBoolValue] = struct{}{}
+}
+
+// BoolValueCleared returns if the "bool_value" field was cleared in this mutation.
+func (m *CableAssertionMutation) BoolValueCleared() bool {
+	_, ok := m.clearedFields[cableassertion.FieldBoolValue]
+	return ok
+}
+
+// ResetBoolValue resets all changes to the "bool_value" field.
+func (m *CableAssertionMutation) ResetBoolValue() {
+	m.bool_value = nil
+	delete(m.clearedFields, cableassertion.FieldBoolValue)
+}
+
+// SetKeyValue sets the "key_value" field.
+func (m *CableAssertionMutation) SetKeyValue(s string) {
+	m.key_value = &s
+}
+
+// KeyValue returns the value of the "key_value" field in the mutation.
+func (m *CableAssertionMutation) KeyValue() (r string, exists bool) {
+	v := m.key_value
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKeyValue returns the old "key_value" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldKeyValue(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKeyValue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKeyValue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKeyValue: %w", err)
+	}
+	return oldValue.KeyValue, nil
+}
+
+// ClearKeyValue clears the value of the "key_value" field.
+func (m *CableAssertionMutation) ClearKeyValue() {
+	m.key_value = nil
+	m.clearedFields[cableassertion.FieldKeyValue] = struct{}{}
+}
+
+// KeyValueCleared returns if the "key_value" field was cleared in this mutation.
+func (m *CableAssertionMutation) KeyValueCleared() bool {
+	_, ok := m.clearedFields[cableassertion.FieldKeyValue]
+	return ok
+}
+
+// ResetKeyValue resets all changes to the "key_value" field.
+func (m *CableAssertionMutation) ResetKeyValue() {
+	m.key_value = nil
+	delete(m.clearedFields, cableassertion.FieldKeyValue)
+}
+
+// SetObservedAt sets the "observed_at" field.
+func (m *CableAssertionMutation) SetObservedAt(t time.Time) {
+	m.observed_at = &t
+}
+
+// ObservedAt returns the value of the "observed_at" field in the mutation.
+func (m *CableAssertionMutation) ObservedAt() (r time.Time, exists bool) {
+	v := m.observed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedAt returns the old "observed_at" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldObservedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedAt: %w", err)
+	}
+	return oldValue.ObservedAt, nil
+}
+
+// ResetObservedAt resets all changes to the "observed_at" field.
+func (m *CableAssertionMutation) ResetObservedAt() {
+	m.observed_at = nil
+}
+
+// SetSupersedesID sets the "supersedes_id" field.
+func (m *CableAssertionMutation) SetSupersedesID(u uuid.UUID) {
+	m.supersedes = &u
+}
+
+// SupersedesID returns the value of the "supersedes_id" field in the mutation.
+func (m *CableAssertionMutation) SupersedesID() (r uuid.UUID, exists bool) {
+	v := m.supersedes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSupersedesID returns the old "supersedes_id" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldSupersedesID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSupersedesID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSupersedesID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSupersedesID: %w", err)
+	}
+	return oldValue.SupersedesID, nil
+}
+
+// ClearSupersedesID clears the value of the "supersedes_id" field.
+func (m *CableAssertionMutation) ClearSupersedesID() {
+	m.supersedes = nil
+	m.clearedFields[cableassertion.FieldSupersedesID] = struct{}{}
+}
+
+// SupersedesIDCleared returns if the "supersedes_id" field was cleared in this mutation.
+func (m *CableAssertionMutation) SupersedesIDCleared() bool {
+	_, ok := m.clearedFields[cableassertion.FieldSupersedesID]
+	return ok
+}
+
+// ResetSupersedesID resets all changes to the "supersedes_id" field.
+func (m *CableAssertionMutation) ResetSupersedesID() {
+	m.supersedes = nil
+	delete(m.clearedFields, cableassertion.FieldSupersedesID)
+}
+
+// SetIsCurrent sets the "is_current" field.
+func (m *CableAssertionMutation) SetIsCurrent(b bool) {
+	m.is_current = &b
+}
+
+// IsCurrent returns the value of the "is_current" field in the mutation.
+func (m *CableAssertionMutation) IsCurrent() (r bool, exists bool) {
+	v := m.is_current
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsCurrent returns the old "is_current" field's value of the CableAssertion entity.
+// If the CableAssertion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableAssertionMutation) OldIsCurrent(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsCurrent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsCurrent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsCurrent: %w", err)
+	}
+	return oldValue.IsCurrent, nil
+}
+
+// ResetIsCurrent resets all changes to the "is_current" field.
+func (m *CableAssertionMutation) ResetIsCurrent() {
+	m.is_current = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableAssertionMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableassertion.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableAssertionMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableAssertionMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableAssertionMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cableassertion.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableAssertionMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableAssertionMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// ClearPath clears the "path" edge to the CablePath entity.
+func (m *CableAssertionMutation) ClearPath() {
+	m.cleared_path = true
+	m.clearedFields[cableassertion.FieldPathID] = struct{}{}
+}
+
+// PathCleared reports if the "path" edge to the CablePath entity was cleared.
+func (m *CableAssertionMutation) PathCleared() bool {
+	return m.PathIDCleared() || m.cleared_path
+}
+
+// PathIDs returns the "path" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PathID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) PathIDs() (ids []uuid.UUID) {
+	if id := m._path; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPath resets all changes to the "path" edge.
+func (m *CableAssertionMutation) ResetPath() {
+	m._path = nil
+	m.cleared_path = false
+}
+
+// ClearEndpoint clears the "endpoint" edge to the CableEndpoint entity.
+func (m *CableAssertionMutation) ClearEndpoint() {
+	m.clearedendpoint = true
+	m.clearedFields[cableassertion.FieldEndpointID] = struct{}{}
+}
+
+// EndpointCleared reports if the "endpoint" edge to the CableEndpoint entity was cleared.
+func (m *CableAssertionMutation) EndpointCleared() bool {
+	return m.EndpointIDCleared() || m.clearedendpoint
+}
+
+// EndpointIDs returns the "endpoint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EndpointID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) EndpointIDs() (ids []uuid.UUID) {
+	if id := m.endpoint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEndpoint resets all changes to the "endpoint" edge.
+func (m *CableAssertionMutation) ResetEndpoint() {
+	m.endpoint = nil
+	m.clearedendpoint = false
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (m *CableAssertionMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+	m.clearedFields[cableassertion.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the CableConfiguration entity was cleared.
+func (m *CableAssertionMutation) ConfigurationCleared() bool {
+	return m.ConfigurationIDCleared() || m.clearedconfiguration
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *CableAssertionMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
+}
+
+// ClearChannel clears the "channel" edge to the CableChannel entity.
+func (m *CableAssertionMutation) ClearChannel() {
+	m.clearedchannel = true
+	m.clearedFields[cableassertion.FieldChannelID] = struct{}{}
+}
+
+// ChannelCleared reports if the "channel" edge to the CableChannel entity was cleared.
+func (m *CableAssertionMutation) ChannelCleared() bool {
+	return m.ChannelIDCleared() || m.clearedchannel
+}
+
+// ChannelIDs returns the "channel" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ChannelID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) ChannelIDs() (ids []uuid.UUID) {
+	if id := m.channel; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetChannel resets all changes to the "channel" edge.
+func (m *CableAssertionMutation) ResetChannel() {
+	m.channel = nil
+	m.clearedchannel = false
+}
+
+// ClearEvidence clears the "evidence" edge to the CableEvidence entity.
+func (m *CableAssertionMutation) ClearEvidence() {
+	m.clearedevidence = true
+	m.clearedFields[cableassertion.FieldEvidenceID] = struct{}{}
+}
+
+// EvidenceCleared reports if the "evidence" edge to the CableEvidence entity was cleared.
+func (m *CableAssertionMutation) EvidenceCleared() bool {
+	return m.clearedevidence
+}
+
+// EvidenceIDs returns the "evidence" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EvidenceID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) EvidenceIDs() (ids []uuid.UUID) {
+	if id := m.evidence; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEvidence resets all changes to the "evidence" edge.
+func (m *CableAssertionMutation) ResetEvidence() {
+	m.evidence = nil
+	m.clearedevidence = false
+}
+
+// ClearSupersedes clears the "supersedes" edge to the CableAssertion entity.
+func (m *CableAssertionMutation) ClearSupersedes() {
+	m.clearedsupersedes = true
+	m.clearedFields[cableassertion.FieldSupersedesID] = struct{}{}
+}
+
+// SupersedesCleared reports if the "supersedes" edge to the CableAssertion entity was cleared.
+func (m *CableAssertionMutation) SupersedesCleared() bool {
+	return m.SupersedesIDCleared() || m.clearedsupersedes
+}
+
+// SupersedesIDs returns the "supersedes" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SupersedesID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) SupersedesIDs() (ids []uuid.UUID) {
+	if id := m.supersedes; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSupersedes resets all changes to the "supersedes" edge.
+func (m *CableAssertionMutation) ResetSupersedes() {
+	m.supersedes = nil
+	m.clearedsupersedes = false
+}
+
+// Where appends a list predicates to the CableAssertionMutation builder.
+func (m *CableAssertionMutation) Where(ps ...predicate.CableAssertion) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableAssertionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableAssertionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableAssertion, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableAssertionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableAssertionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableAssertion).
+func (m *CableAssertionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableAssertionMutation) Fields() []string {
+	fields := make([]string, 0, 21)
+	if m.created_at != nil {
+		fields = append(fields, cableassertion.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cableassertion.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cableassertion.FieldGroupID)
+	}
+	if m.profile != nil {
+		fields = append(fields, cableassertion.FieldProfileID)
+	}
+	if m._path != nil {
+		fields = append(fields, cableassertion.FieldPathID)
+	}
+	if m.endpoint != nil {
+		fields = append(fields, cableassertion.FieldEndpointID)
+	}
+	if m.configuration != nil {
+		fields = append(fields, cableassertion.FieldConfigurationID)
+	}
+	if m.channel != nil {
+		fields = append(fields, cableassertion.FieldChannelID)
+	}
+	if m.evidence != nil {
+		fields = append(fields, cableassertion.FieldEvidenceID)
+	}
+	if m.property_key != nil {
+		fields = append(fields, cableassertion.FieldPropertyKey)
+	}
+	if m.family != nil {
+		fields = append(fields, cableassertion.FieldFamily)
+	}
+	if m.version != nil {
+		fields = append(fields, cableassertion.FieldVersion)
+	}
+	if m.status != nil {
+		fields = append(fields, cableassertion.FieldStatus)
+	}
+	if m.value_kind != nil {
+		fields = append(fields, cableassertion.FieldValueKind)
+	}
+	if m.unit != nil {
+		fields = append(fields, cableassertion.FieldUnit)
+	}
+	if m.number_value != nil {
+		fields = append(fields, cableassertion.FieldNumberValue)
+	}
+	if m.bool_value != nil {
+		fields = append(fields, cableassertion.FieldBoolValue)
+	}
+	if m.key_value != nil {
+		fields = append(fields, cableassertion.FieldKeyValue)
+	}
+	if m.observed_at != nil {
+		fields = append(fields, cableassertion.FieldObservedAt)
+	}
+	if m.supersedes != nil {
+		fields = append(fields, cableassertion.FieldSupersedesID)
+	}
+	if m.is_current != nil {
+		fields = append(fields, cableassertion.FieldIsCurrent)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableAssertionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cableassertion.FieldCreatedAt:
+		return m.CreatedAt()
+	case cableassertion.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cableassertion.FieldGroupID:
+		return m.GroupID()
+	case cableassertion.FieldProfileID:
+		return m.ProfileID()
+	case cableassertion.FieldPathID:
+		return m.PathID()
+	case cableassertion.FieldEndpointID:
+		return m.EndpointID()
+	case cableassertion.FieldConfigurationID:
+		return m.ConfigurationID()
+	case cableassertion.FieldChannelID:
+		return m.ChannelID()
+	case cableassertion.FieldEvidenceID:
+		return m.EvidenceID()
+	case cableassertion.FieldPropertyKey:
+		return m.PropertyKey()
+	case cableassertion.FieldFamily:
+		return m.Family()
+	case cableassertion.FieldVersion:
+		return m.Version()
+	case cableassertion.FieldStatus:
+		return m.Status()
+	case cableassertion.FieldValueKind:
+		return m.ValueKind()
+	case cableassertion.FieldUnit:
+		return m.Unit()
+	case cableassertion.FieldNumberValue:
+		return m.NumberValue()
+	case cableassertion.FieldBoolValue:
+		return m.BoolValue()
+	case cableassertion.FieldKeyValue:
+		return m.KeyValue()
+	case cableassertion.FieldObservedAt:
+		return m.ObservedAt()
+	case cableassertion.FieldSupersedesID:
+		return m.SupersedesID()
+	case cableassertion.FieldIsCurrent:
+		return m.IsCurrent()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableAssertionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cableassertion.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cableassertion.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cableassertion.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cableassertion.FieldProfileID:
+		return m.OldProfileID(ctx)
+	case cableassertion.FieldPathID:
+		return m.OldPathID(ctx)
+	case cableassertion.FieldEndpointID:
+		return m.OldEndpointID(ctx)
+	case cableassertion.FieldConfigurationID:
+		return m.OldConfigurationID(ctx)
+	case cableassertion.FieldChannelID:
+		return m.OldChannelID(ctx)
+	case cableassertion.FieldEvidenceID:
+		return m.OldEvidenceID(ctx)
+	case cableassertion.FieldPropertyKey:
+		return m.OldPropertyKey(ctx)
+	case cableassertion.FieldFamily:
+		return m.OldFamily(ctx)
+	case cableassertion.FieldVersion:
+		return m.OldVersion(ctx)
+	case cableassertion.FieldStatus:
+		return m.OldStatus(ctx)
+	case cableassertion.FieldValueKind:
+		return m.OldValueKind(ctx)
+	case cableassertion.FieldUnit:
+		return m.OldUnit(ctx)
+	case cableassertion.FieldNumberValue:
+		return m.OldNumberValue(ctx)
+	case cableassertion.FieldBoolValue:
+		return m.OldBoolValue(ctx)
+	case cableassertion.FieldKeyValue:
+		return m.OldKeyValue(ctx)
+	case cableassertion.FieldObservedAt:
+		return m.OldObservedAt(ctx)
+	case cableassertion.FieldSupersedesID:
+		return m.OldSupersedesID(ctx)
+	case cableassertion.FieldIsCurrent:
+		return m.OldIsCurrent(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableAssertion field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableAssertionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cableassertion.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cableassertion.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cableassertion.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cableassertion.FieldProfileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileID(v)
+		return nil
+	case cableassertion.FieldPathID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPathID(v)
+		return nil
+	case cableassertion.FieldEndpointID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndpointID(v)
+		return nil
+	case cableassertion.FieldConfigurationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfigurationID(v)
+		return nil
+	case cableassertion.FieldChannelID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelID(v)
+		return nil
+	case cableassertion.FieldEvidenceID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEvidenceID(v)
+		return nil
+	case cableassertion.FieldPropertyKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPropertyKey(v)
+		return nil
+	case cableassertion.FieldFamily:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFamily(v)
+		return nil
+	case cableassertion.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case cableassertion.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case cableassertion.FieldValueKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetValueKind(v)
+		return nil
+	case cableassertion.FieldUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnit(v)
+		return nil
+	case cableassertion.FieldNumberValue:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNumberValue(v)
+		return nil
+	case cableassertion.FieldBoolValue:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBoolValue(v)
+		return nil
+	case cableassertion.FieldKeyValue:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKeyValue(v)
+		return nil
+	case cableassertion.FieldObservedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedAt(v)
+		return nil
+	case cableassertion.FieldSupersedesID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSupersedesID(v)
+		return nil
+	case cableassertion.FieldIsCurrent:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsCurrent(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableAssertion field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableAssertionMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion != nil {
+		fields = append(fields, cableassertion.FieldVersion)
+	}
+	if m.addnumber_value != nil {
+		fields = append(fields, cableassertion.FieldNumberValue)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableAssertionMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cableassertion.FieldVersion:
+		return m.AddedVersion()
+	case cableassertion.FieldNumberValue:
+		return m.AddedNumberValue()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableAssertionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cableassertion.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	case cableassertion.FieldNumberValue:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddNumberValue(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableAssertion numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableAssertionMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cableassertion.FieldPathID) {
+		fields = append(fields, cableassertion.FieldPathID)
+	}
+	if m.FieldCleared(cableassertion.FieldEndpointID) {
+		fields = append(fields, cableassertion.FieldEndpointID)
+	}
+	if m.FieldCleared(cableassertion.FieldConfigurationID) {
+		fields = append(fields, cableassertion.FieldConfigurationID)
+	}
+	if m.FieldCleared(cableassertion.FieldChannelID) {
+		fields = append(fields, cableassertion.FieldChannelID)
+	}
+	if m.FieldCleared(cableassertion.FieldNumberValue) {
+		fields = append(fields, cableassertion.FieldNumberValue)
+	}
+	if m.FieldCleared(cableassertion.FieldBoolValue) {
+		fields = append(fields, cableassertion.FieldBoolValue)
+	}
+	if m.FieldCleared(cableassertion.FieldKeyValue) {
+		fields = append(fields, cableassertion.FieldKeyValue)
+	}
+	if m.FieldCleared(cableassertion.FieldSupersedesID) {
+		fields = append(fields, cableassertion.FieldSupersedesID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableAssertionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableAssertionMutation) ClearField(name string) error {
+	switch name {
+	case cableassertion.FieldPathID:
+		m.ClearPathID()
+		return nil
+	case cableassertion.FieldEndpointID:
+		m.ClearEndpointID()
+		return nil
+	case cableassertion.FieldConfigurationID:
+		m.ClearConfigurationID()
+		return nil
+	case cableassertion.FieldChannelID:
+		m.ClearChannelID()
+		return nil
+	case cableassertion.FieldNumberValue:
+		m.ClearNumberValue()
+		return nil
+	case cableassertion.FieldBoolValue:
+		m.ClearBoolValue()
+		return nil
+	case cableassertion.FieldKeyValue:
+		m.ClearKeyValue()
+		return nil
+	case cableassertion.FieldSupersedesID:
+		m.ClearSupersedesID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableAssertion nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableAssertionMutation) ResetField(name string) error {
+	switch name {
+	case cableassertion.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cableassertion.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cableassertion.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cableassertion.FieldProfileID:
+		m.ResetProfileID()
+		return nil
+	case cableassertion.FieldPathID:
+		m.ResetPathID()
+		return nil
+	case cableassertion.FieldEndpointID:
+		m.ResetEndpointID()
+		return nil
+	case cableassertion.FieldConfigurationID:
+		m.ResetConfigurationID()
+		return nil
+	case cableassertion.FieldChannelID:
+		m.ResetChannelID()
+		return nil
+	case cableassertion.FieldEvidenceID:
+		m.ResetEvidenceID()
+		return nil
+	case cableassertion.FieldPropertyKey:
+		m.ResetPropertyKey()
+		return nil
+	case cableassertion.FieldFamily:
+		m.ResetFamily()
+		return nil
+	case cableassertion.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case cableassertion.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case cableassertion.FieldValueKind:
+		m.ResetValueKind()
+		return nil
+	case cableassertion.FieldUnit:
+		m.ResetUnit()
+		return nil
+	case cableassertion.FieldNumberValue:
+		m.ResetNumberValue()
+		return nil
+	case cableassertion.FieldBoolValue:
+		m.ResetBoolValue()
+		return nil
+	case cableassertion.FieldKeyValue:
+		m.ResetKeyValue()
+		return nil
+	case cableassertion.FieldObservedAt:
+		m.ResetObservedAt()
+		return nil
+	case cableassertion.FieldSupersedesID:
+		m.ResetSupersedesID()
+		return nil
+	case cableassertion.FieldIsCurrent:
+		m.ResetIsCurrent()
+		return nil
+	}
+	return fmt.Errorf("unknown CableAssertion field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableAssertionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 8)
+	if m.group != nil {
+		edges = append(edges, cableassertion.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cableassertion.EdgeProfile)
+	}
+	if m._path != nil {
+		edges = append(edges, cableassertion.EdgePath)
+	}
+	if m.endpoint != nil {
+		edges = append(edges, cableassertion.EdgeEndpoint)
+	}
+	if m.configuration != nil {
+		edges = append(edges, cableassertion.EdgeConfiguration)
+	}
+	if m.channel != nil {
+		edges = append(edges, cableassertion.EdgeChannel)
+	}
+	if m.evidence != nil {
+		edges = append(edges, cableassertion.EdgeEvidence)
+	}
+	if m.supersedes != nil {
+		edges = append(edges, cableassertion.EdgeSupersedes)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableAssertionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableassertion.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgePath:
+		if id := m._path; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeEndpoint:
+		if id := m.endpoint; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeConfiguration:
+		if id := m.configuration; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeChannel:
+		if id := m.channel; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeEvidence:
+		if id := m.evidence; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeSupersedes:
+		if id := m.supersedes; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableAssertionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 8)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableAssertionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableAssertionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 8)
+	if m.clearedgroup {
+		edges = append(edges, cableassertion.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cableassertion.EdgeProfile)
+	}
+	if m.cleared_path {
+		edges = append(edges, cableassertion.EdgePath)
+	}
+	if m.clearedendpoint {
+		edges = append(edges, cableassertion.EdgeEndpoint)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, cableassertion.EdgeConfiguration)
+	}
+	if m.clearedchannel {
+		edges = append(edges, cableassertion.EdgeChannel)
+	}
+	if m.clearedevidence {
+		edges = append(edges, cableassertion.EdgeEvidence)
+	}
+	if m.clearedsupersedes {
+		edges = append(edges, cableassertion.EdgeSupersedes)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableAssertionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableassertion.EdgeGroup:
+		return m.clearedgroup
+	case cableassertion.EdgeProfile:
+		return m.clearedprofile
+	case cableassertion.EdgePath:
+		return m.cleared_path
+	case cableassertion.EdgeEndpoint:
+		return m.clearedendpoint
+	case cableassertion.EdgeConfiguration:
+		return m.clearedconfiguration
+	case cableassertion.EdgeChannel:
+		return m.clearedchannel
+	case cableassertion.EdgeEvidence:
+		return m.clearedevidence
+	case cableassertion.EdgeSupersedes:
+		return m.clearedsupersedes
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableAssertionMutation) ClearEdge(name string) error {
+	switch name {
+	case cableassertion.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableassertion.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cableassertion.EdgePath:
+		m.ClearPath()
+		return nil
+	case cableassertion.EdgeEndpoint:
+		m.ClearEndpoint()
+		return nil
+	case cableassertion.EdgeConfiguration:
+		m.ClearConfiguration()
+		return nil
+	case cableassertion.EdgeChannel:
+		m.ClearChannel()
+		return nil
+	case cableassertion.EdgeEvidence:
+		m.ClearEvidence()
+		return nil
+	case cableassertion.EdgeSupersedes:
+		m.ClearSupersedes()
+		return nil
+	}
+	return fmt.Errorf("unknown CableAssertion unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableAssertionMutation) ResetEdge(name string) error {
+	switch name {
+	case cableassertion.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableassertion.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cableassertion.EdgePath:
+		m.ResetPath()
+		return nil
+	case cableassertion.EdgeEndpoint:
+		m.ResetEndpoint()
+		return nil
+	case cableassertion.EdgeConfiguration:
+		m.ResetConfiguration()
+		return nil
+	case cableassertion.EdgeChannel:
+		m.ResetChannel()
+		return nil
+	case cableassertion.EdgeEvidence:
+		m.ResetEvidence()
+		return nil
+	case cableassertion.EdgeSupersedes:
+		m.ResetSupersedes()
+		return nil
+	}
+	return fmt.Errorf("unknown CableAssertion edge %s", name)
+}
+
+// CableChannelMutation represents an operation that mutates the CableChannel nodes in the graph.
+type CableChannelMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	signal        *string
+	input_role    *string
+	output_role   *string
+	mapping       *string
+	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	_path         *uuid.UUID
+	cleared_path  bool
+	done          bool
+	oldValue      func(context.Context) (*CableChannel, error)
+	predicates    []predicate.CableChannel
+}
+
+var _ ent.Mutation = (*CableChannelMutation)(nil)
+
+// cablechannelOption allows management of the mutation configuration using functional options.
+type cablechannelOption func(*CableChannelMutation)
+
+// newCableChannelMutation creates new mutation for the CableChannel entity.
+func newCableChannelMutation(c config, op Op, opts ...cablechannelOption) *CableChannelMutation {
+	m := &CableChannelMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableChannel,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableChannelID sets the ID field of the mutation.
+func withCableChannelID(id uuid.UUID) cablechannelOption {
+	return func(m *CableChannelMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableChannel
+		)
+		m.oldValue = func(ctx context.Context) (*CableChannel, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableChannel.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableChannel sets the old CableChannel of the mutation.
+func withCableChannel(node *CableChannel) cablechannelOption {
+	return func(m *CableChannelMutation) {
+		m.oldValue = func(context.Context) (*CableChannel, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableChannelMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableChannelMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableChannel entities.
+func (m *CableChannelMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableChannelMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableChannelMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableChannel.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableChannelMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableChannelMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableChannel entity.
+// If the CableChannel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableChannelMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableChannelMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableChannelMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableChannelMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableChannel entity.
+// If the CableChannel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableChannelMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableChannelMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableChannelMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableChannelMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableChannel entity.
+// If the CableChannel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableChannelMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableChannelMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetPathID sets the "path_id" field.
+func (m *CableChannelMutation) SetPathID(u uuid.UUID) {
+	m._path = &u
+}
+
+// PathID returns the value of the "path_id" field in the mutation.
+func (m *CableChannelMutation) PathID() (r uuid.UUID, exists bool) {
+	v := m._path
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPathID returns the old "path_id" field's value of the CableChannel entity.
+// If the CableChannel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableChannelMutation) OldPathID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPathID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPathID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPathID: %w", err)
+	}
+	return oldValue.PathID, nil
+}
+
+// ResetPathID resets all changes to the "path_id" field.
+func (m *CableChannelMutation) ResetPathID() {
+	m._path = nil
+}
+
+// SetSignal sets the "signal" field.
+func (m *CableChannelMutation) SetSignal(s string) {
+	m.signal = &s
+}
+
+// Signal returns the value of the "signal" field in the mutation.
+func (m *CableChannelMutation) Signal() (r string, exists bool) {
+	v := m.signal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSignal returns the old "signal" field's value of the CableChannel entity.
+// If the CableChannel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableChannelMutation) OldSignal(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSignal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSignal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSignal: %w", err)
+	}
+	return oldValue.Signal, nil
+}
+
+// ResetSignal resets all changes to the "signal" field.
+func (m *CableChannelMutation) ResetSignal() {
+	m.signal = nil
+}
+
+// SetInputRole sets the "input_role" field.
+func (m *CableChannelMutation) SetInputRole(s string) {
+	m.input_role = &s
+}
+
+// InputRole returns the value of the "input_role" field in the mutation.
+func (m *CableChannelMutation) InputRole() (r string, exists bool) {
+	v := m.input_role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputRole returns the old "input_role" field's value of the CableChannel entity.
+// If the CableChannel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableChannelMutation) OldInputRole(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputRole: %w", err)
+	}
+	return oldValue.InputRole, nil
+}
+
+// ResetInputRole resets all changes to the "input_role" field.
+func (m *CableChannelMutation) ResetInputRole() {
+	m.input_role = nil
+}
+
+// SetOutputRole sets the "output_role" field.
+func (m *CableChannelMutation) SetOutputRole(s string) {
+	m.output_role = &s
+}
+
+// OutputRole returns the value of the "output_role" field in the mutation.
+func (m *CableChannelMutation) OutputRole() (r string, exists bool) {
+	v := m.output_role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputRole returns the old "output_role" field's value of the CableChannel entity.
+// If the CableChannel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableChannelMutation) OldOutputRole(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputRole: %w", err)
+	}
+	return oldValue.OutputRole, nil
+}
+
+// ResetOutputRole resets all changes to the "output_role" field.
+func (m *CableChannelMutation) ResetOutputRole() {
+	m.output_role = nil
+}
+
+// SetMapping sets the "mapping" field.
+func (m *CableChannelMutation) SetMapping(s string) {
+	m.mapping = &s
+}
+
+// Mapping returns the value of the "mapping" field in the mutation.
+func (m *CableChannelMutation) Mapping() (r string, exists bool) {
+	v := m.mapping
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMapping returns the old "mapping" field's value of the CableChannel entity.
+// If the CableChannel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableChannelMutation) OldMapping(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMapping is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMapping requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMapping: %w", err)
+	}
+	return oldValue.Mapping, nil
+}
+
+// ResetMapping resets all changes to the "mapping" field.
+func (m *CableChannelMutation) ResetMapping() {
+	m.mapping = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableChannelMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablechannel.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableChannelMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableChannelMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableChannelMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearPath clears the "path" edge to the CablePath entity.
+func (m *CableChannelMutation) ClearPath() {
+	m.cleared_path = true
+	m.clearedFields[cablechannel.FieldPathID] = struct{}{}
+}
+
+// PathCleared reports if the "path" edge to the CablePath entity was cleared.
+func (m *CableChannelMutation) PathCleared() bool {
+	return m.cleared_path
+}
+
+// PathIDs returns the "path" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PathID instead. It exists only for internal usage by the builders.
+func (m *CableChannelMutation) PathIDs() (ids []uuid.UUID) {
+	if id := m._path; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPath resets all changes to the "path" edge.
+func (m *CableChannelMutation) ResetPath() {
+	m._path = nil
+	m.cleared_path = false
+}
+
+// Where appends a list predicates to the CableChannelMutation builder.
+func (m *CableChannelMutation) Where(ps ...predicate.CableChannel) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableChannelMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableChannelMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableChannel, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableChannelMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableChannelMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableChannel).
+func (m *CableChannelMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableChannelMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.created_at != nil {
+		fields = append(fields, cablechannel.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cablechannel.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cablechannel.FieldGroupID)
+	}
+	if m._path != nil {
+		fields = append(fields, cablechannel.FieldPathID)
+	}
+	if m.signal != nil {
+		fields = append(fields, cablechannel.FieldSignal)
+	}
+	if m.input_role != nil {
+		fields = append(fields, cablechannel.FieldInputRole)
+	}
+	if m.output_role != nil {
+		fields = append(fields, cablechannel.FieldOutputRole)
+	}
+	if m.mapping != nil {
+		fields = append(fields, cablechannel.FieldMapping)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableChannelMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cablechannel.FieldCreatedAt:
+		return m.CreatedAt()
+	case cablechannel.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cablechannel.FieldGroupID:
+		return m.GroupID()
+	case cablechannel.FieldPathID:
+		return m.PathID()
+	case cablechannel.FieldSignal:
+		return m.Signal()
+	case cablechannel.FieldInputRole:
+		return m.InputRole()
+	case cablechannel.FieldOutputRole:
+		return m.OutputRole()
+	case cablechannel.FieldMapping:
+		return m.Mapping()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableChannelMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cablechannel.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cablechannel.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cablechannel.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cablechannel.FieldPathID:
+		return m.OldPathID(ctx)
+	case cablechannel.FieldSignal:
+		return m.OldSignal(ctx)
+	case cablechannel.FieldInputRole:
+		return m.OldInputRole(ctx)
+	case cablechannel.FieldOutputRole:
+		return m.OldOutputRole(ctx)
+	case cablechannel.FieldMapping:
+		return m.OldMapping(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableChannel field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableChannelMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cablechannel.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cablechannel.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cablechannel.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cablechannel.FieldPathID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPathID(v)
+		return nil
+	case cablechannel.FieldSignal:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSignal(v)
+		return nil
+	case cablechannel.FieldInputRole:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputRole(v)
+		return nil
+	case cablechannel.FieldOutputRole:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputRole(v)
+		return nil
+	case cablechannel.FieldMapping:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMapping(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableChannel field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableChannelMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableChannelMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableChannelMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CableChannel numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableChannelMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableChannelMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableChannelMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CableChannel nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableChannelMutation) ResetField(name string) error {
+	switch name {
+	case cablechannel.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cablechannel.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cablechannel.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cablechannel.FieldPathID:
+		m.ResetPathID()
+		return nil
+	case cablechannel.FieldSignal:
+		m.ResetSignal()
+		return nil
+	case cablechannel.FieldInputRole:
+		m.ResetInputRole()
+		return nil
+	case cablechannel.FieldOutputRole:
+		m.ResetOutputRole()
+		return nil
+	case cablechannel.FieldMapping:
+		m.ResetMapping()
+		return nil
+	}
+	return fmt.Errorf("unknown CableChannel field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableChannelMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cablechannel.EdgeGroup)
+	}
+	if m._path != nil {
+		edges = append(edges, cablechannel.EdgePath)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableChannelMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablechannel.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablechannel.EdgePath:
+		if id := m._path; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableChannelMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableChannelMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableChannelMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cablechannel.EdgeGroup)
+	}
+	if m.cleared_path {
+		edges = append(edges, cablechannel.EdgePath)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableChannelMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablechannel.EdgeGroup:
+		return m.clearedgroup
+	case cablechannel.EdgePath:
+		return m.cleared_path
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableChannelMutation) ClearEdge(name string) error {
+	switch name {
+	case cablechannel.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablechannel.EdgePath:
+		m.ClearPath()
+		return nil
+	}
+	return fmt.Errorf("unknown CableChannel unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableChannelMutation) ResetEdge(name string) error {
+	switch name {
+	case cablechannel.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablechannel.EdgePath:
+		m.ResetPath()
+		return nil
+	}
+	return fmt.Errorf("unknown CableChannel edge %s", name)
+}
+
+// CableConfigurationMutation represents an operation that mutates the CableConfiguration nodes in the graph.
+type CableConfigurationMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	label          *string
+	revision       *int64
+	addrevision    *int64
+	clearedFields  map[string]struct{}
+	group          *uuid.UUID
+	clearedgroup   bool
+	profile        *uuid.UUID
+	clearedprofile bool
+	done           bool
+	oldValue       func(context.Context) (*CableConfiguration, error)
+	predicates     []predicate.CableConfiguration
+}
+
+var _ ent.Mutation = (*CableConfigurationMutation)(nil)
+
+// cableconfigurationOption allows management of the mutation configuration using functional options.
+type cableconfigurationOption func(*CableConfigurationMutation)
+
+// newCableConfigurationMutation creates new mutation for the CableConfiguration entity.
+func newCableConfigurationMutation(c config, op Op, opts ...cableconfigurationOption) *CableConfigurationMutation {
+	m := &CableConfigurationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableConfiguration,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableConfigurationID sets the ID field of the mutation.
+func withCableConfigurationID(id uuid.UUID) cableconfigurationOption {
+	return func(m *CableConfigurationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableConfiguration
+		)
+		m.oldValue = func(ctx context.Context) (*CableConfiguration, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableConfiguration.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableConfiguration sets the old CableConfiguration of the mutation.
+func withCableConfiguration(node *CableConfiguration) cableconfigurationOption {
+	return func(m *CableConfigurationMutation) {
+		m.oldValue = func(context.Context) (*CableConfiguration, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableConfigurationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableConfigurationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableConfiguration entities.
+func (m *CableConfigurationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableConfigurationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableConfigurationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableConfiguration.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableConfigurationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableConfigurationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableConfiguration entity.
+// If the CableConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConfigurationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableConfigurationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableConfigurationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableConfigurationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableConfiguration entity.
+// If the CableConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConfigurationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableConfigurationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableConfigurationMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableConfigurationMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableConfiguration entity.
+// If the CableConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConfigurationMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableConfigurationMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetProfileID sets the "profile_id" field.
+func (m *CableConfigurationMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *CableConfigurationMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the CableConfiguration entity.
+// If the CableConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConfigurationMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
+	}
+	return oldValue.ProfileID, nil
+}
+
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *CableConfigurationMutation) ResetProfileID() {
+	m.profile = nil
+}
+
+// SetLabel sets the "label" field.
+func (m *CableConfigurationMutation) SetLabel(s string) {
+	m.label = &s
+}
+
+// Label returns the value of the "label" field in the mutation.
+func (m *CableConfigurationMutation) Label() (r string, exists bool) {
+	v := m.label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLabel returns the old "label" field's value of the CableConfiguration entity.
+// If the CableConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConfigurationMutation) OldLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
+	}
+	return oldValue.Label, nil
+}
+
+// ResetLabel resets all changes to the "label" field.
+func (m *CableConfigurationMutation) ResetLabel() {
+	m.label = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *CableConfigurationMutation) SetRevision(i int64) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *CableConfigurationMutation) Revision() (r int64, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the CableConfiguration entity.
+// If the CableConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConfigurationMutation) OldRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *CableConfigurationMutation) AddRevision(i int64) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *CableConfigurationMutation) AddedRevision() (r int64, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *CableConfigurationMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableConfigurationMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableconfiguration.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableConfigurationMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableConfigurationMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableConfigurationMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableConfigurationMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cableconfiguration.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableConfigurationMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableConfigurationMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableConfigurationMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// Where appends a list predicates to the CableConfigurationMutation builder.
+func (m *CableConfigurationMutation) Where(ps ...predicate.CableConfiguration) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableConfigurationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableConfigurationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableConfiguration, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableConfigurationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableConfigurationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableConfiguration).
+func (m *CableConfigurationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableConfigurationMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.created_at != nil {
+		fields = append(fields, cableconfiguration.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cableconfiguration.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cableconfiguration.FieldGroupID)
+	}
+	if m.profile != nil {
+		fields = append(fields, cableconfiguration.FieldProfileID)
+	}
+	if m.label != nil {
+		fields = append(fields, cableconfiguration.FieldLabel)
+	}
+	if m.revision != nil {
+		fields = append(fields, cableconfiguration.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableConfigurationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cableconfiguration.FieldCreatedAt:
+		return m.CreatedAt()
+	case cableconfiguration.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cableconfiguration.FieldGroupID:
+		return m.GroupID()
+	case cableconfiguration.FieldProfileID:
+		return m.ProfileID()
+	case cableconfiguration.FieldLabel:
+		return m.Label()
+	case cableconfiguration.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableConfigurationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cableconfiguration.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cableconfiguration.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cableconfiguration.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cableconfiguration.FieldProfileID:
+		return m.OldProfileID(ctx)
+	case cableconfiguration.FieldLabel:
+		return m.OldLabel(ctx)
+	case cableconfiguration.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableConfiguration field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableConfigurationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cableconfiguration.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cableconfiguration.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cableconfiguration.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cableconfiguration.FieldProfileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileID(v)
+		return nil
+	case cableconfiguration.FieldLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLabel(v)
+		return nil
+	case cableconfiguration.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableConfiguration field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableConfigurationMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, cableconfiguration.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableConfigurationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cableconfiguration.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableConfigurationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cableconfiguration.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableConfiguration numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableConfigurationMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableConfigurationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableConfigurationMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CableConfiguration nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableConfigurationMutation) ResetField(name string) error {
+	switch name {
+	case cableconfiguration.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cableconfiguration.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cableconfiguration.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cableconfiguration.FieldProfileID:
+		m.ResetProfileID()
+		return nil
+	case cableconfiguration.FieldLabel:
+		m.ResetLabel()
+		return nil
+	case cableconfiguration.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown CableConfiguration field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableConfigurationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cableconfiguration.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cableconfiguration.EdgeProfile)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableConfigurationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableconfiguration.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableconfiguration.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableConfigurationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableConfigurationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableConfigurationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cableconfiguration.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cableconfiguration.EdgeProfile)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableConfigurationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableconfiguration.EdgeGroup:
+		return m.clearedgroup
+	case cableconfiguration.EdgeProfile:
+		return m.clearedprofile
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableConfigurationMutation) ClearEdge(name string) error {
+	switch name {
+	case cableconfiguration.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableconfiguration.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	}
+	return fmt.Errorf("unknown CableConfiguration unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableConfigurationMutation) ResetEdge(name string) error {
+	switch name {
+	case cableconfiguration.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableconfiguration.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	}
+	return fmt.Errorf("unknown CableConfiguration edge %s", name)
+}
+
+// CableConverterMutation represents an operation that mutates the CableConverter nodes in the graph.
+type CableConverterMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
+	input_min_mv    *int64
+	addinput_min_mv *int64
+	input_max_mv    *int64
+	addinput_max_mv *int64
+	output_mv       *int64
+	addoutput_mv    *int64
+	cutoff_mv       *int64
+	addcutoff_mv    *int64
+	fuse_ma         *int64
+	addfuse_ma      *int64
+	details         *string
+	clearedFields   map[string]struct{}
+	group           *uuid.UUID
+	clearedgroup    bool
+	_path           *uuid.UUID
+	cleared_path    bool
+	done            bool
+	oldValue        func(context.Context) (*CableConverter, error)
+	predicates      []predicate.CableConverter
+}
+
+var _ ent.Mutation = (*CableConverterMutation)(nil)
+
+// cableconverterOption allows management of the mutation configuration using functional options.
+type cableconverterOption func(*CableConverterMutation)
+
+// newCableConverterMutation creates new mutation for the CableConverter entity.
+func newCableConverterMutation(c config, op Op, opts ...cableconverterOption) *CableConverterMutation {
+	m := &CableConverterMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableConverter,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableConverterID sets the ID field of the mutation.
+func withCableConverterID(id uuid.UUID) cableconverterOption {
+	return func(m *CableConverterMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableConverter
+		)
+		m.oldValue = func(ctx context.Context) (*CableConverter, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableConverter.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableConverter sets the old CableConverter of the mutation.
+func withCableConverter(node *CableConverter) cableconverterOption {
+	return func(m *CableConverterMutation) {
+		m.oldValue = func(context.Context) (*CableConverter, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableConverterMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableConverterMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableConverter entities.
+func (m *CableConverterMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableConverterMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableConverterMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableConverter.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableConverterMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableConverterMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableConverterMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableConverterMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableConverterMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableConverterMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableConverterMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableConverterMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableConverterMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetPathID sets the "path_id" field.
+func (m *CableConverterMutation) SetPathID(u uuid.UUID) {
+	m._path = &u
+}
+
+// PathID returns the value of the "path_id" field in the mutation.
+func (m *CableConverterMutation) PathID() (r uuid.UUID, exists bool) {
+	v := m._path
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPathID returns the old "path_id" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldPathID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPathID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPathID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPathID: %w", err)
+	}
+	return oldValue.PathID, nil
+}
+
+// ResetPathID resets all changes to the "path_id" field.
+func (m *CableConverterMutation) ResetPathID() {
+	m._path = nil
+}
+
+// SetInputMinMv sets the "input_min_mv" field.
+func (m *CableConverterMutation) SetInputMinMv(i int64) {
+	m.input_min_mv = &i
+	m.addinput_min_mv = nil
+}
+
+// InputMinMv returns the value of the "input_min_mv" field in the mutation.
+func (m *CableConverterMutation) InputMinMv() (r int64, exists bool) {
+	v := m.input_min_mv
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputMinMv returns the old "input_min_mv" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldInputMinMv(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputMinMv is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputMinMv requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputMinMv: %w", err)
+	}
+	return oldValue.InputMinMv, nil
+}
+
+// AddInputMinMv adds i to the "input_min_mv" field.
+func (m *CableConverterMutation) AddInputMinMv(i int64) {
+	if m.addinput_min_mv != nil {
+		*m.addinput_min_mv += i
+	} else {
+		m.addinput_min_mv = &i
+	}
+}
+
+// AddedInputMinMv returns the value that was added to the "input_min_mv" field in this mutation.
+func (m *CableConverterMutation) AddedInputMinMv() (r int64, exists bool) {
+	v := m.addinput_min_mv
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearInputMinMv clears the value of the "input_min_mv" field.
+func (m *CableConverterMutation) ClearInputMinMv() {
+	m.input_min_mv = nil
+	m.addinput_min_mv = nil
+	m.clearedFields[cableconverter.FieldInputMinMv] = struct{}{}
+}
+
+// InputMinMvCleared returns if the "input_min_mv" field was cleared in this mutation.
+func (m *CableConverterMutation) InputMinMvCleared() bool {
+	_, ok := m.clearedFields[cableconverter.FieldInputMinMv]
+	return ok
+}
+
+// ResetInputMinMv resets all changes to the "input_min_mv" field.
+func (m *CableConverterMutation) ResetInputMinMv() {
+	m.input_min_mv = nil
+	m.addinput_min_mv = nil
+	delete(m.clearedFields, cableconverter.FieldInputMinMv)
+}
+
+// SetInputMaxMv sets the "input_max_mv" field.
+func (m *CableConverterMutation) SetInputMaxMv(i int64) {
+	m.input_max_mv = &i
+	m.addinput_max_mv = nil
+}
+
+// InputMaxMv returns the value of the "input_max_mv" field in the mutation.
+func (m *CableConverterMutation) InputMaxMv() (r int64, exists bool) {
+	v := m.input_max_mv
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputMaxMv returns the old "input_max_mv" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldInputMaxMv(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputMaxMv is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputMaxMv requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputMaxMv: %w", err)
+	}
+	return oldValue.InputMaxMv, nil
+}
+
+// AddInputMaxMv adds i to the "input_max_mv" field.
+func (m *CableConverterMutation) AddInputMaxMv(i int64) {
+	if m.addinput_max_mv != nil {
+		*m.addinput_max_mv += i
+	} else {
+		m.addinput_max_mv = &i
+	}
+}
+
+// AddedInputMaxMv returns the value that was added to the "input_max_mv" field in this mutation.
+func (m *CableConverterMutation) AddedInputMaxMv() (r int64, exists bool) {
+	v := m.addinput_max_mv
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearInputMaxMv clears the value of the "input_max_mv" field.
+func (m *CableConverterMutation) ClearInputMaxMv() {
+	m.input_max_mv = nil
+	m.addinput_max_mv = nil
+	m.clearedFields[cableconverter.FieldInputMaxMv] = struct{}{}
+}
+
+// InputMaxMvCleared returns if the "input_max_mv" field was cleared in this mutation.
+func (m *CableConverterMutation) InputMaxMvCleared() bool {
+	_, ok := m.clearedFields[cableconverter.FieldInputMaxMv]
+	return ok
+}
+
+// ResetInputMaxMv resets all changes to the "input_max_mv" field.
+func (m *CableConverterMutation) ResetInputMaxMv() {
+	m.input_max_mv = nil
+	m.addinput_max_mv = nil
+	delete(m.clearedFields, cableconverter.FieldInputMaxMv)
+}
+
+// SetOutputMv sets the "output_mv" field.
+func (m *CableConverterMutation) SetOutputMv(i int64) {
+	m.output_mv = &i
+	m.addoutput_mv = nil
+}
+
+// OutputMv returns the value of the "output_mv" field in the mutation.
+func (m *CableConverterMutation) OutputMv() (r int64, exists bool) {
+	v := m.output_mv
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputMv returns the old "output_mv" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldOutputMv(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputMv is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputMv requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputMv: %w", err)
+	}
+	return oldValue.OutputMv, nil
+}
+
+// AddOutputMv adds i to the "output_mv" field.
+func (m *CableConverterMutation) AddOutputMv(i int64) {
+	if m.addoutput_mv != nil {
+		*m.addoutput_mv += i
+	} else {
+		m.addoutput_mv = &i
+	}
+}
+
+// AddedOutputMv returns the value that was added to the "output_mv" field in this mutation.
+func (m *CableConverterMutation) AddedOutputMv() (r int64, exists bool) {
+	v := m.addoutput_mv
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearOutputMv clears the value of the "output_mv" field.
+func (m *CableConverterMutation) ClearOutputMv() {
+	m.output_mv = nil
+	m.addoutput_mv = nil
+	m.clearedFields[cableconverter.FieldOutputMv] = struct{}{}
+}
+
+// OutputMvCleared returns if the "output_mv" field was cleared in this mutation.
+func (m *CableConverterMutation) OutputMvCleared() bool {
+	_, ok := m.clearedFields[cableconverter.FieldOutputMv]
+	return ok
+}
+
+// ResetOutputMv resets all changes to the "output_mv" field.
+func (m *CableConverterMutation) ResetOutputMv() {
+	m.output_mv = nil
+	m.addoutput_mv = nil
+	delete(m.clearedFields, cableconverter.FieldOutputMv)
+}
+
+// SetCutoffMv sets the "cutoff_mv" field.
+func (m *CableConverterMutation) SetCutoffMv(i int64) {
+	m.cutoff_mv = &i
+	m.addcutoff_mv = nil
+}
+
+// CutoffMv returns the value of the "cutoff_mv" field in the mutation.
+func (m *CableConverterMutation) CutoffMv() (r int64, exists bool) {
+	v := m.cutoff_mv
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCutoffMv returns the old "cutoff_mv" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldCutoffMv(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCutoffMv is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCutoffMv requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCutoffMv: %w", err)
+	}
+	return oldValue.CutoffMv, nil
+}
+
+// AddCutoffMv adds i to the "cutoff_mv" field.
+func (m *CableConverterMutation) AddCutoffMv(i int64) {
+	if m.addcutoff_mv != nil {
+		*m.addcutoff_mv += i
+	} else {
+		m.addcutoff_mv = &i
+	}
+}
+
+// AddedCutoffMv returns the value that was added to the "cutoff_mv" field in this mutation.
+func (m *CableConverterMutation) AddedCutoffMv() (r int64, exists bool) {
+	v := m.addcutoff_mv
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCutoffMv clears the value of the "cutoff_mv" field.
+func (m *CableConverterMutation) ClearCutoffMv() {
+	m.cutoff_mv = nil
+	m.addcutoff_mv = nil
+	m.clearedFields[cableconverter.FieldCutoffMv] = struct{}{}
+}
+
+// CutoffMvCleared returns if the "cutoff_mv" field was cleared in this mutation.
+func (m *CableConverterMutation) CutoffMvCleared() bool {
+	_, ok := m.clearedFields[cableconverter.FieldCutoffMv]
+	return ok
+}
+
+// ResetCutoffMv resets all changes to the "cutoff_mv" field.
+func (m *CableConverterMutation) ResetCutoffMv() {
+	m.cutoff_mv = nil
+	m.addcutoff_mv = nil
+	delete(m.clearedFields, cableconverter.FieldCutoffMv)
+}
+
+// SetFuseMa sets the "fuse_ma" field.
+func (m *CableConverterMutation) SetFuseMa(i int64) {
+	m.fuse_ma = &i
+	m.addfuse_ma = nil
+}
+
+// FuseMa returns the value of the "fuse_ma" field in the mutation.
+func (m *CableConverterMutation) FuseMa() (r int64, exists bool) {
+	v := m.fuse_ma
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFuseMa returns the old "fuse_ma" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldFuseMa(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFuseMa is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFuseMa requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFuseMa: %w", err)
+	}
+	return oldValue.FuseMa, nil
+}
+
+// AddFuseMa adds i to the "fuse_ma" field.
+func (m *CableConverterMutation) AddFuseMa(i int64) {
+	if m.addfuse_ma != nil {
+		*m.addfuse_ma += i
+	} else {
+		m.addfuse_ma = &i
+	}
+}
+
+// AddedFuseMa returns the value that was added to the "fuse_ma" field in this mutation.
+func (m *CableConverterMutation) AddedFuseMa() (r int64, exists bool) {
+	v := m.addfuse_ma
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearFuseMa clears the value of the "fuse_ma" field.
+func (m *CableConverterMutation) ClearFuseMa() {
+	m.fuse_ma = nil
+	m.addfuse_ma = nil
+	m.clearedFields[cableconverter.FieldFuseMa] = struct{}{}
+}
+
+// FuseMaCleared returns if the "fuse_ma" field was cleared in this mutation.
+func (m *CableConverterMutation) FuseMaCleared() bool {
+	_, ok := m.clearedFields[cableconverter.FieldFuseMa]
+	return ok
+}
+
+// ResetFuseMa resets all changes to the "fuse_ma" field.
+func (m *CableConverterMutation) ResetFuseMa() {
+	m.fuse_ma = nil
+	m.addfuse_ma = nil
+	delete(m.clearedFields, cableconverter.FieldFuseMa)
+}
+
+// SetDetails sets the "details" field.
+func (m *CableConverterMutation) SetDetails(s string) {
+	m.details = &s
+}
+
+// Details returns the value of the "details" field in the mutation.
+func (m *CableConverterMutation) Details() (r string, exists bool) {
+	v := m.details
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDetails returns the old "details" field's value of the CableConverter entity.
+// If the CableConverter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableConverterMutation) OldDetails(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDetails is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDetails requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDetails: %w", err)
+	}
+	return oldValue.Details, nil
+}
+
+// ResetDetails resets all changes to the "details" field.
+func (m *CableConverterMutation) ResetDetails() {
+	m.details = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableConverterMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableconverter.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableConverterMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableConverterMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableConverterMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearPath clears the "path" edge to the CablePath entity.
+func (m *CableConverterMutation) ClearPath() {
+	m.cleared_path = true
+	m.clearedFields[cableconverter.FieldPathID] = struct{}{}
+}
+
+// PathCleared reports if the "path" edge to the CablePath entity was cleared.
+func (m *CableConverterMutation) PathCleared() bool {
+	return m.cleared_path
+}
+
+// PathIDs returns the "path" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PathID instead. It exists only for internal usage by the builders.
+func (m *CableConverterMutation) PathIDs() (ids []uuid.UUID) {
+	if id := m._path; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPath resets all changes to the "path" edge.
+func (m *CableConverterMutation) ResetPath() {
+	m._path = nil
+	m.cleared_path = false
+}
+
+// Where appends a list predicates to the CableConverterMutation builder.
+func (m *CableConverterMutation) Where(ps ...predicate.CableConverter) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableConverterMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableConverterMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableConverter, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableConverterMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableConverterMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableConverter).
+func (m *CableConverterMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableConverterMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, cableconverter.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cableconverter.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cableconverter.FieldGroupID)
+	}
+	if m._path != nil {
+		fields = append(fields, cableconverter.FieldPathID)
+	}
+	if m.input_min_mv != nil {
+		fields = append(fields, cableconverter.FieldInputMinMv)
+	}
+	if m.input_max_mv != nil {
+		fields = append(fields, cableconverter.FieldInputMaxMv)
+	}
+	if m.output_mv != nil {
+		fields = append(fields, cableconverter.FieldOutputMv)
+	}
+	if m.cutoff_mv != nil {
+		fields = append(fields, cableconverter.FieldCutoffMv)
+	}
+	if m.fuse_ma != nil {
+		fields = append(fields, cableconverter.FieldFuseMa)
+	}
+	if m.details != nil {
+		fields = append(fields, cableconverter.FieldDetails)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableConverterMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cableconverter.FieldCreatedAt:
+		return m.CreatedAt()
+	case cableconverter.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cableconverter.FieldGroupID:
+		return m.GroupID()
+	case cableconverter.FieldPathID:
+		return m.PathID()
+	case cableconverter.FieldInputMinMv:
+		return m.InputMinMv()
+	case cableconverter.FieldInputMaxMv:
+		return m.InputMaxMv()
+	case cableconverter.FieldOutputMv:
+		return m.OutputMv()
+	case cableconverter.FieldCutoffMv:
+		return m.CutoffMv()
+	case cableconverter.FieldFuseMa:
+		return m.FuseMa()
+	case cableconverter.FieldDetails:
+		return m.Details()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableConverterMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cableconverter.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cableconverter.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cableconverter.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cableconverter.FieldPathID:
+		return m.OldPathID(ctx)
+	case cableconverter.FieldInputMinMv:
+		return m.OldInputMinMv(ctx)
+	case cableconverter.FieldInputMaxMv:
+		return m.OldInputMaxMv(ctx)
+	case cableconverter.FieldOutputMv:
+		return m.OldOutputMv(ctx)
+	case cableconverter.FieldCutoffMv:
+		return m.OldCutoffMv(ctx)
+	case cableconverter.FieldFuseMa:
+		return m.OldFuseMa(ctx)
+	case cableconverter.FieldDetails:
+		return m.OldDetails(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableConverter field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableConverterMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cableconverter.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cableconverter.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cableconverter.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cableconverter.FieldPathID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPathID(v)
+		return nil
+	case cableconverter.FieldInputMinMv:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputMinMv(v)
+		return nil
+	case cableconverter.FieldInputMaxMv:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputMaxMv(v)
+		return nil
+	case cableconverter.FieldOutputMv:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputMv(v)
+		return nil
+	case cableconverter.FieldCutoffMv:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCutoffMv(v)
+		return nil
+	case cableconverter.FieldFuseMa:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFuseMa(v)
+		return nil
+	case cableconverter.FieldDetails:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDetails(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableConverter field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableConverterMutation) AddedFields() []string {
+	var fields []string
+	if m.addinput_min_mv != nil {
+		fields = append(fields, cableconverter.FieldInputMinMv)
+	}
+	if m.addinput_max_mv != nil {
+		fields = append(fields, cableconverter.FieldInputMaxMv)
+	}
+	if m.addoutput_mv != nil {
+		fields = append(fields, cableconverter.FieldOutputMv)
+	}
+	if m.addcutoff_mv != nil {
+		fields = append(fields, cableconverter.FieldCutoffMv)
+	}
+	if m.addfuse_ma != nil {
+		fields = append(fields, cableconverter.FieldFuseMa)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableConverterMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cableconverter.FieldInputMinMv:
+		return m.AddedInputMinMv()
+	case cableconverter.FieldInputMaxMv:
+		return m.AddedInputMaxMv()
+	case cableconverter.FieldOutputMv:
+		return m.AddedOutputMv()
+	case cableconverter.FieldCutoffMv:
+		return m.AddedCutoffMv()
+	case cableconverter.FieldFuseMa:
+		return m.AddedFuseMa()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableConverterMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cableconverter.FieldInputMinMv:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInputMinMv(v)
+		return nil
+	case cableconverter.FieldInputMaxMv:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInputMaxMv(v)
+		return nil
+	case cableconverter.FieldOutputMv:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputMv(v)
+		return nil
+	case cableconverter.FieldCutoffMv:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCutoffMv(v)
+		return nil
+	case cableconverter.FieldFuseMa:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFuseMa(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableConverter numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableConverterMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cableconverter.FieldInputMinMv) {
+		fields = append(fields, cableconverter.FieldInputMinMv)
+	}
+	if m.FieldCleared(cableconverter.FieldInputMaxMv) {
+		fields = append(fields, cableconverter.FieldInputMaxMv)
+	}
+	if m.FieldCleared(cableconverter.FieldOutputMv) {
+		fields = append(fields, cableconverter.FieldOutputMv)
+	}
+	if m.FieldCleared(cableconverter.FieldCutoffMv) {
+		fields = append(fields, cableconverter.FieldCutoffMv)
+	}
+	if m.FieldCleared(cableconverter.FieldFuseMa) {
+		fields = append(fields, cableconverter.FieldFuseMa)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableConverterMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableConverterMutation) ClearField(name string) error {
+	switch name {
+	case cableconverter.FieldInputMinMv:
+		m.ClearInputMinMv()
+		return nil
+	case cableconverter.FieldInputMaxMv:
+		m.ClearInputMaxMv()
+		return nil
+	case cableconverter.FieldOutputMv:
+		m.ClearOutputMv()
+		return nil
+	case cableconverter.FieldCutoffMv:
+		m.ClearCutoffMv()
+		return nil
+	case cableconverter.FieldFuseMa:
+		m.ClearFuseMa()
+		return nil
+	}
+	return fmt.Errorf("unknown CableConverter nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableConverterMutation) ResetField(name string) error {
+	switch name {
+	case cableconverter.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cableconverter.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cableconverter.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cableconverter.FieldPathID:
+		m.ResetPathID()
+		return nil
+	case cableconverter.FieldInputMinMv:
+		m.ResetInputMinMv()
+		return nil
+	case cableconverter.FieldInputMaxMv:
+		m.ResetInputMaxMv()
+		return nil
+	case cableconverter.FieldOutputMv:
+		m.ResetOutputMv()
+		return nil
+	case cableconverter.FieldCutoffMv:
+		m.ResetCutoffMv()
+		return nil
+	case cableconverter.FieldFuseMa:
+		m.ResetFuseMa()
+		return nil
+	case cableconverter.FieldDetails:
+		m.ResetDetails()
+		return nil
+	}
+	return fmt.Errorf("unknown CableConverter field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableConverterMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cableconverter.EdgeGroup)
+	}
+	if m._path != nil {
+		edges = append(edges, cableconverter.EdgePath)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableConverterMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableconverter.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableconverter.EdgePath:
+		if id := m._path; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableConverterMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableConverterMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableConverterMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cableconverter.EdgeGroup)
+	}
+	if m.cleared_path {
+		edges = append(edges, cableconverter.EdgePath)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableConverterMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableconverter.EdgeGroup:
+		return m.clearedgroup
+	case cableconverter.EdgePath:
+		return m.cleared_path
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableConverterMutation) ClearEdge(name string) error {
+	switch name {
+	case cableconverter.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableconverter.EdgePath:
+		m.ClearPath()
+		return nil
+	}
+	return fmt.Errorf("unknown CableConverter unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableConverterMutation) ResetEdge(name string) error {
+	switch name {
+	case cableconverter.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableconverter.EdgePath:
+		m.ResetPath()
+		return nil
+	}
+	return fmt.Errorf("unknown CableConverter edge %s", name)
+}
+
+// CableDefinitionMutation represents an operation that mutates the CableDefinition nodes in the graph.
+type CableDefinitionMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	registry_key  *string
+	category      *string
+	version       *int64
+	addversion    *int64
+	label         *string
+	value_kind    *string
+	unit          *string
+	specification *string
+	retired       *bool
+	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	done          bool
+	oldValue      func(context.Context) (*CableDefinition, error)
+	predicates    []predicate.CableDefinition
+}
+
+var _ ent.Mutation = (*CableDefinitionMutation)(nil)
+
+// cabledefinitionOption allows management of the mutation configuration using functional options.
+type cabledefinitionOption func(*CableDefinitionMutation)
+
+// newCableDefinitionMutation creates new mutation for the CableDefinition entity.
+func newCableDefinitionMutation(c config, op Op, opts ...cabledefinitionOption) *CableDefinitionMutation {
+	m := &CableDefinitionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableDefinition,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableDefinitionID sets the ID field of the mutation.
+func withCableDefinitionID(id uuid.UUID) cabledefinitionOption {
+	return func(m *CableDefinitionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableDefinition
+		)
+		m.oldValue = func(ctx context.Context) (*CableDefinition, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableDefinition.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableDefinition sets the old CableDefinition of the mutation.
+func withCableDefinition(node *CableDefinition) cabledefinitionOption {
+	return func(m *CableDefinitionMutation) {
+		m.oldValue = func(context.Context) (*CableDefinition, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableDefinitionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableDefinitionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableDefinition entities.
+func (m *CableDefinitionMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableDefinitionMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableDefinitionMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableDefinition.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableDefinitionMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableDefinitionMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableDefinitionMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableDefinitionMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableDefinitionMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableDefinitionMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableDefinitionMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableDefinitionMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableDefinitionMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetRegistryKey sets the "registry_key" field.
+func (m *CableDefinitionMutation) SetRegistryKey(s string) {
+	m.registry_key = &s
+}
+
+// RegistryKey returns the value of the "registry_key" field in the mutation.
+func (m *CableDefinitionMutation) RegistryKey() (r string, exists bool) {
+	v := m.registry_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRegistryKey returns the old "registry_key" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldRegistryKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRegistryKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRegistryKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRegistryKey: %w", err)
+	}
+	return oldValue.RegistryKey, nil
+}
+
+// ResetRegistryKey resets all changes to the "registry_key" field.
+func (m *CableDefinitionMutation) ResetRegistryKey() {
+	m.registry_key = nil
+}
+
+// SetCategory sets the "category" field.
+func (m *CableDefinitionMutation) SetCategory(s string) {
+	m.category = &s
+}
+
+// Category returns the value of the "category" field in the mutation.
+func (m *CableDefinitionMutation) Category() (r string, exists bool) {
+	v := m.category
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCategory returns the old "category" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldCategory(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCategory is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCategory requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCategory: %w", err)
+	}
+	return oldValue.Category, nil
+}
+
+// ResetCategory resets all changes to the "category" field.
+func (m *CableDefinitionMutation) ResetCategory() {
+	m.category = nil
+}
+
+// SetVersion sets the "version" field.
+func (m *CableDefinitionMutation) SetVersion(i int64) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *CableDefinitionMutation) Version() (r int64, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldVersion(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *CableDefinitionMutation) AddVersion(i int64) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *CableDefinitionMutation) AddedVersion() (r int64, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *CableDefinitionMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetLabel sets the "label" field.
+func (m *CableDefinitionMutation) SetLabel(s string) {
+	m.label = &s
+}
+
+// Label returns the value of the "label" field in the mutation.
+func (m *CableDefinitionMutation) Label() (r string, exists bool) {
+	v := m.label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLabel returns the old "label" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
+	}
+	return oldValue.Label, nil
+}
+
+// ResetLabel resets all changes to the "label" field.
+func (m *CableDefinitionMutation) ResetLabel() {
+	m.label = nil
+}
+
+// SetValueKind sets the "value_kind" field.
+func (m *CableDefinitionMutation) SetValueKind(s string) {
+	m.value_kind = &s
+}
+
+// ValueKind returns the value of the "value_kind" field in the mutation.
+func (m *CableDefinitionMutation) ValueKind() (r string, exists bool) {
+	v := m.value_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldValueKind returns the old "value_kind" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldValueKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldValueKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldValueKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldValueKind: %w", err)
+	}
+	return oldValue.ValueKind, nil
+}
+
+// ResetValueKind resets all changes to the "value_kind" field.
+func (m *CableDefinitionMutation) ResetValueKind() {
+	m.value_kind = nil
+}
+
+// SetUnit sets the "unit" field.
+func (m *CableDefinitionMutation) SetUnit(s string) {
+	m.unit = &s
+}
+
+// Unit returns the value of the "unit" field in the mutation.
+func (m *CableDefinitionMutation) Unit() (r string, exists bool) {
+	v := m.unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnit returns the old "unit" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnit: %w", err)
+	}
+	return oldValue.Unit, nil
+}
+
+// ResetUnit resets all changes to the "unit" field.
+func (m *CableDefinitionMutation) ResetUnit() {
+	m.unit = nil
+}
+
+// SetSpecification sets the "specification" field.
+func (m *CableDefinitionMutation) SetSpecification(s string) {
+	m.specification = &s
+}
+
+// Specification returns the value of the "specification" field in the mutation.
+func (m *CableDefinitionMutation) Specification() (r string, exists bool) {
+	v := m.specification
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSpecification returns the old "specification" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldSpecification(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSpecification is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSpecification requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSpecification: %w", err)
+	}
+	return oldValue.Specification, nil
+}
+
+// ResetSpecification resets all changes to the "specification" field.
+func (m *CableDefinitionMutation) ResetSpecification() {
+	m.specification = nil
+}
+
+// SetRetired sets the "retired" field.
+func (m *CableDefinitionMutation) SetRetired(b bool) {
+	m.retired = &b
+}
+
+// Retired returns the value of the "retired" field in the mutation.
+func (m *CableDefinitionMutation) Retired() (r bool, exists bool) {
+	v := m.retired
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRetired returns the old "retired" field's value of the CableDefinition entity.
+// If the CableDefinition object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableDefinitionMutation) OldRetired(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRetired is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRetired requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetired: %w", err)
+	}
+	return oldValue.Retired, nil
+}
+
+// ResetRetired resets all changes to the "retired" field.
+func (m *CableDefinitionMutation) ResetRetired() {
+	m.retired = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableDefinitionMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cabledefinition.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableDefinitionMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableDefinitionMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableDefinitionMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// Where appends a list predicates to the CableDefinitionMutation builder.
+func (m *CableDefinitionMutation) Where(ps ...predicate.CableDefinition) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableDefinitionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableDefinitionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableDefinition, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableDefinitionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableDefinitionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableDefinition).
+func (m *CableDefinitionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableDefinitionMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, cabledefinition.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cabledefinition.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cabledefinition.FieldGroupID)
+	}
+	if m.registry_key != nil {
+		fields = append(fields, cabledefinition.FieldRegistryKey)
+	}
+	if m.category != nil {
+		fields = append(fields, cabledefinition.FieldCategory)
+	}
+	if m.version != nil {
+		fields = append(fields, cabledefinition.FieldVersion)
+	}
+	if m.label != nil {
+		fields = append(fields, cabledefinition.FieldLabel)
+	}
+	if m.value_kind != nil {
+		fields = append(fields, cabledefinition.FieldValueKind)
+	}
+	if m.unit != nil {
+		fields = append(fields, cabledefinition.FieldUnit)
+	}
+	if m.specification != nil {
+		fields = append(fields, cabledefinition.FieldSpecification)
+	}
+	if m.retired != nil {
+		fields = append(fields, cabledefinition.FieldRetired)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableDefinitionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cabledefinition.FieldCreatedAt:
+		return m.CreatedAt()
+	case cabledefinition.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cabledefinition.FieldGroupID:
+		return m.GroupID()
+	case cabledefinition.FieldRegistryKey:
+		return m.RegistryKey()
+	case cabledefinition.FieldCategory:
+		return m.Category()
+	case cabledefinition.FieldVersion:
+		return m.Version()
+	case cabledefinition.FieldLabel:
+		return m.Label()
+	case cabledefinition.FieldValueKind:
+		return m.ValueKind()
+	case cabledefinition.FieldUnit:
+		return m.Unit()
+	case cabledefinition.FieldSpecification:
+		return m.Specification()
+	case cabledefinition.FieldRetired:
+		return m.Retired()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableDefinitionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cabledefinition.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cabledefinition.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cabledefinition.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cabledefinition.FieldRegistryKey:
+		return m.OldRegistryKey(ctx)
+	case cabledefinition.FieldCategory:
+		return m.OldCategory(ctx)
+	case cabledefinition.FieldVersion:
+		return m.OldVersion(ctx)
+	case cabledefinition.FieldLabel:
+		return m.OldLabel(ctx)
+	case cabledefinition.FieldValueKind:
+		return m.OldValueKind(ctx)
+	case cabledefinition.FieldUnit:
+		return m.OldUnit(ctx)
+	case cabledefinition.FieldSpecification:
+		return m.OldSpecification(ctx)
+	case cabledefinition.FieldRetired:
+		return m.OldRetired(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableDefinition field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableDefinitionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cabledefinition.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cabledefinition.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cabledefinition.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cabledefinition.FieldRegistryKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRegistryKey(v)
+		return nil
+	case cabledefinition.FieldCategory:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCategory(v)
+		return nil
+	case cabledefinition.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case cabledefinition.FieldLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLabel(v)
+		return nil
+	case cabledefinition.FieldValueKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetValueKind(v)
+		return nil
+	case cabledefinition.FieldUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnit(v)
+		return nil
+	case cabledefinition.FieldSpecification:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSpecification(v)
+		return nil
+	case cabledefinition.FieldRetired:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetired(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableDefinition field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableDefinitionMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion != nil {
+		fields = append(fields, cabledefinition.FieldVersion)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableDefinitionMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cabledefinition.FieldVersion:
+		return m.AddedVersion()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableDefinitionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cabledefinition.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableDefinition numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableDefinitionMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableDefinitionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableDefinitionMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CableDefinition nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableDefinitionMutation) ResetField(name string) error {
+	switch name {
+	case cabledefinition.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cabledefinition.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cabledefinition.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cabledefinition.FieldRegistryKey:
+		m.ResetRegistryKey()
+		return nil
+	case cabledefinition.FieldCategory:
+		m.ResetCategory()
+		return nil
+	case cabledefinition.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case cabledefinition.FieldLabel:
+		m.ResetLabel()
+		return nil
+	case cabledefinition.FieldValueKind:
+		m.ResetValueKind()
+		return nil
+	case cabledefinition.FieldUnit:
+		m.ResetUnit()
+		return nil
+	case cabledefinition.FieldSpecification:
+		m.ResetSpecification()
+		return nil
+	case cabledefinition.FieldRetired:
+		m.ResetRetired()
+		return nil
+	}
+	return fmt.Errorf("unknown CableDefinition field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableDefinitionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, cabledefinition.EdgeGroup)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableDefinitionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cabledefinition.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableDefinitionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableDefinitionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableDefinitionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, cabledefinition.EdgeGroup)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableDefinitionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cabledefinition.EdgeGroup:
+		return m.clearedgroup
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableDefinitionMutation) ClearEdge(name string) error {
+	switch name {
+	case cabledefinition.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown CableDefinition unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableDefinitionMutation) ResetEdge(name string) error {
+	switch name {
+	case cabledefinition.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown CableDefinition edge %s", name)
+}
+
+// CableEndpointMutation represents an operation that mutates the CableEndpoint nodes in the graph.
+type CableEndpointMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	ordinal        *int64
+	addordinal     *int64
+	label          *string
+	connector_key  *string
+	termination    *string
+	subtype        *string
+	role           *string
+	details        *string
+	clearedFields  map[string]struct{}
+	group          *uuid.UUID
+	clearedgroup   bool
+	profile        *uuid.UUID
+	clearedprofile bool
+	host           *uuid.UUID
+	clearedhost    bool
+	photo          *uuid.UUID
+	clearedphoto   bool
+	done           bool
+	oldValue       func(context.Context) (*CableEndpoint, error)
+	predicates     []predicate.CableEndpoint
+}
+
+var _ ent.Mutation = (*CableEndpointMutation)(nil)
+
+// cableendpointOption allows management of the mutation configuration using functional options.
+type cableendpointOption func(*CableEndpointMutation)
+
+// newCableEndpointMutation creates new mutation for the CableEndpoint entity.
+func newCableEndpointMutation(c config, op Op, opts ...cableendpointOption) *CableEndpointMutation {
+	m := &CableEndpointMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableEndpoint,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableEndpointID sets the ID field of the mutation.
+func withCableEndpointID(id uuid.UUID) cableendpointOption {
+	return func(m *CableEndpointMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableEndpoint
+		)
+		m.oldValue = func(ctx context.Context) (*CableEndpoint, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableEndpoint.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableEndpoint sets the old CableEndpoint of the mutation.
+func withCableEndpoint(node *CableEndpoint) cableendpointOption {
+	return func(m *CableEndpointMutation) {
+		m.oldValue = func(context.Context) (*CableEndpoint, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableEndpointMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableEndpointMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableEndpoint entities.
+func (m *CableEndpointMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableEndpointMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableEndpointMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableEndpoint.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableEndpointMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableEndpointMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableEndpointMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableEndpointMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableEndpointMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableEndpointMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableEndpointMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableEndpointMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableEndpointMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetProfileID sets the "profile_id" field.
+func (m *CableEndpointMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *CableEndpointMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
+	}
+	return oldValue.ProfileID, nil
+}
+
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *CableEndpointMutation) ResetProfileID() {
+	m.profile = nil
+}
+
+// SetOrdinal sets the "ordinal" field.
+func (m *CableEndpointMutation) SetOrdinal(i int64) {
+	m.ordinal = &i
+	m.addordinal = nil
+}
+
+// Ordinal returns the value of the "ordinal" field in the mutation.
+func (m *CableEndpointMutation) Ordinal() (r int64, exists bool) {
+	v := m.ordinal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrdinal returns the old "ordinal" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldOrdinal(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrdinal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrdinal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrdinal: %w", err)
+	}
+	return oldValue.Ordinal, nil
+}
+
+// AddOrdinal adds i to the "ordinal" field.
+func (m *CableEndpointMutation) AddOrdinal(i int64) {
+	if m.addordinal != nil {
+		*m.addordinal += i
+	} else {
+		m.addordinal = &i
+	}
+}
+
+// AddedOrdinal returns the value that was added to the "ordinal" field in this mutation.
+func (m *CableEndpointMutation) AddedOrdinal() (r int64, exists bool) {
+	v := m.addordinal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOrdinal resets all changes to the "ordinal" field.
+func (m *CableEndpointMutation) ResetOrdinal() {
+	m.ordinal = nil
+	m.addordinal = nil
+}
+
+// SetLabel sets the "label" field.
+func (m *CableEndpointMutation) SetLabel(s string) {
+	m.label = &s
+}
+
+// Label returns the value of the "label" field in the mutation.
+func (m *CableEndpointMutation) Label() (r string, exists bool) {
+	v := m.label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLabel returns the old "label" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
+	}
+	return oldValue.Label, nil
+}
+
+// ResetLabel resets all changes to the "label" field.
+func (m *CableEndpointMutation) ResetLabel() {
+	m.label = nil
+}
+
+// SetConnectorKey sets the "connector_key" field.
+func (m *CableEndpointMutation) SetConnectorKey(s string) {
+	m.connector_key = &s
+}
+
+// ConnectorKey returns the value of the "connector_key" field in the mutation.
+func (m *CableEndpointMutation) ConnectorKey() (r string, exists bool) {
+	v := m.connector_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConnectorKey returns the old "connector_key" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldConnectorKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConnectorKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConnectorKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConnectorKey: %w", err)
+	}
+	return oldValue.ConnectorKey, nil
+}
+
+// ResetConnectorKey resets all changes to the "connector_key" field.
+func (m *CableEndpointMutation) ResetConnectorKey() {
+	m.connector_key = nil
+}
+
+// SetTermination sets the "termination" field.
+func (m *CableEndpointMutation) SetTermination(s string) {
+	m.termination = &s
+}
+
+// Termination returns the value of the "termination" field in the mutation.
+func (m *CableEndpointMutation) Termination() (r string, exists bool) {
+	v := m.termination
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTermination returns the old "termination" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldTermination(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTermination is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTermination requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTermination: %w", err)
+	}
+	return oldValue.Termination, nil
+}
+
+// ResetTermination resets all changes to the "termination" field.
+func (m *CableEndpointMutation) ResetTermination() {
+	m.termination = nil
+}
+
+// SetSubtype sets the "subtype" field.
+func (m *CableEndpointMutation) SetSubtype(s string) {
+	m.subtype = &s
+}
+
+// Subtype returns the value of the "subtype" field in the mutation.
+func (m *CableEndpointMutation) Subtype() (r string, exists bool) {
+	v := m.subtype
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubtype returns the old "subtype" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldSubtype(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubtype is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubtype requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubtype: %w", err)
+	}
+	return oldValue.Subtype, nil
+}
+
+// ResetSubtype resets all changes to the "subtype" field.
+func (m *CableEndpointMutation) ResetSubtype() {
+	m.subtype = nil
+}
+
+// SetRole sets the "role" field.
+func (m *CableEndpointMutation) SetRole(s string) {
+	m.role = &s
+}
+
+// Role returns the value of the "role" field in the mutation.
+func (m *CableEndpointMutation) Role() (r string, exists bool) {
+	v := m.role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRole returns the old "role" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldRole(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRole: %w", err)
+	}
+	return oldValue.Role, nil
+}
+
+// ResetRole resets all changes to the "role" field.
+func (m *CableEndpointMutation) ResetRole() {
+	m.role = nil
+}
+
+// SetDetails sets the "details" field.
+func (m *CableEndpointMutation) SetDetails(s string) {
+	m.details = &s
+}
+
+// Details returns the value of the "details" field in the mutation.
+func (m *CableEndpointMutation) Details() (r string, exists bool) {
+	v := m.details
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDetails returns the old "details" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldDetails(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDetails is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDetails requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDetails: %w", err)
+	}
+	return oldValue.Details, nil
+}
+
+// ResetDetails resets all changes to the "details" field.
+func (m *CableEndpointMutation) ResetDetails() {
+	m.details = nil
+}
+
+// SetHostID sets the "host_id" field.
+func (m *CableEndpointMutation) SetHostID(u uuid.UUID) {
+	m.host = &u
+}
+
+// HostID returns the value of the "host_id" field in the mutation.
+func (m *CableEndpointMutation) HostID() (r uuid.UUID, exists bool) {
+	v := m.host
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHostID returns the old "host_id" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldHostID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHostID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHostID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHostID: %w", err)
+	}
+	return oldValue.HostID, nil
+}
+
+// ClearHostID clears the value of the "host_id" field.
+func (m *CableEndpointMutation) ClearHostID() {
+	m.host = nil
+	m.clearedFields[cableendpoint.FieldHostID] = struct{}{}
+}
+
+// HostIDCleared returns if the "host_id" field was cleared in this mutation.
+func (m *CableEndpointMutation) HostIDCleared() bool {
+	_, ok := m.clearedFields[cableendpoint.FieldHostID]
+	return ok
+}
+
+// ResetHostID resets all changes to the "host_id" field.
+func (m *CableEndpointMutation) ResetHostID() {
+	m.host = nil
+	delete(m.clearedFields, cableendpoint.FieldHostID)
+}
+
+// SetPhotoID sets the "photo_id" field.
+func (m *CableEndpointMutation) SetPhotoID(u uuid.UUID) {
+	m.photo = &u
+}
+
+// PhotoID returns the value of the "photo_id" field in the mutation.
+func (m *CableEndpointMutation) PhotoID() (r uuid.UUID, exists bool) {
+	v := m.photo
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPhotoID returns the old "photo_id" field's value of the CableEndpoint entity.
+// If the CableEndpoint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEndpointMutation) OldPhotoID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPhotoID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPhotoID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPhotoID: %w", err)
+	}
+	return oldValue.PhotoID, nil
+}
+
+// ClearPhotoID clears the value of the "photo_id" field.
+func (m *CableEndpointMutation) ClearPhotoID() {
+	m.photo = nil
+	m.clearedFields[cableendpoint.FieldPhotoID] = struct{}{}
+}
+
+// PhotoIDCleared returns if the "photo_id" field was cleared in this mutation.
+func (m *CableEndpointMutation) PhotoIDCleared() bool {
+	_, ok := m.clearedFields[cableendpoint.FieldPhotoID]
+	return ok
+}
+
+// ResetPhotoID resets all changes to the "photo_id" field.
+func (m *CableEndpointMutation) ResetPhotoID() {
+	m.photo = nil
+	delete(m.clearedFields, cableendpoint.FieldPhotoID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableEndpointMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableendpoint.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableEndpointMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableEndpointMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableEndpointMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableEndpointMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cableendpoint.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableEndpointMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableEndpointMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableEndpointMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// ClearHost clears the "host" edge to the Entity entity.
+func (m *CableEndpointMutation) ClearHost() {
+	m.clearedhost = true
+	m.clearedFields[cableendpoint.FieldHostID] = struct{}{}
+}
+
+// HostCleared reports if the "host" edge to the Entity entity was cleared.
+func (m *CableEndpointMutation) HostCleared() bool {
+	return m.HostIDCleared() || m.clearedhost
+}
+
+// HostIDs returns the "host" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// HostID instead. It exists only for internal usage by the builders.
+func (m *CableEndpointMutation) HostIDs() (ids []uuid.UUID) {
+	if id := m.host; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetHost resets all changes to the "host" edge.
+func (m *CableEndpointMutation) ResetHost() {
+	m.host = nil
+	m.clearedhost = false
+}
+
+// ClearPhoto clears the "photo" edge to the Attachment entity.
+func (m *CableEndpointMutation) ClearPhoto() {
+	m.clearedphoto = true
+	m.clearedFields[cableendpoint.FieldPhotoID] = struct{}{}
+}
+
+// PhotoCleared reports if the "photo" edge to the Attachment entity was cleared.
+func (m *CableEndpointMutation) PhotoCleared() bool {
+	return m.PhotoIDCleared() || m.clearedphoto
+}
+
+// PhotoIDs returns the "photo" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PhotoID instead. It exists only for internal usage by the builders.
+func (m *CableEndpointMutation) PhotoIDs() (ids []uuid.UUID) {
+	if id := m.photo; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPhoto resets all changes to the "photo" edge.
+func (m *CableEndpointMutation) ResetPhoto() {
+	m.photo = nil
+	m.clearedphoto = false
+}
+
+// Where appends a list predicates to the CableEndpointMutation builder.
+func (m *CableEndpointMutation) Where(ps ...predicate.CableEndpoint) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableEndpointMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableEndpointMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableEndpoint, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableEndpointMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableEndpointMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableEndpoint).
+func (m *CableEndpointMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableEndpointMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.created_at != nil {
+		fields = append(fields, cableendpoint.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cableendpoint.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cableendpoint.FieldGroupID)
+	}
+	if m.profile != nil {
+		fields = append(fields, cableendpoint.FieldProfileID)
+	}
+	if m.ordinal != nil {
+		fields = append(fields, cableendpoint.FieldOrdinal)
+	}
+	if m.label != nil {
+		fields = append(fields, cableendpoint.FieldLabel)
+	}
+	if m.connector_key != nil {
+		fields = append(fields, cableendpoint.FieldConnectorKey)
+	}
+	if m.termination != nil {
+		fields = append(fields, cableendpoint.FieldTermination)
+	}
+	if m.subtype != nil {
+		fields = append(fields, cableendpoint.FieldSubtype)
+	}
+	if m.role != nil {
+		fields = append(fields, cableendpoint.FieldRole)
+	}
+	if m.details != nil {
+		fields = append(fields, cableendpoint.FieldDetails)
+	}
+	if m.host != nil {
+		fields = append(fields, cableendpoint.FieldHostID)
+	}
+	if m.photo != nil {
+		fields = append(fields, cableendpoint.FieldPhotoID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableEndpointMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cableendpoint.FieldCreatedAt:
+		return m.CreatedAt()
+	case cableendpoint.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cableendpoint.FieldGroupID:
+		return m.GroupID()
+	case cableendpoint.FieldProfileID:
+		return m.ProfileID()
+	case cableendpoint.FieldOrdinal:
+		return m.Ordinal()
+	case cableendpoint.FieldLabel:
+		return m.Label()
+	case cableendpoint.FieldConnectorKey:
+		return m.ConnectorKey()
+	case cableendpoint.FieldTermination:
+		return m.Termination()
+	case cableendpoint.FieldSubtype:
+		return m.Subtype()
+	case cableendpoint.FieldRole:
+		return m.Role()
+	case cableendpoint.FieldDetails:
+		return m.Details()
+	case cableendpoint.FieldHostID:
+		return m.HostID()
+	case cableendpoint.FieldPhotoID:
+		return m.PhotoID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableEndpointMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cableendpoint.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cableendpoint.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cableendpoint.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cableendpoint.FieldProfileID:
+		return m.OldProfileID(ctx)
+	case cableendpoint.FieldOrdinal:
+		return m.OldOrdinal(ctx)
+	case cableendpoint.FieldLabel:
+		return m.OldLabel(ctx)
+	case cableendpoint.FieldConnectorKey:
+		return m.OldConnectorKey(ctx)
+	case cableendpoint.FieldTermination:
+		return m.OldTermination(ctx)
+	case cableendpoint.FieldSubtype:
+		return m.OldSubtype(ctx)
+	case cableendpoint.FieldRole:
+		return m.OldRole(ctx)
+	case cableendpoint.FieldDetails:
+		return m.OldDetails(ctx)
+	case cableendpoint.FieldHostID:
+		return m.OldHostID(ctx)
+	case cableendpoint.FieldPhotoID:
+		return m.OldPhotoID(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableEndpoint field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableEndpointMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cableendpoint.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cableendpoint.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cableendpoint.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cableendpoint.FieldProfileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileID(v)
+		return nil
+	case cableendpoint.FieldOrdinal:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrdinal(v)
+		return nil
+	case cableendpoint.FieldLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLabel(v)
+		return nil
+	case cableendpoint.FieldConnectorKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConnectorKey(v)
+		return nil
+	case cableendpoint.FieldTermination:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTermination(v)
+		return nil
+	case cableendpoint.FieldSubtype:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubtype(v)
+		return nil
+	case cableendpoint.FieldRole:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRole(v)
+		return nil
+	case cableendpoint.FieldDetails:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDetails(v)
+		return nil
+	case cableendpoint.FieldHostID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHostID(v)
+		return nil
+	case cableendpoint.FieldPhotoID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPhotoID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableEndpoint field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableEndpointMutation) AddedFields() []string {
+	var fields []string
+	if m.addordinal != nil {
+		fields = append(fields, cableendpoint.FieldOrdinal)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableEndpointMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cableendpoint.FieldOrdinal:
+		return m.AddedOrdinal()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableEndpointMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cableendpoint.FieldOrdinal:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOrdinal(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableEndpoint numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableEndpointMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cableendpoint.FieldHostID) {
+		fields = append(fields, cableendpoint.FieldHostID)
+	}
+	if m.FieldCleared(cableendpoint.FieldPhotoID) {
+		fields = append(fields, cableendpoint.FieldPhotoID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableEndpointMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableEndpointMutation) ClearField(name string) error {
+	switch name {
+	case cableendpoint.FieldHostID:
+		m.ClearHostID()
+		return nil
+	case cableendpoint.FieldPhotoID:
+		m.ClearPhotoID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableEndpoint nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableEndpointMutation) ResetField(name string) error {
+	switch name {
+	case cableendpoint.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cableendpoint.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cableendpoint.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cableendpoint.FieldProfileID:
+		m.ResetProfileID()
+		return nil
+	case cableendpoint.FieldOrdinal:
+		m.ResetOrdinal()
+		return nil
+	case cableendpoint.FieldLabel:
+		m.ResetLabel()
+		return nil
+	case cableendpoint.FieldConnectorKey:
+		m.ResetConnectorKey()
+		return nil
+	case cableendpoint.FieldTermination:
+		m.ResetTermination()
+		return nil
+	case cableendpoint.FieldSubtype:
+		m.ResetSubtype()
+		return nil
+	case cableendpoint.FieldRole:
+		m.ResetRole()
+		return nil
+	case cableendpoint.FieldDetails:
+		m.ResetDetails()
+		return nil
+	case cableendpoint.FieldHostID:
+		m.ResetHostID()
+		return nil
+	case cableendpoint.FieldPhotoID:
+		m.ResetPhotoID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableEndpoint field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableEndpointMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cableendpoint.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cableendpoint.EdgeProfile)
+	}
+	if m.host != nil {
+		edges = append(edges, cableendpoint.EdgeHost)
+	}
+	if m.photo != nil {
+		edges = append(edges, cableendpoint.EdgePhoto)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableEndpointMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableendpoint.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableendpoint.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableendpoint.EdgeHost:
+		if id := m.host; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableendpoint.EdgePhoto:
+		if id := m.photo; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableEndpointMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableEndpointMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableEndpointMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cableendpoint.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cableendpoint.EdgeProfile)
+	}
+	if m.clearedhost {
+		edges = append(edges, cableendpoint.EdgeHost)
+	}
+	if m.clearedphoto {
+		edges = append(edges, cableendpoint.EdgePhoto)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableEndpointMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableendpoint.EdgeGroup:
+		return m.clearedgroup
+	case cableendpoint.EdgeProfile:
+		return m.clearedprofile
+	case cableendpoint.EdgeHost:
+		return m.clearedhost
+	case cableendpoint.EdgePhoto:
+		return m.clearedphoto
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableEndpointMutation) ClearEdge(name string) error {
+	switch name {
+	case cableendpoint.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableendpoint.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cableendpoint.EdgeHost:
+		m.ClearHost()
+		return nil
+	case cableendpoint.EdgePhoto:
+		m.ClearPhoto()
+		return nil
+	}
+	return fmt.Errorf("unknown CableEndpoint unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableEndpointMutation) ResetEdge(name string) error {
+	switch name {
+	case cableendpoint.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableendpoint.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cableendpoint.EdgeHost:
+		m.ResetHost()
+		return nil
+	case cableendpoint.EdgePhoto:
+		m.ResetPhoto()
+		return nil
+	}
+	return fmt.Errorf("unknown CableEndpoint edge %s", name)
+}
+
+// CableEvidenceMutation represents an operation that mutates the CableEvidence nodes in the graph.
+type CableEvidenceMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	source_class      *string
+	observed_at       *time.Time
+	citation          *string
+	notes             *string
+	clearedFields     map[string]struct{}
+	group             *uuid.UUID
+	clearedgroup      bool
+	profile           *uuid.UUID
+	clearedprofile    bool
+	run               *uuid.UUID
+	clearedrun        bool
+	attachment        *uuid.UUID
+	clearedattachment bool
+	done              bool
+	oldValue          func(context.Context) (*CableEvidence, error)
+	predicates        []predicate.CableEvidence
+}
+
+var _ ent.Mutation = (*CableEvidenceMutation)(nil)
+
+// cableevidenceOption allows management of the mutation configuration using functional options.
+type cableevidenceOption func(*CableEvidenceMutation)
+
+// newCableEvidenceMutation creates new mutation for the CableEvidence entity.
+func newCableEvidenceMutation(c config, op Op, opts ...cableevidenceOption) *CableEvidenceMutation {
+	m := &CableEvidenceMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableEvidence,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableEvidenceID sets the ID field of the mutation.
+func withCableEvidenceID(id uuid.UUID) cableevidenceOption {
+	return func(m *CableEvidenceMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableEvidence
+		)
+		m.oldValue = func(ctx context.Context) (*CableEvidence, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableEvidence.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableEvidence sets the old CableEvidence of the mutation.
+func withCableEvidence(node *CableEvidence) cableevidenceOption {
+	return func(m *CableEvidenceMutation) {
+		m.oldValue = func(context.Context) (*CableEvidence, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableEvidenceMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableEvidenceMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableEvidence entities.
+func (m *CableEvidenceMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableEvidenceMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableEvidenceMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableEvidence.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableEvidenceMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableEvidenceMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableEvidenceMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableEvidenceMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableEvidenceMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableEvidenceMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableEvidenceMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableEvidenceMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableEvidenceMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetProfileID sets the "profile_id" field.
+func (m *CableEvidenceMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *CableEvidenceMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
+	}
+	return oldValue.ProfileID, nil
+}
+
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *CableEvidenceMutation) ResetProfileID() {
+	m.profile = nil
+}
+
+// SetRunID sets the "run_id" field.
+func (m *CableEvidenceMutation) SetRunID(u uuid.UUID) {
+	m.run = &u
+}
+
+// RunID returns the value of the "run_id" field in the mutation.
+func (m *CableEvidenceMutation) RunID() (r uuid.UUID, exists bool) {
+	v := m.run
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRunID returns the old "run_id" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldRunID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRunID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRunID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRunID: %w", err)
+	}
+	return oldValue.RunID, nil
+}
+
+// ClearRunID clears the value of the "run_id" field.
+func (m *CableEvidenceMutation) ClearRunID() {
+	m.run = nil
+	m.clearedFields[cableevidence.FieldRunID] = struct{}{}
+}
+
+// RunIDCleared returns if the "run_id" field was cleared in this mutation.
+func (m *CableEvidenceMutation) RunIDCleared() bool {
+	_, ok := m.clearedFields[cableevidence.FieldRunID]
+	return ok
+}
+
+// ResetRunID resets all changes to the "run_id" field.
+func (m *CableEvidenceMutation) ResetRunID() {
+	m.run = nil
+	delete(m.clearedFields, cableevidence.FieldRunID)
+}
+
+// SetSourceClass sets the "source_class" field.
+func (m *CableEvidenceMutation) SetSourceClass(s string) {
+	m.source_class = &s
+}
+
+// SourceClass returns the value of the "source_class" field in the mutation.
+func (m *CableEvidenceMutation) SourceClass() (r string, exists bool) {
+	v := m.source_class
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceClass returns the old "source_class" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldSourceClass(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceClass is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceClass requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceClass: %w", err)
+	}
+	return oldValue.SourceClass, nil
+}
+
+// ResetSourceClass resets all changes to the "source_class" field.
+func (m *CableEvidenceMutation) ResetSourceClass() {
+	m.source_class = nil
+}
+
+// SetObservedAt sets the "observed_at" field.
+func (m *CableEvidenceMutation) SetObservedAt(t time.Time) {
+	m.observed_at = &t
+}
+
+// ObservedAt returns the value of the "observed_at" field in the mutation.
+func (m *CableEvidenceMutation) ObservedAt() (r time.Time, exists bool) {
+	v := m.observed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedAt returns the old "observed_at" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldObservedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedAt: %w", err)
+	}
+	return oldValue.ObservedAt, nil
+}
+
+// ResetObservedAt resets all changes to the "observed_at" field.
+func (m *CableEvidenceMutation) ResetObservedAt() {
+	m.observed_at = nil
+}
+
+// SetCitation sets the "citation" field.
+func (m *CableEvidenceMutation) SetCitation(s string) {
+	m.citation = &s
+}
+
+// Citation returns the value of the "citation" field in the mutation.
+func (m *CableEvidenceMutation) Citation() (r string, exists bool) {
+	v := m.citation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCitation returns the old "citation" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldCitation(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCitation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCitation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCitation: %w", err)
+	}
+	return oldValue.Citation, nil
+}
+
+// ResetCitation resets all changes to the "citation" field.
+func (m *CableEvidenceMutation) ResetCitation() {
+	m.citation = nil
+}
+
+// SetNotes sets the "notes" field.
+func (m *CableEvidenceMutation) SetNotes(s string) {
+	m.notes = &s
+}
+
+// Notes returns the value of the "notes" field in the mutation.
+func (m *CableEvidenceMutation) Notes() (r string, exists bool) {
+	v := m.notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotes returns the old "notes" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldNotes(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotes: %w", err)
+	}
+	return oldValue.Notes, nil
+}
+
+// ResetNotes resets all changes to the "notes" field.
+func (m *CableEvidenceMutation) ResetNotes() {
+	m.notes = nil
+}
+
+// SetAttachmentID sets the "attachment_id" field.
+func (m *CableEvidenceMutation) SetAttachmentID(u uuid.UUID) {
+	m.attachment = &u
+}
+
+// AttachmentID returns the value of the "attachment_id" field in the mutation.
+func (m *CableEvidenceMutation) AttachmentID() (r uuid.UUID, exists bool) {
+	v := m.attachment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttachmentID returns the old "attachment_id" field's value of the CableEvidence entity.
+// If the CableEvidence object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableEvidenceMutation) OldAttachmentID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttachmentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttachmentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttachmentID: %w", err)
+	}
+	return oldValue.AttachmentID, nil
+}
+
+// ClearAttachmentID clears the value of the "attachment_id" field.
+func (m *CableEvidenceMutation) ClearAttachmentID() {
+	m.attachment = nil
+	m.clearedFields[cableevidence.FieldAttachmentID] = struct{}{}
+}
+
+// AttachmentIDCleared returns if the "attachment_id" field was cleared in this mutation.
+func (m *CableEvidenceMutation) AttachmentIDCleared() bool {
+	_, ok := m.clearedFields[cableevidence.FieldAttachmentID]
+	return ok
+}
+
+// ResetAttachmentID resets all changes to the "attachment_id" field.
+func (m *CableEvidenceMutation) ResetAttachmentID() {
+	m.attachment = nil
+	delete(m.clearedFields, cableevidence.FieldAttachmentID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableEvidenceMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableevidence.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableEvidenceMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableEvidenceMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableEvidenceMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableEvidenceMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cableevidence.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableEvidenceMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableEvidenceMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableEvidenceMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// ClearRun clears the "run" edge to the CableRun entity.
+func (m *CableEvidenceMutation) ClearRun() {
+	m.clearedrun = true
+	m.clearedFields[cableevidence.FieldRunID] = struct{}{}
+}
+
+// RunCleared reports if the "run" edge to the CableRun entity was cleared.
+func (m *CableEvidenceMutation) RunCleared() bool {
+	return m.RunIDCleared() || m.clearedrun
+}
+
+// RunIDs returns the "run" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RunID instead. It exists only for internal usage by the builders.
+func (m *CableEvidenceMutation) RunIDs() (ids []uuid.UUID) {
+	if id := m.run; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRun resets all changes to the "run" edge.
+func (m *CableEvidenceMutation) ResetRun() {
+	m.run = nil
+	m.clearedrun = false
+}
+
+// ClearAttachment clears the "attachment" edge to the Attachment entity.
+func (m *CableEvidenceMutation) ClearAttachment() {
+	m.clearedattachment = true
+	m.clearedFields[cableevidence.FieldAttachmentID] = struct{}{}
+}
+
+// AttachmentCleared reports if the "attachment" edge to the Attachment entity was cleared.
+func (m *CableEvidenceMutation) AttachmentCleared() bool {
+	return m.AttachmentIDCleared() || m.clearedattachment
+}
+
+// AttachmentIDs returns the "attachment" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AttachmentID instead. It exists only for internal usage by the builders.
+func (m *CableEvidenceMutation) AttachmentIDs() (ids []uuid.UUID) {
+	if id := m.attachment; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAttachment resets all changes to the "attachment" edge.
+func (m *CableEvidenceMutation) ResetAttachment() {
+	m.attachment = nil
+	m.clearedattachment = false
+}
+
+// Where appends a list predicates to the CableEvidenceMutation builder.
+func (m *CableEvidenceMutation) Where(ps ...predicate.CableEvidence) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableEvidenceMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableEvidenceMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableEvidence, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableEvidenceMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableEvidenceMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableEvidence).
+func (m *CableEvidenceMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableEvidenceMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, cableevidence.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cableevidence.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cableevidence.FieldGroupID)
+	}
+	if m.profile != nil {
+		fields = append(fields, cableevidence.FieldProfileID)
+	}
+	if m.run != nil {
+		fields = append(fields, cableevidence.FieldRunID)
+	}
+	if m.source_class != nil {
+		fields = append(fields, cableevidence.FieldSourceClass)
+	}
+	if m.observed_at != nil {
+		fields = append(fields, cableevidence.FieldObservedAt)
+	}
+	if m.citation != nil {
+		fields = append(fields, cableevidence.FieldCitation)
+	}
+	if m.notes != nil {
+		fields = append(fields, cableevidence.FieldNotes)
+	}
+	if m.attachment != nil {
+		fields = append(fields, cableevidence.FieldAttachmentID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableEvidenceMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cableevidence.FieldCreatedAt:
+		return m.CreatedAt()
+	case cableevidence.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cableevidence.FieldGroupID:
+		return m.GroupID()
+	case cableevidence.FieldProfileID:
+		return m.ProfileID()
+	case cableevidence.FieldRunID:
+		return m.RunID()
+	case cableevidence.FieldSourceClass:
+		return m.SourceClass()
+	case cableevidence.FieldObservedAt:
+		return m.ObservedAt()
+	case cableevidence.FieldCitation:
+		return m.Citation()
+	case cableevidence.FieldNotes:
+		return m.Notes()
+	case cableevidence.FieldAttachmentID:
+		return m.AttachmentID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableEvidenceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cableevidence.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cableevidence.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cableevidence.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cableevidence.FieldProfileID:
+		return m.OldProfileID(ctx)
+	case cableevidence.FieldRunID:
+		return m.OldRunID(ctx)
+	case cableevidence.FieldSourceClass:
+		return m.OldSourceClass(ctx)
+	case cableevidence.FieldObservedAt:
+		return m.OldObservedAt(ctx)
+	case cableevidence.FieldCitation:
+		return m.OldCitation(ctx)
+	case cableevidence.FieldNotes:
+		return m.OldNotes(ctx)
+	case cableevidence.FieldAttachmentID:
+		return m.OldAttachmentID(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableEvidence field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableEvidenceMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cableevidence.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cableevidence.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cableevidence.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cableevidence.FieldProfileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileID(v)
+		return nil
+	case cableevidence.FieldRunID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRunID(v)
+		return nil
+	case cableevidence.FieldSourceClass:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceClass(v)
+		return nil
+	case cableevidence.FieldObservedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedAt(v)
+		return nil
+	case cableevidence.FieldCitation:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCitation(v)
+		return nil
+	case cableevidence.FieldNotes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotes(v)
+		return nil
+	case cableevidence.FieldAttachmentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttachmentID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableEvidence field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableEvidenceMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableEvidenceMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableEvidenceMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CableEvidence numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableEvidenceMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cableevidence.FieldRunID) {
+		fields = append(fields, cableevidence.FieldRunID)
+	}
+	if m.FieldCleared(cableevidence.FieldAttachmentID) {
+		fields = append(fields, cableevidence.FieldAttachmentID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableEvidenceMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableEvidenceMutation) ClearField(name string) error {
+	switch name {
+	case cableevidence.FieldRunID:
+		m.ClearRunID()
+		return nil
+	case cableevidence.FieldAttachmentID:
+		m.ClearAttachmentID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableEvidence nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableEvidenceMutation) ResetField(name string) error {
+	switch name {
+	case cableevidence.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cableevidence.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cableevidence.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cableevidence.FieldProfileID:
+		m.ResetProfileID()
+		return nil
+	case cableevidence.FieldRunID:
+		m.ResetRunID()
+		return nil
+	case cableevidence.FieldSourceClass:
+		m.ResetSourceClass()
+		return nil
+	case cableevidence.FieldObservedAt:
+		m.ResetObservedAt()
+		return nil
+	case cableevidence.FieldCitation:
+		m.ResetCitation()
+		return nil
+	case cableevidence.FieldNotes:
+		m.ResetNotes()
+		return nil
+	case cableevidence.FieldAttachmentID:
+		m.ResetAttachmentID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableEvidence field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableEvidenceMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cableevidence.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cableevidence.EdgeProfile)
+	}
+	if m.run != nil {
+		edges = append(edges, cableevidence.EdgeRun)
+	}
+	if m.attachment != nil {
+		edges = append(edges, cableevidence.EdgeAttachment)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableEvidenceMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableevidence.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableevidence.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableevidence.EdgeRun:
+		if id := m.run; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableevidence.EdgeAttachment:
+		if id := m.attachment; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableEvidenceMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableEvidenceMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableEvidenceMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cableevidence.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cableevidence.EdgeProfile)
+	}
+	if m.clearedrun {
+		edges = append(edges, cableevidence.EdgeRun)
+	}
+	if m.clearedattachment {
+		edges = append(edges, cableevidence.EdgeAttachment)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableEvidenceMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableevidence.EdgeGroup:
+		return m.clearedgroup
+	case cableevidence.EdgeProfile:
+		return m.clearedprofile
+	case cableevidence.EdgeRun:
+		return m.clearedrun
+	case cableevidence.EdgeAttachment:
+		return m.clearedattachment
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableEvidenceMutation) ClearEdge(name string) error {
+	switch name {
+	case cableevidence.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableevidence.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cableevidence.EdgeRun:
+		m.ClearRun()
+		return nil
+	case cableevidence.EdgeAttachment:
+		m.ClearAttachment()
+		return nil
+	}
+	return fmt.Errorf("unknown CableEvidence unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableEvidenceMutation) ResetEdge(name string) error {
+	switch name {
+	case cableevidence.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableevidence.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cableevidence.EdgeRun:
+		m.ResetRun()
+		return nil
+	case cableevidence.EdgeAttachment:
+		m.ResetAttachment()
+		return nil
+	}
+	return fmt.Errorf("unknown CableEvidence edge %s", name)
+}
+
+// CableLinkMutation represents an operation that mutates the CableLink nodes in the graph.
+type CableLinkMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	connected_at         *time.Time
+	disconnected_at      *time.Time
+	snapshot             *string
+	revision             *int64
+	addrevision          *int64
+	clearedFields        map[string]struct{}
+	group                *uuid.UUID
+	clearedgroup         bool
+	endpoint             *uuid.UUID
+	clearedendpoint      bool
+	port                 *uuid.UUID
+	clearedport          bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	done                 bool
+	oldValue             func(context.Context) (*CableLink, error)
+	predicates           []predicate.CableLink
+}
+
+var _ ent.Mutation = (*CableLinkMutation)(nil)
+
+// cablelinkOption allows management of the mutation configuration using functional options.
+type cablelinkOption func(*CableLinkMutation)
+
+// newCableLinkMutation creates new mutation for the CableLink entity.
+func newCableLinkMutation(c config, op Op, opts ...cablelinkOption) *CableLinkMutation {
+	m := &CableLinkMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableLink,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableLinkID sets the ID field of the mutation.
+func withCableLinkID(id uuid.UUID) cablelinkOption {
+	return func(m *CableLinkMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableLink
+		)
+		m.oldValue = func(ctx context.Context) (*CableLink, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableLink.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableLink sets the old CableLink of the mutation.
+func withCableLink(node *CableLink) cablelinkOption {
+	return func(m *CableLinkMutation) {
+		m.oldValue = func(context.Context) (*CableLink, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableLinkMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableLinkMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableLink entities.
+func (m *CableLinkMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableLinkMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableLinkMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableLink.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableLinkMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableLinkMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableLinkMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableLinkMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableLinkMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableLinkMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableLinkMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableLinkMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableLinkMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetEndpointID sets the "endpoint_id" field.
+func (m *CableLinkMutation) SetEndpointID(u uuid.UUID) {
+	m.endpoint = &u
+}
+
+// EndpointID returns the value of the "endpoint_id" field in the mutation.
+func (m *CableLinkMutation) EndpointID() (r uuid.UUID, exists bool) {
+	v := m.endpoint
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndpointID returns the old "endpoint_id" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldEndpointID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndpointID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndpointID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndpointID: %w", err)
+	}
+	return oldValue.EndpointID, nil
+}
+
+// ClearEndpointID clears the value of the "endpoint_id" field.
+func (m *CableLinkMutation) ClearEndpointID() {
+	m.endpoint = nil
+	m.clearedFields[cablelink.FieldEndpointID] = struct{}{}
+}
+
+// EndpointIDCleared returns if the "endpoint_id" field was cleared in this mutation.
+func (m *CableLinkMutation) EndpointIDCleared() bool {
+	_, ok := m.clearedFields[cablelink.FieldEndpointID]
+	return ok
+}
+
+// ResetEndpointID resets all changes to the "endpoint_id" field.
+func (m *CableLinkMutation) ResetEndpointID() {
+	m.endpoint = nil
+	delete(m.clearedFields, cablelink.FieldEndpointID)
+}
+
+// SetPortID sets the "port_id" field.
+func (m *CableLinkMutation) SetPortID(u uuid.UUID) {
+	m.port = &u
+}
+
+// PortID returns the value of the "port_id" field in the mutation.
+func (m *CableLinkMutation) PortID() (r uuid.UUID, exists bool) {
+	v := m.port
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPortID returns the old "port_id" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldPortID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPortID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPortID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPortID: %w", err)
+	}
+	return oldValue.PortID, nil
+}
+
+// ClearPortID clears the value of the "port_id" field.
+func (m *CableLinkMutation) ClearPortID() {
+	m.port = nil
+	m.clearedFields[cablelink.FieldPortID] = struct{}{}
+}
+
+// PortIDCleared returns if the "port_id" field was cleared in this mutation.
+func (m *CableLinkMutation) PortIDCleared() bool {
+	_, ok := m.clearedFields[cablelink.FieldPortID]
+	return ok
+}
+
+// ResetPortID resets all changes to the "port_id" field.
+func (m *CableLinkMutation) ResetPortID() {
+	m.port = nil
+	delete(m.clearedFields, cablelink.FieldPortID)
+}
+
+// SetConfigurationID sets the "configuration_id" field.
+func (m *CableLinkMutation) SetConfigurationID(u uuid.UUID) {
+	m.configuration = &u
+}
+
+// ConfigurationID returns the value of the "configuration_id" field in the mutation.
+func (m *CableLinkMutation) ConfigurationID() (r uuid.UUID, exists bool) {
+	v := m.configuration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfigurationID returns the old "configuration_id" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldConfigurationID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfigurationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfigurationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfigurationID: %w", err)
+	}
+	return oldValue.ConfigurationID, nil
+}
+
+// ClearConfigurationID clears the value of the "configuration_id" field.
+func (m *CableLinkMutation) ClearConfigurationID() {
+	m.configuration = nil
+	m.clearedFields[cablelink.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationIDCleared returns if the "configuration_id" field was cleared in this mutation.
+func (m *CableLinkMutation) ConfigurationIDCleared() bool {
+	_, ok := m.clearedFields[cablelink.FieldConfigurationID]
+	return ok
+}
+
+// ResetConfigurationID resets all changes to the "configuration_id" field.
+func (m *CableLinkMutation) ResetConfigurationID() {
+	m.configuration = nil
+	delete(m.clearedFields, cablelink.FieldConfigurationID)
+}
+
+// SetConnectedAt sets the "connected_at" field.
+func (m *CableLinkMutation) SetConnectedAt(t time.Time) {
+	m.connected_at = &t
+}
+
+// ConnectedAt returns the value of the "connected_at" field in the mutation.
+func (m *CableLinkMutation) ConnectedAt() (r time.Time, exists bool) {
+	v := m.connected_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConnectedAt returns the old "connected_at" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldConnectedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConnectedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConnectedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConnectedAt: %w", err)
+	}
+	return oldValue.ConnectedAt, nil
+}
+
+// ResetConnectedAt resets all changes to the "connected_at" field.
+func (m *CableLinkMutation) ResetConnectedAt() {
+	m.connected_at = nil
+}
+
+// SetDisconnectedAt sets the "disconnected_at" field.
+func (m *CableLinkMutation) SetDisconnectedAt(t time.Time) {
+	m.disconnected_at = &t
+}
+
+// DisconnectedAt returns the value of the "disconnected_at" field in the mutation.
+func (m *CableLinkMutation) DisconnectedAt() (r time.Time, exists bool) {
+	v := m.disconnected_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisconnectedAt returns the old "disconnected_at" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldDisconnectedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisconnectedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisconnectedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisconnectedAt: %w", err)
+	}
+	return oldValue.DisconnectedAt, nil
+}
+
+// ClearDisconnectedAt clears the value of the "disconnected_at" field.
+func (m *CableLinkMutation) ClearDisconnectedAt() {
+	m.disconnected_at = nil
+	m.clearedFields[cablelink.FieldDisconnectedAt] = struct{}{}
+}
+
+// DisconnectedAtCleared returns if the "disconnected_at" field was cleared in this mutation.
+func (m *CableLinkMutation) DisconnectedAtCleared() bool {
+	_, ok := m.clearedFields[cablelink.FieldDisconnectedAt]
+	return ok
+}
+
+// ResetDisconnectedAt resets all changes to the "disconnected_at" field.
+func (m *CableLinkMutation) ResetDisconnectedAt() {
+	m.disconnected_at = nil
+	delete(m.clearedFields, cablelink.FieldDisconnectedAt)
+}
+
+// SetSnapshot sets the "snapshot" field.
+func (m *CableLinkMutation) SetSnapshot(s string) {
+	m.snapshot = &s
+}
+
+// Snapshot returns the value of the "snapshot" field in the mutation.
+func (m *CableLinkMutation) Snapshot() (r string, exists bool) {
+	v := m.snapshot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshot returns the old "snapshot" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldSnapshot(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshot: %w", err)
+	}
+	return oldValue.Snapshot, nil
+}
+
+// ResetSnapshot resets all changes to the "snapshot" field.
+func (m *CableLinkMutation) ResetSnapshot() {
+	m.snapshot = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *CableLinkMutation) SetRevision(i int64) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *CableLinkMutation) Revision() (r int64, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the CableLink entity.
+// If the CableLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableLinkMutation) OldRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *CableLinkMutation) AddRevision(i int64) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *CableLinkMutation) AddedRevision() (r int64, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *CableLinkMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableLinkMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablelink.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableLinkMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableLinkMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableLinkMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearEndpoint clears the "endpoint" edge to the CableEndpoint entity.
+func (m *CableLinkMutation) ClearEndpoint() {
+	m.clearedendpoint = true
+	m.clearedFields[cablelink.FieldEndpointID] = struct{}{}
+}
+
+// EndpointCleared reports if the "endpoint" edge to the CableEndpoint entity was cleared.
+func (m *CableLinkMutation) EndpointCleared() bool {
+	return m.EndpointIDCleared() || m.clearedendpoint
+}
+
+// EndpointIDs returns the "endpoint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EndpointID instead. It exists only for internal usage by the builders.
+func (m *CableLinkMutation) EndpointIDs() (ids []uuid.UUID) {
+	if id := m.endpoint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEndpoint resets all changes to the "endpoint" edge.
+func (m *CableLinkMutation) ResetEndpoint() {
+	m.endpoint = nil
+	m.clearedendpoint = false
+}
+
+// ClearPort clears the "port" edge to the CablePort entity.
+func (m *CableLinkMutation) ClearPort() {
+	m.clearedport = true
+	m.clearedFields[cablelink.FieldPortID] = struct{}{}
+}
+
+// PortCleared reports if the "port" edge to the CablePort entity was cleared.
+func (m *CableLinkMutation) PortCleared() bool {
+	return m.PortIDCleared() || m.clearedport
+}
+
+// PortIDs returns the "port" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PortID instead. It exists only for internal usage by the builders.
+func (m *CableLinkMutation) PortIDs() (ids []uuid.UUID) {
+	if id := m.port; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPort resets all changes to the "port" edge.
+func (m *CableLinkMutation) ResetPort() {
+	m.port = nil
+	m.clearedport = false
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (m *CableLinkMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+	m.clearedFields[cablelink.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the CableConfiguration entity was cleared.
+func (m *CableLinkMutation) ConfigurationCleared() bool {
+	return m.ConfigurationIDCleared() || m.clearedconfiguration
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *CableLinkMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *CableLinkMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
+}
+
+// Where appends a list predicates to the CableLinkMutation builder.
+func (m *CableLinkMutation) Where(ps ...predicate.CableLink) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableLinkMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableLinkMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableLink, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableLinkMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableLinkMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableLink).
+func (m *CableLinkMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableLinkMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, cablelink.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cablelink.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cablelink.FieldGroupID)
+	}
+	if m.endpoint != nil {
+		fields = append(fields, cablelink.FieldEndpointID)
+	}
+	if m.port != nil {
+		fields = append(fields, cablelink.FieldPortID)
+	}
+	if m.configuration != nil {
+		fields = append(fields, cablelink.FieldConfigurationID)
+	}
+	if m.connected_at != nil {
+		fields = append(fields, cablelink.FieldConnectedAt)
+	}
+	if m.disconnected_at != nil {
+		fields = append(fields, cablelink.FieldDisconnectedAt)
+	}
+	if m.snapshot != nil {
+		fields = append(fields, cablelink.FieldSnapshot)
+	}
+	if m.revision != nil {
+		fields = append(fields, cablelink.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableLinkMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cablelink.FieldCreatedAt:
+		return m.CreatedAt()
+	case cablelink.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cablelink.FieldGroupID:
+		return m.GroupID()
+	case cablelink.FieldEndpointID:
+		return m.EndpointID()
+	case cablelink.FieldPortID:
+		return m.PortID()
+	case cablelink.FieldConfigurationID:
+		return m.ConfigurationID()
+	case cablelink.FieldConnectedAt:
+		return m.ConnectedAt()
+	case cablelink.FieldDisconnectedAt:
+		return m.DisconnectedAt()
+	case cablelink.FieldSnapshot:
+		return m.Snapshot()
+	case cablelink.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableLinkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cablelink.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cablelink.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cablelink.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cablelink.FieldEndpointID:
+		return m.OldEndpointID(ctx)
+	case cablelink.FieldPortID:
+		return m.OldPortID(ctx)
+	case cablelink.FieldConfigurationID:
+		return m.OldConfigurationID(ctx)
+	case cablelink.FieldConnectedAt:
+		return m.OldConnectedAt(ctx)
+	case cablelink.FieldDisconnectedAt:
+		return m.OldDisconnectedAt(ctx)
+	case cablelink.FieldSnapshot:
+		return m.OldSnapshot(ctx)
+	case cablelink.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableLink field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableLinkMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cablelink.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cablelink.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cablelink.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cablelink.FieldEndpointID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndpointID(v)
+		return nil
+	case cablelink.FieldPortID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPortID(v)
+		return nil
+	case cablelink.FieldConfigurationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfigurationID(v)
+		return nil
+	case cablelink.FieldConnectedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConnectedAt(v)
+		return nil
+	case cablelink.FieldDisconnectedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisconnectedAt(v)
+		return nil
+	case cablelink.FieldSnapshot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshot(v)
+		return nil
+	case cablelink.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableLink field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableLinkMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, cablelink.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableLinkMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cablelink.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableLinkMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cablelink.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableLink numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableLinkMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cablelink.FieldEndpointID) {
+		fields = append(fields, cablelink.FieldEndpointID)
+	}
+	if m.FieldCleared(cablelink.FieldPortID) {
+		fields = append(fields, cablelink.FieldPortID)
+	}
+	if m.FieldCleared(cablelink.FieldConfigurationID) {
+		fields = append(fields, cablelink.FieldConfigurationID)
+	}
+	if m.FieldCleared(cablelink.FieldDisconnectedAt) {
+		fields = append(fields, cablelink.FieldDisconnectedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableLinkMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableLinkMutation) ClearField(name string) error {
+	switch name {
+	case cablelink.FieldEndpointID:
+		m.ClearEndpointID()
+		return nil
+	case cablelink.FieldPortID:
+		m.ClearPortID()
+		return nil
+	case cablelink.FieldConfigurationID:
+		m.ClearConfigurationID()
+		return nil
+	case cablelink.FieldDisconnectedAt:
+		m.ClearDisconnectedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CableLink nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableLinkMutation) ResetField(name string) error {
+	switch name {
+	case cablelink.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cablelink.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cablelink.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cablelink.FieldEndpointID:
+		m.ResetEndpointID()
+		return nil
+	case cablelink.FieldPortID:
+		m.ResetPortID()
+		return nil
+	case cablelink.FieldConfigurationID:
+		m.ResetConfigurationID()
+		return nil
+	case cablelink.FieldConnectedAt:
+		m.ResetConnectedAt()
+		return nil
+	case cablelink.FieldDisconnectedAt:
+		m.ResetDisconnectedAt()
+		return nil
+	case cablelink.FieldSnapshot:
+		m.ResetSnapshot()
+		return nil
+	case cablelink.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown CableLink field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableLinkMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cablelink.EdgeGroup)
+	}
+	if m.endpoint != nil {
+		edges = append(edges, cablelink.EdgeEndpoint)
+	}
+	if m.port != nil {
+		edges = append(edges, cablelink.EdgePort)
+	}
+	if m.configuration != nil {
+		edges = append(edges, cablelink.EdgeConfiguration)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableLinkMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablelink.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablelink.EdgeEndpoint:
+		if id := m.endpoint; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablelink.EdgePort:
+		if id := m.port; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablelink.EdgeConfiguration:
+		if id := m.configuration; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableLinkMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableLinkMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableLinkMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cablelink.EdgeGroup)
+	}
+	if m.clearedendpoint {
+		edges = append(edges, cablelink.EdgeEndpoint)
+	}
+	if m.clearedport {
+		edges = append(edges, cablelink.EdgePort)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, cablelink.EdgeConfiguration)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableLinkMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablelink.EdgeGroup:
+		return m.clearedgroup
+	case cablelink.EdgeEndpoint:
+		return m.clearedendpoint
+	case cablelink.EdgePort:
+		return m.clearedport
+	case cablelink.EdgeConfiguration:
+		return m.clearedconfiguration
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableLinkMutation) ClearEdge(name string) error {
+	switch name {
+	case cablelink.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablelink.EdgeEndpoint:
+		m.ClearEndpoint()
+		return nil
+	case cablelink.EdgePort:
+		m.ClearPort()
+		return nil
+	case cablelink.EdgeConfiguration:
+		m.ClearConfiguration()
+		return nil
+	}
+	return fmt.Errorf("unknown CableLink unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableLinkMutation) ResetEdge(name string) error {
+	switch name {
+	case cablelink.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablelink.EdgeEndpoint:
+		m.ResetEndpoint()
+		return nil
+	case cablelink.EdgePort:
+		m.ResetPort()
+		return nil
+	case cablelink.EdgeConfiguration:
+		m.ResetConfiguration()
+		return nil
+	}
+	return fmt.Errorf("unknown CableLink edge %s", name)
+}
+
+// CableMatingRuleMutation represents an operation that mutates the CableMatingRule nodes in the graph.
+type CableMatingRuleMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	left_key      *string
+	right_key     *string
+	requirements  *string
+	revision      *int64
+	addrevision   *int64
+	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	done          bool
+	oldValue      func(context.Context) (*CableMatingRule, error)
+	predicates    []predicate.CableMatingRule
+}
+
+var _ ent.Mutation = (*CableMatingRuleMutation)(nil)
+
+// cablematingruleOption allows management of the mutation configuration using functional options.
+type cablematingruleOption func(*CableMatingRuleMutation)
+
+// newCableMatingRuleMutation creates new mutation for the CableMatingRule entity.
+func newCableMatingRuleMutation(c config, op Op, opts ...cablematingruleOption) *CableMatingRuleMutation {
+	m := &CableMatingRuleMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableMatingRule,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableMatingRuleID sets the ID field of the mutation.
+func withCableMatingRuleID(id uuid.UUID) cablematingruleOption {
+	return func(m *CableMatingRuleMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableMatingRule
+		)
+		m.oldValue = func(ctx context.Context) (*CableMatingRule, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableMatingRule.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableMatingRule sets the old CableMatingRule of the mutation.
+func withCableMatingRule(node *CableMatingRule) cablematingruleOption {
+	return func(m *CableMatingRuleMutation) {
+		m.oldValue = func(context.Context) (*CableMatingRule, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableMatingRuleMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableMatingRuleMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableMatingRule entities.
+func (m *CableMatingRuleMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableMatingRuleMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableMatingRuleMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableMatingRule.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableMatingRuleMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableMatingRuleMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableMatingRule entity.
+// If the CableMatingRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableMatingRuleMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableMatingRuleMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableMatingRuleMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableMatingRuleMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableMatingRule entity.
+// If the CableMatingRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableMatingRuleMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableMatingRuleMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableMatingRuleMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableMatingRuleMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableMatingRule entity.
+// If the CableMatingRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableMatingRuleMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableMatingRuleMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetLeftKey sets the "left_key" field.
+func (m *CableMatingRuleMutation) SetLeftKey(s string) {
+	m.left_key = &s
+}
+
+// LeftKey returns the value of the "left_key" field in the mutation.
+func (m *CableMatingRuleMutation) LeftKey() (r string, exists bool) {
+	v := m.left_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLeftKey returns the old "left_key" field's value of the CableMatingRule entity.
+// If the CableMatingRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableMatingRuleMutation) OldLeftKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLeftKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLeftKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLeftKey: %w", err)
+	}
+	return oldValue.LeftKey, nil
+}
+
+// ResetLeftKey resets all changes to the "left_key" field.
+func (m *CableMatingRuleMutation) ResetLeftKey() {
+	m.left_key = nil
+}
+
+// SetRightKey sets the "right_key" field.
+func (m *CableMatingRuleMutation) SetRightKey(s string) {
+	m.right_key = &s
+}
+
+// RightKey returns the value of the "right_key" field in the mutation.
+func (m *CableMatingRuleMutation) RightKey() (r string, exists bool) {
+	v := m.right_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRightKey returns the old "right_key" field's value of the CableMatingRule entity.
+// If the CableMatingRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableMatingRuleMutation) OldRightKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRightKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRightKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRightKey: %w", err)
+	}
+	return oldValue.RightKey, nil
+}
+
+// ResetRightKey resets all changes to the "right_key" field.
+func (m *CableMatingRuleMutation) ResetRightKey() {
+	m.right_key = nil
+}
+
+// SetRequirements sets the "requirements" field.
+func (m *CableMatingRuleMutation) SetRequirements(s string) {
+	m.requirements = &s
+}
+
+// Requirements returns the value of the "requirements" field in the mutation.
+func (m *CableMatingRuleMutation) Requirements() (r string, exists bool) {
+	v := m.requirements
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequirements returns the old "requirements" field's value of the CableMatingRule entity.
+// If the CableMatingRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableMatingRuleMutation) OldRequirements(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequirements is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequirements requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequirements: %w", err)
+	}
+	return oldValue.Requirements, nil
+}
+
+// ResetRequirements resets all changes to the "requirements" field.
+func (m *CableMatingRuleMutation) ResetRequirements() {
+	m.requirements = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *CableMatingRuleMutation) SetRevision(i int64) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *CableMatingRuleMutation) Revision() (r int64, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the CableMatingRule entity.
+// If the CableMatingRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableMatingRuleMutation) OldRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *CableMatingRuleMutation) AddRevision(i int64) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *CableMatingRuleMutation) AddedRevision() (r int64, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *CableMatingRuleMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableMatingRuleMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablematingrule.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableMatingRuleMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableMatingRuleMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableMatingRuleMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// Where appends a list predicates to the CableMatingRuleMutation builder.
+func (m *CableMatingRuleMutation) Where(ps ...predicate.CableMatingRule) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableMatingRuleMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableMatingRuleMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableMatingRule, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableMatingRuleMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableMatingRuleMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableMatingRule).
+func (m *CableMatingRuleMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableMatingRuleMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, cablematingrule.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cablematingrule.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cablematingrule.FieldGroupID)
+	}
+	if m.left_key != nil {
+		fields = append(fields, cablematingrule.FieldLeftKey)
+	}
+	if m.right_key != nil {
+		fields = append(fields, cablematingrule.FieldRightKey)
+	}
+	if m.requirements != nil {
+		fields = append(fields, cablematingrule.FieldRequirements)
+	}
+	if m.revision != nil {
+		fields = append(fields, cablematingrule.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableMatingRuleMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cablematingrule.FieldCreatedAt:
+		return m.CreatedAt()
+	case cablematingrule.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cablematingrule.FieldGroupID:
+		return m.GroupID()
+	case cablematingrule.FieldLeftKey:
+		return m.LeftKey()
+	case cablematingrule.FieldRightKey:
+		return m.RightKey()
+	case cablematingrule.FieldRequirements:
+		return m.Requirements()
+	case cablematingrule.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableMatingRuleMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cablematingrule.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cablematingrule.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cablematingrule.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cablematingrule.FieldLeftKey:
+		return m.OldLeftKey(ctx)
+	case cablematingrule.FieldRightKey:
+		return m.OldRightKey(ctx)
+	case cablematingrule.FieldRequirements:
+		return m.OldRequirements(ctx)
+	case cablematingrule.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableMatingRule field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableMatingRuleMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cablematingrule.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cablematingrule.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cablematingrule.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cablematingrule.FieldLeftKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLeftKey(v)
+		return nil
+	case cablematingrule.FieldRightKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRightKey(v)
+		return nil
+	case cablematingrule.FieldRequirements:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequirements(v)
+		return nil
+	case cablematingrule.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableMatingRule field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableMatingRuleMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, cablematingrule.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableMatingRuleMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cablematingrule.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableMatingRuleMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cablematingrule.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableMatingRule numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableMatingRuleMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableMatingRuleMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableMatingRuleMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CableMatingRule nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableMatingRuleMutation) ResetField(name string) error {
+	switch name {
+	case cablematingrule.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cablematingrule.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cablematingrule.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cablematingrule.FieldLeftKey:
+		m.ResetLeftKey()
+		return nil
+	case cablematingrule.FieldRightKey:
+		m.ResetRightKey()
+		return nil
+	case cablematingrule.FieldRequirements:
+		m.ResetRequirements()
+		return nil
+	case cablematingrule.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown CableMatingRule field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableMatingRuleMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, cablematingrule.EdgeGroup)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableMatingRuleMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablematingrule.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableMatingRuleMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableMatingRuleMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableMatingRuleMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, cablematingrule.EdgeGroup)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableMatingRuleMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablematingrule.EdgeGroup:
+		return m.clearedgroup
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableMatingRuleMutation) ClearEdge(name string) error {
+	switch name {
+	case cablematingrule.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown CableMatingRule unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableMatingRuleMutation) ResetEdge(name string) error {
+	switch name {
+	case cablematingrule.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown CableMatingRule edge %s", name)
+}
+
+// CablePathMutation represents an operation that mutates the CablePath nodes in the graph.
+type CablePathMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	direction            *string
+	kind                 *string
+	protocols            *string
+	mapping              *string
+	length_mm            *int64
+	addlength_mm         *int64
+	clearedFields        map[string]struct{}
+	group                *uuid.UUID
+	clearedgroup         bool
+	profile              *uuid.UUID
+	clearedprofile       bool
+	fromEndpoint         *uuid.UUID
+	clearedfromEndpoint  bool
+	toEndpoint           *uuid.UUID
+	clearedtoEndpoint    bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	done                 bool
+	oldValue             func(context.Context) (*CablePath, error)
+	predicates           []predicate.CablePath
+}
+
+var _ ent.Mutation = (*CablePathMutation)(nil)
+
+// cablepathOption allows management of the mutation configuration using functional options.
+type cablepathOption func(*CablePathMutation)
+
+// newCablePathMutation creates new mutation for the CablePath entity.
+func newCablePathMutation(c config, op Op, opts ...cablepathOption) *CablePathMutation {
+	m := &CablePathMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCablePath,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCablePathID sets the ID field of the mutation.
+func withCablePathID(id uuid.UUID) cablepathOption {
+	return func(m *CablePathMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CablePath
+		)
+		m.oldValue = func(ctx context.Context) (*CablePath, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CablePath.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCablePath sets the old CablePath of the mutation.
+func withCablePath(node *CablePath) cablepathOption {
+	return func(m *CablePathMutation) {
+		m.oldValue = func(context.Context) (*CablePath, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CablePathMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CablePathMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CablePath entities.
+func (m *CablePathMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CablePathMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CablePathMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CablePath.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CablePathMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CablePathMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CablePathMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CablePathMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CablePathMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CablePathMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CablePathMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CablePathMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CablePathMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetProfileID sets the "profile_id" field.
+func (m *CablePathMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *CablePathMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
+	}
+	return oldValue.ProfileID, nil
+}
+
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *CablePathMutation) ResetProfileID() {
+	m.profile = nil
+}
+
+// SetFromID sets the "from_id" field.
+func (m *CablePathMutation) SetFromID(u uuid.UUID) {
+	m.fromEndpoint = &u
+}
+
+// FromID returns the value of the "from_id" field in the mutation.
+func (m *CablePathMutation) FromID() (r uuid.UUID, exists bool) {
+	v := m.fromEndpoint
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFromID returns the old "from_id" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldFromID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFromID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFromID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFromID: %w", err)
+	}
+	return oldValue.FromID, nil
+}
+
+// ResetFromID resets all changes to the "from_id" field.
+func (m *CablePathMutation) ResetFromID() {
+	m.fromEndpoint = nil
+}
+
+// SetToID sets the "to_id" field.
+func (m *CablePathMutation) SetToID(u uuid.UUID) {
+	m.toEndpoint = &u
+}
+
+// ToID returns the value of the "to_id" field in the mutation.
+func (m *CablePathMutation) ToID() (r uuid.UUID, exists bool) {
+	v := m.toEndpoint
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToID returns the old "to_id" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldToID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToID: %w", err)
+	}
+	return oldValue.ToID, nil
+}
+
+// ResetToID resets all changes to the "to_id" field.
+func (m *CablePathMutation) ResetToID() {
+	m.toEndpoint = nil
+}
+
+// SetDirection sets the "direction" field.
+func (m *CablePathMutation) SetDirection(s string) {
+	m.direction = &s
+}
+
+// Direction returns the value of the "direction" field in the mutation.
+func (m *CablePathMutation) Direction() (r string, exists bool) {
+	v := m.direction
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDirection returns the old "direction" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldDirection(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDirection is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDirection requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDirection: %w", err)
+	}
+	return oldValue.Direction, nil
+}
+
+// ResetDirection resets all changes to the "direction" field.
+func (m *CablePathMutation) ResetDirection() {
+	m.direction = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *CablePathMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *CablePathMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *CablePathMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetProtocols sets the "protocols" field.
+func (m *CablePathMutation) SetProtocols(s string) {
+	m.protocols = &s
+}
+
+// Protocols returns the value of the "protocols" field in the mutation.
+func (m *CablePathMutation) Protocols() (r string, exists bool) {
+	v := m.protocols
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProtocols returns the old "protocols" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldProtocols(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProtocols is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProtocols requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProtocols: %w", err)
+	}
+	return oldValue.Protocols, nil
+}
+
+// ResetProtocols resets all changes to the "protocols" field.
+func (m *CablePathMutation) ResetProtocols() {
+	m.protocols = nil
+}
+
+// SetMapping sets the "mapping" field.
+func (m *CablePathMutation) SetMapping(s string) {
+	m.mapping = &s
+}
+
+// Mapping returns the value of the "mapping" field in the mutation.
+func (m *CablePathMutation) Mapping() (r string, exists bool) {
+	v := m.mapping
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMapping returns the old "mapping" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldMapping(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMapping is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMapping requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMapping: %w", err)
+	}
+	return oldValue.Mapping, nil
+}
+
+// ResetMapping resets all changes to the "mapping" field.
+func (m *CablePathMutation) ResetMapping() {
+	m.mapping = nil
+}
+
+// SetLengthMm sets the "length_mm" field.
+func (m *CablePathMutation) SetLengthMm(i int64) {
+	m.length_mm = &i
+	m.addlength_mm = nil
+}
+
+// LengthMm returns the value of the "length_mm" field in the mutation.
+func (m *CablePathMutation) LengthMm() (r int64, exists bool) {
+	v := m.length_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLengthMm returns the old "length_mm" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldLengthMm(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLengthMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLengthMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLengthMm: %w", err)
+	}
+	return oldValue.LengthMm, nil
+}
+
+// AddLengthMm adds i to the "length_mm" field.
+func (m *CablePathMutation) AddLengthMm(i int64) {
+	if m.addlength_mm != nil {
+		*m.addlength_mm += i
+	} else {
+		m.addlength_mm = &i
+	}
+}
+
+// AddedLengthMm returns the value that was added to the "length_mm" field in this mutation.
+func (m *CablePathMutation) AddedLengthMm() (r int64, exists bool) {
+	v := m.addlength_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLengthMm clears the value of the "length_mm" field.
+func (m *CablePathMutation) ClearLengthMm() {
+	m.length_mm = nil
+	m.addlength_mm = nil
+	m.clearedFields[cablepath.FieldLengthMm] = struct{}{}
+}
+
+// LengthMmCleared returns if the "length_mm" field was cleared in this mutation.
+func (m *CablePathMutation) LengthMmCleared() bool {
+	_, ok := m.clearedFields[cablepath.FieldLengthMm]
+	return ok
+}
+
+// ResetLengthMm resets all changes to the "length_mm" field.
+func (m *CablePathMutation) ResetLengthMm() {
+	m.length_mm = nil
+	m.addlength_mm = nil
+	delete(m.clearedFields, cablepath.FieldLengthMm)
+}
+
+// SetConfigurationID sets the "configuration_id" field.
+func (m *CablePathMutation) SetConfigurationID(u uuid.UUID) {
+	m.configuration = &u
+}
+
+// ConfigurationID returns the value of the "configuration_id" field in the mutation.
+func (m *CablePathMutation) ConfigurationID() (r uuid.UUID, exists bool) {
+	v := m.configuration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfigurationID returns the old "configuration_id" field's value of the CablePath entity.
+// If the CablePath object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePathMutation) OldConfigurationID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfigurationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfigurationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfigurationID: %w", err)
+	}
+	return oldValue.ConfigurationID, nil
+}
+
+// ClearConfigurationID clears the value of the "configuration_id" field.
+func (m *CablePathMutation) ClearConfigurationID() {
+	m.configuration = nil
+	m.clearedFields[cablepath.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationIDCleared returns if the "configuration_id" field was cleared in this mutation.
+func (m *CablePathMutation) ConfigurationIDCleared() bool {
+	_, ok := m.clearedFields[cablepath.FieldConfigurationID]
+	return ok
+}
+
+// ResetConfigurationID resets all changes to the "configuration_id" field.
+func (m *CablePathMutation) ResetConfigurationID() {
+	m.configuration = nil
+	delete(m.clearedFields, cablepath.FieldConfigurationID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CablePathMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablepath.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CablePathMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CablePathMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CablePathMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cablepath.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CablePathMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CablePathMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// SetFromEndpointID sets the "fromEndpoint" edge to the CableEndpoint entity by id.
+func (m *CablePathMutation) SetFromEndpointID(id uuid.UUID) {
+	m.fromEndpoint = &id
+}
+
+// ClearFromEndpoint clears the "fromEndpoint" edge to the CableEndpoint entity.
+func (m *CablePathMutation) ClearFromEndpoint() {
+	m.clearedfromEndpoint = true
+	m.clearedFields[cablepath.FieldFromID] = struct{}{}
+}
+
+// FromEndpointCleared reports if the "fromEndpoint" edge to the CableEndpoint entity was cleared.
+func (m *CablePathMutation) FromEndpointCleared() bool {
+	return m.clearedfromEndpoint
+}
+
+// FromEndpointID returns the "fromEndpoint" edge ID in the mutation.
+func (m *CablePathMutation) FromEndpointID() (id uuid.UUID, exists bool) {
+	if m.fromEndpoint != nil {
+		return *m.fromEndpoint, true
+	}
+	return
+}
+
+// FromEndpointIDs returns the "fromEndpoint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// FromEndpointID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) FromEndpointIDs() (ids []uuid.UUID) {
+	if id := m.fromEndpoint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetFromEndpoint resets all changes to the "fromEndpoint" edge.
+func (m *CablePathMutation) ResetFromEndpoint() {
+	m.fromEndpoint = nil
+	m.clearedfromEndpoint = false
+}
+
+// SetToEndpointID sets the "toEndpoint" edge to the CableEndpoint entity by id.
+func (m *CablePathMutation) SetToEndpointID(id uuid.UUID) {
+	m.toEndpoint = &id
+}
+
+// ClearToEndpoint clears the "toEndpoint" edge to the CableEndpoint entity.
+func (m *CablePathMutation) ClearToEndpoint() {
+	m.clearedtoEndpoint = true
+	m.clearedFields[cablepath.FieldToID] = struct{}{}
+}
+
+// ToEndpointCleared reports if the "toEndpoint" edge to the CableEndpoint entity was cleared.
+func (m *CablePathMutation) ToEndpointCleared() bool {
+	return m.clearedtoEndpoint
+}
+
+// ToEndpointID returns the "toEndpoint" edge ID in the mutation.
+func (m *CablePathMutation) ToEndpointID() (id uuid.UUID, exists bool) {
+	if m.toEndpoint != nil {
+		return *m.toEndpoint, true
+	}
+	return
+}
+
+// ToEndpointIDs returns the "toEndpoint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ToEndpointID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) ToEndpointIDs() (ids []uuid.UUID) {
+	if id := m.toEndpoint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetToEndpoint resets all changes to the "toEndpoint" edge.
+func (m *CablePathMutation) ResetToEndpoint() {
+	m.toEndpoint = nil
+	m.clearedtoEndpoint = false
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (m *CablePathMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+	m.clearedFields[cablepath.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the CableConfiguration entity was cleared.
+func (m *CablePathMutation) ConfigurationCleared() bool {
+	return m.ConfigurationIDCleared() || m.clearedconfiguration
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *CablePathMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
+}
+
+// Where appends a list predicates to the CablePathMutation builder.
+func (m *CablePathMutation) Where(ps ...predicate.CablePath) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CablePathMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CablePathMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CablePath, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CablePathMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CablePathMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CablePath).
+func (m *CablePathMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CablePathMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.created_at != nil {
+		fields = append(fields, cablepath.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cablepath.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cablepath.FieldGroupID)
+	}
+	if m.profile != nil {
+		fields = append(fields, cablepath.FieldProfileID)
+	}
+	if m.fromEndpoint != nil {
+		fields = append(fields, cablepath.FieldFromID)
+	}
+	if m.toEndpoint != nil {
+		fields = append(fields, cablepath.FieldToID)
+	}
+	if m.direction != nil {
+		fields = append(fields, cablepath.FieldDirection)
+	}
+	if m.kind != nil {
+		fields = append(fields, cablepath.FieldKind)
+	}
+	if m.protocols != nil {
+		fields = append(fields, cablepath.FieldProtocols)
+	}
+	if m.mapping != nil {
+		fields = append(fields, cablepath.FieldMapping)
+	}
+	if m.length_mm != nil {
+		fields = append(fields, cablepath.FieldLengthMm)
+	}
+	if m.configuration != nil {
+		fields = append(fields, cablepath.FieldConfigurationID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CablePathMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cablepath.FieldCreatedAt:
+		return m.CreatedAt()
+	case cablepath.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cablepath.FieldGroupID:
+		return m.GroupID()
+	case cablepath.FieldProfileID:
+		return m.ProfileID()
+	case cablepath.FieldFromID:
+		return m.FromID()
+	case cablepath.FieldToID:
+		return m.ToID()
+	case cablepath.FieldDirection:
+		return m.Direction()
+	case cablepath.FieldKind:
+		return m.Kind()
+	case cablepath.FieldProtocols:
+		return m.Protocols()
+	case cablepath.FieldMapping:
+		return m.Mapping()
+	case cablepath.FieldLengthMm:
+		return m.LengthMm()
+	case cablepath.FieldConfigurationID:
+		return m.ConfigurationID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CablePathMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cablepath.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cablepath.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cablepath.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cablepath.FieldProfileID:
+		return m.OldProfileID(ctx)
+	case cablepath.FieldFromID:
+		return m.OldFromID(ctx)
+	case cablepath.FieldToID:
+		return m.OldToID(ctx)
+	case cablepath.FieldDirection:
+		return m.OldDirection(ctx)
+	case cablepath.FieldKind:
+		return m.OldKind(ctx)
+	case cablepath.FieldProtocols:
+		return m.OldProtocols(ctx)
+	case cablepath.FieldMapping:
+		return m.OldMapping(ctx)
+	case cablepath.FieldLengthMm:
+		return m.OldLengthMm(ctx)
+	case cablepath.FieldConfigurationID:
+		return m.OldConfigurationID(ctx)
+	}
+	return nil, fmt.Errorf("unknown CablePath field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CablePathMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cablepath.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cablepath.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cablepath.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cablepath.FieldProfileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileID(v)
+		return nil
+	case cablepath.FieldFromID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFromID(v)
+		return nil
+	case cablepath.FieldToID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToID(v)
+		return nil
+	case cablepath.FieldDirection:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDirection(v)
+		return nil
+	case cablepath.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case cablepath.FieldProtocols:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProtocols(v)
+		return nil
+	case cablepath.FieldMapping:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMapping(v)
+		return nil
+	case cablepath.FieldLengthMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLengthMm(v)
+		return nil
+	case cablepath.FieldConfigurationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfigurationID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CablePath field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CablePathMutation) AddedFields() []string {
+	var fields []string
+	if m.addlength_mm != nil {
+		fields = append(fields, cablepath.FieldLengthMm)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CablePathMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cablepath.FieldLengthMm:
+		return m.AddedLengthMm()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CablePathMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cablepath.FieldLengthMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLengthMm(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CablePath numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CablePathMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cablepath.FieldLengthMm) {
+		fields = append(fields, cablepath.FieldLengthMm)
+	}
+	if m.FieldCleared(cablepath.FieldConfigurationID) {
+		fields = append(fields, cablepath.FieldConfigurationID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CablePathMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CablePathMutation) ClearField(name string) error {
+	switch name {
+	case cablepath.FieldLengthMm:
+		m.ClearLengthMm()
+		return nil
+	case cablepath.FieldConfigurationID:
+		m.ClearConfigurationID()
+		return nil
+	}
+	return fmt.Errorf("unknown CablePath nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CablePathMutation) ResetField(name string) error {
+	switch name {
+	case cablepath.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cablepath.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cablepath.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cablepath.FieldProfileID:
+		m.ResetProfileID()
+		return nil
+	case cablepath.FieldFromID:
+		m.ResetFromID()
+		return nil
+	case cablepath.FieldToID:
+		m.ResetToID()
+		return nil
+	case cablepath.FieldDirection:
+		m.ResetDirection()
+		return nil
+	case cablepath.FieldKind:
+		m.ResetKind()
+		return nil
+	case cablepath.FieldProtocols:
+		m.ResetProtocols()
+		return nil
+	case cablepath.FieldMapping:
+		m.ResetMapping()
+		return nil
+	case cablepath.FieldLengthMm:
+		m.ResetLengthMm()
+		return nil
+	case cablepath.FieldConfigurationID:
+		m.ResetConfigurationID()
+		return nil
+	}
+	return fmt.Errorf("unknown CablePath field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CablePathMutation) AddedEdges() []string {
+	edges := make([]string, 0, 5)
+	if m.group != nil {
+		edges = append(edges, cablepath.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cablepath.EdgeProfile)
+	}
+	if m.fromEndpoint != nil {
+		edges = append(edges, cablepath.EdgeFromEndpoint)
+	}
+	if m.toEndpoint != nil {
+		edges = append(edges, cablepath.EdgeToEndpoint)
+	}
+	if m.configuration != nil {
+		edges = append(edges, cablepath.EdgeConfiguration)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CablePathMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablepath.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablepath.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablepath.EdgeFromEndpoint:
+		if id := m.fromEndpoint; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablepath.EdgeToEndpoint:
+		if id := m.toEndpoint; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablepath.EdgeConfiguration:
+		if id := m.configuration; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CablePathMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 5)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CablePathMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CablePathMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 5)
+	if m.clearedgroup {
+		edges = append(edges, cablepath.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cablepath.EdgeProfile)
+	}
+	if m.clearedfromEndpoint {
+		edges = append(edges, cablepath.EdgeFromEndpoint)
+	}
+	if m.clearedtoEndpoint {
+		edges = append(edges, cablepath.EdgeToEndpoint)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, cablepath.EdgeConfiguration)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CablePathMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablepath.EdgeGroup:
+		return m.clearedgroup
+	case cablepath.EdgeProfile:
+		return m.clearedprofile
+	case cablepath.EdgeFromEndpoint:
+		return m.clearedfromEndpoint
+	case cablepath.EdgeToEndpoint:
+		return m.clearedtoEndpoint
+	case cablepath.EdgeConfiguration:
+		return m.clearedconfiguration
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CablePathMutation) ClearEdge(name string) error {
+	switch name {
+	case cablepath.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablepath.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cablepath.EdgeFromEndpoint:
+		m.ClearFromEndpoint()
+		return nil
+	case cablepath.EdgeToEndpoint:
+		m.ClearToEndpoint()
+		return nil
+	case cablepath.EdgeConfiguration:
+		m.ClearConfiguration()
+		return nil
+	}
+	return fmt.Errorf("unknown CablePath unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CablePathMutation) ResetEdge(name string) error {
+	switch name {
+	case cablepath.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablepath.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cablepath.EdgeFromEndpoint:
+		m.ResetFromEndpoint()
+		return nil
+	case cablepath.EdgeToEndpoint:
+		m.ResetToEndpoint()
+		return nil
+	case cablepath.EdgeConfiguration:
+		m.ResetConfiguration()
+		return nil
+	}
+	return fmt.Errorf("unknown CablePath edge %s", name)
+}
+
+// CablePortMutation represents an operation that mutates the CablePort nodes in the graph.
+type CablePortMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	label         *string
+	connector_key *string
+	termination   *string
+	role          *string
+	details       *string
+	revision      *int64
+	addrevision   *int64
+	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	entity        *uuid.UUID
+	clearedentity bool
+	done          bool
+	oldValue      func(context.Context) (*CablePort, error)
+	predicates    []predicate.CablePort
+}
+
+var _ ent.Mutation = (*CablePortMutation)(nil)
+
+// cableportOption allows management of the mutation configuration using functional options.
+type cableportOption func(*CablePortMutation)
+
+// newCablePortMutation creates new mutation for the CablePort entity.
+func newCablePortMutation(c config, op Op, opts ...cableportOption) *CablePortMutation {
+	m := &CablePortMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCablePort,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCablePortID sets the ID field of the mutation.
+func withCablePortID(id uuid.UUID) cableportOption {
+	return func(m *CablePortMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CablePort
+		)
+		m.oldValue = func(ctx context.Context) (*CablePort, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CablePort.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCablePort sets the old CablePort of the mutation.
+func withCablePort(node *CablePort) cableportOption {
+	return func(m *CablePortMutation) {
+		m.oldValue = func(context.Context) (*CablePort, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CablePortMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CablePortMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CablePort entities.
+func (m *CablePortMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CablePortMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CablePortMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CablePort.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CablePortMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CablePortMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CablePortMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CablePortMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CablePortMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CablePortMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CablePortMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CablePortMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CablePortMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *CablePortMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *CablePortMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *CablePortMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetLabel sets the "label" field.
+func (m *CablePortMutation) SetLabel(s string) {
+	m.label = &s
+}
+
+// Label returns the value of the "label" field in the mutation.
+func (m *CablePortMutation) Label() (r string, exists bool) {
+	v := m.label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLabel returns the old "label" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
+	}
+	return oldValue.Label, nil
+}
+
+// ResetLabel resets all changes to the "label" field.
+func (m *CablePortMutation) ResetLabel() {
+	m.label = nil
+}
+
+// SetConnectorKey sets the "connector_key" field.
+func (m *CablePortMutation) SetConnectorKey(s string) {
+	m.connector_key = &s
+}
+
+// ConnectorKey returns the value of the "connector_key" field in the mutation.
+func (m *CablePortMutation) ConnectorKey() (r string, exists bool) {
+	v := m.connector_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConnectorKey returns the old "connector_key" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldConnectorKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConnectorKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConnectorKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConnectorKey: %w", err)
+	}
+	return oldValue.ConnectorKey, nil
+}
+
+// ResetConnectorKey resets all changes to the "connector_key" field.
+func (m *CablePortMutation) ResetConnectorKey() {
+	m.connector_key = nil
+}
+
+// SetTermination sets the "termination" field.
+func (m *CablePortMutation) SetTermination(s string) {
+	m.termination = &s
+}
+
+// Termination returns the value of the "termination" field in the mutation.
+func (m *CablePortMutation) Termination() (r string, exists bool) {
+	v := m.termination
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTermination returns the old "termination" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldTermination(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTermination is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTermination requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTermination: %w", err)
+	}
+	return oldValue.Termination, nil
+}
+
+// ResetTermination resets all changes to the "termination" field.
+func (m *CablePortMutation) ResetTermination() {
+	m.termination = nil
+}
+
+// SetRole sets the "role" field.
+func (m *CablePortMutation) SetRole(s string) {
+	m.role = &s
+}
+
+// Role returns the value of the "role" field in the mutation.
+func (m *CablePortMutation) Role() (r string, exists bool) {
+	v := m.role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRole returns the old "role" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldRole(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRole: %w", err)
+	}
+	return oldValue.Role, nil
+}
+
+// ResetRole resets all changes to the "role" field.
+func (m *CablePortMutation) ResetRole() {
+	m.role = nil
+}
+
+// SetDetails sets the "details" field.
+func (m *CablePortMutation) SetDetails(s string) {
+	m.details = &s
+}
+
+// Details returns the value of the "details" field in the mutation.
+func (m *CablePortMutation) Details() (r string, exists bool) {
+	v := m.details
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDetails returns the old "details" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldDetails(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDetails is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDetails requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDetails: %w", err)
+	}
+	return oldValue.Details, nil
+}
+
+// ResetDetails resets all changes to the "details" field.
+func (m *CablePortMutation) ResetDetails() {
+	m.details = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *CablePortMutation) SetRevision(i int64) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *CablePortMutation) Revision() (r int64, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the CablePort entity.
+// If the CablePort object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CablePortMutation) OldRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *CablePortMutation) AddRevision(i int64) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *CablePortMutation) AddedRevision() (r int64, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *CablePortMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CablePortMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableport.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CablePortMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CablePortMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CablePortMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *CablePortMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[cableport.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *CablePortMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *CablePortMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *CablePortMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// Where appends a list predicates to the CablePortMutation builder.
+func (m *CablePortMutation) Where(ps ...predicate.CablePort) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CablePortMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CablePortMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CablePort, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CablePortMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CablePortMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CablePort).
+func (m *CablePortMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CablePortMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, cableport.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cableport.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cableport.FieldGroupID)
+	}
+	if m.entity != nil {
+		fields = append(fields, cableport.FieldEntityID)
+	}
+	if m.label != nil {
+		fields = append(fields, cableport.FieldLabel)
+	}
+	if m.connector_key != nil {
+		fields = append(fields, cableport.FieldConnectorKey)
+	}
+	if m.termination != nil {
+		fields = append(fields, cableport.FieldTermination)
+	}
+	if m.role != nil {
+		fields = append(fields, cableport.FieldRole)
+	}
+	if m.details != nil {
+		fields = append(fields, cableport.FieldDetails)
+	}
+	if m.revision != nil {
+		fields = append(fields, cableport.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CablePortMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cableport.FieldCreatedAt:
+		return m.CreatedAt()
+	case cableport.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cableport.FieldGroupID:
+		return m.GroupID()
+	case cableport.FieldEntityID:
+		return m.EntityID()
+	case cableport.FieldLabel:
+		return m.Label()
+	case cableport.FieldConnectorKey:
+		return m.ConnectorKey()
+	case cableport.FieldTermination:
+		return m.Termination()
+	case cableport.FieldRole:
+		return m.Role()
+	case cableport.FieldDetails:
+		return m.Details()
+	case cableport.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CablePortMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cableport.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cableport.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cableport.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cableport.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case cableport.FieldLabel:
+		return m.OldLabel(ctx)
+	case cableport.FieldConnectorKey:
+		return m.OldConnectorKey(ctx)
+	case cableport.FieldTermination:
+		return m.OldTermination(ctx)
+	case cableport.FieldRole:
+		return m.OldRole(ctx)
+	case cableport.FieldDetails:
+		return m.OldDetails(ctx)
+	case cableport.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown CablePort field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CablePortMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cableport.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cableport.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cableport.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cableport.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case cableport.FieldLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLabel(v)
+		return nil
+	case cableport.FieldConnectorKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConnectorKey(v)
+		return nil
+	case cableport.FieldTermination:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTermination(v)
+		return nil
+	case cableport.FieldRole:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRole(v)
+		return nil
+	case cableport.FieldDetails:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDetails(v)
+		return nil
+	case cableport.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CablePort field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CablePortMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, cableport.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CablePortMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cableport.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CablePortMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cableport.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CablePort numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CablePortMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CablePortMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CablePortMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CablePort nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CablePortMutation) ResetField(name string) error {
+	switch name {
+	case cableport.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cableport.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cableport.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cableport.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case cableport.FieldLabel:
+		m.ResetLabel()
+		return nil
+	case cableport.FieldConnectorKey:
+		m.ResetConnectorKey()
+		return nil
+	case cableport.FieldTermination:
+		m.ResetTermination()
+		return nil
+	case cableport.FieldRole:
+		m.ResetRole()
+		return nil
+	case cableport.FieldDetails:
+		m.ResetDetails()
+		return nil
+	case cableport.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown CablePort field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CablePortMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cableport.EdgeGroup)
+	}
+	if m.entity != nil {
+		edges = append(edges, cableport.EdgeEntity)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CablePortMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableport.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableport.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CablePortMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CablePortMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CablePortMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cableport.EdgeGroup)
+	}
+	if m.clearedentity {
+		edges = append(edges, cableport.EdgeEntity)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CablePortMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableport.EdgeGroup:
+		return m.clearedgroup
+	case cableport.EdgeEntity:
+		return m.clearedentity
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CablePortMutation) ClearEdge(name string) error {
+	switch name {
+	case cableport.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableport.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	}
+	return fmt.Errorf("unknown CablePort unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CablePortMutation) ResetEdge(name string) error {
+	switch name {
+	case cableport.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableport.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	}
+	return fmt.Errorf("unknown CablePort edge %s", name)
+}
+
+// CableProfileMutation represents an operation that mutates the CableProfile nodes in the graph.
+type CableProfileMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *uuid.UUID
+	created_at            *time.Time
+	updated_at            *time.Time
+	definition_version    *int64
+	adddefinition_version *int64
+	revision              *int64
+	addrevision           *int64
+	kind                  *string
+	length_mm             *int64
+	addlength_mm          *int64
+	length_evidence       *string
+	colors                *string
+	construction          *string
+	shielding             *string
+	jacket                *string
+	environment_rating    *string
+	reserved              *bool
+	clearedFields         map[string]struct{}
+	group                 *uuid.UUID
+	clearedgroup          bool
+	entity                *uuid.UUID
+	clearedentity         bool
+	done                  bool
+	oldValue              func(context.Context) (*CableProfile, error)
+	predicates            []predicate.CableProfile
+}
+
+var _ ent.Mutation = (*CableProfileMutation)(nil)
+
+// cableprofileOption allows management of the mutation configuration using functional options.
+type cableprofileOption func(*CableProfileMutation)
+
+// newCableProfileMutation creates new mutation for the CableProfile entity.
+func newCableProfileMutation(c config, op Op, opts ...cableprofileOption) *CableProfileMutation {
+	m := &CableProfileMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableProfile,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableProfileID sets the ID field of the mutation.
+func withCableProfileID(id uuid.UUID) cableprofileOption {
+	return func(m *CableProfileMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableProfile
+		)
+		m.oldValue = func(ctx context.Context) (*CableProfile, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableProfile.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableProfile sets the old CableProfile of the mutation.
+func withCableProfile(node *CableProfile) cableprofileOption {
+	return func(m *CableProfileMutation) {
+		m.oldValue = func(context.Context) (*CableProfile, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableProfileMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableProfileMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableProfile entities.
+func (m *CableProfileMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableProfileMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableProfileMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableProfile.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableProfileMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableProfileMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableProfileMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableProfileMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableProfileMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableProfileMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableProfileMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableProfileMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableProfileMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *CableProfileMutation) SetEntityID(u uuid.UUID) {
+	m.entity = &u
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *CableProfileMutation) EntityID() (r uuid.UUID, exists bool) {
+	v := m.entity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *CableProfileMutation) ResetEntityID() {
+	m.entity = nil
+}
+
+// SetDefinitionVersion sets the "definition_version" field.
+func (m *CableProfileMutation) SetDefinitionVersion(i int64) {
+	m.definition_version = &i
+	m.adddefinition_version = nil
+}
+
+// DefinitionVersion returns the value of the "definition_version" field in the mutation.
+func (m *CableProfileMutation) DefinitionVersion() (r int64, exists bool) {
+	v := m.definition_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefinitionVersion returns the old "definition_version" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldDefinitionVersion(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefinitionVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefinitionVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefinitionVersion: %w", err)
+	}
+	return oldValue.DefinitionVersion, nil
+}
+
+// AddDefinitionVersion adds i to the "definition_version" field.
+func (m *CableProfileMutation) AddDefinitionVersion(i int64) {
+	if m.adddefinition_version != nil {
+		*m.adddefinition_version += i
+	} else {
+		m.adddefinition_version = &i
+	}
+}
+
+// AddedDefinitionVersion returns the value that was added to the "definition_version" field in this mutation.
+func (m *CableProfileMutation) AddedDefinitionVersion() (r int64, exists bool) {
+	v := m.adddefinition_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDefinitionVersion resets all changes to the "definition_version" field.
+func (m *CableProfileMutation) ResetDefinitionVersion() {
+	m.definition_version = nil
+	m.adddefinition_version = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *CableProfileMutation) SetRevision(i int64) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *CableProfileMutation) Revision() (r int64, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *CableProfileMutation) AddRevision(i int64) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *CableProfileMutation) AddedRevision() (r int64, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *CableProfileMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *CableProfileMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *CableProfileMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *CableProfileMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetLengthMm sets the "length_mm" field.
+func (m *CableProfileMutation) SetLengthMm(i int64) {
+	m.length_mm = &i
+	m.addlength_mm = nil
+}
+
+// LengthMm returns the value of the "length_mm" field in the mutation.
+func (m *CableProfileMutation) LengthMm() (r int64, exists bool) {
+	v := m.length_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLengthMm returns the old "length_mm" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldLengthMm(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLengthMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLengthMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLengthMm: %w", err)
+	}
+	return oldValue.LengthMm, nil
+}
+
+// AddLengthMm adds i to the "length_mm" field.
+func (m *CableProfileMutation) AddLengthMm(i int64) {
+	if m.addlength_mm != nil {
+		*m.addlength_mm += i
+	} else {
+		m.addlength_mm = &i
+	}
+}
+
+// AddedLengthMm returns the value that was added to the "length_mm" field in this mutation.
+func (m *CableProfileMutation) AddedLengthMm() (r int64, exists bool) {
+	v := m.addlength_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLengthMm clears the value of the "length_mm" field.
+func (m *CableProfileMutation) ClearLengthMm() {
+	m.length_mm = nil
+	m.addlength_mm = nil
+	m.clearedFields[cableprofile.FieldLengthMm] = struct{}{}
+}
+
+// LengthMmCleared returns if the "length_mm" field was cleared in this mutation.
+func (m *CableProfileMutation) LengthMmCleared() bool {
+	_, ok := m.clearedFields[cableprofile.FieldLengthMm]
+	return ok
+}
+
+// ResetLengthMm resets all changes to the "length_mm" field.
+func (m *CableProfileMutation) ResetLengthMm() {
+	m.length_mm = nil
+	m.addlength_mm = nil
+	delete(m.clearedFields, cableprofile.FieldLengthMm)
+}
+
+// SetLengthEvidence sets the "length_evidence" field.
+func (m *CableProfileMutation) SetLengthEvidence(s string) {
+	m.length_evidence = &s
+}
+
+// LengthEvidence returns the value of the "length_evidence" field in the mutation.
+func (m *CableProfileMutation) LengthEvidence() (r string, exists bool) {
+	v := m.length_evidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLengthEvidence returns the old "length_evidence" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldLengthEvidence(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLengthEvidence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLengthEvidence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLengthEvidence: %w", err)
+	}
+	return oldValue.LengthEvidence, nil
+}
+
+// ResetLengthEvidence resets all changes to the "length_evidence" field.
+func (m *CableProfileMutation) ResetLengthEvidence() {
+	m.length_evidence = nil
+}
+
+// SetColors sets the "colors" field.
+func (m *CableProfileMutation) SetColors(s string) {
+	m.colors = &s
+}
+
+// Colors returns the value of the "colors" field in the mutation.
+func (m *CableProfileMutation) Colors() (r string, exists bool) {
+	v := m.colors
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldColors returns the old "colors" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldColors(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldColors is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldColors requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldColors: %w", err)
+	}
+	return oldValue.Colors, nil
+}
+
+// ResetColors resets all changes to the "colors" field.
+func (m *CableProfileMutation) ResetColors() {
+	m.colors = nil
+}
+
+// SetConstruction sets the "construction" field.
+func (m *CableProfileMutation) SetConstruction(s string) {
+	m.construction = &s
+}
+
+// Construction returns the value of the "construction" field in the mutation.
+func (m *CableProfileMutation) Construction() (r string, exists bool) {
+	v := m.construction
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConstruction returns the old "construction" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldConstruction(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConstruction is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConstruction requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConstruction: %w", err)
+	}
+	return oldValue.Construction, nil
+}
+
+// ResetConstruction resets all changes to the "construction" field.
+func (m *CableProfileMutation) ResetConstruction() {
+	m.construction = nil
+}
+
+// SetShielding sets the "shielding" field.
+func (m *CableProfileMutation) SetShielding(s string) {
+	m.shielding = &s
+}
+
+// Shielding returns the value of the "shielding" field in the mutation.
+func (m *CableProfileMutation) Shielding() (r string, exists bool) {
+	v := m.shielding
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShielding returns the old "shielding" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldShielding(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShielding is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShielding requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShielding: %w", err)
+	}
+	return oldValue.Shielding, nil
+}
+
+// ResetShielding resets all changes to the "shielding" field.
+func (m *CableProfileMutation) ResetShielding() {
+	m.shielding = nil
+}
+
+// SetJacket sets the "jacket" field.
+func (m *CableProfileMutation) SetJacket(s string) {
+	m.jacket = &s
+}
+
+// Jacket returns the value of the "jacket" field in the mutation.
+func (m *CableProfileMutation) Jacket() (r string, exists bool) {
+	v := m.jacket
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJacket returns the old "jacket" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldJacket(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJacket is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJacket requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJacket: %w", err)
+	}
+	return oldValue.Jacket, nil
+}
+
+// ResetJacket resets all changes to the "jacket" field.
+func (m *CableProfileMutation) ResetJacket() {
+	m.jacket = nil
+}
+
+// SetEnvironmentRating sets the "environment_rating" field.
+func (m *CableProfileMutation) SetEnvironmentRating(s string) {
+	m.environment_rating = &s
+}
+
+// EnvironmentRating returns the value of the "environment_rating" field in the mutation.
+func (m *CableProfileMutation) EnvironmentRating() (r string, exists bool) {
+	v := m.environment_rating
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnvironmentRating returns the old "environment_rating" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldEnvironmentRating(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnvironmentRating is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnvironmentRating requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnvironmentRating: %w", err)
+	}
+	return oldValue.EnvironmentRating, nil
+}
+
+// ResetEnvironmentRating resets all changes to the "environment_rating" field.
+func (m *CableProfileMutation) ResetEnvironmentRating() {
+	m.environment_rating = nil
+}
+
+// SetReserved sets the "reserved" field.
+func (m *CableProfileMutation) SetReserved(b bool) {
+	m.reserved = &b
+}
+
+// Reserved returns the value of the "reserved" field in the mutation.
+func (m *CableProfileMutation) Reserved() (r bool, exists bool) {
+	v := m.reserved
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReserved returns the old "reserved" field's value of the CableProfile entity.
+// If the CableProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableProfileMutation) OldReserved(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReserved is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReserved requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReserved: %w", err)
+	}
+	return oldValue.Reserved, nil
+}
+
+// ResetReserved resets all changes to the "reserved" field.
+func (m *CableProfileMutation) ResetReserved() {
+	m.reserved = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableProfileMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableprofile.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableProfileMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableProfileMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableProfileMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *CableProfileMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[cableprofile.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *CableProfileMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *CableProfileMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *CableProfileMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
+// Where appends a list predicates to the CableProfileMutation builder.
+func (m *CableProfileMutation) Where(ps ...predicate.CableProfile) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableProfileMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableProfileMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableProfile, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableProfileMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableProfileMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableProfile).
+func (m *CableProfileMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableProfileMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.created_at != nil {
+		fields = append(fields, cableprofile.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cableprofile.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cableprofile.FieldGroupID)
+	}
+	if m.entity != nil {
+		fields = append(fields, cableprofile.FieldEntityID)
+	}
+	if m.definition_version != nil {
+		fields = append(fields, cableprofile.FieldDefinitionVersion)
+	}
+	if m.revision != nil {
+		fields = append(fields, cableprofile.FieldRevision)
+	}
+	if m.kind != nil {
+		fields = append(fields, cableprofile.FieldKind)
+	}
+	if m.length_mm != nil {
+		fields = append(fields, cableprofile.FieldLengthMm)
+	}
+	if m.length_evidence != nil {
+		fields = append(fields, cableprofile.FieldLengthEvidence)
+	}
+	if m.colors != nil {
+		fields = append(fields, cableprofile.FieldColors)
+	}
+	if m.construction != nil {
+		fields = append(fields, cableprofile.FieldConstruction)
+	}
+	if m.shielding != nil {
+		fields = append(fields, cableprofile.FieldShielding)
+	}
+	if m.jacket != nil {
+		fields = append(fields, cableprofile.FieldJacket)
+	}
+	if m.environment_rating != nil {
+		fields = append(fields, cableprofile.FieldEnvironmentRating)
+	}
+	if m.reserved != nil {
+		fields = append(fields, cableprofile.FieldReserved)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableProfileMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cableprofile.FieldCreatedAt:
+		return m.CreatedAt()
+	case cableprofile.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cableprofile.FieldGroupID:
+		return m.GroupID()
+	case cableprofile.FieldEntityID:
+		return m.EntityID()
+	case cableprofile.FieldDefinitionVersion:
+		return m.DefinitionVersion()
+	case cableprofile.FieldRevision:
+		return m.Revision()
+	case cableprofile.FieldKind:
+		return m.Kind()
+	case cableprofile.FieldLengthMm:
+		return m.LengthMm()
+	case cableprofile.FieldLengthEvidence:
+		return m.LengthEvidence()
+	case cableprofile.FieldColors:
+		return m.Colors()
+	case cableprofile.FieldConstruction:
+		return m.Construction()
+	case cableprofile.FieldShielding:
+		return m.Shielding()
+	case cableprofile.FieldJacket:
+		return m.Jacket()
+	case cableprofile.FieldEnvironmentRating:
+		return m.EnvironmentRating()
+	case cableprofile.FieldReserved:
+		return m.Reserved()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableProfileMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cableprofile.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cableprofile.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cableprofile.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cableprofile.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case cableprofile.FieldDefinitionVersion:
+		return m.OldDefinitionVersion(ctx)
+	case cableprofile.FieldRevision:
+		return m.OldRevision(ctx)
+	case cableprofile.FieldKind:
+		return m.OldKind(ctx)
+	case cableprofile.FieldLengthMm:
+		return m.OldLengthMm(ctx)
+	case cableprofile.FieldLengthEvidence:
+		return m.OldLengthEvidence(ctx)
+	case cableprofile.FieldColors:
+		return m.OldColors(ctx)
+	case cableprofile.FieldConstruction:
+		return m.OldConstruction(ctx)
+	case cableprofile.FieldShielding:
+		return m.OldShielding(ctx)
+	case cableprofile.FieldJacket:
+		return m.OldJacket(ctx)
+	case cableprofile.FieldEnvironmentRating:
+		return m.OldEnvironmentRating(ctx)
+	case cableprofile.FieldReserved:
+		return m.OldReserved(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableProfile field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableProfileMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cableprofile.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cableprofile.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cableprofile.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cableprofile.FieldEntityID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case cableprofile.FieldDefinitionVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefinitionVersion(v)
+		return nil
+	case cableprofile.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	case cableprofile.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case cableprofile.FieldLengthMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLengthMm(v)
+		return nil
+	case cableprofile.FieldLengthEvidence:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLengthEvidence(v)
+		return nil
+	case cableprofile.FieldColors:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetColors(v)
+		return nil
+	case cableprofile.FieldConstruction:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConstruction(v)
+		return nil
+	case cableprofile.FieldShielding:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShielding(v)
+		return nil
+	case cableprofile.FieldJacket:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJacket(v)
+		return nil
+	case cableprofile.FieldEnvironmentRating:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnvironmentRating(v)
+		return nil
+	case cableprofile.FieldReserved:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReserved(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableProfile field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableProfileMutation) AddedFields() []string {
+	var fields []string
+	if m.adddefinition_version != nil {
+		fields = append(fields, cableprofile.FieldDefinitionVersion)
+	}
+	if m.addrevision != nil {
+		fields = append(fields, cableprofile.FieldRevision)
+	}
+	if m.addlength_mm != nil {
+		fields = append(fields, cableprofile.FieldLengthMm)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableProfileMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cableprofile.FieldDefinitionVersion:
+		return m.AddedDefinitionVersion()
+	case cableprofile.FieldRevision:
+		return m.AddedRevision()
+	case cableprofile.FieldLengthMm:
+		return m.AddedLengthMm()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableProfileMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cableprofile.FieldDefinitionVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDefinitionVersion(v)
+		return nil
+	case cableprofile.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	case cableprofile.FieldLengthMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLengthMm(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableProfile numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableProfileMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cableprofile.FieldLengthMm) {
+		fields = append(fields, cableprofile.FieldLengthMm)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableProfileMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableProfileMutation) ClearField(name string) error {
+	switch name {
+	case cableprofile.FieldLengthMm:
+		m.ClearLengthMm()
+		return nil
+	}
+	return fmt.Errorf("unknown CableProfile nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableProfileMutation) ResetField(name string) error {
+	switch name {
+	case cableprofile.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cableprofile.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cableprofile.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cableprofile.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case cableprofile.FieldDefinitionVersion:
+		m.ResetDefinitionVersion()
+		return nil
+	case cableprofile.FieldRevision:
+		m.ResetRevision()
+		return nil
+	case cableprofile.FieldKind:
+		m.ResetKind()
+		return nil
+	case cableprofile.FieldLengthMm:
+		m.ResetLengthMm()
+		return nil
+	case cableprofile.FieldLengthEvidence:
+		m.ResetLengthEvidence()
+		return nil
+	case cableprofile.FieldColors:
+		m.ResetColors()
+		return nil
+	case cableprofile.FieldConstruction:
+		m.ResetConstruction()
+		return nil
+	case cableprofile.FieldShielding:
+		m.ResetShielding()
+		return nil
+	case cableprofile.FieldJacket:
+		m.ResetJacket()
+		return nil
+	case cableprofile.FieldEnvironmentRating:
+		m.ResetEnvironmentRating()
+		return nil
+	case cableprofile.FieldReserved:
+		m.ResetReserved()
+		return nil
+	}
+	return fmt.Errorf("unknown CableProfile field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableProfileMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cableprofile.EdgeGroup)
+	}
+	if m.entity != nil {
+		edges = append(edges, cableprofile.EdgeEntity)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableProfileMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableprofile.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableprofile.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableProfileMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableProfileMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableProfileMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cableprofile.EdgeGroup)
+	}
+	if m.clearedentity {
+		edges = append(edges, cableprofile.EdgeEntity)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableProfileMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableprofile.EdgeGroup:
+		return m.clearedgroup
+	case cableprofile.EdgeEntity:
+		return m.clearedentity
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableProfileMutation) ClearEdge(name string) error {
+	switch name {
+	case cableprofile.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableprofile.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	}
+	return fmt.Errorf("unknown CableProfile unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableProfileMutation) ResetEdge(name string) error {
+	switch name {
+	case cableprofile.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableprofile.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	}
+	return fmt.Errorf("unknown CableProfile edge %s", name)
+}
+
+// CableReceiptMutation represents an operation that mutates the CableReceipt nodes in the graph.
+type CableReceiptMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	caller        *string
+	command       *string
+	request_key   *string
+	digest        *string
+	result_ref    *string
+	expires_at    *time.Time
+	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	done          bool
+	oldValue      func(context.Context) (*CableReceipt, error)
+	predicates    []predicate.CableReceipt
+}
+
+var _ ent.Mutation = (*CableReceiptMutation)(nil)
+
+// cablereceiptOption allows management of the mutation configuration using functional options.
+type cablereceiptOption func(*CableReceiptMutation)
+
+// newCableReceiptMutation creates new mutation for the CableReceipt entity.
+func newCableReceiptMutation(c config, op Op, opts ...cablereceiptOption) *CableReceiptMutation {
+	m := &CableReceiptMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableReceipt,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableReceiptID sets the ID field of the mutation.
+func withCableReceiptID(id uuid.UUID) cablereceiptOption {
+	return func(m *CableReceiptMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableReceipt
+		)
+		m.oldValue = func(ctx context.Context) (*CableReceipt, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableReceipt.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableReceipt sets the old CableReceipt of the mutation.
+func withCableReceipt(node *CableReceipt) cablereceiptOption {
+	return func(m *CableReceiptMutation) {
+		m.oldValue = func(context.Context) (*CableReceipt, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableReceiptMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableReceiptMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableReceipt entities.
+func (m *CableReceiptMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableReceiptMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableReceiptMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableReceipt.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableReceiptMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableReceiptMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableReceiptMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableReceiptMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableReceiptMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableReceiptMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableReceiptMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableReceiptMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableReceiptMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetCaller sets the "caller" field.
+func (m *CableReceiptMutation) SetCaller(s string) {
+	m.caller = &s
+}
+
+// Caller returns the value of the "caller" field in the mutation.
+func (m *CableReceiptMutation) Caller() (r string, exists bool) {
+	v := m.caller
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCaller returns the old "caller" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldCaller(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCaller is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCaller requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCaller: %w", err)
+	}
+	return oldValue.Caller, nil
+}
+
+// ResetCaller resets all changes to the "caller" field.
+func (m *CableReceiptMutation) ResetCaller() {
+	m.caller = nil
+}
+
+// SetCommand sets the "command" field.
+func (m *CableReceiptMutation) SetCommand(s string) {
+	m.command = &s
+}
+
+// Command returns the value of the "command" field in the mutation.
+func (m *CableReceiptMutation) Command() (r string, exists bool) {
+	v := m.command
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCommand returns the old "command" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldCommand(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCommand is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCommand requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCommand: %w", err)
+	}
+	return oldValue.Command, nil
+}
+
+// ResetCommand resets all changes to the "command" field.
+func (m *CableReceiptMutation) ResetCommand() {
+	m.command = nil
+}
+
+// SetRequestKey sets the "request_key" field.
+func (m *CableReceiptMutation) SetRequestKey(s string) {
+	m.request_key = &s
+}
+
+// RequestKey returns the value of the "request_key" field in the mutation.
+func (m *CableReceiptMutation) RequestKey() (r string, exists bool) {
+	v := m.request_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestKey returns the old "request_key" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldRequestKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestKey: %w", err)
+	}
+	return oldValue.RequestKey, nil
+}
+
+// ResetRequestKey resets all changes to the "request_key" field.
+func (m *CableReceiptMutation) ResetRequestKey() {
+	m.request_key = nil
+}
+
+// SetDigest sets the "digest" field.
+func (m *CableReceiptMutation) SetDigest(s string) {
+	m.digest = &s
+}
+
+// Digest returns the value of the "digest" field in the mutation.
+func (m *CableReceiptMutation) Digest() (r string, exists bool) {
+	v := m.digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDigest returns the old "digest" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldDigest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDigest: %w", err)
+	}
+	return oldValue.Digest, nil
+}
+
+// ResetDigest resets all changes to the "digest" field.
+func (m *CableReceiptMutation) ResetDigest() {
+	m.digest = nil
+}
+
+// SetResultRef sets the "result_ref" field.
+func (m *CableReceiptMutation) SetResultRef(s string) {
+	m.result_ref = &s
+}
+
+// ResultRef returns the value of the "result_ref" field in the mutation.
+func (m *CableReceiptMutation) ResultRef() (r string, exists bool) {
+	v := m.result_ref
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResultRef returns the old "result_ref" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldResultRef(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResultRef is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResultRef requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResultRef: %w", err)
+	}
+	return oldValue.ResultRef, nil
+}
+
+// ResetResultRef resets all changes to the "result_ref" field.
+func (m *CableReceiptMutation) ResetResultRef() {
+	m.result_ref = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *CableReceiptMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *CableReceiptMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the CableReceipt entity.
+// If the CableReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableReceiptMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *CableReceiptMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableReceiptMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablereceipt.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableReceiptMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableReceiptMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableReceiptMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// Where appends a list predicates to the CableReceiptMutation builder.
+func (m *CableReceiptMutation) Where(ps ...predicate.CableReceipt) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableReceiptMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableReceiptMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableReceipt, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableReceiptMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableReceiptMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableReceipt).
+func (m *CableReceiptMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableReceiptMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, cablereceipt.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cablereceipt.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cablereceipt.FieldGroupID)
+	}
+	if m.caller != nil {
+		fields = append(fields, cablereceipt.FieldCaller)
+	}
+	if m.command != nil {
+		fields = append(fields, cablereceipt.FieldCommand)
+	}
+	if m.request_key != nil {
+		fields = append(fields, cablereceipt.FieldRequestKey)
+	}
+	if m.digest != nil {
+		fields = append(fields, cablereceipt.FieldDigest)
+	}
+	if m.result_ref != nil {
+		fields = append(fields, cablereceipt.FieldResultRef)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, cablereceipt.FieldExpiresAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableReceiptMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cablereceipt.FieldCreatedAt:
+		return m.CreatedAt()
+	case cablereceipt.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cablereceipt.FieldGroupID:
+		return m.GroupID()
+	case cablereceipt.FieldCaller:
+		return m.Caller()
+	case cablereceipt.FieldCommand:
+		return m.Command()
+	case cablereceipt.FieldRequestKey:
+		return m.RequestKey()
+	case cablereceipt.FieldDigest:
+		return m.Digest()
+	case cablereceipt.FieldResultRef:
+		return m.ResultRef()
+	case cablereceipt.FieldExpiresAt:
+		return m.ExpiresAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableReceiptMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cablereceipt.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cablereceipt.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cablereceipt.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cablereceipt.FieldCaller:
+		return m.OldCaller(ctx)
+	case cablereceipt.FieldCommand:
+		return m.OldCommand(ctx)
+	case cablereceipt.FieldRequestKey:
+		return m.OldRequestKey(ctx)
+	case cablereceipt.FieldDigest:
+		return m.OldDigest(ctx)
+	case cablereceipt.FieldResultRef:
+		return m.OldResultRef(ctx)
+	case cablereceipt.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableReceipt field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableReceiptMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cablereceipt.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cablereceipt.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cablereceipt.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cablereceipt.FieldCaller:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCaller(v)
+		return nil
+	case cablereceipt.FieldCommand:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCommand(v)
+		return nil
+	case cablereceipt.FieldRequestKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestKey(v)
+		return nil
+	case cablereceipt.FieldDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDigest(v)
+		return nil
+	case cablereceipt.FieldResultRef:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResultRef(v)
+		return nil
+	case cablereceipt.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableReceipt field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableReceiptMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableReceiptMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableReceiptMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CableReceipt numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableReceiptMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableReceiptMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableReceiptMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CableReceipt nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableReceiptMutation) ResetField(name string) error {
+	switch name {
+	case cablereceipt.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cablereceipt.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cablereceipt.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cablereceipt.FieldCaller:
+		m.ResetCaller()
+		return nil
+	case cablereceipt.FieldCommand:
+		m.ResetCommand()
+		return nil
+	case cablereceipt.FieldRequestKey:
+		m.ResetRequestKey()
+		return nil
+	case cablereceipt.FieldDigest:
+		m.ResetDigest()
+		return nil
+	case cablereceipt.FieldResultRef:
+		m.ResetResultRef()
+		return nil
+	case cablereceipt.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CableReceipt field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableReceiptMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, cablereceipt.EdgeGroup)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableReceiptMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablereceipt.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableReceiptMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableReceiptMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableReceiptMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, cablereceipt.EdgeGroup)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableReceiptMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablereceipt.EdgeGroup:
+		return m.clearedgroup
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableReceiptMutation) ClearEdge(name string) error {
+	switch name {
+	case cablereceipt.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown CableReceipt unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableReceiptMutation) ResetEdge(name string) error {
+	switch name {
+	case cablereceipt.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
+	return fmt.Errorf("unknown CableReceipt edge %s", name)
+}
+
+// CableRunMutation represents an operation that mutates the CableRun nodes in the graph.
+type CableRunMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
+	observed_at     *time.Time
+	method          *string
+	operator_label  *string
+	conditions      *string
+	outcome         *string
+	raw_text        *string
+	tester_snapshot *string
+	clearedFields   map[string]struct{}
+	group           *uuid.UUID
+	clearedgroup    bool
+	profile         *uuid.UUID
+	clearedprofile  bool
+	tester          *uuid.UUID
+	clearedtester   bool
+	corrects        *uuid.UUID
+	clearedcorrects bool
+	done            bool
+	oldValue        func(context.Context) (*CableRun, error)
+	predicates      []predicate.CableRun
+}
+
+var _ ent.Mutation = (*CableRunMutation)(nil)
+
+// cablerunOption allows management of the mutation configuration using functional options.
+type cablerunOption func(*CableRunMutation)
+
+// newCableRunMutation creates new mutation for the CableRun entity.
+func newCableRunMutation(c config, op Op, opts ...cablerunOption) *CableRunMutation {
+	m := &CableRunMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableRun,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableRunID sets the ID field of the mutation.
+func withCableRunID(id uuid.UUID) cablerunOption {
+	return func(m *CableRunMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableRun
+		)
+		m.oldValue = func(ctx context.Context) (*CableRun, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableRun.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableRun sets the old CableRun of the mutation.
+func withCableRun(node *CableRun) cablerunOption {
+	return func(m *CableRunMutation) {
+		m.oldValue = func(context.Context) (*CableRun, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableRunMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableRunMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableRun entities.
+func (m *CableRunMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableRunMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableRunMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableRun.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableRunMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableRunMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableRunMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableRunMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableRunMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableRunMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableRunMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableRunMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableRunMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetProfileID sets the "profile_id" field.
+func (m *CableRunMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *CableRunMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
+	}
+	return oldValue.ProfileID, nil
+}
+
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *CableRunMutation) ResetProfileID() {
+	m.profile = nil
+}
+
+// SetObservedAt sets the "observed_at" field.
+func (m *CableRunMutation) SetObservedAt(t time.Time) {
+	m.observed_at = &t
+}
+
+// ObservedAt returns the value of the "observed_at" field in the mutation.
+func (m *CableRunMutation) ObservedAt() (r time.Time, exists bool) {
+	v := m.observed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedAt returns the old "observed_at" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldObservedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedAt: %w", err)
+	}
+	return oldValue.ObservedAt, nil
+}
+
+// ResetObservedAt resets all changes to the "observed_at" field.
+func (m *CableRunMutation) ResetObservedAt() {
+	m.observed_at = nil
+}
+
+// SetMethod sets the "method" field.
+func (m *CableRunMutation) SetMethod(s string) {
+	m.method = &s
+}
+
+// Method returns the value of the "method" field in the mutation.
+func (m *CableRunMutation) Method() (r string, exists bool) {
+	v := m.method
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMethod returns the old "method" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldMethod(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMethod is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMethod requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMethod: %w", err)
+	}
+	return oldValue.Method, nil
+}
+
+// ResetMethod resets all changes to the "method" field.
+func (m *CableRunMutation) ResetMethod() {
+	m.method = nil
+}
+
+// SetOperatorLabel sets the "operator_label" field.
+func (m *CableRunMutation) SetOperatorLabel(s string) {
+	m.operator_label = &s
+}
+
+// OperatorLabel returns the value of the "operator_label" field in the mutation.
+func (m *CableRunMutation) OperatorLabel() (r string, exists bool) {
+	v := m.operator_label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperatorLabel returns the old "operator_label" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldOperatorLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperatorLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperatorLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperatorLabel: %w", err)
+	}
+	return oldValue.OperatorLabel, nil
+}
+
+// ResetOperatorLabel resets all changes to the "operator_label" field.
+func (m *CableRunMutation) ResetOperatorLabel() {
+	m.operator_label = nil
+}
+
+// SetConditions sets the "conditions" field.
+func (m *CableRunMutation) SetConditions(s string) {
+	m.conditions = &s
+}
+
+// Conditions returns the value of the "conditions" field in the mutation.
+func (m *CableRunMutation) Conditions() (r string, exists bool) {
+	v := m.conditions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConditions returns the old "conditions" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldConditions(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConditions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConditions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConditions: %w", err)
+	}
+	return oldValue.Conditions, nil
+}
+
+// ResetConditions resets all changes to the "conditions" field.
+func (m *CableRunMutation) ResetConditions() {
+	m.conditions = nil
+}
+
+// SetOutcome sets the "outcome" field.
+func (m *CableRunMutation) SetOutcome(s string) {
+	m.outcome = &s
+}
+
+// Outcome returns the value of the "outcome" field in the mutation.
+func (m *CableRunMutation) Outcome() (r string, exists bool) {
+	v := m.outcome
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutcome returns the old "outcome" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldOutcome(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutcome is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutcome requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutcome: %w", err)
+	}
+	return oldValue.Outcome, nil
+}
+
+// ResetOutcome resets all changes to the "outcome" field.
+func (m *CableRunMutation) ResetOutcome() {
+	m.outcome = nil
+}
+
+// SetRawText sets the "raw_text" field.
+func (m *CableRunMutation) SetRawText(s string) {
+	m.raw_text = &s
+}
+
+// RawText returns the value of the "raw_text" field in the mutation.
+func (m *CableRunMutation) RawText() (r string, exists bool) {
+	v := m.raw_text
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRawText returns the old "raw_text" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldRawText(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRawText is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRawText requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRawText: %w", err)
+	}
+	return oldValue.RawText, nil
+}
+
+// ResetRawText resets all changes to the "raw_text" field.
+func (m *CableRunMutation) ResetRawText() {
+	m.raw_text = nil
+}
+
+// SetTesterID sets the "tester_id" field.
+func (m *CableRunMutation) SetTesterID(u uuid.UUID) {
+	m.tester = &u
+}
+
+// TesterID returns the value of the "tester_id" field in the mutation.
+func (m *CableRunMutation) TesterID() (r uuid.UUID, exists bool) {
+	v := m.tester
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTesterID returns the old "tester_id" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldTesterID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTesterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTesterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTesterID: %w", err)
+	}
+	return oldValue.TesterID, nil
+}
+
+// ClearTesterID clears the value of the "tester_id" field.
+func (m *CableRunMutation) ClearTesterID() {
+	m.tester = nil
+	m.clearedFields[cablerun.FieldTesterID] = struct{}{}
+}
+
+// TesterIDCleared returns if the "tester_id" field was cleared in this mutation.
+func (m *CableRunMutation) TesterIDCleared() bool {
+	_, ok := m.clearedFields[cablerun.FieldTesterID]
+	return ok
+}
+
+// ResetTesterID resets all changes to the "tester_id" field.
+func (m *CableRunMutation) ResetTesterID() {
+	m.tester = nil
+	delete(m.clearedFields, cablerun.FieldTesterID)
+}
+
+// SetTesterSnapshot sets the "tester_snapshot" field.
+func (m *CableRunMutation) SetTesterSnapshot(s string) {
+	m.tester_snapshot = &s
+}
+
+// TesterSnapshot returns the value of the "tester_snapshot" field in the mutation.
+func (m *CableRunMutation) TesterSnapshot() (r string, exists bool) {
+	v := m.tester_snapshot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTesterSnapshot returns the old "tester_snapshot" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldTesterSnapshot(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTesterSnapshot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTesterSnapshot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTesterSnapshot: %w", err)
+	}
+	return oldValue.TesterSnapshot, nil
+}
+
+// ResetTesterSnapshot resets all changes to the "tester_snapshot" field.
+func (m *CableRunMutation) ResetTesterSnapshot() {
+	m.tester_snapshot = nil
+}
+
+// SetCorrectsID sets the "corrects_id" field.
+func (m *CableRunMutation) SetCorrectsID(u uuid.UUID) {
+	m.corrects = &u
+}
+
+// CorrectsID returns the value of the "corrects_id" field in the mutation.
+func (m *CableRunMutation) CorrectsID() (r uuid.UUID, exists bool) {
+	v := m.corrects
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCorrectsID returns the old "corrects_id" field's value of the CableRun entity.
+// If the CableRun object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableRunMutation) OldCorrectsID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCorrectsID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCorrectsID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCorrectsID: %w", err)
+	}
+	return oldValue.CorrectsID, nil
+}
+
+// ClearCorrectsID clears the value of the "corrects_id" field.
+func (m *CableRunMutation) ClearCorrectsID() {
+	m.corrects = nil
+	m.clearedFields[cablerun.FieldCorrectsID] = struct{}{}
+}
+
+// CorrectsIDCleared returns if the "corrects_id" field was cleared in this mutation.
+func (m *CableRunMutation) CorrectsIDCleared() bool {
+	_, ok := m.clearedFields[cablerun.FieldCorrectsID]
+	return ok
+}
+
+// ResetCorrectsID resets all changes to the "corrects_id" field.
+func (m *CableRunMutation) ResetCorrectsID() {
+	m.corrects = nil
+	delete(m.clearedFields, cablerun.FieldCorrectsID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableRunMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablerun.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableRunMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableRunMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableRunMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableRunMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cablerun.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableRunMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableRunMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableRunMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// ClearTester clears the "tester" edge to the Entity entity.
+func (m *CableRunMutation) ClearTester() {
+	m.clearedtester = true
+	m.clearedFields[cablerun.FieldTesterID] = struct{}{}
+}
+
+// TesterCleared reports if the "tester" edge to the Entity entity was cleared.
+func (m *CableRunMutation) TesterCleared() bool {
+	return m.TesterIDCleared() || m.clearedtester
+}
+
+// TesterIDs returns the "tester" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TesterID instead. It exists only for internal usage by the builders.
+func (m *CableRunMutation) TesterIDs() (ids []uuid.UUID) {
+	if id := m.tester; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTester resets all changes to the "tester" edge.
+func (m *CableRunMutation) ResetTester() {
+	m.tester = nil
+	m.clearedtester = false
+}
+
+// ClearCorrects clears the "corrects" edge to the CableRun entity.
+func (m *CableRunMutation) ClearCorrects() {
+	m.clearedcorrects = true
+	m.clearedFields[cablerun.FieldCorrectsID] = struct{}{}
+}
+
+// CorrectsCleared reports if the "corrects" edge to the CableRun entity was cleared.
+func (m *CableRunMutation) CorrectsCleared() bool {
+	return m.CorrectsIDCleared() || m.clearedcorrects
+}
+
+// CorrectsIDs returns the "corrects" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CorrectsID instead. It exists only for internal usage by the builders.
+func (m *CableRunMutation) CorrectsIDs() (ids []uuid.UUID) {
+	if id := m.corrects; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCorrects resets all changes to the "corrects" edge.
+func (m *CableRunMutation) ResetCorrects() {
+	m.corrects = nil
+	m.clearedcorrects = false
+}
+
+// Where appends a list predicates to the CableRunMutation builder.
+func (m *CableRunMutation) Where(ps ...predicate.CableRun) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableRunMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableRunMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableRun, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableRunMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableRunMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableRun).
+func (m *CableRunMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableRunMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.created_at != nil {
+		fields = append(fields, cablerun.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cablerun.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cablerun.FieldGroupID)
+	}
+	if m.profile != nil {
+		fields = append(fields, cablerun.FieldProfileID)
+	}
+	if m.observed_at != nil {
+		fields = append(fields, cablerun.FieldObservedAt)
+	}
+	if m.method != nil {
+		fields = append(fields, cablerun.FieldMethod)
+	}
+	if m.operator_label != nil {
+		fields = append(fields, cablerun.FieldOperatorLabel)
+	}
+	if m.conditions != nil {
+		fields = append(fields, cablerun.FieldConditions)
+	}
+	if m.outcome != nil {
+		fields = append(fields, cablerun.FieldOutcome)
+	}
+	if m.raw_text != nil {
+		fields = append(fields, cablerun.FieldRawText)
+	}
+	if m.tester != nil {
+		fields = append(fields, cablerun.FieldTesterID)
+	}
+	if m.tester_snapshot != nil {
+		fields = append(fields, cablerun.FieldTesterSnapshot)
+	}
+	if m.corrects != nil {
+		fields = append(fields, cablerun.FieldCorrectsID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableRunMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cablerun.FieldCreatedAt:
+		return m.CreatedAt()
+	case cablerun.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cablerun.FieldGroupID:
+		return m.GroupID()
+	case cablerun.FieldProfileID:
+		return m.ProfileID()
+	case cablerun.FieldObservedAt:
+		return m.ObservedAt()
+	case cablerun.FieldMethod:
+		return m.Method()
+	case cablerun.FieldOperatorLabel:
+		return m.OperatorLabel()
+	case cablerun.FieldConditions:
+		return m.Conditions()
+	case cablerun.FieldOutcome:
+		return m.Outcome()
+	case cablerun.FieldRawText:
+		return m.RawText()
+	case cablerun.FieldTesterID:
+		return m.TesterID()
+	case cablerun.FieldTesterSnapshot:
+		return m.TesterSnapshot()
+	case cablerun.FieldCorrectsID:
+		return m.CorrectsID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableRunMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cablerun.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cablerun.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cablerun.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cablerun.FieldProfileID:
+		return m.OldProfileID(ctx)
+	case cablerun.FieldObservedAt:
+		return m.OldObservedAt(ctx)
+	case cablerun.FieldMethod:
+		return m.OldMethod(ctx)
+	case cablerun.FieldOperatorLabel:
+		return m.OldOperatorLabel(ctx)
+	case cablerun.FieldConditions:
+		return m.OldConditions(ctx)
+	case cablerun.FieldOutcome:
+		return m.OldOutcome(ctx)
+	case cablerun.FieldRawText:
+		return m.OldRawText(ctx)
+	case cablerun.FieldTesterID:
+		return m.OldTesterID(ctx)
+	case cablerun.FieldTesterSnapshot:
+		return m.OldTesterSnapshot(ctx)
+	case cablerun.FieldCorrectsID:
+		return m.OldCorrectsID(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableRun field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableRunMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cablerun.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cablerun.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cablerun.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cablerun.FieldProfileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileID(v)
+		return nil
+	case cablerun.FieldObservedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedAt(v)
+		return nil
+	case cablerun.FieldMethod:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMethod(v)
+		return nil
+	case cablerun.FieldOperatorLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperatorLabel(v)
+		return nil
+	case cablerun.FieldConditions:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConditions(v)
+		return nil
+	case cablerun.FieldOutcome:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutcome(v)
+		return nil
+	case cablerun.FieldRawText:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRawText(v)
+		return nil
+	case cablerun.FieldTesterID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTesterID(v)
+		return nil
+	case cablerun.FieldTesterSnapshot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTesterSnapshot(v)
+		return nil
+	case cablerun.FieldCorrectsID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCorrectsID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableRun field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableRunMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableRunMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableRunMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CableRun numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableRunMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cablerun.FieldTesterID) {
+		fields = append(fields, cablerun.FieldTesterID)
+	}
+	if m.FieldCleared(cablerun.FieldCorrectsID) {
+		fields = append(fields, cablerun.FieldCorrectsID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableRunMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableRunMutation) ClearField(name string) error {
+	switch name {
+	case cablerun.FieldTesterID:
+		m.ClearTesterID()
+		return nil
+	case cablerun.FieldCorrectsID:
+		m.ClearCorrectsID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableRun nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableRunMutation) ResetField(name string) error {
+	switch name {
+	case cablerun.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cablerun.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cablerun.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cablerun.FieldProfileID:
+		m.ResetProfileID()
+		return nil
+	case cablerun.FieldObservedAt:
+		m.ResetObservedAt()
+		return nil
+	case cablerun.FieldMethod:
+		m.ResetMethod()
+		return nil
+	case cablerun.FieldOperatorLabel:
+		m.ResetOperatorLabel()
+		return nil
+	case cablerun.FieldConditions:
+		m.ResetConditions()
+		return nil
+	case cablerun.FieldOutcome:
+		m.ResetOutcome()
+		return nil
+	case cablerun.FieldRawText:
+		m.ResetRawText()
+		return nil
+	case cablerun.FieldTesterID:
+		m.ResetTesterID()
+		return nil
+	case cablerun.FieldTesterSnapshot:
+		m.ResetTesterSnapshot()
+		return nil
+	case cablerun.FieldCorrectsID:
+		m.ResetCorrectsID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableRun field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableRunMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cablerun.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cablerun.EdgeProfile)
+	}
+	if m.tester != nil {
+		edges = append(edges, cablerun.EdgeTester)
+	}
+	if m.corrects != nil {
+		edges = append(edges, cablerun.EdgeCorrects)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableRunMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablerun.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablerun.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablerun.EdgeTester:
+		if id := m.tester; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablerun.EdgeCorrects:
+		if id := m.corrects; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableRunMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableRunMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableRunMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cablerun.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cablerun.EdgeProfile)
+	}
+	if m.clearedtester {
+		edges = append(edges, cablerun.EdgeTester)
+	}
+	if m.clearedcorrects {
+		edges = append(edges, cablerun.EdgeCorrects)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableRunMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablerun.EdgeGroup:
+		return m.clearedgroup
+	case cablerun.EdgeProfile:
+		return m.clearedprofile
+	case cablerun.EdgeTester:
+		return m.clearedtester
+	case cablerun.EdgeCorrects:
+		return m.clearedcorrects
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableRunMutation) ClearEdge(name string) error {
+	switch name {
+	case cablerun.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablerun.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cablerun.EdgeTester:
+		m.ClearTester()
+		return nil
+	case cablerun.EdgeCorrects:
+		m.ClearCorrects()
+		return nil
+	}
+	return fmt.Errorf("unknown CableRun unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableRunMutation) ResetEdge(name string) error {
+	switch name {
+	case cablerun.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablerun.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cablerun.EdgeTester:
+		m.ResetTester()
+		return nil
+	case cablerun.EdgeCorrects:
+		m.ResetCorrects()
+		return nil
+	}
+	return fmt.Errorf("unknown CableRun edge %s", name)
+}
+
+// CableStockMovementMutation represents an operation that mutates the CableStockMovement nodes in the graph.
+type CableStockMovementMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
+	sequence_no     *int64
+	addsequence_no  *int64
+	snapshot        *string
+	operation       *string
+	occurred_at     *time.Time
+	delta_mm        *int64
+	adddelta_mm     *int64
+	remaining_mm    *int64
+	addremaining_mm *int64
+	waste_mm        *int64
+	addwaste_mm     *int64
+	amount_minor    *int64
+	addamount_minor *int64
+	currency        *string
+	clearedFields   map[string]struct{}
+	group           *uuid.UUID
+	clearedgroup    bool
+	spool           *uuid.UUID
+	clearedspool    bool
+	lead            *uuid.UUID
+	clearedlead     bool
+	corrects        *uuid.UUID
+	clearedcorrects bool
+	done            bool
+	oldValue        func(context.Context) (*CableStockMovement, error)
+	predicates      []predicate.CableStockMovement
+}
+
+var _ ent.Mutation = (*CableStockMovementMutation)(nil)
+
+// cablestockmovementOption allows management of the mutation configuration using functional options.
+type cablestockmovementOption func(*CableStockMovementMutation)
+
+// newCableStockMovementMutation creates new mutation for the CableStockMovement entity.
+func newCableStockMovementMutation(c config, op Op, opts ...cablestockmovementOption) *CableStockMovementMutation {
+	m := &CableStockMovementMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableStockMovement,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableStockMovementID sets the ID field of the mutation.
+func withCableStockMovementID(id uuid.UUID) cablestockmovementOption {
+	return func(m *CableStockMovementMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableStockMovement
+		)
+		m.oldValue = func(ctx context.Context) (*CableStockMovement, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableStockMovement.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableStockMovement sets the old CableStockMovement of the mutation.
+func withCableStockMovement(node *CableStockMovement) cablestockmovementOption {
+	return func(m *CableStockMovementMutation) {
+		m.oldValue = func(context.Context) (*CableStockMovement, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableStockMovementMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableStockMovementMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableStockMovement entities.
+func (m *CableStockMovementMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableStockMovementMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableStockMovementMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableStockMovement.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableStockMovementMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableStockMovementMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableStockMovementMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableStockMovementMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableStockMovementMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableStockMovementMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableStockMovementMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableStockMovementMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableStockMovementMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetSequenceNo sets the "sequence_no" field.
+func (m *CableStockMovementMutation) SetSequenceNo(i int64) {
+	m.sequence_no = &i
+	m.addsequence_no = nil
+}
+
+// SequenceNo returns the value of the "sequence_no" field in the mutation.
+func (m *CableStockMovementMutation) SequenceNo() (r int64, exists bool) {
+	v := m.sequence_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSequenceNo returns the old "sequence_no" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldSequenceNo(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSequenceNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSequenceNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSequenceNo: %w", err)
+	}
+	return oldValue.SequenceNo, nil
+}
+
+// AddSequenceNo adds i to the "sequence_no" field.
+func (m *CableStockMovementMutation) AddSequenceNo(i int64) {
+	if m.addsequence_no != nil {
+		*m.addsequence_no += i
+	} else {
+		m.addsequence_no = &i
+	}
+}
+
+// AddedSequenceNo returns the value that was added to the "sequence_no" field in this mutation.
+func (m *CableStockMovementMutation) AddedSequenceNo() (r int64, exists bool) {
+	v := m.addsequence_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSequenceNo resets all changes to the "sequence_no" field.
+func (m *CableStockMovementMutation) ResetSequenceNo() {
+	m.sequence_no = nil
+	m.addsequence_no = nil
+}
+
+// SetSpoolID sets the "spool_id" field.
+func (m *CableStockMovementMutation) SetSpoolID(u uuid.UUID) {
+	m.spool = &u
+}
+
+// SpoolID returns the value of the "spool_id" field in the mutation.
+func (m *CableStockMovementMutation) SpoolID() (r uuid.UUID, exists bool) {
+	v := m.spool
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSpoolID returns the old "spool_id" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldSpoolID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSpoolID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSpoolID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSpoolID: %w", err)
+	}
+	return oldValue.SpoolID, nil
+}
+
+// ClearSpoolID clears the value of the "spool_id" field.
+func (m *CableStockMovementMutation) ClearSpoolID() {
+	m.spool = nil
+	m.clearedFields[cablestockmovement.FieldSpoolID] = struct{}{}
+}
+
+// SpoolIDCleared returns if the "spool_id" field was cleared in this mutation.
+func (m *CableStockMovementMutation) SpoolIDCleared() bool {
+	_, ok := m.clearedFields[cablestockmovement.FieldSpoolID]
+	return ok
+}
+
+// ResetSpoolID resets all changes to the "spool_id" field.
+func (m *CableStockMovementMutation) ResetSpoolID() {
+	m.spool = nil
+	delete(m.clearedFields, cablestockmovement.FieldSpoolID)
+}
+
+// SetLeadID sets the "lead_id" field.
+func (m *CableStockMovementMutation) SetLeadID(u uuid.UUID) {
+	m.lead = &u
+}
+
+// LeadID returns the value of the "lead_id" field in the mutation.
+func (m *CableStockMovementMutation) LeadID() (r uuid.UUID, exists bool) {
+	v := m.lead
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLeadID returns the old "lead_id" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldLeadID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLeadID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLeadID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLeadID: %w", err)
+	}
+	return oldValue.LeadID, nil
+}
+
+// ClearLeadID clears the value of the "lead_id" field.
+func (m *CableStockMovementMutation) ClearLeadID() {
+	m.lead = nil
+	m.clearedFields[cablestockmovement.FieldLeadID] = struct{}{}
+}
+
+// LeadIDCleared returns if the "lead_id" field was cleared in this mutation.
+func (m *CableStockMovementMutation) LeadIDCleared() bool {
+	_, ok := m.clearedFields[cablestockmovement.FieldLeadID]
+	return ok
+}
+
+// ResetLeadID resets all changes to the "lead_id" field.
+func (m *CableStockMovementMutation) ResetLeadID() {
+	m.lead = nil
+	delete(m.clearedFields, cablestockmovement.FieldLeadID)
+}
+
+// SetSnapshot sets the "snapshot" field.
+func (m *CableStockMovementMutation) SetSnapshot(s string) {
+	m.snapshot = &s
+}
+
+// Snapshot returns the value of the "snapshot" field in the mutation.
+func (m *CableStockMovementMutation) Snapshot() (r string, exists bool) {
+	v := m.snapshot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshot returns the old "snapshot" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldSnapshot(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshot: %w", err)
+	}
+	return oldValue.Snapshot, nil
+}
+
+// ResetSnapshot resets all changes to the "snapshot" field.
+func (m *CableStockMovementMutation) ResetSnapshot() {
+	m.snapshot = nil
+}
+
+// SetOperation sets the "operation" field.
+func (m *CableStockMovementMutation) SetOperation(s string) {
+	m.operation = &s
+}
+
+// Operation returns the value of the "operation" field in the mutation.
+func (m *CableStockMovementMutation) Operation() (r string, exists bool) {
+	v := m.operation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperation returns the old "operation" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldOperation(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperation: %w", err)
+	}
+	return oldValue.Operation, nil
+}
+
+// ResetOperation resets all changes to the "operation" field.
+func (m *CableStockMovementMutation) ResetOperation() {
+	m.operation = nil
+}
+
+// SetOccurredAt sets the "occurred_at" field.
+func (m *CableStockMovementMutation) SetOccurredAt(t time.Time) {
+	m.occurred_at = &t
+}
+
+// OccurredAt returns the value of the "occurred_at" field in the mutation.
+func (m *CableStockMovementMutation) OccurredAt() (r time.Time, exists bool) {
+	v := m.occurred_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOccurredAt returns the old "occurred_at" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldOccurredAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOccurredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOccurredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOccurredAt: %w", err)
+	}
+	return oldValue.OccurredAt, nil
+}
+
+// ResetOccurredAt resets all changes to the "occurred_at" field.
+func (m *CableStockMovementMutation) ResetOccurredAt() {
+	m.occurred_at = nil
+}
+
+// SetDeltaMm sets the "delta_mm" field.
+func (m *CableStockMovementMutation) SetDeltaMm(i int64) {
+	m.delta_mm = &i
+	m.adddelta_mm = nil
+}
+
+// DeltaMm returns the value of the "delta_mm" field in the mutation.
+func (m *CableStockMovementMutation) DeltaMm() (r int64, exists bool) {
+	v := m.delta_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeltaMm returns the old "delta_mm" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldDeltaMm(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeltaMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeltaMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeltaMm: %w", err)
+	}
+	return oldValue.DeltaMm, nil
+}
+
+// AddDeltaMm adds i to the "delta_mm" field.
+func (m *CableStockMovementMutation) AddDeltaMm(i int64) {
+	if m.adddelta_mm != nil {
+		*m.adddelta_mm += i
+	} else {
+		m.adddelta_mm = &i
+	}
+}
+
+// AddedDeltaMm returns the value that was added to the "delta_mm" field in this mutation.
+func (m *CableStockMovementMutation) AddedDeltaMm() (r int64, exists bool) {
+	v := m.adddelta_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDeltaMm clears the value of the "delta_mm" field.
+func (m *CableStockMovementMutation) ClearDeltaMm() {
+	m.delta_mm = nil
+	m.adddelta_mm = nil
+	m.clearedFields[cablestockmovement.FieldDeltaMm] = struct{}{}
+}
+
+// DeltaMmCleared returns if the "delta_mm" field was cleared in this mutation.
+func (m *CableStockMovementMutation) DeltaMmCleared() bool {
+	_, ok := m.clearedFields[cablestockmovement.FieldDeltaMm]
+	return ok
+}
+
+// ResetDeltaMm resets all changes to the "delta_mm" field.
+func (m *CableStockMovementMutation) ResetDeltaMm() {
+	m.delta_mm = nil
+	m.adddelta_mm = nil
+	delete(m.clearedFields, cablestockmovement.FieldDeltaMm)
+}
+
+// SetRemainingMm sets the "remaining_mm" field.
+func (m *CableStockMovementMutation) SetRemainingMm(i int64) {
+	m.remaining_mm = &i
+	m.addremaining_mm = nil
+}
+
+// RemainingMm returns the value of the "remaining_mm" field in the mutation.
+func (m *CableStockMovementMutation) RemainingMm() (r int64, exists bool) {
+	v := m.remaining_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemainingMm returns the old "remaining_mm" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldRemainingMm(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemainingMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemainingMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemainingMm: %w", err)
+	}
+	return oldValue.RemainingMm, nil
+}
+
+// AddRemainingMm adds i to the "remaining_mm" field.
+func (m *CableStockMovementMutation) AddRemainingMm(i int64) {
+	if m.addremaining_mm != nil {
+		*m.addremaining_mm += i
+	} else {
+		m.addremaining_mm = &i
+	}
+}
+
+// AddedRemainingMm returns the value that was added to the "remaining_mm" field in this mutation.
+func (m *CableStockMovementMutation) AddedRemainingMm() (r int64, exists bool) {
+	v := m.addremaining_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRemainingMm clears the value of the "remaining_mm" field.
+func (m *CableStockMovementMutation) ClearRemainingMm() {
+	m.remaining_mm = nil
+	m.addremaining_mm = nil
+	m.clearedFields[cablestockmovement.FieldRemainingMm] = struct{}{}
+}
+
+// RemainingMmCleared returns if the "remaining_mm" field was cleared in this mutation.
+func (m *CableStockMovementMutation) RemainingMmCleared() bool {
+	_, ok := m.clearedFields[cablestockmovement.FieldRemainingMm]
+	return ok
+}
+
+// ResetRemainingMm resets all changes to the "remaining_mm" field.
+func (m *CableStockMovementMutation) ResetRemainingMm() {
+	m.remaining_mm = nil
+	m.addremaining_mm = nil
+	delete(m.clearedFields, cablestockmovement.FieldRemainingMm)
+}
+
+// SetWasteMm sets the "waste_mm" field.
+func (m *CableStockMovementMutation) SetWasteMm(i int64) {
+	m.waste_mm = &i
+	m.addwaste_mm = nil
+}
+
+// WasteMm returns the value of the "waste_mm" field in the mutation.
+func (m *CableStockMovementMutation) WasteMm() (r int64, exists bool) {
+	v := m.waste_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWasteMm returns the old "waste_mm" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldWasteMm(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWasteMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWasteMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWasteMm: %w", err)
+	}
+	return oldValue.WasteMm, nil
+}
+
+// AddWasteMm adds i to the "waste_mm" field.
+func (m *CableStockMovementMutation) AddWasteMm(i int64) {
+	if m.addwaste_mm != nil {
+		*m.addwaste_mm += i
+	} else {
+		m.addwaste_mm = &i
+	}
+}
+
+// AddedWasteMm returns the value that was added to the "waste_mm" field in this mutation.
+func (m *CableStockMovementMutation) AddedWasteMm() (r int64, exists bool) {
+	v := m.addwaste_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWasteMm resets all changes to the "waste_mm" field.
+func (m *CableStockMovementMutation) ResetWasteMm() {
+	m.waste_mm = nil
+	m.addwaste_mm = nil
+}
+
+// SetAmountMinor sets the "amount_minor" field.
+func (m *CableStockMovementMutation) SetAmountMinor(i int64) {
+	m.amount_minor = &i
+	m.addamount_minor = nil
+}
+
+// AmountMinor returns the value of the "amount_minor" field in the mutation.
+func (m *CableStockMovementMutation) AmountMinor() (r int64, exists bool) {
+	v := m.amount_minor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAmountMinor returns the old "amount_minor" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldAmountMinor(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAmountMinor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAmountMinor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAmountMinor: %w", err)
+	}
+	return oldValue.AmountMinor, nil
+}
+
+// AddAmountMinor adds i to the "amount_minor" field.
+func (m *CableStockMovementMutation) AddAmountMinor(i int64) {
+	if m.addamount_minor != nil {
+		*m.addamount_minor += i
+	} else {
+		m.addamount_minor = &i
+	}
+}
+
+// AddedAmountMinor returns the value that was added to the "amount_minor" field in this mutation.
+func (m *CableStockMovementMutation) AddedAmountMinor() (r int64, exists bool) {
+	v := m.addamount_minor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAmountMinor resets all changes to the "amount_minor" field.
+func (m *CableStockMovementMutation) ResetAmountMinor() {
+	m.amount_minor = nil
+	m.addamount_minor = nil
+}
+
+// SetCurrency sets the "currency" field.
+func (m *CableStockMovementMutation) SetCurrency(s string) {
+	m.currency = &s
+}
+
+// Currency returns the value of the "currency" field in the mutation.
+func (m *CableStockMovementMutation) Currency() (r string, exists bool) {
+	v := m.currency
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCurrency returns the old "currency" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldCurrency(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCurrency is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCurrency requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCurrency: %w", err)
+	}
+	return oldValue.Currency, nil
+}
+
+// ResetCurrency resets all changes to the "currency" field.
+func (m *CableStockMovementMutation) ResetCurrency() {
+	m.currency = nil
+}
+
+// SetCorrectsID sets the "corrects_id" field.
+func (m *CableStockMovementMutation) SetCorrectsID(u uuid.UUID) {
+	m.corrects = &u
+}
+
+// CorrectsID returns the value of the "corrects_id" field in the mutation.
+func (m *CableStockMovementMutation) CorrectsID() (r uuid.UUID, exists bool) {
+	v := m.corrects
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCorrectsID returns the old "corrects_id" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldCorrectsID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCorrectsID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCorrectsID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCorrectsID: %w", err)
+	}
+	return oldValue.CorrectsID, nil
+}
+
+// ClearCorrectsID clears the value of the "corrects_id" field.
+func (m *CableStockMovementMutation) ClearCorrectsID() {
+	m.corrects = nil
+	m.clearedFields[cablestockmovement.FieldCorrectsID] = struct{}{}
+}
+
+// CorrectsIDCleared returns if the "corrects_id" field was cleared in this mutation.
+func (m *CableStockMovementMutation) CorrectsIDCleared() bool {
+	_, ok := m.clearedFields[cablestockmovement.FieldCorrectsID]
+	return ok
+}
+
+// ResetCorrectsID resets all changes to the "corrects_id" field.
+func (m *CableStockMovementMutation) ResetCorrectsID() {
+	m.corrects = nil
+	delete(m.clearedFields, cablestockmovement.FieldCorrectsID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableStockMovementMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablestockmovement.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableStockMovementMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableStockMovementMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableStockMovementMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearSpool clears the "spool" edge to the Entity entity.
+func (m *CableStockMovementMutation) ClearSpool() {
+	m.clearedspool = true
+	m.clearedFields[cablestockmovement.FieldSpoolID] = struct{}{}
+}
+
+// SpoolCleared reports if the "spool" edge to the Entity entity was cleared.
+func (m *CableStockMovementMutation) SpoolCleared() bool {
+	return m.SpoolIDCleared() || m.clearedspool
+}
+
+// SpoolIDs returns the "spool" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SpoolID instead. It exists only for internal usage by the builders.
+func (m *CableStockMovementMutation) SpoolIDs() (ids []uuid.UUID) {
+	if id := m.spool; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSpool resets all changes to the "spool" edge.
+func (m *CableStockMovementMutation) ResetSpool() {
+	m.spool = nil
+	m.clearedspool = false
+}
+
+// ClearLead clears the "lead" edge to the Entity entity.
+func (m *CableStockMovementMutation) ClearLead() {
+	m.clearedlead = true
+	m.clearedFields[cablestockmovement.FieldLeadID] = struct{}{}
+}
+
+// LeadCleared reports if the "lead" edge to the Entity entity was cleared.
+func (m *CableStockMovementMutation) LeadCleared() bool {
+	return m.LeadIDCleared() || m.clearedlead
+}
+
+// LeadIDs returns the "lead" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// LeadID instead. It exists only for internal usage by the builders.
+func (m *CableStockMovementMutation) LeadIDs() (ids []uuid.UUID) {
+	if id := m.lead; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetLead resets all changes to the "lead" edge.
+func (m *CableStockMovementMutation) ResetLead() {
+	m.lead = nil
+	m.clearedlead = false
+}
+
+// ClearCorrects clears the "corrects" edge to the CableStockMovement entity.
+func (m *CableStockMovementMutation) ClearCorrects() {
+	m.clearedcorrects = true
+	m.clearedFields[cablestockmovement.FieldCorrectsID] = struct{}{}
+}
+
+// CorrectsCleared reports if the "corrects" edge to the CableStockMovement entity was cleared.
+func (m *CableStockMovementMutation) CorrectsCleared() bool {
+	return m.CorrectsIDCleared() || m.clearedcorrects
+}
+
+// CorrectsIDs returns the "corrects" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CorrectsID instead. It exists only for internal usage by the builders.
+func (m *CableStockMovementMutation) CorrectsIDs() (ids []uuid.UUID) {
+	if id := m.corrects; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCorrects resets all changes to the "corrects" edge.
+func (m *CableStockMovementMutation) ResetCorrects() {
+	m.corrects = nil
+	m.clearedcorrects = false
+}
+
+// Where appends a list predicates to the CableStockMovementMutation builder.
+func (m *CableStockMovementMutation) Where(ps ...predicate.CableStockMovement) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableStockMovementMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableStockMovementMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableStockMovement, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableStockMovementMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableStockMovementMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableStockMovement).
+func (m *CableStockMovementMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableStockMovementMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.created_at != nil {
+		fields = append(fields, cablestockmovement.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cablestockmovement.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cablestockmovement.FieldGroupID)
+	}
+	if m.sequence_no != nil {
+		fields = append(fields, cablestockmovement.FieldSequenceNo)
+	}
+	if m.spool != nil {
+		fields = append(fields, cablestockmovement.FieldSpoolID)
+	}
+	if m.lead != nil {
+		fields = append(fields, cablestockmovement.FieldLeadID)
+	}
+	if m.snapshot != nil {
+		fields = append(fields, cablestockmovement.FieldSnapshot)
+	}
+	if m.operation != nil {
+		fields = append(fields, cablestockmovement.FieldOperation)
+	}
+	if m.occurred_at != nil {
+		fields = append(fields, cablestockmovement.FieldOccurredAt)
+	}
+	if m.delta_mm != nil {
+		fields = append(fields, cablestockmovement.FieldDeltaMm)
+	}
+	if m.remaining_mm != nil {
+		fields = append(fields, cablestockmovement.FieldRemainingMm)
+	}
+	if m.waste_mm != nil {
+		fields = append(fields, cablestockmovement.FieldWasteMm)
+	}
+	if m.amount_minor != nil {
+		fields = append(fields, cablestockmovement.FieldAmountMinor)
+	}
+	if m.currency != nil {
+		fields = append(fields, cablestockmovement.FieldCurrency)
+	}
+	if m.corrects != nil {
+		fields = append(fields, cablestockmovement.FieldCorrectsID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableStockMovementMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cablestockmovement.FieldCreatedAt:
+		return m.CreatedAt()
+	case cablestockmovement.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cablestockmovement.FieldGroupID:
+		return m.GroupID()
+	case cablestockmovement.FieldSequenceNo:
+		return m.SequenceNo()
+	case cablestockmovement.FieldSpoolID:
+		return m.SpoolID()
+	case cablestockmovement.FieldLeadID:
+		return m.LeadID()
+	case cablestockmovement.FieldSnapshot:
+		return m.Snapshot()
+	case cablestockmovement.FieldOperation:
+		return m.Operation()
+	case cablestockmovement.FieldOccurredAt:
+		return m.OccurredAt()
+	case cablestockmovement.FieldDeltaMm:
+		return m.DeltaMm()
+	case cablestockmovement.FieldRemainingMm:
+		return m.RemainingMm()
+	case cablestockmovement.FieldWasteMm:
+		return m.WasteMm()
+	case cablestockmovement.FieldAmountMinor:
+		return m.AmountMinor()
+	case cablestockmovement.FieldCurrency:
+		return m.Currency()
+	case cablestockmovement.FieldCorrectsID:
+		return m.CorrectsID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableStockMovementMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cablestockmovement.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cablestockmovement.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cablestockmovement.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cablestockmovement.FieldSequenceNo:
+		return m.OldSequenceNo(ctx)
+	case cablestockmovement.FieldSpoolID:
+		return m.OldSpoolID(ctx)
+	case cablestockmovement.FieldLeadID:
+		return m.OldLeadID(ctx)
+	case cablestockmovement.FieldSnapshot:
+		return m.OldSnapshot(ctx)
+	case cablestockmovement.FieldOperation:
+		return m.OldOperation(ctx)
+	case cablestockmovement.FieldOccurredAt:
+		return m.OldOccurredAt(ctx)
+	case cablestockmovement.FieldDeltaMm:
+		return m.OldDeltaMm(ctx)
+	case cablestockmovement.FieldRemainingMm:
+		return m.OldRemainingMm(ctx)
+	case cablestockmovement.FieldWasteMm:
+		return m.OldWasteMm(ctx)
+	case cablestockmovement.FieldAmountMinor:
+		return m.OldAmountMinor(ctx)
+	case cablestockmovement.FieldCurrency:
+		return m.OldCurrency(ctx)
+	case cablestockmovement.FieldCorrectsID:
+		return m.OldCorrectsID(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableStockMovement field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableStockMovementMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cablestockmovement.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cablestockmovement.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cablestockmovement.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cablestockmovement.FieldSequenceNo:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSequenceNo(v)
+		return nil
+	case cablestockmovement.FieldSpoolID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSpoolID(v)
+		return nil
+	case cablestockmovement.FieldLeadID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLeadID(v)
+		return nil
+	case cablestockmovement.FieldSnapshot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshot(v)
+		return nil
+	case cablestockmovement.FieldOperation:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperation(v)
+		return nil
+	case cablestockmovement.FieldOccurredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOccurredAt(v)
+		return nil
+	case cablestockmovement.FieldDeltaMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeltaMm(v)
+		return nil
+	case cablestockmovement.FieldRemainingMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemainingMm(v)
+		return nil
+	case cablestockmovement.FieldWasteMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWasteMm(v)
+		return nil
+	case cablestockmovement.FieldAmountMinor:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAmountMinor(v)
+		return nil
+	case cablestockmovement.FieldCurrency:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCurrency(v)
+		return nil
+	case cablestockmovement.FieldCorrectsID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCorrectsID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableStockMovement field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableStockMovementMutation) AddedFields() []string {
+	var fields []string
+	if m.addsequence_no != nil {
+		fields = append(fields, cablestockmovement.FieldSequenceNo)
+	}
+	if m.adddelta_mm != nil {
+		fields = append(fields, cablestockmovement.FieldDeltaMm)
+	}
+	if m.addremaining_mm != nil {
+		fields = append(fields, cablestockmovement.FieldRemainingMm)
+	}
+	if m.addwaste_mm != nil {
+		fields = append(fields, cablestockmovement.FieldWasteMm)
+	}
+	if m.addamount_minor != nil {
+		fields = append(fields, cablestockmovement.FieldAmountMinor)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableStockMovementMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cablestockmovement.FieldSequenceNo:
+		return m.AddedSequenceNo()
+	case cablestockmovement.FieldDeltaMm:
+		return m.AddedDeltaMm()
+	case cablestockmovement.FieldRemainingMm:
+		return m.AddedRemainingMm()
+	case cablestockmovement.FieldWasteMm:
+		return m.AddedWasteMm()
+	case cablestockmovement.FieldAmountMinor:
+		return m.AddedAmountMinor()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableStockMovementMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cablestockmovement.FieldSequenceNo:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSequenceNo(v)
+		return nil
+	case cablestockmovement.FieldDeltaMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeltaMm(v)
+		return nil
+	case cablestockmovement.FieldRemainingMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRemainingMm(v)
+		return nil
+	case cablestockmovement.FieldWasteMm:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWasteMm(v)
+		return nil
+	case cablestockmovement.FieldAmountMinor:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAmountMinor(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableStockMovement numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableStockMovementMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cablestockmovement.FieldSpoolID) {
+		fields = append(fields, cablestockmovement.FieldSpoolID)
+	}
+	if m.FieldCleared(cablestockmovement.FieldLeadID) {
+		fields = append(fields, cablestockmovement.FieldLeadID)
+	}
+	if m.FieldCleared(cablestockmovement.FieldDeltaMm) {
+		fields = append(fields, cablestockmovement.FieldDeltaMm)
+	}
+	if m.FieldCleared(cablestockmovement.FieldRemainingMm) {
+		fields = append(fields, cablestockmovement.FieldRemainingMm)
+	}
+	if m.FieldCleared(cablestockmovement.FieldCorrectsID) {
+		fields = append(fields, cablestockmovement.FieldCorrectsID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableStockMovementMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableStockMovementMutation) ClearField(name string) error {
+	switch name {
+	case cablestockmovement.FieldSpoolID:
+		m.ClearSpoolID()
+		return nil
+	case cablestockmovement.FieldLeadID:
+		m.ClearLeadID()
+		return nil
+	case cablestockmovement.FieldDeltaMm:
+		m.ClearDeltaMm()
+		return nil
+	case cablestockmovement.FieldRemainingMm:
+		m.ClearRemainingMm()
+		return nil
+	case cablestockmovement.FieldCorrectsID:
+		m.ClearCorrectsID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableStockMovement nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableStockMovementMutation) ResetField(name string) error {
+	switch name {
+	case cablestockmovement.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cablestockmovement.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cablestockmovement.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cablestockmovement.FieldSequenceNo:
+		m.ResetSequenceNo()
+		return nil
+	case cablestockmovement.FieldSpoolID:
+		m.ResetSpoolID()
+		return nil
+	case cablestockmovement.FieldLeadID:
+		m.ResetLeadID()
+		return nil
+	case cablestockmovement.FieldSnapshot:
+		m.ResetSnapshot()
+		return nil
+	case cablestockmovement.FieldOperation:
+		m.ResetOperation()
+		return nil
+	case cablestockmovement.FieldOccurredAt:
+		m.ResetOccurredAt()
+		return nil
+	case cablestockmovement.FieldDeltaMm:
+		m.ResetDeltaMm()
+		return nil
+	case cablestockmovement.FieldRemainingMm:
+		m.ResetRemainingMm()
+		return nil
+	case cablestockmovement.FieldWasteMm:
+		m.ResetWasteMm()
+		return nil
+	case cablestockmovement.FieldAmountMinor:
+		m.ResetAmountMinor()
+		return nil
+	case cablestockmovement.FieldCurrency:
+		m.ResetCurrency()
+		return nil
+	case cablestockmovement.FieldCorrectsID:
+		m.ResetCorrectsID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableStockMovement field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableStockMovementMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cablestockmovement.EdgeGroup)
+	}
+	if m.spool != nil {
+		edges = append(edges, cablestockmovement.EdgeSpool)
+	}
+	if m.lead != nil {
+		edges = append(edges, cablestockmovement.EdgeLead)
+	}
+	if m.corrects != nil {
+		edges = append(edges, cablestockmovement.EdgeCorrects)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableStockMovementMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablestockmovement.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablestockmovement.EdgeSpool:
+		if id := m.spool; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablestockmovement.EdgeLead:
+		if id := m.lead; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablestockmovement.EdgeCorrects:
+		if id := m.corrects; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableStockMovementMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableStockMovementMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableStockMovementMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cablestockmovement.EdgeGroup)
+	}
+	if m.clearedspool {
+		edges = append(edges, cablestockmovement.EdgeSpool)
+	}
+	if m.clearedlead {
+		edges = append(edges, cablestockmovement.EdgeLead)
+	}
+	if m.clearedcorrects {
+		edges = append(edges, cablestockmovement.EdgeCorrects)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableStockMovementMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablestockmovement.EdgeGroup:
+		return m.clearedgroup
+	case cablestockmovement.EdgeSpool:
+		return m.clearedspool
+	case cablestockmovement.EdgeLead:
+		return m.clearedlead
+	case cablestockmovement.EdgeCorrects:
+		return m.clearedcorrects
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableStockMovementMutation) ClearEdge(name string) error {
+	switch name {
+	case cablestockmovement.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablestockmovement.EdgeSpool:
+		m.ClearSpool()
+		return nil
+	case cablestockmovement.EdgeLead:
+		m.ClearLead()
+		return nil
+	case cablestockmovement.EdgeCorrects:
+		m.ClearCorrects()
+		return nil
+	}
+	return fmt.Errorf("unknown CableStockMovement unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableStockMovementMutation) ResetEdge(name string) error {
+	switch name {
+	case cablestockmovement.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablestockmovement.EdgeSpool:
+		m.ResetSpool()
+		return nil
+	case cablestockmovement.EdgeLead:
+		m.ResetLead()
+		return nil
+	case cablestockmovement.EdgeCorrects:
+		m.ResetCorrects()
+		return nil
+	}
+	return fmt.Errorf("unknown CableStockMovement edge %s", name)
+}
+
+// CableTipMutation represents an operation that mutates the CableTip nodes in the graph.
+type CableTipMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	snapshot             *string
+	clearedFields        map[string]struct{}
+	group                *uuid.UUID
+	clearedgroup         bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	_interface           *uuid.UUID
+	cleared_interface    bool
+	tip                  *uuid.UUID
+	clearedtip           bool
+	done                 bool
+	oldValue             func(context.Context) (*CableTip, error)
+	predicates           []predicate.CableTip
+}
+
+var _ ent.Mutation = (*CableTipMutation)(nil)
+
+// cabletipOption allows management of the mutation configuration using functional options.
+type cabletipOption func(*CableTipMutation)
+
+// newCableTipMutation creates new mutation for the CableTip entity.
+func newCableTipMutation(c config, op Op, opts ...cabletipOption) *CableTipMutation {
+	m := &CableTipMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableTip,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableTipID sets the ID field of the mutation.
+func withCableTipID(id uuid.UUID) cabletipOption {
+	return func(m *CableTipMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableTip
+		)
+		m.oldValue = func(ctx context.Context) (*CableTip, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableTip.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableTip sets the old CableTip of the mutation.
+func withCableTip(node *CableTip) cabletipOption {
+	return func(m *CableTipMutation) {
+		m.oldValue = func(context.Context) (*CableTip, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableTipMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableTipMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableTip entities.
+func (m *CableTipMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableTipMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableTipMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableTip.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableTipMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableTipMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableTip entity.
+// If the CableTip object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableTipMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableTipMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableTipMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableTipMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableTip entity.
+// If the CableTip object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableTipMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableTipMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableTipMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableTipMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableTip entity.
+// If the CableTip object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableTipMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableTipMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetConfigurationID sets the "configuration_id" field.
+func (m *CableTipMutation) SetConfigurationID(u uuid.UUID) {
+	m.configuration = &u
+}
+
+// ConfigurationID returns the value of the "configuration_id" field in the mutation.
+func (m *CableTipMutation) ConfigurationID() (r uuid.UUID, exists bool) {
+	v := m.configuration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfigurationID returns the old "configuration_id" field's value of the CableTip entity.
+// If the CableTip object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableTipMutation) OldConfigurationID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfigurationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfigurationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfigurationID: %w", err)
+	}
+	return oldValue.ConfigurationID, nil
+}
+
+// ResetConfigurationID resets all changes to the "configuration_id" field.
+func (m *CableTipMutation) ResetConfigurationID() {
+	m.configuration = nil
+}
+
+// SetInterfaceID sets the "interface_id" field.
+func (m *CableTipMutation) SetInterfaceID(u uuid.UUID) {
+	m._interface = &u
+}
+
+// InterfaceID returns the value of the "interface_id" field in the mutation.
+func (m *CableTipMutation) InterfaceID() (r uuid.UUID, exists bool) {
+	v := m._interface
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInterfaceID returns the old "interface_id" field's value of the CableTip entity.
+// If the CableTip object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableTipMutation) OldInterfaceID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInterfaceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInterfaceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInterfaceID: %w", err)
+	}
+	return oldValue.InterfaceID, nil
+}
+
+// ResetInterfaceID resets all changes to the "interface_id" field.
+func (m *CableTipMutation) ResetInterfaceID() {
+	m._interface = nil
+}
+
+// SetTipID sets the "tip_id" field.
+func (m *CableTipMutation) SetTipID(u uuid.UUID) {
+	m.tip = &u
+}
+
+// TipID returns the value of the "tip_id" field in the mutation.
+func (m *CableTipMutation) TipID() (r uuid.UUID, exists bool) {
+	v := m.tip
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTipID returns the old "tip_id" field's value of the CableTip entity.
+// If the CableTip object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableTipMutation) OldTipID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTipID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTipID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTipID: %w", err)
+	}
+	return oldValue.TipID, nil
+}
+
+// ClearTipID clears the value of the "tip_id" field.
+func (m *CableTipMutation) ClearTipID() {
+	m.tip = nil
+	m.clearedFields[cabletip.FieldTipID] = struct{}{}
+}
+
+// TipIDCleared returns if the "tip_id" field was cleared in this mutation.
+func (m *CableTipMutation) TipIDCleared() bool {
+	_, ok := m.clearedFields[cabletip.FieldTipID]
+	return ok
+}
+
+// ResetTipID resets all changes to the "tip_id" field.
+func (m *CableTipMutation) ResetTipID() {
+	m.tip = nil
+	delete(m.clearedFields, cabletip.FieldTipID)
+}
+
+// SetSnapshot sets the "snapshot" field.
+func (m *CableTipMutation) SetSnapshot(s string) {
+	m.snapshot = &s
+}
+
+// Snapshot returns the value of the "snapshot" field in the mutation.
+func (m *CableTipMutation) Snapshot() (r string, exists bool) {
+	v := m.snapshot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshot returns the old "snapshot" field's value of the CableTip entity.
+// If the CableTip object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableTipMutation) OldSnapshot(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshot: %w", err)
+	}
+	return oldValue.Snapshot, nil
+}
+
+// ResetSnapshot resets all changes to the "snapshot" field.
+func (m *CableTipMutation) ResetSnapshot() {
+	m.snapshot = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableTipMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cabletip.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableTipMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableTipMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableTipMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (m *CableTipMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+	m.clearedFields[cabletip.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the CableConfiguration entity was cleared.
+func (m *CableTipMutation) ConfigurationCleared() bool {
+	return m.clearedconfiguration
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *CableTipMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *CableTipMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
+}
+
+// ClearInterface clears the "interface" edge to the CableEndpoint entity.
+func (m *CableTipMutation) ClearInterface() {
+	m.cleared_interface = true
+	m.clearedFields[cabletip.FieldInterfaceID] = struct{}{}
+}
+
+// InterfaceCleared reports if the "interface" edge to the CableEndpoint entity was cleared.
+func (m *CableTipMutation) InterfaceCleared() bool {
+	return m.cleared_interface
+}
+
+// InterfaceIDs returns the "interface" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// InterfaceID instead. It exists only for internal usage by the builders.
+func (m *CableTipMutation) InterfaceIDs() (ids []uuid.UUID) {
+	if id := m._interface; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetInterface resets all changes to the "interface" edge.
+func (m *CableTipMutation) ResetInterface() {
+	m._interface = nil
+	m.cleared_interface = false
+}
+
+// ClearTip clears the "tip" edge to the Entity entity.
+func (m *CableTipMutation) ClearTip() {
+	m.clearedtip = true
+	m.clearedFields[cabletip.FieldTipID] = struct{}{}
+}
+
+// TipCleared reports if the "tip" edge to the Entity entity was cleared.
+func (m *CableTipMutation) TipCleared() bool {
+	return m.TipIDCleared() || m.clearedtip
+}
+
+// TipIDs returns the "tip" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TipID instead. It exists only for internal usage by the builders.
+func (m *CableTipMutation) TipIDs() (ids []uuid.UUID) {
+	if id := m.tip; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTip resets all changes to the "tip" edge.
+func (m *CableTipMutation) ResetTip() {
+	m.tip = nil
+	m.clearedtip = false
+}
+
+// Where appends a list predicates to the CableTipMutation builder.
+func (m *CableTipMutation) Where(ps ...predicate.CableTip) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableTipMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableTipMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableTip, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableTipMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableTipMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableTip).
+func (m *CableTipMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableTipMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, cabletip.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cabletip.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cabletip.FieldGroupID)
+	}
+	if m.configuration != nil {
+		fields = append(fields, cabletip.FieldConfigurationID)
+	}
+	if m._interface != nil {
+		fields = append(fields, cabletip.FieldInterfaceID)
+	}
+	if m.tip != nil {
+		fields = append(fields, cabletip.FieldTipID)
+	}
+	if m.snapshot != nil {
+		fields = append(fields, cabletip.FieldSnapshot)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableTipMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cabletip.FieldCreatedAt:
+		return m.CreatedAt()
+	case cabletip.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cabletip.FieldGroupID:
+		return m.GroupID()
+	case cabletip.FieldConfigurationID:
+		return m.ConfigurationID()
+	case cabletip.FieldInterfaceID:
+		return m.InterfaceID()
+	case cabletip.FieldTipID:
+		return m.TipID()
+	case cabletip.FieldSnapshot:
+		return m.Snapshot()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableTipMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cabletip.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cabletip.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cabletip.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cabletip.FieldConfigurationID:
+		return m.OldConfigurationID(ctx)
+	case cabletip.FieldInterfaceID:
+		return m.OldInterfaceID(ctx)
+	case cabletip.FieldTipID:
+		return m.OldTipID(ctx)
+	case cabletip.FieldSnapshot:
+		return m.OldSnapshot(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableTip field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableTipMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cabletip.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cabletip.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cabletip.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cabletip.FieldConfigurationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfigurationID(v)
+		return nil
+	case cabletip.FieldInterfaceID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInterfaceID(v)
+		return nil
+	case cabletip.FieldTipID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTipID(v)
+		return nil
+	case cabletip.FieldSnapshot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshot(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableTip field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableTipMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableTipMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableTipMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CableTip numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableTipMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cabletip.FieldTipID) {
+		fields = append(fields, cabletip.FieldTipID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableTipMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableTipMutation) ClearField(name string) error {
+	switch name {
+	case cabletip.FieldTipID:
+		m.ClearTipID()
+		return nil
+	}
+	return fmt.Errorf("unknown CableTip nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableTipMutation) ResetField(name string) error {
+	switch name {
+	case cabletip.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cabletip.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cabletip.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cabletip.FieldConfigurationID:
+		m.ResetConfigurationID()
+		return nil
+	case cabletip.FieldInterfaceID:
+		m.ResetInterfaceID()
+		return nil
+	case cabletip.FieldTipID:
+		m.ResetTipID()
+		return nil
+	case cabletip.FieldSnapshot:
+		m.ResetSnapshot()
+		return nil
+	}
+	return fmt.Errorf("unknown CableTip field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableTipMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cabletip.EdgeGroup)
+	}
+	if m.configuration != nil {
+		edges = append(edges, cabletip.EdgeConfiguration)
+	}
+	if m._interface != nil {
+		edges = append(edges, cabletip.EdgeInterface)
+	}
+	if m.tip != nil {
+		edges = append(edges, cabletip.EdgeTip)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableTipMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cabletip.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cabletip.EdgeConfiguration:
+		if id := m.configuration; id != nil {
+			return []ent.Value{*id}
+		}
+	case cabletip.EdgeInterface:
+		if id := m._interface; id != nil {
+			return []ent.Value{*id}
+		}
+	case cabletip.EdgeTip:
+		if id := m.tip; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableTipMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableTipMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableTipMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cabletip.EdgeGroup)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, cabletip.EdgeConfiguration)
+	}
+	if m.cleared_interface {
+		edges = append(edges, cabletip.EdgeInterface)
+	}
+	if m.clearedtip {
+		edges = append(edges, cabletip.EdgeTip)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableTipMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cabletip.EdgeGroup:
+		return m.clearedgroup
+	case cabletip.EdgeConfiguration:
+		return m.clearedconfiguration
+	case cabletip.EdgeInterface:
+		return m.cleared_interface
+	case cabletip.EdgeTip:
+		return m.clearedtip
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableTipMutation) ClearEdge(name string) error {
+	switch name {
+	case cabletip.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cabletip.EdgeConfiguration:
+		m.ClearConfiguration()
+		return nil
+	case cabletip.EdgeInterface:
+		m.ClearInterface()
+		return nil
+	case cabletip.EdgeTip:
+		m.ClearTip()
+		return nil
+	}
+	return fmt.Errorf("unknown CableTip unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableTipMutation) ResetEdge(name string) error {
+	switch name {
+	case cabletip.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cabletip.EdgeConfiguration:
+		m.ResetConfiguration()
+		return nil
+	case cabletip.EdgeInterface:
+		m.ResetInterface()
+		return nil
+	case cabletip.EdgeTip:
+		m.ResetTip()
+		return nil
+	}
+	return fmt.Errorf("unknown CableTip edge %s", name)
+}
+
+// CableValueMutation represents an operation that mutates the CableValue nodes in the graph.
+type CableValueMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	created_at       *time.Time
+	updated_at       *time.Time
+	member_key       *string
+	width_px         *int64
+	addwidth_px      *int64
+	height_px        *int64
+	addheight_px     *int64
+	refresh_mhz      *int64
+	addrefresh_mhz   *int64
+	depth_bits       *int64
+	adddepth_bits    *int64
+	hdr              *string
+	chroma           *string
+	lower_bound      *int64
+	addlower_bound   *int64
+	upper_bound      *int64
+	addupper_bound   *int64
+	lower_inclusive  *bool
+	upper_inclusive  *bool
+	clearedFields    map[string]struct{}
+	group            *uuid.UUID
+	clearedgroup     bool
+	assertion        *uuid.UUID
+	clearedassertion bool
+	done             bool
+	oldValue         func(context.Context) (*CableValue, error)
+	predicates       []predicate.CableValue
+}
+
+var _ ent.Mutation = (*CableValueMutation)(nil)
+
+// cablevalueOption allows management of the mutation configuration using functional options.
+type cablevalueOption func(*CableValueMutation)
+
+// newCableValueMutation creates new mutation for the CableValue entity.
+func newCableValueMutation(c config, op Op, opts ...cablevalueOption) *CableValueMutation {
+	m := &CableValueMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCableValue,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCableValueID sets the ID field of the mutation.
+func withCableValueID(id uuid.UUID) cablevalueOption {
+	return func(m *CableValueMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CableValue
+		)
+		m.oldValue = func(ctx context.Context) (*CableValue, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CableValue.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCableValue sets the old CableValue of the mutation.
+func withCableValue(node *CableValue) cablevalueOption {
+	return func(m *CableValueMutation) {
+		m.oldValue = func(context.Context) (*CableValue, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CableValueMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CableValueMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CableValue entities.
+func (m *CableValueMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CableValueMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CableValueMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CableValue.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CableValueMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CableValueMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CableValueMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CableValueMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CableValueMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CableValueMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *CableValueMutation) SetGroupID(u uuid.UUID) {
+	m.group = &u
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *CableValueMutation) GroupID() (r uuid.UUID, exists bool) {
+	v := m.group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *CableValueMutation) ResetGroupID() {
+	m.group = nil
+}
+
+// SetAssertionID sets the "assertion_id" field.
+func (m *CableValueMutation) SetAssertionID(u uuid.UUID) {
+	m.assertion = &u
+}
+
+// AssertionID returns the value of the "assertion_id" field in the mutation.
+func (m *CableValueMutation) AssertionID() (r uuid.UUID, exists bool) {
+	v := m.assertion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAssertionID returns the old "assertion_id" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldAssertionID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAssertionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAssertionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAssertionID: %w", err)
+	}
+	return oldValue.AssertionID, nil
+}
+
+// ResetAssertionID resets all changes to the "assertion_id" field.
+func (m *CableValueMutation) ResetAssertionID() {
+	m.assertion = nil
+}
+
+// SetMemberKey sets the "member_key" field.
+func (m *CableValueMutation) SetMemberKey(s string) {
+	m.member_key = &s
+}
+
+// MemberKey returns the value of the "member_key" field in the mutation.
+func (m *CableValueMutation) MemberKey() (r string, exists bool) {
+	v := m.member_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMemberKey returns the old "member_key" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldMemberKey(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMemberKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMemberKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMemberKey: %w", err)
+	}
+	return oldValue.MemberKey, nil
+}
+
+// ClearMemberKey clears the value of the "member_key" field.
+func (m *CableValueMutation) ClearMemberKey() {
+	m.member_key = nil
+	m.clearedFields[cablevalue.FieldMemberKey] = struct{}{}
+}
+
+// MemberKeyCleared returns if the "member_key" field was cleared in this mutation.
+func (m *CableValueMutation) MemberKeyCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldMemberKey]
+	return ok
+}
+
+// ResetMemberKey resets all changes to the "member_key" field.
+func (m *CableValueMutation) ResetMemberKey() {
+	m.member_key = nil
+	delete(m.clearedFields, cablevalue.FieldMemberKey)
+}
+
+// SetWidthPx sets the "width_px" field.
+func (m *CableValueMutation) SetWidthPx(i int64) {
+	m.width_px = &i
+	m.addwidth_px = nil
+}
+
+// WidthPx returns the value of the "width_px" field in the mutation.
+func (m *CableValueMutation) WidthPx() (r int64, exists bool) {
+	v := m.width_px
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWidthPx returns the old "width_px" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldWidthPx(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWidthPx is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWidthPx requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWidthPx: %w", err)
+	}
+	return oldValue.WidthPx, nil
+}
+
+// AddWidthPx adds i to the "width_px" field.
+func (m *CableValueMutation) AddWidthPx(i int64) {
+	if m.addwidth_px != nil {
+		*m.addwidth_px += i
+	} else {
+		m.addwidth_px = &i
+	}
+}
+
+// AddedWidthPx returns the value that was added to the "width_px" field in this mutation.
+func (m *CableValueMutation) AddedWidthPx() (r int64, exists bool) {
+	v := m.addwidth_px
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearWidthPx clears the value of the "width_px" field.
+func (m *CableValueMutation) ClearWidthPx() {
+	m.width_px = nil
+	m.addwidth_px = nil
+	m.clearedFields[cablevalue.FieldWidthPx] = struct{}{}
+}
+
+// WidthPxCleared returns if the "width_px" field was cleared in this mutation.
+func (m *CableValueMutation) WidthPxCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldWidthPx]
+	return ok
+}
+
+// ResetWidthPx resets all changes to the "width_px" field.
+func (m *CableValueMutation) ResetWidthPx() {
+	m.width_px = nil
+	m.addwidth_px = nil
+	delete(m.clearedFields, cablevalue.FieldWidthPx)
+}
+
+// SetHeightPx sets the "height_px" field.
+func (m *CableValueMutation) SetHeightPx(i int64) {
+	m.height_px = &i
+	m.addheight_px = nil
+}
+
+// HeightPx returns the value of the "height_px" field in the mutation.
+func (m *CableValueMutation) HeightPx() (r int64, exists bool) {
+	v := m.height_px
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeightPx returns the old "height_px" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldHeightPx(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeightPx is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeightPx requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeightPx: %w", err)
+	}
+	return oldValue.HeightPx, nil
+}
+
+// AddHeightPx adds i to the "height_px" field.
+func (m *CableValueMutation) AddHeightPx(i int64) {
+	if m.addheight_px != nil {
+		*m.addheight_px += i
+	} else {
+		m.addheight_px = &i
+	}
+}
+
+// AddedHeightPx returns the value that was added to the "height_px" field in this mutation.
+func (m *CableValueMutation) AddedHeightPx() (r int64, exists bool) {
+	v := m.addheight_px
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearHeightPx clears the value of the "height_px" field.
+func (m *CableValueMutation) ClearHeightPx() {
+	m.height_px = nil
+	m.addheight_px = nil
+	m.clearedFields[cablevalue.FieldHeightPx] = struct{}{}
+}
+
+// HeightPxCleared returns if the "height_px" field was cleared in this mutation.
+func (m *CableValueMutation) HeightPxCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldHeightPx]
+	return ok
+}
+
+// ResetHeightPx resets all changes to the "height_px" field.
+func (m *CableValueMutation) ResetHeightPx() {
+	m.height_px = nil
+	m.addheight_px = nil
+	delete(m.clearedFields, cablevalue.FieldHeightPx)
+}
+
+// SetRefreshMhz sets the "refresh_mhz" field.
+func (m *CableValueMutation) SetRefreshMhz(i int64) {
+	m.refresh_mhz = &i
+	m.addrefresh_mhz = nil
+}
+
+// RefreshMhz returns the value of the "refresh_mhz" field in the mutation.
+func (m *CableValueMutation) RefreshMhz() (r int64, exists bool) {
+	v := m.refresh_mhz
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRefreshMhz returns the old "refresh_mhz" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldRefreshMhz(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRefreshMhz is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRefreshMhz requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRefreshMhz: %w", err)
+	}
+	return oldValue.RefreshMhz, nil
+}
+
+// AddRefreshMhz adds i to the "refresh_mhz" field.
+func (m *CableValueMutation) AddRefreshMhz(i int64) {
+	if m.addrefresh_mhz != nil {
+		*m.addrefresh_mhz += i
+	} else {
+		m.addrefresh_mhz = &i
+	}
+}
+
+// AddedRefreshMhz returns the value that was added to the "refresh_mhz" field in this mutation.
+func (m *CableValueMutation) AddedRefreshMhz() (r int64, exists bool) {
+	v := m.addrefresh_mhz
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRefreshMhz clears the value of the "refresh_mhz" field.
+func (m *CableValueMutation) ClearRefreshMhz() {
+	m.refresh_mhz = nil
+	m.addrefresh_mhz = nil
+	m.clearedFields[cablevalue.FieldRefreshMhz] = struct{}{}
+}
+
+// RefreshMhzCleared returns if the "refresh_mhz" field was cleared in this mutation.
+func (m *CableValueMutation) RefreshMhzCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldRefreshMhz]
+	return ok
+}
+
+// ResetRefreshMhz resets all changes to the "refresh_mhz" field.
+func (m *CableValueMutation) ResetRefreshMhz() {
+	m.refresh_mhz = nil
+	m.addrefresh_mhz = nil
+	delete(m.clearedFields, cablevalue.FieldRefreshMhz)
+}
+
+// SetDepthBits sets the "depth_bits" field.
+func (m *CableValueMutation) SetDepthBits(i int64) {
+	m.depth_bits = &i
+	m.adddepth_bits = nil
+}
+
+// DepthBits returns the value of the "depth_bits" field in the mutation.
+func (m *CableValueMutation) DepthBits() (r int64, exists bool) {
+	v := m.depth_bits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDepthBits returns the old "depth_bits" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldDepthBits(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDepthBits is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDepthBits requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDepthBits: %w", err)
+	}
+	return oldValue.DepthBits, nil
+}
+
+// AddDepthBits adds i to the "depth_bits" field.
+func (m *CableValueMutation) AddDepthBits(i int64) {
+	if m.adddepth_bits != nil {
+		*m.adddepth_bits += i
+	} else {
+		m.adddepth_bits = &i
+	}
+}
+
+// AddedDepthBits returns the value that was added to the "depth_bits" field in this mutation.
+func (m *CableValueMutation) AddedDepthBits() (r int64, exists bool) {
+	v := m.adddepth_bits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDepthBits clears the value of the "depth_bits" field.
+func (m *CableValueMutation) ClearDepthBits() {
+	m.depth_bits = nil
+	m.adddepth_bits = nil
+	m.clearedFields[cablevalue.FieldDepthBits] = struct{}{}
+}
+
+// DepthBitsCleared returns if the "depth_bits" field was cleared in this mutation.
+func (m *CableValueMutation) DepthBitsCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldDepthBits]
+	return ok
+}
+
+// ResetDepthBits resets all changes to the "depth_bits" field.
+func (m *CableValueMutation) ResetDepthBits() {
+	m.depth_bits = nil
+	m.adddepth_bits = nil
+	delete(m.clearedFields, cablevalue.FieldDepthBits)
+}
+
+// SetHdr sets the "hdr" field.
+func (m *CableValueMutation) SetHdr(s string) {
+	m.hdr = &s
+}
+
+// Hdr returns the value of the "hdr" field in the mutation.
+func (m *CableValueMutation) Hdr() (r string, exists bool) {
+	v := m.hdr
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHdr returns the old "hdr" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldHdr(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHdr is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHdr requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHdr: %w", err)
+	}
+	return oldValue.Hdr, nil
+}
+
+// ClearHdr clears the value of the "hdr" field.
+func (m *CableValueMutation) ClearHdr() {
+	m.hdr = nil
+	m.clearedFields[cablevalue.FieldHdr] = struct{}{}
+}
+
+// HdrCleared returns if the "hdr" field was cleared in this mutation.
+func (m *CableValueMutation) HdrCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldHdr]
+	return ok
+}
+
+// ResetHdr resets all changes to the "hdr" field.
+func (m *CableValueMutation) ResetHdr() {
+	m.hdr = nil
+	delete(m.clearedFields, cablevalue.FieldHdr)
+}
+
+// SetChroma sets the "chroma" field.
+func (m *CableValueMutation) SetChroma(s string) {
+	m.chroma = &s
+}
+
+// Chroma returns the value of the "chroma" field in the mutation.
+func (m *CableValueMutation) Chroma() (r string, exists bool) {
+	v := m.chroma
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChroma returns the old "chroma" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldChroma(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChroma is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChroma requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChroma: %w", err)
+	}
+	return oldValue.Chroma, nil
+}
+
+// ClearChroma clears the value of the "chroma" field.
+func (m *CableValueMutation) ClearChroma() {
+	m.chroma = nil
+	m.clearedFields[cablevalue.FieldChroma] = struct{}{}
+}
+
+// ChromaCleared returns if the "chroma" field was cleared in this mutation.
+func (m *CableValueMutation) ChromaCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldChroma]
+	return ok
+}
+
+// ResetChroma resets all changes to the "chroma" field.
+func (m *CableValueMutation) ResetChroma() {
+	m.chroma = nil
+	delete(m.clearedFields, cablevalue.FieldChroma)
+}
+
+// SetLowerBound sets the "lower_bound" field.
+func (m *CableValueMutation) SetLowerBound(i int64) {
+	m.lower_bound = &i
+	m.addlower_bound = nil
+}
+
+// LowerBound returns the value of the "lower_bound" field in the mutation.
+func (m *CableValueMutation) LowerBound() (r int64, exists bool) {
+	v := m.lower_bound
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLowerBound returns the old "lower_bound" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldLowerBound(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLowerBound is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLowerBound requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLowerBound: %w", err)
+	}
+	return oldValue.LowerBound, nil
+}
+
+// AddLowerBound adds i to the "lower_bound" field.
+func (m *CableValueMutation) AddLowerBound(i int64) {
+	if m.addlower_bound != nil {
+		*m.addlower_bound += i
+	} else {
+		m.addlower_bound = &i
+	}
+}
+
+// AddedLowerBound returns the value that was added to the "lower_bound" field in this mutation.
+func (m *CableValueMutation) AddedLowerBound() (r int64, exists bool) {
+	v := m.addlower_bound
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLowerBound clears the value of the "lower_bound" field.
+func (m *CableValueMutation) ClearLowerBound() {
+	m.lower_bound = nil
+	m.addlower_bound = nil
+	m.clearedFields[cablevalue.FieldLowerBound] = struct{}{}
+}
+
+// LowerBoundCleared returns if the "lower_bound" field was cleared in this mutation.
+func (m *CableValueMutation) LowerBoundCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldLowerBound]
+	return ok
+}
+
+// ResetLowerBound resets all changes to the "lower_bound" field.
+func (m *CableValueMutation) ResetLowerBound() {
+	m.lower_bound = nil
+	m.addlower_bound = nil
+	delete(m.clearedFields, cablevalue.FieldLowerBound)
+}
+
+// SetUpperBound sets the "upper_bound" field.
+func (m *CableValueMutation) SetUpperBound(i int64) {
+	m.upper_bound = &i
+	m.addupper_bound = nil
+}
+
+// UpperBound returns the value of the "upper_bound" field in the mutation.
+func (m *CableValueMutation) UpperBound() (r int64, exists bool) {
+	v := m.upper_bound
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpperBound returns the old "upper_bound" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldUpperBound(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpperBound is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpperBound requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpperBound: %w", err)
+	}
+	return oldValue.UpperBound, nil
+}
+
+// AddUpperBound adds i to the "upper_bound" field.
+func (m *CableValueMutation) AddUpperBound(i int64) {
+	if m.addupper_bound != nil {
+		*m.addupper_bound += i
+	} else {
+		m.addupper_bound = &i
+	}
+}
+
+// AddedUpperBound returns the value that was added to the "upper_bound" field in this mutation.
+func (m *CableValueMutation) AddedUpperBound() (r int64, exists bool) {
+	v := m.addupper_bound
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUpperBound clears the value of the "upper_bound" field.
+func (m *CableValueMutation) ClearUpperBound() {
+	m.upper_bound = nil
+	m.addupper_bound = nil
+	m.clearedFields[cablevalue.FieldUpperBound] = struct{}{}
+}
+
+// UpperBoundCleared returns if the "upper_bound" field was cleared in this mutation.
+func (m *CableValueMutation) UpperBoundCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldUpperBound]
+	return ok
+}
+
+// ResetUpperBound resets all changes to the "upper_bound" field.
+func (m *CableValueMutation) ResetUpperBound() {
+	m.upper_bound = nil
+	m.addupper_bound = nil
+	delete(m.clearedFields, cablevalue.FieldUpperBound)
+}
+
+// SetLowerInclusive sets the "lower_inclusive" field.
+func (m *CableValueMutation) SetLowerInclusive(b bool) {
+	m.lower_inclusive = &b
+}
+
+// LowerInclusive returns the value of the "lower_inclusive" field in the mutation.
+func (m *CableValueMutation) LowerInclusive() (r bool, exists bool) {
+	v := m.lower_inclusive
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLowerInclusive returns the old "lower_inclusive" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldLowerInclusive(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLowerInclusive is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLowerInclusive requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLowerInclusive: %w", err)
+	}
+	return oldValue.LowerInclusive, nil
+}
+
+// ClearLowerInclusive clears the value of the "lower_inclusive" field.
+func (m *CableValueMutation) ClearLowerInclusive() {
+	m.lower_inclusive = nil
+	m.clearedFields[cablevalue.FieldLowerInclusive] = struct{}{}
+}
+
+// LowerInclusiveCleared returns if the "lower_inclusive" field was cleared in this mutation.
+func (m *CableValueMutation) LowerInclusiveCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldLowerInclusive]
+	return ok
+}
+
+// ResetLowerInclusive resets all changes to the "lower_inclusive" field.
+func (m *CableValueMutation) ResetLowerInclusive() {
+	m.lower_inclusive = nil
+	delete(m.clearedFields, cablevalue.FieldLowerInclusive)
+}
+
+// SetUpperInclusive sets the "upper_inclusive" field.
+func (m *CableValueMutation) SetUpperInclusive(b bool) {
+	m.upper_inclusive = &b
+}
+
+// UpperInclusive returns the value of the "upper_inclusive" field in the mutation.
+func (m *CableValueMutation) UpperInclusive() (r bool, exists bool) {
+	v := m.upper_inclusive
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpperInclusive returns the old "upper_inclusive" field's value of the CableValue entity.
+// If the CableValue object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableValueMutation) OldUpperInclusive(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpperInclusive is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpperInclusive requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpperInclusive: %w", err)
+	}
+	return oldValue.UpperInclusive, nil
+}
+
+// ClearUpperInclusive clears the value of the "upper_inclusive" field.
+func (m *CableValueMutation) ClearUpperInclusive() {
+	m.upper_inclusive = nil
+	m.clearedFields[cablevalue.FieldUpperInclusive] = struct{}{}
+}
+
+// UpperInclusiveCleared returns if the "upper_inclusive" field was cleared in this mutation.
+func (m *CableValueMutation) UpperInclusiveCleared() bool {
+	_, ok := m.clearedFields[cablevalue.FieldUpperInclusive]
+	return ok
+}
+
+// ResetUpperInclusive resets all changes to the "upper_inclusive" field.
+func (m *CableValueMutation) ResetUpperInclusive() {
+	m.upper_inclusive = nil
+	delete(m.clearedFields, cablevalue.FieldUpperInclusive)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableValueMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablevalue.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableValueMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableValueMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableValueMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearAssertion clears the "assertion" edge to the CableAssertion entity.
+func (m *CableValueMutation) ClearAssertion() {
+	m.clearedassertion = true
+	m.clearedFields[cablevalue.FieldAssertionID] = struct{}{}
+}
+
+// AssertionCleared reports if the "assertion" edge to the CableAssertion entity was cleared.
+func (m *CableValueMutation) AssertionCleared() bool {
+	return m.clearedassertion
+}
+
+// AssertionIDs returns the "assertion" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AssertionID instead. It exists only for internal usage by the builders.
+func (m *CableValueMutation) AssertionIDs() (ids []uuid.UUID) {
+	if id := m.assertion; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAssertion resets all changes to the "assertion" edge.
+func (m *CableValueMutation) ResetAssertion() {
+	m.assertion = nil
+	m.clearedassertion = false
+}
+
+// Where appends a list predicates to the CableValueMutation builder.
+func (m *CableValueMutation) Where(ps ...predicate.CableValue) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CableValueMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CableValueMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CableValue, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CableValueMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CableValueMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CableValue).
+func (m *CableValueMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CableValueMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.created_at != nil {
+		fields = append(fields, cablevalue.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cablevalue.FieldUpdatedAt)
+	}
+	if m.group != nil {
+		fields = append(fields, cablevalue.FieldGroupID)
+	}
+	if m.assertion != nil {
+		fields = append(fields, cablevalue.FieldAssertionID)
+	}
+	if m.member_key != nil {
+		fields = append(fields, cablevalue.FieldMemberKey)
+	}
+	if m.width_px != nil {
+		fields = append(fields, cablevalue.FieldWidthPx)
+	}
+	if m.height_px != nil {
+		fields = append(fields, cablevalue.FieldHeightPx)
+	}
+	if m.refresh_mhz != nil {
+		fields = append(fields, cablevalue.FieldRefreshMhz)
+	}
+	if m.depth_bits != nil {
+		fields = append(fields, cablevalue.FieldDepthBits)
+	}
+	if m.hdr != nil {
+		fields = append(fields, cablevalue.FieldHdr)
+	}
+	if m.chroma != nil {
+		fields = append(fields, cablevalue.FieldChroma)
+	}
+	if m.lower_bound != nil {
+		fields = append(fields, cablevalue.FieldLowerBound)
+	}
+	if m.upper_bound != nil {
+		fields = append(fields, cablevalue.FieldUpperBound)
+	}
+	if m.lower_inclusive != nil {
+		fields = append(fields, cablevalue.FieldLowerInclusive)
+	}
+	if m.upper_inclusive != nil {
+		fields = append(fields, cablevalue.FieldUpperInclusive)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CableValueMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cablevalue.FieldCreatedAt:
+		return m.CreatedAt()
+	case cablevalue.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cablevalue.FieldGroupID:
+		return m.GroupID()
+	case cablevalue.FieldAssertionID:
+		return m.AssertionID()
+	case cablevalue.FieldMemberKey:
+		return m.MemberKey()
+	case cablevalue.FieldWidthPx:
+		return m.WidthPx()
+	case cablevalue.FieldHeightPx:
+		return m.HeightPx()
+	case cablevalue.FieldRefreshMhz:
+		return m.RefreshMhz()
+	case cablevalue.FieldDepthBits:
+		return m.DepthBits()
+	case cablevalue.FieldHdr:
+		return m.Hdr()
+	case cablevalue.FieldChroma:
+		return m.Chroma()
+	case cablevalue.FieldLowerBound:
+		return m.LowerBound()
+	case cablevalue.FieldUpperBound:
+		return m.UpperBound()
+	case cablevalue.FieldLowerInclusive:
+		return m.LowerInclusive()
+	case cablevalue.FieldUpperInclusive:
+		return m.UpperInclusive()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CableValueMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cablevalue.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cablevalue.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cablevalue.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case cablevalue.FieldAssertionID:
+		return m.OldAssertionID(ctx)
+	case cablevalue.FieldMemberKey:
+		return m.OldMemberKey(ctx)
+	case cablevalue.FieldWidthPx:
+		return m.OldWidthPx(ctx)
+	case cablevalue.FieldHeightPx:
+		return m.OldHeightPx(ctx)
+	case cablevalue.FieldRefreshMhz:
+		return m.OldRefreshMhz(ctx)
+	case cablevalue.FieldDepthBits:
+		return m.OldDepthBits(ctx)
+	case cablevalue.FieldHdr:
+		return m.OldHdr(ctx)
+	case cablevalue.FieldChroma:
+		return m.OldChroma(ctx)
+	case cablevalue.FieldLowerBound:
+		return m.OldLowerBound(ctx)
+	case cablevalue.FieldUpperBound:
+		return m.OldUpperBound(ctx)
+	case cablevalue.FieldLowerInclusive:
+		return m.OldLowerInclusive(ctx)
+	case cablevalue.FieldUpperInclusive:
+		return m.OldUpperInclusive(ctx)
+	}
+	return nil, fmt.Errorf("unknown CableValue field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableValueMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cablevalue.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cablevalue.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cablevalue.FieldGroupID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case cablevalue.FieldAssertionID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAssertionID(v)
+		return nil
+	case cablevalue.FieldMemberKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMemberKey(v)
+		return nil
+	case cablevalue.FieldWidthPx:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWidthPx(v)
+		return nil
+	case cablevalue.FieldHeightPx:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeightPx(v)
+		return nil
+	case cablevalue.FieldRefreshMhz:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRefreshMhz(v)
+		return nil
+	case cablevalue.FieldDepthBits:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDepthBits(v)
+		return nil
+	case cablevalue.FieldHdr:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHdr(v)
+		return nil
+	case cablevalue.FieldChroma:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChroma(v)
+		return nil
+	case cablevalue.FieldLowerBound:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLowerBound(v)
+		return nil
+	case cablevalue.FieldUpperBound:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpperBound(v)
+		return nil
+	case cablevalue.FieldLowerInclusive:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLowerInclusive(v)
+		return nil
+	case cablevalue.FieldUpperInclusive:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpperInclusive(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableValue field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CableValueMutation) AddedFields() []string {
+	var fields []string
+	if m.addwidth_px != nil {
+		fields = append(fields, cablevalue.FieldWidthPx)
+	}
+	if m.addheight_px != nil {
+		fields = append(fields, cablevalue.FieldHeightPx)
+	}
+	if m.addrefresh_mhz != nil {
+		fields = append(fields, cablevalue.FieldRefreshMhz)
+	}
+	if m.adddepth_bits != nil {
+		fields = append(fields, cablevalue.FieldDepthBits)
+	}
+	if m.addlower_bound != nil {
+		fields = append(fields, cablevalue.FieldLowerBound)
+	}
+	if m.addupper_bound != nil {
+		fields = append(fields, cablevalue.FieldUpperBound)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CableValueMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cablevalue.FieldWidthPx:
+		return m.AddedWidthPx()
+	case cablevalue.FieldHeightPx:
+		return m.AddedHeightPx()
+	case cablevalue.FieldRefreshMhz:
+		return m.AddedRefreshMhz()
+	case cablevalue.FieldDepthBits:
+		return m.AddedDepthBits()
+	case cablevalue.FieldLowerBound:
+		return m.AddedLowerBound()
+	case cablevalue.FieldUpperBound:
+		return m.AddedUpperBound()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CableValueMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cablevalue.FieldWidthPx:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWidthPx(v)
+		return nil
+	case cablevalue.FieldHeightPx:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHeightPx(v)
+		return nil
+	case cablevalue.FieldRefreshMhz:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRefreshMhz(v)
+		return nil
+	case cablevalue.FieldDepthBits:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDepthBits(v)
+		return nil
+	case cablevalue.FieldLowerBound:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLowerBound(v)
+		return nil
+	case cablevalue.FieldUpperBound:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUpperBound(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CableValue numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CableValueMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cablevalue.FieldMemberKey) {
+		fields = append(fields, cablevalue.FieldMemberKey)
+	}
+	if m.FieldCleared(cablevalue.FieldWidthPx) {
+		fields = append(fields, cablevalue.FieldWidthPx)
+	}
+	if m.FieldCleared(cablevalue.FieldHeightPx) {
+		fields = append(fields, cablevalue.FieldHeightPx)
+	}
+	if m.FieldCleared(cablevalue.FieldRefreshMhz) {
+		fields = append(fields, cablevalue.FieldRefreshMhz)
+	}
+	if m.FieldCleared(cablevalue.FieldDepthBits) {
+		fields = append(fields, cablevalue.FieldDepthBits)
+	}
+	if m.FieldCleared(cablevalue.FieldHdr) {
+		fields = append(fields, cablevalue.FieldHdr)
+	}
+	if m.FieldCleared(cablevalue.FieldChroma) {
+		fields = append(fields, cablevalue.FieldChroma)
+	}
+	if m.FieldCleared(cablevalue.FieldLowerBound) {
+		fields = append(fields, cablevalue.FieldLowerBound)
+	}
+	if m.FieldCleared(cablevalue.FieldUpperBound) {
+		fields = append(fields, cablevalue.FieldUpperBound)
+	}
+	if m.FieldCleared(cablevalue.FieldLowerInclusive) {
+		fields = append(fields, cablevalue.FieldLowerInclusive)
+	}
+	if m.FieldCleared(cablevalue.FieldUpperInclusive) {
+		fields = append(fields, cablevalue.FieldUpperInclusive)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CableValueMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CableValueMutation) ClearField(name string) error {
+	switch name {
+	case cablevalue.FieldMemberKey:
+		m.ClearMemberKey()
+		return nil
+	case cablevalue.FieldWidthPx:
+		m.ClearWidthPx()
+		return nil
+	case cablevalue.FieldHeightPx:
+		m.ClearHeightPx()
+		return nil
+	case cablevalue.FieldRefreshMhz:
+		m.ClearRefreshMhz()
+		return nil
+	case cablevalue.FieldDepthBits:
+		m.ClearDepthBits()
+		return nil
+	case cablevalue.FieldHdr:
+		m.ClearHdr()
+		return nil
+	case cablevalue.FieldChroma:
+		m.ClearChroma()
+		return nil
+	case cablevalue.FieldLowerBound:
+		m.ClearLowerBound()
+		return nil
+	case cablevalue.FieldUpperBound:
+		m.ClearUpperBound()
+		return nil
+	case cablevalue.FieldLowerInclusive:
+		m.ClearLowerInclusive()
+		return nil
+	case cablevalue.FieldUpperInclusive:
+		m.ClearUpperInclusive()
+		return nil
+	}
+	return fmt.Errorf("unknown CableValue nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CableValueMutation) ResetField(name string) error {
+	switch name {
+	case cablevalue.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cablevalue.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cablevalue.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case cablevalue.FieldAssertionID:
+		m.ResetAssertionID()
+		return nil
+	case cablevalue.FieldMemberKey:
+		m.ResetMemberKey()
+		return nil
+	case cablevalue.FieldWidthPx:
+		m.ResetWidthPx()
+		return nil
+	case cablevalue.FieldHeightPx:
+		m.ResetHeightPx()
+		return nil
+	case cablevalue.FieldRefreshMhz:
+		m.ResetRefreshMhz()
+		return nil
+	case cablevalue.FieldDepthBits:
+		m.ResetDepthBits()
+		return nil
+	case cablevalue.FieldHdr:
+		m.ResetHdr()
+		return nil
+	case cablevalue.FieldChroma:
+		m.ResetChroma()
+		return nil
+	case cablevalue.FieldLowerBound:
+		m.ResetLowerBound()
+		return nil
+	case cablevalue.FieldUpperBound:
+		m.ResetUpperBound()
+		return nil
+	case cablevalue.FieldLowerInclusive:
+		m.ResetLowerInclusive()
+		return nil
+	case cablevalue.FieldUpperInclusive:
+		m.ResetUpperInclusive()
+		return nil
+	}
+	return fmt.Errorf("unknown CableValue field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CableValueMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cablevalue.EdgeGroup)
+	}
+	if m.assertion != nil {
+		edges = append(edges, cablevalue.EdgeAssertion)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CableValueMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablevalue.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablevalue.EdgeAssertion:
+		if id := m.assertion; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CableValueMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CableValueMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CableValueMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cablevalue.EdgeGroup)
+	}
+	if m.clearedassertion {
+		edges = append(edges, cablevalue.EdgeAssertion)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CableValueMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablevalue.EdgeGroup:
+		return m.clearedgroup
+	case cablevalue.EdgeAssertion:
+		return m.clearedassertion
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CableValueMutation) ClearEdge(name string) error {
+	switch name {
+	case cablevalue.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablevalue.EdgeAssertion:
+		m.ClearAssertion()
+		return nil
+	}
+	return fmt.Errorf("unknown CableValue unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CableValueMutation) ResetEdge(name string) error {
+	switch name {
+	case cablevalue.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablevalue.EdgeAssertion:
+		m.ResetAssertion()
+		return nil
+	}
+	return fmt.Errorf("unknown CableValue edge %s", name)
 }
 
 // CaptureDraftMutation represents an operation that mutates the CaptureDraft nodes in the graph.
@@ -8256,6 +27818,8 @@ type EntityMutation struct {
 	clearedtag                           bool
 	entity_type                          *uuid.UUID
 	clearedentity_type                   bool
+	cable_profile                        *uuid.UUID
+	clearedcable_profile                 bool
 	vehicle_profile                      *uuid.UUID
 	clearedvehicle_profile               bool
 	garage_coverage_terms                map[uuid.UUID]struct{}
@@ -10233,6 +29797,45 @@ func (m *EntityMutation) ResetEntityType() {
 	m.clearedentity_type = false
 }
 
+// SetCableProfileID sets the "cable_profile" edge to the CableProfile entity by id.
+func (m *EntityMutation) SetCableProfileID(id uuid.UUID) {
+	m.cable_profile = &id
+}
+
+// ClearCableProfile clears the "cable_profile" edge to the CableProfile entity.
+func (m *EntityMutation) ClearCableProfile() {
+	m.clearedcable_profile = true
+}
+
+// CableProfileCleared reports if the "cable_profile" edge to the CableProfile entity was cleared.
+func (m *EntityMutation) CableProfileCleared() bool {
+	return m.clearedcable_profile
+}
+
+// CableProfileID returns the "cable_profile" edge ID in the mutation.
+func (m *EntityMutation) CableProfileID() (id uuid.UUID, exists bool) {
+	if m.cable_profile != nil {
+		return *m.cable_profile, true
+	}
+	return
+}
+
+// CableProfileIDs returns the "cable_profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CableProfileID instead. It exists only for internal usage by the builders.
+func (m *EntityMutation) CableProfileIDs() (ids []uuid.UUID) {
+	if id := m.cable_profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCableProfile resets all changes to the "cable_profile" edge.
+func (m *EntityMutation) ResetCableProfile() {
+	m.cable_profile = nil
+	m.clearedcable_profile = false
+}
+
 // SetVehicleProfileID sets the "vehicle_profile" edge to the VehicleProfile entity by id.
 func (m *EntityMutation) SetVehicleProfileID(id uuid.UUID) {
 	m.vehicle_profile = &id
@@ -11398,7 +31001,7 @@ func (m *EntityMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *EntityMutation) AddedEdges() []string {
-	edges := make([]string, 0, 13)
+	edges := make([]string, 0, 14)
 	if m.group != nil {
 		edges = append(edges, entity.EdgeGroup)
 	}
@@ -11419,6 +31022,9 @@ func (m *EntityMutation) AddedEdges() []string {
 	}
 	if m.entity_type != nil {
 		edges = append(edges, entity.EdgeEntityType)
+	}
+	if m.cable_profile != nil {
+		edges = append(edges, entity.EdgeCableProfile)
 	}
 	if m.vehicle_profile != nil {
 		edges = append(edges, entity.EdgeVehicleProfile)
@@ -11479,6 +31085,10 @@ func (m *EntityMutation) AddedIDs(name string) []ent.Value {
 		if id := m.entity_type; id != nil {
 			return []ent.Value{*id}
 		}
+	case entity.EdgeCableProfile:
+		if id := m.cable_profile; id != nil {
+			return []ent.Value{*id}
+		}
 	case entity.EdgeVehicleProfile:
 		if id := m.vehicle_profile; id != nil {
 			return []ent.Value{*id}
@@ -11519,7 +31129,7 @@ func (m *EntityMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *EntityMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 13)
+	edges := make([]string, 0, 14)
 	if m.removedchildren != nil {
 		edges = append(edges, entity.EdgeChildren)
 	}
@@ -11605,7 +31215,7 @@ func (m *EntityMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *EntityMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 13)
+	edges := make([]string, 0, 14)
 	if m.clearedgroup {
 		edges = append(edges, entity.EdgeGroup)
 	}
@@ -11626,6 +31236,9 @@ func (m *EntityMutation) ClearedEdges() []string {
 	}
 	if m.clearedentity_type {
 		edges = append(edges, entity.EdgeEntityType)
+	}
+	if m.clearedcable_profile {
+		edges = append(edges, entity.EdgeCableProfile)
 	}
 	if m.clearedvehicle_profile {
 		edges = append(edges, entity.EdgeVehicleProfile)
@@ -11666,6 +31279,8 @@ func (m *EntityMutation) EdgeCleared(name string) bool {
 		return m.clearedtag
 	case entity.EdgeEntityType:
 		return m.clearedentity_type
+	case entity.EdgeCableProfile:
+		return m.clearedcable_profile
 	case entity.EdgeVehicleProfile:
 		return m.clearedvehicle_profile
 	case entity.EdgeGarageCoverageTerms:
@@ -11698,6 +31313,9 @@ func (m *EntityMutation) ClearEdge(name string) error {
 	case entity.EdgeEntityType:
 		m.ClearEntityType()
 		return nil
+	case entity.EdgeCableProfile:
+		m.ClearCableProfile()
+		return nil
 	case entity.EdgeVehicleProfile:
 		m.ClearVehicleProfile()
 		return nil
@@ -11729,6 +31347,9 @@ func (m *EntityMutation) ResetEdge(name string) error {
 		return nil
 	case entity.EdgeEntityType:
 		m.ResetEntityType()
+		return nil
+	case entity.EdgeCableProfile:
+		m.ResetCableProfile()
 		return nil
 	case entity.EdgeVehicleProfile:
 		m.ResetVehicleProfile()
@@ -15957,6 +35578,8 @@ type ExportMutation struct {
 	id                        *uuid.UUID
 	created_at                *time.Time
 	updated_at                *time.Time
+	allow_cable_import        *bool
+	contains_cables           *bool
 	collection_slot           *uuid.UUID
 	kind                      *export.Kind
 	status                    *export.Status
@@ -16185,6 +35808,78 @@ func (m *ExportMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err error
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *ExportMutation) ResetGroupID() {
 	m.group = nil
+}
+
+// SetAllowCableImport sets the "allow_cable_import" field.
+func (m *ExportMutation) SetAllowCableImport(b bool) {
+	m.allow_cable_import = &b
+}
+
+// AllowCableImport returns the value of the "allow_cable_import" field in the mutation.
+func (m *ExportMutation) AllowCableImport() (r bool, exists bool) {
+	v := m.allow_cable_import
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowCableImport returns the old "allow_cable_import" field's value of the Export entity.
+// If the Export object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExportMutation) OldAllowCableImport(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowCableImport is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowCableImport requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowCableImport: %w", err)
+	}
+	return oldValue.AllowCableImport, nil
+}
+
+// ResetAllowCableImport resets all changes to the "allow_cable_import" field.
+func (m *ExportMutation) ResetAllowCableImport() {
+	m.allow_cable_import = nil
+}
+
+// SetContainsCables sets the "contains_cables" field.
+func (m *ExportMutation) SetContainsCables(b bool) {
+	m.contains_cables = &b
+}
+
+// ContainsCables returns the value of the "contains_cables" field in the mutation.
+func (m *ExportMutation) ContainsCables() (r bool, exists bool) {
+	v := m.contains_cables
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContainsCables returns the old "contains_cables" field's value of the Export entity.
+// If the Export object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExportMutation) OldContainsCables(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContainsCables is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContainsCables requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContainsCables: %w", err)
+	}
+	return oldValue.ContainsCables, nil
+}
+
+// ResetContainsCables resets all changes to the "contains_cables" field.
+func (m *ExportMutation) ResetContainsCables() {
+	m.contains_cables = nil
 }
 
 // SetCollectionSlot sets the "collection_slot" field.
@@ -16615,7 +36310,7 @@ func (m *ExportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ExportMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, export.FieldCreatedAt)
 	}
@@ -16624,6 +36319,12 @@ func (m *ExportMutation) Fields() []string {
 	}
 	if m.group != nil {
 		fields = append(fields, export.FieldGroupID)
+	}
+	if m.allow_cable_import != nil {
+		fields = append(fields, export.FieldAllowCableImport)
+	}
+	if m.contains_cables != nil {
+		fields = append(fields, export.FieldContainsCables)
 	}
 	if m.collection_slot != nil {
 		fields = append(fields, export.FieldCollectionSlot)
@@ -16663,6 +36364,10 @@ func (m *ExportMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case export.FieldGroupID:
 		return m.GroupID()
+	case export.FieldAllowCableImport:
+		return m.AllowCableImport()
+	case export.FieldContainsCables:
+		return m.ContainsCables()
 	case export.FieldCollectionSlot:
 		return m.CollectionSlot()
 	case export.FieldKind:
@@ -16694,6 +36399,10 @@ func (m *ExportMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldUpdatedAt(ctx)
 	case export.FieldGroupID:
 		return m.OldGroupID(ctx)
+	case export.FieldAllowCableImport:
+		return m.OldAllowCableImport(ctx)
+	case export.FieldContainsCables:
+		return m.OldContainsCables(ctx)
 	case export.FieldCollectionSlot:
 		return m.OldCollectionSlot(ctx)
 	case export.FieldKind:
@@ -16739,6 +36448,20 @@ func (m *ExportMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetGroupID(v)
+		return nil
+	case export.FieldAllowCableImport:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowCableImport(v)
+		return nil
+	case export.FieldContainsCables:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContainsCables(v)
 		return nil
 	case export.FieldCollectionSlot:
 		v, ok := value.(uuid.UUID)
@@ -16902,6 +36625,12 @@ func (m *ExportMutation) ResetField(name string) error {
 	case export.FieldGroupID:
 		m.ResetGroupID()
 		return nil
+	case export.FieldAllowCableImport:
+		m.ResetAllowCableImport()
+		return nil
+	case export.FieldContainsCables:
+		m.ResetContainsCables()
+		return nil
 	case export.FieldCollectionSlot:
 		m.ResetCollectionSlot()
 		return nil
@@ -17012,6 +36741,7 @@ type FederatedCredentialMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	cable_scope      *string
 	name             *string
 	issuer           *string
 	subject          *string
@@ -17239,6 +36969,42 @@ func (m *FederatedCredentialMutation) OldUserID(ctx context.Context) (v uuid.UUI
 // ResetUserID resets all changes to the "user_id" field.
 func (m *FederatedCredentialMutation) ResetUserID() {
 	m.user = nil
+}
+
+// SetCableScope sets the "cable_scope" field.
+func (m *FederatedCredentialMutation) SetCableScope(s string) {
+	m.cable_scope = &s
+}
+
+// CableScope returns the value of the "cable_scope" field in the mutation.
+func (m *FederatedCredentialMutation) CableScope() (r string, exists bool) {
+	v := m.cable_scope
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCableScope returns the old "cable_scope" field's value of the FederatedCredential entity.
+// If the FederatedCredential object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FederatedCredentialMutation) OldCableScope(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCableScope is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCableScope requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCableScope: %w", err)
+	}
+	return oldValue.CableScope, nil
+}
+
+// ResetCableScope resets all changes to the "cable_scope" field.
+func (m *FederatedCredentialMutation) ResetCableScope() {
+	m.cable_scope = nil
 }
 
 // SetName sets the "name" field.
@@ -17598,7 +37364,7 @@ func (m *FederatedCredentialMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *FederatedCredentialMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, federatedcredential.FieldCreatedAt)
 	}
@@ -17607,6 +37373,9 @@ func (m *FederatedCredentialMutation) Fields() []string {
 	}
 	if m.user != nil {
 		fields = append(fields, federatedcredential.FieldUserID)
+	}
+	if m.cable_scope != nil {
+		fields = append(fields, federatedcredential.FieldCableScope)
 	}
 	if m.name != nil {
 		fields = append(fields, federatedcredential.FieldName)
@@ -17640,6 +37409,8 @@ func (m *FederatedCredentialMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case federatedcredential.FieldUserID:
 		return m.UserID()
+	case federatedcredential.FieldCableScope:
+		return m.CableScope()
 	case federatedcredential.FieldName:
 		return m.Name()
 	case federatedcredential.FieldIssuer:
@@ -17667,6 +37438,8 @@ func (m *FederatedCredentialMutation) OldField(ctx context.Context, name string)
 		return m.OldUpdatedAt(ctx)
 	case federatedcredential.FieldUserID:
 		return m.OldUserID(ctx)
+	case federatedcredential.FieldCableScope:
+		return m.OldCableScope(ctx)
 	case federatedcredential.FieldName:
 		return m.OldName(ctx)
 	case federatedcredential.FieldIssuer:
@@ -17708,6 +37481,13 @@ func (m *FederatedCredentialMutation) SetField(name string, value ent.Value) err
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUserID(v)
+		return nil
+	case federatedcredential.FieldCableScope:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCableScope(v)
 		return nil
 	case federatedcredential.FieldName:
 		v, ok := value.(string)
@@ -17823,6 +37603,9 @@ func (m *FederatedCredentialMutation) ResetField(name string) error {
 		return nil
 	case federatedcredential.FieldUserID:
 		m.ResetUserID()
+		return nil
+	case federatedcredential.FieldCableScope:
+		m.ResetCableScope()
 		return nil
 	case federatedcredential.FieldName:
 		m.ResetName()
@@ -62780,6 +82563,7 @@ type GroupMutation struct {
 	id                             *uuid.UUID
 	created_at                     *time.Time
 	updated_at                     *time.Time
+	cables_enabled                 *bool
 	name                           *string
 	currency                       *string
 	contact_message                *string
@@ -63000,6 +82784,42 @@ func (m *GroupMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err erro
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *GroupMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCablesEnabled sets the "cables_enabled" field.
+func (m *GroupMutation) SetCablesEnabled(b bool) {
+	m.cables_enabled = &b
+}
+
+// CablesEnabled returns the value of the "cables_enabled" field in the mutation.
+func (m *GroupMutation) CablesEnabled() (r bool, exists bool) {
+	v := m.cables_enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCablesEnabled returns the old "cables_enabled" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldCablesEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCablesEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCablesEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCablesEnabled: %w", err)
+	}
+	return oldValue.CablesEnabled, nil
+}
+
+// ResetCablesEnabled resets all changes to the "cables_enabled" field.
+func (m *GroupMutation) ResetCablesEnabled() {
+	m.cables_enabled = nil
 }
 
 // SetName sets the "name" field.
@@ -63908,12 +83728,15 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, group.FieldUpdatedAt)
+	}
+	if m.cables_enabled != nil {
+		fields = append(fields, group.FieldCablesEnabled)
 	}
 	if m.name != nil {
 		fields = append(fields, group.FieldName)
@@ -63948,6 +83771,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case group.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case group.FieldCablesEnabled:
+		return m.CablesEnabled()
 	case group.FieldName:
 		return m.Name()
 	case group.FieldCurrency:
@@ -63975,6 +83800,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldCreatedAt(ctx)
 	case group.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case group.FieldCablesEnabled:
+		return m.OldCablesEnabled(ctx)
 	case group.FieldName:
 		return m.OldName(ctx)
 	case group.FieldCurrency:
@@ -64011,6 +83838,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case group.FieldCablesEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCablesEnabled(v)
 		return nil
 	case group.FieldName:
 		v, ok := value.(string)
@@ -64130,6 +83964,9 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case group.FieldCablesEnabled:
+		m.ResetCablesEnabled()
 		return nil
 	case group.FieldName:
 		m.ResetName()
@@ -104216,17 +124053,18 @@ func (m *UserMutation) ResetEdge(name string) error {
 // UserGroupMutation represents an operation that mutates the UserGroup nodes in the graph.
 type UserGroupMutation struct {
 	config
-	op            Op
-	typ           string
-	role          *usergroup.Role
-	clearedFields map[string]struct{}
-	user          *uuid.UUID
-	cleareduser   bool
-	group         *uuid.UUID
-	clearedgroup  bool
-	done          bool
-	oldValue      func(context.Context) (*UserGroup, error)
-	predicates    []predicate.UserGroup
+	op              Op
+	typ             string
+	cable_read_only *bool
+	role            *usergroup.Role
+	clearedFields   map[string]struct{}
+	user            *uuid.UUID
+	cleareduser     bool
+	group           *uuid.UUID
+	clearedgroup    bool
+	done            bool
+	oldValue        func(context.Context) (*UserGroup, error)
+	predicates      []predicate.UserGroup
 }
 
 var _ ent.Mutation = (*UserGroupMutation)(nil)
@@ -104265,6 +124103,25 @@ func (m UserGroupMutation) Tx() (*Tx, error) {
 	tx := &Tx{config: m.config}
 	tx.init()
 	return tx, nil
+}
+
+// SetCableReadOnly sets the "cable_read_only" field.
+func (m *UserGroupMutation) SetCableReadOnly(b bool) {
+	m.cable_read_only = &b
+}
+
+// CableReadOnly returns the value of the "cable_read_only" field in the mutation.
+func (m *UserGroupMutation) CableReadOnly() (r bool, exists bool) {
+	v := m.cable_read_only
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCableReadOnly resets all changes to the "cable_read_only" field.
+func (m *UserGroupMutation) ResetCableReadOnly() {
+	m.cable_read_only = nil
 }
 
 // SetUserID sets the "user_id" field.
@@ -104412,7 +124269,10 @@ func (m *UserGroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserGroupMutation) Fields() []string {
-	fields := make([]string, 0, 3)
+	fields := make([]string, 0, 4)
+	if m.cable_read_only != nil {
+		fields = append(fields, usergroup.FieldCableReadOnly)
+	}
 	if m.user != nil {
 		fields = append(fields, usergroup.FieldUserID)
 	}
@@ -104430,6 +124290,8 @@ func (m *UserGroupMutation) Fields() []string {
 // schema.
 func (m *UserGroupMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case usergroup.FieldCableReadOnly:
+		return m.CableReadOnly()
 	case usergroup.FieldUserID:
 		return m.UserID()
 	case usergroup.FieldGroupID:
@@ -104452,6 +124314,13 @@ func (m *UserGroupMutation) OldField(ctx context.Context, name string) (ent.Valu
 // type.
 func (m *UserGroupMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case usergroup.FieldCableReadOnly:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCableReadOnly(v)
+		return nil
 	case usergroup.FieldUserID:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -104522,6 +124391,9 @@ func (m *UserGroupMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *UserGroupMutation) ResetField(name string) error {
 	switch name {
+	case usergroup.FieldCableReadOnly:
+		m.ResetCableReadOnly()
+		return nil
 	case usergroup.FieldUserID:
 		m.ResetUserID()
 		return nil
