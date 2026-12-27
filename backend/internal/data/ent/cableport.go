@@ -11,6 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CablePort is the model entity for the CablePort schema.
@@ -37,8 +39,44 @@ type CablePort struct {
 	// Details holds the value of the "details" field.
 	Details string `json:"details,omitempty"`
 	// Revision holds the value of the "revision" field.
-	Revision     int64 `json:"revision,omitempty"`
+	Revision int64 `json:"revision,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CablePortQuery when eager-loading is set.
+	Edges        CablePortEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CablePortEdges holds the relations/edges for other nodes in the graph.
+type CablePortEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Entity holds the value of the entity edge.
+	Entity *Entity `json:"entity,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CablePortEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// EntityOrErr returns the Entity value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CablePortEdges) EntityOrErr() (*Entity, error) {
+	if e.Entity != nil {
+		return e.Entity, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: entity.Label}
+	}
+	return nil, &NotLoadedError{edge: "entity"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -146,6 +184,16 @@ func (_m *CablePort) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CablePort) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CablePort entity.
+func (_m *CablePort) QueryGroup() *GroupQuery {
+	return NewCablePortClient(_m.config).QueryGroup(_m)
+}
+
+// QueryEntity queries the "entity" edge of the CablePort entity.
+func (_m *CablePort) QueryEntity() *EntityQuery {
+	return NewCablePortClient(_m.config).QueryEntity(_m)
 }
 
 // Update returns a builder for updating this CablePort.

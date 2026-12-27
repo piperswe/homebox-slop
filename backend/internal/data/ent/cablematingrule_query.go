@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -23,6 +24,7 @@ type CableMatingRuleQuery struct {
 	order      []cablematingrule.OrderOption
 	inters     []Interceptor
 	predicates []predicate.CableMatingRule
+	withGroup  *GroupQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +59,28 @@ func (_q *CableMatingRuleQuery) Unique(unique bool) *CableMatingRuleQuery {
 func (_q *CableMatingRuleQuery) Order(o ...cablematingrule.OrderOption) *CableMatingRuleQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryGroup chains the current query on the "group" edge.
+func (_q *CableMatingRuleQuery) QueryGroup() *GroupQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablematingrule.Table, cablematingrule.FieldID, selector),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablematingrule.GroupTable, cablematingrule.GroupColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first CableMatingRule entity from the query.
@@ -251,10 +275,22 @@ func (_q *CableMatingRuleQuery) Clone() *CableMatingRuleQuery {
 		order:      append([]cablematingrule.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.CableMatingRule{}, _q.predicates...),
+		withGroup:  _q.withGroup.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithGroup tells the query-builder to eager-load the nodes that are connected to
+// the "group" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableMatingRuleQuery) WithGroup(opts ...func(*GroupQuery)) *CableMatingRuleQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGroup = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +369,11 @@ func (_q *CableMatingRuleQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *CableMatingRuleQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*CableMatingRule, error) {
 	var (
-		nodes = []*CableMatingRule{}
-		_spec = _q.querySpec()
+		nodes       = []*CableMatingRule{}
+		_spec       = _q.querySpec()
+		loadedTypes = [1]bool{
+			_q.withGroup != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*CableMatingRule).scanValues(nil, columns)
@@ -342,6 +381,7 @@ func (_q *CableMatingRuleQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &CableMatingRule{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +393,43 @@ func (_q *CableMatingRuleQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withGroup; query != nil {
+		if err := _q.loadGroup(ctx, query, nodes, nil,
+			func(n *CableMatingRule, e *Group) { n.Edges.Group = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *CableMatingRuleQuery) loadGroup(ctx context.Context, query *GroupQuery, nodes []*CableMatingRule, init func(*CableMatingRule), assign func(*CableMatingRule, *Group)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableMatingRule)
+	for i := range nodes {
+		fk := nodes[i].GroupID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(group.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "group_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
 }
 
 func (_q *CableMatingRuleQuery) sqlCount(ctx context.Context) (int, error) {
@@ -380,6 +456,9 @@ func (_q *CableMatingRuleQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != cablematingrule.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withGroup != nil {
+			_spec.Node.AddColumnOnce(cablematingrule.FieldGroupID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

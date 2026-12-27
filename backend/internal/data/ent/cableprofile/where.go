@@ -231,26 +231,6 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableProfile {
 	return predicate.CableProfile(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableProfile {
-	return predicate.CableProfile(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableProfile {
-	return predicate.CableProfile(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableProfile {
-	return predicate.CableProfile(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableProfile {
-	return predicate.CableProfile(sql.FieldLTE(FieldGroupID, v))
-}
-
 // EntityIDEQ applies the EQ predicate on the "entity_id" field.
 func EntityIDEQ(v uuid.UUID) predicate.CableProfile {
 	return predicate.CableProfile(sql.FieldEQ(FieldEntityID, v))
@@ -864,6 +844,29 @@ func ReservedEQ(v bool) predicate.CableProfile {
 // ReservedNEQ applies the NEQ predicate on the "reserved" field.
 func ReservedNEQ(v bool) predicate.CableProfile {
 	return predicate.CableProfile(sql.FieldNEQ(FieldReserved, v))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableProfile {
+	return predicate.CableProfile(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableProfile {
+	return predicate.CableProfile(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // HasEntity applies the HasEdge predicate on the "entity" edge.

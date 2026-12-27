@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableMatingRuleCreate is the builder for creating a CableMatingRule entity.
@@ -93,6 +94,11 @@ func (_c *CableMatingRuleCreate) SetNillableID(v *uuid.UUID) *CableMatingRuleCre
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableMatingRuleCreate) SetGroup(v *Group) *CableMatingRuleCreate {
+	return _c.SetGroupID(v.ID)
+}
+
 // Mutation returns the CableMatingRuleMutation object of the builder.
 func (_c *CableMatingRuleCreate) Mutation() *CableMatingRuleMutation {
 	return _c.mutation
@@ -165,6 +171,9 @@ func (_c *CableMatingRuleCreate) check() error {
 	if _, ok := _c.mutation.Revision(); !ok {
 		return &ValidationError{Name: "revision", err: errors.New(`ent: missing required field "CableMatingRule.revision"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableMatingRule.group"`)}
+	}
 	return nil
 }
 
@@ -208,10 +217,6 @@ func (_c *CableMatingRuleCreate) createSpec() (*CableMatingRule, *sqlgraph.Creat
 		_spec.SetField(cablematingrule.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cablematingrule.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
 	if value, ok := _c.mutation.LeftKey(); ok {
 		_spec.SetField(cablematingrule.FieldLeftKey, field.TypeString, value)
 		_node.LeftKey = value
@@ -227,6 +232,23 @@ func (_c *CableMatingRuleCreate) createSpec() (*CableMatingRule, *sqlgraph.Creat
 	if value, ok := _c.mutation.Revision(); ok {
 		_spec.SetField(cablematingrule.FieldRevision, field.TypeInt64, value)
 		_node.Revision = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablematingrule.GroupTable,
+			Columns: []string{cablematingrule.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

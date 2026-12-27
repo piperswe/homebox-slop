@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablevalue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -311,9 +312,20 @@ func (_u *CableValueUpdate) ClearUpperInclusive() *CableValueUpdate {
 	return _u
 }
 
+// SetAssertion sets the "assertion" edge to the CableAssertion entity.
+func (_u *CableValueUpdate) SetAssertion(v *CableAssertion) *CableValueUpdate {
+	return _u.SetAssertionID(v.ID)
+}
+
 // Mutation returns the CableValueMutation object of the builder.
 func (_u *CableValueUpdate) Mutation() *CableValueMutation {
 	return _u.mutation
+}
+
+// ClearAssertion clears the "assertion" edge to the CableAssertion entity.
+func (_u *CableValueUpdate) ClearAssertion() *CableValueUpdate {
+	_u.mutation.ClearAssertion()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -352,7 +364,21 @@ func (_u *CableValueUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableValueUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableValue.group"`)
+	}
+	if _u.mutation.AssertionCleared() && len(_u.mutation.AssertionIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableValue.assertion"`)
+	}
+	return nil
+}
+
 func (_u *CableValueUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cablevalue.Table, cablevalue.Columns, sqlgraph.NewFieldSpec(cablevalue.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -363,9 +389,6 @@ func (_u *CableValueUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cablevalue.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.AssertionID(); ok {
-		_spec.SetField(cablevalue.FieldAssertionID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.MemberKey(); ok {
 		_spec.SetField(cablevalue.FieldMemberKey, field.TypeString, value)
@@ -450,6 +473,35 @@ func (_u *CableValueUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if _u.mutation.UpperInclusiveCleared() {
 		_spec.ClearField(cablevalue.FieldUpperInclusive, field.TypeBool)
+	}
+	if _u.mutation.AssertionCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablevalue.AssertionTable,
+			Columns: []string{cablevalue.AssertionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableassertion.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AssertionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablevalue.AssertionTable,
+			Columns: []string{cablevalue.AssertionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableassertion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -753,9 +805,20 @@ func (_u *CableValueUpdateOne) ClearUpperInclusive() *CableValueUpdateOne {
 	return _u
 }
 
+// SetAssertion sets the "assertion" edge to the CableAssertion entity.
+func (_u *CableValueUpdateOne) SetAssertion(v *CableAssertion) *CableValueUpdateOne {
+	return _u.SetAssertionID(v.ID)
+}
+
 // Mutation returns the CableValueMutation object of the builder.
 func (_u *CableValueUpdateOne) Mutation() *CableValueMutation {
 	return _u.mutation
+}
+
+// ClearAssertion clears the "assertion" edge to the CableAssertion entity.
+func (_u *CableValueUpdateOne) ClearAssertion() *CableValueUpdateOne {
+	_u.mutation.ClearAssertion()
+	return _u
 }
 
 // Where appends a list predicates to the CableValueUpdate builder.
@@ -807,7 +870,21 @@ func (_u *CableValueUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableValueUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableValue.group"`)
+	}
+	if _u.mutation.AssertionCleared() && len(_u.mutation.AssertionIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableValue.assertion"`)
+	}
+	return nil
+}
+
 func (_u *CableValueUpdateOne) sqlSave(ctx context.Context) (_node *CableValue, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cablevalue.Table, cablevalue.Columns, sqlgraph.NewFieldSpec(cablevalue.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -835,9 +912,6 @@ func (_u *CableValueUpdateOne) sqlSave(ctx context.Context) (_node *CableValue, 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cablevalue.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.AssertionID(); ok {
-		_spec.SetField(cablevalue.FieldAssertionID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.MemberKey(); ok {
 		_spec.SetField(cablevalue.FieldMemberKey, field.TypeString, value)
@@ -922,6 +996,35 @@ func (_u *CableValueUpdateOne) sqlSave(ctx context.Context) (_node *CableValue, 
 	}
 	if _u.mutation.UpperInclusiveCleared() {
 		_spec.ClearField(cablevalue.FieldUpperInclusive, field.TypeBool)
+	}
+	if _u.mutation.AssertionCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablevalue.AssertionTable,
+			Columns: []string{cablevalue.AssertionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableassertion.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AssertionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablevalue.AssertionTable,
+			Columns: []string{cablevalue.AssertionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableassertion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &CableValue{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableConfigurationCreate is the builder for creating a CableConfiguration entity.
@@ -87,6 +89,16 @@ func (_c *CableConfigurationCreate) SetNillableID(v *uuid.UUID) *CableConfigurat
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableConfigurationCreate) SetGroup(v *Group) *CableConfigurationCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetProfile sets the "profile" edge to the CableProfile entity.
+func (_c *CableConfigurationCreate) SetProfile(v *CableProfile) *CableConfigurationCreate {
+	return _c.SetProfileID(v.ID)
+}
+
 // Mutation returns the CableConfigurationMutation object of the builder.
 func (_c *CableConfigurationCreate) Mutation() *CableConfigurationMutation {
 	return _c.mutation
@@ -156,6 +168,12 @@ func (_c *CableConfigurationCreate) check() error {
 	if _, ok := _c.mutation.Revision(); !ok {
 		return &ValidationError{Name: "revision", err: errors.New(`ent: missing required field "CableConfiguration.revision"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableConfiguration.group"`)}
+	}
+	if len(_c.mutation.ProfileIDs()) == 0 {
+		return &ValidationError{Name: "profile", err: errors.New(`ent: missing required edge "CableConfiguration.profile"`)}
+	}
 	return nil
 }
 
@@ -199,14 +217,6 @@ func (_c *CableConfigurationCreate) createSpec() (*CableConfiguration, *sqlgraph
 		_spec.SetField(cableconfiguration.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cableconfiguration.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.ProfileID(); ok {
-		_spec.SetField(cableconfiguration.FieldProfileID, field.TypeUUID, value)
-		_node.ProfileID = value
-	}
 	if value, ok := _c.mutation.Label(); ok {
 		_spec.SetField(cableconfiguration.FieldLabel, field.TypeString, value)
 		_node.Label = value
@@ -214,6 +224,40 @@ func (_c *CableConfigurationCreate) createSpec() (*CableConfiguration, *sqlgraph
 	if value, ok := _c.mutation.Revision(); ok {
 		_spec.SetField(cableconfiguration.FieldRevision, field.TypeInt64, value)
 		_node.Revision = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableconfiguration.GroupTable,
+			Columns: []string{cableconfiguration.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableconfiguration.ProfileTable,
+			Columns: []string{cableconfiguration.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ProfileID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

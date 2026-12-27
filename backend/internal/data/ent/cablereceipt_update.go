@@ -159,7 +159,18 @@ func (_u *CableReceiptUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableReceiptUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableReceipt.group"`)
+	}
+	return nil
+}
+
 func (_u *CableReceiptUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cablereceipt.Table, cablereceipt.Columns, sqlgraph.NewFieldSpec(cablereceipt.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -353,7 +364,18 @@ func (_u *CableReceiptUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableReceiptUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableReceipt.group"`)
+	}
+	return nil
+}
+
 func (_u *CableReceiptUpdateOne) sqlSave(ctx context.Context) (_node *CableReceipt, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cablereceipt.Table, cablereceipt.Columns, sqlgraph.NewFieldSpec(cablereceipt.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {

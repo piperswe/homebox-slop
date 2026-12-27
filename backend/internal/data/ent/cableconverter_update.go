@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconverter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -198,9 +199,20 @@ func (_u *CableConverterUpdate) SetNillableDetails(v *string) *CableConverterUpd
 	return _u
 }
 
+// SetPath sets the "path" edge to the CablePath entity.
+func (_u *CableConverterUpdate) SetPath(v *CablePath) *CableConverterUpdate {
+	return _u.SetPathID(v.ID)
+}
+
 // Mutation returns the CableConverterMutation object of the builder.
 func (_u *CableConverterUpdate) Mutation() *CableConverterMutation {
 	return _u.mutation
+}
+
+// ClearPath clears the "path" edge to the CablePath entity.
+func (_u *CableConverterUpdate) ClearPath() *CableConverterUpdate {
+	_u.mutation.ClearPath()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -239,7 +251,21 @@ func (_u *CableConverterUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableConverterUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableConverter.group"`)
+	}
+	if _u.mutation.PathCleared() && len(_u.mutation.PathIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableConverter.path"`)
+	}
+	return nil
+}
+
 func (_u *CableConverterUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cableconverter.Table, cableconverter.Columns, sqlgraph.NewFieldSpec(cableconverter.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -250,9 +276,6 @@ func (_u *CableConverterUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cableconverter.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.PathID(); ok {
-		_spec.SetField(cableconverter.FieldPathID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.InputMinMv(); ok {
 		_spec.SetField(cableconverter.FieldInputMinMv, field.TypeInt64, value)
@@ -301,6 +324,35 @@ func (_u *CableConverterUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.Details(); ok {
 		_spec.SetField(cableconverter.FieldDetails, field.TypeString, value)
+	}
+	if _u.mutation.PathCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableconverter.PathTable,
+			Columns: []string{cableconverter.PathColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PathIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableconverter.PathTable,
+			Columns: []string{cableconverter.PathColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -491,9 +543,20 @@ func (_u *CableConverterUpdateOne) SetNillableDetails(v *string) *CableConverter
 	return _u
 }
 
+// SetPath sets the "path" edge to the CablePath entity.
+func (_u *CableConverterUpdateOne) SetPath(v *CablePath) *CableConverterUpdateOne {
+	return _u.SetPathID(v.ID)
+}
+
 // Mutation returns the CableConverterMutation object of the builder.
 func (_u *CableConverterUpdateOne) Mutation() *CableConverterMutation {
 	return _u.mutation
+}
+
+// ClearPath clears the "path" edge to the CablePath entity.
+func (_u *CableConverterUpdateOne) ClearPath() *CableConverterUpdateOne {
+	_u.mutation.ClearPath()
+	return _u
 }
 
 // Where appends a list predicates to the CableConverterUpdate builder.
@@ -545,7 +608,21 @@ func (_u *CableConverterUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableConverterUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableConverter.group"`)
+	}
+	if _u.mutation.PathCleared() && len(_u.mutation.PathIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableConverter.path"`)
+	}
+	return nil
+}
+
 func (_u *CableConverterUpdateOne) sqlSave(ctx context.Context) (_node *CableConverter, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cableconverter.Table, cableconverter.Columns, sqlgraph.NewFieldSpec(cableconverter.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -573,9 +650,6 @@ func (_u *CableConverterUpdateOne) sqlSave(ctx context.Context) (_node *CableCon
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cableconverter.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.PathID(); ok {
-		_spec.SetField(cableconverter.FieldPathID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.InputMinMv(); ok {
 		_spec.SetField(cableconverter.FieldInputMinMv, field.TypeInt64, value)
@@ -624,6 +698,35 @@ func (_u *CableConverterUpdateOne) sqlSave(ctx context.Context) (_node *CableCon
 	}
 	if value, ok := _u.mutation.Details(); ok {
 		_spec.SetField(cableconverter.FieldDetails, field.TypeString, value)
+	}
+	if _u.mutation.PathCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableconverter.PathTable,
+			Columns: []string{cableconverter.PathColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PathIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableconverter.PathTable,
+			Columns: []string{cableconverter.PathColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &CableConverter{config: _u.config}
 	_spec.Assign = _node.assignValues

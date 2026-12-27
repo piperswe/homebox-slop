@@ -2,8 +2,10 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schema/mixins"
 )
@@ -57,10 +59,6 @@ func (CableProfile) Fields() []ent.Field {
 		field.String("environment_rating"),
 		field.Bool("reserved"),
 	}
-}
-
-func (CableProfile) Edges() []ent.Edge {
-	return []ent.Edge{edge.From("entity", Entity.Type).Ref("cable_profile").Field("entity_id").Unique().Required().Immutable()}
 }
 
 type CableEndpoint struct{ ent.Schema }
@@ -244,6 +242,7 @@ func (CableStockMovement) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMi
 func (CableStockMovement) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("group_id", uuid.UUID{}).Immutable(),
+		field.Int64("sequence_no").Positive(),
 		field.UUID("spool_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("lead_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("snapshot"),
@@ -302,5 +301,289 @@ func (CableReceipt) Fields() []ent.Field {
 		field.String("digest"),
 		field.String("result_ref"),
 		field.Time("expires_at"),
+	}
+}
+
+func (CableDefinition) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CableDefinition) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("group_id", "registry_key").Unique(),
+	}
+}
+
+func (CableMatingRule) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CableMatingRule) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("group_id", "left_key", "right_key").Unique(),
+	}
+}
+
+func (CableProfile) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.From("entity", Entity.Type).Ref("cable_profile").Field("entity_id").Unique().Required().Immutable(),
+	}
+}
+
+func (CableProfile) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("entity_id").Unique(),
+		index.Fields("group_id", "kind", "length_mm"),
+	}
+}
+
+func (CableEndpoint) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("profile", CableProfile.Type).Field("profile_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("host", Entity.Type).Field("host_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("photo", Attachment.Type).Field("photo_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.Restrict}),
+	}
+}
+
+func (CableEndpoint) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("profile_id", "ordinal").Unique(),
+		index.Fields("profile_id", "label").Unique(),
+		index.Fields("group_id", "connector_key"),
+		index.Fields("host_id"),
+		index.Fields("photo_id"),
+	}
+}
+
+func (CableConfiguration) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("profile", CableProfile.Type).Field("profile_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CableConfiguration) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("profile_id"),
+	}
+}
+
+func (CableTip) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("configuration", CableConfiguration.Type).Field("configuration_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("interface", CableEndpoint.Type).Field("interface_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("tip", Entity.Type).Field("tip_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+	}
+}
+
+func (CableTip) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("configuration_id", "interface_id").Unique(),
+		index.Fields("tip_id"),
+		index.Fields("interface_id"),
+	}
+}
+
+func (CablePath) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("profile", CableProfile.Type).Field("profile_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("fromEndpoint", CableEndpoint.Type).Field("from_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("toEndpoint", CableEndpoint.Type).Field("to_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("configuration", CableConfiguration.Type).Field("configuration_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+	}
+}
+
+func (CablePath) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("profile_id"),
+		index.Fields("from_id", "to_id"),
+		index.Fields("configuration_id"),
+		index.Fields("to_id"),
+	}
+}
+
+func (CableChannel) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("path", CablePath.Type).Field("path_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CableChannel) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("path_id", "signal"),
+	}
+}
+
+func (CableConverter) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("path", CablePath.Type).Field("path_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CableConverter) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("path_id"),
+	}
+}
+
+func (CableRun) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("profile", CableProfile.Type).Field("profile_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("tester", Entity.Type).Field("tester_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("corrects", CableRun.Type).Field("corrects_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+	}
+}
+
+func (CableRun) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("profile_id", "observed_at"),
+		index.Fields("tester_id"),
+		index.Fields("corrects_id"),
+	}
+}
+
+func (CableEvidence) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("profile", CableProfile.Type).Field("profile_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("run", CableRun.Type).Field("run_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("attachment", Attachment.Type).Field("attachment_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.Restrict}),
+	}
+}
+
+func (CableEvidence) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("profile_id", "source_class"),
+		index.Fields("attachment_id"),
+		index.Fields("run_id"),
+	}
+}
+
+func (CableAssertion) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("profile", CableProfile.Type).Field("profile_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("path", CablePath.Type).Field("path_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("endpoint", CableEndpoint.Type).Field("endpoint_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("configuration", CableConfiguration.Type).Field("configuration_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("channel", CableChannel.Type).Field("channel_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("evidence", CableEvidence.Type).Field("evidence_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("supersedes", CableAssertion.Type).Field("supersedes_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+	}
+}
+
+func (CableAssertion) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("profile_id", "observed_at"),
+		index.Fields("group_id", "property_key", "is_current", "number_value"),
+		index.Fields("path_id"),
+		index.Fields("configuration_id"),
+		index.Fields("evidence_id"),
+		index.Fields("endpoint_id"),
+		index.Fields("channel_id"),
+		index.Fields("supersedes_id"),
+	}
+}
+
+func (CableValue) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("assertion", CableAssertion.Type).Field("assertion_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CableValue) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("assertion_id"),
+		index.Fields("width_px", "height_px", "refresh_mhz"),
+	}
+}
+
+func (CableStockMovement) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("spool", Entity.Type).Field("spool_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("lead", Entity.Type).Field("lead_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("corrects", CableStockMovement.Type).Field("corrects_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+	}
+}
+
+func (CableStockMovement) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("spool_id", "sequence_no").Unique(),
+		index.Fields("lead_id"),
+		index.Fields("corrects_id"),
+	}
+}
+
+func (CablePort) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("entity", Entity.Type).Field("entity_id").Unique().Required().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CablePort) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("entity_id"),
+	}
+}
+
+func (CableLink) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+		edge.To("endpoint", CableEndpoint.Type).Field("endpoint_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("port", CablePort.Type).Field("port_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+		edge.To("configuration", CableConfiguration.Type).Field("configuration_id").Unique().Annotations(entsql.Annotation{OnDelete: entsql.SetNull}),
+	}
+}
+
+func (CableLink) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("group_id", "connected_at"),
+		index.Fields("endpoint_id"),
+		index.Fields("port_id"),
+		index.Fields("configuration_id"),
+	}
+}
+
+func (CableReceipt) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("group", Group.Type).Field("group_id").Unique().Required().Immutable().Annotations(entsql.Annotation{OnDelete: entsql.Cascade}),
+	}
+}
+
+func (CableReceipt) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("group_id"),
+		index.Fields("group_id", "caller", "command", "request_key").Unique(),
+		index.Fields("expires_at"),
 	}
 }

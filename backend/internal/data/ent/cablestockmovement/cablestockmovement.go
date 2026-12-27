@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -20,6 +21,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldGroupID holds the string denoting the group_id field in the database.
 	FieldGroupID = "group_id"
+	// FieldSequenceNo holds the string denoting the sequence_no field in the database.
+	FieldSequenceNo = "sequence_no"
 	// FieldSpoolID holds the string denoting the spool_id field in the database.
 	FieldSpoolID = "spool_id"
 	// FieldLeadID holds the string denoting the lead_id field in the database.
@@ -42,8 +45,41 @@ const (
 	FieldCurrency = "currency"
 	// FieldCorrectsID holds the string denoting the corrects_id field in the database.
 	FieldCorrectsID = "corrects_id"
+	// EdgeGroup holds the string denoting the group edge name in mutations.
+	EdgeGroup = "group"
+	// EdgeSpool holds the string denoting the spool edge name in mutations.
+	EdgeSpool = "spool"
+	// EdgeLead holds the string denoting the lead edge name in mutations.
+	EdgeLead = "lead"
+	// EdgeCorrects holds the string denoting the corrects edge name in mutations.
+	EdgeCorrects = "corrects"
 	// Table holds the table name of the cablestockmovement in the database.
 	Table = "cable_stock_movements"
+	// GroupTable is the table that holds the group relation/edge.
+	GroupTable = "cable_stock_movements"
+	// GroupInverseTable is the table name for the Group entity.
+	// It exists in this package in order to avoid circular dependency with the "group" package.
+	GroupInverseTable = "groups"
+	// GroupColumn is the table column denoting the group relation/edge.
+	GroupColumn = "group_id"
+	// SpoolTable is the table that holds the spool relation/edge.
+	SpoolTable = "cable_stock_movements"
+	// SpoolInverseTable is the table name for the Entity entity.
+	// It exists in this package in order to avoid circular dependency with the "entity" package.
+	SpoolInverseTable = "entities"
+	// SpoolColumn is the table column denoting the spool relation/edge.
+	SpoolColumn = "spool_id"
+	// LeadTable is the table that holds the lead relation/edge.
+	LeadTable = "cable_stock_movements"
+	// LeadInverseTable is the table name for the Entity entity.
+	// It exists in this package in order to avoid circular dependency with the "entity" package.
+	LeadInverseTable = "entities"
+	// LeadColumn is the table column denoting the lead relation/edge.
+	LeadColumn = "lead_id"
+	// CorrectsTable is the table that holds the corrects relation/edge.
+	CorrectsTable = "cable_stock_movements"
+	// CorrectsColumn is the table column denoting the corrects relation/edge.
+	CorrectsColumn = "corrects_id"
 )
 
 // Columns holds all SQL columns for cablestockmovement fields.
@@ -52,6 +88,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldGroupID,
+	FieldSequenceNo,
 	FieldSpoolID,
 	FieldLeadID,
 	FieldSnapshot,
@@ -82,6 +119,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// SequenceNoValidator is a validator for the "sequence_no" field. It is called by the builders before save.
+	SequenceNoValidator func(int64) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -107,6 +146,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByGroupID orders the results by the group_id field.
 func ByGroupID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldGroupID, opts...).ToFunc()
+}
+
+// BySequenceNo orders the results by the sequence_no field.
+func BySequenceNo(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSequenceNo, opts...).ToFunc()
 }
 
 // BySpoolID orders the results by the spool_id field.
@@ -162,4 +206,60 @@ func ByCurrency(opts ...sql.OrderTermOption) OrderOption {
 // ByCorrectsID orders the results by the corrects_id field.
 func ByCorrectsID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCorrectsID, opts...).ToFunc()
+}
+
+// ByGroupField orders the results by group field.
+func ByGroupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGroupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// BySpoolField orders the results by spool field.
+func BySpoolField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSpoolStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByLeadField orders the results by lead field.
+func ByLeadField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newLeadStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByCorrectsField orders the results by corrects field.
+func ByCorrectsField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCorrectsStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newGroupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GroupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+	)
+}
+func newSpoolStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SpoolInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, SpoolTable, SpoolColumn),
+	)
+}
+func newLeadStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(LeadInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, LeadTable, LeadColumn),
+	)
+}
+func newCorrectsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, CorrectsTable, CorrectsColumn),
+	)
 }

@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableDefinitionCreate is the builder for creating a CableDefinition entity.
@@ -117,6 +118,11 @@ func (_c *CableDefinitionCreate) SetNillableID(v *uuid.UUID) *CableDefinitionCre
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableDefinitionCreate) SetGroup(v *Group) *CableDefinitionCreate {
+	return _c.SetGroupID(v.ID)
+}
+
 // Mutation returns the CableDefinitionMutation object of the builder.
 func (_c *CableDefinitionCreate) Mutation() *CableDefinitionMutation {
 	return _c.mutation
@@ -201,6 +207,9 @@ func (_c *CableDefinitionCreate) check() error {
 	if _, ok := _c.mutation.Retired(); !ok {
 		return &ValidationError{Name: "retired", err: errors.New(`ent: missing required field "CableDefinition.retired"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableDefinition.group"`)}
+	}
 	return nil
 }
 
@@ -244,10 +253,6 @@ func (_c *CableDefinitionCreate) createSpec() (*CableDefinition, *sqlgraph.Creat
 		_spec.SetField(cabledefinition.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cabledefinition.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
 	if value, ok := _c.mutation.RegistryKey(); ok {
 		_spec.SetField(cabledefinition.FieldRegistryKey, field.TypeString, value)
 		_node.RegistryKey = value
@@ -279,6 +284,23 @@ func (_c *CableDefinitionCreate) createSpec() (*CableDefinition, *sqlgraph.Creat
 	if value, ok := _c.mutation.Retired(); ok {
 		_spec.SetField(cabledefinition.FieldRetired, field.TypeBool, value)
 		_node.Retired = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabledefinition.GroupTable,
+			Columns: []string{cabledefinition.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

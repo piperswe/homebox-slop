@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -24,6 +25,7 @@ type CableProfileQuery struct {
 	order      []cableprofile.OrderOption
 	inters     []Interceptor
 	predicates []predicate.CableProfile
+	withGroup  *GroupQuery
 	withEntity *EntityQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -59,6 +61,28 @@ func (_q *CableProfileQuery) Unique(unique bool) *CableProfileQuery {
 func (_q *CableProfileQuery) Order(o ...cableprofile.OrderOption) *CableProfileQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryGroup chains the current query on the "group" edge.
+func (_q *CableProfileQuery) QueryGroup() *GroupQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableprofile.Table, cableprofile.FieldID, selector),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableprofile.GroupTable, cableprofile.GroupColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryEntity chains the current query on the "entity" edge.
@@ -275,11 +299,23 @@ func (_q *CableProfileQuery) Clone() *CableProfileQuery {
 		order:      append([]cableprofile.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.CableProfile{}, _q.predicates...),
+		withGroup:  _q.withGroup.Clone(),
 		withEntity: _q.withEntity.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithGroup tells the query-builder to eager-load the nodes that are connected to
+// the "group" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableProfileQuery) WithGroup(opts ...func(*GroupQuery)) *CableProfileQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGroup = query
+	return _q
 }
 
 // WithEntity tells the query-builder to eager-load the nodes that are connected to
@@ -371,7 +407,8 @@ func (_q *CableProfileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	var (
 		nodes       = []*CableProfile{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
+			_q.withGroup != nil,
 			_q.withEntity != nil,
 		}
 	)
@@ -393,6 +430,12 @@ func (_q *CableProfileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withGroup; query != nil {
+		if err := _q.loadGroup(ctx, query, nodes, nil,
+			func(n *CableProfile, e *Group) { n.Edges.Group = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withEntity; query != nil {
 		if err := _q.loadEntity(ctx, query, nodes, nil,
 			func(n *CableProfile, e *Entity) { n.Edges.Entity = e }); err != nil {
@@ -402,6 +445,35 @@ func (_q *CableProfileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	return nodes, nil
 }
 
+func (_q *CableProfileQuery) loadGroup(ctx context.Context, query *GroupQuery, nodes []*CableProfile, init func(*CableProfile), assign func(*CableProfile, *Group)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableProfile)
+	for i := range nodes {
+		fk := nodes[i].GroupID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(group.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "group_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *CableProfileQuery) loadEntity(ctx context.Context, query *EntityQuery, nodes []*CableProfile, init func(*CableProfile), assign func(*CableProfile, *Entity)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*CableProfile)
@@ -456,6 +528,9 @@ func (_q *CableProfileQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != cableprofile.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withGroup != nil {
+			_spec.Node.AddColumnOnce(cableprofile.FieldGroupID)
 		}
 		if _q.withEntity != nil {
 			_spec.Node.AddColumnOnce(cableprofile.FieldEntityID)

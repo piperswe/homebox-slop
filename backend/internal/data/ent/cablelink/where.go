@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -205,26 +206,6 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableLink {
 	return predicate.CableLink(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldLTE(FieldGroupID, v))
-}
-
 // EndpointIDEQ applies the EQ predicate on the "endpoint_id" field.
 func EndpointIDEQ(v uuid.UUID) predicate.CableLink {
 	return predicate.CableLink(sql.FieldEQ(FieldEndpointID, v))
@@ -243,26 +224,6 @@ func EndpointIDIn(vs ...uuid.UUID) predicate.CableLink {
 // EndpointIDNotIn applies the NotIn predicate on the "endpoint_id" field.
 func EndpointIDNotIn(vs ...uuid.UUID) predicate.CableLink {
 	return predicate.CableLink(sql.FieldNotIn(FieldEndpointID, vs...))
-}
-
-// EndpointIDGT applies the GT predicate on the "endpoint_id" field.
-func EndpointIDGT(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldGT(FieldEndpointID, v))
-}
-
-// EndpointIDGTE applies the GTE predicate on the "endpoint_id" field.
-func EndpointIDGTE(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldGTE(FieldEndpointID, v))
-}
-
-// EndpointIDLT applies the LT predicate on the "endpoint_id" field.
-func EndpointIDLT(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldLT(FieldEndpointID, v))
-}
-
-// EndpointIDLTE applies the LTE predicate on the "endpoint_id" field.
-func EndpointIDLTE(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldLTE(FieldEndpointID, v))
 }
 
 // EndpointIDIsNil applies the IsNil predicate on the "endpoint_id" field.
@@ -295,26 +256,6 @@ func PortIDNotIn(vs ...uuid.UUID) predicate.CableLink {
 	return predicate.CableLink(sql.FieldNotIn(FieldPortID, vs...))
 }
 
-// PortIDGT applies the GT predicate on the "port_id" field.
-func PortIDGT(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldGT(FieldPortID, v))
-}
-
-// PortIDGTE applies the GTE predicate on the "port_id" field.
-func PortIDGTE(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldGTE(FieldPortID, v))
-}
-
-// PortIDLT applies the LT predicate on the "port_id" field.
-func PortIDLT(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldLT(FieldPortID, v))
-}
-
-// PortIDLTE applies the LTE predicate on the "port_id" field.
-func PortIDLTE(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldLTE(FieldPortID, v))
-}
-
 // PortIDIsNil applies the IsNil predicate on the "port_id" field.
 func PortIDIsNil() predicate.CableLink {
 	return predicate.CableLink(sql.FieldIsNull(FieldPortID))
@@ -343,26 +284,6 @@ func ConfigurationIDIn(vs ...uuid.UUID) predicate.CableLink {
 // ConfigurationIDNotIn applies the NotIn predicate on the "configuration_id" field.
 func ConfigurationIDNotIn(vs ...uuid.UUID) predicate.CableLink {
 	return predicate.CableLink(sql.FieldNotIn(FieldConfigurationID, vs...))
-}
-
-// ConfigurationIDGT applies the GT predicate on the "configuration_id" field.
-func ConfigurationIDGT(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldGT(FieldConfigurationID, v))
-}
-
-// ConfigurationIDGTE applies the GTE predicate on the "configuration_id" field.
-func ConfigurationIDGTE(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldGTE(FieldConfigurationID, v))
-}
-
-// ConfigurationIDLT applies the LT predicate on the "configuration_id" field.
-func ConfigurationIDLT(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldLT(FieldConfigurationID, v))
-}
-
-// ConfigurationIDLTE applies the LTE predicate on the "configuration_id" field.
-func ConfigurationIDLTE(v uuid.UUID) predicate.CableLink {
-	return predicate.CableLink(sql.FieldLTE(FieldConfigurationID, v))
 }
 
 // ConfigurationIDIsNil applies the IsNil predicate on the "configuration_id" field.
@@ -568,6 +489,98 @@ func RevisionLT(v int64) predicate.CableLink {
 // RevisionLTE applies the LTE predicate on the "revision" field.
 func RevisionLTE(v int64) predicate.CableLink {
 	return predicate.CableLink(sql.FieldLTE(FieldRevision, v))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableLink {
+	return predicate.CableLink(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableLink {
+	return predicate.CableLink(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasEndpoint applies the HasEdge predicate on the "endpoint" edge.
+func HasEndpoint() predicate.CableLink {
+	return predicate.CableLink(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, EndpointTable, EndpointColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasEndpointWith applies the HasEdge predicate on the "endpoint" edge with a given conditions (other predicates).
+func HasEndpointWith(preds ...predicate.CableEndpoint) predicate.CableLink {
+	return predicate.CableLink(func(s *sql.Selector) {
+		step := newEndpointStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasPort applies the HasEdge predicate on the "port" edge.
+func HasPort() predicate.CableLink {
+	return predicate.CableLink(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, PortTable, PortColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPortWith applies the HasEdge predicate on the "port" edge with a given conditions (other predicates).
+func HasPortWith(preds ...predicate.CablePort) predicate.CableLink {
+	return predicate.CableLink(func(s *sql.Selector) {
+		step := newPortStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasConfiguration applies the HasEdge predicate on the "configuration" edge.
+func HasConfiguration() predicate.CableLink {
+	return predicate.CableLink(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ConfigurationTable, ConfigurationColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasConfigurationWith applies the HasEdge predicate on the "configuration" edge with a given conditions (other predicates).
+func HasConfigurationWith(preds ...predicate.CableConfiguration) predicate.CableLink {
+	return predicate.CableLink(func(s *sql.Selector) {
+		step := newConfigurationStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

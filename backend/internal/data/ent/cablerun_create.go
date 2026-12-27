@@ -11,7 +11,10 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableRunCreate is the builder for creating a CableRun entity.
@@ -145,6 +148,26 @@ func (_c *CableRunCreate) SetNillableID(v *uuid.UUID) *CableRunCreate {
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableRunCreate) SetGroup(v *Group) *CableRunCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetProfile sets the "profile" edge to the CableProfile entity.
+func (_c *CableRunCreate) SetProfile(v *CableProfile) *CableRunCreate {
+	return _c.SetProfileID(v.ID)
+}
+
+// SetTester sets the "tester" edge to the Entity entity.
+func (_c *CableRunCreate) SetTester(v *Entity) *CableRunCreate {
+	return _c.SetTesterID(v.ID)
+}
+
+// SetCorrects sets the "corrects" edge to the CableRun entity.
+func (_c *CableRunCreate) SetCorrects(v *CableRun) *CableRunCreate {
+	return _c.SetCorrectsID(v.ID)
+}
+
 // Mutation returns the CableRunMutation object of the builder.
 func (_c *CableRunCreate) Mutation() *CableRunMutation {
 	return _c.mutation
@@ -229,6 +252,12 @@ func (_c *CableRunCreate) check() error {
 	if _, ok := _c.mutation.TesterSnapshot(); !ok {
 		return &ValidationError{Name: "tester_snapshot", err: errors.New(`ent: missing required field "CableRun.tester_snapshot"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableRun.group"`)}
+	}
+	if len(_c.mutation.ProfileIDs()) == 0 {
+		return &ValidationError{Name: "profile", err: errors.New(`ent: missing required edge "CableRun.profile"`)}
+	}
 	return nil
 }
 
@@ -272,14 +301,6 @@ func (_c *CableRunCreate) createSpec() (*CableRun, *sqlgraph.CreateSpec) {
 		_spec.SetField(cablerun.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cablerun.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.ProfileID(); ok {
-		_spec.SetField(cablerun.FieldProfileID, field.TypeUUID, value)
-		_node.ProfileID = value
-	}
 	if value, ok := _c.mutation.ObservedAt(); ok {
 		_spec.SetField(cablerun.FieldObservedAt, field.TypeTime, value)
 		_node.ObservedAt = value
@@ -304,17 +325,77 @@ func (_c *CableRunCreate) createSpec() (*CableRun, *sqlgraph.CreateSpec) {
 		_spec.SetField(cablerun.FieldRawText, field.TypeString, value)
 		_node.RawText = value
 	}
-	if value, ok := _c.mutation.TesterID(); ok {
-		_spec.SetField(cablerun.FieldTesterID, field.TypeUUID, value)
-		_node.TesterID = &value
-	}
 	if value, ok := _c.mutation.TesterSnapshot(); ok {
 		_spec.SetField(cablerun.FieldTesterSnapshot, field.TypeString, value)
 		_node.TesterSnapshot = value
 	}
-	if value, ok := _c.mutation.CorrectsID(); ok {
-		_spec.SetField(cablerun.FieldCorrectsID, field.TypeUUID, value)
-		_node.CorrectsID = &value
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablerun.GroupTable,
+			Columns: []string{cablerun.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablerun.ProfileTable,
+			Columns: []string{cablerun.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ProfileID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TesterIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablerun.TesterTable,
+			Columns: []string{cablerun.TesterColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.TesterID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CorrectsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   cablerun.CorrectsTable,
+			Columns: []string{cablerun.CorrectsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CorrectsID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

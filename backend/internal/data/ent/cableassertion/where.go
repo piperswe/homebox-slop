@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -260,26 +261,6 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLTE(FieldGroupID, v))
-}
-
 // ProfileIDEQ applies the EQ predicate on the "profile_id" field.
 func ProfileIDEQ(v uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldEQ(FieldProfileID, v))
@@ -300,26 +281,6 @@ func ProfileIDNotIn(vs ...uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNotIn(FieldProfileID, vs...))
 }
 
-// ProfileIDGT applies the GT predicate on the "profile_id" field.
-func ProfileIDGT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGT(FieldProfileID, v))
-}
-
-// ProfileIDGTE applies the GTE predicate on the "profile_id" field.
-func ProfileIDGTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGTE(FieldProfileID, v))
-}
-
-// ProfileIDLT applies the LT predicate on the "profile_id" field.
-func ProfileIDLT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLT(FieldProfileID, v))
-}
-
-// ProfileIDLTE applies the LTE predicate on the "profile_id" field.
-func ProfileIDLTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLTE(FieldProfileID, v))
-}
-
 // PathIDEQ applies the EQ predicate on the "path_id" field.
 func PathIDEQ(v uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldEQ(FieldPathID, v))
@@ -338,26 +299,6 @@ func PathIDIn(vs ...uuid.UUID) predicate.CableAssertion {
 // PathIDNotIn applies the NotIn predicate on the "path_id" field.
 func PathIDNotIn(vs ...uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNotIn(FieldPathID, vs...))
-}
-
-// PathIDGT applies the GT predicate on the "path_id" field.
-func PathIDGT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGT(FieldPathID, v))
-}
-
-// PathIDGTE applies the GTE predicate on the "path_id" field.
-func PathIDGTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGTE(FieldPathID, v))
-}
-
-// PathIDLT applies the LT predicate on the "path_id" field.
-func PathIDLT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLT(FieldPathID, v))
-}
-
-// PathIDLTE applies the LTE predicate on the "path_id" field.
-func PathIDLTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLTE(FieldPathID, v))
 }
 
 // PathIDIsNil applies the IsNil predicate on the "path_id" field.
@@ -390,26 +331,6 @@ func EndpointIDNotIn(vs ...uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNotIn(FieldEndpointID, vs...))
 }
 
-// EndpointIDGT applies the GT predicate on the "endpoint_id" field.
-func EndpointIDGT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGT(FieldEndpointID, v))
-}
-
-// EndpointIDGTE applies the GTE predicate on the "endpoint_id" field.
-func EndpointIDGTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGTE(FieldEndpointID, v))
-}
-
-// EndpointIDLT applies the LT predicate on the "endpoint_id" field.
-func EndpointIDLT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLT(FieldEndpointID, v))
-}
-
-// EndpointIDLTE applies the LTE predicate on the "endpoint_id" field.
-func EndpointIDLTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLTE(FieldEndpointID, v))
-}
-
 // EndpointIDIsNil applies the IsNil predicate on the "endpoint_id" field.
 func EndpointIDIsNil() predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldIsNull(FieldEndpointID))
@@ -438,26 +359,6 @@ func ConfigurationIDIn(vs ...uuid.UUID) predicate.CableAssertion {
 // ConfigurationIDNotIn applies the NotIn predicate on the "configuration_id" field.
 func ConfigurationIDNotIn(vs ...uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNotIn(FieldConfigurationID, vs...))
-}
-
-// ConfigurationIDGT applies the GT predicate on the "configuration_id" field.
-func ConfigurationIDGT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGT(FieldConfigurationID, v))
-}
-
-// ConfigurationIDGTE applies the GTE predicate on the "configuration_id" field.
-func ConfigurationIDGTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGTE(FieldConfigurationID, v))
-}
-
-// ConfigurationIDLT applies the LT predicate on the "configuration_id" field.
-func ConfigurationIDLT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLT(FieldConfigurationID, v))
-}
-
-// ConfigurationIDLTE applies the LTE predicate on the "configuration_id" field.
-func ConfigurationIDLTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLTE(FieldConfigurationID, v))
 }
 
 // ConfigurationIDIsNil applies the IsNil predicate on the "configuration_id" field.
@@ -490,26 +391,6 @@ func ChannelIDNotIn(vs ...uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNotIn(FieldChannelID, vs...))
 }
 
-// ChannelIDGT applies the GT predicate on the "channel_id" field.
-func ChannelIDGT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGT(FieldChannelID, v))
-}
-
-// ChannelIDGTE applies the GTE predicate on the "channel_id" field.
-func ChannelIDGTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGTE(FieldChannelID, v))
-}
-
-// ChannelIDLT applies the LT predicate on the "channel_id" field.
-func ChannelIDLT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLT(FieldChannelID, v))
-}
-
-// ChannelIDLTE applies the LTE predicate on the "channel_id" field.
-func ChannelIDLTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLTE(FieldChannelID, v))
-}
-
 // ChannelIDIsNil applies the IsNil predicate on the "channel_id" field.
 func ChannelIDIsNil() predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldIsNull(FieldChannelID))
@@ -538,26 +419,6 @@ func EvidenceIDIn(vs ...uuid.UUID) predicate.CableAssertion {
 // EvidenceIDNotIn applies the NotIn predicate on the "evidence_id" field.
 func EvidenceIDNotIn(vs ...uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNotIn(FieldEvidenceID, vs...))
-}
-
-// EvidenceIDGT applies the GT predicate on the "evidence_id" field.
-func EvidenceIDGT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGT(FieldEvidenceID, v))
-}
-
-// EvidenceIDGTE applies the GTE predicate on the "evidence_id" field.
-func EvidenceIDGTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGTE(FieldEvidenceID, v))
-}
-
-// EvidenceIDLT applies the LT predicate on the "evidence_id" field.
-func EvidenceIDLT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLT(FieldEvidenceID, v))
-}
-
-// EvidenceIDLTE applies the LTE predicate on the "evidence_id" field.
-func EvidenceIDLTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLTE(FieldEvidenceID, v))
 }
 
 // PropertyKeyEQ applies the EQ predicate on the "property_key" field.
@@ -1130,26 +991,6 @@ func SupersedesIDNotIn(vs ...uuid.UUID) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNotIn(FieldSupersedesID, vs...))
 }
 
-// SupersedesIDGT applies the GT predicate on the "supersedes_id" field.
-func SupersedesIDGT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGT(FieldSupersedesID, v))
-}
-
-// SupersedesIDGTE applies the GTE predicate on the "supersedes_id" field.
-func SupersedesIDGTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldGTE(FieldSupersedesID, v))
-}
-
-// SupersedesIDLT applies the LT predicate on the "supersedes_id" field.
-func SupersedesIDLT(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLT(FieldSupersedesID, v))
-}
-
-// SupersedesIDLTE applies the LTE predicate on the "supersedes_id" field.
-func SupersedesIDLTE(v uuid.UUID) predicate.CableAssertion {
-	return predicate.CableAssertion(sql.FieldLTE(FieldSupersedesID, v))
-}
-
 // SupersedesIDIsNil applies the IsNil predicate on the "supersedes_id" field.
 func SupersedesIDIsNil() predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldIsNull(FieldSupersedesID))
@@ -1168,6 +1009,190 @@ func IsCurrentEQ(v bool) predicate.CableAssertion {
 // IsCurrentNEQ applies the NEQ predicate on the "is_current" field.
 func IsCurrentNEQ(v bool) predicate.CableAssertion {
 	return predicate.CableAssertion(sql.FieldNEQ(FieldIsCurrent, v))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasProfile applies the HasEdge predicate on the "profile" edge.
+func HasProfile() predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProfileWith applies the HasEdge predicate on the "profile" edge with a given conditions (other predicates).
+func HasProfileWith(preds ...predicate.CableProfile) predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := newProfileStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasPath applies the HasEdge predicate on the "path" edge.
+func HasPath() predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, PathTable, PathColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPathWith applies the HasEdge predicate on the "path" edge with a given conditions (other predicates).
+func HasPathWith(preds ...predicate.CablePath) predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := newPathStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasEndpoint applies the HasEdge predicate on the "endpoint" edge.
+func HasEndpoint() predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, EndpointTable, EndpointColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasEndpointWith applies the HasEdge predicate on the "endpoint" edge with a given conditions (other predicates).
+func HasEndpointWith(preds ...predicate.CableEndpoint) predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := newEndpointStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasConfiguration applies the HasEdge predicate on the "configuration" edge.
+func HasConfiguration() predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ConfigurationTable, ConfigurationColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasConfigurationWith applies the HasEdge predicate on the "configuration" edge with a given conditions (other predicates).
+func HasConfigurationWith(preds ...predicate.CableConfiguration) predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := newConfigurationStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasChannel applies the HasEdge predicate on the "channel" edge.
+func HasChannel() predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ChannelTable, ChannelColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasChannelWith applies the HasEdge predicate on the "channel" edge with a given conditions (other predicates).
+func HasChannelWith(preds ...predicate.CableChannel) predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := newChannelStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasEvidence applies the HasEdge predicate on the "evidence" edge.
+func HasEvidence() predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, EvidenceTable, EvidenceColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasEvidenceWith applies the HasEdge predicate on the "evidence" edge with a given conditions (other predicates).
+func HasEvidenceWith(preds ...predicate.CableEvidence) predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := newEvidenceStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasSupersedes applies the HasEdge predicate on the "supersedes" edge.
+func HasSupersedes() predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, SupersedesTable, SupersedesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSupersedesWith applies the HasEdge predicate on the "supersedes" edge with a given conditions (other predicates).
+func HasSupersedesWith(preds ...predicate.CableAssertion) predicate.CableAssertion {
+	return predicate.CableAssertion(func(s *sql.Selector) {
+		step := newSupersedesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

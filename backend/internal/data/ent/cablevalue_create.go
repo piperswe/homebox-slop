@@ -11,7 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablevalue"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableValueCreate is the builder for creating a CableValue entity.
@@ -229,6 +231,16 @@ func (_c *CableValueCreate) SetNillableID(v *uuid.UUID) *CableValueCreate {
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableValueCreate) SetGroup(v *Group) *CableValueCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetAssertion sets the "assertion" edge to the CableAssertion entity.
+func (_c *CableValueCreate) SetAssertion(v *CableAssertion) *CableValueCreate {
+	return _c.SetAssertionID(v.ID)
+}
+
 // Mutation returns the CableValueMutation object of the builder.
 func (_c *CableValueCreate) Mutation() *CableValueMutation {
 	return _c.mutation
@@ -292,6 +304,12 @@ func (_c *CableValueCreate) check() error {
 	if _, ok := _c.mutation.AssertionID(); !ok {
 		return &ValidationError{Name: "assertion_id", err: errors.New(`ent: missing required field "CableValue.assertion_id"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableValue.group"`)}
+	}
+	if len(_c.mutation.AssertionIDs()) == 0 {
+		return &ValidationError{Name: "assertion", err: errors.New(`ent: missing required edge "CableValue.assertion"`)}
+	}
 	return nil
 }
 
@@ -334,14 +352,6 @@ func (_c *CableValueCreate) createSpec() (*CableValue, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(cablevalue.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
-	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cablevalue.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.AssertionID(); ok {
-		_spec.SetField(cablevalue.FieldAssertionID, field.TypeUUID, value)
-		_node.AssertionID = value
 	}
 	if value, ok := _c.mutation.MemberKey(); ok {
 		_spec.SetField(cablevalue.FieldMemberKey, field.TypeString, value)
@@ -386,6 +396,40 @@ func (_c *CableValueCreate) createSpec() (*CableValue, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpperInclusive(); ok {
 		_spec.SetField(cablevalue.FieldUpperInclusive, field.TypeBool, value)
 		_node.UpperInclusive = &value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablevalue.GroupTable,
+			Columns: []string{cablevalue.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AssertionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablevalue.AssertionTable,
+			Columns: []string{cablevalue.AssertionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableassertion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.AssertionID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

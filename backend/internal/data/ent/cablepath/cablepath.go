@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -38,8 +39,53 @@ const (
 	FieldLengthMm = "length_mm"
 	// FieldConfigurationID holds the string denoting the configuration_id field in the database.
 	FieldConfigurationID = "configuration_id"
+	// EdgeGroup holds the string denoting the group edge name in mutations.
+	EdgeGroup = "group"
+	// EdgeProfile holds the string denoting the profile edge name in mutations.
+	EdgeProfile = "profile"
+	// EdgeFromEndpoint holds the string denoting the fromendpoint edge name in mutations.
+	EdgeFromEndpoint = "fromEndpoint"
+	// EdgeToEndpoint holds the string denoting the toendpoint edge name in mutations.
+	EdgeToEndpoint = "toEndpoint"
+	// EdgeConfiguration holds the string denoting the configuration edge name in mutations.
+	EdgeConfiguration = "configuration"
 	// Table holds the table name of the cablepath in the database.
 	Table = "cable_paths"
+	// GroupTable is the table that holds the group relation/edge.
+	GroupTable = "cable_paths"
+	// GroupInverseTable is the table name for the Group entity.
+	// It exists in this package in order to avoid circular dependency with the "group" package.
+	GroupInverseTable = "groups"
+	// GroupColumn is the table column denoting the group relation/edge.
+	GroupColumn = "group_id"
+	// ProfileTable is the table that holds the profile relation/edge.
+	ProfileTable = "cable_paths"
+	// ProfileInverseTable is the table name for the CableProfile entity.
+	// It exists in this package in order to avoid circular dependency with the "cableprofile" package.
+	ProfileInverseTable = "cable_profiles"
+	// ProfileColumn is the table column denoting the profile relation/edge.
+	ProfileColumn = "profile_id"
+	// FromEndpointTable is the table that holds the fromEndpoint relation/edge.
+	FromEndpointTable = "cable_paths"
+	// FromEndpointInverseTable is the table name for the CableEndpoint entity.
+	// It exists in this package in order to avoid circular dependency with the "cableendpoint" package.
+	FromEndpointInverseTable = "cable_endpoints"
+	// FromEndpointColumn is the table column denoting the fromEndpoint relation/edge.
+	FromEndpointColumn = "from_id"
+	// ToEndpointTable is the table that holds the toEndpoint relation/edge.
+	ToEndpointTable = "cable_paths"
+	// ToEndpointInverseTable is the table name for the CableEndpoint entity.
+	// It exists in this package in order to avoid circular dependency with the "cableendpoint" package.
+	ToEndpointInverseTable = "cable_endpoints"
+	// ToEndpointColumn is the table column denoting the toEndpoint relation/edge.
+	ToEndpointColumn = "to_id"
+	// ConfigurationTable is the table that holds the configuration relation/edge.
+	ConfigurationTable = "cable_paths"
+	// ConfigurationInverseTable is the table name for the CableConfiguration entity.
+	// It exists in this package in order to avoid circular dependency with the "cableconfiguration" package.
+	ConfigurationInverseTable = "cable_configurations"
+	// ConfigurationColumn is the table column denoting the configuration relation/edge.
+	ConfigurationColumn = "configuration_id"
 )
 
 // Columns holds all SQL columns for cablepath fields.
@@ -146,4 +192,74 @@ func ByLengthMm(opts ...sql.OrderTermOption) OrderOption {
 // ByConfigurationID orders the results by the configuration_id field.
 func ByConfigurationID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldConfigurationID, opts...).ToFunc()
+}
+
+// ByGroupField orders the results by group field.
+func ByGroupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGroupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByProfileField orders the results by profile field.
+func ByProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProfileStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByFromEndpointField orders the results by fromEndpoint field.
+func ByFromEndpointField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newFromEndpointStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByToEndpointField orders the results by toEndpoint field.
+func ByToEndpointField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newToEndpointStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByConfigurationField orders the results by configuration field.
+func ByConfigurationField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newConfigurationStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newGroupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GroupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+	)
+}
+func newProfileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProfileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
+	)
+}
+func newFromEndpointStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(FromEndpointInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, FromEndpointTable, FromEndpointColumn),
+	)
+}
+func newToEndpointStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ToEndpointInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ToEndpointTable, ToEndpointColumn),
+	)
+}
+func newConfigurationStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ConfigurationInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ConfigurationTable, ConfigurationColumn),
+	)
 }

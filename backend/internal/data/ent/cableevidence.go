@@ -10,7 +10,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableEvidence is the model entity for the CableEvidence schema.
@@ -38,7 +42,69 @@ type CableEvidence struct {
 	Notes string `json:"notes,omitempty"`
 	// AttachmentID holds the value of the "attachment_id" field.
 	AttachmentID *uuid.UUID `json:"attachment_id,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableEvidenceQuery when eager-loading is set.
+	Edges        CableEvidenceEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableEvidenceEdges holds the relations/edges for other nodes in the graph.
+type CableEvidenceEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Profile holds the value of the profile edge.
+	Profile *CableProfile `json:"profile,omitempty"`
+	// Run holds the value of the run edge.
+	Run *CableRun `json:"run,omitempty"`
+	// Attachment holds the value of the attachment edge.
+	Attachment *Attachment `json:"attachment,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [4]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableEvidenceEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// ProfileOrErr returns the Profile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableEvidenceEdges) ProfileOrErr() (*CableProfile, error) {
+	if e.Profile != nil {
+		return e.Profile, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "profile"}
+}
+
+// RunOrErr returns the Run value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableEvidenceEdges) RunOrErr() (*CableRun, error) {
+	if e.Run != nil {
+		return e.Run, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: cablerun.Label}
+	}
+	return nil, &NotLoadedError{edge: "run"}
+}
+
+// AttachmentOrErr returns the Attachment value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableEvidenceEdges) AttachmentOrErr() (*Attachment, error) {
+	if e.Attachment != nil {
+		return e.Attachment, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: attachment.Label}
+	}
+	return nil, &NotLoadedError{edge: "attachment"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -148,6 +214,26 @@ func (_m *CableEvidence) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableEvidence) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableEvidence entity.
+func (_m *CableEvidence) QueryGroup() *GroupQuery {
+	return NewCableEvidenceClient(_m.config).QueryGroup(_m)
+}
+
+// QueryProfile queries the "profile" edge of the CableEvidence entity.
+func (_m *CableEvidence) QueryProfile() *CableProfileQuery {
+	return NewCableEvidenceClient(_m.config).QueryProfile(_m)
+}
+
+// QueryRun queries the "run" edge of the CableEvidence entity.
+func (_m *CableEvidence) QueryRun() *CableRunQuery {
+	return NewCableEvidenceClient(_m.config).QueryRun(_m)
+}
+
+// QueryAttachment queries the "attachment" edge of the CableEvidence entity.
+func (_m *CableEvidence) QueryAttachment() *AttachmentQuery {
+	return NewCableEvidenceClient(_m.config).QueryAttachment(_m)
 }
 
 // Update returns a builder for updating this CableEvidence.

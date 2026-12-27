@@ -12,7 +12,10 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -97,9 +100,42 @@ func (_u *CableTipUpdate) SetNillableSnapshot(v *string) *CableTipUpdate {
 	return _u
 }
 
+// SetConfiguration sets the "configuration" edge to the CableConfiguration entity.
+func (_u *CableTipUpdate) SetConfiguration(v *CableConfiguration) *CableTipUpdate {
+	return _u.SetConfigurationID(v.ID)
+}
+
+// SetInterface sets the "interface" edge to the CableEndpoint entity.
+func (_u *CableTipUpdate) SetInterface(v *CableEndpoint) *CableTipUpdate {
+	return _u.SetInterfaceID(v.ID)
+}
+
+// SetTip sets the "tip" edge to the Entity entity.
+func (_u *CableTipUpdate) SetTip(v *Entity) *CableTipUpdate {
+	return _u.SetTipID(v.ID)
+}
+
 // Mutation returns the CableTipMutation object of the builder.
 func (_u *CableTipUpdate) Mutation() *CableTipMutation {
 	return _u.mutation
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (_u *CableTipUpdate) ClearConfiguration() *CableTipUpdate {
+	_u.mutation.ClearConfiguration()
+	return _u
+}
+
+// ClearInterface clears the "interface" edge to the CableEndpoint entity.
+func (_u *CableTipUpdate) ClearInterface() *CableTipUpdate {
+	_u.mutation.ClearInterface()
+	return _u
+}
+
+// ClearTip clears the "tip" edge to the Entity entity.
+func (_u *CableTipUpdate) ClearTip() *CableTipUpdate {
+	_u.mutation.ClearTip()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -138,7 +174,24 @@ func (_u *CableTipUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableTipUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableTip.group"`)
+	}
+	if _u.mutation.ConfigurationCleared() && len(_u.mutation.ConfigurationIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableTip.configuration"`)
+	}
+	if _u.mutation.InterfaceCleared() && len(_u.mutation.InterfaceIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableTip.interface"`)
+	}
+	return nil
+}
+
 func (_u *CableTipUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cabletip.Table, cabletip.Columns, sqlgraph.NewFieldSpec(cabletip.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -150,20 +203,95 @@ func (_u *CableTipUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cabletip.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.ConfigurationID(); ok {
-		_spec.SetField(cabletip.FieldConfigurationID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.InterfaceID(); ok {
-		_spec.SetField(cabletip.FieldInterfaceID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.TipID(); ok {
-		_spec.SetField(cabletip.FieldTipID, field.TypeUUID, value)
-	}
-	if _u.mutation.TipIDCleared() {
-		_spec.ClearField(cabletip.FieldTipID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.Snapshot(); ok {
 		_spec.SetField(cabletip.FieldSnapshot, field.TypeString, value)
+	}
+	if _u.mutation.ConfigurationCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.ConfigurationTable,
+			Columns: []string{cabletip.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.ConfigurationTable,
+			Columns: []string{cabletip.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.InterfaceCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.InterfaceTable,
+			Columns: []string{cabletip.InterfaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.InterfaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.InterfaceTable,
+			Columns: []string{cabletip.InterfaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TipCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.TipTable,
+			Columns: []string{cabletip.TipColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TipIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.TipTable,
+			Columns: []string{cabletip.TipColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -253,9 +381,42 @@ func (_u *CableTipUpdateOne) SetNillableSnapshot(v *string) *CableTipUpdateOne {
 	return _u
 }
 
+// SetConfiguration sets the "configuration" edge to the CableConfiguration entity.
+func (_u *CableTipUpdateOne) SetConfiguration(v *CableConfiguration) *CableTipUpdateOne {
+	return _u.SetConfigurationID(v.ID)
+}
+
+// SetInterface sets the "interface" edge to the CableEndpoint entity.
+func (_u *CableTipUpdateOne) SetInterface(v *CableEndpoint) *CableTipUpdateOne {
+	return _u.SetInterfaceID(v.ID)
+}
+
+// SetTip sets the "tip" edge to the Entity entity.
+func (_u *CableTipUpdateOne) SetTip(v *Entity) *CableTipUpdateOne {
+	return _u.SetTipID(v.ID)
+}
+
 // Mutation returns the CableTipMutation object of the builder.
 func (_u *CableTipUpdateOne) Mutation() *CableTipMutation {
 	return _u.mutation
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (_u *CableTipUpdateOne) ClearConfiguration() *CableTipUpdateOne {
+	_u.mutation.ClearConfiguration()
+	return _u
+}
+
+// ClearInterface clears the "interface" edge to the CableEndpoint entity.
+func (_u *CableTipUpdateOne) ClearInterface() *CableTipUpdateOne {
+	_u.mutation.ClearInterface()
+	return _u
+}
+
+// ClearTip clears the "tip" edge to the Entity entity.
+func (_u *CableTipUpdateOne) ClearTip() *CableTipUpdateOne {
+	_u.mutation.ClearTip()
+	return _u
 }
 
 // Where appends a list predicates to the CableTipUpdate builder.
@@ -307,7 +468,24 @@ func (_u *CableTipUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableTipUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableTip.group"`)
+	}
+	if _u.mutation.ConfigurationCleared() && len(_u.mutation.ConfigurationIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableTip.configuration"`)
+	}
+	if _u.mutation.InterfaceCleared() && len(_u.mutation.InterfaceIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableTip.interface"`)
+	}
+	return nil
+}
+
 func (_u *CableTipUpdateOne) sqlSave(ctx context.Context) (_node *CableTip, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cabletip.Table, cabletip.Columns, sqlgraph.NewFieldSpec(cabletip.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -336,20 +514,95 @@ func (_u *CableTipUpdateOne) sqlSave(ctx context.Context) (_node *CableTip, err 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cabletip.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.ConfigurationID(); ok {
-		_spec.SetField(cabletip.FieldConfigurationID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.InterfaceID(); ok {
-		_spec.SetField(cabletip.FieldInterfaceID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.TipID(); ok {
-		_spec.SetField(cabletip.FieldTipID, field.TypeUUID, value)
-	}
-	if _u.mutation.TipIDCleared() {
-		_spec.ClearField(cabletip.FieldTipID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.Snapshot(); ok {
 		_spec.SetField(cabletip.FieldSnapshot, field.TypeString, value)
+	}
+	if _u.mutation.ConfigurationCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.ConfigurationTable,
+			Columns: []string{cabletip.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.ConfigurationTable,
+			Columns: []string{cabletip.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.InterfaceCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.InterfaceTable,
+			Columns: []string{cabletip.InterfaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.InterfaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.InterfaceTable,
+			Columns: []string{cabletip.InterfaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TipCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.TipTable,
+			Columns: []string{cabletip.TipColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TipIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.TipTable,
+			Columns: []string{cabletip.TipColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &CableTip{config: _u.config}
 	_spec.Assign = _node.assignValues

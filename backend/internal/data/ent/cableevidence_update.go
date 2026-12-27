@@ -12,7 +12,10 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -145,9 +148,42 @@ func (_u *CableEvidenceUpdate) ClearAttachmentID() *CableEvidenceUpdate {
 	return _u
 }
 
+// SetProfile sets the "profile" edge to the CableProfile entity.
+func (_u *CableEvidenceUpdate) SetProfile(v *CableProfile) *CableEvidenceUpdate {
+	return _u.SetProfileID(v.ID)
+}
+
+// SetRun sets the "run" edge to the CableRun entity.
+func (_u *CableEvidenceUpdate) SetRun(v *CableRun) *CableEvidenceUpdate {
+	return _u.SetRunID(v.ID)
+}
+
+// SetAttachment sets the "attachment" edge to the Attachment entity.
+func (_u *CableEvidenceUpdate) SetAttachment(v *Attachment) *CableEvidenceUpdate {
+	return _u.SetAttachmentID(v.ID)
+}
+
 // Mutation returns the CableEvidenceMutation object of the builder.
 func (_u *CableEvidenceUpdate) Mutation() *CableEvidenceMutation {
 	return _u.mutation
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (_u *CableEvidenceUpdate) ClearProfile() *CableEvidenceUpdate {
+	_u.mutation.ClearProfile()
+	return _u
+}
+
+// ClearRun clears the "run" edge to the CableRun entity.
+func (_u *CableEvidenceUpdate) ClearRun() *CableEvidenceUpdate {
+	_u.mutation.ClearRun()
+	return _u
+}
+
+// ClearAttachment clears the "attachment" edge to the Attachment entity.
+func (_u *CableEvidenceUpdate) ClearAttachment() *CableEvidenceUpdate {
+	_u.mutation.ClearAttachment()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -186,7 +222,21 @@ func (_u *CableEvidenceUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableEvidenceUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableEvidence.group"`)
+	}
+	if _u.mutation.ProfileCleared() && len(_u.mutation.ProfileIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableEvidence.profile"`)
+	}
+	return nil
+}
+
 func (_u *CableEvidenceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cableevidence.Table, cableevidence.Columns, sqlgraph.NewFieldSpec(cableevidence.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -197,15 +247,6 @@ func (_u *CableEvidenceUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cableevidence.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.ProfileID(); ok {
-		_spec.SetField(cableevidence.FieldProfileID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.RunID(); ok {
-		_spec.SetField(cableevidence.FieldRunID, field.TypeUUID, value)
-	}
-	if _u.mutation.RunIDCleared() {
-		_spec.ClearField(cableevidence.FieldRunID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.SourceClass(); ok {
 		_spec.SetField(cableevidence.FieldSourceClass, field.TypeString, value)
@@ -219,11 +260,92 @@ func (_u *CableEvidenceUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if value, ok := _u.mutation.Notes(); ok {
 		_spec.SetField(cableevidence.FieldNotes, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.AttachmentID(); ok {
-		_spec.SetField(cableevidence.FieldAttachmentID, field.TypeUUID, value)
+	if _u.mutation.ProfileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.ProfileTable,
+			Columns: []string{cableevidence.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if _u.mutation.AttachmentIDCleared() {
-		_spec.ClearField(cableevidence.FieldAttachmentID, field.TypeUUID)
+	if nodes := _u.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.ProfileTable,
+			Columns: []string{cableevidence.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.RunCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.RunTable,
+			Columns: []string{cableevidence.RunColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RunIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.RunTable,
+			Columns: []string{cableevidence.RunColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AttachmentCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.AttachmentTable,
+			Columns: []string{cableevidence.AttachmentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachment.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AttachmentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.AttachmentTable,
+			Columns: []string{cableevidence.AttachmentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachment.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -361,9 +483,42 @@ func (_u *CableEvidenceUpdateOne) ClearAttachmentID() *CableEvidenceUpdateOne {
 	return _u
 }
 
+// SetProfile sets the "profile" edge to the CableProfile entity.
+func (_u *CableEvidenceUpdateOne) SetProfile(v *CableProfile) *CableEvidenceUpdateOne {
+	return _u.SetProfileID(v.ID)
+}
+
+// SetRun sets the "run" edge to the CableRun entity.
+func (_u *CableEvidenceUpdateOne) SetRun(v *CableRun) *CableEvidenceUpdateOne {
+	return _u.SetRunID(v.ID)
+}
+
+// SetAttachment sets the "attachment" edge to the Attachment entity.
+func (_u *CableEvidenceUpdateOne) SetAttachment(v *Attachment) *CableEvidenceUpdateOne {
+	return _u.SetAttachmentID(v.ID)
+}
+
 // Mutation returns the CableEvidenceMutation object of the builder.
 func (_u *CableEvidenceUpdateOne) Mutation() *CableEvidenceMutation {
 	return _u.mutation
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (_u *CableEvidenceUpdateOne) ClearProfile() *CableEvidenceUpdateOne {
+	_u.mutation.ClearProfile()
+	return _u
+}
+
+// ClearRun clears the "run" edge to the CableRun entity.
+func (_u *CableEvidenceUpdateOne) ClearRun() *CableEvidenceUpdateOne {
+	_u.mutation.ClearRun()
+	return _u
+}
+
+// ClearAttachment clears the "attachment" edge to the Attachment entity.
+func (_u *CableEvidenceUpdateOne) ClearAttachment() *CableEvidenceUpdateOne {
+	_u.mutation.ClearAttachment()
+	return _u
 }
 
 // Where appends a list predicates to the CableEvidenceUpdate builder.
@@ -415,7 +570,21 @@ func (_u *CableEvidenceUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableEvidenceUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableEvidence.group"`)
+	}
+	if _u.mutation.ProfileCleared() && len(_u.mutation.ProfileIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableEvidence.profile"`)
+	}
+	return nil
+}
+
 func (_u *CableEvidenceUpdateOne) sqlSave(ctx context.Context) (_node *CableEvidence, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cableevidence.Table, cableevidence.Columns, sqlgraph.NewFieldSpec(cableevidence.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -444,15 +613,6 @@ func (_u *CableEvidenceUpdateOne) sqlSave(ctx context.Context) (_node *CableEvid
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cableevidence.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.ProfileID(); ok {
-		_spec.SetField(cableevidence.FieldProfileID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.RunID(); ok {
-		_spec.SetField(cableevidence.FieldRunID, field.TypeUUID, value)
-	}
-	if _u.mutation.RunIDCleared() {
-		_spec.ClearField(cableevidence.FieldRunID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.SourceClass(); ok {
 		_spec.SetField(cableevidence.FieldSourceClass, field.TypeString, value)
 	}
@@ -465,11 +625,92 @@ func (_u *CableEvidenceUpdateOne) sqlSave(ctx context.Context) (_node *CableEvid
 	if value, ok := _u.mutation.Notes(); ok {
 		_spec.SetField(cableevidence.FieldNotes, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.AttachmentID(); ok {
-		_spec.SetField(cableevidence.FieldAttachmentID, field.TypeUUID, value)
+	if _u.mutation.ProfileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.ProfileTable,
+			Columns: []string{cableevidence.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if _u.mutation.AttachmentIDCleared() {
-		_spec.ClearField(cableevidence.FieldAttachmentID, field.TypeUUID)
+	if nodes := _u.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.ProfileTable,
+			Columns: []string{cableevidence.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.RunCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.RunTable,
+			Columns: []string{cableevidence.RunColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RunIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.RunTable,
+			Columns: []string{cableevidence.RunColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AttachmentCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.AttachmentTable,
+			Columns: []string{cableevidence.AttachmentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachment.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AttachmentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.AttachmentTable,
+			Columns: []string{cableevidence.AttachmentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachment.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &CableEvidence{config: _u.config}
 	_spec.Assign = _node.assignValues

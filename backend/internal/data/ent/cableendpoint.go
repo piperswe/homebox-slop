@@ -10,7 +10,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableEndpoint is the model entity for the CableEndpoint schema.
@@ -43,8 +47,70 @@ type CableEndpoint struct {
 	// HostID holds the value of the "host_id" field.
 	HostID *uuid.UUID `json:"host_id,omitempty"`
 	// PhotoID holds the value of the "photo_id" field.
-	PhotoID      *uuid.UUID `json:"photo_id,omitempty"`
+	PhotoID *uuid.UUID `json:"photo_id,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableEndpointQuery when eager-loading is set.
+	Edges        CableEndpointEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableEndpointEdges holds the relations/edges for other nodes in the graph.
+type CableEndpointEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Profile holds the value of the profile edge.
+	Profile *CableProfile `json:"profile,omitempty"`
+	// Host holds the value of the host edge.
+	Host *Entity `json:"host,omitempty"`
+	// Photo holds the value of the photo edge.
+	Photo *Attachment `json:"photo,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [4]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableEndpointEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// ProfileOrErr returns the Profile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableEndpointEdges) ProfileOrErr() (*CableProfile, error) {
+	if e.Profile != nil {
+		return e.Profile, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "profile"}
+}
+
+// HostOrErr returns the Host value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableEndpointEdges) HostOrErr() (*Entity, error) {
+	if e.Host != nil {
+		return e.Host, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: entity.Label}
+	}
+	return nil, &NotLoadedError{edge: "host"}
+}
+
+// PhotoOrErr returns the Photo value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableEndpointEdges) PhotoOrErr() (*Attachment, error) {
+	if e.Photo != nil {
+		return e.Photo, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: attachment.Label}
+	}
+	return nil, &NotLoadedError{edge: "photo"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -174,6 +240,26 @@ func (_m *CableEndpoint) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableEndpoint) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableEndpoint entity.
+func (_m *CableEndpoint) QueryGroup() *GroupQuery {
+	return NewCableEndpointClient(_m.config).QueryGroup(_m)
+}
+
+// QueryProfile queries the "profile" edge of the CableEndpoint entity.
+func (_m *CableEndpoint) QueryProfile() *CableProfileQuery {
+	return NewCableEndpointClient(_m.config).QueryProfile(_m)
+}
+
+// QueryHost queries the "host" edge of the CableEndpoint entity.
+func (_m *CableEndpoint) QueryHost() *EntityQuery {
+	return NewCableEndpointClient(_m.config).QueryHost(_m)
+}
+
+// QueryPhoto queries the "photo" edge of the CableEndpoint entity.
+func (_m *CableEndpoint) QueryPhoto() *AttachmentQuery {
+	return NewCableEndpointClient(_m.config).QueryPhoto(_m)
 }
 
 // Update returns a builder for updating this CableEndpoint.

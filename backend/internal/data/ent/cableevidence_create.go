@@ -11,7 +11,11 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableEvidenceCreate is the builder for creating a CableEvidence entity.
@@ -127,6 +131,26 @@ func (_c *CableEvidenceCreate) SetNillableID(v *uuid.UUID) *CableEvidenceCreate 
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableEvidenceCreate) SetGroup(v *Group) *CableEvidenceCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetProfile sets the "profile" edge to the CableProfile entity.
+func (_c *CableEvidenceCreate) SetProfile(v *CableProfile) *CableEvidenceCreate {
+	return _c.SetProfileID(v.ID)
+}
+
+// SetRun sets the "run" edge to the CableRun entity.
+func (_c *CableEvidenceCreate) SetRun(v *CableRun) *CableEvidenceCreate {
+	return _c.SetRunID(v.ID)
+}
+
+// SetAttachment sets the "attachment" edge to the Attachment entity.
+func (_c *CableEvidenceCreate) SetAttachment(v *Attachment) *CableEvidenceCreate {
+	return _c.SetAttachmentID(v.ID)
+}
+
 // Mutation returns the CableEvidenceMutation object of the builder.
 func (_c *CableEvidenceCreate) Mutation() *CableEvidenceMutation {
 	return _c.mutation
@@ -202,6 +226,12 @@ func (_c *CableEvidenceCreate) check() error {
 	if _, ok := _c.mutation.Notes(); !ok {
 		return &ValidationError{Name: "notes", err: errors.New(`ent: missing required field "CableEvidence.notes"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableEvidence.group"`)}
+	}
+	if len(_c.mutation.ProfileIDs()) == 0 {
+		return &ValidationError{Name: "profile", err: errors.New(`ent: missing required edge "CableEvidence.profile"`)}
+	}
 	return nil
 }
 
@@ -245,18 +275,6 @@ func (_c *CableEvidenceCreate) createSpec() (*CableEvidence, *sqlgraph.CreateSpe
 		_spec.SetField(cableevidence.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cableevidence.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.ProfileID(); ok {
-		_spec.SetField(cableevidence.FieldProfileID, field.TypeUUID, value)
-		_node.ProfileID = value
-	}
-	if value, ok := _c.mutation.RunID(); ok {
-		_spec.SetField(cableevidence.FieldRunID, field.TypeUUID, value)
-		_node.RunID = &value
-	}
 	if value, ok := _c.mutation.SourceClass(); ok {
 		_spec.SetField(cableevidence.FieldSourceClass, field.TypeString, value)
 		_node.SourceClass = value
@@ -273,9 +291,73 @@ func (_c *CableEvidenceCreate) createSpec() (*CableEvidence, *sqlgraph.CreateSpe
 		_spec.SetField(cableevidence.FieldNotes, field.TypeString, value)
 		_node.Notes = value
 	}
-	if value, ok := _c.mutation.AttachmentID(); ok {
-		_spec.SetField(cableevidence.FieldAttachmentID, field.TypeUUID, value)
-		_node.AttachmentID = &value
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.GroupTable,
+			Columns: []string{cableevidence.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.ProfileTable,
+			Columns: []string{cableevidence.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ProfileID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RunIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.RunTable,
+			Columns: []string{cableevidence.RunColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablerun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RunID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AttachmentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableevidence.AttachmentTable,
+			Columns: []string{cableevidence.AttachmentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(attachment.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.AttachmentID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

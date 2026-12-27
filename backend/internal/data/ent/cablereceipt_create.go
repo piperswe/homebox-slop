@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablereceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableReceiptCreate is the builder for creating a CableReceipt entity.
@@ -105,6 +106,11 @@ func (_c *CableReceiptCreate) SetNillableID(v *uuid.UUID) *CableReceiptCreate {
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableReceiptCreate) SetGroup(v *Group) *CableReceiptCreate {
+	return _c.SetGroupID(v.ID)
+}
+
 // Mutation returns the CableReceiptMutation object of the builder.
 func (_c *CableReceiptCreate) Mutation() *CableReceiptMutation {
 	return _c.mutation
@@ -183,6 +189,9 @@ func (_c *CableReceiptCreate) check() error {
 	if _, ok := _c.mutation.ExpiresAt(); !ok {
 		return &ValidationError{Name: "expires_at", err: errors.New(`ent: missing required field "CableReceipt.expires_at"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableReceipt.group"`)}
+	}
 	return nil
 }
 
@@ -226,10 +235,6 @@ func (_c *CableReceiptCreate) createSpec() (*CableReceipt, *sqlgraph.CreateSpec)
 		_spec.SetField(cablereceipt.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cablereceipt.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
 	if value, ok := _c.mutation.Caller(); ok {
 		_spec.SetField(cablereceipt.FieldCaller, field.TypeString, value)
 		_node.Caller = value
@@ -253,6 +258,23 @@ func (_c *CableReceiptCreate) createSpec() (*CableReceipt, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ExpiresAt(); ok {
 		_spec.SetField(cablereceipt.FieldExpiresAt, field.TypeTime, value)
 		_node.ExpiresAt = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablereceipt.GroupTable,
+			Columns: []string{cablereceipt.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

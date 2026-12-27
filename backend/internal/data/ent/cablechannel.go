@@ -11,6 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableChannel is the model entity for the CableChannel schema.
@@ -33,8 +35,44 @@ type CableChannel struct {
 	// OutputRole holds the value of the "output_role" field.
 	OutputRole string `json:"output_role,omitempty"`
 	// Mapping holds the value of the "mapping" field.
-	Mapping      string `json:"mapping,omitempty"`
+	Mapping string `json:"mapping,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableChannelQuery when eager-loading is set.
+	Edges        CableChannelEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableChannelEdges holds the relations/edges for other nodes in the graph.
+type CableChannelEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Path holds the value of the path edge.
+	Path *CablePath `json:"path,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableChannelEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// PathOrErr returns the Path value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableChannelEdges) PathOrErr() (*CablePath, error) {
+	if e.Path != nil {
+		return e.Path, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cablepath.Label}
+	}
+	return nil, &NotLoadedError{edge: "path"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -128,6 +166,16 @@ func (_m *CableChannel) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableChannel) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableChannel entity.
+func (_m *CableChannel) QueryGroup() *GroupQuery {
+	return NewCableChannelClient(_m.config).QueryGroup(_m)
+}
+
+// QueryPath queries the "path" edge of the CableChannel entity.
+func (_m *CableChannel) QueryPath() *CablePathQuery {
+	return NewCableChannelClient(_m.config).QueryPath(_m)
 }
 
 // Update returns a builder for updating this CableChannel.

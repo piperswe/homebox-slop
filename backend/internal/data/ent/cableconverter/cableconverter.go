@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -34,8 +35,26 @@ const (
 	FieldFuseMa = "fuse_ma"
 	// FieldDetails holds the string denoting the details field in the database.
 	FieldDetails = "details"
+	// EdgeGroup holds the string denoting the group edge name in mutations.
+	EdgeGroup = "group"
+	// EdgePath holds the string denoting the path edge name in mutations.
+	EdgePath = "path"
 	// Table holds the table name of the cableconverter in the database.
 	Table = "cable_converters"
+	// GroupTable is the table that holds the group relation/edge.
+	GroupTable = "cable_converters"
+	// GroupInverseTable is the table name for the Group entity.
+	// It exists in this package in order to avoid circular dependency with the "group" package.
+	GroupInverseTable = "groups"
+	// GroupColumn is the table column denoting the group relation/edge.
+	GroupColumn = "group_id"
+	// PathTable is the table that holds the path relation/edge.
+	PathTable = "cable_converters"
+	// PathInverseTable is the table name for the CablePath entity.
+	// It exists in this package in order to avoid circular dependency with the "cablepath" package.
+	PathInverseTable = "cable_paths"
+	// PathColumn is the table column denoting the path relation/edge.
+	PathColumn = "path_id"
 )
 
 // Columns holds all SQL columns for cableconverter fields.
@@ -130,4 +149,32 @@ func ByFuseMa(opts ...sql.OrderTermOption) OrderOption {
 // ByDetails orders the results by the details field.
 func ByDetails(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDetails, opts...).ToFunc()
+}
+
+// ByGroupField orders the results by group field.
+func ByGroupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGroupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByPathField orders the results by path field.
+func ByPathField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPathStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newGroupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GroupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+	)
+}
+func newPathStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PathInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, PathTable, PathColumn),
+	)
 }

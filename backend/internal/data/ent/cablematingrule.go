@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablematingrule"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableMatingRule is the model entity for the CableMatingRule schema.
@@ -31,8 +32,31 @@ type CableMatingRule struct {
 	// Requirements holds the value of the "requirements" field.
 	Requirements string `json:"requirements,omitempty"`
 	// Revision holds the value of the "revision" field.
-	Revision     int64 `json:"revision,omitempty"`
+	Revision int64 `json:"revision,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableMatingRuleQuery when eager-loading is set.
+	Edges        CableMatingRuleEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableMatingRuleEdges holds the relations/edges for other nodes in the graph.
+type CableMatingRuleEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableMatingRuleEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -122,6 +146,11 @@ func (_m *CableMatingRule) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableMatingRule) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableMatingRule entity.
+func (_m *CableMatingRule) QueryGroup() *GroupQuery {
+	return NewCableMatingRuleClient(_m.config).QueryGroup(_m)
 }
 
 // Update returns a builder for updating this CableMatingRule.

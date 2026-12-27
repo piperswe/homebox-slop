@@ -138,7 +138,18 @@ func (_u *CableMatingRuleUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableMatingRuleUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableMatingRule.group"`)
+	}
+	return nil
+}
+
 func (_u *CableMatingRuleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cablematingrule.Table, cablematingrule.Columns, sqlgraph.NewFieldSpec(cablematingrule.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -308,7 +319,18 @@ func (_u *CableMatingRuleUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CableMatingRuleUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableMatingRule.group"`)
+	}
+	return nil
+}
+
 func (_u *CableMatingRuleUpdateOne) sqlSave(ctx context.Context) (_node *CableMatingRule, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cablematingrule.Table, cablematingrule.Columns, sqlgraph.NewFieldSpec(cablematingrule.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -198,26 +199,6 @@ func GroupIDIn(vs ...uuid.UUID) predicate.CableReceipt {
 // GroupIDNotIn applies the NotIn predicate on the "group_id" field.
 func GroupIDNotIn(vs ...uuid.UUID) predicate.CableReceipt {
 	return predicate.CableReceipt(sql.FieldNotIn(FieldGroupID, vs...))
-}
-
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableReceipt {
-	return predicate.CableReceipt(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableReceipt {
-	return predicate.CableReceipt(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableReceipt {
-	return predicate.CableReceipt(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableReceipt {
-	return predicate.CableReceipt(sql.FieldLTE(FieldGroupID, v))
 }
 
 // CallerEQ applies the EQ predicate on the "caller" field.
@@ -583,6 +564,29 @@ func ExpiresAtLT(v time.Time) predicate.CableReceipt {
 // ExpiresAtLTE applies the LTE predicate on the "expires_at" field.
 func ExpiresAtLTE(v time.Time) predicate.CableReceipt {
 	return predicate.CableReceipt(sql.FieldLTE(FieldExpiresAt, v))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableReceipt {
+	return predicate.CableReceipt(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableReceipt {
+	return predicate.CableReceipt(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

@@ -10,7 +10,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableTip is the model entity for the CableTip schema.
@@ -31,8 +35,70 @@ type CableTip struct {
 	// TipID holds the value of the "tip_id" field.
 	TipID *uuid.UUID `json:"tip_id,omitempty"`
 	// Snapshot holds the value of the "snapshot" field.
-	Snapshot     string `json:"snapshot,omitempty"`
+	Snapshot string `json:"snapshot,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableTipQuery when eager-loading is set.
+	Edges        CableTipEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableTipEdges holds the relations/edges for other nodes in the graph.
+type CableTipEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Configuration holds the value of the configuration edge.
+	Configuration *CableConfiguration `json:"configuration,omitempty"`
+	// Interface holds the value of the interface edge.
+	Interface *CableEndpoint `json:"interface,omitempty"`
+	// Tip holds the value of the tip edge.
+	Tip *Entity `json:"tip,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [4]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableTipEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// ConfigurationOrErr returns the Configuration value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableTipEdges) ConfigurationOrErr() (*CableConfiguration, error) {
+	if e.Configuration != nil {
+		return e.Configuration, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableconfiguration.Label}
+	}
+	return nil, &NotLoadedError{edge: "configuration"}
+}
+
+// InterfaceOrErr returns the Interface value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableTipEdges) InterfaceOrErr() (*CableEndpoint, error) {
+	if e.Interface != nil {
+		return e.Interface, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: cableendpoint.Label}
+	}
+	return nil, &NotLoadedError{edge: "interface"}
+}
+
+// TipOrErr returns the Tip value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableTipEdges) TipOrErr() (*Entity, error) {
+	if e.Tip != nil {
+		return e.Tip, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: entity.Label}
+	}
+	return nil, &NotLoadedError{edge: "tip"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -123,6 +189,26 @@ func (_m *CableTip) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableTip) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableTip entity.
+func (_m *CableTip) QueryGroup() *GroupQuery {
+	return NewCableTipClient(_m.config).QueryGroup(_m)
+}
+
+// QueryConfiguration queries the "configuration" edge of the CableTip entity.
+func (_m *CableTip) QueryConfiguration() *CableConfigurationQuery {
+	return NewCableTipClient(_m.config).QueryConfiguration(_m)
+}
+
+// QueryInterface queries the "interface" edge of the CableTip entity.
+func (_m *CableTip) QueryInterface() *CableEndpointQuery {
+	return NewCableTipClient(_m.config).QueryInterface(_m)
+}
+
+// QueryTip queries the "tip" edge of the CableTip entity.
+func (_m *CableTip) QueryTip() *EntityQuery {
+	return NewCableTipClient(_m.config).QueryTip(_m)
 }
 
 // Update returns a builder for updating this CableTip.

@@ -2303,6 +2303,17 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 }
 
 func prepareArchiveRow(spec tableSpec, version int, row map[string]any) error {
+	if strings.HasPrefix(spec.name, "cable_") {
+		for _, col := range []string{"created_at", "updated_at", "occurred_at", "observed_at", "connected_at", "disconnected_at"} {
+			if raw, ok := row[col].(string); ok {
+				at, err := time.Parse(time.RFC3339Nano, raw)
+				if err != nil {
+					return fmt.Errorf("invalid cable timestamp in %s: %w", col, err)
+				}
+				row[col] = at.UTC()
+			}
+		}
+	}
 	if version >= 2 && spec.omitFromExport {
 		return fmt.Errorf("archive contains local-only %s rows", spec.name)
 	}

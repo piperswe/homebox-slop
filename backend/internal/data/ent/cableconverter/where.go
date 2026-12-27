@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -205,26 +206,6 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableConverter {
 	return predicate.CableConverter(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableConverter {
-	return predicate.CableConverter(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableConverter {
-	return predicate.CableConverter(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableConverter {
-	return predicate.CableConverter(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableConverter {
-	return predicate.CableConverter(sql.FieldLTE(FieldGroupID, v))
-}
-
 // PathIDEQ applies the EQ predicate on the "path_id" field.
 func PathIDEQ(v uuid.UUID) predicate.CableConverter {
 	return predicate.CableConverter(sql.FieldEQ(FieldPathID, v))
@@ -243,26 +224,6 @@ func PathIDIn(vs ...uuid.UUID) predicate.CableConverter {
 // PathIDNotIn applies the NotIn predicate on the "path_id" field.
 func PathIDNotIn(vs ...uuid.UUID) predicate.CableConverter {
 	return predicate.CableConverter(sql.FieldNotIn(FieldPathID, vs...))
-}
-
-// PathIDGT applies the GT predicate on the "path_id" field.
-func PathIDGT(v uuid.UUID) predicate.CableConverter {
-	return predicate.CableConverter(sql.FieldGT(FieldPathID, v))
-}
-
-// PathIDGTE applies the GTE predicate on the "path_id" field.
-func PathIDGTE(v uuid.UUID) predicate.CableConverter {
-	return predicate.CableConverter(sql.FieldGTE(FieldPathID, v))
-}
-
-// PathIDLT applies the LT predicate on the "path_id" field.
-func PathIDLT(v uuid.UUID) predicate.CableConverter {
-	return predicate.CableConverter(sql.FieldLT(FieldPathID, v))
-}
-
-// PathIDLTE applies the LTE predicate on the "path_id" field.
-func PathIDLTE(v uuid.UUID) predicate.CableConverter {
-	return predicate.CableConverter(sql.FieldLTE(FieldPathID, v))
 }
 
 // InputMinMvEQ applies the EQ predicate on the "input_min_mv" field.
@@ -578,6 +539,52 @@ func DetailsEqualFold(v string) predicate.CableConverter {
 // DetailsContainsFold applies the ContainsFold predicate on the "details" field.
 func DetailsContainsFold(v string) predicate.CableConverter {
 	return predicate.CableConverter(sql.FieldContainsFold(FieldDetails, v))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableConverter {
+	return predicate.CableConverter(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableConverter {
+	return predicate.CableConverter(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasPath applies the HasEdge predicate on the "path" edge.
+func HasPath() predicate.CableConverter {
+	return predicate.CableConverter(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, PathTable, PathColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPathWith applies the HasEdge predicate on the "path" edge with a given conditions (other predicates).
+func HasPathWith(preds ...predicate.CablePath) predicate.CableConverter {
+	return predicate.CableConverter(func(s *sql.Selector) {
+		step := newPathStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

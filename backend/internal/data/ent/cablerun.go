@@ -10,7 +10,10 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableRun is the model entity for the CableRun schema.
@@ -43,8 +46,70 @@ type CableRun struct {
 	// TesterSnapshot holds the value of the "tester_snapshot" field.
 	TesterSnapshot string `json:"tester_snapshot,omitempty"`
 	// CorrectsID holds the value of the "corrects_id" field.
-	CorrectsID   *uuid.UUID `json:"corrects_id,omitempty"`
+	CorrectsID *uuid.UUID `json:"corrects_id,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableRunQuery when eager-loading is set.
+	Edges        CableRunEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableRunEdges holds the relations/edges for other nodes in the graph.
+type CableRunEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Profile holds the value of the profile edge.
+	Profile *CableProfile `json:"profile,omitempty"`
+	// Tester holds the value of the tester edge.
+	Tester *Entity `json:"tester,omitempty"`
+	// Corrects holds the value of the corrects edge.
+	Corrects *CableRun `json:"corrects,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [4]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableRunEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// ProfileOrErr returns the Profile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableRunEdges) ProfileOrErr() (*CableProfile, error) {
+	if e.Profile != nil {
+		return e.Profile, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "profile"}
+}
+
+// TesterOrErr returns the Tester value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableRunEdges) TesterOrErr() (*Entity, error) {
+	if e.Tester != nil {
+		return e.Tester, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: entity.Label}
+	}
+	return nil, &NotLoadedError{edge: "tester"}
+}
+
+// CorrectsOrErr returns the Corrects value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableRunEdges) CorrectsOrErr() (*CableRun, error) {
+	if e.Corrects != nil {
+		return e.Corrects, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: cablerun.Label}
+	}
+	return nil, &NotLoadedError{edge: "corrects"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -172,6 +237,26 @@ func (_m *CableRun) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableRun) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableRun entity.
+func (_m *CableRun) QueryGroup() *GroupQuery {
+	return NewCableRunClient(_m.config).QueryGroup(_m)
+}
+
+// QueryProfile queries the "profile" edge of the CableRun entity.
+func (_m *CableRun) QueryProfile() *CableProfileQuery {
+	return NewCableRunClient(_m.config).QueryProfile(_m)
+}
+
+// QueryTester queries the "tester" edge of the CableRun entity.
+func (_m *CableRun) QueryTester() *EntityQuery {
+	return NewCableRunClient(_m.config).QueryTester(_m)
+}
+
+// QueryCorrects queries the "corrects" edge of the CableRun entity.
+func (_m *CableRun) QueryCorrects() *CableRunQuery {
+	return NewCableRunClient(_m.config).QueryCorrects(_m)
 }
 
 // Update returns a builder for updating this CableRun.

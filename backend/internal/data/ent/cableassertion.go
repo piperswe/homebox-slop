@@ -11,6 +11,13 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableAssertion is the model entity for the CableAssertion schema.
@@ -59,8 +66,122 @@ type CableAssertion struct {
 	// SupersedesID holds the value of the "supersedes_id" field.
 	SupersedesID *uuid.UUID `json:"supersedes_id,omitempty"`
 	// IsCurrent holds the value of the "is_current" field.
-	IsCurrent    bool `json:"is_current,omitempty"`
+	IsCurrent bool `json:"is_current,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableAssertionQuery when eager-loading is set.
+	Edges        CableAssertionEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableAssertionEdges holds the relations/edges for other nodes in the graph.
+type CableAssertionEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Profile holds the value of the profile edge.
+	Profile *CableProfile `json:"profile,omitempty"`
+	// Path holds the value of the path edge.
+	Path *CablePath `json:"path,omitempty"`
+	// Endpoint holds the value of the endpoint edge.
+	Endpoint *CableEndpoint `json:"endpoint,omitempty"`
+	// Configuration holds the value of the configuration edge.
+	Configuration *CableConfiguration `json:"configuration,omitempty"`
+	// Channel holds the value of the channel edge.
+	Channel *CableChannel `json:"channel,omitempty"`
+	// Evidence holds the value of the evidence edge.
+	Evidence *CableEvidence `json:"evidence,omitempty"`
+	// Supersedes holds the value of the supersedes edge.
+	Supersedes *CableAssertion `json:"supersedes,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [8]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableAssertionEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// ProfileOrErr returns the Profile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableAssertionEdges) ProfileOrErr() (*CableProfile, error) {
+	if e.Profile != nil {
+		return e.Profile, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "profile"}
+}
+
+// PathOrErr returns the Path value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableAssertionEdges) PathOrErr() (*CablePath, error) {
+	if e.Path != nil {
+		return e.Path, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: cablepath.Label}
+	}
+	return nil, &NotLoadedError{edge: "path"}
+}
+
+// EndpointOrErr returns the Endpoint value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableAssertionEdges) EndpointOrErr() (*CableEndpoint, error) {
+	if e.Endpoint != nil {
+		return e.Endpoint, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: cableendpoint.Label}
+	}
+	return nil, &NotLoadedError{edge: "endpoint"}
+}
+
+// ConfigurationOrErr returns the Configuration value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableAssertionEdges) ConfigurationOrErr() (*CableConfiguration, error) {
+	if e.Configuration != nil {
+		return e.Configuration, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: cableconfiguration.Label}
+	}
+	return nil, &NotLoadedError{edge: "configuration"}
+}
+
+// ChannelOrErr returns the Channel value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableAssertionEdges) ChannelOrErr() (*CableChannel, error) {
+	if e.Channel != nil {
+		return e.Channel, nil
+	} else if e.loadedTypes[5] {
+		return nil, &NotFoundError{label: cablechannel.Label}
+	}
+	return nil, &NotLoadedError{edge: "channel"}
+}
+
+// EvidenceOrErr returns the Evidence value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableAssertionEdges) EvidenceOrErr() (*CableEvidence, error) {
+	if e.Evidence != nil {
+		return e.Evidence, nil
+	} else if e.loadedTypes[6] {
+		return nil, &NotFoundError{label: cableevidence.Label}
+	}
+	return nil, &NotLoadedError{edge: "evidence"}
+}
+
+// SupersedesOrErr returns the Supersedes value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableAssertionEdges) SupersedesOrErr() (*CableAssertion, error) {
+	if e.Supersedes != nil {
+		return e.Supersedes, nil
+	} else if e.loadedTypes[7] {
+		return nil, &NotFoundError{label: cableassertion.Label}
+	}
+	return nil, &NotLoadedError{edge: "supersedes"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -246,6 +367,46 @@ func (_m *CableAssertion) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableAssertion) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableAssertion entity.
+func (_m *CableAssertion) QueryGroup() *GroupQuery {
+	return NewCableAssertionClient(_m.config).QueryGroup(_m)
+}
+
+// QueryProfile queries the "profile" edge of the CableAssertion entity.
+func (_m *CableAssertion) QueryProfile() *CableProfileQuery {
+	return NewCableAssertionClient(_m.config).QueryProfile(_m)
+}
+
+// QueryPath queries the "path" edge of the CableAssertion entity.
+func (_m *CableAssertion) QueryPath() *CablePathQuery {
+	return NewCableAssertionClient(_m.config).QueryPath(_m)
+}
+
+// QueryEndpoint queries the "endpoint" edge of the CableAssertion entity.
+func (_m *CableAssertion) QueryEndpoint() *CableEndpointQuery {
+	return NewCableAssertionClient(_m.config).QueryEndpoint(_m)
+}
+
+// QueryConfiguration queries the "configuration" edge of the CableAssertion entity.
+func (_m *CableAssertion) QueryConfiguration() *CableConfigurationQuery {
+	return NewCableAssertionClient(_m.config).QueryConfiguration(_m)
+}
+
+// QueryChannel queries the "channel" edge of the CableAssertion entity.
+func (_m *CableAssertion) QueryChannel() *CableChannelQuery {
+	return NewCableAssertionClient(_m.config).QueryChannel(_m)
+}
+
+// QueryEvidence queries the "evidence" edge of the CableAssertion entity.
+func (_m *CableAssertion) QueryEvidence() *CableEvidenceQuery {
+	return NewCableAssertionClient(_m.config).QueryEvidence(_m)
+}
+
+// QuerySupersedes queries the "supersedes" edge of the CableAssertion entity.
+func (_m *CableAssertion) QuerySupersedes() *CableAssertionQuery {
+	return NewCableAssertionClient(_m.config).QuerySupersedes(_m)
 }
 
 // Update returns a builder for updating this CableAssertion.

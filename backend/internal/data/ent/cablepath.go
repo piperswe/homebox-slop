@@ -10,7 +10,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CablePath is the model entity for the CablePath schema.
@@ -42,7 +46,82 @@ type CablePath struct {
 	LengthMm *int64 `json:"length_mm,omitempty"`
 	// ConfigurationID holds the value of the "configuration_id" field.
 	ConfigurationID *uuid.UUID `json:"configuration_id,omitempty"`
-	selectValues    sql.SelectValues
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CablePathQuery when eager-loading is set.
+	Edges        CablePathEdges `json:"edges"`
+	selectValues sql.SelectValues
+}
+
+// CablePathEdges holds the relations/edges for other nodes in the graph.
+type CablePathEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Profile holds the value of the profile edge.
+	Profile *CableProfile `json:"profile,omitempty"`
+	// FromEndpoint holds the value of the fromEndpoint edge.
+	FromEndpoint *CableEndpoint `json:"fromEndpoint,omitempty"`
+	// ToEndpoint holds the value of the toEndpoint edge.
+	ToEndpoint *CableEndpoint `json:"toEndpoint,omitempty"`
+	// Configuration holds the value of the configuration edge.
+	Configuration *CableConfiguration `json:"configuration,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [5]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CablePathEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// ProfileOrErr returns the Profile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CablePathEdges) ProfileOrErr() (*CableProfile, error) {
+	if e.Profile != nil {
+		return e.Profile, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "profile"}
+}
+
+// FromEndpointOrErr returns the FromEndpoint value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CablePathEdges) FromEndpointOrErr() (*CableEndpoint, error) {
+	if e.FromEndpoint != nil {
+		return e.FromEndpoint, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: cableendpoint.Label}
+	}
+	return nil, &NotLoadedError{edge: "fromEndpoint"}
+}
+
+// ToEndpointOrErr returns the ToEndpoint value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CablePathEdges) ToEndpointOrErr() (*CableEndpoint, error) {
+	if e.ToEndpoint != nil {
+		return e.ToEndpoint, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: cableendpoint.Label}
+	}
+	return nil, &NotLoadedError{edge: "toEndpoint"}
+}
+
+// ConfigurationOrErr returns the Configuration value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CablePathEdges) ConfigurationOrErr() (*CableConfiguration, error) {
+	if e.Configuration != nil {
+		return e.Configuration, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: cableconfiguration.Label}
+	}
+	return nil, &NotLoadedError{edge: "configuration"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -166,6 +245,31 @@ func (_m *CablePath) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CablePath) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CablePath entity.
+func (_m *CablePath) QueryGroup() *GroupQuery {
+	return NewCablePathClient(_m.config).QueryGroup(_m)
+}
+
+// QueryProfile queries the "profile" edge of the CablePath entity.
+func (_m *CablePath) QueryProfile() *CableProfileQuery {
+	return NewCablePathClient(_m.config).QueryProfile(_m)
+}
+
+// QueryFromEndpoint queries the "fromEndpoint" edge of the CablePath entity.
+func (_m *CablePath) QueryFromEndpoint() *CableEndpointQuery {
+	return NewCablePathClient(_m.config).QueryFromEndpoint(_m)
+}
+
+// QueryToEndpoint queries the "toEndpoint" edge of the CablePath entity.
+func (_m *CablePath) QueryToEndpoint() *CableEndpointQuery {
+	return NewCablePathClient(_m.config).QueryToEndpoint(_m)
+}
+
+// QueryConfiguration queries the "configuration" edge of the CablePath entity.
+func (_m *CablePath) QueryConfiguration() *CableConfigurationQuery {
+	return NewCablePathClient(_m.config).QueryConfiguration(_m)
 }
 
 // Update returns a builder for updating this CablePath.

@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconverter"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableConverterCreate is the builder for creating a CableConverter entity.
@@ -151,6 +153,16 @@ func (_c *CableConverterCreate) SetNillableID(v *uuid.UUID) *CableConverterCreat
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableConverterCreate) SetGroup(v *Group) *CableConverterCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetPath sets the "path" edge to the CablePath entity.
+func (_c *CableConverterCreate) SetPath(v *CablePath) *CableConverterCreate {
+	return _c.SetPathID(v.ID)
+}
+
 // Mutation returns the CableConverterMutation object of the builder.
 func (_c *CableConverterCreate) Mutation() *CableConverterMutation {
 	return _c.mutation
@@ -217,6 +229,12 @@ func (_c *CableConverterCreate) check() error {
 	if _, ok := _c.mutation.Details(); !ok {
 		return &ValidationError{Name: "details", err: errors.New(`ent: missing required field "CableConverter.details"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableConverter.group"`)}
+	}
+	if len(_c.mutation.PathIDs()) == 0 {
+		return &ValidationError{Name: "path", err: errors.New(`ent: missing required edge "CableConverter.path"`)}
+	}
 	return nil
 }
 
@@ -260,14 +278,6 @@ func (_c *CableConverterCreate) createSpec() (*CableConverter, *sqlgraph.CreateS
 		_spec.SetField(cableconverter.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cableconverter.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.PathID(); ok {
-		_spec.SetField(cableconverter.FieldPathID, field.TypeUUID, value)
-		_node.PathID = value
-	}
 	if value, ok := _c.mutation.InputMinMv(); ok {
 		_spec.SetField(cableconverter.FieldInputMinMv, field.TypeInt64, value)
 		_node.InputMinMv = &value
@@ -291,6 +301,40 @@ func (_c *CableConverterCreate) createSpec() (*CableConverter, *sqlgraph.CreateS
 	if value, ok := _c.mutation.Details(); ok {
 		_spec.SetField(cableconverter.FieldDetails, field.TypeString, value)
 		_node.Details = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableconverter.GroupTable,
+			Columns: []string{cableconverter.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.PathIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableconverter.PathTable,
+			Columns: []string{cableconverter.PathColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.PathID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

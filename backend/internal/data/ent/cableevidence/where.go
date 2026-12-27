@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -205,26 +206,6 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldLTE(FieldGroupID, v))
-}
-
 // ProfileIDEQ applies the EQ predicate on the "profile_id" field.
 func ProfileIDEQ(v uuid.UUID) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldEQ(FieldProfileID, v))
@@ -245,26 +226,6 @@ func ProfileIDNotIn(vs ...uuid.UUID) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldNotIn(FieldProfileID, vs...))
 }
 
-// ProfileIDGT applies the GT predicate on the "profile_id" field.
-func ProfileIDGT(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldGT(FieldProfileID, v))
-}
-
-// ProfileIDGTE applies the GTE predicate on the "profile_id" field.
-func ProfileIDGTE(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldGTE(FieldProfileID, v))
-}
-
-// ProfileIDLT applies the LT predicate on the "profile_id" field.
-func ProfileIDLT(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldLT(FieldProfileID, v))
-}
-
-// ProfileIDLTE applies the LTE predicate on the "profile_id" field.
-func ProfileIDLTE(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldLTE(FieldProfileID, v))
-}
-
 // RunIDEQ applies the EQ predicate on the "run_id" field.
 func RunIDEQ(v uuid.UUID) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldEQ(FieldRunID, v))
@@ -283,26 +244,6 @@ func RunIDIn(vs ...uuid.UUID) predicate.CableEvidence {
 // RunIDNotIn applies the NotIn predicate on the "run_id" field.
 func RunIDNotIn(vs ...uuid.UUID) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldNotIn(FieldRunID, vs...))
-}
-
-// RunIDGT applies the GT predicate on the "run_id" field.
-func RunIDGT(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldGT(FieldRunID, v))
-}
-
-// RunIDGTE applies the GTE predicate on the "run_id" field.
-func RunIDGTE(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldGTE(FieldRunID, v))
-}
-
-// RunIDLT applies the LT predicate on the "run_id" field.
-func RunIDLT(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldLT(FieldRunID, v))
-}
-
-// RunIDLTE applies the LTE predicate on the "run_id" field.
-func RunIDLTE(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldLTE(FieldRunID, v))
 }
 
 // RunIDIsNil applies the IsNil predicate on the "run_id" field.
@@ -570,26 +511,6 @@ func AttachmentIDNotIn(vs ...uuid.UUID) predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldNotIn(FieldAttachmentID, vs...))
 }
 
-// AttachmentIDGT applies the GT predicate on the "attachment_id" field.
-func AttachmentIDGT(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldGT(FieldAttachmentID, v))
-}
-
-// AttachmentIDGTE applies the GTE predicate on the "attachment_id" field.
-func AttachmentIDGTE(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldGTE(FieldAttachmentID, v))
-}
-
-// AttachmentIDLT applies the LT predicate on the "attachment_id" field.
-func AttachmentIDLT(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldLT(FieldAttachmentID, v))
-}
-
-// AttachmentIDLTE applies the LTE predicate on the "attachment_id" field.
-func AttachmentIDLTE(v uuid.UUID) predicate.CableEvidence {
-	return predicate.CableEvidence(sql.FieldLTE(FieldAttachmentID, v))
-}
-
 // AttachmentIDIsNil applies the IsNil predicate on the "attachment_id" field.
 func AttachmentIDIsNil() predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldIsNull(FieldAttachmentID))
@@ -598,6 +519,98 @@ func AttachmentIDIsNil() predicate.CableEvidence {
 // AttachmentIDNotNil applies the NotNil predicate on the "attachment_id" field.
 func AttachmentIDNotNil() predicate.CableEvidence {
 	return predicate.CableEvidence(sql.FieldNotNull(FieldAttachmentID))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableEvidence {
+	return predicate.CableEvidence(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableEvidence {
+	return predicate.CableEvidence(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasProfile applies the HasEdge predicate on the "profile" edge.
+func HasProfile() predicate.CableEvidence {
+	return predicate.CableEvidence(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProfileWith applies the HasEdge predicate on the "profile" edge with a given conditions (other predicates).
+func HasProfileWith(preds ...predicate.CableProfile) predicate.CableEvidence {
+	return predicate.CableEvidence(func(s *sql.Selector) {
+		step := newProfileStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRun applies the HasEdge predicate on the "run" edge.
+func HasRun() predicate.CableEvidence {
+	return predicate.CableEvidence(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, RunTable, RunColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRunWith applies the HasEdge predicate on the "run" edge with a given conditions (other predicates).
+func HasRunWith(preds ...predicate.CableRun) predicate.CableEvidence {
+	return predicate.CableEvidence(func(s *sql.Selector) {
+		step := newRunStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasAttachment applies the HasEdge predicate on the "attachment" edge.
+func HasAttachment() predicate.CableEvidence {
+	return predicate.CableEvidence(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, AttachmentTable, AttachmentColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAttachmentWith applies the HasEdge predicate on the "attachment" edge with a given conditions (other predicates).
+func HasAttachmentWith(preds ...predicate.Attachment) predicate.CableEvidence {
+	return predicate.CableEvidence(func(s *sql.Selector) {
+		step := newAttachmentStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

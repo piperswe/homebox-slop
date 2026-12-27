@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabledefinition"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableDefinition is the model entity for the CableDefinition schema.
@@ -39,8 +40,31 @@ type CableDefinition struct {
 	// Specification holds the value of the "specification" field.
 	Specification string `json:"specification,omitempty"`
 	// Retired holds the value of the "retired" field.
-	Retired      bool `json:"retired,omitempty"`
+	Retired bool `json:"retired,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableDefinitionQuery when eager-loading is set.
+	Edges        CableDefinitionEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableDefinitionEdges holds the relations/edges for other nodes in the graph.
+type CableDefinitionEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableDefinitionEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -156,6 +180,11 @@ func (_m *CableDefinition) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableDefinition) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableDefinition entity.
+func (_m *CableDefinition) QueryGroup() *GroupQuery {
+	return NewCableDefinitionClient(_m.config).QueryGroup(_m)
 }
 
 // Update returns a builder for updating this CableDefinition.

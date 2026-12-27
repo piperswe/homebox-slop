@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -180,26 +181,6 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableConfiguration {
 	return predicate.CableConfiguration(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableConfiguration {
-	return predicate.CableConfiguration(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableConfiguration {
-	return predicate.CableConfiguration(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableConfiguration {
-	return predicate.CableConfiguration(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableConfiguration {
-	return predicate.CableConfiguration(sql.FieldLTE(FieldGroupID, v))
-}
-
 // ProfileIDEQ applies the EQ predicate on the "profile_id" field.
 func ProfileIDEQ(v uuid.UUID) predicate.CableConfiguration {
 	return predicate.CableConfiguration(sql.FieldEQ(FieldProfileID, v))
@@ -218,26 +199,6 @@ func ProfileIDIn(vs ...uuid.UUID) predicate.CableConfiguration {
 // ProfileIDNotIn applies the NotIn predicate on the "profile_id" field.
 func ProfileIDNotIn(vs ...uuid.UUID) predicate.CableConfiguration {
 	return predicate.CableConfiguration(sql.FieldNotIn(FieldProfileID, vs...))
-}
-
-// ProfileIDGT applies the GT predicate on the "profile_id" field.
-func ProfileIDGT(v uuid.UUID) predicate.CableConfiguration {
-	return predicate.CableConfiguration(sql.FieldGT(FieldProfileID, v))
-}
-
-// ProfileIDGTE applies the GTE predicate on the "profile_id" field.
-func ProfileIDGTE(v uuid.UUID) predicate.CableConfiguration {
-	return predicate.CableConfiguration(sql.FieldGTE(FieldProfileID, v))
-}
-
-// ProfileIDLT applies the LT predicate on the "profile_id" field.
-func ProfileIDLT(v uuid.UUID) predicate.CableConfiguration {
-	return predicate.CableConfiguration(sql.FieldLT(FieldProfileID, v))
-}
-
-// ProfileIDLTE applies the LTE predicate on the "profile_id" field.
-func ProfileIDLTE(v uuid.UUID) predicate.CableConfiguration {
-	return predicate.CableConfiguration(sql.FieldLTE(FieldProfileID, v))
 }
 
 // LabelEQ applies the EQ predicate on the "label" field.
@@ -343,6 +304,52 @@ func RevisionLT(v int64) predicate.CableConfiguration {
 // RevisionLTE applies the LTE predicate on the "revision" field.
 func RevisionLTE(v int64) predicate.CableConfiguration {
 	return predicate.CableConfiguration(sql.FieldLTE(FieldRevision, v))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableConfiguration {
+	return predicate.CableConfiguration(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableConfiguration {
+	return predicate.CableConfiguration(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasProfile applies the HasEdge predicate on the "profile" edge.
+func HasProfile() predicate.CableConfiguration {
+	return predicate.CableConfiguration(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProfileWith applies the HasEdge predicate on the "profile" edge with a given conditions (other predicates).
+func HasProfileWith(preds ...predicate.CableProfile) predicate.CableConfiguration {
+	return predicate.CableConfiguration(func(s *sql.Selector) {
+		step := newProfileStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

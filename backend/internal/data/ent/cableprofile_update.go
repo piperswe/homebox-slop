@@ -258,6 +258,9 @@ func (_u *CableProfileUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *CableProfileUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableProfile.group"`)
+	}
 	if _u.mutation.EntityCleared() && len(_u.mutation.EntityIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "CableProfile.entity"`)
 	}
@@ -587,6 +590,9 @@ func (_u *CableProfileUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *CableProfileUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CableProfile.group"`)
+	}
 	if _u.mutation.EntityCleared() && len(_u.mutation.EntityIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "CableProfile.entity"`)
 	}

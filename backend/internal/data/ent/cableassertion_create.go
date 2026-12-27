@@ -12,6 +12,13 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableevidence"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableAssertionCreate is the builder for creating a CableAssertion entity.
@@ -241,6 +248,46 @@ func (_c *CableAssertionCreate) SetNillableID(v *uuid.UUID) *CableAssertionCreat
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableAssertionCreate) SetGroup(v *Group) *CableAssertionCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetProfile sets the "profile" edge to the CableProfile entity.
+func (_c *CableAssertionCreate) SetProfile(v *CableProfile) *CableAssertionCreate {
+	return _c.SetProfileID(v.ID)
+}
+
+// SetPath sets the "path" edge to the CablePath entity.
+func (_c *CableAssertionCreate) SetPath(v *CablePath) *CableAssertionCreate {
+	return _c.SetPathID(v.ID)
+}
+
+// SetEndpoint sets the "endpoint" edge to the CableEndpoint entity.
+func (_c *CableAssertionCreate) SetEndpoint(v *CableEndpoint) *CableAssertionCreate {
+	return _c.SetEndpointID(v.ID)
+}
+
+// SetConfiguration sets the "configuration" edge to the CableConfiguration entity.
+func (_c *CableAssertionCreate) SetConfiguration(v *CableConfiguration) *CableAssertionCreate {
+	return _c.SetConfigurationID(v.ID)
+}
+
+// SetChannel sets the "channel" edge to the CableChannel entity.
+func (_c *CableAssertionCreate) SetChannel(v *CableChannel) *CableAssertionCreate {
+	return _c.SetChannelID(v.ID)
+}
+
+// SetEvidence sets the "evidence" edge to the CableEvidence entity.
+func (_c *CableAssertionCreate) SetEvidence(v *CableEvidence) *CableAssertionCreate {
+	return _c.SetEvidenceID(v.ID)
+}
+
+// SetSupersedes sets the "supersedes" edge to the CableAssertion entity.
+func (_c *CableAssertionCreate) SetSupersedes(v *CableAssertion) *CableAssertionCreate {
+	return _c.SetSupersedesID(v.ID)
+}
+
 // Mutation returns the CableAssertionMutation object of the builder.
 func (_c *CableAssertionCreate) Mutation() *CableAssertionMutation {
 	return _c.mutation
@@ -331,6 +378,15 @@ func (_c *CableAssertionCreate) check() error {
 	if _, ok := _c.mutation.IsCurrent(); !ok {
 		return &ValidationError{Name: "is_current", err: errors.New(`ent: missing required field "CableAssertion.is_current"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableAssertion.group"`)}
+	}
+	if len(_c.mutation.ProfileIDs()) == 0 {
+		return &ValidationError{Name: "profile", err: errors.New(`ent: missing required edge "CableAssertion.profile"`)}
+	}
+	if len(_c.mutation.EvidenceIDs()) == 0 {
+		return &ValidationError{Name: "evidence", err: errors.New(`ent: missing required edge "CableAssertion.evidence"`)}
+	}
 	return nil
 }
 
@@ -374,34 +430,6 @@ func (_c *CableAssertionCreate) createSpec() (*CableAssertion, *sqlgraph.CreateS
 		_spec.SetField(cableassertion.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cableassertion.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.ProfileID(); ok {
-		_spec.SetField(cableassertion.FieldProfileID, field.TypeUUID, value)
-		_node.ProfileID = value
-	}
-	if value, ok := _c.mutation.PathID(); ok {
-		_spec.SetField(cableassertion.FieldPathID, field.TypeUUID, value)
-		_node.PathID = &value
-	}
-	if value, ok := _c.mutation.EndpointID(); ok {
-		_spec.SetField(cableassertion.FieldEndpointID, field.TypeUUID, value)
-		_node.EndpointID = &value
-	}
-	if value, ok := _c.mutation.ConfigurationID(); ok {
-		_spec.SetField(cableassertion.FieldConfigurationID, field.TypeUUID, value)
-		_node.ConfigurationID = &value
-	}
-	if value, ok := _c.mutation.ChannelID(); ok {
-		_spec.SetField(cableassertion.FieldChannelID, field.TypeUUID, value)
-		_node.ChannelID = &value
-	}
-	if value, ok := _c.mutation.EvidenceID(); ok {
-		_spec.SetField(cableassertion.FieldEvidenceID, field.TypeUUID, value)
-		_node.EvidenceID = value
-	}
 	if value, ok := _c.mutation.PropertyKey(); ok {
 		_spec.SetField(cableassertion.FieldPropertyKey, field.TypeString, value)
 		_node.PropertyKey = value
@@ -442,13 +470,145 @@ func (_c *CableAssertionCreate) createSpec() (*CableAssertion, *sqlgraph.CreateS
 		_spec.SetField(cableassertion.FieldObservedAt, field.TypeTime, value)
 		_node.ObservedAt = value
 	}
-	if value, ok := _c.mutation.SupersedesID(); ok {
-		_spec.SetField(cableassertion.FieldSupersedesID, field.TypeUUID, value)
-		_node.SupersedesID = &value
-	}
 	if value, ok := _c.mutation.IsCurrent(); ok {
 		_spec.SetField(cableassertion.FieldIsCurrent, field.TypeBool, value)
 		_node.IsCurrent = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableassertion.GroupTable,
+			Columns: []string{cableassertion.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableassertion.ProfileTable,
+			Columns: []string{cableassertion.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ProfileID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.PathIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableassertion.PathTable,
+			Columns: []string{cableassertion.PathColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.PathID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.EndpointIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableassertion.EndpointTable,
+			Columns: []string{cableassertion.EndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.EndpointID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableassertion.ConfigurationTable,
+			Columns: []string{cableassertion.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ConfigurationID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ChannelIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableassertion.ChannelTable,
+			Columns: []string{cableassertion.ChannelColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablechannel.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ChannelID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.EvidenceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableassertion.EvidenceTable,
+			Columns: []string{cableassertion.EvidenceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableevidence.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.EvidenceID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SupersedesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   cableassertion.SupersedesTable,
+			Columns: []string{cableassertion.SupersedesColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableassertion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.SupersedesID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

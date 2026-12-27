@@ -2158,6 +2158,134 @@ func (c *CableAssertionClient) GetX(ctx context.Context, id uuid.UUID) *CableAss
 	return obj
 }
 
+// QueryGroup queries the group edge of a CableAssertion.
+func (c *CableAssertionClient) QueryGroup(_m *CableAssertion) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.GroupTable, cableassertion.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableAssertion.
+func (c *CableAssertionClient) QueryProfile(_m *CableAssertion) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.ProfileTable, cableassertion.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPath queries the path edge of a CableAssertion.
+func (c *CableAssertionClient) QueryPath(_m *CableAssertion) *CablePathQuery {
+	query := (&CablePathClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cablepath.Table, cablepath.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.PathTable, cableassertion.PathColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEndpoint queries the endpoint edge of a CableAssertion.
+func (c *CableAssertionClient) QueryEndpoint(_m *CableAssertion) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.EndpointTable, cableassertion.EndpointColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfiguration queries the configuration edge of a CableAssertion.
+func (c *CableAssertionClient) QueryConfiguration(_m *CableAssertion) *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.ConfigurationTable, cableassertion.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryChannel queries the channel edge of a CableAssertion.
+func (c *CableAssertionClient) QueryChannel(_m *CableAssertion) *CableChannelQuery {
+	query := (&CableChannelClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cablechannel.Table, cablechannel.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.ChannelTable, cableassertion.ChannelColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEvidence queries the evidence edge of a CableAssertion.
+func (c *CableAssertionClient) QueryEvidence(_m *CableAssertion) *CableEvidenceQuery {
+	query := (&CableEvidenceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableevidence.Table, cableevidence.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableassertion.EvidenceTable, cableassertion.EvidenceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySupersedes queries the supersedes edge of a CableAssertion.
+func (c *CableAssertionClient) QuerySupersedes(_m *CableAssertion) *CableAssertionQuery {
+	query := (&CableAssertionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
+			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, cableassertion.SupersedesTable, cableassertion.SupersedesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CableAssertionClient) Hooks() []Hook {
 	return c.hooks.CableAssertion
@@ -2289,6 +2417,38 @@ func (c *CableChannelClient) GetX(ctx context.Context, id uuid.UUID) *CableChann
 		panic(err)
 	}
 	return obj
+}
+
+// QueryGroup queries the group edge of a CableChannel.
+func (c *CableChannelClient) QueryGroup(_m *CableChannel) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablechannel.Table, cablechannel.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablechannel.GroupTable, cablechannel.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPath queries the path edge of a CableChannel.
+func (c *CableChannelClient) QueryPath(_m *CableChannel) *CablePathQuery {
+	query := (&CablePathClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablechannel.Table, cablechannel.FieldID, id),
+			sqlgraph.To(cablepath.Table, cablepath.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablechannel.PathTable, cablechannel.PathColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.
@@ -2424,6 +2584,38 @@ func (c *CableConfigurationClient) GetX(ctx context.Context, id uuid.UUID) *Cabl
 	return obj
 }
 
+// QueryGroup queries the group edge of a CableConfiguration.
+func (c *CableConfigurationClient) QueryGroup(_m *CableConfiguration) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableconfiguration.Table, cableconfiguration.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableconfiguration.GroupTable, cableconfiguration.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableConfiguration.
+func (c *CableConfigurationClient) QueryProfile(_m *CableConfiguration) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableconfiguration.Table, cableconfiguration.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableconfiguration.ProfileTable, cableconfiguration.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CableConfigurationClient) Hooks() []Hook {
 	return c.hooks.CableConfiguration
@@ -2555,6 +2747,38 @@ func (c *CableConverterClient) GetX(ctx context.Context, id uuid.UUID) *CableCon
 		panic(err)
 	}
 	return obj
+}
+
+// QueryGroup queries the group edge of a CableConverter.
+func (c *CableConverterClient) QueryGroup(_m *CableConverter) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableconverter.Table, cableconverter.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableconverter.GroupTable, cableconverter.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPath queries the path edge of a CableConverter.
+func (c *CableConverterClient) QueryPath(_m *CableConverter) *CablePathQuery {
+	query := (&CablePathClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableconverter.Table, cableconverter.FieldID, id),
+			sqlgraph.To(cablepath.Table, cablepath.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableconverter.PathTable, cableconverter.PathColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.
@@ -2690,6 +2914,22 @@ func (c *CableDefinitionClient) GetX(ctx context.Context, id uuid.UUID) *CableDe
 	return obj
 }
 
+// QueryGroup queries the group edge of a CableDefinition.
+func (c *CableDefinitionClient) QueryGroup(_m *CableDefinition) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabledefinition.Table, cabledefinition.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabledefinition.GroupTable, cabledefinition.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CableDefinitionClient) Hooks() []Hook {
 	return c.hooks.CableDefinition
@@ -2821,6 +3061,70 @@ func (c *CableEndpointClient) GetX(ctx context.Context, id uuid.UUID) *CableEndp
 		panic(err)
 	}
 	return obj
+}
+
+// QueryGroup queries the group edge of a CableEndpoint.
+func (c *CableEndpointClient) QueryGroup(_m *CableEndpoint) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableendpoint.GroupTable, cableendpoint.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableEndpoint.
+func (c *CableEndpointClient) QueryProfile(_m *CableEndpoint) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableendpoint.ProfileTable, cableendpoint.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHost queries the host edge of a CableEndpoint.
+func (c *CableEndpointClient) QueryHost(_m *CableEndpoint) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableendpoint.HostTable, cableendpoint.HostColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPhoto queries the photo edge of a CableEndpoint.
+func (c *CableEndpointClient) QueryPhoto(_m *CableEndpoint) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableendpoint.PhotoTable, cableendpoint.PhotoColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.
@@ -2956,6 +3260,70 @@ func (c *CableEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *CableEvid
 	return obj
 }
 
+// QueryGroup queries the group edge of a CableEvidence.
+func (c *CableEvidenceClient) QueryGroup(_m *CableEvidence) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableevidence.GroupTable, cableevidence.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableEvidence.
+func (c *CableEvidenceClient) QueryProfile(_m *CableEvidence) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableevidence.ProfileTable, cableevidence.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRun queries the run edge of a CableEvidence.
+func (c *CableEvidenceClient) QueryRun(_m *CableEvidence) *CableRunQuery {
+	query := (&CableRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
+			sqlgraph.To(cablerun.Table, cablerun.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableevidence.RunTable, cableevidence.RunColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttachment queries the attachment edge of a CableEvidence.
+func (c *CableEvidenceClient) QueryAttachment(_m *CableEvidence) *AttachmentQuery {
+	query := (&AttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
+			sqlgraph.To(attachment.Table, attachment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableevidence.AttachmentTable, cableevidence.AttachmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CableEvidenceClient) Hooks() []Hook {
 	return c.hooks.CableEvidence
@@ -3087,6 +3455,70 @@ func (c *CableLinkClient) GetX(ctx context.Context, id uuid.UUID) *CableLink {
 		panic(err)
 	}
 	return obj
+}
+
+// QueryGroup queries the group edge of a CableLink.
+func (c *CableLinkClient) QueryGroup(_m *CableLink) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.GroupTable, cablelink.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEndpoint queries the endpoint edge of a CableLink.
+func (c *CableLinkClient) QueryEndpoint(_m *CableLink) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.EndpointTable, cablelink.EndpointColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPort queries the port edge of a CableLink.
+func (c *CableLinkClient) QueryPort(_m *CableLink) *CablePortQuery {
+	query := (&CablePortClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
+			sqlgraph.To(cableport.Table, cableport.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.PortTable, cablelink.PortColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfiguration queries the configuration edge of a CableLink.
+func (c *CableLinkClient) QueryConfiguration(_m *CableLink) *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.ConfigurationTable, cablelink.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.
@@ -3222,6 +3654,22 @@ func (c *CableMatingRuleClient) GetX(ctx context.Context, id uuid.UUID) *CableMa
 	return obj
 }
 
+// QueryGroup queries the group edge of a CableMatingRule.
+func (c *CableMatingRuleClient) QueryGroup(_m *CableMatingRule) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablematingrule.Table, cablematingrule.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablematingrule.GroupTable, cablematingrule.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CableMatingRuleClient) Hooks() []Hook {
 	return c.hooks.CableMatingRule
@@ -3353,6 +3801,86 @@ func (c *CablePathClient) GetX(ctx context.Context, id uuid.UUID) *CablePath {
 		panic(err)
 	}
 	return obj
+}
+
+// QueryGroup queries the group edge of a CablePath.
+func (c *CablePathClient) QueryGroup(_m *CablePath) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.GroupTable, cablepath.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CablePath.
+func (c *CablePathClient) QueryProfile(_m *CablePath) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.ProfileTable, cablepath.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFromEndpoint queries the fromEndpoint edge of a CablePath.
+func (c *CablePathClient) QueryFromEndpoint(_m *CablePath) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.FromEndpointTable, cablepath.FromEndpointColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryToEndpoint queries the toEndpoint edge of a CablePath.
+func (c *CablePathClient) QueryToEndpoint(_m *CablePath) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.ToEndpointTable, cablepath.ToEndpointColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfiguration queries the configuration edge of a CablePath.
+func (c *CablePathClient) QueryConfiguration(_m *CablePath) *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablepath.ConfigurationTable, cablepath.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.
@@ -3488,6 +4016,38 @@ func (c *CablePortClient) GetX(ctx context.Context, id uuid.UUID) *CablePort {
 	return obj
 }
 
+// QueryGroup queries the group edge of a CablePort.
+func (c *CablePortClient) QueryGroup(_m *CablePort) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableport.Table, cableport.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableport.GroupTable, cableport.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a CablePort.
+func (c *CablePortClient) QueryEntity(_m *CablePort) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableport.Table, cableport.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableport.EntityTable, cableport.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CablePortClient) Hooks() []Hook {
 	return c.hooks.CablePort
@@ -3619,6 +4179,22 @@ func (c *CableProfileClient) GetX(ctx context.Context, id uuid.UUID) *CableProfi
 		panic(err)
 	}
 	return obj
+}
+
+// QueryGroup queries the group edge of a CableProfile.
+func (c *CableProfileClient) QueryGroup(_m *CableProfile) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cableprofile.Table, cableprofile.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cableprofile.GroupTable, cableprofile.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // QueryEntity queries the entity edge of a CableProfile.
@@ -3770,6 +4346,22 @@ func (c *CableReceiptClient) GetX(ctx context.Context, id uuid.UUID) *CableRecei
 	return obj
 }
 
+// QueryGroup queries the group edge of a CableReceipt.
+func (c *CableReceiptClient) QueryGroup(_m *CableReceipt) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablereceipt.Table, cablereceipt.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablereceipt.GroupTable, cablereceipt.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CableReceiptClient) Hooks() []Hook {
 	return c.hooks.CableReceipt
@@ -3901,6 +4493,70 @@ func (c *CableRunClient) GetX(ctx context.Context, id uuid.UUID) *CableRun {
 		panic(err)
 	}
 	return obj
+}
+
+// QueryGroup queries the group edge of a CableRun.
+func (c *CableRunClient) QueryGroup(_m *CableRun) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.GroupTable, cablerun.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a CableRun.
+func (c *CableRunClient) QueryProfile(_m *CableRun) *CableProfileQuery {
+	query := (&CableProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.ProfileTable, cablerun.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTester queries the tester edge of a CableRun.
+func (c *CableRunClient) QueryTester(_m *CableRun) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.TesterTable, cablerun.TesterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCorrects queries the corrects edge of a CableRun.
+func (c *CableRunClient) QueryCorrects(_m *CableRun) *CableRunQuery {
+	query := (&CableRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
+			sqlgraph.To(cablerun.Table, cablerun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, cablerun.CorrectsTable, cablerun.CorrectsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.
@@ -4036,6 +4692,70 @@ func (c *CableStockMovementClient) GetX(ctx context.Context, id uuid.UUID) *Cabl
 	return obj
 }
 
+// QueryGroup queries the group edge of a CableStockMovement.
+func (c *CableStockMovementClient) QueryGroup(_m *CableStockMovement) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablestockmovement.GroupTable, cablestockmovement.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySpool queries the spool edge of a CableStockMovement.
+func (c *CableStockMovementClient) QuerySpool(_m *CableStockMovement) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablestockmovement.SpoolTable, cablestockmovement.SpoolColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLead queries the lead edge of a CableStockMovement.
+func (c *CableStockMovementClient) QueryLead(_m *CableStockMovement) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablestockmovement.LeadTable, cablestockmovement.LeadColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCorrects queries the corrects edge of a CableStockMovement.
+func (c *CableStockMovementClient) QueryCorrects(_m *CableStockMovement) *CableStockMovementQuery {
+	query := (&CableStockMovementClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
+			sqlgraph.To(cablestockmovement.Table, cablestockmovement.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, cablestockmovement.CorrectsTable, cablestockmovement.CorrectsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CableStockMovementClient) Hooks() []Hook {
 	return c.hooks.CableStockMovement
@@ -4169,6 +4889,70 @@ func (c *CableTipClient) GetX(ctx context.Context, id uuid.UUID) *CableTip {
 	return obj
 }
 
+// QueryGroup queries the group edge of a CableTip.
+func (c *CableTipClient) QueryGroup(_m *CableTip) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabletip.GroupTable, cabletip.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfiguration queries the configuration edge of a CableTip.
+func (c *CableTipClient) QueryConfiguration(_m *CableTip) *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabletip.ConfigurationTable, cabletip.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInterface queries the interface edge of a CableTip.
+func (c *CableTipClient) QueryInterface(_m *CableTip) *CableEndpointQuery {
+	query := (&CableEndpointClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabletip.InterfaceTable, cabletip.InterfaceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTip queries the tip edge of a CableTip.
+func (c *CableTipClient) QueryTip(_m *CableTip) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cabletip.TipTable, cabletip.TipColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CableTipClient) Hooks() []Hook {
 	return c.hooks.CableTip
@@ -4300,6 +5084,38 @@ func (c *CableValueClient) GetX(ctx context.Context, id uuid.UUID) *CableValue {
 		panic(err)
 	}
 	return obj
+}
+
+// QueryGroup queries the group edge of a CableValue.
+func (c *CableValueClient) QueryGroup(_m *CableValue) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablevalue.Table, cablevalue.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablevalue.GroupTable, cablevalue.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAssertion queries the assertion edge of a CableValue.
+func (c *CableValueClient) QueryAssertion(_m *CableValue) *CableAssertionQuery {
+	query := (&CableAssertionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablevalue.Table, cablevalue.FieldID, id),
+			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablevalue.AssertionTable, cablevalue.AssertionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.

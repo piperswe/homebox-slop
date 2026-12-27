@@ -265,6 +265,7 @@ CREATE TABLE cable_stock_movements (
     created_at timestamptz NOT NULL,
     updated_at timestamptz NOT NULL,
     group_id uuid NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    sequence_no bigint NOT NULL CHECK (sequence_no > 0),
     spool_id uuid REFERENCES entities(id) ON DELETE SET NULL,
     lead_id uuid REFERENCES entities(id) ON DELETE SET NULL,
     snapshot text NOT NULL,
@@ -279,7 +280,7 @@ CREATE TABLE cable_stock_movements (
     CHECK (remaining_mm >= 0 AND waste_mm >= 0)
 );
 CREATE INDEX cable_stock_movements_0 ON cable_stock_movements(group_id);
-CREATE INDEX cable_stock_movements_1 ON cable_stock_movements(spool_id, occurred_at);
+CREATE UNIQUE INDEX cable_stock_movements_1 ON cable_stock_movements(spool_id, sequence_no);
 CREATE INDEX cable_stock_movements_2 ON cable_stock_movements(lead_id);
 
 CREATE TABLE cable_ports (
@@ -333,6 +334,16 @@ CREATE INDEX cable_receipts_0 ON cable_receipts(group_id);
 CREATE UNIQUE INDEX cable_receipts_1 ON cable_receipts(group_id, caller, command, request_key);
 CREATE INDEX cable_receipts_2 ON cable_receipts(expires_at);
 
+CREATE INDEX cable_tips_interface_id ON cable_tips(interface_id);
+CREATE INDEX cable_paths_to_id ON cable_paths(to_id);
+CREATE INDEX cable_runs_corrects_id ON cable_runs(corrects_id);
+CREATE INDEX cable_assertions_endpoint_id ON cable_assertions(endpoint_id);
+CREATE INDEX cable_assertions_channel_id ON cable_assertions(channel_id);
+CREATE INDEX cable_assertions_supersedes_id ON cable_assertions(supersedes_id);
+CREATE INDEX cable_stock_movements_corrects_id ON cable_stock_movements(corrects_id);
+CREATE INDEX cable_links_endpoint_id ON cable_links(endpoint_id);
+CREATE INDEX cable_links_port_id ON cable_links(port_id);
+CREATE INDEX cable_links_configuration_id ON cable_links(configuration_id);
 -- +goose Down
 DROP TABLE cable_receipts;
 DROP TABLE cable_links;

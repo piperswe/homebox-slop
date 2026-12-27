@@ -3919,36 +3919,44 @@ func (m *AuthTokensMutation) ResetEdge(name string) error {
 // CableAssertionMutation represents an operation that mutates the CableAssertion nodes in the graph.
 type CableAssertionMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	created_at       *time.Time
-	updated_at       *time.Time
-	group_id         *uuid.UUID
-	profile_id       *uuid.UUID
-	path_id          *uuid.UUID
-	endpoint_id      *uuid.UUID
-	configuration_id *uuid.UUID
-	channel_id       *uuid.UUID
-	evidence_id      *uuid.UUID
-	property_key     *string
-	family           *string
-	version          *int64
-	addversion       *int64
-	status           *string
-	value_kind       *string
-	unit             *string
-	number_value     *int64
-	addnumber_value  *int64
-	bool_value       *bool
-	key_value        *string
-	observed_at      *time.Time
-	supersedes_id    *uuid.UUID
-	is_current       *bool
-	clearedFields    map[string]struct{}
-	done             bool
-	oldValue         func(context.Context) (*CableAssertion, error)
-	predicates       []predicate.CableAssertion
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	property_key         *string
+	family               *string
+	version              *int64
+	addversion           *int64
+	status               *string
+	value_kind           *string
+	unit                 *string
+	number_value         *int64
+	addnumber_value      *int64
+	bool_value           *bool
+	key_value            *string
+	observed_at          *time.Time
+	is_current           *bool
+	clearedFields        map[string]struct{}
+	group                *uuid.UUID
+	clearedgroup         bool
+	profile              *uuid.UUID
+	clearedprofile       bool
+	_path                *uuid.UUID
+	cleared_path         bool
+	endpoint             *uuid.UUID
+	clearedendpoint      bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	channel              *uuid.UUID
+	clearedchannel       bool
+	evidence             *uuid.UUID
+	clearedevidence      bool
+	supersedes           *uuid.UUID
+	clearedsupersedes    bool
+	done                 bool
+	oldValue             func(context.Context) (*CableAssertion, error)
+	predicates           []predicate.CableAssertion
 }
 
 var _ ent.Mutation = (*CableAssertionMutation)(nil)
@@ -4129,12 +4137,12 @@ func (m *CableAssertionMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableAssertionMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableAssertionMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -4160,17 +4168,17 @@ func (m *CableAssertionMutation) OldGroupID(ctx context.Context) (v uuid.UUID, e
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableAssertionMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetProfileID sets the "profile_id" field.
 func (m *CableAssertionMutation) SetProfileID(u uuid.UUID) {
-	m.profile_id = &u
+	m.profile = &u
 }
 
 // ProfileID returns the value of the "profile_id" field in the mutation.
 func (m *CableAssertionMutation) ProfileID() (r uuid.UUID, exists bool) {
-	v := m.profile_id
+	v := m.profile
 	if v == nil {
 		return
 	}
@@ -4196,17 +4204,17 @@ func (m *CableAssertionMutation) OldProfileID(ctx context.Context) (v uuid.UUID,
 
 // ResetProfileID resets all changes to the "profile_id" field.
 func (m *CableAssertionMutation) ResetProfileID() {
-	m.profile_id = nil
+	m.profile = nil
 }
 
 // SetPathID sets the "path_id" field.
 func (m *CableAssertionMutation) SetPathID(u uuid.UUID) {
-	m.path_id = &u
+	m._path = &u
 }
 
 // PathID returns the value of the "path_id" field in the mutation.
 func (m *CableAssertionMutation) PathID() (r uuid.UUID, exists bool) {
-	v := m.path_id
+	v := m._path
 	if v == nil {
 		return
 	}
@@ -4232,7 +4240,7 @@ func (m *CableAssertionMutation) OldPathID(ctx context.Context) (v *uuid.UUID, e
 
 // ClearPathID clears the value of the "path_id" field.
 func (m *CableAssertionMutation) ClearPathID() {
-	m.path_id = nil
+	m._path = nil
 	m.clearedFields[cableassertion.FieldPathID] = struct{}{}
 }
 
@@ -4244,18 +4252,18 @@ func (m *CableAssertionMutation) PathIDCleared() bool {
 
 // ResetPathID resets all changes to the "path_id" field.
 func (m *CableAssertionMutation) ResetPathID() {
-	m.path_id = nil
+	m._path = nil
 	delete(m.clearedFields, cableassertion.FieldPathID)
 }
 
 // SetEndpointID sets the "endpoint_id" field.
 func (m *CableAssertionMutation) SetEndpointID(u uuid.UUID) {
-	m.endpoint_id = &u
+	m.endpoint = &u
 }
 
 // EndpointID returns the value of the "endpoint_id" field in the mutation.
 func (m *CableAssertionMutation) EndpointID() (r uuid.UUID, exists bool) {
-	v := m.endpoint_id
+	v := m.endpoint
 	if v == nil {
 		return
 	}
@@ -4281,7 +4289,7 @@ func (m *CableAssertionMutation) OldEndpointID(ctx context.Context) (v *uuid.UUI
 
 // ClearEndpointID clears the value of the "endpoint_id" field.
 func (m *CableAssertionMutation) ClearEndpointID() {
-	m.endpoint_id = nil
+	m.endpoint = nil
 	m.clearedFields[cableassertion.FieldEndpointID] = struct{}{}
 }
 
@@ -4293,18 +4301,18 @@ func (m *CableAssertionMutation) EndpointIDCleared() bool {
 
 // ResetEndpointID resets all changes to the "endpoint_id" field.
 func (m *CableAssertionMutation) ResetEndpointID() {
-	m.endpoint_id = nil
+	m.endpoint = nil
 	delete(m.clearedFields, cableassertion.FieldEndpointID)
 }
 
 // SetConfigurationID sets the "configuration_id" field.
 func (m *CableAssertionMutation) SetConfigurationID(u uuid.UUID) {
-	m.configuration_id = &u
+	m.configuration = &u
 }
 
 // ConfigurationID returns the value of the "configuration_id" field in the mutation.
 func (m *CableAssertionMutation) ConfigurationID() (r uuid.UUID, exists bool) {
-	v := m.configuration_id
+	v := m.configuration
 	if v == nil {
 		return
 	}
@@ -4330,7 +4338,7 @@ func (m *CableAssertionMutation) OldConfigurationID(ctx context.Context) (v *uui
 
 // ClearConfigurationID clears the value of the "configuration_id" field.
 func (m *CableAssertionMutation) ClearConfigurationID() {
-	m.configuration_id = nil
+	m.configuration = nil
 	m.clearedFields[cableassertion.FieldConfigurationID] = struct{}{}
 }
 
@@ -4342,18 +4350,18 @@ func (m *CableAssertionMutation) ConfigurationIDCleared() bool {
 
 // ResetConfigurationID resets all changes to the "configuration_id" field.
 func (m *CableAssertionMutation) ResetConfigurationID() {
-	m.configuration_id = nil
+	m.configuration = nil
 	delete(m.clearedFields, cableassertion.FieldConfigurationID)
 }
 
 // SetChannelID sets the "channel_id" field.
 func (m *CableAssertionMutation) SetChannelID(u uuid.UUID) {
-	m.channel_id = &u
+	m.channel = &u
 }
 
 // ChannelID returns the value of the "channel_id" field in the mutation.
 func (m *CableAssertionMutation) ChannelID() (r uuid.UUID, exists bool) {
-	v := m.channel_id
+	v := m.channel
 	if v == nil {
 		return
 	}
@@ -4379,7 +4387,7 @@ func (m *CableAssertionMutation) OldChannelID(ctx context.Context) (v *uuid.UUID
 
 // ClearChannelID clears the value of the "channel_id" field.
 func (m *CableAssertionMutation) ClearChannelID() {
-	m.channel_id = nil
+	m.channel = nil
 	m.clearedFields[cableassertion.FieldChannelID] = struct{}{}
 }
 
@@ -4391,18 +4399,18 @@ func (m *CableAssertionMutation) ChannelIDCleared() bool {
 
 // ResetChannelID resets all changes to the "channel_id" field.
 func (m *CableAssertionMutation) ResetChannelID() {
-	m.channel_id = nil
+	m.channel = nil
 	delete(m.clearedFields, cableassertion.FieldChannelID)
 }
 
 // SetEvidenceID sets the "evidence_id" field.
 func (m *CableAssertionMutation) SetEvidenceID(u uuid.UUID) {
-	m.evidence_id = &u
+	m.evidence = &u
 }
 
 // EvidenceID returns the value of the "evidence_id" field in the mutation.
 func (m *CableAssertionMutation) EvidenceID() (r uuid.UUID, exists bool) {
-	v := m.evidence_id
+	v := m.evidence
 	if v == nil {
 		return
 	}
@@ -4428,7 +4436,7 @@ func (m *CableAssertionMutation) OldEvidenceID(ctx context.Context) (v uuid.UUID
 
 // ResetEvidenceID resets all changes to the "evidence_id" field.
 func (m *CableAssertionMutation) ResetEvidenceID() {
-	m.evidence_id = nil
+	m.evidence = nil
 }
 
 // SetPropertyKey sets the "property_key" field.
@@ -4873,12 +4881,12 @@ func (m *CableAssertionMutation) ResetObservedAt() {
 
 // SetSupersedesID sets the "supersedes_id" field.
 func (m *CableAssertionMutation) SetSupersedesID(u uuid.UUID) {
-	m.supersedes_id = &u
+	m.supersedes = &u
 }
 
 // SupersedesID returns the value of the "supersedes_id" field in the mutation.
 func (m *CableAssertionMutation) SupersedesID() (r uuid.UUID, exists bool) {
-	v := m.supersedes_id
+	v := m.supersedes
 	if v == nil {
 		return
 	}
@@ -4904,7 +4912,7 @@ func (m *CableAssertionMutation) OldSupersedesID(ctx context.Context) (v *uuid.U
 
 // ClearSupersedesID clears the value of the "supersedes_id" field.
 func (m *CableAssertionMutation) ClearSupersedesID() {
-	m.supersedes_id = nil
+	m.supersedes = nil
 	m.clearedFields[cableassertion.FieldSupersedesID] = struct{}{}
 }
 
@@ -4916,7 +4924,7 @@ func (m *CableAssertionMutation) SupersedesIDCleared() bool {
 
 // ResetSupersedesID resets all changes to the "supersedes_id" field.
 func (m *CableAssertionMutation) ResetSupersedesID() {
-	m.supersedes_id = nil
+	m.supersedes = nil
 	delete(m.clearedFields, cableassertion.FieldSupersedesID)
 }
 
@@ -4954,6 +4962,222 @@ func (m *CableAssertionMutation) OldIsCurrent(ctx context.Context) (v bool, err 
 // ResetIsCurrent resets all changes to the "is_current" field.
 func (m *CableAssertionMutation) ResetIsCurrent() {
 	m.is_current = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableAssertionMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableassertion.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableAssertionMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableAssertionMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableAssertionMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cableassertion.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableAssertionMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableAssertionMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// ClearPath clears the "path" edge to the CablePath entity.
+func (m *CableAssertionMutation) ClearPath() {
+	m.cleared_path = true
+	m.clearedFields[cableassertion.FieldPathID] = struct{}{}
+}
+
+// PathCleared reports if the "path" edge to the CablePath entity was cleared.
+func (m *CableAssertionMutation) PathCleared() bool {
+	return m.PathIDCleared() || m.cleared_path
+}
+
+// PathIDs returns the "path" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PathID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) PathIDs() (ids []uuid.UUID) {
+	if id := m._path; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPath resets all changes to the "path" edge.
+func (m *CableAssertionMutation) ResetPath() {
+	m._path = nil
+	m.cleared_path = false
+}
+
+// ClearEndpoint clears the "endpoint" edge to the CableEndpoint entity.
+func (m *CableAssertionMutation) ClearEndpoint() {
+	m.clearedendpoint = true
+	m.clearedFields[cableassertion.FieldEndpointID] = struct{}{}
+}
+
+// EndpointCleared reports if the "endpoint" edge to the CableEndpoint entity was cleared.
+func (m *CableAssertionMutation) EndpointCleared() bool {
+	return m.EndpointIDCleared() || m.clearedendpoint
+}
+
+// EndpointIDs returns the "endpoint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EndpointID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) EndpointIDs() (ids []uuid.UUID) {
+	if id := m.endpoint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEndpoint resets all changes to the "endpoint" edge.
+func (m *CableAssertionMutation) ResetEndpoint() {
+	m.endpoint = nil
+	m.clearedendpoint = false
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (m *CableAssertionMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+	m.clearedFields[cableassertion.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the CableConfiguration entity was cleared.
+func (m *CableAssertionMutation) ConfigurationCleared() bool {
+	return m.ConfigurationIDCleared() || m.clearedconfiguration
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *CableAssertionMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
+}
+
+// ClearChannel clears the "channel" edge to the CableChannel entity.
+func (m *CableAssertionMutation) ClearChannel() {
+	m.clearedchannel = true
+	m.clearedFields[cableassertion.FieldChannelID] = struct{}{}
+}
+
+// ChannelCleared reports if the "channel" edge to the CableChannel entity was cleared.
+func (m *CableAssertionMutation) ChannelCleared() bool {
+	return m.ChannelIDCleared() || m.clearedchannel
+}
+
+// ChannelIDs returns the "channel" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ChannelID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) ChannelIDs() (ids []uuid.UUID) {
+	if id := m.channel; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetChannel resets all changes to the "channel" edge.
+func (m *CableAssertionMutation) ResetChannel() {
+	m.channel = nil
+	m.clearedchannel = false
+}
+
+// ClearEvidence clears the "evidence" edge to the CableEvidence entity.
+func (m *CableAssertionMutation) ClearEvidence() {
+	m.clearedevidence = true
+	m.clearedFields[cableassertion.FieldEvidenceID] = struct{}{}
+}
+
+// EvidenceCleared reports if the "evidence" edge to the CableEvidence entity was cleared.
+func (m *CableAssertionMutation) EvidenceCleared() bool {
+	return m.clearedevidence
+}
+
+// EvidenceIDs returns the "evidence" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EvidenceID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) EvidenceIDs() (ids []uuid.UUID) {
+	if id := m.evidence; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEvidence resets all changes to the "evidence" edge.
+func (m *CableAssertionMutation) ResetEvidence() {
+	m.evidence = nil
+	m.clearedevidence = false
+}
+
+// ClearSupersedes clears the "supersedes" edge to the CableAssertion entity.
+func (m *CableAssertionMutation) ClearSupersedes() {
+	m.clearedsupersedes = true
+	m.clearedFields[cableassertion.FieldSupersedesID] = struct{}{}
+}
+
+// SupersedesCleared reports if the "supersedes" edge to the CableAssertion entity was cleared.
+func (m *CableAssertionMutation) SupersedesCleared() bool {
+	return m.SupersedesIDCleared() || m.clearedsupersedes
+}
+
+// SupersedesIDs returns the "supersedes" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SupersedesID instead. It exists only for internal usage by the builders.
+func (m *CableAssertionMutation) SupersedesIDs() (ids []uuid.UUID) {
+	if id := m.supersedes; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSupersedes resets all changes to the "supersedes" edge.
+func (m *CableAssertionMutation) ResetSupersedes() {
+	m.supersedes = nil
+	m.clearedsupersedes = false
 }
 
 // Where appends a list predicates to the CableAssertionMutation builder.
@@ -4997,25 +5221,25 @@ func (m *CableAssertionMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cableassertion.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cableassertion.FieldGroupID)
 	}
-	if m.profile_id != nil {
+	if m.profile != nil {
 		fields = append(fields, cableassertion.FieldProfileID)
 	}
-	if m.path_id != nil {
+	if m._path != nil {
 		fields = append(fields, cableassertion.FieldPathID)
 	}
-	if m.endpoint_id != nil {
+	if m.endpoint != nil {
 		fields = append(fields, cableassertion.FieldEndpointID)
 	}
-	if m.configuration_id != nil {
+	if m.configuration != nil {
 		fields = append(fields, cableassertion.FieldConfigurationID)
 	}
-	if m.channel_id != nil {
+	if m.channel != nil {
 		fields = append(fields, cableassertion.FieldChannelID)
 	}
-	if m.evidence_id != nil {
+	if m.evidence != nil {
 		fields = append(fields, cableassertion.FieldEvidenceID)
 	}
 	if m.property_key != nil {
@@ -5048,7 +5272,7 @@ func (m *CableAssertionMutation) Fields() []string {
 	if m.observed_at != nil {
 		fields = append(fields, cableassertion.FieldObservedAt)
 	}
-	if m.supersedes_id != nil {
+	if m.supersedes != nil {
 		fields = append(fields, cableassertion.FieldSupersedesID)
 	}
 	if m.is_current != nil {
@@ -5507,19 +5731,77 @@ func (m *CableAssertionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableAssertionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 8)
+	if m.group != nil {
+		edges = append(edges, cableassertion.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cableassertion.EdgeProfile)
+	}
+	if m._path != nil {
+		edges = append(edges, cableassertion.EdgePath)
+	}
+	if m.endpoint != nil {
+		edges = append(edges, cableassertion.EdgeEndpoint)
+	}
+	if m.configuration != nil {
+		edges = append(edges, cableassertion.EdgeConfiguration)
+	}
+	if m.channel != nil {
+		edges = append(edges, cableassertion.EdgeChannel)
+	}
+	if m.evidence != nil {
+		edges = append(edges, cableassertion.EdgeEvidence)
+	}
+	if m.supersedes != nil {
+		edges = append(edges, cableassertion.EdgeSupersedes)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableAssertionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableassertion.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgePath:
+		if id := m._path; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeEndpoint:
+		if id := m.endpoint; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeConfiguration:
+		if id := m.configuration; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeChannel:
+		if id := m.channel; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeEvidence:
+		if id := m.evidence; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableassertion.EdgeSupersedes:
+		if id := m.supersedes; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableAssertionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 8)
 	return edges
 }
 
@@ -5531,25 +5813,119 @@ func (m *CableAssertionMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableAssertionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 8)
+	if m.clearedgroup {
+		edges = append(edges, cableassertion.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cableassertion.EdgeProfile)
+	}
+	if m.cleared_path {
+		edges = append(edges, cableassertion.EdgePath)
+	}
+	if m.clearedendpoint {
+		edges = append(edges, cableassertion.EdgeEndpoint)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, cableassertion.EdgeConfiguration)
+	}
+	if m.clearedchannel {
+		edges = append(edges, cableassertion.EdgeChannel)
+	}
+	if m.clearedevidence {
+		edges = append(edges, cableassertion.EdgeEvidence)
+	}
+	if m.clearedsupersedes {
+		edges = append(edges, cableassertion.EdgeSupersedes)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableAssertionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableassertion.EdgeGroup:
+		return m.clearedgroup
+	case cableassertion.EdgeProfile:
+		return m.clearedprofile
+	case cableassertion.EdgePath:
+		return m.cleared_path
+	case cableassertion.EdgeEndpoint:
+		return m.clearedendpoint
+	case cableassertion.EdgeConfiguration:
+		return m.clearedconfiguration
+	case cableassertion.EdgeChannel:
+		return m.clearedchannel
+	case cableassertion.EdgeEvidence:
+		return m.clearedevidence
+	case cableassertion.EdgeSupersedes:
+		return m.clearedsupersedes
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableAssertionMutation) ClearEdge(name string) error {
+	switch name {
+	case cableassertion.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableassertion.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cableassertion.EdgePath:
+		m.ClearPath()
+		return nil
+	case cableassertion.EdgeEndpoint:
+		m.ClearEndpoint()
+		return nil
+	case cableassertion.EdgeConfiguration:
+		m.ClearConfiguration()
+		return nil
+	case cableassertion.EdgeChannel:
+		m.ClearChannel()
+		return nil
+	case cableassertion.EdgeEvidence:
+		m.ClearEvidence()
+		return nil
+	case cableassertion.EdgeSupersedes:
+		m.ClearSupersedes()
+		return nil
+	}
 	return fmt.Errorf("unknown CableAssertion unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableAssertionMutation) ResetEdge(name string) error {
+	switch name {
+	case cableassertion.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableassertion.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cableassertion.EdgePath:
+		m.ResetPath()
+		return nil
+	case cableassertion.EdgeEndpoint:
+		m.ResetEndpoint()
+		return nil
+	case cableassertion.EdgeConfiguration:
+		m.ResetConfiguration()
+		return nil
+	case cableassertion.EdgeChannel:
+		m.ResetChannel()
+		return nil
+	case cableassertion.EdgeEvidence:
+		m.ResetEvidence()
+		return nil
+	case cableassertion.EdgeSupersedes:
+		m.ResetSupersedes()
+		return nil
+	}
 	return fmt.Errorf("unknown CableAssertion edge %s", name)
 }
 
@@ -5561,13 +5937,15 @@ type CableChannelMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
-	group_id      *uuid.UUID
-	path_id       *uuid.UUID
 	signal        *string
 	input_role    *string
 	output_role   *string
 	mapping       *string
 	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	_path         *uuid.UUID
+	cleared_path  bool
 	done          bool
 	oldValue      func(context.Context) (*CableChannel, error)
 	predicates    []predicate.CableChannel
@@ -5751,12 +6129,12 @@ func (m *CableChannelMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableChannelMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableChannelMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -5782,17 +6160,17 @@ func (m *CableChannelMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableChannelMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetPathID sets the "path_id" field.
 func (m *CableChannelMutation) SetPathID(u uuid.UUID) {
-	m.path_id = &u
+	m._path = &u
 }
 
 // PathID returns the value of the "path_id" field in the mutation.
 func (m *CableChannelMutation) PathID() (r uuid.UUID, exists bool) {
-	v := m.path_id
+	v := m._path
 	if v == nil {
 		return
 	}
@@ -5818,7 +6196,7 @@ func (m *CableChannelMutation) OldPathID(ctx context.Context) (v uuid.UUID, err 
 
 // ResetPathID resets all changes to the "path_id" field.
 func (m *CableChannelMutation) ResetPathID() {
-	m.path_id = nil
+	m._path = nil
 }
 
 // SetSignal sets the "signal" field.
@@ -5965,6 +6343,60 @@ func (m *CableChannelMutation) ResetMapping() {
 	m.mapping = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableChannelMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablechannel.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableChannelMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableChannelMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableChannelMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearPath clears the "path" edge to the CablePath entity.
+func (m *CableChannelMutation) ClearPath() {
+	m.cleared_path = true
+	m.clearedFields[cablechannel.FieldPathID] = struct{}{}
+}
+
+// PathCleared reports if the "path" edge to the CablePath entity was cleared.
+func (m *CableChannelMutation) PathCleared() bool {
+	return m.cleared_path
+}
+
+// PathIDs returns the "path" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PathID instead. It exists only for internal usage by the builders.
+func (m *CableChannelMutation) PathIDs() (ids []uuid.UUID) {
+	if id := m._path; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPath resets all changes to the "path" edge.
+func (m *CableChannelMutation) ResetPath() {
+	m._path = nil
+	m.cleared_path = false
+}
+
 // Where appends a list predicates to the CableChannelMutation builder.
 func (m *CableChannelMutation) Where(ps ...predicate.CableChannel) {
 	m.predicates = append(m.predicates, ps...)
@@ -6006,10 +6438,10 @@ func (m *CableChannelMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cablechannel.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cablechannel.FieldGroupID)
 	}
-	if m.path_id != nil {
+	if m._path != nil {
 		fields = append(fields, cablechannel.FieldPathID)
 	}
 	if m.signal != nil {
@@ -6217,19 +6649,35 @@ func (m *CableChannelMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableChannelMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cablechannel.EdgeGroup)
+	}
+	if m._path != nil {
+		edges = append(edges, cablechannel.EdgePath)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableChannelMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablechannel.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablechannel.EdgePath:
+		if id := m._path; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableChannelMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -6241,45 +6689,75 @@ func (m *CableChannelMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableChannelMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cablechannel.EdgeGroup)
+	}
+	if m.cleared_path {
+		edges = append(edges, cablechannel.EdgePath)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableChannelMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablechannel.EdgeGroup:
+		return m.clearedgroup
+	case cablechannel.EdgePath:
+		return m.cleared_path
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableChannelMutation) ClearEdge(name string) error {
+	switch name {
+	case cablechannel.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablechannel.EdgePath:
+		m.ClearPath()
+		return nil
+	}
 	return fmt.Errorf("unknown CableChannel unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableChannelMutation) ResetEdge(name string) error {
+	switch name {
+	case cablechannel.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablechannel.EdgePath:
+		m.ResetPath()
+		return nil
+	}
 	return fmt.Errorf("unknown CableChannel edge %s", name)
 }
 
 // CableConfigurationMutation represents an operation that mutates the CableConfiguration nodes in the graph.
 type CableConfigurationMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	group_id      *uuid.UUID
-	profile_id    *uuid.UUID
-	label         *string
-	revision      *int64
-	addrevision   *int64
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*CableConfiguration, error)
-	predicates    []predicate.CableConfiguration
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	label          *string
+	revision       *int64
+	addrevision    *int64
+	clearedFields  map[string]struct{}
+	group          *uuid.UUID
+	clearedgroup   bool
+	profile        *uuid.UUID
+	clearedprofile bool
+	done           bool
+	oldValue       func(context.Context) (*CableConfiguration, error)
+	predicates     []predicate.CableConfiguration
 }
 
 var _ ent.Mutation = (*CableConfigurationMutation)(nil)
@@ -6460,12 +6938,12 @@ func (m *CableConfigurationMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableConfigurationMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableConfigurationMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -6491,17 +6969,17 @@ func (m *CableConfigurationMutation) OldGroupID(ctx context.Context) (v uuid.UUI
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableConfigurationMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetProfileID sets the "profile_id" field.
 func (m *CableConfigurationMutation) SetProfileID(u uuid.UUID) {
-	m.profile_id = &u
+	m.profile = &u
 }
 
 // ProfileID returns the value of the "profile_id" field in the mutation.
 func (m *CableConfigurationMutation) ProfileID() (r uuid.UUID, exists bool) {
-	v := m.profile_id
+	v := m.profile
 	if v == nil {
 		return
 	}
@@ -6527,7 +7005,7 @@ func (m *CableConfigurationMutation) OldProfileID(ctx context.Context) (v uuid.U
 
 // ResetProfileID resets all changes to the "profile_id" field.
 func (m *CableConfigurationMutation) ResetProfileID() {
-	m.profile_id = nil
+	m.profile = nil
 }
 
 // SetLabel sets the "label" field.
@@ -6622,6 +7100,60 @@ func (m *CableConfigurationMutation) ResetRevision() {
 	m.addrevision = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableConfigurationMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableconfiguration.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableConfigurationMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableConfigurationMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableConfigurationMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableConfigurationMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cableconfiguration.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableConfigurationMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableConfigurationMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableConfigurationMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
 // Where appends a list predicates to the CableConfigurationMutation builder.
 func (m *CableConfigurationMutation) Where(ps ...predicate.CableConfiguration) {
 	m.predicates = append(m.predicates, ps...)
@@ -6663,10 +7195,10 @@ func (m *CableConfigurationMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cableconfiguration.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cableconfiguration.FieldGroupID)
 	}
-	if m.profile_id != nil {
+	if m.profile != nil {
 		fields = append(fields, cableconfiguration.FieldProfileID)
 	}
 	if m.label != nil {
@@ -6855,19 +7387,35 @@ func (m *CableConfigurationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableConfigurationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cableconfiguration.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cableconfiguration.EdgeProfile)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableConfigurationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableconfiguration.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableconfiguration.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableConfigurationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -6879,25 +7427,53 @@ func (m *CableConfigurationMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableConfigurationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cableconfiguration.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cableconfiguration.EdgeProfile)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableConfigurationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableconfiguration.EdgeGroup:
+		return m.clearedgroup
+	case cableconfiguration.EdgeProfile:
+		return m.clearedprofile
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableConfigurationMutation) ClearEdge(name string) error {
+	switch name {
+	case cableconfiguration.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableconfiguration.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	}
 	return fmt.Errorf("unknown CableConfiguration unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableConfigurationMutation) ResetEdge(name string) error {
+	switch name {
+	case cableconfiguration.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableconfiguration.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	}
 	return fmt.Errorf("unknown CableConfiguration edge %s", name)
 }
 
@@ -6909,8 +7485,6 @@ type CableConverterMutation struct {
 	id              *uuid.UUID
 	created_at      *time.Time
 	updated_at      *time.Time
-	group_id        *uuid.UUID
-	path_id         *uuid.UUID
 	input_min_mv    *int64
 	addinput_min_mv *int64
 	input_max_mv    *int64
@@ -6923,6 +7497,10 @@ type CableConverterMutation struct {
 	addfuse_ma      *int64
 	details         *string
 	clearedFields   map[string]struct{}
+	group           *uuid.UUID
+	clearedgroup    bool
+	_path           *uuid.UUID
+	cleared_path    bool
 	done            bool
 	oldValue        func(context.Context) (*CableConverter, error)
 	predicates      []predicate.CableConverter
@@ -7106,12 +7684,12 @@ func (m *CableConverterMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableConverterMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableConverterMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -7137,17 +7715,17 @@ func (m *CableConverterMutation) OldGroupID(ctx context.Context) (v uuid.UUID, e
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableConverterMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetPathID sets the "path_id" field.
 func (m *CableConverterMutation) SetPathID(u uuid.UUID) {
-	m.path_id = &u
+	m._path = &u
 }
 
 // PathID returns the value of the "path_id" field in the mutation.
 func (m *CableConverterMutation) PathID() (r uuid.UUID, exists bool) {
-	v := m.path_id
+	v := m._path
 	if v == nil {
 		return
 	}
@@ -7173,7 +7751,7 @@ func (m *CableConverterMutation) OldPathID(ctx context.Context) (v uuid.UUID, er
 
 // ResetPathID resets all changes to the "path_id" field.
 func (m *CableConverterMutation) ResetPathID() {
-	m.path_id = nil
+	m._path = nil
 }
 
 // SetInputMinMv sets the "input_min_mv" field.
@@ -7562,6 +8140,60 @@ func (m *CableConverterMutation) ResetDetails() {
 	m.details = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableConverterMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableconverter.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableConverterMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableConverterMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableConverterMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearPath clears the "path" edge to the CablePath entity.
+func (m *CableConverterMutation) ClearPath() {
+	m.cleared_path = true
+	m.clearedFields[cableconverter.FieldPathID] = struct{}{}
+}
+
+// PathCleared reports if the "path" edge to the CablePath entity was cleared.
+func (m *CableConverterMutation) PathCleared() bool {
+	return m.cleared_path
+}
+
+// PathIDs returns the "path" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PathID instead. It exists only for internal usage by the builders.
+func (m *CableConverterMutation) PathIDs() (ids []uuid.UUID) {
+	if id := m._path; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPath resets all changes to the "path" edge.
+func (m *CableConverterMutation) ResetPath() {
+	m._path = nil
+	m.cleared_path = false
+}
+
 // Where appends a list predicates to the CableConverterMutation builder.
 func (m *CableConverterMutation) Where(ps ...predicate.CableConverter) {
 	m.predicates = append(m.predicates, ps...)
@@ -7603,10 +8235,10 @@ func (m *CableConverterMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cableconverter.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cableconverter.FieldGroupID)
 	}
-	if m.path_id != nil {
+	if m._path != nil {
 		fields = append(fields, cableconverter.FieldPathID)
 	}
 	if m.input_min_mv != nil {
@@ -7944,19 +8576,35 @@ func (m *CableConverterMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableConverterMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cableconverter.EdgeGroup)
+	}
+	if m._path != nil {
+		edges = append(edges, cableconverter.EdgePath)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableConverterMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableconverter.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableconverter.EdgePath:
+		if id := m._path; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableConverterMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -7968,25 +8616,53 @@ func (m *CableConverterMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableConverterMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cableconverter.EdgeGroup)
+	}
+	if m.cleared_path {
+		edges = append(edges, cableconverter.EdgePath)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableConverterMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableconverter.EdgeGroup:
+		return m.clearedgroup
+	case cableconverter.EdgePath:
+		return m.cleared_path
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableConverterMutation) ClearEdge(name string) error {
+	switch name {
+	case cableconverter.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableconverter.EdgePath:
+		m.ClearPath()
+		return nil
+	}
 	return fmt.Errorf("unknown CableConverter unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableConverterMutation) ResetEdge(name string) error {
+	switch name {
+	case cableconverter.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableconverter.EdgePath:
+		m.ResetPath()
+		return nil
+	}
 	return fmt.Errorf("unknown CableConverter edge %s", name)
 }
 
@@ -7998,7 +8674,6 @@ type CableDefinitionMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
-	group_id      *uuid.UUID
 	registry_key  *string
 	category      *string
 	version       *int64
@@ -8009,6 +8684,8 @@ type CableDefinitionMutation struct {
 	specification *string
 	retired       *bool
 	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
 	done          bool
 	oldValue      func(context.Context) (*CableDefinition, error)
 	predicates    []predicate.CableDefinition
@@ -8192,12 +8869,12 @@ func (m *CableDefinitionMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableDefinitionMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableDefinitionMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -8223,7 +8900,7 @@ func (m *CableDefinitionMutation) OldGroupID(ctx context.Context) (v uuid.UUID, 
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableDefinitionMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetRegistryKey sets the "registry_key" field.
@@ -8534,6 +9211,33 @@ func (m *CableDefinitionMutation) ResetRetired() {
 	m.retired = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableDefinitionMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cabledefinition.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableDefinitionMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableDefinitionMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableDefinitionMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
 // Where appends a list predicates to the CableDefinitionMutation builder.
 func (m *CableDefinitionMutation) Where(ps ...predicate.CableDefinition) {
 	m.predicates = append(m.predicates, ps...)
@@ -8575,7 +9279,7 @@ func (m *CableDefinitionMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cabledefinition.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cabledefinition.FieldGroupID)
 	}
 	if m.registry_key != nil {
@@ -8852,19 +9556,28 @@ func (m *CableDefinitionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableDefinitionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, cabledefinition.EdgeGroup)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableDefinitionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cabledefinition.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableDefinitionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -8876,52 +9589,73 @@ func (m *CableDefinitionMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableDefinitionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, cabledefinition.EdgeGroup)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableDefinitionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cabledefinition.EdgeGroup:
+		return m.clearedgroup
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableDefinitionMutation) ClearEdge(name string) error {
+	switch name {
+	case cabledefinition.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
 	return fmt.Errorf("unknown CableDefinition unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableDefinitionMutation) ResetEdge(name string) error {
+	switch name {
+	case cabledefinition.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
 	return fmt.Errorf("unknown CableDefinition edge %s", name)
 }
 
 // CableEndpointMutation represents an operation that mutates the CableEndpoint nodes in the graph.
 type CableEndpointMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	group_id      *uuid.UUID
-	profile_id    *uuid.UUID
-	ordinal       *int64
-	addordinal    *int64
-	label         *string
-	connector_key *string
-	termination   *string
-	subtype       *string
-	role          *string
-	details       *string
-	host_id       *uuid.UUID
-	photo_id      *uuid.UUID
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*CableEndpoint, error)
-	predicates    []predicate.CableEndpoint
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	ordinal        *int64
+	addordinal     *int64
+	label          *string
+	connector_key  *string
+	termination    *string
+	subtype        *string
+	role           *string
+	details        *string
+	clearedFields  map[string]struct{}
+	group          *uuid.UUID
+	clearedgroup   bool
+	profile        *uuid.UUID
+	clearedprofile bool
+	host           *uuid.UUID
+	clearedhost    bool
+	photo          *uuid.UUID
+	clearedphoto   bool
+	done           bool
+	oldValue       func(context.Context) (*CableEndpoint, error)
+	predicates     []predicate.CableEndpoint
 }
 
 var _ ent.Mutation = (*CableEndpointMutation)(nil)
@@ -9102,12 +9836,12 @@ func (m *CableEndpointMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableEndpointMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableEndpointMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -9133,17 +9867,17 @@ func (m *CableEndpointMutation) OldGroupID(ctx context.Context) (v uuid.UUID, er
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableEndpointMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetProfileID sets the "profile_id" field.
 func (m *CableEndpointMutation) SetProfileID(u uuid.UUID) {
-	m.profile_id = &u
+	m.profile = &u
 }
 
 // ProfileID returns the value of the "profile_id" field in the mutation.
 func (m *CableEndpointMutation) ProfileID() (r uuid.UUID, exists bool) {
-	v := m.profile_id
+	v := m.profile
 	if v == nil {
 		return
 	}
@@ -9169,7 +9903,7 @@ func (m *CableEndpointMutation) OldProfileID(ctx context.Context) (v uuid.UUID, 
 
 // ResetProfileID resets all changes to the "profile_id" field.
 func (m *CableEndpointMutation) ResetProfileID() {
-	m.profile_id = nil
+	m.profile = nil
 }
 
 // SetOrdinal sets the "ordinal" field.
@@ -9446,12 +10180,12 @@ func (m *CableEndpointMutation) ResetDetails() {
 
 // SetHostID sets the "host_id" field.
 func (m *CableEndpointMutation) SetHostID(u uuid.UUID) {
-	m.host_id = &u
+	m.host = &u
 }
 
 // HostID returns the value of the "host_id" field in the mutation.
 func (m *CableEndpointMutation) HostID() (r uuid.UUID, exists bool) {
-	v := m.host_id
+	v := m.host
 	if v == nil {
 		return
 	}
@@ -9477,7 +10211,7 @@ func (m *CableEndpointMutation) OldHostID(ctx context.Context) (v *uuid.UUID, er
 
 // ClearHostID clears the value of the "host_id" field.
 func (m *CableEndpointMutation) ClearHostID() {
-	m.host_id = nil
+	m.host = nil
 	m.clearedFields[cableendpoint.FieldHostID] = struct{}{}
 }
 
@@ -9489,18 +10223,18 @@ func (m *CableEndpointMutation) HostIDCleared() bool {
 
 // ResetHostID resets all changes to the "host_id" field.
 func (m *CableEndpointMutation) ResetHostID() {
-	m.host_id = nil
+	m.host = nil
 	delete(m.clearedFields, cableendpoint.FieldHostID)
 }
 
 // SetPhotoID sets the "photo_id" field.
 func (m *CableEndpointMutation) SetPhotoID(u uuid.UUID) {
-	m.photo_id = &u
+	m.photo = &u
 }
 
 // PhotoID returns the value of the "photo_id" field in the mutation.
 func (m *CableEndpointMutation) PhotoID() (r uuid.UUID, exists bool) {
-	v := m.photo_id
+	v := m.photo
 	if v == nil {
 		return
 	}
@@ -9526,7 +10260,7 @@ func (m *CableEndpointMutation) OldPhotoID(ctx context.Context) (v *uuid.UUID, e
 
 // ClearPhotoID clears the value of the "photo_id" field.
 func (m *CableEndpointMutation) ClearPhotoID() {
-	m.photo_id = nil
+	m.photo = nil
 	m.clearedFields[cableendpoint.FieldPhotoID] = struct{}{}
 }
 
@@ -9538,8 +10272,116 @@ func (m *CableEndpointMutation) PhotoIDCleared() bool {
 
 // ResetPhotoID resets all changes to the "photo_id" field.
 func (m *CableEndpointMutation) ResetPhotoID() {
-	m.photo_id = nil
+	m.photo = nil
 	delete(m.clearedFields, cableendpoint.FieldPhotoID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableEndpointMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableendpoint.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableEndpointMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableEndpointMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableEndpointMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableEndpointMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cableendpoint.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableEndpointMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableEndpointMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableEndpointMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// ClearHost clears the "host" edge to the Entity entity.
+func (m *CableEndpointMutation) ClearHost() {
+	m.clearedhost = true
+	m.clearedFields[cableendpoint.FieldHostID] = struct{}{}
+}
+
+// HostCleared reports if the "host" edge to the Entity entity was cleared.
+func (m *CableEndpointMutation) HostCleared() bool {
+	return m.HostIDCleared() || m.clearedhost
+}
+
+// HostIDs returns the "host" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// HostID instead. It exists only for internal usage by the builders.
+func (m *CableEndpointMutation) HostIDs() (ids []uuid.UUID) {
+	if id := m.host; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetHost resets all changes to the "host" edge.
+func (m *CableEndpointMutation) ResetHost() {
+	m.host = nil
+	m.clearedhost = false
+}
+
+// ClearPhoto clears the "photo" edge to the Attachment entity.
+func (m *CableEndpointMutation) ClearPhoto() {
+	m.clearedphoto = true
+	m.clearedFields[cableendpoint.FieldPhotoID] = struct{}{}
+}
+
+// PhotoCleared reports if the "photo" edge to the Attachment entity was cleared.
+func (m *CableEndpointMutation) PhotoCleared() bool {
+	return m.PhotoIDCleared() || m.clearedphoto
+}
+
+// PhotoIDs returns the "photo" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PhotoID instead. It exists only for internal usage by the builders.
+func (m *CableEndpointMutation) PhotoIDs() (ids []uuid.UUID) {
+	if id := m.photo; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPhoto resets all changes to the "photo" edge.
+func (m *CableEndpointMutation) ResetPhoto() {
+	m.photo = nil
+	m.clearedphoto = false
 }
 
 // Where appends a list predicates to the CableEndpointMutation builder.
@@ -9583,10 +10425,10 @@ func (m *CableEndpointMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cableendpoint.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cableendpoint.FieldGroupID)
 	}
-	if m.profile_id != nil {
+	if m.profile != nil {
 		fields = append(fields, cableendpoint.FieldProfileID)
 	}
 	if m.ordinal != nil {
@@ -9610,10 +10452,10 @@ func (m *CableEndpointMutation) Fields() []string {
 	if m.details != nil {
 		fields = append(fields, cableendpoint.FieldDetails)
 	}
-	if m.host_id != nil {
+	if m.host != nil {
 		fields = append(fields, cableendpoint.FieldHostID)
 	}
-	if m.photo_id != nil {
+	if m.photo != nil {
 		fields = append(fields, cableendpoint.FieldPhotoID)
 	}
 	return fields
@@ -9909,19 +10751,49 @@ func (m *CableEndpointMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableEndpointMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cableendpoint.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cableendpoint.EdgeProfile)
+	}
+	if m.host != nil {
+		edges = append(edges, cableendpoint.EdgeHost)
+	}
+	if m.photo != nil {
+		edges = append(edges, cableendpoint.EdgePhoto)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableEndpointMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableendpoint.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableendpoint.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableendpoint.EdgeHost:
+		if id := m.host; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableendpoint.EdgePhoto:
+		if id := m.photo; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableEndpointMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
 	return edges
 }
 
@@ -9933,48 +10805,102 @@ func (m *CableEndpointMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableEndpointMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cableendpoint.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cableendpoint.EdgeProfile)
+	}
+	if m.clearedhost {
+		edges = append(edges, cableendpoint.EdgeHost)
+	}
+	if m.clearedphoto {
+		edges = append(edges, cableendpoint.EdgePhoto)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableEndpointMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableendpoint.EdgeGroup:
+		return m.clearedgroup
+	case cableendpoint.EdgeProfile:
+		return m.clearedprofile
+	case cableendpoint.EdgeHost:
+		return m.clearedhost
+	case cableendpoint.EdgePhoto:
+		return m.clearedphoto
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableEndpointMutation) ClearEdge(name string) error {
+	switch name {
+	case cableendpoint.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableendpoint.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cableendpoint.EdgeHost:
+		m.ClearHost()
+		return nil
+	case cableendpoint.EdgePhoto:
+		m.ClearPhoto()
+		return nil
+	}
 	return fmt.Errorf("unknown CableEndpoint unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableEndpointMutation) ResetEdge(name string) error {
+	switch name {
+	case cableendpoint.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableendpoint.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cableendpoint.EdgeHost:
+		m.ResetHost()
+		return nil
+	case cableendpoint.EdgePhoto:
+		m.ResetPhoto()
+		return nil
+	}
 	return fmt.Errorf("unknown CableEndpoint edge %s", name)
 }
 
 // CableEvidenceMutation represents an operation that mutates the CableEvidence nodes in the graph.
 type CableEvidenceMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	group_id      *uuid.UUID
-	profile_id    *uuid.UUID
-	run_id        *uuid.UUID
-	source_class  *string
-	observed_at   *time.Time
-	citation      *string
-	notes         *string
-	attachment_id *uuid.UUID
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*CableEvidence, error)
-	predicates    []predicate.CableEvidence
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	source_class      *string
+	observed_at       *time.Time
+	citation          *string
+	notes             *string
+	clearedFields     map[string]struct{}
+	group             *uuid.UUID
+	clearedgroup      bool
+	profile           *uuid.UUID
+	clearedprofile    bool
+	run               *uuid.UUID
+	clearedrun        bool
+	attachment        *uuid.UUID
+	clearedattachment bool
+	done              bool
+	oldValue          func(context.Context) (*CableEvidence, error)
+	predicates        []predicate.CableEvidence
 }
 
 var _ ent.Mutation = (*CableEvidenceMutation)(nil)
@@ -10155,12 +11081,12 @@ func (m *CableEvidenceMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableEvidenceMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableEvidenceMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -10186,17 +11112,17 @@ func (m *CableEvidenceMutation) OldGroupID(ctx context.Context) (v uuid.UUID, er
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableEvidenceMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetProfileID sets the "profile_id" field.
 func (m *CableEvidenceMutation) SetProfileID(u uuid.UUID) {
-	m.profile_id = &u
+	m.profile = &u
 }
 
 // ProfileID returns the value of the "profile_id" field in the mutation.
 func (m *CableEvidenceMutation) ProfileID() (r uuid.UUID, exists bool) {
-	v := m.profile_id
+	v := m.profile
 	if v == nil {
 		return
 	}
@@ -10222,17 +11148,17 @@ func (m *CableEvidenceMutation) OldProfileID(ctx context.Context) (v uuid.UUID, 
 
 // ResetProfileID resets all changes to the "profile_id" field.
 func (m *CableEvidenceMutation) ResetProfileID() {
-	m.profile_id = nil
+	m.profile = nil
 }
 
 // SetRunID sets the "run_id" field.
 func (m *CableEvidenceMutation) SetRunID(u uuid.UUID) {
-	m.run_id = &u
+	m.run = &u
 }
 
 // RunID returns the value of the "run_id" field in the mutation.
 func (m *CableEvidenceMutation) RunID() (r uuid.UUID, exists bool) {
-	v := m.run_id
+	v := m.run
 	if v == nil {
 		return
 	}
@@ -10258,7 +11184,7 @@ func (m *CableEvidenceMutation) OldRunID(ctx context.Context) (v *uuid.UUID, err
 
 // ClearRunID clears the value of the "run_id" field.
 func (m *CableEvidenceMutation) ClearRunID() {
-	m.run_id = nil
+	m.run = nil
 	m.clearedFields[cableevidence.FieldRunID] = struct{}{}
 }
 
@@ -10270,7 +11196,7 @@ func (m *CableEvidenceMutation) RunIDCleared() bool {
 
 // ResetRunID resets all changes to the "run_id" field.
 func (m *CableEvidenceMutation) ResetRunID() {
-	m.run_id = nil
+	m.run = nil
 	delete(m.clearedFields, cableevidence.FieldRunID)
 }
 
@@ -10420,12 +11346,12 @@ func (m *CableEvidenceMutation) ResetNotes() {
 
 // SetAttachmentID sets the "attachment_id" field.
 func (m *CableEvidenceMutation) SetAttachmentID(u uuid.UUID) {
-	m.attachment_id = &u
+	m.attachment = &u
 }
 
 // AttachmentID returns the value of the "attachment_id" field in the mutation.
 func (m *CableEvidenceMutation) AttachmentID() (r uuid.UUID, exists bool) {
-	v := m.attachment_id
+	v := m.attachment
 	if v == nil {
 		return
 	}
@@ -10451,7 +11377,7 @@ func (m *CableEvidenceMutation) OldAttachmentID(ctx context.Context) (v *uuid.UU
 
 // ClearAttachmentID clears the value of the "attachment_id" field.
 func (m *CableEvidenceMutation) ClearAttachmentID() {
-	m.attachment_id = nil
+	m.attachment = nil
 	m.clearedFields[cableevidence.FieldAttachmentID] = struct{}{}
 }
 
@@ -10463,8 +11389,116 @@ func (m *CableEvidenceMutation) AttachmentIDCleared() bool {
 
 // ResetAttachmentID resets all changes to the "attachment_id" field.
 func (m *CableEvidenceMutation) ResetAttachmentID() {
-	m.attachment_id = nil
+	m.attachment = nil
 	delete(m.clearedFields, cableevidence.FieldAttachmentID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableEvidenceMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableevidence.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableEvidenceMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableEvidenceMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableEvidenceMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableEvidenceMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cableevidence.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableEvidenceMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableEvidenceMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableEvidenceMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// ClearRun clears the "run" edge to the CableRun entity.
+func (m *CableEvidenceMutation) ClearRun() {
+	m.clearedrun = true
+	m.clearedFields[cableevidence.FieldRunID] = struct{}{}
+}
+
+// RunCleared reports if the "run" edge to the CableRun entity was cleared.
+func (m *CableEvidenceMutation) RunCleared() bool {
+	return m.RunIDCleared() || m.clearedrun
+}
+
+// RunIDs returns the "run" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RunID instead. It exists only for internal usage by the builders.
+func (m *CableEvidenceMutation) RunIDs() (ids []uuid.UUID) {
+	if id := m.run; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRun resets all changes to the "run" edge.
+func (m *CableEvidenceMutation) ResetRun() {
+	m.run = nil
+	m.clearedrun = false
+}
+
+// ClearAttachment clears the "attachment" edge to the Attachment entity.
+func (m *CableEvidenceMutation) ClearAttachment() {
+	m.clearedattachment = true
+	m.clearedFields[cableevidence.FieldAttachmentID] = struct{}{}
+}
+
+// AttachmentCleared reports if the "attachment" edge to the Attachment entity was cleared.
+func (m *CableEvidenceMutation) AttachmentCleared() bool {
+	return m.AttachmentIDCleared() || m.clearedattachment
+}
+
+// AttachmentIDs returns the "attachment" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AttachmentID instead. It exists only for internal usage by the builders.
+func (m *CableEvidenceMutation) AttachmentIDs() (ids []uuid.UUID) {
+	if id := m.attachment; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAttachment resets all changes to the "attachment" edge.
+func (m *CableEvidenceMutation) ResetAttachment() {
+	m.attachment = nil
+	m.clearedattachment = false
 }
 
 // Where appends a list predicates to the CableEvidenceMutation builder.
@@ -10508,13 +11542,13 @@ func (m *CableEvidenceMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cableevidence.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cableevidence.FieldGroupID)
 	}
-	if m.profile_id != nil {
+	if m.profile != nil {
 		fields = append(fields, cableevidence.FieldProfileID)
 	}
-	if m.run_id != nil {
+	if m.run != nil {
 		fields = append(fields, cableevidence.FieldRunID)
 	}
 	if m.source_class != nil {
@@ -10529,7 +11563,7 @@ func (m *CableEvidenceMutation) Fields() []string {
 	if m.notes != nil {
 		fields = append(fields, cableevidence.FieldNotes)
 	}
-	if m.attachment_id != nil {
+	if m.attachment != nil {
 		fields = append(fields, cableevidence.FieldAttachmentID)
 	}
 	return fields
@@ -10768,19 +11802,49 @@ func (m *CableEvidenceMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableEvidenceMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cableevidence.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cableevidence.EdgeProfile)
+	}
+	if m.run != nil {
+		edges = append(edges, cableevidence.EdgeRun)
+	}
+	if m.attachment != nil {
+		edges = append(edges, cableevidence.EdgeAttachment)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableEvidenceMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableevidence.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableevidence.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableevidence.EdgeRun:
+		if id := m.run; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableevidence.EdgeAttachment:
+		if id := m.attachment; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableEvidenceMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
 	return edges
 }
 
@@ -10792,49 +11856,103 @@ func (m *CableEvidenceMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableEvidenceMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cableevidence.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cableevidence.EdgeProfile)
+	}
+	if m.clearedrun {
+		edges = append(edges, cableevidence.EdgeRun)
+	}
+	if m.clearedattachment {
+		edges = append(edges, cableevidence.EdgeAttachment)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableEvidenceMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableevidence.EdgeGroup:
+		return m.clearedgroup
+	case cableevidence.EdgeProfile:
+		return m.clearedprofile
+	case cableevidence.EdgeRun:
+		return m.clearedrun
+	case cableevidence.EdgeAttachment:
+		return m.clearedattachment
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableEvidenceMutation) ClearEdge(name string) error {
+	switch name {
+	case cableevidence.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableevidence.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cableevidence.EdgeRun:
+		m.ClearRun()
+		return nil
+	case cableevidence.EdgeAttachment:
+		m.ClearAttachment()
+		return nil
+	}
 	return fmt.Errorf("unknown CableEvidence unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableEvidenceMutation) ResetEdge(name string) error {
+	switch name {
+	case cableevidence.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableevidence.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cableevidence.EdgeRun:
+		m.ResetRun()
+		return nil
+	case cableevidence.EdgeAttachment:
+		m.ResetAttachment()
+		return nil
+	}
 	return fmt.Errorf("unknown CableEvidence edge %s", name)
 }
 
 // CableLinkMutation represents an operation that mutates the CableLink nodes in the graph.
 type CableLinkMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	created_at       *time.Time
-	updated_at       *time.Time
-	group_id         *uuid.UUID
-	endpoint_id      *uuid.UUID
-	port_id          *uuid.UUID
-	configuration_id *uuid.UUID
-	connected_at     *time.Time
-	disconnected_at  *time.Time
-	snapshot         *string
-	revision         *int64
-	addrevision      *int64
-	clearedFields    map[string]struct{}
-	done             bool
-	oldValue         func(context.Context) (*CableLink, error)
-	predicates       []predicate.CableLink
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	connected_at         *time.Time
+	disconnected_at      *time.Time
+	snapshot             *string
+	revision             *int64
+	addrevision          *int64
+	clearedFields        map[string]struct{}
+	group                *uuid.UUID
+	clearedgroup         bool
+	endpoint             *uuid.UUID
+	clearedendpoint      bool
+	port                 *uuid.UUID
+	clearedport          bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	done                 bool
+	oldValue             func(context.Context) (*CableLink, error)
+	predicates           []predicate.CableLink
 }
 
 var _ ent.Mutation = (*CableLinkMutation)(nil)
@@ -11015,12 +12133,12 @@ func (m *CableLinkMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableLinkMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableLinkMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -11046,17 +12164,17 @@ func (m *CableLinkMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err er
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableLinkMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetEndpointID sets the "endpoint_id" field.
 func (m *CableLinkMutation) SetEndpointID(u uuid.UUID) {
-	m.endpoint_id = &u
+	m.endpoint = &u
 }
 
 // EndpointID returns the value of the "endpoint_id" field in the mutation.
 func (m *CableLinkMutation) EndpointID() (r uuid.UUID, exists bool) {
-	v := m.endpoint_id
+	v := m.endpoint
 	if v == nil {
 		return
 	}
@@ -11082,7 +12200,7 @@ func (m *CableLinkMutation) OldEndpointID(ctx context.Context) (v *uuid.UUID, er
 
 // ClearEndpointID clears the value of the "endpoint_id" field.
 func (m *CableLinkMutation) ClearEndpointID() {
-	m.endpoint_id = nil
+	m.endpoint = nil
 	m.clearedFields[cablelink.FieldEndpointID] = struct{}{}
 }
 
@@ -11094,18 +12212,18 @@ func (m *CableLinkMutation) EndpointIDCleared() bool {
 
 // ResetEndpointID resets all changes to the "endpoint_id" field.
 func (m *CableLinkMutation) ResetEndpointID() {
-	m.endpoint_id = nil
+	m.endpoint = nil
 	delete(m.clearedFields, cablelink.FieldEndpointID)
 }
 
 // SetPortID sets the "port_id" field.
 func (m *CableLinkMutation) SetPortID(u uuid.UUID) {
-	m.port_id = &u
+	m.port = &u
 }
 
 // PortID returns the value of the "port_id" field in the mutation.
 func (m *CableLinkMutation) PortID() (r uuid.UUID, exists bool) {
-	v := m.port_id
+	v := m.port
 	if v == nil {
 		return
 	}
@@ -11131,7 +12249,7 @@ func (m *CableLinkMutation) OldPortID(ctx context.Context) (v *uuid.UUID, err er
 
 // ClearPortID clears the value of the "port_id" field.
 func (m *CableLinkMutation) ClearPortID() {
-	m.port_id = nil
+	m.port = nil
 	m.clearedFields[cablelink.FieldPortID] = struct{}{}
 }
 
@@ -11143,18 +12261,18 @@ func (m *CableLinkMutation) PortIDCleared() bool {
 
 // ResetPortID resets all changes to the "port_id" field.
 func (m *CableLinkMutation) ResetPortID() {
-	m.port_id = nil
+	m.port = nil
 	delete(m.clearedFields, cablelink.FieldPortID)
 }
 
 // SetConfigurationID sets the "configuration_id" field.
 func (m *CableLinkMutation) SetConfigurationID(u uuid.UUID) {
-	m.configuration_id = &u
+	m.configuration = &u
 }
 
 // ConfigurationID returns the value of the "configuration_id" field in the mutation.
 func (m *CableLinkMutation) ConfigurationID() (r uuid.UUID, exists bool) {
-	v := m.configuration_id
+	v := m.configuration
 	if v == nil {
 		return
 	}
@@ -11180,7 +12298,7 @@ func (m *CableLinkMutation) OldConfigurationID(ctx context.Context) (v *uuid.UUI
 
 // ClearConfigurationID clears the value of the "configuration_id" field.
 func (m *CableLinkMutation) ClearConfigurationID() {
-	m.configuration_id = nil
+	m.configuration = nil
 	m.clearedFields[cablelink.FieldConfigurationID] = struct{}{}
 }
 
@@ -11192,7 +12310,7 @@ func (m *CableLinkMutation) ConfigurationIDCleared() bool {
 
 // ResetConfigurationID resets all changes to the "configuration_id" field.
 func (m *CableLinkMutation) ResetConfigurationID() {
-	m.configuration_id = nil
+	m.configuration = nil
 	delete(m.clearedFields, cablelink.FieldConfigurationID)
 }
 
@@ -11373,6 +12491,114 @@ func (m *CableLinkMutation) ResetRevision() {
 	m.addrevision = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableLinkMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablelink.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableLinkMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableLinkMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableLinkMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearEndpoint clears the "endpoint" edge to the CableEndpoint entity.
+func (m *CableLinkMutation) ClearEndpoint() {
+	m.clearedendpoint = true
+	m.clearedFields[cablelink.FieldEndpointID] = struct{}{}
+}
+
+// EndpointCleared reports if the "endpoint" edge to the CableEndpoint entity was cleared.
+func (m *CableLinkMutation) EndpointCleared() bool {
+	return m.EndpointIDCleared() || m.clearedendpoint
+}
+
+// EndpointIDs returns the "endpoint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EndpointID instead. It exists only for internal usage by the builders.
+func (m *CableLinkMutation) EndpointIDs() (ids []uuid.UUID) {
+	if id := m.endpoint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEndpoint resets all changes to the "endpoint" edge.
+func (m *CableLinkMutation) ResetEndpoint() {
+	m.endpoint = nil
+	m.clearedendpoint = false
+}
+
+// ClearPort clears the "port" edge to the CablePort entity.
+func (m *CableLinkMutation) ClearPort() {
+	m.clearedport = true
+	m.clearedFields[cablelink.FieldPortID] = struct{}{}
+}
+
+// PortCleared reports if the "port" edge to the CablePort entity was cleared.
+func (m *CableLinkMutation) PortCleared() bool {
+	return m.PortIDCleared() || m.clearedport
+}
+
+// PortIDs returns the "port" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PortID instead. It exists only for internal usage by the builders.
+func (m *CableLinkMutation) PortIDs() (ids []uuid.UUID) {
+	if id := m.port; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPort resets all changes to the "port" edge.
+func (m *CableLinkMutation) ResetPort() {
+	m.port = nil
+	m.clearedport = false
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (m *CableLinkMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+	m.clearedFields[cablelink.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the CableConfiguration entity was cleared.
+func (m *CableLinkMutation) ConfigurationCleared() bool {
+	return m.ConfigurationIDCleared() || m.clearedconfiguration
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *CableLinkMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *CableLinkMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
+}
+
 // Where appends a list predicates to the CableLinkMutation builder.
 func (m *CableLinkMutation) Where(ps ...predicate.CableLink) {
 	m.predicates = append(m.predicates, ps...)
@@ -11414,16 +12640,16 @@ func (m *CableLinkMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cablelink.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cablelink.FieldGroupID)
 	}
-	if m.endpoint_id != nil {
+	if m.endpoint != nil {
 		fields = append(fields, cablelink.FieldEndpointID)
 	}
-	if m.port_id != nil {
+	if m.port != nil {
 		fields = append(fields, cablelink.FieldPortID)
 	}
-	if m.configuration_id != nil {
+	if m.configuration != nil {
 		fields = append(fields, cablelink.FieldConfigurationID)
 	}
 	if m.connected_at != nil {
@@ -11701,19 +12927,49 @@ func (m *CableLinkMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableLinkMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cablelink.EdgeGroup)
+	}
+	if m.endpoint != nil {
+		edges = append(edges, cablelink.EdgeEndpoint)
+	}
+	if m.port != nil {
+		edges = append(edges, cablelink.EdgePort)
+	}
+	if m.configuration != nil {
+		edges = append(edges, cablelink.EdgeConfiguration)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableLinkMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablelink.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablelink.EdgeEndpoint:
+		if id := m.endpoint; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablelink.EdgePort:
+		if id := m.port; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablelink.EdgeConfiguration:
+		if id := m.configuration; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableLinkMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
 	return edges
 }
 
@@ -11725,25 +12981,75 @@ func (m *CableLinkMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableLinkMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cablelink.EdgeGroup)
+	}
+	if m.clearedendpoint {
+		edges = append(edges, cablelink.EdgeEndpoint)
+	}
+	if m.clearedport {
+		edges = append(edges, cablelink.EdgePort)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, cablelink.EdgeConfiguration)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableLinkMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablelink.EdgeGroup:
+		return m.clearedgroup
+	case cablelink.EdgeEndpoint:
+		return m.clearedendpoint
+	case cablelink.EdgePort:
+		return m.clearedport
+	case cablelink.EdgeConfiguration:
+		return m.clearedconfiguration
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableLinkMutation) ClearEdge(name string) error {
+	switch name {
+	case cablelink.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablelink.EdgeEndpoint:
+		m.ClearEndpoint()
+		return nil
+	case cablelink.EdgePort:
+		m.ClearPort()
+		return nil
+	case cablelink.EdgeConfiguration:
+		m.ClearConfiguration()
+		return nil
+	}
 	return fmt.Errorf("unknown CableLink unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableLinkMutation) ResetEdge(name string) error {
+	switch name {
+	case cablelink.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablelink.EdgeEndpoint:
+		m.ResetEndpoint()
+		return nil
+	case cablelink.EdgePort:
+		m.ResetPort()
+		return nil
+	case cablelink.EdgeConfiguration:
+		m.ResetConfiguration()
+		return nil
+	}
 	return fmt.Errorf("unknown CableLink edge %s", name)
 }
 
@@ -11755,13 +13061,14 @@ type CableMatingRuleMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
-	group_id      *uuid.UUID
 	left_key      *string
 	right_key     *string
 	requirements  *string
 	revision      *int64
 	addrevision   *int64
 	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
 	done          bool
 	oldValue      func(context.Context) (*CableMatingRule, error)
 	predicates    []predicate.CableMatingRule
@@ -11945,12 +13252,12 @@ func (m *CableMatingRuleMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableMatingRuleMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableMatingRuleMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -11976,7 +13283,7 @@ func (m *CableMatingRuleMutation) OldGroupID(ctx context.Context) (v uuid.UUID, 
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableMatingRuleMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetLeftKey sets the "left_key" field.
@@ -12143,6 +13450,33 @@ func (m *CableMatingRuleMutation) ResetRevision() {
 	m.addrevision = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableMatingRuleMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablematingrule.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableMatingRuleMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableMatingRuleMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableMatingRuleMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
 // Where appends a list predicates to the CableMatingRuleMutation builder.
 func (m *CableMatingRuleMutation) Where(ps ...predicate.CableMatingRule) {
 	m.predicates = append(m.predicates, ps...)
@@ -12184,7 +13518,7 @@ func (m *CableMatingRuleMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cablematingrule.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cablematingrule.FieldGroupID)
 	}
 	if m.left_key != nil {
@@ -12393,19 +13727,28 @@ func (m *CableMatingRuleMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableMatingRuleMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, cablematingrule.EdgeGroup)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableMatingRuleMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablematingrule.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableMatingRuleMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -12417,51 +13760,73 @@ func (m *CableMatingRuleMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableMatingRuleMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, cablematingrule.EdgeGroup)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableMatingRuleMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablematingrule.EdgeGroup:
+		return m.clearedgroup
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableMatingRuleMutation) ClearEdge(name string) error {
+	switch name {
+	case cablematingrule.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
 	return fmt.Errorf("unknown CableMatingRule unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableMatingRuleMutation) ResetEdge(name string) error {
+	switch name {
+	case cablematingrule.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
 	return fmt.Errorf("unknown CableMatingRule edge %s", name)
 }
 
 // CablePathMutation represents an operation that mutates the CablePath nodes in the graph.
 type CablePathMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	created_at       *time.Time
-	updated_at       *time.Time
-	group_id         *uuid.UUID
-	profile_id       *uuid.UUID
-	from_id          *uuid.UUID
-	to_id            *uuid.UUID
-	direction        *string
-	kind             *string
-	protocols        *string
-	mapping          *string
-	length_mm        *int64
-	addlength_mm     *int64
-	configuration_id *uuid.UUID
-	clearedFields    map[string]struct{}
-	done             bool
-	oldValue         func(context.Context) (*CablePath, error)
-	predicates       []predicate.CablePath
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	direction            *string
+	kind                 *string
+	protocols            *string
+	mapping              *string
+	length_mm            *int64
+	addlength_mm         *int64
+	clearedFields        map[string]struct{}
+	group                *uuid.UUID
+	clearedgroup         bool
+	profile              *uuid.UUID
+	clearedprofile       bool
+	fromEndpoint         *uuid.UUID
+	clearedfromEndpoint  bool
+	toEndpoint           *uuid.UUID
+	clearedtoEndpoint    bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	done                 bool
+	oldValue             func(context.Context) (*CablePath, error)
+	predicates           []predicate.CablePath
 }
 
 var _ ent.Mutation = (*CablePathMutation)(nil)
@@ -12642,12 +14007,12 @@ func (m *CablePathMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CablePathMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CablePathMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -12673,17 +14038,17 @@ func (m *CablePathMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err er
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CablePathMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetProfileID sets the "profile_id" field.
 func (m *CablePathMutation) SetProfileID(u uuid.UUID) {
-	m.profile_id = &u
+	m.profile = &u
 }
 
 // ProfileID returns the value of the "profile_id" field in the mutation.
 func (m *CablePathMutation) ProfileID() (r uuid.UUID, exists bool) {
-	v := m.profile_id
+	v := m.profile
 	if v == nil {
 		return
 	}
@@ -12709,17 +14074,17 @@ func (m *CablePathMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err 
 
 // ResetProfileID resets all changes to the "profile_id" field.
 func (m *CablePathMutation) ResetProfileID() {
-	m.profile_id = nil
+	m.profile = nil
 }
 
 // SetFromID sets the "from_id" field.
 func (m *CablePathMutation) SetFromID(u uuid.UUID) {
-	m.from_id = &u
+	m.fromEndpoint = &u
 }
 
 // FromID returns the value of the "from_id" field in the mutation.
 func (m *CablePathMutation) FromID() (r uuid.UUID, exists bool) {
-	v := m.from_id
+	v := m.fromEndpoint
 	if v == nil {
 		return
 	}
@@ -12745,17 +14110,17 @@ func (m *CablePathMutation) OldFromID(ctx context.Context) (v uuid.UUID, err err
 
 // ResetFromID resets all changes to the "from_id" field.
 func (m *CablePathMutation) ResetFromID() {
-	m.from_id = nil
+	m.fromEndpoint = nil
 }
 
 // SetToID sets the "to_id" field.
 func (m *CablePathMutation) SetToID(u uuid.UUID) {
-	m.to_id = &u
+	m.toEndpoint = &u
 }
 
 // ToID returns the value of the "to_id" field in the mutation.
 func (m *CablePathMutation) ToID() (r uuid.UUID, exists bool) {
-	v := m.to_id
+	v := m.toEndpoint
 	if v == nil {
 		return
 	}
@@ -12781,7 +14146,7 @@ func (m *CablePathMutation) OldToID(ctx context.Context) (v uuid.UUID, err error
 
 // ResetToID resets all changes to the "to_id" field.
 func (m *CablePathMutation) ResetToID() {
-	m.to_id = nil
+	m.toEndpoint = nil
 }
 
 // SetDirection sets the "direction" field.
@@ -13000,12 +14365,12 @@ func (m *CablePathMutation) ResetLengthMm() {
 
 // SetConfigurationID sets the "configuration_id" field.
 func (m *CablePathMutation) SetConfigurationID(u uuid.UUID) {
-	m.configuration_id = &u
+	m.configuration = &u
 }
 
 // ConfigurationID returns the value of the "configuration_id" field in the mutation.
 func (m *CablePathMutation) ConfigurationID() (r uuid.UUID, exists bool) {
-	v := m.configuration_id
+	v := m.configuration
 	if v == nil {
 		return
 	}
@@ -13031,7 +14396,7 @@ func (m *CablePathMutation) OldConfigurationID(ctx context.Context) (v *uuid.UUI
 
 // ClearConfigurationID clears the value of the "configuration_id" field.
 func (m *CablePathMutation) ClearConfigurationID() {
-	m.configuration_id = nil
+	m.configuration = nil
 	m.clearedFields[cablepath.FieldConfigurationID] = struct{}{}
 }
 
@@ -13043,8 +14408,169 @@ func (m *CablePathMutation) ConfigurationIDCleared() bool {
 
 // ResetConfigurationID resets all changes to the "configuration_id" field.
 func (m *CablePathMutation) ResetConfigurationID() {
-	m.configuration_id = nil
+	m.configuration = nil
 	delete(m.clearedFields, cablepath.FieldConfigurationID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CablePathMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablepath.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CablePathMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CablePathMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CablePathMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cablepath.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CablePathMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CablePathMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// SetFromEndpointID sets the "fromEndpoint" edge to the CableEndpoint entity by id.
+func (m *CablePathMutation) SetFromEndpointID(id uuid.UUID) {
+	m.fromEndpoint = &id
+}
+
+// ClearFromEndpoint clears the "fromEndpoint" edge to the CableEndpoint entity.
+func (m *CablePathMutation) ClearFromEndpoint() {
+	m.clearedfromEndpoint = true
+	m.clearedFields[cablepath.FieldFromID] = struct{}{}
+}
+
+// FromEndpointCleared reports if the "fromEndpoint" edge to the CableEndpoint entity was cleared.
+func (m *CablePathMutation) FromEndpointCleared() bool {
+	return m.clearedfromEndpoint
+}
+
+// FromEndpointID returns the "fromEndpoint" edge ID in the mutation.
+func (m *CablePathMutation) FromEndpointID() (id uuid.UUID, exists bool) {
+	if m.fromEndpoint != nil {
+		return *m.fromEndpoint, true
+	}
+	return
+}
+
+// FromEndpointIDs returns the "fromEndpoint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// FromEndpointID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) FromEndpointIDs() (ids []uuid.UUID) {
+	if id := m.fromEndpoint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetFromEndpoint resets all changes to the "fromEndpoint" edge.
+func (m *CablePathMutation) ResetFromEndpoint() {
+	m.fromEndpoint = nil
+	m.clearedfromEndpoint = false
+}
+
+// SetToEndpointID sets the "toEndpoint" edge to the CableEndpoint entity by id.
+func (m *CablePathMutation) SetToEndpointID(id uuid.UUID) {
+	m.toEndpoint = &id
+}
+
+// ClearToEndpoint clears the "toEndpoint" edge to the CableEndpoint entity.
+func (m *CablePathMutation) ClearToEndpoint() {
+	m.clearedtoEndpoint = true
+	m.clearedFields[cablepath.FieldToID] = struct{}{}
+}
+
+// ToEndpointCleared reports if the "toEndpoint" edge to the CableEndpoint entity was cleared.
+func (m *CablePathMutation) ToEndpointCleared() bool {
+	return m.clearedtoEndpoint
+}
+
+// ToEndpointID returns the "toEndpoint" edge ID in the mutation.
+func (m *CablePathMutation) ToEndpointID() (id uuid.UUID, exists bool) {
+	if m.toEndpoint != nil {
+		return *m.toEndpoint, true
+	}
+	return
+}
+
+// ToEndpointIDs returns the "toEndpoint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ToEndpointID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) ToEndpointIDs() (ids []uuid.UUID) {
+	if id := m.toEndpoint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetToEndpoint resets all changes to the "toEndpoint" edge.
+func (m *CablePathMutation) ResetToEndpoint() {
+	m.toEndpoint = nil
+	m.clearedtoEndpoint = false
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (m *CablePathMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+	m.clearedFields[cablepath.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the CableConfiguration entity was cleared.
+func (m *CablePathMutation) ConfigurationCleared() bool {
+	return m.ConfigurationIDCleared() || m.clearedconfiguration
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *CablePathMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *CablePathMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
 }
 
 // Where appends a list predicates to the CablePathMutation builder.
@@ -13088,16 +14614,16 @@ func (m *CablePathMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cablepath.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cablepath.FieldGroupID)
 	}
-	if m.profile_id != nil {
+	if m.profile != nil {
 		fields = append(fields, cablepath.FieldProfileID)
 	}
-	if m.from_id != nil {
+	if m.fromEndpoint != nil {
 		fields = append(fields, cablepath.FieldFromID)
 	}
-	if m.to_id != nil {
+	if m.toEndpoint != nil {
 		fields = append(fields, cablepath.FieldToID)
 	}
 	if m.direction != nil {
@@ -13115,7 +14641,7 @@ func (m *CablePathMutation) Fields() []string {
 	if m.length_mm != nil {
 		fields = append(fields, cablepath.FieldLengthMm)
 	}
-	if m.configuration_id != nil {
+	if m.configuration != nil {
 		fields = append(fields, cablepath.FieldConfigurationID)
 	}
 	return fields
@@ -13397,19 +14923,56 @@ func (m *CablePathMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CablePathMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.group != nil {
+		edges = append(edges, cablepath.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cablepath.EdgeProfile)
+	}
+	if m.fromEndpoint != nil {
+		edges = append(edges, cablepath.EdgeFromEndpoint)
+	}
+	if m.toEndpoint != nil {
+		edges = append(edges, cablepath.EdgeToEndpoint)
+	}
+	if m.configuration != nil {
+		edges = append(edges, cablepath.EdgeConfiguration)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CablePathMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablepath.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablepath.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablepath.EdgeFromEndpoint:
+		if id := m.fromEndpoint; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablepath.EdgeToEndpoint:
+		if id := m.toEndpoint; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablepath.EdgeConfiguration:
+		if id := m.configuration; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CablePathMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
 	return edges
 }
 
@@ -13421,25 +14984,86 @@ func (m *CablePathMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CablePathMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.clearedgroup {
+		edges = append(edges, cablepath.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cablepath.EdgeProfile)
+	}
+	if m.clearedfromEndpoint {
+		edges = append(edges, cablepath.EdgeFromEndpoint)
+	}
+	if m.clearedtoEndpoint {
+		edges = append(edges, cablepath.EdgeToEndpoint)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, cablepath.EdgeConfiguration)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CablePathMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablepath.EdgeGroup:
+		return m.clearedgroup
+	case cablepath.EdgeProfile:
+		return m.clearedprofile
+	case cablepath.EdgeFromEndpoint:
+		return m.clearedfromEndpoint
+	case cablepath.EdgeToEndpoint:
+		return m.clearedtoEndpoint
+	case cablepath.EdgeConfiguration:
+		return m.clearedconfiguration
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CablePathMutation) ClearEdge(name string) error {
+	switch name {
+	case cablepath.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablepath.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cablepath.EdgeFromEndpoint:
+		m.ClearFromEndpoint()
+		return nil
+	case cablepath.EdgeToEndpoint:
+		m.ClearToEndpoint()
+		return nil
+	case cablepath.EdgeConfiguration:
+		m.ClearConfiguration()
+		return nil
+	}
 	return fmt.Errorf("unknown CablePath unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CablePathMutation) ResetEdge(name string) error {
+	switch name {
+	case cablepath.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablepath.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cablepath.EdgeFromEndpoint:
+		m.ResetFromEndpoint()
+		return nil
+	case cablepath.EdgeToEndpoint:
+		m.ResetToEndpoint()
+		return nil
+	case cablepath.EdgeConfiguration:
+		m.ResetConfiguration()
+		return nil
+	}
 	return fmt.Errorf("unknown CablePath edge %s", name)
 }
 
@@ -13451,8 +15075,6 @@ type CablePortMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
-	group_id      *uuid.UUID
-	entity_id     *uuid.UUID
 	label         *string
 	connector_key *string
 	termination   *string
@@ -13461,6 +15083,10 @@ type CablePortMutation struct {
 	revision      *int64
 	addrevision   *int64
 	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
+	entity        *uuid.UUID
+	clearedentity bool
 	done          bool
 	oldValue      func(context.Context) (*CablePort, error)
 	predicates    []predicate.CablePort
@@ -13644,12 +15270,12 @@ func (m *CablePortMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CablePortMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CablePortMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -13675,17 +15301,17 @@ func (m *CablePortMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err er
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CablePortMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetEntityID sets the "entity_id" field.
 func (m *CablePortMutation) SetEntityID(u uuid.UUID) {
-	m.entity_id = &u
+	m.entity = &u
 }
 
 // EntityID returns the value of the "entity_id" field in the mutation.
 func (m *CablePortMutation) EntityID() (r uuid.UUID, exists bool) {
-	v := m.entity_id
+	v := m.entity
 	if v == nil {
 		return
 	}
@@ -13711,7 +15337,7 @@ func (m *CablePortMutation) OldEntityID(ctx context.Context) (v uuid.UUID, err e
 
 // ResetEntityID resets all changes to the "entity_id" field.
 func (m *CablePortMutation) ResetEntityID() {
-	m.entity_id = nil
+	m.entity = nil
 }
 
 // SetLabel sets the "label" field.
@@ -13950,6 +15576,60 @@ func (m *CablePortMutation) ResetRevision() {
 	m.addrevision = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CablePortMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableport.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CablePortMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CablePortMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CablePortMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (m *CablePortMutation) ClearEntity() {
+	m.clearedentity = true
+	m.clearedFields[cableport.FieldEntityID] = struct{}{}
+}
+
+// EntityCleared reports if the "entity" edge to the Entity entity was cleared.
+func (m *CablePortMutation) EntityCleared() bool {
+	return m.clearedentity
+}
+
+// EntityIDs returns the "entity" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntityID instead. It exists only for internal usage by the builders.
+func (m *CablePortMutation) EntityIDs() (ids []uuid.UUID) {
+	if id := m.entity; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEntity resets all changes to the "entity" edge.
+func (m *CablePortMutation) ResetEntity() {
+	m.entity = nil
+	m.clearedentity = false
+}
+
 // Where appends a list predicates to the CablePortMutation builder.
 func (m *CablePortMutation) Where(ps ...predicate.CablePort) {
 	m.predicates = append(m.predicates, ps...)
@@ -13991,10 +15671,10 @@ func (m *CablePortMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cableport.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cableport.FieldGroupID)
 	}
-	if m.entity_id != nil {
+	if m.entity != nil {
 		fields = append(fields, cableport.FieldEntityID)
 	}
 	if m.label != nil {
@@ -14251,19 +15931,35 @@ func (m *CablePortMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CablePortMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cableport.EdgeGroup)
+	}
+	if m.entity != nil {
+		edges = append(edges, cableport.EdgeEntity)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CablePortMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cableport.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cableport.EdgeEntity:
+		if id := m.entity; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CablePortMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -14275,25 +15971,53 @@ func (m *CablePortMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CablePortMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cableport.EdgeGroup)
+	}
+	if m.clearedentity {
+		edges = append(edges, cableport.EdgeEntity)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CablePortMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cableport.EdgeGroup:
+		return m.clearedgroup
+	case cableport.EdgeEntity:
+		return m.clearedentity
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CablePortMutation) ClearEdge(name string) error {
+	switch name {
+	case cableport.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cableport.EdgeEntity:
+		m.ClearEntity()
+		return nil
+	}
 	return fmt.Errorf("unknown CablePort unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CablePortMutation) ResetEdge(name string) error {
+	switch name {
+	case cableport.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cableport.EdgeEntity:
+		m.ResetEntity()
+		return nil
+	}
 	return fmt.Errorf("unknown CablePort edge %s", name)
 }
 
@@ -14305,7 +16029,6 @@ type CableProfileMutation struct {
 	id                    *uuid.UUID
 	created_at            *time.Time
 	updated_at            *time.Time
-	group_id              *uuid.UUID
 	definition_version    *int64
 	adddefinition_version *int64
 	revision              *int64
@@ -14321,6 +16044,8 @@ type CableProfileMutation struct {
 	environment_rating    *string
 	reserved              *bool
 	clearedFields         map[string]struct{}
+	group                 *uuid.UUID
+	clearedgroup          bool
 	entity                *uuid.UUID
 	clearedentity         bool
 	done                  bool
@@ -14506,12 +16231,12 @@ func (m *CableProfileMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableProfileMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableProfileMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -14537,7 +16262,7 @@ func (m *CableProfileMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableProfileMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetEntityID sets the "entity_id" field.
@@ -15046,6 +16771,33 @@ func (m *CableProfileMutation) ResetReserved() {
 	m.reserved = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableProfileMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cableprofile.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableProfileMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableProfileMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableProfileMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
 // ClearEntity clears the "entity" edge to the Entity entity.
 func (m *CableProfileMutation) ClearEntity() {
 	m.clearedentity = true
@@ -15114,7 +16866,7 @@ func (m *CableProfileMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cableprofile.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cableprofile.FieldGroupID)
 	}
 	if m.entity != nil {
@@ -15492,7 +17244,10 @@ func (m *CableProfileMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableProfileMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cableprofile.EdgeGroup)
+	}
 	if m.entity != nil {
 		edges = append(edges, cableprofile.EdgeEntity)
 	}
@@ -15503,6 +17258,10 @@ func (m *CableProfileMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *CableProfileMutation) AddedIDs(name string) []ent.Value {
 	switch name {
+	case cableprofile.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
 	case cableprofile.EdgeEntity:
 		if id := m.entity; id != nil {
 			return []ent.Value{*id}
@@ -15513,7 +17272,7 @@ func (m *CableProfileMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableProfileMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -15525,7 +17284,10 @@ func (m *CableProfileMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableProfileMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cableprofile.EdgeGroup)
+	}
 	if m.clearedentity {
 		edges = append(edges, cableprofile.EdgeEntity)
 	}
@@ -15536,6 +17298,8 @@ func (m *CableProfileMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *CableProfileMutation) EdgeCleared(name string) bool {
 	switch name {
+	case cableprofile.EdgeGroup:
+		return m.clearedgroup
 	case cableprofile.EdgeEntity:
 		return m.clearedentity
 	}
@@ -15546,6 +17310,9 @@ func (m *CableProfileMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *CableProfileMutation) ClearEdge(name string) error {
 	switch name {
+	case cableprofile.EdgeGroup:
+		m.ClearGroup()
+		return nil
 	case cableprofile.EdgeEntity:
 		m.ClearEntity()
 		return nil
@@ -15557,6 +17324,9 @@ func (m *CableProfileMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *CableProfileMutation) ResetEdge(name string) error {
 	switch name {
+	case cableprofile.EdgeGroup:
+		m.ResetGroup()
+		return nil
 	case cableprofile.EdgeEntity:
 		m.ResetEntity()
 		return nil
@@ -15572,7 +17342,6 @@ type CableReceiptMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
-	group_id      *uuid.UUID
 	caller        *string
 	command       *string
 	request_key   *string
@@ -15580,6 +17349,8 @@ type CableReceiptMutation struct {
 	result_ref    *string
 	expires_at    *time.Time
 	clearedFields map[string]struct{}
+	group         *uuid.UUID
+	clearedgroup  bool
 	done          bool
 	oldValue      func(context.Context) (*CableReceipt, error)
 	predicates    []predicate.CableReceipt
@@ -15763,12 +17534,12 @@ func (m *CableReceiptMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableReceiptMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableReceiptMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -15794,7 +17565,7 @@ func (m *CableReceiptMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableReceiptMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetCaller sets the "caller" field.
@@ -16013,6 +17784,33 @@ func (m *CableReceiptMutation) ResetExpiresAt() {
 	m.expires_at = nil
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableReceiptMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablereceipt.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableReceiptMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableReceiptMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableReceiptMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
 // Where appends a list predicates to the CableReceiptMutation builder.
 func (m *CableReceiptMutation) Where(ps ...predicate.CableReceipt) {
 	m.predicates = append(m.predicates, ps...)
@@ -16054,7 +17852,7 @@ func (m *CableReceiptMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cablereceipt.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cablereceipt.FieldGroupID)
 	}
 	if m.caller != nil {
@@ -16282,19 +18080,28 @@ func (m *CableReceiptMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableReceiptMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.group != nil {
+		edges = append(edges, cablereceipt.EdgeGroup)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableReceiptMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablereceipt.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableReceiptMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -16306,25 +18113,42 @@ func (m *CableReceiptMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableReceiptMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedgroup {
+		edges = append(edges, cablereceipt.EdgeGroup)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableReceiptMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablereceipt.EdgeGroup:
+		return m.clearedgroup
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableReceiptMutation) ClearEdge(name string) error {
+	switch name {
+	case cablereceipt.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	}
 	return fmt.Errorf("unknown CableReceipt unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableReceiptMutation) ResetEdge(name string) error {
+	switch name {
+	case cablereceipt.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	}
 	return fmt.Errorf("unknown CableReceipt edge %s", name)
 }
 
@@ -16336,18 +18160,22 @@ type CableRunMutation struct {
 	id              *uuid.UUID
 	created_at      *time.Time
 	updated_at      *time.Time
-	group_id        *uuid.UUID
-	profile_id      *uuid.UUID
 	observed_at     *time.Time
 	method          *string
 	operator_label  *string
 	conditions      *string
 	outcome         *string
 	raw_text        *string
-	tester_id       *uuid.UUID
 	tester_snapshot *string
-	corrects_id     *uuid.UUID
 	clearedFields   map[string]struct{}
+	group           *uuid.UUID
+	clearedgroup    bool
+	profile         *uuid.UUID
+	clearedprofile  bool
+	tester          *uuid.UUID
+	clearedtester   bool
+	corrects        *uuid.UUID
+	clearedcorrects bool
 	done            bool
 	oldValue        func(context.Context) (*CableRun, error)
 	predicates      []predicate.CableRun
@@ -16531,12 +18359,12 @@ func (m *CableRunMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableRunMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableRunMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -16562,17 +18390,17 @@ func (m *CableRunMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err err
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableRunMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetProfileID sets the "profile_id" field.
 func (m *CableRunMutation) SetProfileID(u uuid.UUID) {
-	m.profile_id = &u
+	m.profile = &u
 }
 
 // ProfileID returns the value of the "profile_id" field in the mutation.
 func (m *CableRunMutation) ProfileID() (r uuid.UUID, exists bool) {
-	v := m.profile_id
+	v := m.profile
 	if v == nil {
 		return
 	}
@@ -16598,7 +18426,7 @@ func (m *CableRunMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err e
 
 // ResetProfileID resets all changes to the "profile_id" field.
 func (m *CableRunMutation) ResetProfileID() {
-	m.profile_id = nil
+	m.profile = nil
 }
 
 // SetObservedAt sets the "observed_at" field.
@@ -16819,12 +18647,12 @@ func (m *CableRunMutation) ResetRawText() {
 
 // SetTesterID sets the "tester_id" field.
 func (m *CableRunMutation) SetTesterID(u uuid.UUID) {
-	m.tester_id = &u
+	m.tester = &u
 }
 
 // TesterID returns the value of the "tester_id" field in the mutation.
 func (m *CableRunMutation) TesterID() (r uuid.UUID, exists bool) {
-	v := m.tester_id
+	v := m.tester
 	if v == nil {
 		return
 	}
@@ -16850,7 +18678,7 @@ func (m *CableRunMutation) OldTesterID(ctx context.Context) (v *uuid.UUID, err e
 
 // ClearTesterID clears the value of the "tester_id" field.
 func (m *CableRunMutation) ClearTesterID() {
-	m.tester_id = nil
+	m.tester = nil
 	m.clearedFields[cablerun.FieldTesterID] = struct{}{}
 }
 
@@ -16862,7 +18690,7 @@ func (m *CableRunMutation) TesterIDCleared() bool {
 
 // ResetTesterID resets all changes to the "tester_id" field.
 func (m *CableRunMutation) ResetTesterID() {
-	m.tester_id = nil
+	m.tester = nil
 	delete(m.clearedFields, cablerun.FieldTesterID)
 }
 
@@ -16904,12 +18732,12 @@ func (m *CableRunMutation) ResetTesterSnapshot() {
 
 // SetCorrectsID sets the "corrects_id" field.
 func (m *CableRunMutation) SetCorrectsID(u uuid.UUID) {
-	m.corrects_id = &u
+	m.corrects = &u
 }
 
 // CorrectsID returns the value of the "corrects_id" field in the mutation.
 func (m *CableRunMutation) CorrectsID() (r uuid.UUID, exists bool) {
-	v := m.corrects_id
+	v := m.corrects
 	if v == nil {
 		return
 	}
@@ -16935,7 +18763,7 @@ func (m *CableRunMutation) OldCorrectsID(ctx context.Context) (v *uuid.UUID, err
 
 // ClearCorrectsID clears the value of the "corrects_id" field.
 func (m *CableRunMutation) ClearCorrectsID() {
-	m.corrects_id = nil
+	m.corrects = nil
 	m.clearedFields[cablerun.FieldCorrectsID] = struct{}{}
 }
 
@@ -16947,8 +18775,116 @@ func (m *CableRunMutation) CorrectsIDCleared() bool {
 
 // ResetCorrectsID resets all changes to the "corrects_id" field.
 func (m *CableRunMutation) ResetCorrectsID() {
-	m.corrects_id = nil
+	m.corrects = nil
 	delete(m.clearedFields, cablerun.FieldCorrectsID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableRunMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablerun.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableRunMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableRunMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableRunMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (m *CableRunMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[cablerun.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the CableProfile entity was cleared.
+func (m *CableRunMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *CableRunMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *CableRunMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// ClearTester clears the "tester" edge to the Entity entity.
+func (m *CableRunMutation) ClearTester() {
+	m.clearedtester = true
+	m.clearedFields[cablerun.FieldTesterID] = struct{}{}
+}
+
+// TesterCleared reports if the "tester" edge to the Entity entity was cleared.
+func (m *CableRunMutation) TesterCleared() bool {
+	return m.TesterIDCleared() || m.clearedtester
+}
+
+// TesterIDs returns the "tester" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TesterID instead. It exists only for internal usage by the builders.
+func (m *CableRunMutation) TesterIDs() (ids []uuid.UUID) {
+	if id := m.tester; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTester resets all changes to the "tester" edge.
+func (m *CableRunMutation) ResetTester() {
+	m.tester = nil
+	m.clearedtester = false
+}
+
+// ClearCorrects clears the "corrects" edge to the CableRun entity.
+func (m *CableRunMutation) ClearCorrects() {
+	m.clearedcorrects = true
+	m.clearedFields[cablerun.FieldCorrectsID] = struct{}{}
+}
+
+// CorrectsCleared reports if the "corrects" edge to the CableRun entity was cleared.
+func (m *CableRunMutation) CorrectsCleared() bool {
+	return m.CorrectsIDCleared() || m.clearedcorrects
+}
+
+// CorrectsIDs returns the "corrects" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CorrectsID instead. It exists only for internal usage by the builders.
+func (m *CableRunMutation) CorrectsIDs() (ids []uuid.UUID) {
+	if id := m.corrects; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCorrects resets all changes to the "corrects" edge.
+func (m *CableRunMutation) ResetCorrects() {
+	m.corrects = nil
+	m.clearedcorrects = false
 }
 
 // Where appends a list predicates to the CableRunMutation builder.
@@ -16992,10 +18928,10 @@ func (m *CableRunMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cablerun.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cablerun.FieldGroupID)
 	}
-	if m.profile_id != nil {
+	if m.profile != nil {
 		fields = append(fields, cablerun.FieldProfileID)
 	}
 	if m.observed_at != nil {
@@ -17016,13 +18952,13 @@ func (m *CableRunMutation) Fields() []string {
 	if m.raw_text != nil {
 		fields = append(fields, cablerun.FieldRawText)
 	}
-	if m.tester_id != nil {
+	if m.tester != nil {
 		fields = append(fields, cablerun.FieldTesterID)
 	}
 	if m.tester_snapshot != nil {
 		fields = append(fields, cablerun.FieldTesterSnapshot)
 	}
-	if m.corrects_id != nil {
+	if m.corrects != nil {
 		fields = append(fields, cablerun.FieldCorrectsID)
 	}
 	return fields
@@ -17303,19 +19239,49 @@ func (m *CableRunMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableRunMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cablerun.EdgeGroup)
+	}
+	if m.profile != nil {
+		edges = append(edges, cablerun.EdgeProfile)
+	}
+	if m.tester != nil {
+		edges = append(edges, cablerun.EdgeTester)
+	}
+	if m.corrects != nil {
+		edges = append(edges, cablerun.EdgeCorrects)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableRunMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablerun.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablerun.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablerun.EdgeTester:
+		if id := m.tester; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablerun.EdgeCorrects:
+		if id := m.corrects; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableRunMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
 	return edges
 }
 
@@ -17327,25 +19293,75 @@ func (m *CableRunMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableRunMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cablerun.EdgeGroup)
+	}
+	if m.clearedprofile {
+		edges = append(edges, cablerun.EdgeProfile)
+	}
+	if m.clearedtester {
+		edges = append(edges, cablerun.EdgeTester)
+	}
+	if m.clearedcorrects {
+		edges = append(edges, cablerun.EdgeCorrects)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableRunMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablerun.EdgeGroup:
+		return m.clearedgroup
+	case cablerun.EdgeProfile:
+		return m.clearedprofile
+	case cablerun.EdgeTester:
+		return m.clearedtester
+	case cablerun.EdgeCorrects:
+		return m.clearedcorrects
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableRunMutation) ClearEdge(name string) error {
+	switch name {
+	case cablerun.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablerun.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	case cablerun.EdgeTester:
+		m.ClearTester()
+		return nil
+	case cablerun.EdgeCorrects:
+		m.ClearCorrects()
+		return nil
+	}
 	return fmt.Errorf("unknown CableRun unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableRunMutation) ResetEdge(name string) error {
+	switch name {
+	case cablerun.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablerun.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	case cablerun.EdgeTester:
+		m.ResetTester()
+		return nil
+	case cablerun.EdgeCorrects:
+		m.ResetCorrects()
+		return nil
+	}
 	return fmt.Errorf("unknown CableRun edge %s", name)
 }
 
@@ -17357,9 +19373,8 @@ type CableStockMovementMutation struct {
 	id              *uuid.UUID
 	created_at      *time.Time
 	updated_at      *time.Time
-	group_id        *uuid.UUID
-	spool_id        *uuid.UUID
-	lead_id         *uuid.UUID
+	sequence_no     *int64
+	addsequence_no  *int64
 	snapshot        *string
 	operation       *string
 	occurred_at     *time.Time
@@ -17372,8 +19387,15 @@ type CableStockMovementMutation struct {
 	amount_minor    *int64
 	addamount_minor *int64
 	currency        *string
-	corrects_id     *uuid.UUID
 	clearedFields   map[string]struct{}
+	group           *uuid.UUID
+	clearedgroup    bool
+	spool           *uuid.UUID
+	clearedspool    bool
+	lead            *uuid.UUID
+	clearedlead     bool
+	corrects        *uuid.UUID
+	clearedcorrects bool
 	done            bool
 	oldValue        func(context.Context) (*CableStockMovement, error)
 	predicates      []predicate.CableStockMovement
@@ -17557,12 +19579,12 @@ func (m *CableStockMovementMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableStockMovementMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableStockMovementMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -17588,17 +19610,73 @@ func (m *CableStockMovementMutation) OldGroupID(ctx context.Context) (v uuid.UUI
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableStockMovementMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
+}
+
+// SetSequenceNo sets the "sequence_no" field.
+func (m *CableStockMovementMutation) SetSequenceNo(i int64) {
+	m.sequence_no = &i
+	m.addsequence_no = nil
+}
+
+// SequenceNo returns the value of the "sequence_no" field in the mutation.
+func (m *CableStockMovementMutation) SequenceNo() (r int64, exists bool) {
+	v := m.sequence_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSequenceNo returns the old "sequence_no" field's value of the CableStockMovement entity.
+// If the CableStockMovement object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CableStockMovementMutation) OldSequenceNo(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSequenceNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSequenceNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSequenceNo: %w", err)
+	}
+	return oldValue.SequenceNo, nil
+}
+
+// AddSequenceNo adds i to the "sequence_no" field.
+func (m *CableStockMovementMutation) AddSequenceNo(i int64) {
+	if m.addsequence_no != nil {
+		*m.addsequence_no += i
+	} else {
+		m.addsequence_no = &i
+	}
+}
+
+// AddedSequenceNo returns the value that was added to the "sequence_no" field in this mutation.
+func (m *CableStockMovementMutation) AddedSequenceNo() (r int64, exists bool) {
+	v := m.addsequence_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSequenceNo resets all changes to the "sequence_no" field.
+func (m *CableStockMovementMutation) ResetSequenceNo() {
+	m.sequence_no = nil
+	m.addsequence_no = nil
 }
 
 // SetSpoolID sets the "spool_id" field.
 func (m *CableStockMovementMutation) SetSpoolID(u uuid.UUID) {
-	m.spool_id = &u
+	m.spool = &u
 }
 
 // SpoolID returns the value of the "spool_id" field in the mutation.
 func (m *CableStockMovementMutation) SpoolID() (r uuid.UUID, exists bool) {
-	v := m.spool_id
+	v := m.spool
 	if v == nil {
 		return
 	}
@@ -17624,7 +19702,7 @@ func (m *CableStockMovementMutation) OldSpoolID(ctx context.Context) (v *uuid.UU
 
 // ClearSpoolID clears the value of the "spool_id" field.
 func (m *CableStockMovementMutation) ClearSpoolID() {
-	m.spool_id = nil
+	m.spool = nil
 	m.clearedFields[cablestockmovement.FieldSpoolID] = struct{}{}
 }
 
@@ -17636,18 +19714,18 @@ func (m *CableStockMovementMutation) SpoolIDCleared() bool {
 
 // ResetSpoolID resets all changes to the "spool_id" field.
 func (m *CableStockMovementMutation) ResetSpoolID() {
-	m.spool_id = nil
+	m.spool = nil
 	delete(m.clearedFields, cablestockmovement.FieldSpoolID)
 }
 
 // SetLeadID sets the "lead_id" field.
 func (m *CableStockMovementMutation) SetLeadID(u uuid.UUID) {
-	m.lead_id = &u
+	m.lead = &u
 }
 
 // LeadID returns the value of the "lead_id" field in the mutation.
 func (m *CableStockMovementMutation) LeadID() (r uuid.UUID, exists bool) {
-	v := m.lead_id
+	v := m.lead
 	if v == nil {
 		return
 	}
@@ -17673,7 +19751,7 @@ func (m *CableStockMovementMutation) OldLeadID(ctx context.Context) (v *uuid.UUI
 
 // ClearLeadID clears the value of the "lead_id" field.
 func (m *CableStockMovementMutation) ClearLeadID() {
-	m.lead_id = nil
+	m.lead = nil
 	m.clearedFields[cablestockmovement.FieldLeadID] = struct{}{}
 }
 
@@ -17685,7 +19763,7 @@ func (m *CableStockMovementMutation) LeadIDCleared() bool {
 
 // ResetLeadID resets all changes to the "lead_id" field.
 func (m *CableStockMovementMutation) ResetLeadID() {
-	m.lead_id = nil
+	m.lead = nil
 	delete(m.clearedFields, cablestockmovement.FieldLeadID)
 }
 
@@ -18087,12 +20165,12 @@ func (m *CableStockMovementMutation) ResetCurrency() {
 
 // SetCorrectsID sets the "corrects_id" field.
 func (m *CableStockMovementMutation) SetCorrectsID(u uuid.UUID) {
-	m.corrects_id = &u
+	m.corrects = &u
 }
 
 // CorrectsID returns the value of the "corrects_id" field in the mutation.
 func (m *CableStockMovementMutation) CorrectsID() (r uuid.UUID, exists bool) {
-	v := m.corrects_id
+	v := m.corrects
 	if v == nil {
 		return
 	}
@@ -18118,7 +20196,7 @@ func (m *CableStockMovementMutation) OldCorrectsID(ctx context.Context) (v *uuid
 
 // ClearCorrectsID clears the value of the "corrects_id" field.
 func (m *CableStockMovementMutation) ClearCorrectsID() {
-	m.corrects_id = nil
+	m.corrects = nil
 	m.clearedFields[cablestockmovement.FieldCorrectsID] = struct{}{}
 }
 
@@ -18130,8 +20208,116 @@ func (m *CableStockMovementMutation) CorrectsIDCleared() bool {
 
 // ResetCorrectsID resets all changes to the "corrects_id" field.
 func (m *CableStockMovementMutation) ResetCorrectsID() {
-	m.corrects_id = nil
+	m.corrects = nil
 	delete(m.clearedFields, cablestockmovement.FieldCorrectsID)
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableStockMovementMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablestockmovement.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableStockMovementMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableStockMovementMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableStockMovementMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearSpool clears the "spool" edge to the Entity entity.
+func (m *CableStockMovementMutation) ClearSpool() {
+	m.clearedspool = true
+	m.clearedFields[cablestockmovement.FieldSpoolID] = struct{}{}
+}
+
+// SpoolCleared reports if the "spool" edge to the Entity entity was cleared.
+func (m *CableStockMovementMutation) SpoolCleared() bool {
+	return m.SpoolIDCleared() || m.clearedspool
+}
+
+// SpoolIDs returns the "spool" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SpoolID instead. It exists only for internal usage by the builders.
+func (m *CableStockMovementMutation) SpoolIDs() (ids []uuid.UUID) {
+	if id := m.spool; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSpool resets all changes to the "spool" edge.
+func (m *CableStockMovementMutation) ResetSpool() {
+	m.spool = nil
+	m.clearedspool = false
+}
+
+// ClearLead clears the "lead" edge to the Entity entity.
+func (m *CableStockMovementMutation) ClearLead() {
+	m.clearedlead = true
+	m.clearedFields[cablestockmovement.FieldLeadID] = struct{}{}
+}
+
+// LeadCleared reports if the "lead" edge to the Entity entity was cleared.
+func (m *CableStockMovementMutation) LeadCleared() bool {
+	return m.LeadIDCleared() || m.clearedlead
+}
+
+// LeadIDs returns the "lead" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// LeadID instead. It exists only for internal usage by the builders.
+func (m *CableStockMovementMutation) LeadIDs() (ids []uuid.UUID) {
+	if id := m.lead; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetLead resets all changes to the "lead" edge.
+func (m *CableStockMovementMutation) ResetLead() {
+	m.lead = nil
+	m.clearedlead = false
+}
+
+// ClearCorrects clears the "corrects" edge to the CableStockMovement entity.
+func (m *CableStockMovementMutation) ClearCorrects() {
+	m.clearedcorrects = true
+	m.clearedFields[cablestockmovement.FieldCorrectsID] = struct{}{}
+}
+
+// CorrectsCleared reports if the "corrects" edge to the CableStockMovement entity was cleared.
+func (m *CableStockMovementMutation) CorrectsCleared() bool {
+	return m.CorrectsIDCleared() || m.clearedcorrects
+}
+
+// CorrectsIDs returns the "corrects" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CorrectsID instead. It exists only for internal usage by the builders.
+func (m *CableStockMovementMutation) CorrectsIDs() (ids []uuid.UUID) {
+	if id := m.corrects; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCorrects resets all changes to the "corrects" edge.
+func (m *CableStockMovementMutation) ResetCorrects() {
+	m.corrects = nil
+	m.clearedcorrects = false
 }
 
 // Where appends a list predicates to the CableStockMovementMutation builder.
@@ -18168,20 +20354,23 @@ func (m *CableStockMovementMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CableStockMovementMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, cablestockmovement.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, cablestockmovement.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cablestockmovement.FieldGroupID)
 	}
-	if m.spool_id != nil {
+	if m.sequence_no != nil {
+		fields = append(fields, cablestockmovement.FieldSequenceNo)
+	}
+	if m.spool != nil {
 		fields = append(fields, cablestockmovement.FieldSpoolID)
 	}
-	if m.lead_id != nil {
+	if m.lead != nil {
 		fields = append(fields, cablestockmovement.FieldLeadID)
 	}
 	if m.snapshot != nil {
@@ -18208,7 +20397,7 @@ func (m *CableStockMovementMutation) Fields() []string {
 	if m.currency != nil {
 		fields = append(fields, cablestockmovement.FieldCurrency)
 	}
-	if m.corrects_id != nil {
+	if m.corrects != nil {
 		fields = append(fields, cablestockmovement.FieldCorrectsID)
 	}
 	return fields
@@ -18225,6 +20414,8 @@ func (m *CableStockMovementMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case cablestockmovement.FieldGroupID:
 		return m.GroupID()
+	case cablestockmovement.FieldSequenceNo:
+		return m.SequenceNo()
 	case cablestockmovement.FieldSpoolID:
 		return m.SpoolID()
 	case cablestockmovement.FieldLeadID:
@@ -18262,6 +20453,8 @@ func (m *CableStockMovementMutation) OldField(ctx context.Context, name string) 
 		return m.OldUpdatedAt(ctx)
 	case cablestockmovement.FieldGroupID:
 		return m.OldGroupID(ctx)
+	case cablestockmovement.FieldSequenceNo:
+		return m.OldSequenceNo(ctx)
 	case cablestockmovement.FieldSpoolID:
 		return m.OldSpoolID(ctx)
 	case cablestockmovement.FieldLeadID:
@@ -18313,6 +20506,13 @@ func (m *CableStockMovementMutation) SetField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetGroupID(v)
+		return nil
+	case cablestockmovement.FieldSequenceNo:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSequenceNo(v)
 		return nil
 	case cablestockmovement.FieldSpoolID:
 		v, ok := value.(uuid.UUID)
@@ -18399,6 +20599,9 @@ func (m *CableStockMovementMutation) SetField(name string, value ent.Value) erro
 // this mutation.
 func (m *CableStockMovementMutation) AddedFields() []string {
 	var fields []string
+	if m.addsequence_no != nil {
+		fields = append(fields, cablestockmovement.FieldSequenceNo)
+	}
 	if m.adddelta_mm != nil {
 		fields = append(fields, cablestockmovement.FieldDeltaMm)
 	}
@@ -18419,6 +20622,8 @@ func (m *CableStockMovementMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *CableStockMovementMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case cablestockmovement.FieldSequenceNo:
+		return m.AddedSequenceNo()
 	case cablestockmovement.FieldDeltaMm:
 		return m.AddedDeltaMm()
 	case cablestockmovement.FieldRemainingMm:
@@ -18436,6 +20641,13 @@ func (m *CableStockMovementMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *CableStockMovementMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case cablestockmovement.FieldSequenceNo:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSequenceNo(v)
+		return nil
 	case cablestockmovement.FieldDeltaMm:
 		v, ok := value.(int64)
 		if !ok {
@@ -18533,6 +20745,9 @@ func (m *CableStockMovementMutation) ResetField(name string) error {
 	case cablestockmovement.FieldGroupID:
 		m.ResetGroupID()
 		return nil
+	case cablestockmovement.FieldSequenceNo:
+		m.ResetSequenceNo()
+		return nil
 	case cablestockmovement.FieldSpoolID:
 		m.ResetSpoolID()
 		return nil
@@ -18572,19 +20787,49 @@ func (m *CableStockMovementMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableStockMovementMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cablestockmovement.EdgeGroup)
+	}
+	if m.spool != nil {
+		edges = append(edges, cablestockmovement.EdgeSpool)
+	}
+	if m.lead != nil {
+		edges = append(edges, cablestockmovement.EdgeLead)
+	}
+	if m.corrects != nil {
+		edges = append(edges, cablestockmovement.EdgeCorrects)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableStockMovementMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablestockmovement.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablestockmovement.EdgeSpool:
+		if id := m.spool; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablestockmovement.EdgeLead:
+		if id := m.lead; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablestockmovement.EdgeCorrects:
+		if id := m.corrects; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableStockMovementMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
 	return edges
 }
 
@@ -18596,45 +20841,99 @@ func (m *CableStockMovementMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableStockMovementMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cablestockmovement.EdgeGroup)
+	}
+	if m.clearedspool {
+		edges = append(edges, cablestockmovement.EdgeSpool)
+	}
+	if m.clearedlead {
+		edges = append(edges, cablestockmovement.EdgeLead)
+	}
+	if m.clearedcorrects {
+		edges = append(edges, cablestockmovement.EdgeCorrects)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableStockMovementMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablestockmovement.EdgeGroup:
+		return m.clearedgroup
+	case cablestockmovement.EdgeSpool:
+		return m.clearedspool
+	case cablestockmovement.EdgeLead:
+		return m.clearedlead
+	case cablestockmovement.EdgeCorrects:
+		return m.clearedcorrects
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableStockMovementMutation) ClearEdge(name string) error {
+	switch name {
+	case cablestockmovement.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablestockmovement.EdgeSpool:
+		m.ClearSpool()
+		return nil
+	case cablestockmovement.EdgeLead:
+		m.ClearLead()
+		return nil
+	case cablestockmovement.EdgeCorrects:
+		m.ClearCorrects()
+		return nil
+	}
 	return fmt.Errorf("unknown CableStockMovement unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableStockMovementMutation) ResetEdge(name string) error {
+	switch name {
+	case cablestockmovement.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablestockmovement.EdgeSpool:
+		m.ResetSpool()
+		return nil
+	case cablestockmovement.EdgeLead:
+		m.ResetLead()
+		return nil
+	case cablestockmovement.EdgeCorrects:
+		m.ResetCorrects()
+		return nil
+	}
 	return fmt.Errorf("unknown CableStockMovement edge %s", name)
 }
 
 // CableTipMutation represents an operation that mutates the CableTip nodes in the graph.
 type CableTipMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	created_at       *time.Time
-	updated_at       *time.Time
-	group_id         *uuid.UUID
-	configuration_id *uuid.UUID
-	interface_id     *uuid.UUID
-	tip_id           *uuid.UUID
-	snapshot         *string
-	clearedFields    map[string]struct{}
-	done             bool
-	oldValue         func(context.Context) (*CableTip, error)
-	predicates       []predicate.CableTip
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	snapshot             *string
+	clearedFields        map[string]struct{}
+	group                *uuid.UUID
+	clearedgroup         bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	_interface           *uuid.UUID
+	cleared_interface    bool
+	tip                  *uuid.UUID
+	clearedtip           bool
+	done                 bool
+	oldValue             func(context.Context) (*CableTip, error)
+	predicates           []predicate.CableTip
 }
 
 var _ ent.Mutation = (*CableTipMutation)(nil)
@@ -18815,12 +21114,12 @@ func (m *CableTipMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableTipMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableTipMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -18846,17 +21145,17 @@ func (m *CableTipMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err err
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableTipMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetConfigurationID sets the "configuration_id" field.
 func (m *CableTipMutation) SetConfigurationID(u uuid.UUID) {
-	m.configuration_id = &u
+	m.configuration = &u
 }
 
 // ConfigurationID returns the value of the "configuration_id" field in the mutation.
 func (m *CableTipMutation) ConfigurationID() (r uuid.UUID, exists bool) {
-	v := m.configuration_id
+	v := m.configuration
 	if v == nil {
 		return
 	}
@@ -18882,17 +21181,17 @@ func (m *CableTipMutation) OldConfigurationID(ctx context.Context) (v uuid.UUID,
 
 // ResetConfigurationID resets all changes to the "configuration_id" field.
 func (m *CableTipMutation) ResetConfigurationID() {
-	m.configuration_id = nil
+	m.configuration = nil
 }
 
 // SetInterfaceID sets the "interface_id" field.
 func (m *CableTipMutation) SetInterfaceID(u uuid.UUID) {
-	m.interface_id = &u
+	m._interface = &u
 }
 
 // InterfaceID returns the value of the "interface_id" field in the mutation.
 func (m *CableTipMutation) InterfaceID() (r uuid.UUID, exists bool) {
-	v := m.interface_id
+	v := m._interface
 	if v == nil {
 		return
 	}
@@ -18918,17 +21217,17 @@ func (m *CableTipMutation) OldInterfaceID(ctx context.Context) (v uuid.UUID, err
 
 // ResetInterfaceID resets all changes to the "interface_id" field.
 func (m *CableTipMutation) ResetInterfaceID() {
-	m.interface_id = nil
+	m._interface = nil
 }
 
 // SetTipID sets the "tip_id" field.
 func (m *CableTipMutation) SetTipID(u uuid.UUID) {
-	m.tip_id = &u
+	m.tip = &u
 }
 
 // TipID returns the value of the "tip_id" field in the mutation.
 func (m *CableTipMutation) TipID() (r uuid.UUID, exists bool) {
-	v := m.tip_id
+	v := m.tip
 	if v == nil {
 		return
 	}
@@ -18954,7 +21253,7 @@ func (m *CableTipMutation) OldTipID(ctx context.Context) (v *uuid.UUID, err erro
 
 // ClearTipID clears the value of the "tip_id" field.
 func (m *CableTipMutation) ClearTipID() {
-	m.tip_id = nil
+	m.tip = nil
 	m.clearedFields[cabletip.FieldTipID] = struct{}{}
 }
 
@@ -18966,7 +21265,7 @@ func (m *CableTipMutation) TipIDCleared() bool {
 
 // ResetTipID resets all changes to the "tip_id" field.
 func (m *CableTipMutation) ResetTipID() {
-	m.tip_id = nil
+	m.tip = nil
 	delete(m.clearedFields, cabletip.FieldTipID)
 }
 
@@ -19004,6 +21303,114 @@ func (m *CableTipMutation) OldSnapshot(ctx context.Context) (v string, err error
 // ResetSnapshot resets all changes to the "snapshot" field.
 func (m *CableTipMutation) ResetSnapshot() {
 	m.snapshot = nil
+}
+
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableTipMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cabletip.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableTipMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableTipMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableTipMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (m *CableTipMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+	m.clearedFields[cabletip.FieldConfigurationID] = struct{}{}
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the CableConfiguration entity was cleared.
+func (m *CableTipMutation) ConfigurationCleared() bool {
+	return m.clearedconfiguration
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *CableTipMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *CableTipMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
+}
+
+// ClearInterface clears the "interface" edge to the CableEndpoint entity.
+func (m *CableTipMutation) ClearInterface() {
+	m.cleared_interface = true
+	m.clearedFields[cabletip.FieldInterfaceID] = struct{}{}
+}
+
+// InterfaceCleared reports if the "interface" edge to the CableEndpoint entity was cleared.
+func (m *CableTipMutation) InterfaceCleared() bool {
+	return m.cleared_interface
+}
+
+// InterfaceIDs returns the "interface" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// InterfaceID instead. It exists only for internal usage by the builders.
+func (m *CableTipMutation) InterfaceIDs() (ids []uuid.UUID) {
+	if id := m._interface; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetInterface resets all changes to the "interface" edge.
+func (m *CableTipMutation) ResetInterface() {
+	m._interface = nil
+	m.cleared_interface = false
+}
+
+// ClearTip clears the "tip" edge to the Entity entity.
+func (m *CableTipMutation) ClearTip() {
+	m.clearedtip = true
+	m.clearedFields[cabletip.FieldTipID] = struct{}{}
+}
+
+// TipCleared reports if the "tip" edge to the Entity entity was cleared.
+func (m *CableTipMutation) TipCleared() bool {
+	return m.TipIDCleared() || m.clearedtip
+}
+
+// TipIDs returns the "tip" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TipID instead. It exists only for internal usage by the builders.
+func (m *CableTipMutation) TipIDs() (ids []uuid.UUID) {
+	if id := m.tip; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTip resets all changes to the "tip" edge.
+func (m *CableTipMutation) ResetTip() {
+	m.tip = nil
+	m.clearedtip = false
 }
 
 // Where appends a list predicates to the CableTipMutation builder.
@@ -19047,16 +21454,16 @@ func (m *CableTipMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cabletip.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cabletip.FieldGroupID)
 	}
-	if m.configuration_id != nil {
+	if m.configuration != nil {
 		fields = append(fields, cabletip.FieldConfigurationID)
 	}
-	if m.interface_id != nil {
+	if m._interface != nil {
 		fields = append(fields, cabletip.FieldInterfaceID)
 	}
-	if m.tip_id != nil {
+	if m.tip != nil {
 		fields = append(fields, cabletip.FieldTipID)
 	}
 	if m.snapshot != nil {
@@ -19250,19 +21657,49 @@ func (m *CableTipMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableTipMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.group != nil {
+		edges = append(edges, cabletip.EdgeGroup)
+	}
+	if m.configuration != nil {
+		edges = append(edges, cabletip.EdgeConfiguration)
+	}
+	if m._interface != nil {
+		edges = append(edges, cabletip.EdgeInterface)
+	}
+	if m.tip != nil {
+		edges = append(edges, cabletip.EdgeTip)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableTipMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cabletip.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cabletip.EdgeConfiguration:
+		if id := m.configuration; id != nil {
+			return []ent.Value{*id}
+		}
+	case cabletip.EdgeInterface:
+		if id := m._interface; id != nil {
+			return []ent.Value{*id}
+		}
+	case cabletip.EdgeTip:
+		if id := m.tip; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableTipMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
 	return edges
 }
 
@@ -19274,59 +21711,111 @@ func (m *CableTipMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableTipMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 4)
+	if m.clearedgroup {
+		edges = append(edges, cabletip.EdgeGroup)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, cabletip.EdgeConfiguration)
+	}
+	if m.cleared_interface {
+		edges = append(edges, cabletip.EdgeInterface)
+	}
+	if m.clearedtip {
+		edges = append(edges, cabletip.EdgeTip)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableTipMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cabletip.EdgeGroup:
+		return m.clearedgroup
+	case cabletip.EdgeConfiguration:
+		return m.clearedconfiguration
+	case cabletip.EdgeInterface:
+		return m.cleared_interface
+	case cabletip.EdgeTip:
+		return m.clearedtip
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableTipMutation) ClearEdge(name string) error {
+	switch name {
+	case cabletip.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cabletip.EdgeConfiguration:
+		m.ClearConfiguration()
+		return nil
+	case cabletip.EdgeInterface:
+		m.ClearInterface()
+		return nil
+	case cabletip.EdgeTip:
+		m.ClearTip()
+		return nil
+	}
 	return fmt.Errorf("unknown CableTip unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableTipMutation) ResetEdge(name string) error {
+	switch name {
+	case cabletip.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cabletip.EdgeConfiguration:
+		m.ResetConfiguration()
+		return nil
+	case cabletip.EdgeInterface:
+		m.ResetInterface()
+		return nil
+	case cabletip.EdgeTip:
+		m.ResetTip()
+		return nil
+	}
 	return fmt.Errorf("unknown CableTip edge %s", name)
 }
 
 // CableValueMutation represents an operation that mutates the CableValue nodes in the graph.
 type CableValueMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	group_id        *uuid.UUID
-	assertion_id    *uuid.UUID
-	member_key      *string
-	width_px        *int64
-	addwidth_px     *int64
-	height_px       *int64
-	addheight_px    *int64
-	refresh_mhz     *int64
-	addrefresh_mhz  *int64
-	depth_bits      *int64
-	adddepth_bits   *int64
-	hdr             *string
-	chroma          *string
-	lower_bound     *int64
-	addlower_bound  *int64
-	upper_bound     *int64
-	addupper_bound  *int64
-	lower_inclusive *bool
-	upper_inclusive *bool
-	clearedFields   map[string]struct{}
-	done            bool
-	oldValue        func(context.Context) (*CableValue, error)
-	predicates      []predicate.CableValue
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	created_at       *time.Time
+	updated_at       *time.Time
+	member_key       *string
+	width_px         *int64
+	addwidth_px      *int64
+	height_px        *int64
+	addheight_px     *int64
+	refresh_mhz      *int64
+	addrefresh_mhz   *int64
+	depth_bits       *int64
+	adddepth_bits    *int64
+	hdr              *string
+	chroma           *string
+	lower_bound      *int64
+	addlower_bound   *int64
+	upper_bound      *int64
+	addupper_bound   *int64
+	lower_inclusive  *bool
+	upper_inclusive  *bool
+	clearedFields    map[string]struct{}
+	group            *uuid.UUID
+	clearedgroup     bool
+	assertion        *uuid.UUID
+	clearedassertion bool
+	done             bool
+	oldValue         func(context.Context) (*CableValue, error)
+	predicates       []predicate.CableValue
 }
 
 var _ ent.Mutation = (*CableValueMutation)(nil)
@@ -19507,12 +21996,12 @@ func (m *CableValueMutation) ResetUpdatedAt() {
 
 // SetGroupID sets the "group_id" field.
 func (m *CableValueMutation) SetGroupID(u uuid.UUID) {
-	m.group_id = &u
+	m.group = &u
 }
 
 // GroupID returns the value of the "group_id" field in the mutation.
 func (m *CableValueMutation) GroupID() (r uuid.UUID, exists bool) {
-	v := m.group_id
+	v := m.group
 	if v == nil {
 		return
 	}
@@ -19538,17 +22027,17 @@ func (m *CableValueMutation) OldGroupID(ctx context.Context) (v uuid.UUID, err e
 
 // ResetGroupID resets all changes to the "group_id" field.
 func (m *CableValueMutation) ResetGroupID() {
-	m.group_id = nil
+	m.group = nil
 }
 
 // SetAssertionID sets the "assertion_id" field.
 func (m *CableValueMutation) SetAssertionID(u uuid.UUID) {
-	m.assertion_id = &u
+	m.assertion = &u
 }
 
 // AssertionID returns the value of the "assertion_id" field in the mutation.
 func (m *CableValueMutation) AssertionID() (r uuid.UUID, exists bool) {
-	v := m.assertion_id
+	v := m.assertion
 	if v == nil {
 		return
 	}
@@ -19574,7 +22063,7 @@ func (m *CableValueMutation) OldAssertionID(ctx context.Context) (v uuid.UUID, e
 
 // ResetAssertionID resets all changes to the "assertion_id" field.
 func (m *CableValueMutation) ResetAssertionID() {
-	m.assertion_id = nil
+	m.assertion = nil
 }
 
 // SetMemberKey sets the "member_key" field.
@@ -20242,6 +22731,60 @@ func (m *CableValueMutation) ResetUpperInclusive() {
 	delete(m.clearedFields, cablevalue.FieldUpperInclusive)
 }
 
+// ClearGroup clears the "group" edge to the Group entity.
+func (m *CableValueMutation) ClearGroup() {
+	m.clearedgroup = true
+	m.clearedFields[cablevalue.FieldGroupID] = struct{}{}
+}
+
+// GroupCleared reports if the "group" edge to the Group entity was cleared.
+func (m *CableValueMutation) GroupCleared() bool {
+	return m.clearedgroup
+}
+
+// GroupIDs returns the "group" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GroupID instead. It exists only for internal usage by the builders.
+func (m *CableValueMutation) GroupIDs() (ids []uuid.UUID) {
+	if id := m.group; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGroup resets all changes to the "group" edge.
+func (m *CableValueMutation) ResetGroup() {
+	m.group = nil
+	m.clearedgroup = false
+}
+
+// ClearAssertion clears the "assertion" edge to the CableAssertion entity.
+func (m *CableValueMutation) ClearAssertion() {
+	m.clearedassertion = true
+	m.clearedFields[cablevalue.FieldAssertionID] = struct{}{}
+}
+
+// AssertionCleared reports if the "assertion" edge to the CableAssertion entity was cleared.
+func (m *CableValueMutation) AssertionCleared() bool {
+	return m.clearedassertion
+}
+
+// AssertionIDs returns the "assertion" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AssertionID instead. It exists only for internal usage by the builders.
+func (m *CableValueMutation) AssertionIDs() (ids []uuid.UUID) {
+	if id := m.assertion; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAssertion resets all changes to the "assertion" edge.
+func (m *CableValueMutation) ResetAssertion() {
+	m.assertion = nil
+	m.clearedassertion = false
+}
+
 // Where appends a list predicates to the CableValueMutation builder.
 func (m *CableValueMutation) Where(ps ...predicate.CableValue) {
 	m.predicates = append(m.predicates, ps...)
@@ -20283,10 +22826,10 @@ func (m *CableValueMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, cablevalue.FieldUpdatedAt)
 	}
-	if m.group_id != nil {
+	if m.group != nil {
 		fields = append(fields, cablevalue.FieldGroupID)
 	}
-	if m.assertion_id != nil {
+	if m.assertion != nil {
 		fields = append(fields, cablevalue.FieldAssertionID)
 	}
 	if m.member_key != nil {
@@ -20757,19 +23300,35 @@ func (m *CableValueMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CableValueMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.group != nil {
+		edges = append(edges, cablevalue.EdgeGroup)
+	}
+	if m.assertion != nil {
+		edges = append(edges, cablevalue.EdgeAssertion)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CableValueMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cablevalue.EdgeGroup:
+		if id := m.group; id != nil {
+			return []ent.Value{*id}
+		}
+	case cablevalue.EdgeAssertion:
+		if id := m.assertion; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CableValueMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -20781,25 +23340,53 @@ func (m *CableValueMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CableValueMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.clearedgroup {
+		edges = append(edges, cablevalue.EdgeGroup)
+	}
+	if m.clearedassertion {
+		edges = append(edges, cablevalue.EdgeAssertion)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CableValueMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cablevalue.EdgeGroup:
+		return m.clearedgroup
+	case cablevalue.EdgeAssertion:
+		return m.clearedassertion
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CableValueMutation) ClearEdge(name string) error {
+	switch name {
+	case cablevalue.EdgeGroup:
+		m.ClearGroup()
+		return nil
+	case cablevalue.EdgeAssertion:
+		m.ClearAssertion()
+		return nil
+	}
 	return fmt.Errorf("unknown CableValue unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CableValueMutation) ResetEdge(name string) error {
+	switch name {
+	case cablevalue.EdgeGroup:
+		m.ResetGroup()
+		return nil
+	case cablevalue.EdgeAssertion:
+		m.ResetAssertion()
+		return nil
+	}
 	return fmt.Errorf("unknown CableValue edge %s", name)
 }
 

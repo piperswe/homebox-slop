@@ -10,7 +10,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableLink is the model entity for the CableLink schema.
@@ -37,8 +41,70 @@ type CableLink struct {
 	// Snapshot holds the value of the "snapshot" field.
 	Snapshot string `json:"snapshot,omitempty"`
 	// Revision holds the value of the "revision" field.
-	Revision     int64 `json:"revision,omitempty"`
+	Revision int64 `json:"revision,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableLinkQuery when eager-loading is set.
+	Edges        CableLinkEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableLinkEdges holds the relations/edges for other nodes in the graph.
+type CableLinkEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Endpoint holds the value of the endpoint edge.
+	Endpoint *CableEndpoint `json:"endpoint,omitempty"`
+	// Port holds the value of the port edge.
+	Port *CablePort `json:"port,omitempty"`
+	// Configuration holds the value of the configuration edge.
+	Configuration *CableConfiguration `json:"configuration,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [4]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableLinkEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// EndpointOrErr returns the Endpoint value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableLinkEdges) EndpointOrErr() (*CableEndpoint, error) {
+	if e.Endpoint != nil {
+		return e.Endpoint, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableendpoint.Label}
+	}
+	return nil, &NotLoadedError{edge: "endpoint"}
+}
+
+// PortOrErr returns the Port value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableLinkEdges) PortOrErr() (*CablePort, error) {
+	if e.Port != nil {
+		return e.Port, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: cableport.Label}
+	}
+	return nil, &NotLoadedError{edge: "port"}
+}
+
+// ConfigurationOrErr returns the Configuration value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableLinkEdges) ConfigurationOrErr() (*CableConfiguration, error) {
+	if e.Configuration != nil {
+		return e.Configuration, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: cableconfiguration.Label}
+	}
+	return nil, &NotLoadedError{edge: "configuration"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -152,6 +218,26 @@ func (_m *CableLink) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableLink) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableLink entity.
+func (_m *CableLink) QueryGroup() *GroupQuery {
+	return NewCableLinkClient(_m.config).QueryGroup(_m)
+}
+
+// QueryEndpoint queries the "endpoint" edge of the CableLink entity.
+func (_m *CableLink) QueryEndpoint() *CableEndpointQuery {
+	return NewCableLinkClient(_m.config).QueryEndpoint(_m)
+}
+
+// QueryPort queries the "port" edge of the CableLink entity.
+func (_m *CableLink) QueryPort() *CablePortQuery {
+	return NewCableLinkClient(_m.config).QueryPort(_m)
+}
+
+// QueryConfiguration queries the "configuration" edge of the CableLink entity.
+func (_m *CableLink) QueryConfiguration() *CableConfigurationQuery {
+	return NewCableLinkClient(_m.config).QueryConfiguration(_m)
 }
 
 // Update returns a builder for updating this CableLink.

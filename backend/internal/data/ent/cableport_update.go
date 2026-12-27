@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -140,9 +141,20 @@ func (_u *CablePortUpdate) AddRevision(v int64) *CablePortUpdate {
 	return _u
 }
 
+// SetEntity sets the "entity" edge to the Entity entity.
+func (_u *CablePortUpdate) SetEntity(v *Entity) *CablePortUpdate {
+	return _u.SetEntityID(v.ID)
+}
+
 // Mutation returns the CablePortMutation object of the builder.
 func (_u *CablePortUpdate) Mutation() *CablePortMutation {
 	return _u.mutation
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (_u *CablePortUpdate) ClearEntity() *CablePortUpdate {
+	_u.mutation.ClearEntity()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -181,7 +193,21 @@ func (_u *CablePortUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CablePortUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePort.group"`)
+	}
+	if _u.mutation.EntityCleared() && len(_u.mutation.EntityIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePort.entity"`)
+	}
+	return nil
+}
+
 func (_u *CablePortUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cableport.Table, cableport.Columns, sqlgraph.NewFieldSpec(cableport.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -192,9 +218,6 @@ func (_u *CablePortUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cableport.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.EntityID(); ok {
-		_spec.SetField(cableport.FieldEntityID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.Label(); ok {
 		_spec.SetField(cableport.FieldLabel, field.TypeString, value)
@@ -216,6 +239,35 @@ func (_u *CablePortUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(cableport.FieldRevision, field.TypeInt64, value)
+	}
+	if _u.mutation.EntityCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableport.EntityTable,
+			Columns: []string{cableport.EntityColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.EntityIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableport.EntityTable,
+			Columns: []string{cableport.EntityColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -348,9 +400,20 @@ func (_u *CablePortUpdateOne) AddRevision(v int64) *CablePortUpdateOne {
 	return _u
 }
 
+// SetEntity sets the "entity" edge to the Entity entity.
+func (_u *CablePortUpdateOne) SetEntity(v *Entity) *CablePortUpdateOne {
+	return _u.SetEntityID(v.ID)
+}
+
 // Mutation returns the CablePortMutation object of the builder.
 func (_u *CablePortUpdateOne) Mutation() *CablePortMutation {
 	return _u.mutation
+}
+
+// ClearEntity clears the "entity" edge to the Entity entity.
+func (_u *CablePortUpdateOne) ClearEntity() *CablePortUpdateOne {
+	_u.mutation.ClearEntity()
+	return _u
 }
 
 // Where appends a list predicates to the CablePortUpdate builder.
@@ -402,7 +465,21 @@ func (_u *CablePortUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CablePortUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePort.group"`)
+	}
+	if _u.mutation.EntityCleared() && len(_u.mutation.EntityIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePort.entity"`)
+	}
+	return nil
+}
+
 func (_u *CablePortUpdateOne) sqlSave(ctx context.Context) (_node *CablePort, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cableport.Table, cableport.Columns, sqlgraph.NewFieldSpec(cableport.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -431,9 +508,6 @@ func (_u *CablePortUpdateOne) sqlSave(ctx context.Context) (_node *CablePort, er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cableport.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.EntityID(); ok {
-		_spec.SetField(cableport.FieldEntityID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.Label(); ok {
 		_spec.SetField(cableport.FieldLabel, field.TypeString, value)
 	}
@@ -454,6 +528,35 @@ func (_u *CablePortUpdateOne) sqlSave(ctx context.Context) (_node *CablePort, er
 	}
 	if value, ok := _u.mutation.AddedRevision(); ok {
 		_spec.AddField(cableport.FieldRevision, field.TypeInt64, value)
+	}
+	if _u.mutation.EntityCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableport.EntityTable,
+			Columns: []string{cableport.EntityColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.EntityIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableport.EntityTable,
+			Columns: []string{cableport.EntityColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &CablePort{config: _u.config}
 	_spec.Assign = _node.assignValues

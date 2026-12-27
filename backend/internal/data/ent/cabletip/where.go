@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -190,26 +191,6 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableTip {
 	return predicate.CableTip(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldLTE(FieldGroupID, v))
-}
-
 // ConfigurationIDEQ applies the EQ predicate on the "configuration_id" field.
 func ConfigurationIDEQ(v uuid.UUID) predicate.CableTip {
 	return predicate.CableTip(sql.FieldEQ(FieldConfigurationID, v))
@@ -228,26 +209,6 @@ func ConfigurationIDIn(vs ...uuid.UUID) predicate.CableTip {
 // ConfigurationIDNotIn applies the NotIn predicate on the "configuration_id" field.
 func ConfigurationIDNotIn(vs ...uuid.UUID) predicate.CableTip {
 	return predicate.CableTip(sql.FieldNotIn(FieldConfigurationID, vs...))
-}
-
-// ConfigurationIDGT applies the GT predicate on the "configuration_id" field.
-func ConfigurationIDGT(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldGT(FieldConfigurationID, v))
-}
-
-// ConfigurationIDGTE applies the GTE predicate on the "configuration_id" field.
-func ConfigurationIDGTE(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldGTE(FieldConfigurationID, v))
-}
-
-// ConfigurationIDLT applies the LT predicate on the "configuration_id" field.
-func ConfigurationIDLT(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldLT(FieldConfigurationID, v))
-}
-
-// ConfigurationIDLTE applies the LTE predicate on the "configuration_id" field.
-func ConfigurationIDLTE(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldLTE(FieldConfigurationID, v))
 }
 
 // InterfaceIDEQ applies the EQ predicate on the "interface_id" field.
@@ -270,26 +231,6 @@ func InterfaceIDNotIn(vs ...uuid.UUID) predicate.CableTip {
 	return predicate.CableTip(sql.FieldNotIn(FieldInterfaceID, vs...))
 }
 
-// InterfaceIDGT applies the GT predicate on the "interface_id" field.
-func InterfaceIDGT(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldGT(FieldInterfaceID, v))
-}
-
-// InterfaceIDGTE applies the GTE predicate on the "interface_id" field.
-func InterfaceIDGTE(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldGTE(FieldInterfaceID, v))
-}
-
-// InterfaceIDLT applies the LT predicate on the "interface_id" field.
-func InterfaceIDLT(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldLT(FieldInterfaceID, v))
-}
-
-// InterfaceIDLTE applies the LTE predicate on the "interface_id" field.
-func InterfaceIDLTE(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldLTE(FieldInterfaceID, v))
-}
-
 // TipIDEQ applies the EQ predicate on the "tip_id" field.
 func TipIDEQ(v uuid.UUID) predicate.CableTip {
 	return predicate.CableTip(sql.FieldEQ(FieldTipID, v))
@@ -308,26 +249,6 @@ func TipIDIn(vs ...uuid.UUID) predicate.CableTip {
 // TipIDNotIn applies the NotIn predicate on the "tip_id" field.
 func TipIDNotIn(vs ...uuid.UUID) predicate.CableTip {
 	return predicate.CableTip(sql.FieldNotIn(FieldTipID, vs...))
-}
-
-// TipIDGT applies the GT predicate on the "tip_id" field.
-func TipIDGT(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldGT(FieldTipID, v))
-}
-
-// TipIDGTE applies the GTE predicate on the "tip_id" field.
-func TipIDGTE(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldGTE(FieldTipID, v))
-}
-
-// TipIDLT applies the LT predicate on the "tip_id" field.
-func TipIDLT(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldLT(FieldTipID, v))
-}
-
-// TipIDLTE applies the LTE predicate on the "tip_id" field.
-func TipIDLTE(v uuid.UUID) predicate.CableTip {
-	return predicate.CableTip(sql.FieldLTE(FieldTipID, v))
 }
 
 // TipIDIsNil applies the IsNil predicate on the "tip_id" field.
@@ -403,6 +324,98 @@ func SnapshotEqualFold(v string) predicate.CableTip {
 // SnapshotContainsFold applies the ContainsFold predicate on the "snapshot" field.
 func SnapshotContainsFold(v string) predicate.CableTip {
 	return predicate.CableTip(sql.FieldContainsFold(FieldSnapshot, v))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableTip {
+	return predicate.CableTip(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableTip {
+	return predicate.CableTip(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasConfiguration applies the HasEdge predicate on the "configuration" edge.
+func HasConfiguration() predicate.CableTip {
+	return predicate.CableTip(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ConfigurationTable, ConfigurationColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasConfigurationWith applies the HasEdge predicate on the "configuration" edge with a given conditions (other predicates).
+func HasConfigurationWith(preds ...predicate.CableConfiguration) predicate.CableTip {
+	return predicate.CableTip(func(s *sql.Selector) {
+		step := newConfigurationStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasInterface applies the HasEdge predicate on the "interface" edge.
+func HasInterface() predicate.CableTip {
+	return predicate.CableTip(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, InterfaceTable, InterfaceColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasInterfaceWith applies the HasEdge predicate on the "interface" edge with a given conditions (other predicates).
+func HasInterfaceWith(preds ...predicate.CableEndpoint) predicate.CableTip {
+	return predicate.CableTip(func(s *sql.Selector) {
+		step := newInterfaceStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTip applies the HasEdge predicate on the "tip" edge.
+func HasTip() predicate.CableTip {
+	return predicate.CableTip(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, TipTable, TipColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTipWith applies the HasEdge predicate on the "tip" edge with a given conditions (other predicates).
+func HasTipWith(preds ...predicate.Entity) predicate.CableTip {
+	return predicate.CableTip(func(s *sql.Selector) {
+		step := newTipStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

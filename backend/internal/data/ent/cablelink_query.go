@@ -12,17 +12,25 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablelink"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 // CableLinkQuery is the builder for querying CableLink entities.
 type CableLinkQuery struct {
 	config
-	ctx        *QueryContext
-	order      []cablelink.OrderOption
-	inters     []Interceptor
-	predicates []predicate.CableLink
+	ctx               *QueryContext
+	order             []cablelink.OrderOption
+	inters            []Interceptor
+	predicates        []predicate.CableLink
+	withGroup         *GroupQuery
+	withEndpoint      *CableEndpointQuery
+	withPort          *CablePortQuery
+	withConfiguration *CableConfigurationQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +65,94 @@ func (_q *CableLinkQuery) Unique(unique bool) *CableLinkQuery {
 func (_q *CableLinkQuery) Order(o ...cablelink.OrderOption) *CableLinkQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryGroup chains the current query on the "group" edge.
+func (_q *CableLinkQuery) QueryGroup() *GroupQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, selector),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.GroupTable, cablelink.GroupColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryEndpoint chains the current query on the "endpoint" edge.
+func (_q *CableLinkQuery) QueryEndpoint() *CableEndpointQuery {
+	query := (&CableEndpointClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, selector),
+			sqlgraph.To(cableendpoint.Table, cableendpoint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.EndpointTable, cablelink.EndpointColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryPort chains the current query on the "port" edge.
+func (_q *CableLinkQuery) QueryPort() *CablePortQuery {
+	query := (&CablePortClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, selector),
+			sqlgraph.To(cableport.Table, cableport.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.PortTable, cablelink.PortColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryConfiguration chains the current query on the "configuration" edge.
+func (_q *CableLinkQuery) QueryConfiguration() *CableConfigurationQuery {
+	query := (&CableConfigurationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablelink.Table, cablelink.FieldID, selector),
+			sqlgraph.To(cableconfiguration.Table, cableconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablelink.ConfigurationTable, cablelink.ConfigurationColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first CableLink entity from the query.
@@ -246,15 +342,63 @@ func (_q *CableLinkQuery) Clone() *CableLinkQuery {
 		return nil
 	}
 	return &CableLinkQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]cablelink.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.CableLink{}, _q.predicates...),
+		config:            _q.config,
+		ctx:               _q.ctx.Clone(),
+		order:             append([]cablelink.OrderOption{}, _q.order...),
+		inters:            append([]Interceptor{}, _q.inters...),
+		predicates:        append([]predicate.CableLink{}, _q.predicates...),
+		withGroup:         _q.withGroup.Clone(),
+		withEndpoint:      _q.withEndpoint.Clone(),
+		withPort:          _q.withPort.Clone(),
+		withConfiguration: _q.withConfiguration.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithGroup tells the query-builder to eager-load the nodes that are connected to
+// the "group" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableLinkQuery) WithGroup(opts ...func(*GroupQuery)) *CableLinkQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGroup = query
+	return _q
+}
+
+// WithEndpoint tells the query-builder to eager-load the nodes that are connected to
+// the "endpoint" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableLinkQuery) WithEndpoint(opts ...func(*CableEndpointQuery)) *CableLinkQuery {
+	query := (&CableEndpointClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withEndpoint = query
+	return _q
+}
+
+// WithPort tells the query-builder to eager-load the nodes that are connected to
+// the "port" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableLinkQuery) WithPort(opts ...func(*CablePortQuery)) *CableLinkQuery {
+	query := (&CablePortClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withPort = query
+	return _q
+}
+
+// WithConfiguration tells the query-builder to eager-load the nodes that are connected to
+// the "configuration" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableLinkQuery) WithConfiguration(opts ...func(*CableConfigurationQuery)) *CableLinkQuery {
+	query := (&CableConfigurationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withConfiguration = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +477,14 @@ func (_q *CableLinkQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *CableLinkQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*CableLink, error) {
 	var (
-		nodes = []*CableLink{}
-		_spec = _q.querySpec()
+		nodes       = []*CableLink{}
+		_spec       = _q.querySpec()
+		loadedTypes = [4]bool{
+			_q.withGroup != nil,
+			_q.withEndpoint != nil,
+			_q.withPort != nil,
+			_q.withConfiguration != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*CableLink).scanValues(nil, columns)
@@ -342,6 +492,7 @@ func (_q *CableLinkQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Ca
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &CableLink{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +504,157 @@ func (_q *CableLinkQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Ca
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withGroup; query != nil {
+		if err := _q.loadGroup(ctx, query, nodes, nil,
+			func(n *CableLink, e *Group) { n.Edges.Group = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withEndpoint; query != nil {
+		if err := _q.loadEndpoint(ctx, query, nodes, nil,
+			func(n *CableLink, e *CableEndpoint) { n.Edges.Endpoint = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withPort; query != nil {
+		if err := _q.loadPort(ctx, query, nodes, nil,
+			func(n *CableLink, e *CablePort) { n.Edges.Port = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withConfiguration; query != nil {
+		if err := _q.loadConfiguration(ctx, query, nodes, nil,
+			func(n *CableLink, e *CableConfiguration) { n.Edges.Configuration = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *CableLinkQuery) loadGroup(ctx context.Context, query *GroupQuery, nodes []*CableLink, init func(*CableLink), assign func(*CableLink, *Group)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableLink)
+	for i := range nodes {
+		fk := nodes[i].GroupID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(group.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "group_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *CableLinkQuery) loadEndpoint(ctx context.Context, query *CableEndpointQuery, nodes []*CableLink, init func(*CableLink), assign func(*CableLink, *CableEndpoint)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableLink)
+	for i := range nodes {
+		if nodes[i].EndpointID == nil {
+			continue
+		}
+		fk := *nodes[i].EndpointID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(cableendpoint.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "endpoint_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *CableLinkQuery) loadPort(ctx context.Context, query *CablePortQuery, nodes []*CableLink, init func(*CableLink), assign func(*CableLink, *CablePort)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableLink)
+	for i := range nodes {
+		if nodes[i].PortID == nil {
+			continue
+		}
+		fk := *nodes[i].PortID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(cableport.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "port_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *CableLinkQuery) loadConfiguration(ctx context.Context, query *CableConfigurationQuery, nodes []*CableLink, init func(*CableLink), assign func(*CableLink, *CableConfiguration)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableLink)
+	for i := range nodes {
+		if nodes[i].ConfigurationID == nil {
+			continue
+		}
+		fk := *nodes[i].ConfigurationID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(cableconfiguration.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "configuration_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
 }
 
 func (_q *CableLinkQuery) sqlCount(ctx context.Context) (int, error) {
@@ -380,6 +681,18 @@ func (_q *CableLinkQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != cablelink.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withGroup != nil {
+			_spec.Node.AddColumnOnce(cablelink.FieldGroupID)
+		}
+		if _q.withEndpoint != nil {
+			_spec.Node.AddColumnOnce(cablelink.FieldEndpointID)
+		}
+		if _q.withPort != nil {
+			_spec.Node.AddColumnOnce(cablelink.FieldPortID)
+		}
+		if _q.withConfiguration != nil {
+			_spec.Node.AddColumnOnce(cablelink.FieldConfigurationID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

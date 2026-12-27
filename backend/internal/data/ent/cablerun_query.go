@@ -12,17 +12,24 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablerun"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 // CableRunQuery is the builder for querying CableRun entities.
 type CableRunQuery struct {
 	config
-	ctx        *QueryContext
-	order      []cablerun.OrderOption
-	inters     []Interceptor
-	predicates []predicate.CableRun
+	ctx          *QueryContext
+	order        []cablerun.OrderOption
+	inters       []Interceptor
+	predicates   []predicate.CableRun
+	withGroup    *GroupQuery
+	withProfile  *CableProfileQuery
+	withTester   *EntityQuery
+	withCorrects *CableRunQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +64,94 @@ func (_q *CableRunQuery) Unique(unique bool) *CableRunQuery {
 func (_q *CableRunQuery) Order(o ...cablerun.OrderOption) *CableRunQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryGroup chains the current query on the "group" edge.
+func (_q *CableRunQuery) QueryGroup() *GroupQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, selector),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.GroupTable, cablerun.GroupColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryProfile chains the current query on the "profile" edge.
+func (_q *CableRunQuery) QueryProfile() *CableProfileQuery {
+	query := (&CableProfileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, selector),
+			sqlgraph.To(cableprofile.Table, cableprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.ProfileTable, cablerun.ProfileColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTester chains the current query on the "tester" edge.
+func (_q *CableRunQuery) QueryTester() *EntityQuery {
+	query := (&EntityClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, selector),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablerun.TesterTable, cablerun.TesterColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCorrects chains the current query on the "corrects" edge.
+func (_q *CableRunQuery) QueryCorrects() *CableRunQuery {
+	query := (&CableRunClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablerun.Table, cablerun.FieldID, selector),
+			sqlgraph.To(cablerun.Table, cablerun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, cablerun.CorrectsTable, cablerun.CorrectsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first CableRun entity from the query.
@@ -246,15 +341,63 @@ func (_q *CableRunQuery) Clone() *CableRunQuery {
 		return nil
 	}
 	return &CableRunQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]cablerun.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.CableRun{}, _q.predicates...),
+		config:       _q.config,
+		ctx:          _q.ctx.Clone(),
+		order:        append([]cablerun.OrderOption{}, _q.order...),
+		inters:       append([]Interceptor{}, _q.inters...),
+		predicates:   append([]predicate.CableRun{}, _q.predicates...),
+		withGroup:    _q.withGroup.Clone(),
+		withProfile:  _q.withProfile.Clone(),
+		withTester:   _q.withTester.Clone(),
+		withCorrects: _q.withCorrects.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithGroup tells the query-builder to eager-load the nodes that are connected to
+// the "group" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableRunQuery) WithGroup(opts ...func(*GroupQuery)) *CableRunQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGroup = query
+	return _q
+}
+
+// WithProfile tells the query-builder to eager-load the nodes that are connected to
+// the "profile" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableRunQuery) WithProfile(opts ...func(*CableProfileQuery)) *CableRunQuery {
+	query := (&CableProfileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withProfile = query
+	return _q
+}
+
+// WithTester tells the query-builder to eager-load the nodes that are connected to
+// the "tester" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableRunQuery) WithTester(opts ...func(*EntityQuery)) *CableRunQuery {
+	query := (&EntityClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTester = query
+	return _q
+}
+
+// WithCorrects tells the query-builder to eager-load the nodes that are connected to
+// the "corrects" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableRunQuery) WithCorrects(opts ...func(*CableRunQuery)) *CableRunQuery {
+	query := (&CableRunClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCorrects = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +476,14 @@ func (_q *CableRunQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *CableRunQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*CableRun, error) {
 	var (
-		nodes = []*CableRun{}
-		_spec = _q.querySpec()
+		nodes       = []*CableRun{}
+		_spec       = _q.querySpec()
+		loadedTypes = [4]bool{
+			_q.withGroup != nil,
+			_q.withProfile != nil,
+			_q.withTester != nil,
+			_q.withCorrects != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*CableRun).scanValues(nil, columns)
@@ -342,6 +491,7 @@ func (_q *CableRunQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cab
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &CableRun{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +503,154 @@ func (_q *CableRunQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cab
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withGroup; query != nil {
+		if err := _q.loadGroup(ctx, query, nodes, nil,
+			func(n *CableRun, e *Group) { n.Edges.Group = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withProfile; query != nil {
+		if err := _q.loadProfile(ctx, query, nodes, nil,
+			func(n *CableRun, e *CableProfile) { n.Edges.Profile = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTester; query != nil {
+		if err := _q.loadTester(ctx, query, nodes, nil,
+			func(n *CableRun, e *Entity) { n.Edges.Tester = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCorrects; query != nil {
+		if err := _q.loadCorrects(ctx, query, nodes, nil,
+			func(n *CableRun, e *CableRun) { n.Edges.Corrects = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *CableRunQuery) loadGroup(ctx context.Context, query *GroupQuery, nodes []*CableRun, init func(*CableRun), assign func(*CableRun, *Group)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableRun)
+	for i := range nodes {
+		fk := nodes[i].GroupID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(group.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "group_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *CableRunQuery) loadProfile(ctx context.Context, query *CableProfileQuery, nodes []*CableRun, init func(*CableRun), assign func(*CableRun, *CableProfile)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableRun)
+	for i := range nodes {
+		fk := nodes[i].ProfileID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(cableprofile.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "profile_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *CableRunQuery) loadTester(ctx context.Context, query *EntityQuery, nodes []*CableRun, init func(*CableRun), assign func(*CableRun, *Entity)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableRun)
+	for i := range nodes {
+		if nodes[i].TesterID == nil {
+			continue
+		}
+		fk := *nodes[i].TesterID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(entity.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "tester_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *CableRunQuery) loadCorrects(ctx context.Context, query *CableRunQuery, nodes []*CableRun, init func(*CableRun), assign func(*CableRun, *CableRun)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableRun)
+	for i := range nodes {
+		if nodes[i].CorrectsID == nil {
+			continue
+		}
+		fk := *nodes[i].CorrectsID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(cablerun.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "corrects_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
 }
 
 func (_q *CableRunQuery) sqlCount(ctx context.Context) (int, error) {
@@ -380,6 +677,18 @@ func (_q *CableRunQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != cablerun.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withGroup != nil {
+			_spec.Node.AddColumnOnce(cablerun.FieldGroupID)
+		}
+		if _q.withProfile != nil {
+			_spec.Node.AddColumnOnce(cablerun.FieldProfileID)
+		}
+		if _q.withTester != nil {
+			_spec.Node.AddColumnOnce(cablerun.FieldTesterID)
+		}
+		if _q.withCorrects != nil {
+			_spec.Node.AddColumnOnce(cablerun.FieldCorrectsID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

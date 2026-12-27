@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -68,6 +69,11 @@ func UpdatedAt(v time.Time) predicate.CableStockMovement {
 // GroupID applies equality check predicate on the "group_id" field. It's identical to GroupIDEQ.
 func GroupID(v uuid.UUID) predicate.CableStockMovement {
 	return predicate.CableStockMovement(sql.FieldEQ(FieldGroupID, v))
+}
+
+// SequenceNo applies equality check predicate on the "sequence_no" field. It's identical to SequenceNoEQ.
+func SequenceNo(v int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldEQ(FieldSequenceNo, v))
 }
 
 // SpoolID applies equality check predicate on the "spool_id" field. It's identical to SpoolIDEQ.
@@ -225,24 +231,44 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableStockMovement {
 	return predicate.CableStockMovement(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldGT(FieldGroupID, v))
+// SequenceNoEQ applies the EQ predicate on the "sequence_no" field.
+func SequenceNoEQ(v int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldEQ(FieldSequenceNo, v))
 }
 
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldGTE(FieldGroupID, v))
+// SequenceNoNEQ applies the NEQ predicate on the "sequence_no" field.
+func SequenceNoNEQ(v int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldNEQ(FieldSequenceNo, v))
 }
 
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldLT(FieldGroupID, v))
+// SequenceNoIn applies the In predicate on the "sequence_no" field.
+func SequenceNoIn(vs ...int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldIn(FieldSequenceNo, vs...))
 }
 
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldLTE(FieldGroupID, v))
+// SequenceNoNotIn applies the NotIn predicate on the "sequence_no" field.
+func SequenceNoNotIn(vs ...int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldNotIn(FieldSequenceNo, vs...))
+}
+
+// SequenceNoGT applies the GT predicate on the "sequence_no" field.
+func SequenceNoGT(v int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldGT(FieldSequenceNo, v))
+}
+
+// SequenceNoGTE applies the GTE predicate on the "sequence_no" field.
+func SequenceNoGTE(v int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldGTE(FieldSequenceNo, v))
+}
+
+// SequenceNoLT applies the LT predicate on the "sequence_no" field.
+func SequenceNoLT(v int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldLT(FieldSequenceNo, v))
+}
+
+// SequenceNoLTE applies the LTE predicate on the "sequence_no" field.
+func SequenceNoLTE(v int64) predicate.CableStockMovement {
+	return predicate.CableStockMovement(sql.FieldLTE(FieldSequenceNo, v))
 }
 
 // SpoolIDEQ applies the EQ predicate on the "spool_id" field.
@@ -263,26 +289,6 @@ func SpoolIDIn(vs ...uuid.UUID) predicate.CableStockMovement {
 // SpoolIDNotIn applies the NotIn predicate on the "spool_id" field.
 func SpoolIDNotIn(vs ...uuid.UUID) predicate.CableStockMovement {
 	return predicate.CableStockMovement(sql.FieldNotIn(FieldSpoolID, vs...))
-}
-
-// SpoolIDGT applies the GT predicate on the "spool_id" field.
-func SpoolIDGT(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldGT(FieldSpoolID, v))
-}
-
-// SpoolIDGTE applies the GTE predicate on the "spool_id" field.
-func SpoolIDGTE(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldGTE(FieldSpoolID, v))
-}
-
-// SpoolIDLT applies the LT predicate on the "spool_id" field.
-func SpoolIDLT(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldLT(FieldSpoolID, v))
-}
-
-// SpoolIDLTE applies the LTE predicate on the "spool_id" field.
-func SpoolIDLTE(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldLTE(FieldSpoolID, v))
 }
 
 // SpoolIDIsNil applies the IsNil predicate on the "spool_id" field.
@@ -313,26 +319,6 @@ func LeadIDIn(vs ...uuid.UUID) predicate.CableStockMovement {
 // LeadIDNotIn applies the NotIn predicate on the "lead_id" field.
 func LeadIDNotIn(vs ...uuid.UUID) predicate.CableStockMovement {
 	return predicate.CableStockMovement(sql.FieldNotIn(FieldLeadID, vs...))
-}
-
-// LeadIDGT applies the GT predicate on the "lead_id" field.
-func LeadIDGT(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldGT(FieldLeadID, v))
-}
-
-// LeadIDGTE applies the GTE predicate on the "lead_id" field.
-func LeadIDGTE(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldGTE(FieldLeadID, v))
-}
-
-// LeadIDLT applies the LT predicate on the "lead_id" field.
-func LeadIDLT(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldLT(FieldLeadID, v))
-}
-
-// LeadIDLTE applies the LTE predicate on the "lead_id" field.
-func LeadIDLTE(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldLTE(FieldLeadID, v))
 }
 
 // LeadIDIsNil applies the IsNil predicate on the "lead_id" field.
@@ -780,26 +766,6 @@ func CorrectsIDNotIn(vs ...uuid.UUID) predicate.CableStockMovement {
 	return predicate.CableStockMovement(sql.FieldNotIn(FieldCorrectsID, vs...))
 }
 
-// CorrectsIDGT applies the GT predicate on the "corrects_id" field.
-func CorrectsIDGT(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldGT(FieldCorrectsID, v))
-}
-
-// CorrectsIDGTE applies the GTE predicate on the "corrects_id" field.
-func CorrectsIDGTE(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldGTE(FieldCorrectsID, v))
-}
-
-// CorrectsIDLT applies the LT predicate on the "corrects_id" field.
-func CorrectsIDLT(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldLT(FieldCorrectsID, v))
-}
-
-// CorrectsIDLTE applies the LTE predicate on the "corrects_id" field.
-func CorrectsIDLTE(v uuid.UUID) predicate.CableStockMovement {
-	return predicate.CableStockMovement(sql.FieldLTE(FieldCorrectsID, v))
-}
-
 // CorrectsIDIsNil applies the IsNil predicate on the "corrects_id" field.
 func CorrectsIDIsNil() predicate.CableStockMovement {
 	return predicate.CableStockMovement(sql.FieldIsNull(FieldCorrectsID))
@@ -808,6 +774,98 @@ func CorrectsIDIsNil() predicate.CableStockMovement {
 // CorrectsIDNotNil applies the NotNil predicate on the "corrects_id" field.
 func CorrectsIDNotNil() predicate.CableStockMovement {
 	return predicate.CableStockMovement(sql.FieldNotNull(FieldCorrectsID))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasSpool applies the HasEdge predicate on the "spool" edge.
+func HasSpool() predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, SpoolTable, SpoolColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSpoolWith applies the HasEdge predicate on the "spool" edge with a given conditions (other predicates).
+func HasSpoolWith(preds ...predicate.Entity) predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := newSpoolStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasLead applies the HasEdge predicate on the "lead" edge.
+func HasLead() predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, LeadTable, LeadColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasLeadWith applies the HasEdge predicate on the "lead" edge with a given conditions (other predicates).
+func HasLeadWith(preds ...predicate.Entity) predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := newLeadStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCorrects applies the HasEdge predicate on the "corrects" edge.
+func HasCorrects() predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, CorrectsTable, CorrectsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCorrectsWith applies the HasEdge predicate on the "corrects" edge with a given conditions (other predicates).
+func HasCorrectsWith(preds ...predicate.CableStockMovement) predicate.CableStockMovement {
+	return predicate.CableStockMovement(func(s *sql.Selector) {
+		step := newCorrectsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

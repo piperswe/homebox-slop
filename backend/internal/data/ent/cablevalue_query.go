@@ -12,17 +12,21 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablevalue"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 // CableValueQuery is the builder for querying CableValue entities.
 type CableValueQuery struct {
 	config
-	ctx        *QueryContext
-	order      []cablevalue.OrderOption
-	inters     []Interceptor
-	predicates []predicate.CableValue
+	ctx           *QueryContext
+	order         []cablevalue.OrderOption
+	inters        []Interceptor
+	predicates    []predicate.CableValue
+	withGroup     *GroupQuery
+	withAssertion *CableAssertionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +61,50 @@ func (_q *CableValueQuery) Unique(unique bool) *CableValueQuery {
 func (_q *CableValueQuery) Order(o ...cablevalue.OrderOption) *CableValueQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryGroup chains the current query on the "group" edge.
+func (_q *CableValueQuery) QueryGroup() *GroupQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablevalue.Table, cablevalue.FieldID, selector),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablevalue.GroupTable, cablevalue.GroupColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAssertion chains the current query on the "assertion" edge.
+func (_q *CableValueQuery) QueryAssertion() *CableAssertionQuery {
+	query := (&CableAssertionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cablevalue.Table, cablevalue.FieldID, selector),
+			sqlgraph.To(cableassertion.Table, cableassertion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, cablevalue.AssertionTable, cablevalue.AssertionColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first CableValue entity from the query.
@@ -246,15 +294,39 @@ func (_q *CableValueQuery) Clone() *CableValueQuery {
 		return nil
 	}
 	return &CableValueQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]cablevalue.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.CableValue{}, _q.predicates...),
+		config:        _q.config,
+		ctx:           _q.ctx.Clone(),
+		order:         append([]cablevalue.OrderOption{}, _q.order...),
+		inters:        append([]Interceptor{}, _q.inters...),
+		predicates:    append([]predicate.CableValue{}, _q.predicates...),
+		withGroup:     _q.withGroup.Clone(),
+		withAssertion: _q.withAssertion.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithGroup tells the query-builder to eager-load the nodes that are connected to
+// the "group" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableValueQuery) WithGroup(opts ...func(*GroupQuery)) *CableValueQuery {
+	query := (&GroupClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGroup = query
+	return _q
+}
+
+// WithAssertion tells the query-builder to eager-load the nodes that are connected to
+// the "assertion" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CableValueQuery) WithAssertion(opts ...func(*CableAssertionQuery)) *CableValueQuery {
+	query := (&CableAssertionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAssertion = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +405,12 @@ func (_q *CableValueQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *CableValueQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*CableValue, error) {
 	var (
-		nodes = []*CableValue{}
-		_spec = _q.querySpec()
+		nodes       = []*CableValue{}
+		_spec       = _q.querySpec()
+		loadedTypes = [2]bool{
+			_q.withGroup != nil,
+			_q.withAssertion != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*CableValue).scanValues(nil, columns)
@@ -342,6 +418,7 @@ func (_q *CableValueQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*C
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &CableValue{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +430,78 @@ func (_q *CableValueQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*C
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withGroup; query != nil {
+		if err := _q.loadGroup(ctx, query, nodes, nil,
+			func(n *CableValue, e *Group) { n.Edges.Group = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAssertion; query != nil {
+		if err := _q.loadAssertion(ctx, query, nodes, nil,
+			func(n *CableValue, e *CableAssertion) { n.Edges.Assertion = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *CableValueQuery) loadGroup(ctx context.Context, query *GroupQuery, nodes []*CableValue, init func(*CableValue), assign func(*CableValue, *Group)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableValue)
+	for i := range nodes {
+		fk := nodes[i].GroupID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(group.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "group_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *CableValueQuery) loadAssertion(ctx context.Context, query *CableAssertionQuery, nodes []*CableValue, init func(*CableValue), assign func(*CableValue, *CableAssertion)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CableValue)
+	for i := range nodes {
+		fk := nodes[i].AssertionID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(cableassertion.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "assertion_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
 }
 
 func (_q *CableValueQuery) sqlCount(ctx context.Context) (int, error) {
@@ -380,6 +528,12 @@ func (_q *CableValueQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != cablevalue.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withGroup != nil {
+			_spec.Node.AddColumnOnce(cablevalue.FieldGroupID)
+		}
+		if _q.withAssertion != nil {
+			_spec.Node.AddColumnOnce(cablevalue.FieldAssertionID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

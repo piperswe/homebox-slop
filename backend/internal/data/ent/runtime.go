@@ -548,6 +548,10 @@ func init() {
 	cablestockmovement.DefaultUpdatedAt = cablestockmovementDescUpdatedAt.Default.(func() time.Time)
 	// cablestockmovement.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	cablestockmovement.UpdateDefaultUpdatedAt = cablestockmovementDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cablestockmovementDescSequenceNo is the schema descriptor for sequence_no field.
+	cablestockmovementDescSequenceNo := cablestockmovementFields[1].Descriptor()
+	// cablestockmovement.SequenceNoValidator is a validator for the "sequence_no" field. It is called by the builders before save.
+	cablestockmovement.SequenceNoValidator = cablestockmovementDescSequenceNo.Validators[0].(func(int64) error)
 	// cablestockmovementDescID is the schema descriptor for id field.
 	cablestockmovementDescID := cablestockmovementMixinFields0[0].Descriptor()
 	// cablestockmovement.DefaultID holds the default value on creation for the id field.

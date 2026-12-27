@@ -12,7 +12,10 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -180,9 +183,65 @@ func (_u *CablePathUpdate) ClearConfigurationID() *CablePathUpdate {
 	return _u
 }
 
+// SetProfile sets the "profile" edge to the CableProfile entity.
+func (_u *CablePathUpdate) SetProfile(v *CableProfile) *CablePathUpdate {
+	return _u.SetProfileID(v.ID)
+}
+
+// SetFromEndpointID sets the "fromEndpoint" edge to the CableEndpoint entity by ID.
+func (_u *CablePathUpdate) SetFromEndpointID(id uuid.UUID) *CablePathUpdate {
+	_u.mutation.SetFromEndpointID(id)
+	return _u
+}
+
+// SetFromEndpoint sets the "fromEndpoint" edge to the CableEndpoint entity.
+func (_u *CablePathUpdate) SetFromEndpoint(v *CableEndpoint) *CablePathUpdate {
+	return _u.SetFromEndpointID(v.ID)
+}
+
+// SetToEndpointID sets the "toEndpoint" edge to the CableEndpoint entity by ID.
+func (_u *CablePathUpdate) SetToEndpointID(id uuid.UUID) *CablePathUpdate {
+	_u.mutation.SetToEndpointID(id)
+	return _u
+}
+
+// SetToEndpoint sets the "toEndpoint" edge to the CableEndpoint entity.
+func (_u *CablePathUpdate) SetToEndpoint(v *CableEndpoint) *CablePathUpdate {
+	return _u.SetToEndpointID(v.ID)
+}
+
+// SetConfiguration sets the "configuration" edge to the CableConfiguration entity.
+func (_u *CablePathUpdate) SetConfiguration(v *CableConfiguration) *CablePathUpdate {
+	return _u.SetConfigurationID(v.ID)
+}
+
 // Mutation returns the CablePathMutation object of the builder.
 func (_u *CablePathUpdate) Mutation() *CablePathMutation {
 	return _u.mutation
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (_u *CablePathUpdate) ClearProfile() *CablePathUpdate {
+	_u.mutation.ClearProfile()
+	return _u
+}
+
+// ClearFromEndpoint clears the "fromEndpoint" edge to the CableEndpoint entity.
+func (_u *CablePathUpdate) ClearFromEndpoint() *CablePathUpdate {
+	_u.mutation.ClearFromEndpoint()
+	return _u
+}
+
+// ClearToEndpoint clears the "toEndpoint" edge to the CableEndpoint entity.
+func (_u *CablePathUpdate) ClearToEndpoint() *CablePathUpdate {
+	_u.mutation.ClearToEndpoint()
+	return _u
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (_u *CablePathUpdate) ClearConfiguration() *CablePathUpdate {
+	_u.mutation.ClearConfiguration()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -221,7 +280,27 @@ func (_u *CablePathUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CablePathUpdate) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePath.group"`)
+	}
+	if _u.mutation.ProfileCleared() && len(_u.mutation.ProfileIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePath.profile"`)
+	}
+	if _u.mutation.FromEndpointCleared() && len(_u.mutation.FromEndpointIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePath.fromEndpoint"`)
+	}
+	if _u.mutation.ToEndpointCleared() && len(_u.mutation.ToEndpointIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePath.toEndpoint"`)
+	}
+	return nil
+}
+
 func (_u *CablePathUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cablepath.Table, cablepath.Columns, sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -232,15 +311,6 @@ func (_u *CablePathUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cablepath.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.ProfileID(); ok {
-		_spec.SetField(cablepath.FieldProfileID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.FromID(); ok {
-		_spec.SetField(cablepath.FieldFromID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.ToID(); ok {
-		_spec.SetField(cablepath.FieldToID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.Direction(); ok {
 		_spec.SetField(cablepath.FieldDirection, field.TypeString, value)
@@ -263,11 +333,121 @@ func (_u *CablePathUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.LengthMmCleared() {
 		_spec.ClearField(cablepath.FieldLengthMm, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.ConfigurationID(); ok {
-		_spec.SetField(cablepath.FieldConfigurationID, field.TypeUUID, value)
+	if _u.mutation.ProfileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ProfileTable,
+			Columns: []string{cablepath.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if _u.mutation.ConfigurationIDCleared() {
-		_spec.ClearField(cablepath.FieldConfigurationID, field.TypeUUID)
+	if nodes := _u.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ProfileTable,
+			Columns: []string{cablepath.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.FromEndpointCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.FromEndpointTable,
+			Columns: []string{cablepath.FromEndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.FromEndpointIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.FromEndpointTable,
+			Columns: []string{cablepath.FromEndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ToEndpointCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ToEndpointTable,
+			Columns: []string{cablepath.ToEndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ToEndpointIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ToEndpointTable,
+			Columns: []string{cablepath.ToEndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ConfigurationCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ConfigurationTable,
+			Columns: []string{cablepath.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ConfigurationTable,
+			Columns: []string{cablepath.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -440,9 +620,65 @@ func (_u *CablePathUpdateOne) ClearConfigurationID() *CablePathUpdateOne {
 	return _u
 }
 
+// SetProfile sets the "profile" edge to the CableProfile entity.
+func (_u *CablePathUpdateOne) SetProfile(v *CableProfile) *CablePathUpdateOne {
+	return _u.SetProfileID(v.ID)
+}
+
+// SetFromEndpointID sets the "fromEndpoint" edge to the CableEndpoint entity by ID.
+func (_u *CablePathUpdateOne) SetFromEndpointID(id uuid.UUID) *CablePathUpdateOne {
+	_u.mutation.SetFromEndpointID(id)
+	return _u
+}
+
+// SetFromEndpoint sets the "fromEndpoint" edge to the CableEndpoint entity.
+func (_u *CablePathUpdateOne) SetFromEndpoint(v *CableEndpoint) *CablePathUpdateOne {
+	return _u.SetFromEndpointID(v.ID)
+}
+
+// SetToEndpointID sets the "toEndpoint" edge to the CableEndpoint entity by ID.
+func (_u *CablePathUpdateOne) SetToEndpointID(id uuid.UUID) *CablePathUpdateOne {
+	_u.mutation.SetToEndpointID(id)
+	return _u
+}
+
+// SetToEndpoint sets the "toEndpoint" edge to the CableEndpoint entity.
+func (_u *CablePathUpdateOne) SetToEndpoint(v *CableEndpoint) *CablePathUpdateOne {
+	return _u.SetToEndpointID(v.ID)
+}
+
+// SetConfiguration sets the "configuration" edge to the CableConfiguration entity.
+func (_u *CablePathUpdateOne) SetConfiguration(v *CableConfiguration) *CablePathUpdateOne {
+	return _u.SetConfigurationID(v.ID)
+}
+
 // Mutation returns the CablePathMutation object of the builder.
 func (_u *CablePathUpdateOne) Mutation() *CablePathMutation {
 	return _u.mutation
+}
+
+// ClearProfile clears the "profile" edge to the CableProfile entity.
+func (_u *CablePathUpdateOne) ClearProfile() *CablePathUpdateOne {
+	_u.mutation.ClearProfile()
+	return _u
+}
+
+// ClearFromEndpoint clears the "fromEndpoint" edge to the CableEndpoint entity.
+func (_u *CablePathUpdateOne) ClearFromEndpoint() *CablePathUpdateOne {
+	_u.mutation.ClearFromEndpoint()
+	return _u
+}
+
+// ClearToEndpoint clears the "toEndpoint" edge to the CableEndpoint entity.
+func (_u *CablePathUpdateOne) ClearToEndpoint() *CablePathUpdateOne {
+	_u.mutation.ClearToEndpoint()
+	return _u
+}
+
+// ClearConfiguration clears the "configuration" edge to the CableConfiguration entity.
+func (_u *CablePathUpdateOne) ClearConfiguration() *CablePathUpdateOne {
+	_u.mutation.ClearConfiguration()
+	return _u
 }
 
 // Where appends a list predicates to the CablePathUpdate builder.
@@ -494,7 +730,27 @@ func (_u *CablePathUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *CablePathUpdateOne) check() error {
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePath.group"`)
+	}
+	if _u.mutation.ProfileCleared() && len(_u.mutation.ProfileIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePath.profile"`)
+	}
+	if _u.mutation.FromEndpointCleared() && len(_u.mutation.FromEndpointIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePath.fromEndpoint"`)
+	}
+	if _u.mutation.ToEndpointCleared() && len(_u.mutation.ToEndpointIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CablePath.toEndpoint"`)
+	}
+	return nil
+}
+
 func (_u *CablePathUpdateOne) sqlSave(ctx context.Context) (_node *CablePath, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(cablepath.Table, cablepath.Columns, sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -523,15 +779,6 @@ func (_u *CablePathUpdateOne) sqlSave(ctx context.Context) (_node *CablePath, er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cablepath.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.ProfileID(); ok {
-		_spec.SetField(cablepath.FieldProfileID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.FromID(); ok {
-		_spec.SetField(cablepath.FieldFromID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.ToID(); ok {
-		_spec.SetField(cablepath.FieldToID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.Direction(); ok {
 		_spec.SetField(cablepath.FieldDirection, field.TypeString, value)
 	}
@@ -553,11 +800,121 @@ func (_u *CablePathUpdateOne) sqlSave(ctx context.Context) (_node *CablePath, er
 	if _u.mutation.LengthMmCleared() {
 		_spec.ClearField(cablepath.FieldLengthMm, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.ConfigurationID(); ok {
-		_spec.SetField(cablepath.FieldConfigurationID, field.TypeUUID, value)
+	if _u.mutation.ProfileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ProfileTable,
+			Columns: []string{cablepath.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if _u.mutation.ConfigurationIDCleared() {
-		_spec.ClearField(cablepath.FieldConfigurationID, field.TypeUUID)
+	if nodes := _u.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ProfileTable,
+			Columns: []string{cablepath.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.FromEndpointCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.FromEndpointTable,
+			Columns: []string{cablepath.FromEndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.FromEndpointIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.FromEndpointTable,
+			Columns: []string{cablepath.FromEndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ToEndpointCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ToEndpointTable,
+			Columns: []string{cablepath.ToEndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ToEndpointIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ToEndpointTable,
+			Columns: []string{cablepath.ToEndpointColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ConfigurationCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ConfigurationTable,
+			Columns: []string{cablepath.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablepath.ConfigurationTable,
+			Columns: []string{cablepath.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &CablePath{config: _u.config}
 	_spec.Assign = _node.assignValues

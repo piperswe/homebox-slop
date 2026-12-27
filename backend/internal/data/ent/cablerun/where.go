@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -220,26 +221,6 @@ func GroupIDNotIn(vs ...uuid.UUID) predicate.CableRun {
 	return predicate.CableRun(sql.FieldNotIn(FieldGroupID, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldGT(FieldGroupID, v))
-}
-
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldGTE(FieldGroupID, v))
-}
-
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldLT(FieldGroupID, v))
-}
-
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldLTE(FieldGroupID, v))
-}
-
 // ProfileIDEQ applies the EQ predicate on the "profile_id" field.
 func ProfileIDEQ(v uuid.UUID) predicate.CableRun {
 	return predicate.CableRun(sql.FieldEQ(FieldProfileID, v))
@@ -258,26 +239,6 @@ func ProfileIDIn(vs ...uuid.UUID) predicate.CableRun {
 // ProfileIDNotIn applies the NotIn predicate on the "profile_id" field.
 func ProfileIDNotIn(vs ...uuid.UUID) predicate.CableRun {
 	return predicate.CableRun(sql.FieldNotIn(FieldProfileID, vs...))
-}
-
-// ProfileIDGT applies the GT predicate on the "profile_id" field.
-func ProfileIDGT(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldGT(FieldProfileID, v))
-}
-
-// ProfileIDGTE applies the GTE predicate on the "profile_id" field.
-func ProfileIDGTE(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldGTE(FieldProfileID, v))
-}
-
-// ProfileIDLT applies the LT predicate on the "profile_id" field.
-func ProfileIDLT(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldLT(FieldProfileID, v))
-}
-
-// ProfileIDLTE applies the LTE predicate on the "profile_id" field.
-func ProfileIDLTE(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldLTE(FieldProfileID, v))
 }
 
 // ObservedAtEQ applies the EQ predicate on the "observed_at" field.
@@ -665,26 +626,6 @@ func TesterIDNotIn(vs ...uuid.UUID) predicate.CableRun {
 	return predicate.CableRun(sql.FieldNotIn(FieldTesterID, vs...))
 }
 
-// TesterIDGT applies the GT predicate on the "tester_id" field.
-func TesterIDGT(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldGT(FieldTesterID, v))
-}
-
-// TesterIDGTE applies the GTE predicate on the "tester_id" field.
-func TesterIDGTE(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldGTE(FieldTesterID, v))
-}
-
-// TesterIDLT applies the LT predicate on the "tester_id" field.
-func TesterIDLT(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldLT(FieldTesterID, v))
-}
-
-// TesterIDLTE applies the LTE predicate on the "tester_id" field.
-func TesterIDLTE(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldLTE(FieldTesterID, v))
-}
-
 // TesterIDIsNil applies the IsNil predicate on the "tester_id" field.
 func TesterIDIsNil() predicate.CableRun {
 	return predicate.CableRun(sql.FieldIsNull(FieldTesterID))
@@ -780,26 +721,6 @@ func CorrectsIDNotIn(vs ...uuid.UUID) predicate.CableRun {
 	return predicate.CableRun(sql.FieldNotIn(FieldCorrectsID, vs...))
 }
 
-// CorrectsIDGT applies the GT predicate on the "corrects_id" field.
-func CorrectsIDGT(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldGT(FieldCorrectsID, v))
-}
-
-// CorrectsIDGTE applies the GTE predicate on the "corrects_id" field.
-func CorrectsIDGTE(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldGTE(FieldCorrectsID, v))
-}
-
-// CorrectsIDLT applies the LT predicate on the "corrects_id" field.
-func CorrectsIDLT(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldLT(FieldCorrectsID, v))
-}
-
-// CorrectsIDLTE applies the LTE predicate on the "corrects_id" field.
-func CorrectsIDLTE(v uuid.UUID) predicate.CableRun {
-	return predicate.CableRun(sql.FieldLTE(FieldCorrectsID, v))
-}
-
 // CorrectsIDIsNil applies the IsNil predicate on the "corrects_id" field.
 func CorrectsIDIsNil() predicate.CableRun {
 	return predicate.CableRun(sql.FieldIsNull(FieldCorrectsID))
@@ -808,6 +729,98 @@ func CorrectsIDIsNil() predicate.CableRun {
 // CorrectsIDNotNil applies the NotNil predicate on the "corrects_id" field.
 func CorrectsIDNotNil() predicate.CableRun {
 	return predicate.CableRun(sql.FieldNotNull(FieldCorrectsID))
+}
+
+// HasGroup applies the HasEdge predicate on the "group" edge.
+func HasGroup() predicate.CableRun {
+	return predicate.CableRun(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGroupWith applies the HasEdge predicate on the "group" edge with a given conditions (other predicates).
+func HasGroupWith(preds ...predicate.Group) predicate.CableRun {
+	return predicate.CableRun(func(s *sql.Selector) {
+		step := newGroupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasProfile applies the HasEdge predicate on the "profile" edge.
+func HasProfile() predicate.CableRun {
+	return predicate.CableRun(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProfileWith applies the HasEdge predicate on the "profile" edge with a given conditions (other predicates).
+func HasProfileWith(preds ...predicate.CableProfile) predicate.CableRun {
+	return predicate.CableRun(func(s *sql.Selector) {
+		step := newProfileStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTester applies the HasEdge predicate on the "tester" edge.
+func HasTester() predicate.CableRun {
+	return predicate.CableRun(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, TesterTable, TesterColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTesterWith applies the HasEdge predicate on the "tester" edge with a given conditions (other predicates).
+func HasTesterWith(preds ...predicate.Entity) predicate.CableRun {
+	return predicate.CableRun(func(s *sql.Selector) {
+		step := newTesterStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCorrects applies the HasEdge predicate on the "corrects" edge.
+func HasCorrects() predicate.CableRun {
+	return predicate.CableRun(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, CorrectsTable, CorrectsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCorrectsWith applies the HasEdge predicate on the "corrects" edge with a given conditions (other predicates).
+func HasCorrectsWith(preds ...predicate.CableRun) predicate.CableRun {
+	return predicate.CableRun(func(s *sql.Selector) {
+		step := newCorrectsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

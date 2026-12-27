@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -28,8 +29,44 @@ const (
 	FieldTipID = "tip_id"
 	// FieldSnapshot holds the string denoting the snapshot field in the database.
 	FieldSnapshot = "snapshot"
+	// EdgeGroup holds the string denoting the group edge name in mutations.
+	EdgeGroup = "group"
+	// EdgeConfiguration holds the string denoting the configuration edge name in mutations.
+	EdgeConfiguration = "configuration"
+	// EdgeInterface holds the string denoting the interface edge name in mutations.
+	EdgeInterface = "interface"
+	// EdgeTip holds the string denoting the tip edge name in mutations.
+	EdgeTip = "tip"
 	// Table holds the table name of the cabletip in the database.
 	Table = "cable_tips"
+	// GroupTable is the table that holds the group relation/edge.
+	GroupTable = "cable_tips"
+	// GroupInverseTable is the table name for the Group entity.
+	// It exists in this package in order to avoid circular dependency with the "group" package.
+	GroupInverseTable = "groups"
+	// GroupColumn is the table column denoting the group relation/edge.
+	GroupColumn = "group_id"
+	// ConfigurationTable is the table that holds the configuration relation/edge.
+	ConfigurationTable = "cable_tips"
+	// ConfigurationInverseTable is the table name for the CableConfiguration entity.
+	// It exists in this package in order to avoid circular dependency with the "cableconfiguration" package.
+	ConfigurationInverseTable = "cable_configurations"
+	// ConfigurationColumn is the table column denoting the configuration relation/edge.
+	ConfigurationColumn = "configuration_id"
+	// InterfaceTable is the table that holds the interface relation/edge.
+	InterfaceTable = "cable_tips"
+	// InterfaceInverseTable is the table name for the CableEndpoint entity.
+	// It exists in this package in order to avoid circular dependency with the "cableendpoint" package.
+	InterfaceInverseTable = "cable_endpoints"
+	// InterfaceColumn is the table column denoting the interface relation/edge.
+	InterfaceColumn = "interface_id"
+	// TipTable is the table that holds the tip relation/edge.
+	TipTable = "cable_tips"
+	// TipInverseTable is the table name for the Entity entity.
+	// It exists in this package in order to avoid circular dependency with the "entity" package.
+	TipInverseTable = "entities"
+	// TipColumn is the table column denoting the tip relation/edge.
+	TipColumn = "tip_id"
 )
 
 // Columns holds all SQL columns for cabletip fields.
@@ -106,4 +143,60 @@ func ByTipID(opts ...sql.OrderTermOption) OrderOption {
 // BySnapshot orders the results by the snapshot field.
 func BySnapshot(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSnapshot, opts...).ToFunc()
+}
+
+// ByGroupField orders the results by group field.
+func ByGroupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGroupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByConfigurationField orders the results by configuration field.
+func ByConfigurationField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newConfigurationStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByInterfaceField orders the results by interface field.
+func ByInterfaceField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newInterfaceStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByTipField orders the results by tip field.
+func ByTipField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTipStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newGroupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GroupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+	)
+}
+func newConfigurationStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ConfigurationInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ConfigurationTable, ConfigurationColumn),
+	)
+}
+func newInterfaceStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(InterfaceInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, InterfaceTable, InterfaceColumn),
+	)
+}
+func newTipStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TipInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, TipTable, TipColumn),
+	)
 }

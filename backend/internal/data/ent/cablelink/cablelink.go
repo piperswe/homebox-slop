@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -34,8 +35,44 @@ const (
 	FieldSnapshot = "snapshot"
 	// FieldRevision holds the string denoting the revision field in the database.
 	FieldRevision = "revision"
+	// EdgeGroup holds the string denoting the group edge name in mutations.
+	EdgeGroup = "group"
+	// EdgeEndpoint holds the string denoting the endpoint edge name in mutations.
+	EdgeEndpoint = "endpoint"
+	// EdgePort holds the string denoting the port edge name in mutations.
+	EdgePort = "port"
+	// EdgeConfiguration holds the string denoting the configuration edge name in mutations.
+	EdgeConfiguration = "configuration"
 	// Table holds the table name of the cablelink in the database.
 	Table = "cable_links"
+	// GroupTable is the table that holds the group relation/edge.
+	GroupTable = "cable_links"
+	// GroupInverseTable is the table name for the Group entity.
+	// It exists in this package in order to avoid circular dependency with the "group" package.
+	GroupInverseTable = "groups"
+	// GroupColumn is the table column denoting the group relation/edge.
+	GroupColumn = "group_id"
+	// EndpointTable is the table that holds the endpoint relation/edge.
+	EndpointTable = "cable_links"
+	// EndpointInverseTable is the table name for the CableEndpoint entity.
+	// It exists in this package in order to avoid circular dependency with the "cableendpoint" package.
+	EndpointInverseTable = "cable_endpoints"
+	// EndpointColumn is the table column denoting the endpoint relation/edge.
+	EndpointColumn = "endpoint_id"
+	// PortTable is the table that holds the port relation/edge.
+	PortTable = "cable_links"
+	// PortInverseTable is the table name for the CablePort entity.
+	// It exists in this package in order to avoid circular dependency with the "cableport" package.
+	PortInverseTable = "cable_ports"
+	// PortColumn is the table column denoting the port relation/edge.
+	PortColumn = "port_id"
+	// ConfigurationTable is the table that holds the configuration relation/edge.
+	ConfigurationTable = "cable_links"
+	// ConfigurationInverseTable is the table name for the CableConfiguration entity.
+	// It exists in this package in order to avoid circular dependency with the "cableconfiguration" package.
+	ConfigurationInverseTable = "cable_configurations"
+	// ConfigurationColumn is the table column denoting the configuration relation/edge.
+	ConfigurationColumn = "configuration_id"
 )
 
 // Columns holds all SQL columns for cablelink fields.
@@ -130,4 +167,60 @@ func BySnapshot(opts ...sql.OrderTermOption) OrderOption {
 // ByRevision orders the results by the revision field.
 func ByRevision(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRevision, opts...).ToFunc()
+}
+
+// ByGroupField orders the results by group field.
+func ByGroupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGroupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByEndpointField orders the results by endpoint field.
+func ByEndpointField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newEndpointStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByPortField orders the results by port field.
+func ByPortField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPortStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByConfigurationField orders the results by configuration field.
+func ByConfigurationField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newConfigurationStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newGroupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GroupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+	)
+}
+func newEndpointStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(EndpointInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, EndpointTable, EndpointColumn),
+	)
+}
+func newPortStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PortInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, PortTable, PortColumn),
+	)
+}
+func newConfigurationStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ConfigurationInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ConfigurationTable, ConfigurationColumn),
+	)
 }

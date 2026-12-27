@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CablePortCreate is the builder for creating a CablePort entity.
@@ -111,6 +113,16 @@ func (_c *CablePortCreate) SetNillableID(v *uuid.UUID) *CablePortCreate {
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CablePortCreate) SetGroup(v *Group) *CablePortCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetEntity sets the "entity" edge to the Entity entity.
+func (_c *CablePortCreate) SetEntity(v *Entity) *CablePortCreate {
+	return _c.SetEntityID(v.ID)
+}
+
 // Mutation returns the CablePortMutation object of the builder.
 func (_c *CablePortCreate) Mutation() *CablePortMutation {
 	return _c.mutation
@@ -192,6 +204,12 @@ func (_c *CablePortCreate) check() error {
 	if _, ok := _c.mutation.Revision(); !ok {
 		return &ValidationError{Name: "revision", err: errors.New(`ent: missing required field "CablePort.revision"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CablePort.group"`)}
+	}
+	if len(_c.mutation.EntityIDs()) == 0 {
+		return &ValidationError{Name: "entity", err: errors.New(`ent: missing required edge "CablePort.entity"`)}
+	}
 	return nil
 }
 
@@ -235,14 +253,6 @@ func (_c *CablePortCreate) createSpec() (*CablePort, *sqlgraph.CreateSpec) {
 		_spec.SetField(cableport.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cableport.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.EntityID(); ok {
-		_spec.SetField(cableport.FieldEntityID, field.TypeUUID, value)
-		_node.EntityID = value
-	}
 	if value, ok := _c.mutation.Label(); ok {
 		_spec.SetField(cableport.FieldLabel, field.TypeString, value)
 		_node.Label = value
@@ -266,6 +276,40 @@ func (_c *CablePortCreate) createSpec() (*CablePort, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Revision(); ok {
 		_spec.SetField(cableport.FieldRevision, field.TypeInt64, value)
 		_node.Revision = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableport.GroupTable,
+			Columns: []string{cableport.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.EntityIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableport.EntityTable,
+			Columns: []string{cableport.EntityColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.EntityID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

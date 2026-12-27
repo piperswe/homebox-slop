@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablestockmovement"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableStockMovementCreate is the builder for creating a CableStockMovement entity.
@@ -52,6 +54,12 @@ func (_c *CableStockMovementCreate) SetNillableUpdatedAt(v *time.Time) *CableSto
 // SetGroupID sets the "group_id" field.
 func (_c *CableStockMovementCreate) SetGroupID(v uuid.UUID) *CableStockMovementCreate {
 	_c.mutation.SetGroupID(v)
+	return _c
+}
+
+// SetSequenceNo sets the "sequence_no" field.
+func (_c *CableStockMovementCreate) SetSequenceNo(v int64) *CableStockMovementCreate {
+	_c.mutation.SetSequenceNo(v)
 	return _c
 }
 
@@ -175,6 +183,26 @@ func (_c *CableStockMovementCreate) SetNillableID(v *uuid.UUID) *CableStockMovem
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableStockMovementCreate) SetGroup(v *Group) *CableStockMovementCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetSpool sets the "spool" edge to the Entity entity.
+func (_c *CableStockMovementCreate) SetSpool(v *Entity) *CableStockMovementCreate {
+	return _c.SetSpoolID(v.ID)
+}
+
+// SetLead sets the "lead" edge to the Entity entity.
+func (_c *CableStockMovementCreate) SetLead(v *Entity) *CableStockMovementCreate {
+	return _c.SetLeadID(v.ID)
+}
+
+// SetCorrects sets the "corrects" edge to the CableStockMovement entity.
+func (_c *CableStockMovementCreate) SetCorrects(v *CableStockMovement) *CableStockMovementCreate {
+	return _c.SetCorrectsID(v.ID)
+}
+
 // Mutation returns the CableStockMovementMutation object of the builder.
 func (_c *CableStockMovementCreate) Mutation() *CableStockMovementMutation {
 	return _c.mutation
@@ -235,6 +263,14 @@ func (_c *CableStockMovementCreate) check() error {
 	if _, ok := _c.mutation.GroupID(); !ok {
 		return &ValidationError{Name: "group_id", err: errors.New(`ent: missing required field "CableStockMovement.group_id"`)}
 	}
+	if _, ok := _c.mutation.SequenceNo(); !ok {
+		return &ValidationError{Name: "sequence_no", err: errors.New(`ent: missing required field "CableStockMovement.sequence_no"`)}
+	}
+	if v, ok := _c.mutation.SequenceNo(); ok {
+		if err := cablestockmovement.SequenceNoValidator(v); err != nil {
+			return &ValidationError{Name: "sequence_no", err: fmt.Errorf(`ent: validator failed for field "CableStockMovement.sequence_no": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Snapshot(); !ok {
 		return &ValidationError{Name: "snapshot", err: errors.New(`ent: missing required field "CableStockMovement.snapshot"`)}
 	}
@@ -252,6 +288,9 @@ func (_c *CableStockMovementCreate) check() error {
 	}
 	if _, ok := _c.mutation.Currency(); !ok {
 		return &ValidationError{Name: "currency", err: errors.New(`ent: missing required field "CableStockMovement.currency"`)}
+	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableStockMovement.group"`)}
 	}
 	return nil
 }
@@ -296,17 +335,9 @@ func (_c *CableStockMovementCreate) createSpec() (*CableStockMovement, *sqlgraph
 		_spec.SetField(cablestockmovement.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cablestockmovement.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.SpoolID(); ok {
-		_spec.SetField(cablestockmovement.FieldSpoolID, field.TypeUUID, value)
-		_node.SpoolID = &value
-	}
-	if value, ok := _c.mutation.LeadID(); ok {
-		_spec.SetField(cablestockmovement.FieldLeadID, field.TypeUUID, value)
-		_node.LeadID = &value
+	if value, ok := _c.mutation.SequenceNo(); ok {
+		_spec.SetField(cablestockmovement.FieldSequenceNo, field.TypeInt64, value)
+		_node.SequenceNo = value
 	}
 	if value, ok := _c.mutation.Snapshot(); ok {
 		_spec.SetField(cablestockmovement.FieldSnapshot, field.TypeString, value)
@@ -340,9 +371,73 @@ func (_c *CableStockMovementCreate) createSpec() (*CableStockMovement, *sqlgraph
 		_spec.SetField(cablestockmovement.FieldCurrency, field.TypeString, value)
 		_node.Currency = value
 	}
-	if value, ok := _c.mutation.CorrectsID(); ok {
-		_spec.SetField(cablestockmovement.FieldCorrectsID, field.TypeUUID, value)
-		_node.CorrectsID = &value
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablestockmovement.GroupTable,
+			Columns: []string{cablestockmovement.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SpoolIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablestockmovement.SpoolTable,
+			Columns: []string{cablestockmovement.SpoolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.SpoolID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.LeadIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablestockmovement.LeadTable,
+			Columns: []string{cablestockmovement.LeadColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.LeadID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CorrectsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   cablestockmovement.CorrectsTable,
+			Columns: []string{cablestockmovement.CorrectsColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablestockmovement.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CorrectsID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

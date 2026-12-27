@@ -10,7 +10,9 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableassertion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablevalue"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableValue is the model entity for the CableValue schema.
@@ -48,7 +50,43 @@ type CableValue struct {
 	LowerInclusive *bool `json:"lower_inclusive,omitempty"`
 	// UpperInclusive holds the value of the "upper_inclusive" field.
 	UpperInclusive *bool `json:"upper_inclusive,omitempty"`
-	selectValues   sql.SelectValues
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableValueQuery when eager-loading is set.
+	Edges        CableValueEdges `json:"edges"`
+	selectValues sql.SelectValues
+}
+
+// CableValueEdges holds the relations/edges for other nodes in the graph.
+type CableValueEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Assertion holds the value of the assertion edge.
+	Assertion *CableAssertion `json:"assertion,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableValueEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// AssertionOrErr returns the Assertion value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableValueEdges) AssertionOrErr() (*CableAssertion, error) {
+	if e.Assertion != nil {
+		return e.Assertion, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableassertion.Label}
+	}
+	return nil, &NotLoadedError{edge: "assertion"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -199,6 +237,16 @@ func (_m *CableValue) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CableValue) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableValue entity.
+func (_m *CableValue) QueryGroup() *GroupQuery {
+	return NewCableValueClient(_m.config).QueryGroup(_m)
+}
+
+// QueryAssertion queries the "assertion" edge of the CableValue entity.
+func (_m *CableValue) QueryAssertion() *CableAssertionQuery {
+	return NewCableValueClient(_m.config).QueryAssertion(_m)
 }
 
 // Update returns a builder for updating this CableValue.

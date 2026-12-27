@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -44,8 +45,26 @@ const (
 	FieldLowerInclusive = "lower_inclusive"
 	// FieldUpperInclusive holds the string denoting the upper_inclusive field in the database.
 	FieldUpperInclusive = "upper_inclusive"
+	// EdgeGroup holds the string denoting the group edge name in mutations.
+	EdgeGroup = "group"
+	// EdgeAssertion holds the string denoting the assertion edge name in mutations.
+	EdgeAssertion = "assertion"
 	// Table holds the table name of the cablevalue in the database.
 	Table = "cable_values"
+	// GroupTable is the table that holds the group relation/edge.
+	GroupTable = "cable_values"
+	// GroupInverseTable is the table name for the Group entity.
+	// It exists in this package in order to avoid circular dependency with the "group" package.
+	GroupInverseTable = "groups"
+	// GroupColumn is the table column denoting the group relation/edge.
+	GroupColumn = "group_id"
+	// AssertionTable is the table that holds the assertion relation/edge.
+	AssertionTable = "cable_values"
+	// AssertionInverseTable is the table name for the CableAssertion entity.
+	// It exists in this package in order to avoid circular dependency with the "cableassertion" package.
+	AssertionInverseTable = "cable_assertions"
+	// AssertionColumn is the table column denoting the assertion relation/edge.
+	AssertionColumn = "assertion_id"
 )
 
 // Columns holds all SQL columns for cablevalue fields.
@@ -170,4 +189,32 @@ func ByLowerInclusive(opts ...sql.OrderTermOption) OrderOption {
 // ByUpperInclusive orders the results by the upper_inclusive field.
 func ByUpperInclusive(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpperInclusive, opts...).ToFunc()
+}
+
+// ByGroupField orders the results by group field.
+func ByGroupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGroupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByAssertionField orders the results by assertion field.
+func ByAssertionField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAssertionStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newGroupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GroupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+	)
+}
+func newAssertionStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AssertionInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, AssertionTable, AssertionColumn),
+	)
 }

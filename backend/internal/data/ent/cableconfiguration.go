@@ -11,6 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableConfiguration is the model entity for the CableConfiguration schema.
@@ -29,8 +31,44 @@ type CableConfiguration struct {
 	// Label holds the value of the "label" field.
 	Label string `json:"label,omitempty"`
 	// Revision holds the value of the "revision" field.
-	Revision     int64 `json:"revision,omitempty"`
+	Revision int64 `json:"revision,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CableConfigurationQuery when eager-loading is set.
+	Edges        CableConfigurationEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CableConfigurationEdges holds the relations/edges for other nodes in the graph.
+type CableConfigurationEdges struct {
+	// Group holds the value of the group edge.
+	Group *Group `json:"group,omitempty"`
+	// Profile holds the value of the profile edge.
+	Profile *CableProfile `json:"profile,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// GroupOrErr returns the Group value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableConfigurationEdges) GroupOrErr() (*Group, error) {
+	if e.Group != nil {
+		return e.Group, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: group.Label}
+	}
+	return nil, &NotLoadedError{edge: "group"}
+}
+
+// ProfileOrErr returns the Profile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CableConfigurationEdges) ProfileOrErr() (*CableProfile, error) {
+	if e.Profile != nil {
+		return e.Profile, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: cableprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "profile"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -114,6 +152,16 @@ func (_m *CableConfiguration) assignValues(columns []string, values []any) error
 // This includes values selected through modifiers, order, etc.
 func (_m *CableConfiguration) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryGroup queries the "group" edge of the CableConfiguration entity.
+func (_m *CableConfiguration) QueryGroup() *GroupQuery {
+	return NewCableConfigurationClient(_m.config).QueryGroup(_m)
+}
+
+// QueryProfile queries the "profile" edge of the CableConfiguration entity.
+func (_m *CableConfiguration) QueryProfile() *CableProfileQuery {
+	return NewCableConfigurationClient(_m.config).QueryProfile(_m)
 }
 
 // Update returns a builder for updating this CableConfiguration.

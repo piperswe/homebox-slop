@@ -31,8 +31,28 @@ func validateRestoredCables(ctx context.Context, tx *sql.Tx, driver string, gid 
  WHERE a.group_id=? AND (a.profile_id<>e.profile_id OR p.profile_id<>a.profile_id OR x.profile_id<>a.profile_id
  OR c.profile_id<>a.profile_id OR (p.configuration_id IS NOT NULL AND (c.id IS NULL OR p.configuration_id<>c.id))
  OR (h.id IS NOT NULL AND (p.id IS NULL OR h.path_id<>p.id)) OR old.profile_id<>a.profile_id OR old.property_key<>a.property_key)`},
-		{"stock", `SELECT 1 FROM (SELECT operation,delta_mm,remaining_mm,lag(remaining_mm) OVER (PARTITION BY spool_id ORDER BY occurred_at,id) AS prior_mm
- FROM cable_stock_movements WHERE group_id=? AND spool_id IS NOT NULL) m WHERE operation='cut' AND (prior_mm IS NULL OR delta_mm IS NULL OR delta_mm>=0 OR remaining_mm IS NULL OR prior_mm+delta_mm<>remaining_mm)`},
+		{"superseded assertion", `SELECT 1 FROM cable_assertions a JOIN cable_assertions b ON b.supersedes_id=a.id WHERE a.group_id=? AND a.is_current`},
+		{"active link", `SELECT 1 FROM cable_links l JOIN cable_ports port ON l.port_id=port.id JOIN cable_endpoints ep ON l.endpoint_id=ep.id
+ JOIN cable_profiles p ON ep.profile_id=p.id JOIN entities e ON e.id IN (port.entity_id,p.entity_id)
+ WHERE l.group_id=? AND l.disconnected_at IS NULL AND (e.archived OR e.sold_date IS NOT NULL OR e.garage_disposition_kind<>'')`},
+		{"compound assertion", `SELECT 1 FROM cable_assertions a LEFT JOIN cable_values v ON v.assertion_id=a.id WHERE a.group_id=?
+ GROUP BY a.id,a.status,a.value_kind HAVING CASE
+ WHEN a.status IN ('unknown','absent','not_applicable','unreadable','not_attempted','error') THEN count(v.id)<>0
+ WHEN a.value_kind='mode' THEN count(v.id)<>1 OR count(v.width_px)<>1 OR count(v.height_px)<>1 OR count(v.refresh_mhz)<>1
+ WHEN a.value_kind='range' THEN count(v.id)<>1 OR count(v.lower_bound)<>1 OR count(v.upper_bound)<>1 OR count(v.lower_inclusive)<>1 OR count(v.upper_inclusive)<>1
+ WHEN a.value_kind='set' THEN count(v.id)=0 OR count(DISTINCT v.member_key)<>count(v.id)
+ ELSE count(v.id)<>0 END`},
+		{"stock", `SELECT 1 FROM (SELECT operation,sequence_no,delta_mm,remaining_mm,waste_mm,corrects_id,
+ lag(remaining_mm) OVER (PARTITION BY spool_id ORDER BY sequence_no) AS prior_mm,
+ lag(id) OVER (PARTITION BY spool_id ORDER BY sequence_no) AS prior_id,
+ row_number() OVER (PARTITION BY spool_id ORDER BY sequence_no) AS expected
+ FROM cable_stock_movements WHERE group_id=? AND spool_id IS NOT NULL) m WHERE
+ sequence_no<>expected OR (operation='correction' AND (prior_id IS NULL OR corrects_id IS NULL OR corrects_id<>prior_id))
+ OR (operation IN ('cut','waste','restock','reversal') AND (prior_mm IS NULL OR delta_mm IS NULL OR remaining_mm IS NULL))
+ OR (operation='cut' AND delta_mm>=-waste_mm) OR (operation='waste' AND (waste_mm=0 OR delta_mm<>-waste_mm))
+ OR (operation='restock' AND delta_mm<=0)
+ OR (prior_mm IS NOT NULL AND remaining_mm IS NOT NULL AND (delta_mm IS NULL OR prior_mm+delta_mm<>remaining_mm))
+ OR ((prior_mm IS NULL OR remaining_mm IS NULL) AND delta_mm IS NOT NULL)`},
 	}
 	for _, check := range checks {
 		var invalid bool

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -56,8 +57,77 @@ const (
 	FieldSupersedesID = "supersedes_id"
 	// FieldIsCurrent holds the string denoting the is_current field in the database.
 	FieldIsCurrent = "is_current"
+	// EdgeGroup holds the string denoting the group edge name in mutations.
+	EdgeGroup = "group"
+	// EdgeProfile holds the string denoting the profile edge name in mutations.
+	EdgeProfile = "profile"
+	// EdgePath holds the string denoting the path edge name in mutations.
+	EdgePath = "path"
+	// EdgeEndpoint holds the string denoting the endpoint edge name in mutations.
+	EdgeEndpoint = "endpoint"
+	// EdgeConfiguration holds the string denoting the configuration edge name in mutations.
+	EdgeConfiguration = "configuration"
+	// EdgeChannel holds the string denoting the channel edge name in mutations.
+	EdgeChannel = "channel"
+	// EdgeEvidence holds the string denoting the evidence edge name in mutations.
+	EdgeEvidence = "evidence"
+	// EdgeSupersedes holds the string denoting the supersedes edge name in mutations.
+	EdgeSupersedes = "supersedes"
 	// Table holds the table name of the cableassertion in the database.
 	Table = "cable_assertions"
+	// GroupTable is the table that holds the group relation/edge.
+	GroupTable = "cable_assertions"
+	// GroupInverseTable is the table name for the Group entity.
+	// It exists in this package in order to avoid circular dependency with the "group" package.
+	GroupInverseTable = "groups"
+	// GroupColumn is the table column denoting the group relation/edge.
+	GroupColumn = "group_id"
+	// ProfileTable is the table that holds the profile relation/edge.
+	ProfileTable = "cable_assertions"
+	// ProfileInverseTable is the table name for the CableProfile entity.
+	// It exists in this package in order to avoid circular dependency with the "cableprofile" package.
+	ProfileInverseTable = "cable_profiles"
+	// ProfileColumn is the table column denoting the profile relation/edge.
+	ProfileColumn = "profile_id"
+	// PathTable is the table that holds the path relation/edge.
+	PathTable = "cable_assertions"
+	// PathInverseTable is the table name for the CablePath entity.
+	// It exists in this package in order to avoid circular dependency with the "cablepath" package.
+	PathInverseTable = "cable_paths"
+	// PathColumn is the table column denoting the path relation/edge.
+	PathColumn = "path_id"
+	// EndpointTable is the table that holds the endpoint relation/edge.
+	EndpointTable = "cable_assertions"
+	// EndpointInverseTable is the table name for the CableEndpoint entity.
+	// It exists in this package in order to avoid circular dependency with the "cableendpoint" package.
+	EndpointInverseTable = "cable_endpoints"
+	// EndpointColumn is the table column denoting the endpoint relation/edge.
+	EndpointColumn = "endpoint_id"
+	// ConfigurationTable is the table that holds the configuration relation/edge.
+	ConfigurationTable = "cable_assertions"
+	// ConfigurationInverseTable is the table name for the CableConfiguration entity.
+	// It exists in this package in order to avoid circular dependency with the "cableconfiguration" package.
+	ConfigurationInverseTable = "cable_configurations"
+	// ConfigurationColumn is the table column denoting the configuration relation/edge.
+	ConfigurationColumn = "configuration_id"
+	// ChannelTable is the table that holds the channel relation/edge.
+	ChannelTable = "cable_assertions"
+	// ChannelInverseTable is the table name for the CableChannel entity.
+	// It exists in this package in order to avoid circular dependency with the "cablechannel" package.
+	ChannelInverseTable = "cable_channels"
+	// ChannelColumn is the table column denoting the channel relation/edge.
+	ChannelColumn = "channel_id"
+	// EvidenceTable is the table that holds the evidence relation/edge.
+	EvidenceTable = "cable_assertions"
+	// EvidenceInverseTable is the table name for the CableEvidence entity.
+	// It exists in this package in order to avoid circular dependency with the "cableevidence" package.
+	EvidenceInverseTable = "cable_evidences"
+	// EvidenceColumn is the table column denoting the evidence relation/edge.
+	EvidenceColumn = "evidence_id"
+	// SupersedesTable is the table that holds the supersedes relation/edge.
+	SupersedesTable = "cable_assertions"
+	// SupersedesColumn is the table column denoting the supersedes relation/edge.
+	SupersedesColumn = "supersedes_id"
 )
 
 // Columns holds all SQL columns for cableassertion fields.
@@ -218,4 +288,116 @@ func BySupersedesID(opts ...sql.OrderTermOption) OrderOption {
 // ByIsCurrent orders the results by the is_current field.
 func ByIsCurrent(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsCurrent, opts...).ToFunc()
+}
+
+// ByGroupField orders the results by group field.
+func ByGroupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGroupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByProfileField orders the results by profile field.
+func ByProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProfileStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByPathField orders the results by path field.
+func ByPathField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPathStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByEndpointField orders the results by endpoint field.
+func ByEndpointField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newEndpointStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByConfigurationField orders the results by configuration field.
+func ByConfigurationField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newConfigurationStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByChannelField orders the results by channel field.
+func ByChannelField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newChannelStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByEvidenceField orders the results by evidence field.
+func ByEvidenceField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newEvidenceStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// BySupersedesField orders the results by supersedes field.
+func BySupersedesField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSupersedesStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newGroupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GroupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+	)
+}
+func newProfileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProfileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
+	)
+}
+func newPathStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PathInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, PathTable, PathColumn),
+	)
+}
+func newEndpointStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(EndpointInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, EndpointTable, EndpointColumn),
+	)
+}
+func newConfigurationStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ConfigurationInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ConfigurationTable, ConfigurationColumn),
+	)
+}
+func newChannelStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ChannelInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ChannelTable, ChannelColumn),
+	)
+}
+func newEvidenceStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(EvidenceInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, EvidenceTable, EvidenceColumn),
+	)
+}
+func newSupersedesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, SupersedesTable, SupersedesColumn),
+	)
 }

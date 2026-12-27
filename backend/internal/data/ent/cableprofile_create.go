@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableProfileCreate is the builder for creating a CableProfile entity.
@@ -150,6 +151,11 @@ func (_c *CableProfileCreate) SetNillableID(v *uuid.UUID) *CableProfileCreate {
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableProfileCreate) SetGroup(v *Group) *CableProfileCreate {
+	return _c.SetGroupID(v.ID)
+}
+
 // SetEntity sets the "entity" edge to the Entity entity.
 func (_c *CableProfileCreate) SetEntity(v *Entity) *CableProfileCreate {
 	return _c.SetEntityID(v.ID)
@@ -248,6 +254,9 @@ func (_c *CableProfileCreate) check() error {
 	if _, ok := _c.mutation.Reserved(); !ok {
 		return &ValidationError{Name: "reserved", err: errors.New(`ent: missing required field "CableProfile.reserved"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableProfile.group"`)}
+	}
 	if len(_c.mutation.EntityIDs()) == 0 {
 		return &ValidationError{Name: "entity", err: errors.New(`ent: missing required edge "CableProfile.entity"`)}
 	}
@@ -294,10 +303,6 @@ func (_c *CableProfileCreate) createSpec() (*CableProfile, *sqlgraph.CreateSpec)
 		_spec.SetField(cableprofile.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cableprofile.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
 	if value, ok := _c.mutation.DefinitionVersion(); ok {
 		_spec.SetField(cableprofile.FieldDefinitionVersion, field.TypeInt64, value)
 		_node.DefinitionVersion = value
@@ -341,6 +346,23 @@ func (_c *CableProfileCreate) createSpec() (*CableProfile, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Reserved(); ok {
 		_spec.SetField(cableprofile.FieldReserved, field.TypeBool, value)
 		_node.Reserved = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cableprofile.GroupTable,
+			Columns: []string{cableprofile.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.EntityIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

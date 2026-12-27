@@ -183,13 +183,6 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "profile_id", Type: field.TypeUUID},
-		{Name: "path_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "endpoint_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "configuration_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "channel_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "evidence_id", Type: field.TypeUUID},
 		{Name: "property_key", Type: field.TypeString},
 		{Name: "family", Type: field.TypeString},
 		{Name: "version", Type: field.TypeInt64},
@@ -200,75 +193,256 @@ var (
 		{Name: "bool_value", Type: field.TypeBool, Nullable: true},
 		{Name: "key_value", Type: field.TypeString, Nullable: true},
 		{Name: "observed_at", Type: field.TypeTime},
-		{Name: "supersedes_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "is_current", Type: field.TypeBool},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "profile_id", Type: field.TypeUUID},
+		{Name: "path_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "endpoint_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "configuration_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "channel_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "evidence_id", Type: field.TypeUUID},
+		{Name: "supersedes_id", Type: field.TypeUUID, Unique: true, Nullable: true},
 	}
 	// CableAssertionsTable holds the schema information for the "cable_assertions" table.
 	CableAssertionsTable = &schema.Table{
 		Name:       "cable_assertions",
 		Columns:    CableAssertionsColumns,
 		PrimaryKey: []*schema.Column{CableAssertionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_assertions_groups_group",
+				Columns:    []*schema.Column{CableAssertionsColumns[14]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_assertions_cable_profiles_profile",
+				Columns:    []*schema.Column{CableAssertionsColumns[15]},
+				RefColumns: []*schema.Column{CableProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_assertions_cable_paths_path",
+				Columns:    []*schema.Column{CableAssertionsColumns[16]},
+				RefColumns: []*schema.Column{CablePathsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_assertions_cable_endpoints_endpoint",
+				Columns:    []*schema.Column{CableAssertionsColumns[17]},
+				RefColumns: []*schema.Column{CableEndpointsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_assertions_cable_configurations_configuration",
+				Columns:    []*schema.Column{CableAssertionsColumns[18]},
+				RefColumns: []*schema.Column{CableConfigurationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_assertions_cable_channels_channel",
+				Columns:    []*schema.Column{CableAssertionsColumns[19]},
+				RefColumns: []*schema.Column{CableChannelsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_assertions_cable_evidences_evidence",
+				Columns:    []*schema.Column{CableAssertionsColumns[20]},
+				RefColumns: []*schema.Column{CableEvidencesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_assertions_cable_assertions_supersedes",
+				Columns:    []*schema.Column{CableAssertionsColumns[21]},
+				RefColumns: []*schema.Column{CableAssertionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cableassertion_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[14]},
+			},
+			{
+				Name:    "cableassertion_profile_id_observed_at",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[15], CableAssertionsColumns[12]},
+			},
+			{
+				Name:    "cableassertion_group_id_property_key_is_current_number_value",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[14], CableAssertionsColumns[3], CableAssertionsColumns[13], CableAssertionsColumns[9]},
+			},
+			{
+				Name:    "cableassertion_path_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[16]},
+			},
+			{
+				Name:    "cableassertion_configuration_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[18]},
+			},
+			{
+				Name:    "cableassertion_evidence_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[20]},
+			},
+			{
+				Name:    "cableassertion_endpoint_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[17]},
+			},
+			{
+				Name:    "cableassertion_channel_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[19]},
+			},
+			{
+				Name:    "cableassertion_supersedes_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableAssertionsColumns[21]},
+			},
+		},
 	}
 	// CableChannelsColumns holds the columns for the "cable_channels" table.
 	CableChannelsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "path_id", Type: field.TypeUUID},
 		{Name: "signal", Type: field.TypeString},
 		{Name: "input_role", Type: field.TypeString},
 		{Name: "output_role", Type: field.TypeString},
 		{Name: "mapping", Type: field.TypeString},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "path_id", Type: field.TypeUUID},
 	}
 	// CableChannelsTable holds the schema information for the "cable_channels" table.
 	CableChannelsTable = &schema.Table{
 		Name:       "cable_channels",
 		Columns:    CableChannelsColumns,
 		PrimaryKey: []*schema.Column{CableChannelsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_channels_groups_group",
+				Columns:    []*schema.Column{CableChannelsColumns[7]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_channels_cable_paths_path",
+				Columns:    []*schema.Column{CableChannelsColumns[8]},
+				RefColumns: []*schema.Column{CablePathsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cablechannel_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableChannelsColumns[7]},
+			},
+			{
+				Name:    "cablechannel_path_id_signal",
+				Unique:  false,
+				Columns: []*schema.Column{CableChannelsColumns[8], CableChannelsColumns[3]},
+			},
+		},
 	}
 	// CableConfigurationsColumns holds the columns for the "cable_configurations" table.
 	CableConfigurationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "profile_id", Type: field.TypeUUID},
 		{Name: "label", Type: field.TypeString},
 		{Name: "revision", Type: field.TypeInt64},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "profile_id", Type: field.TypeUUID},
 	}
 	// CableConfigurationsTable holds the schema information for the "cable_configurations" table.
 	CableConfigurationsTable = &schema.Table{
 		Name:       "cable_configurations",
 		Columns:    CableConfigurationsColumns,
 		PrimaryKey: []*schema.Column{CableConfigurationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_configurations_groups_group",
+				Columns:    []*schema.Column{CableConfigurationsColumns[5]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_configurations_cable_profiles_profile",
+				Columns:    []*schema.Column{CableConfigurationsColumns[6]},
+				RefColumns: []*schema.Column{CableProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cableconfiguration_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableConfigurationsColumns[5]},
+			},
+			{
+				Name:    "cableconfiguration_profile_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableConfigurationsColumns[6]},
+			},
+		},
 	}
 	// CableConvertersColumns holds the columns for the "cable_converters" table.
 	CableConvertersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "path_id", Type: field.TypeUUID},
 		{Name: "input_min_mv", Type: field.TypeInt64, Nullable: true},
 		{Name: "input_max_mv", Type: field.TypeInt64, Nullable: true},
 		{Name: "output_mv", Type: field.TypeInt64, Nullable: true},
 		{Name: "cutoff_mv", Type: field.TypeInt64, Nullable: true},
 		{Name: "fuse_ma", Type: field.TypeInt64, Nullable: true},
 		{Name: "details", Type: field.TypeString},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "path_id", Type: field.TypeUUID},
 	}
 	// CableConvertersTable holds the schema information for the "cable_converters" table.
 	CableConvertersTable = &schema.Table{
 		Name:       "cable_converters",
 		Columns:    CableConvertersColumns,
 		PrimaryKey: []*schema.Column{CableConvertersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_converters_groups_group",
+				Columns:    []*schema.Column{CableConvertersColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_converters_cable_paths_path",
+				Columns:    []*schema.Column{CableConvertersColumns[10]},
+				RefColumns: []*schema.Column{CablePathsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cableconverter_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableConvertersColumns[9]},
+			},
+			{
+				Name:    "cableconverter_path_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableConvertersColumns[10]},
+			},
+		},
 	}
 	// CableDefinitionsColumns holds the columns for the "cable_definitions" table.
 	CableDefinitionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "registry_key", Type: field.TypeString},
 		{Name: "category", Type: field.TypeString},
 		{Name: "version", Type: field.TypeInt64},
@@ -277,20 +451,39 @@ var (
 		{Name: "unit", Type: field.TypeString},
 		{Name: "specification", Type: field.TypeString},
 		{Name: "retired", Type: field.TypeBool},
+		{Name: "group_id", Type: field.TypeUUID},
 	}
 	// CableDefinitionsTable holds the schema information for the "cable_definitions" table.
 	CableDefinitionsTable = &schema.Table{
 		Name:       "cable_definitions",
 		Columns:    CableDefinitionsColumns,
 		PrimaryKey: []*schema.Column{CableDefinitionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_definitions_groups_group",
+				Columns:    []*schema.Column{CableDefinitionsColumns[11]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cabledefinition_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableDefinitionsColumns[11]},
+			},
+			{
+				Name:    "cabledefinition_group_id_registry_key",
+				Unique:  true,
+				Columns: []*schema.Column{CableDefinitionsColumns[11], CableDefinitionsColumns[3]},
+			},
+		},
 	}
 	// CableEndpointsColumns holds the columns for the "cable_endpoints" table.
 	CableEndpointsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "profile_id", Type: field.TypeUUID},
 		{Name: "ordinal", Type: field.TypeInt64},
 		{Name: "label", Type: field.TypeString},
 		{Name: "connector_key", Type: field.TypeString},
@@ -298,6 +491,8 @@ var (
 		{Name: "subtype", Type: field.TypeString},
 		{Name: "role", Type: field.TypeString},
 		{Name: "details", Type: field.TypeString},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "profile_id", Type: field.TypeUUID},
 		{Name: "host_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "photo_id", Type: field.TypeUUID, Nullable: true},
 	}
@@ -306,19 +501,77 @@ var (
 		Name:       "cable_endpoints",
 		Columns:    CableEndpointsColumns,
 		PrimaryKey: []*schema.Column{CableEndpointsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_endpoints_groups_group",
+				Columns:    []*schema.Column{CableEndpointsColumns[10]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_endpoints_cable_profiles_profile",
+				Columns:    []*schema.Column{CableEndpointsColumns[11]},
+				RefColumns: []*schema.Column{CableProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_endpoints_entities_host",
+				Columns:    []*schema.Column{CableEndpointsColumns[12]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_endpoints_attachments_photo",
+				Columns:    []*schema.Column{CableEndpointsColumns[13]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cableendpoint_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableEndpointsColumns[10]},
+			},
+			{
+				Name:    "cableendpoint_profile_id_ordinal",
+				Unique:  true,
+				Columns: []*schema.Column{CableEndpointsColumns[11], CableEndpointsColumns[3]},
+			},
+			{
+				Name:    "cableendpoint_profile_id_label",
+				Unique:  true,
+				Columns: []*schema.Column{CableEndpointsColumns[11], CableEndpointsColumns[4]},
+			},
+			{
+				Name:    "cableendpoint_group_id_connector_key",
+				Unique:  false,
+				Columns: []*schema.Column{CableEndpointsColumns[10], CableEndpointsColumns[5]},
+			},
+			{
+				Name:    "cableendpoint_host_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableEndpointsColumns[12]},
+			},
+			{
+				Name:    "cableendpoint_photo_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableEndpointsColumns[13]},
+			},
+		},
 	}
 	// CableEvidencesColumns holds the columns for the "cable_evidences" table.
 	CableEvidencesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "profile_id", Type: field.TypeUUID},
-		{Name: "run_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "source_class", Type: field.TypeString},
 		{Name: "observed_at", Type: field.TypeTime},
 		{Name: "citation", Type: field.TypeString},
 		{Name: "notes", Type: field.TypeString},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "profile_id", Type: field.TypeUUID},
+		{Name: "run_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "attachment_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CableEvidencesTable holds the schema information for the "cable_evidences" table.
@@ -326,58 +579,179 @@ var (
 		Name:       "cable_evidences",
 		Columns:    CableEvidencesColumns,
 		PrimaryKey: []*schema.Column{CableEvidencesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_evidences_groups_group",
+				Columns:    []*schema.Column{CableEvidencesColumns[7]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_evidences_cable_profiles_profile",
+				Columns:    []*schema.Column{CableEvidencesColumns[8]},
+				RefColumns: []*schema.Column{CableProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_evidences_cable_runs_run",
+				Columns:    []*schema.Column{CableEvidencesColumns[9]},
+				RefColumns: []*schema.Column{CableRunsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_evidences_attachments_attachment",
+				Columns:    []*schema.Column{CableEvidencesColumns[10]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cableevidence_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableEvidencesColumns[7]},
+			},
+			{
+				Name:    "cableevidence_profile_id_source_class",
+				Unique:  false,
+				Columns: []*schema.Column{CableEvidencesColumns[8], CableEvidencesColumns[3]},
+			},
+			{
+				Name:    "cableevidence_attachment_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableEvidencesColumns[10]},
+			},
+			{
+				Name:    "cableevidence_run_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableEvidencesColumns[9]},
+			},
+		},
 	}
 	// CableLinksColumns holds the columns for the "cable_links" table.
 	CableLinksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "endpoint_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "port_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "configuration_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "connected_at", Type: field.TypeTime},
 		{Name: "disconnected_at", Type: field.TypeTime, Nullable: true},
 		{Name: "snapshot", Type: field.TypeString},
 		{Name: "revision", Type: field.TypeInt64},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "endpoint_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "port_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "configuration_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CableLinksTable holds the schema information for the "cable_links" table.
 	CableLinksTable = &schema.Table{
 		Name:       "cable_links",
 		Columns:    CableLinksColumns,
 		PrimaryKey: []*schema.Column{CableLinksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_links_groups_group",
+				Columns:    []*schema.Column{CableLinksColumns[7]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_links_cable_endpoints_endpoint",
+				Columns:    []*schema.Column{CableLinksColumns[8]},
+				RefColumns: []*schema.Column{CableEndpointsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_links_cable_ports_port",
+				Columns:    []*schema.Column{CableLinksColumns[9]},
+				RefColumns: []*schema.Column{CablePortsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_links_cable_configurations_configuration",
+				Columns:    []*schema.Column{CableLinksColumns[10]},
+				RefColumns: []*schema.Column{CableConfigurationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cablelink_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableLinksColumns[7]},
+			},
+			{
+				Name:    "cablelink_group_id_connected_at",
+				Unique:  false,
+				Columns: []*schema.Column{CableLinksColumns[7], CableLinksColumns[3]},
+			},
+			{
+				Name:    "cablelink_endpoint_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableLinksColumns[8]},
+			},
+			{
+				Name:    "cablelink_port_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableLinksColumns[9]},
+			},
+			{
+				Name:    "cablelink_configuration_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableLinksColumns[10]},
+			},
+		},
 	}
 	// CableMatingRulesColumns holds the columns for the "cable_mating_rules" table.
 	CableMatingRulesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "left_key", Type: field.TypeString},
 		{Name: "right_key", Type: field.TypeString},
 		{Name: "requirements", Type: field.TypeString},
 		{Name: "revision", Type: field.TypeInt64},
+		{Name: "group_id", Type: field.TypeUUID},
 	}
 	// CableMatingRulesTable holds the schema information for the "cable_mating_rules" table.
 	CableMatingRulesTable = &schema.Table{
 		Name:       "cable_mating_rules",
 		Columns:    CableMatingRulesColumns,
 		PrimaryKey: []*schema.Column{CableMatingRulesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_mating_rules_groups_group",
+				Columns:    []*schema.Column{CableMatingRulesColumns[7]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cablematingrule_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableMatingRulesColumns[7]},
+			},
+			{
+				Name:    "cablematingrule_group_id_left_key_right_key",
+				Unique:  true,
+				Columns: []*schema.Column{CableMatingRulesColumns[7], CableMatingRulesColumns[3], CableMatingRulesColumns[4]},
+			},
+		},
 	}
 	// CablePathsColumns holds the columns for the "cable_paths" table.
 	CablePathsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "profile_id", Type: field.TypeUUID},
-		{Name: "from_id", Type: field.TypeUUID},
-		{Name: "to_id", Type: field.TypeUUID},
 		{Name: "direction", Type: field.TypeString},
 		{Name: "kind", Type: field.TypeString},
 		{Name: "protocols", Type: field.TypeString},
 		{Name: "mapping", Type: field.TypeString},
 		{Name: "length_mm", Type: field.TypeInt64, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "profile_id", Type: field.TypeUUID},
+		{Name: "from_id", Type: field.TypeUUID},
+		{Name: "to_id", Type: field.TypeUUID},
 		{Name: "configuration_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// CablePathsTable holds the schema information for the "cable_paths" table.
@@ -385,33 +759,117 @@ var (
 		Name:       "cable_paths",
 		Columns:    CablePathsColumns,
 		PrimaryKey: []*schema.Column{CablePathsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_paths_groups_group",
+				Columns:    []*schema.Column{CablePathsColumns[8]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_paths_cable_profiles_profile",
+				Columns:    []*schema.Column{CablePathsColumns[9]},
+				RefColumns: []*schema.Column{CableProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_paths_cable_endpoints_fromEndpoint",
+				Columns:    []*schema.Column{CablePathsColumns[10]},
+				RefColumns: []*schema.Column{CableEndpointsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_paths_cable_endpoints_toEndpoint",
+				Columns:    []*schema.Column{CablePathsColumns[11]},
+				RefColumns: []*schema.Column{CableEndpointsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_paths_cable_configurations_configuration",
+				Columns:    []*schema.Column{CablePathsColumns[12]},
+				RefColumns: []*schema.Column{CableConfigurationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cablepath_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CablePathsColumns[8]},
+			},
+			{
+				Name:    "cablepath_profile_id",
+				Unique:  false,
+				Columns: []*schema.Column{CablePathsColumns[9]},
+			},
+			{
+				Name:    "cablepath_from_id_to_id",
+				Unique:  false,
+				Columns: []*schema.Column{CablePathsColumns[10], CablePathsColumns[11]},
+			},
+			{
+				Name:    "cablepath_configuration_id",
+				Unique:  false,
+				Columns: []*schema.Column{CablePathsColumns[12]},
+			},
+			{
+				Name:    "cablepath_to_id",
+				Unique:  false,
+				Columns: []*schema.Column{CablePathsColumns[11]},
+			},
+		},
 	}
 	// CablePortsColumns holds the columns for the "cable_ports" table.
 	CablePortsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "entity_id", Type: field.TypeUUID},
 		{Name: "label", Type: field.TypeString},
 		{Name: "connector_key", Type: field.TypeString},
 		{Name: "termination", Type: field.TypeString},
 		{Name: "role", Type: field.TypeString},
 		{Name: "details", Type: field.TypeString},
 		{Name: "revision", Type: field.TypeInt64},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
 	}
 	// CablePortsTable holds the schema information for the "cable_ports" table.
 	CablePortsTable = &schema.Table{
 		Name:       "cable_ports",
 		Columns:    CablePortsColumns,
 		PrimaryKey: []*schema.Column{CablePortsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_ports_groups_group",
+				Columns:    []*schema.Column{CablePortsColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_ports_entities_entity",
+				Columns:    []*schema.Column{CablePortsColumns[10]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cableport_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CablePortsColumns[9]},
+			},
+			{
+				Name:    "cableport_entity_id",
+				Unique:  false,
+				Columns: []*schema.Column{CablePortsColumns[10]},
+			},
+		},
 	}
 	// CableProfilesColumns holds the columns for the "cable_profiles" table.
 	CableProfilesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "definition_version", Type: field.TypeInt64},
 		{Name: "revision", Type: field.TypeInt64},
 		{Name: "kind", Type: field.TypeString},
@@ -423,6 +881,7 @@ var (
 		{Name: "jacket", Type: field.TypeString},
 		{Name: "environment_rating", Type: field.TypeString},
 		{Name: "reserved", Type: field.TypeBool},
+		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "entity_id", Type: field.TypeUUID, Unique: true},
 	}
 	// CableProfilesTable holds the schema information for the "cable_profiles" table.
@@ -432,10 +891,33 @@ var (
 		PrimaryKey: []*schema.Column{CableProfilesColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
+				Symbol:     "cable_profiles_groups_group",
+				Columns:    []*schema.Column{CableProfilesColumns[14]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
 				Symbol:     "cable_profiles_entities_cable_profile",
 				Columns:    []*schema.Column{CableProfilesColumns[15]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cableprofile_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableProfilesColumns[14]},
+			},
+			{
+				Name:    "cableprofile_entity_id",
+				Unique:  true,
+				Columns: []*schema.Column{CableProfilesColumns[15]},
+			},
+			{
+				Name:    "cableprofile_group_id_kind_length_mm",
+				Unique:  false,
+				Columns: []*schema.Column{CableProfilesColumns[14], CableProfilesColumns[5], CableProfilesColumns[6]},
 			},
 		},
 	}
@@ -444,51 +926,122 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "caller", Type: field.TypeString},
 		{Name: "command", Type: field.TypeString},
 		{Name: "request_key", Type: field.TypeString},
 		{Name: "digest", Type: field.TypeString},
 		{Name: "result_ref", Type: field.TypeString},
 		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
 	}
 	// CableReceiptsTable holds the schema information for the "cable_receipts" table.
 	CableReceiptsTable = &schema.Table{
 		Name:       "cable_receipts",
 		Columns:    CableReceiptsColumns,
 		PrimaryKey: []*schema.Column{CableReceiptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_receipts_groups_group",
+				Columns:    []*schema.Column{CableReceiptsColumns[9]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cablereceipt_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableReceiptsColumns[9]},
+			},
+			{
+				Name:    "cablereceipt_group_id_caller_command_request_key",
+				Unique:  true,
+				Columns: []*schema.Column{CableReceiptsColumns[9], CableReceiptsColumns[3], CableReceiptsColumns[4], CableReceiptsColumns[5]},
+			},
+			{
+				Name:    "cablereceipt_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{CableReceiptsColumns[8]},
+			},
+		},
 	}
 	// CableRunsColumns holds the columns for the "cable_runs" table.
 	CableRunsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "profile_id", Type: field.TypeUUID},
 		{Name: "observed_at", Type: field.TypeTime},
 		{Name: "method", Type: field.TypeString},
 		{Name: "operator_label", Type: field.TypeString},
 		{Name: "conditions", Type: field.TypeString},
 		{Name: "outcome", Type: field.TypeString},
 		{Name: "raw_text", Type: field.TypeString},
-		{Name: "tester_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "tester_snapshot", Type: field.TypeString},
-		{Name: "corrects_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "profile_id", Type: field.TypeUUID},
+		{Name: "tester_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "corrects_id", Type: field.TypeUUID, Unique: true, Nullable: true},
 	}
 	// CableRunsTable holds the schema information for the "cable_runs" table.
 	CableRunsTable = &schema.Table{
 		Name:       "cable_runs",
 		Columns:    CableRunsColumns,
 		PrimaryKey: []*schema.Column{CableRunsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_runs_groups_group",
+				Columns:    []*schema.Column{CableRunsColumns[10]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_runs_cable_profiles_profile",
+				Columns:    []*schema.Column{CableRunsColumns[11]},
+				RefColumns: []*schema.Column{CableProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_runs_entities_tester",
+				Columns:    []*schema.Column{CableRunsColumns[12]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_runs_cable_runs_corrects",
+				Columns:    []*schema.Column{CableRunsColumns[13]},
+				RefColumns: []*schema.Column{CableRunsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cablerun_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableRunsColumns[10]},
+			},
+			{
+				Name:    "cablerun_profile_id_observed_at",
+				Unique:  false,
+				Columns: []*schema.Column{CableRunsColumns[11], CableRunsColumns[3]},
+			},
+			{
+				Name:    "cablerun_tester_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableRunsColumns[12]},
+			},
+			{
+				Name:    "cablerun_corrects_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableRunsColumns[13]},
+			},
+		},
 	}
 	// CableStockMovementsColumns holds the columns for the "cable_stock_movements" table.
 	CableStockMovementsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "spool_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "lead_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "sequence_no", Type: field.TypeInt64},
 		{Name: "snapshot", Type: field.TypeString},
 		{Name: "operation", Type: field.TypeString},
 		{Name: "occurred_at", Type: field.TypeTime},
@@ -497,38 +1050,135 @@ var (
 		{Name: "waste_mm", Type: field.TypeInt64},
 		{Name: "amount_minor", Type: field.TypeInt64},
 		{Name: "currency", Type: field.TypeString},
-		{Name: "corrects_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "spool_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "lead_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "corrects_id", Type: field.TypeUUID, Unique: true, Nullable: true},
 	}
 	// CableStockMovementsTable holds the schema information for the "cable_stock_movements" table.
 	CableStockMovementsTable = &schema.Table{
 		Name:       "cable_stock_movements",
 		Columns:    CableStockMovementsColumns,
 		PrimaryKey: []*schema.Column{CableStockMovementsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_stock_movements_groups_group",
+				Columns:    []*schema.Column{CableStockMovementsColumns[12]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_stock_movements_entities_spool",
+				Columns:    []*schema.Column{CableStockMovementsColumns[13]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_stock_movements_entities_lead",
+				Columns:    []*schema.Column{CableStockMovementsColumns[14]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "cable_stock_movements_cable_stock_movements_corrects",
+				Columns:    []*schema.Column{CableStockMovementsColumns[15]},
+				RefColumns: []*schema.Column{CableStockMovementsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cablestockmovement_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableStockMovementsColumns[12]},
+			},
+			{
+				Name:    "cablestockmovement_spool_id_sequence_no",
+				Unique:  true,
+				Columns: []*schema.Column{CableStockMovementsColumns[13], CableStockMovementsColumns[3]},
+			},
+			{
+				Name:    "cablestockmovement_lead_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableStockMovementsColumns[14]},
+			},
+			{
+				Name:    "cablestockmovement_corrects_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableStockMovementsColumns[15]},
+			},
+		},
 	}
 	// CableTipsColumns holds the columns for the "cable_tips" table.
 	CableTipsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "snapshot", Type: field.TypeString},
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "configuration_id", Type: field.TypeUUID},
 		{Name: "interface_id", Type: field.TypeUUID},
 		{Name: "tip_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "snapshot", Type: field.TypeString},
 	}
 	// CableTipsTable holds the schema information for the "cable_tips" table.
 	CableTipsTable = &schema.Table{
 		Name:       "cable_tips",
 		Columns:    CableTipsColumns,
 		PrimaryKey: []*schema.Column{CableTipsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_tips_groups_group",
+				Columns:    []*schema.Column{CableTipsColumns[4]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_tips_cable_configurations_configuration",
+				Columns:    []*schema.Column{CableTipsColumns[5]},
+				RefColumns: []*schema.Column{CableConfigurationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_tips_cable_endpoints_interface",
+				Columns:    []*schema.Column{CableTipsColumns[6]},
+				RefColumns: []*schema.Column{CableEndpointsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_tips_entities_tip",
+				Columns:    []*schema.Column{CableTipsColumns[7]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cabletip_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableTipsColumns[4]},
+			},
+			{
+				Name:    "cabletip_configuration_id_interface_id",
+				Unique:  true,
+				Columns: []*schema.Column{CableTipsColumns[5], CableTipsColumns[6]},
+			},
+			{
+				Name:    "cabletip_tip_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableTipsColumns[7]},
+			},
+			{
+				Name:    "cabletip_interface_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableTipsColumns[6]},
+			},
+		},
 	}
 	// CableValuesColumns holds the columns for the "cable_values" table.
 	CableValuesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "group_id", Type: field.TypeUUID},
-		{Name: "assertion_id", Type: field.TypeUUID},
 		{Name: "member_key", Type: field.TypeString, Nullable: true},
 		{Name: "width_px", Type: field.TypeInt64, Nullable: true},
 		{Name: "height_px", Type: field.TypeInt64, Nullable: true},
@@ -540,12 +1190,45 @@ var (
 		{Name: "upper_bound", Type: field.TypeInt64, Nullable: true},
 		{Name: "lower_inclusive", Type: field.TypeBool, Nullable: true},
 		{Name: "upper_inclusive", Type: field.TypeBool, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "assertion_id", Type: field.TypeUUID},
 	}
 	// CableValuesTable holds the schema information for the "cable_values" table.
 	CableValuesTable = &schema.Table{
 		Name:       "cable_values",
 		Columns:    CableValuesColumns,
 		PrimaryKey: []*schema.Column{CableValuesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cable_values_groups_group",
+				Columns:    []*schema.Column{CableValuesColumns[14]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "cable_values_cable_assertions_assertion",
+				Columns:    []*schema.Column{CableValuesColumns[15]},
+				RefColumns: []*schema.Column{CableAssertionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cablevalue_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableValuesColumns[14]},
+			},
+			{
+				Name:    "cablevalue_assertion_id",
+				Unique:  false,
+				Columns: []*schema.Column{CableValuesColumns[15]},
+			},
+			{
+				Name:    "cablevalue_width_px_height_px_refresh_mhz",
+				Unique:  false,
+				Columns: []*schema.Column{CableValuesColumns[4], CableValuesColumns[5], CableValuesColumns[6]},
+			},
+		},
 	}
 	// CaptureDraftsColumns holds the columns for the "capture_drafts" table.
 	CaptureDraftsColumns = []*schema.Column{
@@ -5245,7 +5928,58 @@ func init() {
 	AttachmentsTable.ForeignKeys[1].RefTable = EntitiesTable
 	AuthRolesTable.ForeignKeys[0].RefTable = AuthTokensTable
 	AuthTokensTable.ForeignKeys[0].RefTable = UsersTable
-	CableProfilesTable.ForeignKeys[0].RefTable = EntitiesTable
+	CableAssertionsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableAssertionsTable.ForeignKeys[1].RefTable = CableProfilesTable
+	CableAssertionsTable.ForeignKeys[2].RefTable = CablePathsTable
+	CableAssertionsTable.ForeignKeys[3].RefTable = CableEndpointsTable
+	CableAssertionsTable.ForeignKeys[4].RefTable = CableConfigurationsTable
+	CableAssertionsTable.ForeignKeys[5].RefTable = CableChannelsTable
+	CableAssertionsTable.ForeignKeys[6].RefTable = CableEvidencesTable
+	CableAssertionsTable.ForeignKeys[7].RefTable = CableAssertionsTable
+	CableChannelsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableChannelsTable.ForeignKeys[1].RefTable = CablePathsTable
+	CableConfigurationsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableConfigurationsTable.ForeignKeys[1].RefTable = CableProfilesTable
+	CableConvertersTable.ForeignKeys[0].RefTable = GroupsTable
+	CableConvertersTable.ForeignKeys[1].RefTable = CablePathsTable
+	CableDefinitionsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableEndpointsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableEndpointsTable.ForeignKeys[1].RefTable = CableProfilesTable
+	CableEndpointsTable.ForeignKeys[2].RefTable = EntitiesTable
+	CableEndpointsTable.ForeignKeys[3].RefTable = AttachmentsTable
+	CableEvidencesTable.ForeignKeys[0].RefTable = GroupsTable
+	CableEvidencesTable.ForeignKeys[1].RefTable = CableProfilesTable
+	CableEvidencesTable.ForeignKeys[2].RefTable = CableRunsTable
+	CableEvidencesTable.ForeignKeys[3].RefTable = AttachmentsTable
+	CableLinksTable.ForeignKeys[0].RefTable = GroupsTable
+	CableLinksTable.ForeignKeys[1].RefTable = CableEndpointsTable
+	CableLinksTable.ForeignKeys[2].RefTable = CablePortsTable
+	CableLinksTable.ForeignKeys[3].RefTable = CableConfigurationsTable
+	CableMatingRulesTable.ForeignKeys[0].RefTable = GroupsTable
+	CablePathsTable.ForeignKeys[0].RefTable = GroupsTable
+	CablePathsTable.ForeignKeys[1].RefTable = CableProfilesTable
+	CablePathsTable.ForeignKeys[2].RefTable = CableEndpointsTable
+	CablePathsTable.ForeignKeys[3].RefTable = CableEndpointsTable
+	CablePathsTable.ForeignKeys[4].RefTable = CableConfigurationsTable
+	CablePortsTable.ForeignKeys[0].RefTable = GroupsTable
+	CablePortsTable.ForeignKeys[1].RefTable = EntitiesTable
+	CableProfilesTable.ForeignKeys[0].RefTable = GroupsTable
+	CableProfilesTable.ForeignKeys[1].RefTable = EntitiesTable
+	CableReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableRunsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableRunsTable.ForeignKeys[1].RefTable = CableProfilesTable
+	CableRunsTable.ForeignKeys[2].RefTable = EntitiesTable
+	CableRunsTable.ForeignKeys[3].RefTable = CableRunsTable
+	CableStockMovementsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableStockMovementsTable.ForeignKeys[1].RefTable = EntitiesTable
+	CableStockMovementsTable.ForeignKeys[2].RefTable = EntitiesTable
+	CableStockMovementsTable.ForeignKeys[3].RefTable = CableStockMovementsTable
+	CableTipsTable.ForeignKeys[0].RefTable = GroupsTable
+	CableTipsTable.ForeignKeys[1].RefTable = CableConfigurationsTable
+	CableTipsTable.ForeignKeys[2].RefTable = CableEndpointsTable
+	CableTipsTable.ForeignKeys[3].RefTable = EntitiesTable
+	CableValuesTable.ForeignKeys[0].RefTable = GroupsTable
+	CableValuesTable.ForeignKeys[1].RefTable = CableAssertionsTable
 	CaptureDraftsTable.ForeignKeys[0].RefTable = GroupsTable
 	CaptureDraftsTable.ForeignKeys[1].RefTable = EntitiesTable
 	CaptureDraftsTable.ForeignKeys[2].RefTable = AttachmentsTable

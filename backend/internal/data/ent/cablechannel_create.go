@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablechannel"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cablepath"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableChannelCreate is the builder for creating a CableChannel entity.
@@ -99,6 +101,16 @@ func (_c *CableChannelCreate) SetNillableID(v *uuid.UUID) *CableChannelCreate {
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableChannelCreate) SetGroup(v *Group) *CableChannelCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetPath sets the "path" edge to the CablePath entity.
+func (_c *CableChannelCreate) SetPath(v *CablePath) *CableChannelCreate {
+	return _c.SetPathID(v.ID)
+}
+
 // Mutation returns the CableChannelMutation object of the builder.
 func (_c *CableChannelCreate) Mutation() *CableChannelMutation {
 	return _c.mutation
@@ -174,6 +186,12 @@ func (_c *CableChannelCreate) check() error {
 	if _, ok := _c.mutation.Mapping(); !ok {
 		return &ValidationError{Name: "mapping", err: errors.New(`ent: missing required field "CableChannel.mapping"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableChannel.group"`)}
+	}
+	if len(_c.mutation.PathIDs()) == 0 {
+		return &ValidationError{Name: "path", err: errors.New(`ent: missing required edge "CableChannel.path"`)}
+	}
 	return nil
 }
 
@@ -217,14 +235,6 @@ func (_c *CableChannelCreate) createSpec() (*CableChannel, *sqlgraph.CreateSpec)
 		_spec.SetField(cablechannel.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cablechannel.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.PathID(); ok {
-		_spec.SetField(cablechannel.FieldPathID, field.TypeUUID, value)
-		_node.PathID = value
-	}
 	if value, ok := _c.mutation.Signal(); ok {
 		_spec.SetField(cablechannel.FieldSignal, field.TypeString, value)
 		_node.Signal = value
@@ -240,6 +250,40 @@ func (_c *CableChannelCreate) createSpec() (*CableChannel, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Mapping(); ok {
 		_spec.SetField(cablechannel.FieldMapping, field.TypeString, value)
 		_node.Mapping = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablechannel.GroupTable,
+			Columns: []string{cablechannel.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.PathIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cablechannel.PathTable,
+			Columns: []string{cablechannel.PathColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cablepath.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.PathID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

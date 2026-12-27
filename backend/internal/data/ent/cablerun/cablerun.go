@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -40,8 +41,41 @@ const (
 	FieldTesterSnapshot = "tester_snapshot"
 	// FieldCorrectsID holds the string denoting the corrects_id field in the database.
 	FieldCorrectsID = "corrects_id"
+	// EdgeGroup holds the string denoting the group edge name in mutations.
+	EdgeGroup = "group"
+	// EdgeProfile holds the string denoting the profile edge name in mutations.
+	EdgeProfile = "profile"
+	// EdgeTester holds the string denoting the tester edge name in mutations.
+	EdgeTester = "tester"
+	// EdgeCorrects holds the string denoting the corrects edge name in mutations.
+	EdgeCorrects = "corrects"
 	// Table holds the table name of the cablerun in the database.
 	Table = "cable_runs"
+	// GroupTable is the table that holds the group relation/edge.
+	GroupTable = "cable_runs"
+	// GroupInverseTable is the table name for the Group entity.
+	// It exists in this package in order to avoid circular dependency with the "group" package.
+	GroupInverseTable = "groups"
+	// GroupColumn is the table column denoting the group relation/edge.
+	GroupColumn = "group_id"
+	// ProfileTable is the table that holds the profile relation/edge.
+	ProfileTable = "cable_runs"
+	// ProfileInverseTable is the table name for the CableProfile entity.
+	// It exists in this package in order to avoid circular dependency with the "cableprofile" package.
+	ProfileInverseTable = "cable_profiles"
+	// ProfileColumn is the table column denoting the profile relation/edge.
+	ProfileColumn = "profile_id"
+	// TesterTable is the table that holds the tester relation/edge.
+	TesterTable = "cable_runs"
+	// TesterInverseTable is the table name for the Entity entity.
+	// It exists in this package in order to avoid circular dependency with the "entity" package.
+	TesterInverseTable = "entities"
+	// TesterColumn is the table column denoting the tester relation/edge.
+	TesterColumn = "tester_id"
+	// CorrectsTable is the table that holds the corrects relation/edge.
+	CorrectsTable = "cable_runs"
+	// CorrectsColumn is the table column denoting the corrects relation/edge.
+	CorrectsColumn = "corrects_id"
 )
 
 // Columns holds all SQL columns for cablerun fields.
@@ -154,4 +188,60 @@ func ByTesterSnapshot(opts ...sql.OrderTermOption) OrderOption {
 // ByCorrectsID orders the results by the corrects_id field.
 func ByCorrectsID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCorrectsID, opts...).ToFunc()
+}
+
+// ByGroupField orders the results by group field.
+func ByGroupField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGroupStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByProfileField orders the results by profile field.
+func ByProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProfileStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByTesterField orders the results by tester field.
+func ByTesterField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTesterStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByCorrectsField orders the results by corrects field.
+func ByCorrectsField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCorrectsStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newGroupStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GroupInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, GroupTable, GroupColumn),
+	)
+}
+func newProfileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProfileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
+	)
+}
+func newTesterStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TesterInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, TesterTable, TesterColumn),
+	)
+}
+func newCorrectsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, CorrectsTable, CorrectsColumn),
+	)
 }

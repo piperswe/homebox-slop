@@ -11,7 +11,11 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableconfiguration"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableendpoint"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cabletip"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // CableTipCreate is the builder for creating a CableTip entity.
@@ -101,6 +105,26 @@ func (_c *CableTipCreate) SetNillableID(v *uuid.UUID) *CableTipCreate {
 	return _c
 }
 
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *CableTipCreate) SetGroup(v *Group) *CableTipCreate {
+	return _c.SetGroupID(v.ID)
+}
+
+// SetConfiguration sets the "configuration" edge to the CableConfiguration entity.
+func (_c *CableTipCreate) SetConfiguration(v *CableConfiguration) *CableTipCreate {
+	return _c.SetConfigurationID(v.ID)
+}
+
+// SetInterface sets the "interface" edge to the CableEndpoint entity.
+func (_c *CableTipCreate) SetInterface(v *CableEndpoint) *CableTipCreate {
+	return _c.SetInterfaceID(v.ID)
+}
+
+// SetTip sets the "tip" edge to the Entity entity.
+func (_c *CableTipCreate) SetTip(v *Entity) *CableTipCreate {
+	return _c.SetTipID(v.ID)
+}
+
 // Mutation returns the CableTipMutation object of the builder.
 func (_c *CableTipCreate) Mutation() *CableTipMutation {
 	return _c.mutation
@@ -170,6 +194,15 @@ func (_c *CableTipCreate) check() error {
 	if _, ok := _c.mutation.Snapshot(); !ok {
 		return &ValidationError{Name: "snapshot", err: errors.New(`ent: missing required field "CableTip.snapshot"`)}
 	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "CableTip.group"`)}
+	}
+	if len(_c.mutation.ConfigurationIDs()) == 0 {
+		return &ValidationError{Name: "configuration", err: errors.New(`ent: missing required edge "CableTip.configuration"`)}
+	}
+	if len(_c.mutation.InterfaceIDs()) == 0 {
+		return &ValidationError{Name: "interface", err: errors.New(`ent: missing required edge "CableTip.interface"`)}
+	}
 	return nil
 }
 
@@ -213,25 +246,77 @@ func (_c *CableTipCreate) createSpec() (*CableTip, *sqlgraph.CreateSpec) {
 		_spec.SetField(cabletip.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(cabletip.FieldGroupID, field.TypeUUID, value)
-		_node.GroupID = value
-	}
-	if value, ok := _c.mutation.ConfigurationID(); ok {
-		_spec.SetField(cabletip.FieldConfigurationID, field.TypeUUID, value)
-		_node.ConfigurationID = value
-	}
-	if value, ok := _c.mutation.InterfaceID(); ok {
-		_spec.SetField(cabletip.FieldInterfaceID, field.TypeUUID, value)
-		_node.InterfaceID = value
-	}
-	if value, ok := _c.mutation.TipID(); ok {
-		_spec.SetField(cabletip.FieldTipID, field.TypeUUID, value)
-		_node.TipID = &value
-	}
 	if value, ok := _c.mutation.Snapshot(); ok {
 		_spec.SetField(cabletip.FieldSnapshot, field.TypeString, value)
 		_node.Snapshot = value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.GroupTable,
+			Columns: []string{cabletip.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.ConfigurationTable,
+			Columns: []string{cabletip.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ConfigurationID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.InterfaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.InterfaceTable,
+			Columns: []string{cabletip.InterfaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(cableendpoint.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.InterfaceID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TipIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   cabletip.TipTable,
+			Columns: []string{cabletip.TipColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.TipID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }
