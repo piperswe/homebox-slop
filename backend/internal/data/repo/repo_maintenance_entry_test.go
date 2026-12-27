@@ -39,7 +39,7 @@ func TestMaintenanceEntryRepository_GetLog(t *testing.T) {
 	// Create 11 maintenance entries for the item
 	created := make([]MaintenanceEntryCreate, 11)
 
-	thisMonth := time.Now()
+	thisMonth := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
 	lastMonth := getPrevMonth(thisMonth)
 
 	for i := 0; i < 10; i++ {
@@ -58,7 +58,7 @@ func TestMaintenanceEntryRepository_GetLog(t *testing.T) {
 
 	// Add an entry completed in the future
 	created[10] = MaintenanceEntryCreate{
-		CompletedDate: types.DateFromTime(time.Now().AddDate(0, 0, 1)),
+		CompletedDate: types.DateFromTime(thisMonth.AddDate(0, 0, 1)),
 		Name:          "Maintenance",
 		Description:   maintenanceDescription,
 		Cost:          10,
@@ -72,7 +72,7 @@ func TestMaintenanceEntryRepository_GetLog(t *testing.T) {
 	}
 
 	// Get the log for the item
-	log, err := tRepos.MaintEntry.GetMaintenanceByItemID(context.Background(), tGroup.ID, item.ID, MaintenanceFilters{Status: MaintenanceFilterStatusCompleted})
+	log, err := tRepos.MaintEntry.GetMaintenanceByItemID(context.Background(), tGroup.ID, item.ID, MaintenanceFilters{Status: MaintenanceFilterStatusCompleted, LocalDate: thisMonth.Format(time.DateOnly)})
 	if err != nil {
 		t.Fatalf("failed to get maintenance log: %v", err)
 	}
@@ -87,15 +87,16 @@ func TestMaintenanceEntryRepository_GetLog(t *testing.T) {
 
 func TestMaintenanceEntryRepository_GetAllMaintenance_FutureCompletedDate(t *testing.T) {
 	item := useEntities(t, 1)[0]
+	day := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
 
 	past := MaintenanceEntryCreate{
-		CompletedDate: types.DateFromTime(getPrevMonth(time.Now())),
+		CompletedDate: types.DateFromTime(getPrevMonth(day)),
 		Name:          "Past maintenance",
 		Description:   maintenanceDescription,
 		Cost:          10,
 	}
 	future := MaintenanceEntryCreate{
-		CompletedDate: types.DateFromTime(time.Now().AddDate(0, 0, 1)),
+		CompletedDate: types.DateFromTime(day.AddDate(0, 0, 1)),
 		Name:          "Future maintenance",
 		Description:   maintenanceDescription,
 		Cost:          10,
@@ -109,17 +110,17 @@ func TestMaintenanceEntryRepository_GetAllMaintenance_FutureCompletedDate(t *tes
 		})
 	}
 
-	completed, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{Status: MaintenanceFilterStatusCompleted})
+	completed, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{Status: MaintenanceFilterStatusCompleted, LocalDate: day.Format(time.DateOnly)})
 	require.NoError(t, err)
 	require.Len(t, completed, 1)
 	assert.Equal(t, "Past maintenance", completed[0].Name)
 
-	scheduled, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{Status: MaintenanceFilterStatusScheduled})
+	scheduled, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{Status: MaintenanceFilterStatusScheduled, LocalDate: day.Format(time.DateOnly)})
 	require.NoError(t, err)
 	require.Len(t, scheduled, 1)
 	assert.Equal(t, "Future maintenance", scheduled[0].Name)
 
-	all, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{})
+	all, err := tRepos.MaintEntry.GetAllMaintenance(context.Background(), tGroup.ID, MaintenanceFilters{LocalDate: day.Format(time.DateOnly)})
 	require.NoError(t, err)
 	assert.Len(t, all, 2)
 }
