@@ -42,8 +42,43 @@ func (e *EmbeddingEngine) storageDimensions() int {
 }
 
 type experimentalDoc struct {
+	// Labeled text gives the embedding and grounding models useful context.
 	identity string
 	detail   string
+	// Local lexical/ranking evidence must only include actual values, never
+	// generated labels shared by unrelated documents.
+	lexicalIdentity string
+	lexicalDetail   string
+}
+
+type experimentalLine struct {
+	labeled string
+	value   string
+}
+
+func unlabeledLine(value string) experimentalLine {
+	return experimentalLine{labeled: value, value: value}
+}
+
+func sortExperimentalLines(lines []experimentalLine) {
+	sort.Slice(lines, func(i, j int) bool {
+		if lines[i].labeled != lines[j].labeled {
+			return lines[i].labeled < lines[j].labeled
+		}
+		return lines[i].value < lines[j].value
+	})
+}
+
+func joinExperimentalLines(lines []experimentalLine) (string, string) {
+	labeled := make([]string, 0, len(lines))
+	values := make([]string, 0, len(lines))
+	for _, line := range lines {
+		labeled = append(labeled, line.labeled)
+		if line.value != "" {
+			values = append(values, line.value)
+		}
+	}
+	return strings.TrimSpace(strings.Join(labeled, "\n")), strings.TrimSpace(strings.Join(values, "\n"))
 }
 
 func (d experimentalDoc) rich() string { return boundedText(d.identity+"\n"+d.detail, 8000) }
@@ -155,26 +190,32 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 			}
 			return name
 		}
-		identity := []string{"Name: " + clean(row.Name), "Manufacturer: " + clean(row.Manufacturer), "Model: " + clean(row.ModelNumber)}
+		name, manufacturer, model := clean(row.Name), clean(row.Manufacturer), clean(row.ModelNumber)
+		identity := []experimentalLine{
+			{labeled: "Name: " + name, value: name},
+			{labeled: "Manufacturer: " + manufacturer, value: manufacturer},
+			{labeled: "Model: " + model, value: model},
+		}
 		if row.Edges.EntityType != nil && row.Edges.EntityType.IsLocation {
-			name := cleanLocation(row.Name)
-			if row.Edges.Parent == nil || name == "" {
-				name = "Inventory location"
+			location := cleanLocation(row.Name)
+			if row.Edges.Parent == nil || location == "" {
+				out[row.ID] = experimentalDoc{identity: "Inventory location", detail: "Inventory location"}
+			} else {
+				out[row.ID] = experimentalDoc{identity: location, detail: location, lexicalIdentity: location, lexicalDetail: location}
 			}
-			out[row.ID] = experimentalDoc{identity: name, detail: name}
 			continue
 		}
 		if row.Edges.EntityType != nil {
-			identity = append(identity, clean(row.Edges.EntityType.Name))
+			identity = append(identity, unlabeledLine(clean(row.Edges.EntityType.Name)))
 		}
-		var details []string
-		details = append(details, clean(row.Description))
+		var details []experimentalLine
+		details = append(details, unlabeledLine(clean(row.Description)))
 		for _, f := range row.Edges.Fields {
 			if semanticField(f.Name) && strings.TrimSpace(f.TextValue) != "" {
-				v := clean(f.Name + ": " + f.TextValue)
-				details = append(details, v)
+				line := experimentalLine{labeled: clean(f.Name + ": " + f.TextValue), value: clean(f.TextValue)}
+				details = append(details, line)
 				if strings.Contains(textutils.Fold(f.Name), "alias") || strings.Contains(textutils.Fold(f.Name), "alternate") {
-					identity = append(identity, v)
+					identity = append(identity, line)
 				}
 			}
 		}
@@ -182,7 +223,8 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 		for _, initial := range row.Edges.Tag {
 			for t := tagByID[initial.ID]; t != nil && !seen[t.ID]; {
 				seen[t.ID] = true
-				details = append(details, "Tag: "+clean(t.Name))
+				name := clean(t.Name)
+				details = append(details, experimentalLine{labeled: "Tag: " + name, value: name})
 				if t.Edges.Parent == nil {
 					break
 				}
@@ -190,22 +232,26 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 			}
 		}
 		if locPath := buildLocationPath(row, byID, true, cleanLocation); locPath != "" {
-			details = append(details, "Location: "+locPath)
+			details = append(details, experimentalLine{labeled: "Location: " + locPath, value: locPath})
 		}
-		sort.Strings(identity)
-		sort.Strings(details)
-		identityText := strings.TrimSpace(strings.Join(identity, "\n"))
-		detailText := strings.TrimSpace(strings.Join(details, "\n"))
-		if detailText == "" {
-			detailText = identityText
-		}
+		// Keep the Name line first, so the identity byte budget cannot
+		// discard the object name needed for text and photo grounding.
+		sortExperimentalLines(identity[1:])
+		sortExperimentalLines(details)
+		identityText, identityValues := joinExperimentalLines(identity)
+		detailText, detailValues := joinExperimentalLines(details)
 		if identityText == "" {
 			identityText = "Inventory item"
 		}
 		if detailText == "" {
-			detailText = identityText
+			detailText, detailValues = identityText, identityValues
 		}
-		out[row.ID] = experimentalDoc{boundedText(identityText, 2048), boundedText(detailText, 6000)}
+		out[row.ID] = experimentalDoc{
+			identity:        boundedText(identityText, 2048),
+			detail:          boundedText(detailText, 6000),
+			lexicalIdentity: boundedText(identityValues, 2048),
+			lexicalDetail:   boundedText(detailValues, 6000),
+		}
 	}
 	return out, nil
 }
@@ -302,7 +348,7 @@ func lexicalScore(row *ent.Entity, doc experimentalDoc, query string) float64 {
 	fields := []struct {
 		v string
 		w float64
-	}{{row.Name, 6}, {row.ModelNumber, 5}, {row.Manufacturer, 3}, {doc.identity, 3}, {row.Description, 1}, {doc.detail, 2}, {row.Notes, 0.6}, {row.SerialNumber, 5}, {row.PurchaseFrom, 1}}
+	}{{row.Name, 6}, {row.ModelNumber, 5}, {row.Manufacturer, 3}, {doc.lexicalIdentity, 3}, {row.Description, 1}, {doc.lexicalDetail, 2}, {row.Notes, 0.6}, {row.SerialNumber, 5}, {row.PurchaseFrom, 1}}
 	for _, f := range row.Edges.Fields {
 		fields = append(fields, struct {
 			v string
