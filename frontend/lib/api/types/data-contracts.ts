@@ -859,6 +859,8 @@ export interface EntEntityTemplateEdges {
 }
 
 export interface EntEntityType {
+  /** Color holds the value of the "color" field. */
+  color: string;
   /** CreatedAt holds the value of the "created_at" field. */
   created_at: string;
   /** Description holds the value of the "description" field. */
@@ -3010,18 +3012,20 @@ export interface EntityTemplateUpdate {
 }
 
 export interface EntityTypeCreate {
+  color?: string | null;
   defaultTemplateId: string;
-  icon: string;
+  icon?: string | null;
   isLocation: boolean;
   name: string;
 }
 
 export interface EntityTypeSummary {
+  color?: string | null;
   createdAt: Date | string;
   defaultTemplate: EntityTemplateSummary;
   defaultTemplateId: string;
   description: string;
-  icon: string;
+  icon?: string | null;
   id: string;
   isLocation: boolean;
   name: string;
@@ -3029,8 +3033,9 @@ export interface EntityTypeSummary {
 }
 
 export interface EntityTypeUpdate {
+  color?: string | null;
   defaultTemplateId: string;
-  icon: string;
+  icon?: string | null;
   id: string;
   isLocation: boolean;
   name: string;
@@ -5104,6 +5109,8 @@ export interface TotalsByOrganizer {
 
 export interface TreeItem {
   children: TreeItem[];
+  color?: string | null;
+  icon?: string | null;
   id: string;
   name: string;
   type: string;

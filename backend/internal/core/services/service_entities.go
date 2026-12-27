@@ -326,7 +326,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 			return 0, err
 		}
 
-		if row.ImportRef != "" && locationID != uuid.Nil {
+		if row.ImportRef != "" && sheet.Has("HB.location") {
 			rowLocationIDs[row.ImportRef] = locationID
 		}
 
@@ -422,8 +422,8 @@ func (svc *EntityService) readInventoryCSV(ctx context.Context, gid uuid.UUID, s
 // locations or items. Sale and archive edits can then use ordinary item writes.
 func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID, sheet *reporting.IOSheet, saved map[uuid.UUID]uuid.UUID) error {
 	for i, row := range sheet.Rows {
-		if (sheet.Has("HB.name") && strings.TrimSpace(row.Name) == "") || (sheet.Has("HB.location") && len(row.Location) == 0) {
-			return fmt.Errorf("CSV row %d: empty name or location", i+2)
+		if sheet.Has("HB.name") && strings.TrimSpace(row.Name) == "" {
+			return fmt.Errorf("CSV row %d: empty name", i+2)
 		}
 		if row.ImportRef == "" {
 			continue
@@ -473,6 +473,10 @@ func (svc *EntityService) preflightGarageCSV(ctx context.Context, gid uuid.UUID,
 // as a cache of already-known location paths and is updated in place with any
 // locations that are created. It returns the ID of the row's leaf location.
 func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUID, row reporting.ExportCSVRow, locationMap map[string]uuid.UUID) (uuid.UUID, error) {
+	if len(row.Location) == 0 {
+		return uuid.Nil, nil
+	}
+
 	path := serializeLocation(row.Location)
 
 	locationID, ok := locationMap[path]

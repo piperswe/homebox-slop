@@ -419,7 +419,7 @@ func (s *ExportService) checkRestoreSeeds(ctx context.Context, db sqlQuerier, gi
 	}{
 		{`SELECT CASE WHEN is_location THEN 'location' ELSE 'item' END,
             ((is_location AND name IN ('Location','global.location')) OR (NOT is_location AND name IN ('Item','global.item')))
-            AND COALESCE(description,'')='' AND COALESCE(icon,'')='' AND entity_type_default_template IS NULL
+            AND COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')='' AND entity_type_default_template IS NULL
             FROM entity_types WHERE group_entity_types=?`, map[string]bool{"location": true, "item": true}},
 		{`SELECT name, COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')=''
             AND NOT is_vehicle AND tag_children IS NULL FROM tags WHERE group_tags=?`, tags},
