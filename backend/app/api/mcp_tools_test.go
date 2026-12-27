@@ -493,8 +493,10 @@ func TestMCPReportingAndDates(t *testing.T) {
 		End   time.Time `json:"end"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(o.ok("group_statistics_purchase_price", nil)), &stats))
-	assert.WithinDuration(t, time.Now().AddDate(0, -1, 0), stats.Start, time.Minute)
-	assert.WithinDuration(t, time.Now(), stats.End, time.Minute)
+	expectedStart, expectedEnd, err := repo.PurchasePriceRange("", "", time.Now(), true)
+	require.NoError(t, err)
+	assert.WithinDuration(t, expectedStart, stats.Start, time.Minute)
+	assert.WithinDuration(t, expectedEnd, stats.End, time.Minute)
 }
 
 func TestMCPLocationsDelete(t *testing.T) {

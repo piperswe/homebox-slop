@@ -74,22 +74,10 @@ func (ctrl *V1Controller) HandleGroupStatistics() errchain.HandlerFunc {
 //	@Router		/v1/groups/statistics/purchase-price [GET]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGroupStatisticsPriceOverTime() errchain.HandlerFunc {
-	parseDate := func(datestr string, defaultDate time.Time) (time.Time, error) {
-		if datestr == "" {
-			return defaultDate, nil
-		}
-		return time.Parse("2006-01-02", datestr)
-	}
-
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())
-
-		startDate, err := parseDate(r.URL.Query().Get("start"), time.Now().AddDate(0, -1, 0))
-		if err != nil {
-			return validate.NewRequestError(err, http.StatusBadRequest)
-		}
-
-		endDate, err := parseDate(r.URL.Query().Get("end"), time.Now())
+		query := r.URL.Query()
+		startDate, endDate, err := repo.PurchasePriceRange(query.Get("start"), query.Get("end"), time.Now(), false)
 		if err != nil {
 			return validate.NewRequestError(err, http.StatusBadRequest)
 		}
