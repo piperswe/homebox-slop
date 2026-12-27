@@ -93,7 +93,7 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import { isPdfAttachment } from "~/lib/pdf/is-pdf";
-  import { isVideoAttachment } from "~/lib/attachments/media";
+  import { isExternalURLAttachment, isVideoAttachment } from "~/lib/attachments/media";
   import MdiPlayCircleOutline from "~icons/mdi/play-circle-outline";
   import MdiFileEyeOutline from "~icons/mdi/file-eye-outline";
   import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
@@ -139,13 +139,6 @@
 
   function attachmentURL(attachmentId: string) {
     return api.authURL(`/entities/${props.itemId}/attachments/${attachmentId}`);
-  }
-
-  function isExternalURLAttachment(attachment: ItemAttachment) {
-    if (attachment.mimeType === "link/url") {
-      return true;
-    }
-    return attachment.path.startsWith("http://") || attachment.path.startsWith("https://");
   }
 </script>
 
