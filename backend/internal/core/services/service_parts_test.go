@@ -592,7 +592,7 @@ func checkRoleAndSaleReview(t *testing.T, f garageFixture, sc Context) {
 			nested := newGaragePartItem(t, f, sc, "Speaker crossover inside assembly", 1)
 			_, err := g.SaveComponent(sc, nested.ID, repo.ComponentInput{
 				ServiceCommand: repo.ServiceCommand{RequestKey: "nested-sale-component"},
-				Kind: "part", Origin: garage.OriginUnknown, Confidence: testServiceUnknown, DesignatedHostID: &car.ID,
+				Kind:           "part", Origin: garage.OriginUnknown, Confidence: testServiceUnknown, DesignatedHostID: &car.ID,
 			}, usageTestNow)
 			require.NoError(t, err)
 			_, err = g.ChangeInstallations(sc, repo.InstallationCommandInput{RequestKey: "fit-nested-sale-component", Changes: []repo.InstallationChangeInput{
